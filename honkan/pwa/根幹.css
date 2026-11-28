@@ -479,3 +479,22 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 .本館-引き出しの頼みの全部[hidden] { display: none; }
 .本館-引き出しの頼み { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .本館-引き出しの頼み[data-選び="1"] { border-color: #7a5230; background: #f6e9c6; }
+.本館-引き出しのメモ { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px; max-height: 78%; box-sizing: border-box; padding: 10px 12px calc(10px + var(--本館-safe-b)); background: #fffaf0; border-top: 2px solid #8a6a3c; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 16px #2e1a0b44; color: #4a3520; }
+.本館-引き出しのメモ[hidden] { display: none; }
+.本館-引き出しのメモの頭 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: bold; }
+.本館-引き出しのメモの閉じる, .本館-引き出しのメモの消す { flex: none; min-width: 36px; height: 36px; border: 1.5px solid #c8ab6c; border-radius: 50%; background: #fffdf6; color: #4a3520; font: inherit; font-size: 15px; padding: 0; cursor: pointer; touch-action: manipulation; }
+.本館-引き出しのメモの列 { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 44px; flex: 1 1 auto; border: 1.5px dashed #c8ab6c; border-radius: 10px; background: #fffdf6; }
+.本館-引き出しのメモの行 { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-bottom: 1px solid #efdcb2; }
+.本館-引き出しのメモの行:last-child { border-bottom: 0; }
+.本館-引き出しのメモの行::before { content: '•'; flex: none; }
+.本館-引き出しのメモの字 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
+.本館-引き出しのメモの塊 { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #8a6a3c; }
+.本館-引き出しのメモの空 { padding: 10px; font-size: 13px; color: #8a6a3c; }
+.本館-引き出しのメモの足し { display: flex; gap: 6px; }
+.本館-引き出しのメモの欄 { flex: 1 1 auto; min-width: 0; box-sizing: border-box; border: 1.5px solid #c8ab6c; border-radius: 10px; padding: 7px 8px; font: inherit; font-size: 16px; background: #fffdf6; color: #4a3520; }
+.本館-引き出しのメモの足すボタン, .本館-引き出しのメモの済む, .本館-引き出しのメモの戻る, .本館-引き出しのメモの送る { flex: none; border: 1.5px solid #8a6a3c; border-radius: 10px; background: #f6e7c4; color: #4a3520; font: inherit; font-size: 14px; padding: 7px 12px; cursor: pointer; touch-action: manipulation; }
+.本館-引き出しのメモの送る { width: 100%; background: linear-gradient(#ffffff40, #00000026), #c9902c; border-color: #5a3a10; color: #fff; text-shadow: 0 1px 2px #000; }
+.本館-引き出しのメモの送る:disabled { opacity: .5; cursor: default; }
+.本館-引き出しのメモの確かめ { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.本館-引き出しのメモの確かめ[hidden] { display: none; }
+.本館-引き出しのメモの確かめ > span { flex: 1 1 100%; }
