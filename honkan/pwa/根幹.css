@@ -504,3 +504,18 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 .本館-引き出しのメモの確かめ { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; }
 .本館-引き出しのメモの確かめ[hidden] { display: none; }
 .本館-引き出しのメモの確かめ > span { flex: 1 1 100%; }
+.本館-自動のページ { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; box-sizing: border-box; min-width: 0; }
+.本館-自動の説明 { font-size: 12px; line-height: 1.5; color: #8a6a3c; overflow-wrap: anywhere; }
+.本館-自動の列 { max-height: none; overflow: visible; border-style: solid; background: #fffdf6; }
+.本館-自動の行::before { content: none; }
+.本館-自動の行[data-選び="1"] { background: #fff1c8; }
+.本館-自動の行[data-仮="1"] { opacity: .55; }
+.本館-自動のチェック { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #7a5230; }
+.本館-自動の行 .本館-引き出しのメモの字 { padding: 8px 0; cursor: pointer; font-size: 15px; }
+.本館-自動の足す行 { align-items: flex-start; padding: 6px 6px 6px 10px; }
+.本館-自動の足す行::before { margin-top: 8px; }
+.本館-自動の欄 { flex: 1 1 auto; min-width: 0; box-sizing: border-box; resize: none; overflow: hidden; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; line-height: 1.4; padding: 6px 4px; min-height: 36px; max-height: 8em; }
+.本館-自動の足すボタン { flex: none; min-height: 36px; padding: 0 12px; border: 1.5px solid #c8ab6c; border-radius: 10px; background: #f3e4c0; color: #6e4a24; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.本館-自動の全選び { align-self: flex-start; min-height: 40px; padding: 0 12px; border: 1.5px solid #c8ab6c; border-radius: 10px; background: #fbf0d6; color: #6e4a24; font: inherit; font-size: 14px; cursor: pointer; }
+.本館-自動の全選び[hidden] { display: none; }
+.本館-引き出しの隠し入れ { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
