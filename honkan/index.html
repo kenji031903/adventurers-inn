@@ -159,15 +159,34 @@ function micRun(again) { // 頼み572（K80）: again = 区切りの開けなお
 function REC_OK() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 var REC = { id: 0, st: null, mr: null, ch: [] };
 function recTell(o) { o.inn = 'mic'; try { if (innWin) innWin.postMessage(o, '*'); } catch (e) {} }
-function recFree() { var st = REC.st; REC.st = null; REC.mr = null; REC.ch = []; if (st) try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+function recFree() { recWakeOff(); var st = REC.st; REC.st = null; REC.mr = null; REC.ch = []; if (st) try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+// 頼み951: 温め。🎤 を押した瞬間（rec-warm）に流れを先に取り、20秒だけ手元に置く。rec-start はそれを使う（毎回 getUserMedia をやり直すと、つながるまでの 0.3〜1秒 の声が録れず、頭の数文字が欠けた）
+var RECW = { st: null, p: null, t: null };
+function recWarmDrop() { clearTimeout(RECW.t); RECW.t = null; var st = RECW.st; RECW.st = null; RECW.p = null; if (st) try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+function recWarmLive(st) { try { var L = st && st.getTracks ? st.getTracks() : []; return L.length > 0 && L.every(function (t) { return t.readyState !== 'ended'; }); } catch (e) { return false; } }
+function recWarm() {
+  if (REC.st || RECW.st || RECW.p || !REC_OK()) return;
+  var p = RECW.p = navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+    if (RECW.p !== p || REC.st) { try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
+    RECW.p = null; RECW.st = st; clearTimeout(RECW.t); RECW.t = setTimeout(recWarmDrop, 20000);
+  }, function () { if (RECW.p === p) RECW.p = null; });
+}
+// 頼み962: 録っているあいだは画面を暗くしない（スマホは暗くなると流れが切れて、赤いまま音が入らなくなった）
+var RECWL = null;
+function recWakeOn() { try { if (navigator.wakeLock && !RECWL) navigator.wakeLock.request('screen').then(function (l) { RECWL = l; l.addEventListener('release', function () { if (RECWL === l) RECWL = null; }); }, function () {}); } catch (e) {} }
+function recWakeOff() { var l = RECWL; RECWL = null; try { if (l) l.release(); } catch (e) {} }
+document.addEventListener('visibilitychange', function () { if (document.hidden) recWarmDrop(); else if (REC.mr && REC.mr.state !== 'inactive') recWakeOn(); });
 function recCmd(d) {
   var c = d.cmd, id = d.id | 0;
+  if (c === 'rec-warm') { recWarm(); return; }
   if (c === 'rec-start') {
     if (REC.mr) { try { REC.mr.onstop = null; if (REC.mr.state !== 'inactive') REC.mr.stop(); } catch (e) {} } recFree();
     REC.id = id;
     if (!REC_OK()) { recTell({ ev: 'rec-fail', id: id, err: 'unsupported' }); return; }
     // 頼み850: 間を細かくして、放された瞬間に近く録り始める（赤くなるまでの待ちを短く）／頼み846: 小窓のハンズフリー等がマイクを持っている間は NotReadableError になる。放すまで少し待って、やり直す
     var gum = function (n) {
+      if (n === 0 && RECW.st && recWarmLive(RECW.st)) { var w = RECW.st; RECW.st = null; clearTimeout(RECW.t); RECW.t = null; return Promise.resolve(w); } // 頼み951: 温め済みの流れがあれば すぐ録る
+      if (n === 0 && RECW.p) { var wp = RECW.p; return wp.then(function () { var w2 = RECW.st; if (w2 && recWarmLive(w2)) { RECW.st = null; clearTimeout(RECW.t); RECW.t = null; return w2; } return gum(1); }); } // 温めている最中ならそれを待つ
       return navigator.mediaDevices.getUserMedia({ audio: true }).catch(function (e) {
         var nm = (e && e.name) || '';
         if (REC.id !== id || n >= 4 || !(nm === 'NotReadableError' || nm === 'AbortError' || nm === 'TrackStartError')) throw e;
@@ -182,7 +201,8 @@ function recCmd(d) {
       REC.st = st; REC.mr = mr; REC.ch = [];
       mr.ondataavailable = function (ev) { if (ev.data && ev.data.size && REC.mr === mr) REC.ch.push(ev.data); };
       mr.onstop = function () {
-        var ch = REC.ch.slice(), mime = mr.mimeType || ty || 'audio/webm'; if (REC.mr === mr) recFree();
+        var ch = REC.ch.slice(), mime = mr.mimeType || ty || 'audio/webm';
+        if (REC.mr === mr) { if (REC.keep && recWarmLive(REC.st)) { var ks = REC.st; REC.st = null; REC.mr = null; REC.ch = []; recWakeOff(); RECW.st = ks; clearTimeout(RECW.t); RECW.t = setTimeout(recWarmDrop, 20000); } else recFree(); } // 頼み962: 90秒の区切りは、流れを手放さず温めに回す（次の録りがすぐ始まる）
         if (!ch.length) { recTell({ ev: 'rec-data', id: id, b64: '', mime: mime }); return; }
         var fr = new FileReader();
         fr.onload = function () { recTell({ ev: 'rec-data', id: id, b64: String(fr.result || '').split(',')[1] || '', mime: mime }); };
@@ -190,6 +210,7 @@ function recCmd(d) {
         fr.readAsDataURL(new Blob(ch, { type: mime }));
       };
       try { mr.start(); } catch (e) { recFree(); recTell({ ev: 'rec-fail', id: id, err: 'start' }); return; }
+      REC.keep = false; recWakeOn();
       recTell({ ev: 'rec-ok', id: id });
     }, function (e) { if (REC.id === id) recTell({ ev: 'rec-fail', id: id, err: (e && e.name) || 'err' }); });
     return;
@@ -198,7 +219,7 @@ function recCmd(d) {
   var mr2 = REC.mr;
   if (c === 'rec-pause') { try { if (mr2 && mr2.state === 'recording') mr2.pause(); } catch (e) {} return; }
   if (c === 'rec-resume') { try { if (mr2 && mr2.state === 'paused') mr2.resume(); } catch (e) {} return; }
-  if (c === 'rec-stop') { if (mr2 && mr2.state !== 'inactive') { try { mr2.stop(); } catch (e) { recFree(); recTell({ ev: 'rec-data', id: id, b64: '', mime: '' }); } } else { REC.id = 0; recTell({ ev: 'rec-data', id: id, b64: '', mime: '' }); } }
+  if (c === 'rec-stop') { REC.keep = !!d.keep; if (mr2 && mr2.state !== 'inactive') { try { mr2.stop(); } catch (e) { recFree(); recTell({ ev: 'rec-data', id: id, b64: '', mime: '' }); } } else { REC.id = 0; recTell({ ev: 'rec-data', id: id, b64: '', mime: '' }); } }
 }
 function micCmd(d) {
   if (d.cmd && String(d.cmd).indexOf('rec-') === 0) { recCmd(d); return; }
