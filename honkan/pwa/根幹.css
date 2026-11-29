@@ -487,6 +487,12 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 .本館-引き出しのメモの行 { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-bottom: 1px solid #efdcb2; }
 .本館-引き出しのメモの行:last-child { border-bottom: 0; }
 .本館-引き出しのメモの行::before { content: '•'; flex: none; }
+.本館-引き出しのメモの中 { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.本館-引き出しのメモの名, .本館-引き出しの頼みの名 { font-weight: 700; font-size: 13px; color: #5a4020; overflow-wrap: anywhere; }
+.本館-引き出しの頼みの名 { display: block; }
+.本館-引き出しのメモの名欄 { flex: 0 1 34%; min-width: 0; font-size: 16px; }
+.本館-引き出しのメモの戻す { margin: 4px 0 0; font-size: 13px; }
+.本館-引き出しのメモの戻す[hidden] { display: none; }
 .本館-引き出しのメモの字 { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
 .本館-引き出しのメモの塊 { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #8a6a3c; }
 .本館-引き出しのメモの空 { padding: 10px; font-size: 13px; color: #8a6a3c; }
