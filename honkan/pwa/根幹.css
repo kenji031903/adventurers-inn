@@ -76,7 +76,7 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-席[data-席="下4"] { right: calc(16px + var(--本館-safe-r)); }
 .本館-席[data-席="メニュー"] { width: var(--本館-ボタン); height: var(--本館-ボタン); right: calc(16px + var(--本館-safe-r)); bottom: calc(var(--本館-帯) + 24px); }
 :root[data-本館-ページ] .本館-層[data-層="知らせ"] > .本館-席[data-席^="下"], :root[data-本館-ページ] .本館-層[data-層="知らせ"] > .本館-席[data-席="メニュー"] { visibility: hidden; pointer-events: none; }
-:root[data-本館-ページ] .本館-層[data-層="知らせ"] > .本館-塊の箱 { scale: .55; transform-origin: 0 100%; opacity: .92; }
+:root[data-本館-ページ] .本館-層[data-層="知らせ"] > .本館-塊の箱 { scale: .36; transform-origin: 0 100%; opacity: .92; }
 :root[data-本館-覆う] .本館-層:is([data-層="床"], [data-層="家具"], [data-層="キャラ"], [data-層="吹き出し"]) { content-visibility: hidden; }
 :root[data-本館-暗い] .本館-層[data-層="知らせ"] > .本館-塊の箱 { visibility: hidden; }
 :root[data-本館-出口だけ] .本館-層[data-層="知らせ"] > .本館-塊の箱 { visibility: hidden; pointer-events: none; }
@@ -409,7 +409,8 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-板の自分の絵候補 { padding: 0; font-size: 18px; }
 .本館-まとめの帯 { position: relative; flex: 0 0 auto; z-index: 6; margin: calc(var(--本館-safe-t) + 12px) 12px 8px 76px; height: 50px; padding: 4px; box-sizing: border-box; border-radius: 14px; border: 1px solid var(--本館-紙の枠); background: color-mix(in srgb, var(--本館-紙の地) 95%, transparent); box-shadow: 0 4px 14px #0005; font-family: "Kaisei Decol", "Yu Mincho", serif; }
 .本館-まとめの帯 > button { position: relative; height: 40px; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0 4px; overflow: visible; }
-.本館-まとめの帯 .本館-まとめの名 { overflow: hidden; text-overflow: ellipsis; }
+.本館-まとめの帯 .本館-まとめの名 { overflow: hidden; text-overflow: clip; white-space: nowrap; min-width: 0; }
+@media (max-width: 430px) { :is(div, nav, section).本館-まとめの帯 > button { flex: 1 1 auto; } .本館-まとめの帯 > button { padding: 0 2px; gap: 2px; font-size: 12px; letter-spacing: -0.02em; } .本館-まとめの帯 .本館-まとめの絵 { display: none; } .本館-まとめの帯 > button .本館-まとめの名 { font-size: 11.5px; letter-spacing: -0.02em; } }
 .本館-ページ[data-まとめ] > .本館-ページの頭 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .本館-ページ[data-まとめ] > .本館-ページの中 { padding-top: 0; contain: layout paint; }
 .本館-板の品, .本館-まとめの帯 > button { position: relative; }
@@ -441,7 +442,7 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-Web窓のボタン { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: var(--本館-小ボタン); height: var(--本館-小ボタン); padding: 0 10px; border: 1px solid var(--本館-枠); border-radius: 999px; background: var(--本館-面); color: var(--本館-文字); font: inherit; font-size: 18px; line-height: 1; text-decoration: none; cursor: pointer; touch-action: manipulation; }
 .本館-Web窓の窓 { flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: #fff; }
 :root[data-本館-Web窓] .本館-層[data-層="知らせ"] > .本館-席[data-席^="下"] { visibility: hidden; pointer-events: none; }
-:root[data-本館-Web窓] .本館-層[data-層="知らせ"] > .本館-塊の箱 { scale: .55; transform-origin: 0 100%; opacity: .92; }
+:root[data-本館-Web窓] .本館-層[data-層="知らせ"] > .本館-塊の箱 { scale: .36; transform-origin: 0 100%; opacity: .92; }
 html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibility: hidden !important; pointer-events: none !important; }
 .本館-引き出しの欄 { max-height: min(calc(5.8em + 17px), 24vh); overflow-y: auto; }
 .本館-引き出しのまとめ, .本館-引き出しの荷, .本館-引き出しの下, .本館-引き出しの貯め頭, .本館-引き出しの頼みの二つ, .本館-引き出しの頼み { flex-shrink: 0; }
