@@ -521,16 +521,37 @@
   }
 
   // ==== 殻の塊を登録して、本館を開く
+  var 共有の合図 = null; // 頼み1013: 殻の塊が登録されたら、絵日記へ合図を出す関数が入る
   本館.塊を登録({
-    名前: 'アプリ版', 版: 'v1', 頭: 'apb', 道具: ['席', '画面', '知らせ', 'モード', '掲示板'], 席: 'メニュー', 設定: [], 聞く: ['モード'], 出す: [], 見た目: 板の見た目
+    名前: 'アプリ版', 版: 'v1', 頭: 'apb', 道具: ['席', '画面', '知らせ', 'モード', '掲示板'], 席: 'メニュー', 設定: [], 聞く: ['モード'], 出す: ['絵日記を開く'], 見た目: 板の見た目
   }, function (d) {
     道具 = d; モード = d.モード.今();
+    共有の合図 = function () { try { d.掲示板.出す('絵日記を開く', { 共有: true }); return true; } catch (e) { return false; } };
     d.席.置く({ 名前: 'アプリ版', 絵: '📱', 分類: '設定', 押す: 板を開く });
     d.席.置く({ 名前: '宿を新しく', 絵: '🔄', 分類: '設定', 押す: 新しくする });
     d.席.置く({ 名前: '端末の鍵', 絵: '🔑', 分類: '設定', 押す: function () { この端末に鍵を作る(); } }); // 版73 頼み247 宿25
     if (window.YadoKomado && window.YadoKomado.openSettings) d.席.置く({ 名前: '小窓の設定', 絵: '🪟', 分類: '設定', 押す: function () { window.YadoKomado.openSettings(); } }); // 頼み479 小窓アプリの中だけ
     d.掲示板.聞く('モード', function (x) { モード = (x && x.今) || d.モード.今(); 板を描き直す(); });
   });
+  // 頼み1013: スマホの共有（写真・動画）で開かれたとき（?share=N）。番頭さんが棚に置いた品を File にして window.本館の共有品 に置き、絵日記へ合図を出す
+  var 共有の数 = 0; try { var 共 = /^\?share=(\d+)$/.exec(location.search); if (共) 共有の数 = +共[1]; } catch (e) { 共有の数 = 0; }
+  if (共有の数 > 0 && window.caches) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* なし */ }
+    window.caches.open('honkan-共有-1').then(function (c) {
+      var 列 = []; for (var i = 0; i < 共有の数; i++) 列.push(c.match('https://honkan.invalid/__共有/' + i));
+      return Promise.all(列).then(function (rs) {
+        return Promise.all(rs.map(function (r, i) {
+          if (!r) return null;
+          return r.blob().then(function (b) { var n = ''; try { n = decodeURIComponent(r.headers.get('X-Honkan-Name') || ''); } catch (e) { n = ''; } return new File([b], n || ('共有' + i), { type: b.type || r.headers.get('Content-Type') || '' }); });
+        }));
+      }).then(function (fs) {
+        window.本館の共有品 = fs.filter(Boolean);
+        return c.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return c.delete(k); })); });
+      });
+    }).then(function () {
+      var 回 = 0; (function 出す() { if (!window.本館の共有品 || !window.本館の共有品.length) return; if (共有の合図) 共有の合図(); if (++回 < 30) setTimeout(出す, 500); })();
+    }).catch(function () { /* 共有が取れなくても殻は開く */ });
+  }
   var 帳面 = (window.HONKAN_LEDGER || []).concat(['アプリ版: v1']);
   本館.開く(帳面, 殻の口);
   開くまで = Math.round(performance.now() - t0);
