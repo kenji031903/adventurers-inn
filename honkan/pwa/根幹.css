@@ -208,6 +208,31 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-量の字 { position: relative; display: block; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; white-space: nowrap; letter-spacing: 0; }
 .本館-量の1つ[data-警告="1"] { background: #c8352b; color: #fff; box-shadow: 0 0 6px rgba(200, 53, 43, 0.6); }
 .本館-量の1つ[data-警告="1"] .本館-量の棒 { background: rgba(255, 255, 255, 0.3); }
+.本館-気持ちの札 { flex: none; display: inline-flex; align-items: center; gap: 4px; max-width: 108px; height: 22px; padding: 0 7px; border: 0; border-radius: 11px; background: rgba(0, 0, 0, 0.28); color: #f6e7c4; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.本館-気持ちの札:focus-visible { outline: 2px solid #f6e7c4; outline-offset: 1px; }
+.本館-気持ちの心 { font-size: 12px; line-height: 1; color: #ff9db1; }
+.本館-気持ちの札[data-気分="うれしい"] .本館-気持ちの心 { color: #ffd166; }
+.本館-気持ちの札[data-気分="すね"] .本館-気持ちの心, .本館-気持ちの札[data-気分="つらい"] .本館-気持ちの心 { color: #9db8ff; }
+.本館-気持ちの札[data-空="1"] .本館-気持ちの心 { color: #bcaea4; }
+.本館-気持ちの棒箱 { flex: none; position: relative; width: 22px; height: 6px; border-radius: 3px; background: rgba(246, 231, 196, 0.25); overflow: hidden; }
+.本館-気持ちの棒 { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: #ff9db1; }
+.本館-気持ちの字 { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; letter-spacing: 0; }
+.本館-気持ちの窓 { position: fixed; inset: 0; z-index: 56; display: flex; align-items: center; justify-content: center; padding: max(16px, var(--本館-safe-t, 0px)) 16px 16px; background: rgba(30, 18, 8, 0.55); }
+.本館-気持ちの窓[hidden] { display: none; }
+.本館-気持ちの紙 { box-sizing: border-box; display: flex; flex-direction: column; width: min(420px, 100%); max-height: min(640px, 100%); border-radius: 12px; overflow: hidden; background: #fffaf0; color: #5a4128; border: 2px solid #8a6a3c; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+.本館-気持ちの紙頭 { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #7a5230; color: #f6e7c4; border-bottom: 2px solid #2e1a0b; }
+.本館-気持ちの紙題 { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; }
+.本館-気持ちの閉じ { flex: none; width: 32px; height: 32px; border: 0; border-radius: 16px; background: rgba(0, 0, 0, 0.28); color: #f6e7c4; font-size: 15px; cursor: pointer; }
+.本館-気持ちの中 { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 14px 16px; font-size: 13px; line-height: 1.55; }
+.本館-気持ちの日 { font-size: 13px; color: #8a6a3c; } .本館-気持ちの日 b { font-size: 26px; color: #c2527a; margin-right: 2px; }
+.本館-気持ちの小見出し { margin: 12px 0 4px; font-size: 12px; color: #8a6a3c; border-bottom: 1px dashed #c9a96e; padding-bottom: 2px; }
+.本館-気持ちの字句 { margin: 2px 0; overflow-wrap: anywhere; }
+.本館-気持ちの夢 { padding-left: 8px; border-left: 3px solid #f0b8c8; }
+.本館-気持ちの数 { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.本館-気持ちの数名 { flex: none; width: 3.6em; font-size: 12px; }
+.本館-気持ちの数箱 { flex: 1; position: relative; height: 8px; border-radius: 4px; background: #eadcc0; overflow: hidden; }
+.本館-気持ちの数棒 { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #e67e9a; }
+.本館-気持ちの数字 { flex: none; width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }
 .本館-引き出しの窓たち { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } 
 .本館-引き出しの窓たち .本館-引き出しの窓札 { font-size: 12px; padding: 0 2px; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.15; white-space: nowrap; min-width: 0; } 
 .本館-引き出しの窓札 .本館-窓札の絵 { font-size: 15px; line-height: 1; }
@@ -525,3 +550,24 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 .本館-自動の保存 { flex: none; min-height: 36px; padding: 0 10px; border: 1.5px solid #8a6a3c; border-radius: 10px; background: #f3e4c0; color: #6e4a24; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .本館-自動の行[data-編集="1"] { background: #fff7de; }
 .本館-引き出しの隠し入れ { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+:root[data-本館-分割] .本館-ページ, :root[data-本館-分割] .本館-Web窓 { inset: auto; left: 0; right: 0; overflow: hidden; }
+:root[data-本館-分割="1"] .本館-ページ { top: 0; height: var(--本館-分, 50%); }
+:root[data-本館-分割="1"] .本館-Web窓 { top: var(--本館-分, 50%); bottom: 0; }
+:root[data-本館-分割="1"][data-本館-入替] .本館-Web窓 { top: 0; bottom: auto; height: var(--本館-分, 50%); }
+:root[data-本館-分割="1"][data-本館-入替] .本館-ページ { top: var(--本館-分, 50%); height: auto; bottom: 0; }
+:root[data-本館-分割="動画"] .本館-動画窓 { top: 0; bottom: auto; height: var(--本館-分); }
+:root[data-本館-分割="動画"] .本館-ページ, :root[data-本館-分割="動画"] .本館-Web窓:not(.本館-動画窓) { top: var(--本館-分); bottom: 0; height: auto; }
+:root[data-本館-分割="動画"][data-本館-入替] .本館-動画窓 { top: auto; bottom: 0; height: var(--本館-分); }
+:root[data-本館-分割="動画"][data-本館-入替] .本館-ページ, :root[data-本館-分割="動画"][data-本館-入替] .本館-Web窓:not(.本館-動画窓) { top: 0; bottom: var(--本館-分); }
+.本館-動画窓 .本館-Web窓の窓 { background: #000; }
+:root[data-本館-分割="1"]:not([data-本館-入替]) .本館-ページの頭, :root[data-本館-分割="1"][data-本館-入替] .本館-Web窓の帯,
+:root[data-本館-分割="動画"]:not([data-本館-入替]) .本館-動画窓 .本館-Web窓の帯, :root[data-本館-分割="動画"][data-本館-入替] .本館-ページの頭, :root[data-本館-分割="動画"][data-本館-入替] .本館-Web窓:not(.本館-動画窓) .本館-Web窓の帯 { height: calc(48px + var(--本館-safe-t)); min-height: 0; padding-top: var(--本館-safe-t); padding-bottom: 0; font-size: 14px; }
+:root[data-本館-分割="1"][data-本館-入替] .本館-ページの頭, :root[data-本館-分割="1"]:not([data-本館-入替]) .本館-Web窓の帯,
+:root[data-本館-分割="動画"]:not([data-本館-入替]) .本館-ページの頭, :root[data-本館-分割="動画"]:not([data-本館-入替]) .本館-Web窓:not(.本館-動画窓) .本館-Web窓の帯, :root[data-本館-分割="動画"][data-本館-入替] .本館-動画窓 .本館-Web窓の帯 { height: 34px; min-height: 0; padding: 0 12px; font-size: 13px; }
+:root[data-本館-分割] .本館-Web窓のボタン { min-width: 30px; height: 30px; font-size: 15px; }
+.本館-分け線 { position: absolute; left: 0; right: 0; top: var(--本館-分, 50%); height: 36px; transform: translateY(-50%); z-index: 6; display: flex; align-items: center; justify-content: center; cursor: row-resize; touch-action: none; -webkit-tap-highlight-color: transparent; }
+:root[data-本館-分割="動画"] .本館-分け線 { cursor: default; }
+:root[data-本館-分割="動画"] .本館-分け線の芯 { display: none; }
+.本館-分け線::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--本館-枠); }
+.本館-分け線の芯 { position: relative; width: 72px; height: 8px; border-radius: 999px; background: var(--本館-差し色); opacity: .85; }
+.本館-分け線のボタン { position: absolute; right: 10px; top: 50%; margin-top: -16px; width: 32px; height: 32px; padding: 0; border: 1px solid var(--本館-枠); border-radius: 999px; background: var(--本館-面); color: var(--本館-文字); font: inherit; font-size: 15px; line-height: 1; cursor: pointer; touch-action: manipulation; }
