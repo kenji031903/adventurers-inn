@@ -18,6 +18,7 @@
   --本館-字: 16px;
   --本館-ボタン: 56px;
   --本館-小ボタン: 44px;
+  --本館-タブの高さ: 46px; 
   --本館-safe-t: env(safe-area-inset-top, 0px);
   --本館-safe-r: env(safe-area-inset-right, 0px);
   --本館-safe-b: env(safe-area-inset-bottom, 0px);
@@ -432,10 +433,11 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-板の自分の絵行 { display: grid; grid-template-columns: 64px repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; min-width: 0; align-items: center; }
 .本館-板の自分の絵 { min-width: 0; height: 36px; text-align: center; font-size: 18px; }
 .本館-板の自分の絵候補 { padding: 0; font-size: 18px; }
-.本館-まとめの帯 { position: relative; flex: 0 0 auto; z-index: 6; margin: calc(var(--本館-safe-t) + 12px) 12px 8px 76px; height: 50px; padding: 4px; box-sizing: border-box; border-radius: 14px; border: 1px solid var(--本館-紙の枠); background: color-mix(in srgb, var(--本館-紙の地) 95%, transparent); box-shadow: 0 4px 14px #0005; font-family: "Kaisei Decol", "Yu Mincho", serif; }
-.本館-まとめの帯 > button { position: relative; height: 40px; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0 4px; overflow: visible; }
+.本館-まとめの帯 { position: relative; flex: 0 0 auto; z-index: 6; margin: calc(var(--本館-safe-t) + 12px) 12px 8px 76px; height: calc(var(--本館-タブの高さ) + 8px); padding: 4px; box-sizing: border-box; border-radius: 14px; border: 1px solid var(--本館-紙の枠); background: color-mix(in srgb, var(--本館-紙の地) 95%, transparent); box-shadow: 0 4px 14px #0005; font-family: "Kaisei Decol", "Yu Mincho", serif; }
+.本館-まとめの帯 > button { position: relative; height: var(--本館-タブの高さ); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.15; padding: 0 2px; overflow: visible; } 
+.本館-まとめの帯 .本館-まとめの絵 { font-size: 15px; line-height: 1; }
 .本館-まとめの帯 .本館-まとめの名 { overflow: hidden; text-overflow: clip; white-space: nowrap; min-width: 0; }
-@media (max-width: 430px) { :is(div, nav, section).本館-まとめの帯 > button { flex: 1 1 auto; } .本館-まとめの帯 > button { padding: 0 2px; gap: 2px; font-size: 12px; letter-spacing: -0.02em; } .本館-まとめの帯 .本館-まとめの絵 { display: none; } .本館-まとめの帯 > button .本館-まとめの名 { font-size: 11.5px; letter-spacing: -0.02em; } }
+@media (max-width: 430px) { .本館-まとめの帯 > button .本館-まとめの名 { font-size: 11.5px; letter-spacing: -0.02em; } } 
 .本館-ページ[data-まとめ] > .本館-ページの頭 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .本館-ページ[data-まとめ] > .本館-ページの中 { padding-top: 0; contain: layout paint; }
 .本館-板の品, .本館-まとめの帯 > button { position: relative; }
