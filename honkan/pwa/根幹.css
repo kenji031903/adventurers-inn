@@ -457,6 +457,15 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-音の行 .本館-音の名 { font-weight: 700; }
 .本館-音の行 input[type="range"] { width: 100%; height: 32px; accent-color: var(--本館-差し色); }
 .本館-音の行 > button.本館-控えめ { grid-column: 2 / -1; justify-self: start; }
+.本館-まとめの名の行 { display: flex; gap: 8px; align-items: center; min-height: 48px; }
+.本館-まとめの名の行 input { min-height: 40px; font-size: 16px; min-width: 0; }
+.本館-まとめの名の行 input:last-child { flex: 1 1 auto; }
+.本館-まとめの仲間 { display: flex; gap: 4px; align-items: center; min-height: 48px; }
+.本館-まとめの足し { flex-wrap: wrap; gap: 6px; }
+.本館-まとめの仲間 .本館-まとめの仲間の名 { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; }
+.本館-まとめの仲間 > button { flex: 0 0 auto; min-width: 40px; min-height: 44px; padding: 0 6px; }
+.本館-まとめの足し > button { flex: 1 1 auto; }
+.本館-まとめの仲間 select { min-height: 44px; font-size: 16px; flex: 1 1 8em; min-width: 0; }
 :root[data-工房の席="見せる"] .本館-まとめの帯 { margin-right: calc(24px + var(--本館-小ボタン) + var(--本館-safe-r)); } 
 .本館-引き出しの小ボタン[data-API="1"] { background: #c0392b; border-color: #5e140c; box-shadow: 0 0 0 3px #ff8a7a99, 0 2px 0 #5e140c; }
 .本館-引き出しの小ボタン[data-自動="1"] { background: #c0392b; border-color: #5e140c; box-shadow: 0 0 0 3px #ff8a7a99, 0 2px 0 #5e140c; }
