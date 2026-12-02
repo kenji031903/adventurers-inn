@@ -175,6 +175,7 @@ function recWarm() {
 var RECWL = null;
 function recWakeOn() { try { if (navigator.wakeLock && !RECWL) navigator.wakeLock.request('screen').then(function (l) { RECWL = l; l.addEventListener('release', function () { if (RECWL === l) RECWL = null; }); }, function () {}); } catch (e) {} }
 function recWakeOff() { var l = RECWL; RECWL = null; try { if (l) l.release(); } catch (e) {} }
+window.addEventListener('pagehide', function () { recWarmDrop(); }); // 頼み1136: WebView が見えなくなったら（pagehide）すぐ温めた流れを手放す（小窓の onPause では visibilitychange が来ないことがある）
 document.addEventListener('visibilitychange', function () { if (document.hidden) recWarmDrop(); else if (REC.mr && REC.mr.state !== 'inactive') recWakeOn(); });
 // 頼み1020（K256）: ハンズフリー用。録りつづけて、声のあと1秒だまったら（宿の 区切りの見立て と同じ数）宿へ rec-vad cut を送る。声が3秒なければ drop。耳（AudioContext）が動かなければ deaf
 function recVadStop() { var v = REC.vad; REC.vad = null; if (v) { clearInterval(v.t); try { v.ac.close(); } catch (e) {} } }
@@ -212,6 +213,7 @@ function recCmd(d) {
       return navigator.mediaDevices.getUserMedia({ audio: true }).catch(function (e) {
         var nm = (e && e.name) || '';
         if (REC.id !== id || n >= 4 || !(nm === 'NotReadableError' || nm === 'AbortError' || nm === 'TrackStartError')) throw e;
+        recWarmDrop(); // 頼み1136: 取り合いのやり直しの前に、自分の温めた流れを手放す（自分が握ったままで NotReadable になるのを防ぐ）
         return new Promise(function (ok) { setTimeout(ok, [250, 500, 900, 1500][n]); }).then(function () { if (REC.id !== id) throw e; return gum(n + 1); });
       });
     };
