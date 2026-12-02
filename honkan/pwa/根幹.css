@@ -593,3 +593,5 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 .本館-分け線のボタン { position: absolute; right: 10px; top: 50%; margin-top: -16px; width: 32px; height: 32px; padding: 0; border: 1px solid var(--本館-枠); border-radius: 999px; background: var(--本館-面); color: var(--本館-文字); font: inherit; font-size: 15px; line-height: 1; cursor: pointer; touch-action: manipulation; }
 .本館-引き出しの戻す { align-self: center; margin: 14px 0 6px; padding: 8px 16px; min-height: 40px; border: 1px solid #d9c9a8; border-radius: 999px; background: #fffaf0; color: #7a5a2c; font-size: 13px; cursor: pointer; }
 .本館-引き出しの戻す[hidden] { display: none; }
+.本館-書庫リンク { display: inline; padding: 0 3px; margin: 0; border: 0; border-bottom: 1.5px dashed #8a6020; border-radius: 3px; background: rgba(201,162,74,.18); color: #6e4a24; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.本館-書庫リンク::before { content: '📖'; margin-right: 2px; }
