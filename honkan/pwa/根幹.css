@@ -578,6 +578,13 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 :root[data-本館-分割="1"][data-本館-入替] .本館-ページの頭, :root[data-本館-分割="1"]:not([data-本館-入替]) .本館-Web窓の帯,
 :root[data-本館-分割="動画"]:not([data-本館-入替]) .本館-ページの頭, :root[data-本館-分割="動画"]:not([data-本館-入替]) .本館-Web窓:not(.本館-動画窓) .本館-Web窓の帯, :root[data-本館-分割="動画"][data-本館-入替] .本館-動画窓 .本館-Web窓の帯 { height: 34px; min-height: 0; padding: 0 12px; font-size: 13px; }
 :root[data-本館-分割] .本館-Web窓のボタン { min-width: 30px; height: 30px; font-size: 15px; }
+:root[data-本館-分割="2"] .本館-ページ { inset: auto; left: 0; right: 0; overflow: hidden; }
+:root[data-本館-分割="2"] .本館-ページ[data-並び="上"] { top: 0; height: var(--本館-分, 50%); }
+:root[data-本館-分割="2"] .本館-ページ[data-並び="下"] { top: var(--本館-分, 50%); bottom: 0; height: auto; }
+:root[data-本館-分割="2"][data-本館-入替] .本館-ページ[data-並び="下"] { top: 0; bottom: auto; height: var(--本館-分, 50%); }
+:root[data-本館-分割="2"][data-本館-入替] .本館-ページ[data-並び="上"] { top: var(--本館-分, 50%); bottom: 0; height: auto; }
+:root[data-本館-分割="2"]:not([data-本館-入替]) .本館-ページ[data-並び="上"] .本館-ページの頭, :root[data-本館-分割="2"][data-本館-入替] .本館-ページ[data-並び="下"] .本館-ページの頭 { height: calc(48px + var(--本館-safe-t)); min-height: 0; padding-top: var(--本館-safe-t); padding-bottom: 0; font-size: 15px; }
+:root[data-本館-分割="2"]:not([data-本館-入替]) .本館-ページ[data-並び="下"] .本館-ページの頭, :root[data-本館-分割="2"][data-本館-入替] .本館-ページ[data-並び="上"] .本館-ページの頭 { height: 34px; min-height: 0; padding: 0 12px; font-size: 13px; }
 .本館-分け線 { position: absolute; left: 0; right: 0; top: var(--本館-分, 50%); height: 36px; transform: translateY(-50%); z-index: 6; display: flex; align-items: center; justify-content: center; cursor: row-resize; touch-action: none; -webkit-tap-highlight-color: transparent; }
 :root[data-本館-分割="動画"] .本館-分け線 { cursor: default; }
 :root[data-本館-分割="動画"] .本館-分け線の芯 { display: none; }
