@@ -205,6 +205,7 @@ function recCmd(d) {
   if (c === 'rec-start') {
     if (REC.mr) { try { REC.mr.onstop = null; if (REC.mr.state !== 'inactive') REC.mr.stop(); } catch (e) {} } recFree();
     REC.id = id;
+    if (typeof micR !== 'undefined' && micR) { var 前の = micR; micWant = false; micR = null; try { 前の.onend = null; 前の.abort(); } catch (e) {} } // 頼み1204: 前の聞きとり（Web Speech）が マイクを持ったままだと録音が NotReadable になる。録る前に手放す
     if (!REC_OK()) { recTell({ ev: 'rec-fail', id: id, err: 'unsupported' }); return; }
     // 頼み850: 間を細かくして、放された瞬間に近く録り始める（赤くなるまでの待ちを短く）／頼み846: 小窓のハンズフリー等がマイクを持っている間は NotReadableError になる。放すまで少し待って、やり直す
     var gum = function (n) {
