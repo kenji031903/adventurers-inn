@@ -607,3 +607,10 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 .本館-引き出しの戻す[hidden] { display: none; }
 .本館-書庫リンク { display: inline; padding: 0 3px; margin: 0; border: 0; border-bottom: 1.5px dashed #8a6020; border-radius: 3px; background: rgba(201,162,74,.18); color: #6e4a24; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 .本館-書庫リンク::before { content: '📖'; margin-right: 2px; }
+.本館-外リンク { color: #1a5fb4; text-decoration: underline; overflow-wrap: anywhere; word-break: break-all; cursor: pointer; touch-action: manipulation; }
+.本館-小画像 { display: block; margin: 6px 0 2px; padding: 0; border: 1px solid rgba(0,0,0,.2); border-radius: 8px; background: rgba(0,0,0,.04); overflow: hidden; cursor: zoom-in; touch-action: manipulation; max-width: 100%; }
+.本館-小画像 img { display: block; max-width: 100%; max-height: 160px; width: auto; height: auto; object-fit: contain; }
+.本館-大画像の幕 { position: fixed; inset: 0; z-index: 2147483200; background: rgba(0,0,0,.85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; box-sizing: border-box; }
+.本館-大画像 { max-width: 100%; max-height: calc(100% - 100px); object-fit: contain; border-radius: 6px; background: #fff; }
+.本館-大画像の閉じる, .本館-大画像の元 { min-height: 44px; padding: 0 18px; border: 1px solid rgba(255,255,255,.6); border-radius: 22px; background: rgba(255,255,255,.15); color: #fff; font: inherit; font-size: 15px; cursor: pointer; touch-action: manipulation; }
+.本館-大画像の閉じる { align-self: flex-end; }
