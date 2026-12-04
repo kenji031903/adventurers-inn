@@ -616,3 +616,8 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 .本館-大画像 { max-width: 100%; max-height: calc(100% - 100px); object-fit: contain; border-radius: 6px; background: #fff; }
 .本館-大画像の閉じる, .本館-大画像の元 { min-height: 44px; padding: 0 18px; border: 1px solid rgba(255,255,255,.6); border-radius: 22px; background: rgba(255,255,255,.15); color: #fff; font: inherit; font-size: 15px; cursor: pointer; touch-action: manipulation; }
 .本館-大画像の閉じる { align-self: flex-end; }
+.本館-引き出しのまとめ[aria-busy="true"] { opacity: .55; }
+.本館-添付 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; margin: 6px 0 2px; max-width: 100%; }
+.本館-添付 .本館-小画像 { margin: 0; }
+.本館-添付 .本館-小画像[hidden], .本館-添付ファイル[hidden] { display: none; }
+.本館-添付ファイル { min-height: 44px; max-width: 100%; padding: 0 14px; border: 1px solid rgba(0,0,0,.25); border-radius: 22px; background: rgba(255,255,255,.7); color: inherit; font: inherit; font-size: 14px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
