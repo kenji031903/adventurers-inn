@@ -455,6 +455,7 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-まとめの帯 > button { position: relative; box-sizing: border-box; flex: 1 1 0; min-width: 0; height: var(--本館-タブの高さ); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.15; padding: 0 2px; overflow: visible; } 
 .本館-まとめの帯 .本館-まとめの絵 { font-size: 15px; line-height: 1; }
 .本館-まとめの帯 .本館-まとめの名 { overflow: hidden; text-overflow: clip; white-space: nowrap; min-width: 0; }
+@media (min-width: 431px) { .本館-まとめの帯 > button .本館-まとめの名 { font-size: var(--本館-帯の字, 12px); letter-spacing: -0.02em; } } 
 @media (max-width: 430px) { .本館-まとめの帯 > button .本館-まとめの名 { font-size: 11.5px; letter-spacing: -0.02em; } } 
 .本館-ページ[data-まとめ] > .本館-ページの頭 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .本館-ページ[data-まとめ] > .本館-ページの中 { padding-top: 0; contain: layout paint; }
