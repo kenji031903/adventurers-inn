@@ -117,6 +117,7 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-吹き出し[data-押せる="1"] { cursor: pointer; border-color: var(--本館-差し色); } 
 .本館-ページ { position: absolute; inset: 0; background: var(--本館-床); display: flex; flex-direction: column; }
 .本館-ページ[hidden] { display: none; }
+@media (min-width: 761px) { .本館-ページの中 { zoom: .9; } }
 .本館-ページの頭 { display: flex; align-items: center; gap: 8px; height: calc(68px + var(--本館-safe-t)); padding: var(--本館-safe-t) 16px 0 76px; box-sizing: border-box; font-weight: 700; }
 .本館-ページの中 { position: relative; flex: 1; overflow: auto; }
 .本館-ページの中, .本館-小窓, .本館-板 { overscroll-behavior: contain; }
