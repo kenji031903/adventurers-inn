@@ -194,6 +194,7 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-引き出しの幕[hidden] { display: none; }
 .本館-引き出しのタブ { position: absolute; right: 0; top: 32%; z-index: 4; width: 32px; height: 60px; padding: 0; border: 2px solid #2e1a0b; border-right: 0; border-radius: 16px 0 0 16px; background: linear-gradient(90deg, #ffffff1f, #00000038), var(--本館-木目) center / 220px, #7a5230; box-shadow: inset 0 1px 0 #ffffff40, -2px 3px 8px #0006; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; display: flex; align-items: center; justify-content: center; }
 .本館-層[data-層="知らせ"] > .本館-引き出しのタブ { visibility: hidden !important; pointer-events: none !important; }
+@media (hover: hover) and (pointer: fine) { :root:not([data-本館-小窓="1"]):not([data-本館-ゲーム中]) .本館-層[data-層="知らせ"] > .本館-引き出しのタブ { visibility: visible !important; pointer-events: auto !important; } }
 .本館-引き出しのタブ svg { width: 22px; height: 32px; display: block; filter: drop-shadow(0 0 5px #ffc85acc); pointer-events: none; }
 .本館-引き出しのタブ[data-開="1"] { box-shadow: inset 0 1px 0 #ffffff40, -2px 3px 12px #ffb84a88; }
 .本館-引き出しのタブ .本館-印 { position: absolute; top: -7px; left: -7px; min-width: 20px; height: 20px; border-radius: 10px; background: #c8352b; border: 1.5px solid #fffaf0; color: #fff; font-size: 11px; line-height: 17px; text-align: center; padding: 0 4px; box-sizing: border-box; font-family: system-ui, sans-serif; }
@@ -345,6 +346,18 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-引き出しの答え[aria-pressed="true"] { background: #f6dc9a; border-color: #8a6a3c; box-shadow: inset 0 0 0 2px #e0b040; font-weight: 700; }
 .本館-引き出しの答え[aria-pressed="true"]::after { content: " ✓"; color: #3d8a4a; }
 .本館-引き出しの答え:disabled { opacity: .5; }
+.本館-引き出しの試しの表 { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.本館-引き出しの試しの行 { display: flex; align-items: center; gap: 8px; }
+.本館-引き出しの試しの名 { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; color: #4a3520; }
+.本館-引き出しの試しの丸ばつ { display: flex; gap: 6px; flex: none; }
+.本館-引き出しの試しの印 { width: 44px; min-height: var(--本館-小ボタン); border: 1.5px solid #c8ab6c; border-radius: 10px; background: #fbf1da; color: #4a3520; font: inherit; font-size: 18px; cursor: pointer; touch-action: manipulation; }
+.本館-引き出しの試しの印[data-印="○"][aria-pressed="true"] { background: #cfe9c8; border-color: #3d8a4a; box-shadow: inset 0 0 0 2px #3d8a4a; font-weight: 700; }
+.本館-引き出しの試しの印[data-印="×"][aria-pressed="true"] { background: #f4c9c0; border-color: #b04030; box-shadow: inset 0 0 0 2px #b04030; font-weight: 700; }
+.本館-引き出しの試しの欄 { display: block; width: 100%; box-sizing: border-box; border: 1.5px solid #c8ab6c; border-radius: 10px; background: #fffaf0; color: #4a3520; font: inherit; font-size: 15px; padding: 8px 10px; resize: vertical; }
+.本館-引き出しの試しの荷 { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; font-size: 13px; }
+.本館-引き出しの試しの添える, .本館-引き出しの試しの送る { min-height: var(--本館-小ボタン); border: 1.5px solid #c8ab6c; border-radius: 10px; background: #fbf1da; color: #4a3520; font: inherit; font-size: 15px; padding: 6px 12px; margin: 4px 6px 0 0; cursor: pointer; touch-action: manipulation; }
+.本館-引き出しの試しの送る { background: #f6dc9a; font-weight: 700; }
+.本館-引き出しの試しの添える:disabled, .本館-引き出しの試しの送る:disabled, .本館-引き出しの試しの印:disabled { opacity: .5; }
 .本館-引き出しの札の済み { font-size: 13px; color: #8a6a3c; }
 .本館-引き出しの書く { display: flex; gap: 6px; }
 .本館-引き出しの書く input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; border: 1.5px solid #c8ab6c; border-radius: 10px; padding: 0 10px; font: inherit; font-size: 16px; background: #fffdf6; color: #4a3520; }
