@@ -653,3 +653,12 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 .本館-添付 .本館-小画像 { margin: 0; }
 .本館-添付 .本館-小画像[hidden], .本館-添付ファイル[hidden] { display: none; }
 .本館-添付ファイル { min-height: 44px; max-width: 100%; padding: 0 14px; border: 1px solid rgba(0,0,0,.25); border-radius: 22px; background: rgba(255,255,255,.7); color: inherit; font: inherit; font-size: 14px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+html[data-yado-light] *, html[data-yado-light] *::before, html[data-yado-light] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: none !important; will-change: auto !important; }
+html[data-yado-light] .flr-きら, html[data-yado-light] .flr-光, html[data-yado-light] .flr-星, html[data-yado-light] .flr-ゆげ,
+html[data-yado-light] .fif-花, html[data-yado-light] .fif-軌, html[data-yado-light] .kt-foil, html[data-yado-light] .kt-r5,
+html[data-yado-light] .myr-秘光, html[data-yado-light] .myr-秘灯, html[data-yado-light] .myr-秘電球列, html[data-yado-light] .myr-おやすみ月,
+html[data-yado-light] .sj-stars i, html[data-yado-light] .fort-fball { animation: none !important; }
+html[data-yado-light] .flr-きら, html[data-yado-light] .flr-ゆげ, html[data-yado-light] .fif-花, html[data-yado-light] .fif-軌 { display: none !important; }
+html[data-yado-light] .myr-秘光, html[data-yado-light] .myr-秘灯, html[data-yado-light] .myr-秘飾 { filter: none !important; }
+html[data-yado-light] .flr-姿 img, html[data-yado-light] .rx-子 .rx-姿 img, html[data-yado-light] .rx-家具, html[data-yado-light] .mk-絵 { filter: drop-shadow(0 1px 1px #0006) !important; }
+html[data-yado-light] .rx-子 .rx-姿 img { animation: none !important; }
