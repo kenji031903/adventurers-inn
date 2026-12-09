@@ -161,6 +161,7 @@ var REC = { id: 0, st: null, mr: null, ch: [] };
 function recTell(o) { o.inn = 'mic'; try { if (innWin) innWin.postMessage(o, '*'); } catch (e) {} }
 function recFree() { recVadStop(); recWakeOff(); var st = REC.st; REC.st = null; REC.mr = null; REC.ch = []; if (st) try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
 // 頼み951: 温め。🎤 を押した瞬間（rec-warm）に流れを先に取り、20秒だけ手元に置く。rec-start はそれを使う（毎回 getUserMedia をやり直すと、つながるまでの 0.3〜1秒 の声が録れず、頭の数文字が欠けた）
+var RECW_MS = 3000; // 頼み1525: 温めた流れを手元に置く長さ。20秒だと、BT イヤホンが通話のモード（HFP）のまま音楽が通話音質に落ちてぶつぶつ切れた。押した瞬間（pointerdown）から録り始め（click）までに要る分だけ（3秒）にし、使われなければすぐ track.stop() で手放す
 var RECW = { st: null, p: null, t: null };
 function recWarmDrop() { clearTimeout(RECW.t); RECW.t = null; var st = RECW.st; RECW.st = null; RECW.p = null; if (st) try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
 function recWarmLive(st) { try { var L = st && st.getTracks ? st.getTracks() : []; return L.length > 0 && L.every(function (t) { return t.readyState !== 'ended'; }); } catch (e) { return false; } }
@@ -168,7 +169,7 @@ function recWarm() {
   if (REC.st || RECW.st || RECW.p || !REC_OK()) return;
   var p = RECW.p = navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
     if (RECW.p !== p || REC.st) { try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
-    RECW.p = null; RECW.st = st; clearTimeout(RECW.t); RECW.t = setTimeout(recWarmDrop, 20000);
+    RECW.p = null; RECW.st = st; clearTimeout(RECW.t); RECW.t = setTimeout(recWarmDrop, RECW_MS);
   }, function () { if (RECW.p === p) RECW.p = null; });
 }
 // 頼み962: 録っているあいだは画面を暗くしない（スマホは暗くなると流れが切れて、赤いまま音が入らなくなった）
@@ -228,7 +229,7 @@ function recCmd(d) {
       mr.onstop = function () {
         recVadStop();
         var ch = REC.ch.slice(), mime = mr.mimeType || ty || 'audio/webm';
-        if (REC.mr === mr) { if (REC.keep && recWarmLive(REC.st)) { var ks = REC.st; REC.st = null; REC.mr = null; REC.ch = []; recWakeOff(); RECW.st = ks; clearTimeout(RECW.t); RECW.t = setTimeout(recWarmDrop, 20000); } else recFree(); } // 頼み962: 90秒の区切りは、流れを手放さず温めに回す（次の録りがすぐ始まる）
+        if (REC.mr === mr) { if (REC.keep && recWarmLive(REC.st)) { var ks = REC.st; REC.st = null; REC.mr = null; REC.ch = []; recWakeOff(); RECW.st = ks; clearTimeout(RECW.t); RECW.t = setTimeout(recWarmDrop, RECW_MS); } else recFree(); } // 頼み962: 90秒の区切りは、流れを手放さず温めに回す（次の録りがすぐ始まる）
         if (!ch.length) { recTell({ ev: 'rec-data', id: id, b64: '', mime: mime }); return; }
         var fr = new FileReader();
         fr.onload = function () { recTell({ ev: 'rec-data', id: id, b64: String(fr.result || '').split(',')[1] || '', mime: mime }); };
