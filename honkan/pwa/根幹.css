@@ -1,4 +1,9 @@
 
+html.yk-panel {
+  --本館-半窓-窓の高さ: 100dvh;
+  --本館-半窓-窓の最小: 240px;
+  --本館-半窓-絵の高さ: 42dvh;
+}
 :root {
   --本館-床: #fbf4ea;
   --本館-面: #ffffff;
@@ -127,6 +132,14 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-ページ[data-壁] { background-color: var(--本館-床); background-image: linear-gradient(color-mix(in srgb, var(--本館-床) 70%, transparent), color-mix(in srgb, var(--本館-床) 70%, transparent)), var(--本館-壁); background-size: auto, 420px; background-repeat: repeat; }
 .本館-知らせ { position: absolute; left: 50%; transform: translateX(-50%); top: calc(64px + var(--本館-safe-t)); max-width: calc(100% - 32px); background: var(--本館-文字); color: var(--本館-床); border-radius: 20px; padding: 8px 16px; font-size: 14px; box-shadow: var(--本館-影); }
 .本館-知らせ[hidden] { display: none; }
+.本館-進み { position: absolute; left: 50%; transform: translateX(-50%); top: calc(104px + var(--本館-safe-t)); width: min(420px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 6px; z-index: 7; pointer-events: none; }
+.本館-進み[hidden] { display: none; }
+.本館-進みの行 { background: var(--本館-文字); color: var(--本館-床); border-radius: 14px; padding: 6px 12px 8px; font-size: 13px; box-shadow: var(--本館-影); }
+.本館-進みの題 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.本館-進みの棒 { margin-top: 5px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .28); overflow: hidden; position: relative; }
+.本館-進みの中 { height: 100%; width: 0; border-radius: 3px; background: var(--本館-床); transition: width .25s ease; }
+.本館-進みの棒[data-待ち="1"] .本館-進みの中 { position: absolute; width: 35%; animation: 本館-進みの待ち 1.2s ease-in-out infinite; }
+@keyframes 本館-進みの待ち { 0% { left: -35%; } 100% { left: 100%; } }
 .本館-入力 { position: absolute; left: 0; right: 0; bottom: calc(var(--本館-kb) + var(--本館-帯));  display: flex; gap: 8px; padding: 8px 16px; background: var(--本館-面); border-top: 1px solid var(--本館-枠); box-sizing: border-box; }
 .本館-入力[hidden] { display: none; }
 .本館-入力 .本館-入力の閉じる { order: -1; min-width: 44px; width: 44px; padding: 0; background: var(--本館-床); color: var(--本館-文字); border: 1px solid var(--本館-枠); font-size: 18px; } 
