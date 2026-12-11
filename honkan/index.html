@@ -209,8 +209,9 @@ function recCmd(d) {
     if (typeof micR !== 'undefined' && micR) { var 前の = micR; micWant = false; micR = null; try { 前の.onend = null; 前の.abort(); } catch (e) {} } // 頼み1204: 前の聞きとり（Web Speech）が マイクを持ったままだと録音が NotReadable になる。録る前に手放す
     if (!REC_OK()) { recTell({ ev: 'rec-fail', id: id, err: 'unsupported' }); return; }
     // 頼み850: 間を細かくして、放された瞬間に近く録り始める（赤くなるまでの待ちを短く）／頼み846: 小窓のハンズフリー等がマイクを持っている間は NotReadableError になる。放すまで少し待って、やり直す
+    var 温め使い = false; // 頼み1563③: 温め済みの流れですぐ録り始めたか（冷えの録り始めは頭が弱いので、宿側が光るまでを長くする）
     var gum = function (n) {
-      if (n === 0 && RECW.st && recWarmLive(RECW.st)) { var w = RECW.st; RECW.st = null; clearTimeout(RECW.t); RECW.t = null; return Promise.resolve(w); } // 頼み951: 温め済みの流れがあれば すぐ録る
+      if (n === 0 && RECW.st && recWarmLive(RECW.st)) { 温め使い = true; var w = RECW.st; RECW.st = null; clearTimeout(RECW.t); RECW.t = null; return Promise.resolve(w); } // 頼み951: 温め済みの流れがあれば すぐ録る
       if (n === 0 && RECW.p) { var wp = RECW.p; return wp.then(function () { var w2 = RECW.st; if (w2 && recWarmLive(w2)) { RECW.st = null; clearTimeout(RECW.t); RECW.t = null; return w2; } return gum(1); }); } // 温めている最中ならそれを待つ
       return navigator.mediaDevices.getUserMedia({ audio: true }).catch(function (e) {
         var nm = (e && e.name) || '';
@@ -238,7 +239,7 @@ function recCmd(d) {
       };
       try { mr.start(); } catch (e) { recFree(); recTell({ ev: 'rec-fail', id: id, err: 'start' }); return; }
       REC.keep = false; recWakeOn();
-      recTell({ ev: 'rec-ok', id: id });
+      recTell({ ev: 'rec-ok', id: id, warm: 温め使い ? 1 : 0 });
       if (d.vad) recVad(st, mr, id); // 頼み1020
     }, function (e) { if (REC.id === id) recTell({ ev: 'rec-fail', id: id, err: (e && e.name) || 'err' }); });
     return;
