@@ -281,6 +281,8 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-引き出しの週[data-量="1"][hidden] { display: none; }
 .本館-量の1つ { position: relative; flex: none; width: 48px; height: 16px; border-radius: 6px; overflow: hidden; background: rgba(0, 0, 0, 0.28); color: #f6e7c4; }
 .本館-量の1つ[hidden] { display: none; }
+.本館-量の1つ[data-名="ヒナタ"] { width: auto; min-width: 48px; padding: 0 5px; }
+@media (max-width: 380px) { .本館-量の1つ[data-名="ヒナタ"] { padding: 0 3px; } .本館-量の1つ[data-名="ヒナタ"] .本館-量の字 { font-size: 9px; } }
 .本館-量の棒 { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(246, 231, 196, 0.3); }
 .本館-量の字 { position: relative; display: block; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; white-space: nowrap; letter-spacing: 0; }
 .本館-量の1つ[data-警告="1"] { background: #c8352b; color: #fff; box-shadow: 0 0 6px rgba(200, 53, 43, 0.6); }
