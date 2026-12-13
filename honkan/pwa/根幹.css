@@ -427,6 +427,7 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-板の品[data-ここ="1"] { outline: 3px dashed var(--本館-元-直-e0b040, #e0b040); outline-offset: -3px; }
 .本館-層[data-層="知らせ"] > .本館-小窓の幕, .本館-層[data-層="知らせ"] > .本館-知らせ { z-index: 7; }
 .本館-層[data-層="知らせ"] > .本館-塊の箱 { z-index: 5; } 
+.本館-層[data-層="知らせ"][data-層] > .本館-塊の箱[data-最前][data-block] { z-index: 9; }
 .本館-層[data-層="知らせ"] > .本館-引き出しのタブ { z-index: 6; }
 .本館-層[data-層="知らせ"]:has(> .本館-引き出しの幕[data-開="1"]) > .本館-塊の箱 { z-index: 6; }
 .本館-引き出しの幕 { position: absolute; inset: 0; z-index: 3; background: radial-gradient(ellipse at 100% 50%, var(--本館-元-直-3a22101f, #3a22101f), var(--本館-元-直-1e120866, #1e120866)); opacity: 0; visibility: hidden; transition: opacity .22s ease; -webkit-tap-highlight-color: transparent; }
