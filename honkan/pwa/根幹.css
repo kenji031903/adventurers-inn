@@ -562,9 +562,9 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-引き出しの泡[data-裏="1"] { align-self: center; max-width: 94%; padding: 6px 10px; border-radius: 10px; white-space: normal; font-size: 13px; line-height: 1.45; }
 .本館-引き出しの折りたたみ { width: 100%; }
 .本館-引き出しの見出し { cursor: pointer; font-weight: 700; list-style: none; user-select: none; -webkit-user-select: none; min-height: 32px; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; }
-.本館-引き出しの見出し::-webkit-details-marker { display: none; }
-.本館-引き出しの見出し::before { content: '▶'; font-size: 10px; flex: none; transition: transform .18s; }
-.本館-引き出しの折りたたみ[open] > .本館-引き出しの見出し::before { transform: rotate(90deg); }
+.本館-引き出しの折りたたみ.本館部品-たたみ { margin: 0; border: 0; background: none; border-radius: 0; color: inherit; width: 100%; }
+.本館-引き出しの折りたたみ.本館部品-たたみ > summary { padding: 0; min-height: 32px; }
+.本館-引き出しの折りたたみ > .本館部品-たたみの中 { display: block; padding: 0; }
 .本館-引き出しの折りたたみ中身 { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--本館-元-直-0000002a, #0000002a); white-space: pre-wrap; word-break: break-word; max-height: 50vh; overflow: auto; }
 .本館-引き出しの訳 { margin-bottom: 6px; padding: 6px 8px; border-radius: 6px; background: var(--本館-元-直-ffffffa6, #ffffffa6); color: var(--本館-元-直-3b2a18, #3b2a18); }
 .本館-引き出しの泡[data-種="作業係の知らせ"] { background: var(--本館-元-直-f1f8ee, #f1f8ee); border-color: var(--本館-元-直-3d8a4a, #3d8a4a); color: var(--本館-元-直-264a2f, #264a2f); }
@@ -574,10 +574,9 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-引き出しの泡[data-種="ほかの裏の知らせ"] { background: var(--本館-元-直-f2f3f5, #f2f3f5); border-color: var(--本館-元-直-9aa0a6, #9aa0a6); color: var(--本館-元-直-44484d, #44484d); }
 .本館-引き出しの泡[data-種="ほかの裏の知らせ"] .本館-引き出しの見出し { color: var(--本館-元-直-555b62, #555b62); }
 .本館-引き出しの動き { margin-top: 6px; padding-top: 4px; border-top: 1px dashed var(--本館-元-直-c8ab6c80, #c8ab6c80); white-space: normal; font-size: 13px; color: var(--本館-元-茶の板色, #6e4a24); }
-.本館-引き出しの動きの見出し { cursor: pointer; list-style: none; user-select: none; -webkit-user-select: none; min-height: 36px; display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--本館-元-直-8a5a2a, #8a5a2a); }
-.本館-引き出しの動きの見出し::-webkit-details-marker { display: none; }
-.本館-引き出しの動きの見出し::before { content: '▶'; font-size: 10px; flex: none; transition: transform .18s; }
-.本館-引き出しの動き[open] > .本館-引き出しの動きの見出し::before { transform: rotate(90deg); }
+.本館-引き出しの動き.本館部品-たたみ { background: none; border: 0; border-radius: 0; margin: 6px 0 0; }
+.本館-引き出しの動き.本館部品-たたみ > summary { min-height: 36px; padding: 0; font-weight: 700; color: var(--本館-元-直-8a5a2a, #8a5a2a); }
+.本館-引き出しの動き > .本館部品-たたみの中 { display: block; padding: 0; }
 .本館-引き出しの動きの中身 { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 2px; max-height: 50vh; overflow: auto; }
 .本館-引き出しの動きの題 { font-weight: 700; margin-bottom: 2px; }
 .本館-引き出しの動きの段 { display: flex; flex-direction: column; gap: 4px; }
