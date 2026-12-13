@@ -337,7 +337,7 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 :root[data-本館-暗い] .本館-層[data-層="知らせ"] > :is(.本館-席, .本館-引き出しのタブ) { opacity: .2; }
 .本館-キャラ { position: absolute; right: calc(84px + var(--本館-safe-r)); bottom: calc(var(--本館-帯) + 8px); font-size: 56px; line-height: 1; }
 .本館-キャラ[hidden] { display: none; }
-.本館-吹き出し { position: absolute; left: 16px; right: 16px; bottom: calc(var(--本館-帯) + 96px); margin: 0 auto; max-width: 480px; background: var(--本館-吹きの地); color: var(--本館-吹きの字); border: 1.5px solid var(--本館-吹きの枠); border-radius: 18px; padding: 10px 16px; box-shadow: 0 3px 10px var(--本館-元-直-3a22104d, #3a22104d); line-height: 1.5; overflow-wrap: anywhere; animation: 本館-吹きふわ .25s ease-out 1; }
+.本館-吹き出し { position: absolute; left: calc(16px + var(--本館-吹きの横, 0px)); right: calc(16px - var(--本館-吹きの横, 0px)); bottom: calc(var(--本館-帯) + 96px); margin: 0 auto; max-width: 480px; background: var(--本館-吹きの地); color: var(--本館-吹きの字); border: 1.5px solid var(--本館-吹きの枠); border-radius: 18px; padding: 10px 16px; box-shadow: 0 3px 10px var(--本館-元-直-3a22104d, #3a22104d); line-height: 1.5; overflow-wrap: anywhere; animation: 本館-吹きふわ .25s ease-out 1; }
 .本館-吹き出し::after { content: ""; position: absolute; left: calc(var(--本館-針x, 33px) - 7px); bottom: -9px; width: 14px; height: 14px; background: var(--本館-吹きの地); border-right: 1.5px solid var(--本館-吹きの枠); border-bottom: 1.5px solid var(--本館-吹きの枠); border-bottom-right-radius: 4px; transform: rotate(45deg) skew(8deg, 8deg); }
 @keyframes 本館-吹きふわ { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .本館-吹き出し { animation: none; } }
