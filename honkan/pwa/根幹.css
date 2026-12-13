@@ -786,6 +786,10 @@ html[data-本館-小窓="1"] .本館-塊の箱[data-小窓で隠す] { visibilit
 .本館-引き出しの泡 ::selection { background: var(--本館-元-直-f0c46a99, #f0c46a99); }
 .本館-コピーの札 { position: fixed; z-index: 2147483647; padding: 8px 16px; border-radius: 14px; background: var(--本館-元-直-2b1d14, #2B1D14); color: var(--本館-元-直-f6e7c1, #F6E7C1); border: 1.5px solid var(--本館-元-木の枠色, #8a6a3c); font-size: 14px; box-shadow: 0 2px 8px var(--本館-元-直-rgba_0_0_0_p4, rgba(0,0,0,.4)); }
 .本館-引き出しの丸.本館部品-APIの丸[data-API="1"] { background: var(--本館-元-直-c0392b, #c0392b); border-color: var(--本館-元-直-5e140c, #5e140c); box-shadow: 0 0 0 3px var(--本館-元-直-ff8a7a99, #ff8a7a99), 0 2px 0 var(--本館-元-直-5e140c, #5e140c); } 
+.本館-引き出しのタスク盤 { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--本館-元-直-fffaf0f5, #fffaf0f5); color: var(--本館-元-茶の枠色, #5a4128); padding-top: var(--本館-safe-t); }
+.本館-引き出しのタスク盤[hidden] { display: none; }
+.本館-引き出しのタスクの頭 { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 6px 10px; border-bottom: 1px solid var(--本館-元-木の枠色, #8a6a3c); background: var(--本館-元-直-e9d6a8, #e9d6a8); font-size: 14px; }
+.本館-引き出しのタスクの体 { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px 16px; -webkit-overflow-scrolling: touch; }
 .本館-引き出しの頭の畳み { display: none; }
 @media (orientation: landscape) and (max-height: 520px) {
   .本館-引き出しの頭の畳み { display: flex; align-items: center; justify-content: center; flex: none; min-height: 28px; margin: 0; padding: 0 10px; border: 0; border-bottom: 1px solid var(--本館-元-木の枠色, #8a6a3c); background: var(--本館-元-直-e9d6a8, #e9d6a8); color: var(--本館-元-茶の枠色, #5a4128); font: inherit; font-size: 12px; }
