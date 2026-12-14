@@ -399,7 +399,7 @@
     $('鍵をしまう').onclick = function () {
       var k = $('鍵の欄').value.trim(); $('鍵の欄').value = '';
       if (k.length < 32) { $('鍵の様子').textContent = '短すぎるよ（パソコンで作った鍵をそのまま）'; return; }
-      鍵をしまう(k); 板.描く(); 裏で読む();
+      鍵をしまう(k); 案内を閉じた = false; 案内を消す(); 板.描く(); 裏で読む();
     };
     $('版').textContent = 番頭の版 || '';
     $('速さ').textContent = '本館が開くまで ' + 開くまで + 'ms';
@@ -416,6 +416,32 @@
     if (!el) { el = document.createElement('div'); el.id = 'apb-札'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:16px;right:16px;bottom:96px;z-index:99999;padding:12px 14px;border-radius:12px;background:#3e2614;color:#fff8ec;font:15px/1.5 sans-serif;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)'; document.body.appendChild(el); }
     el.textContent = t;
     if (消す) setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 消す);
+    return el;
+  }
+  // ---- 頼み1582 Q19 宿アプリ: 鍵がない・合わないとき、空の画面や知らせのままにせず、やさしい案内を出す（入れ物＝橋なし のときだけ。鍵・URL は画面に出さない）
+  var 案内を閉じた = false;
+  var 案内の文 = {
+    なし: ['まだ宿とつながっていないよ', '宿の鍵が入っていないみたい。本館で作った鍵を、⚙ アプリ版の「鍵をはりつける」に入れてね。'],
+    ちがう: ['もう一度つなぎ直そう', '入れた鍵が合っていないみたい。本館で作った鍵を、もう一度はりつけてね。']
+  };
+  function 案内を消す() { var el = document.getElementById('apb-案内'); if (el && el.parentNode) el.parentNode.removeChild(el); }
+  function 案内を出す(わけ) {
+    if (!設定.橋なし || 案内を閉じた || !案内の文[わけ]) return null;
+    var el = document.getElementById('apb-案内');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'apb-案内'; el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:16px;right:16px;bottom:96px;z-index:99998;padding:14px 16px;border-radius:14px;background:#fffaf2;color:#3e2614;border:1px solid #c9b18f;font:15px/1.6 sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:520px;margin:0 auto';
+      document.body.appendChild(el);
+    }
+    el.textContent = ''; el.setAttribute('data-わけ', わけ);
+    var h = document.createElement('div'); h.style.cssText = 'font-weight:bold;margin-bottom:4px'; h.textContent = 案内の文[わけ][0]; el.appendChild(h);
+    var t = document.createElement('div'); t.textContent = 案内の文[わけ][1]; el.appendChild(t);
+    var 行 = document.createElement('div'); 行.style.cssText = 'display:flex;gap:8px;margin-top:10px'; el.appendChild(行);
+    var 鍵へ = document.createElement('button'); 鍵へ.type = 'button'; 鍵へ.setAttribute('data-id', '案内の鍵へ'); 鍵へ.textContent = '鍵を入れる';
+    var あとで = document.createElement('button'); あとで.type = 'button'; あとで.setAttribute('data-id', '案内のあとで'); あとで.textContent = 'あとで';
+    [鍵へ, あとで].forEach(function (b) { b.style.cssText = 'flex:1;font:inherit;min-height:44px;border-radius:10px;border:1px solid #c9b18f;background:#f6efe3;color:#3e2614'; 行.appendChild(b); });
+    鍵へ.onclick = function () { 案内を消す(); if (道具) 板を開く(); };
+    あとで.onclick = function () { 案内を閉じた = true; 案内を消す(); };
     return el;
   }
   var 新しくしている = false;
@@ -499,6 +525,7 @@
     return 箱P.then(function (箱) { return 箱.読む('写し', '今'); }).then(function (w) { 前の写し = (w && w.区画) || {}; 板を描き直す(); }).catch(function () { /* なし */ });
   }
   function 裏で読む() {
+    if (!設定.鍵) 案内を出す('なし'); // 頼み1582 Q19: 宿アプリで鍵がないときは、やさしい案内（電波の有無より先）
     if (!navigator.onLine) { 帯('電波なし（手もとの写しで動いているよ）', '黄'); return Promise.resolve(); }
     if (!設定.鍵) { 帯('掲示板の分は、鍵を入れると読むよ（本館はそのまま使える）', ''); return Promise.resolve(); }
     帯('裏で新しい分を読んでいるよ…', '');
@@ -506,9 +533,9 @@
       装いを受ける(r.装い);
       var 今 = r.区画 || {}; var 変わった = 手もとの箱.区画を比べる(前の写し, 今);
       前の写し = 今; if (変わった.length) 板を描き直す();
-      帯('つながっている（描き直したのは ' + (変わった.join('・') || 'なし') + '）', '緑');
+      帯('つながっている（描き直したのは ' + (変わった.join('・') || 'なし') + '）', '緑'); 案内を消す();
       return 箱P.then(function (箱) { return 箱.しまう('写し', '今', { 時刻: Date.now(), 区画: 今 }); });
-    }).catch(function (e) { 帯('つながらなかった（' + (e.name === 'AbortError' ? '時間切れ' : e.message) + '）。手もとの写しのまま', '黄'); });
+    }).catch(function (e) { if (e && e.message === '鍵がちがう') 案内を出す('ちがう'); /* 頼み1582 Q19: 宿アプリで鍵が合わないとき */ 帯('つながらなかった（' + (e.name === 'AbortError' ? '時間切れ' : e.message) + '）。手もとの写しのまま', '黄'); });
   }
   function 本を開く(道) {
     if (手もとの箱.隠すか('書庫', モード) || !板) return;
