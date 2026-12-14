@@ -14,7 +14,8 @@
   var 設定 = {
     API: 'https://script.google.com/macros/s/AKfycbxYLTt4rW874cOe9fReXd-GO3NuACL07eBIiEW2XL6VKWusxZy8Boz-bEhydjR9RAtAMw/exec',
     橋: 'https://script.google.com/macros/s/AKfycbwGI6Bq7dteWGTCnwQ2I0angxhIY_QQYHt7TYyb4-hGHlFwsqJfoE92QVLp8WRHykc/exec?橋=1',
-    本番の宿: '../', 鍵: ''
+    本番の宿: '../', 鍵: '',
+    橋なし: false, swなし: false // 頼み1582 宿アプリ（スマホ宿アプリの入れ物）: 橋なし = 橋を作らず全部 JSON の口へ／swなし = 番頭さんを登録しない。ふだん（PWA）は false のまま。入れ物用は 殻の組み立て.js が true にして出す
   };
   function 設定を読む() { try { var s = JSON.parse(localStorage.getItem('honkan-shell/設定') || '{}'); Object.keys(s).forEach(function (k) { if (s[k]) 設定[k] = s[k]; }); } catch (e) { /* なし */ } }
   function 鍵をしまう(k) {
@@ -33,6 +34,7 @@
   var 鍵の作り中 = false, 作り直しの念押し = 0;
   function この端末に鍵を作る(終わった) {
     var 名前 = この端末の名前(), 言う = function (t) { 知らせ(t); if (終わった) 終わった(t); };
+    if (設定.橋なし) { 言う('この端末の鍵は、宿アプリが渡すよ（本館の ⚙設定で作った鍵を貼ってね）'); return; } // 頼み1582: 入れ物には橋がない。鍵は入れ物側から（#鍵=… か 貼った設定）
     if (モード === 'シークレット') { 言う('シークレットのあいだは、鍵を作らないよ'); return; }
     if (鍵の作り中) { 言う('いま鍵を作っているよ…'); return; }
     if (設定.鍵 && Date.now() - 作り直しの念押し > 6000) { 作り直しの念押し = Date.now(); 言う('この端末の鍵はもうあるよ。作り直すなら、もう一度押してね'); return; }
@@ -166,6 +168,21 @@
     return { 作る: 作る, 呼ぶ: 呼ぶ, 確かめる: 確かめる, 用意: function () { return 用意; }, 様子: function () { return { 用意: 用意, 作り中: 作り中, ping: 橋ping, 待ち: Object.keys(待ち).length, 秒: 始め ? Math.round((Date.now() - 始め) / 1000) : 0 }; } };
   })();
   function 運びのまちがい(わけ) { var e = new Error(わけ); e.運び = true; return e; }
+  // 頼み1582 宿アプリ: 橋なし のとき、橋の代わりに JSON の口（APIを呼ぶ）へ渡す。つながらない・鍵がまだ のまちがいは 運び にして、書く頼みは列に残す（宿がことわったときだけ はじく）
+  if (設定.橋なし) {
+    橋 = {
+      呼ぶ: function (塊, すること, データ, ms) {
+        return APIを呼ぶ(塊, すること, データ, ms).catch(function (e) {
+          var m = String(e && e.message || e);
+          if (e && (e.name === 'AbortError' || e.name === 'TypeError' || /^(鍵がまだない|鍵がちがう|呼ばれすぎ|サーバー |口がまだ開いていない|本館)/.test(m))) e.運び = true;
+          throw e;
+        });
+      },
+      確かめる: function () { return Promise.resolve(navigator.onLine ? '生きている' : '電波なし'); },
+      用意: function () { return navigator.onLine; },
+      様子: function () { return { 橋なし: true, 用意: navigator.onLine }; }
+    };
+  }
 
   // ==== 送り待ちの列（書く頼み）
   // 2026-11-10 頼み（バックグラウンド同期）: 書く頼みは、いつも先に列へ入れて（手紙の id が決まる）から、橋の '根幹/預けた手紙' で送る。
@@ -471,9 +488,9 @@
   function 区画を描く(名前, v) { if (板 && 描く[名前]) 描く[名前](v); }
 
   // ---- JSON の口へ（掲示板・書庫・装い。text/plain で送る: preflight が要らない）
-  function APIを呼ぶ(塊, すること, データ) {
+  function APIを呼ぶ(塊, すること, データ, ms) {
     if (!設定.鍵) return Promise.reject(new Error('鍵がまだない'));
-    var ctl = new AbortController(); var tm = setTimeout(function () { ctl.abort(); }, 15000);
+    var ctl = new AbortController(); var tm = setTimeout(function () { ctl.abort(); }, ms || 15000);
     return fetch(設定.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ 鍵: 設定.鍵, 塊: 塊, すること: すること, データ: データ, id: null }), signal: ctl.signal, redirect: 'follow' })
       .then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error('サーバー ' + r.status); return r.text(); })
       .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('口がまだ開いていない'); } if (j && j.まちがい) throw new Error(j.まちがい); return j; });
@@ -555,7 +572,7 @@
   var 帳面 = (window.HONKAN_LEDGER || []).concat(['アプリ版: v1']);
   本館.開く(帳面, 殻の口);
   開くまで = Math.round(performance.now() - t0);
-  橋.作る();
+  if (!設定.橋なし) 橋.作る(); // 頼み1582: 橋なし（入れ物）では見えない枠を作らない
   見回りを起こす(); // 前に預かった手紙が列に残っていれば、見回りを始める
   // 版71 頼み241④（作業係I）: パソコンでもスマホと同じに、手もとの箱（写し・送り待ち・書庫）を「消さないでね」と頼んでおく。
   //   たとえ: 宿の棚に「預かり物・捨てないで」の札を貼る。ブラウザが場所に困っても、札のある棚は片づけない（断られても、今までどおり動く）
@@ -569,7 +586,7 @@
   写しを出す().then(裏で読む);
   window.addEventListener('offline', function () { 帯('電波なし（手もとの写しで動いているよ）', '黄'); 板を描き直す(); });
   window.addEventListener('online', function () { 裏で読む(); }); // 橋の確かめと送り直しは 見回り（戻ったら見る）が受け持つ
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !設定.swなし) { // 頼み1582: swなし（入れ物）では番頭さんを登録しない
     navigator.serviceWorker.register('sw.js').catch(function () { /* 番頭さんなしでも動く */ });
     navigator.serviceWorker.addEventListener('message', function (ev) { if (ev.data && ev.data.番頭 === '新しい版') { 番頭の版 = '新しい版（' + ev.data.版 + '）を覚えたよ。使っていないときに自分で開き直すね'; if (板) 板.$('版').textContent = 番頭の版;
       if (!新しくしている && navigator.serviceWorker.controller) { 新しい版が待っている = true; if (待っていたら開き直す('開いてすぐ')) return; var 見直し = setInterval(function () { if (performance.now() > 20000 || 待っていたら開き直す('開いてすぐ')) clearInterval(見直し); }, 1000); var 札 = 札を出す('宿の新しい版が届いたよ。タップで今すぐ使う（使っていないときは自分で新しくなるよ）', 30000); 札.style.cursor = 'pointer'; 札.onclick = function () { location.reload(); }; } } }); // 頼み203: 札は30秒（下の字を長くふさがない）。見のがしても、使っていないときに自分で開き直す
