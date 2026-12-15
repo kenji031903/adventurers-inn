@@ -503,7 +503,7 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-気持ちの数箱 { flex: 1; position: relative; height: 8px; border-radius: 4px; background: var(--本館-元-直-eadcc0, #eadcc0); overflow: hidden; }
 .本館-気持ちの数棒 { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--本館-元-直-e67e9a, #e67e9a); }
 .本館-気持ちの数字 { flex: none; width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }
-.本館-引き出しの窓たち { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } 
+.本館-引き出しの窓たち { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } 
 .本館-引き出しの窓たち .本館-引き出しの窓札 { font-size: 12px; padding: 0 2px; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.15; white-space: nowrap; min-width: 0; } 
 .本館-引き出しの窓札 .本館-窓札の絵 { font-size: 15px; line-height: 1; }
 .本館-引き出しの窓札 .本館-窓札の字 { font-size: 11.5px; letter-spacing: -0.02em; }
