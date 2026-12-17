@@ -242,3 +242,17 @@ html[data-一つ窓] [data-窓]:not([hidden]){left:0!important;top:0!important;w
 /* 設定（⚙ の窓1つ）: 上の札で段を切りかえる */
 .st-帯{margin:0 0 8px}
 .st-段 .kg-中{max-width:none;max-height:none;border:0;padding:0;background:none;box-shadow:none}
+/* 部品の欄（版2） */
+.部-欄{display:flex;flex-direction:column;gap:3px;margin:6px 0}
+.部-欄の字{font-size:12px;color:var(--薄い文字)}
+.部-欄の中{font:inherit;padding:8px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);min-height:40px}
+textarea.部-欄の中{resize:vertical}
+/* 絵日記・石ころ（版1） */
+.nk-月{font-weight:600;padding:0 6px}
+.nk-文{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:6px 0}
+.nk-見出し{margin:10px 0 4px}
+.nk-絵{margin:8px 0;text-align:center}
+.nk-絵 img{max-width:100%;height:auto;border-radius:var(--角)}
+.nk-絵 figcaption{font-size:12px;color:var(--薄い文字)}
+.is-石{font-size:72px;text-align:center;margin:24px 0 8px;line-height:1}
+.is .部-対 .部-ボ{flex:none}

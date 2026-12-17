@@ -1,7 +1,7 @@
-// 部品（版1）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
+// 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v1', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v2', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -62,6 +62,18 @@
     i.onchange = function () { if (o.変わる) o.変わる(i.checked); };
     return i;
   }
+  // 欄: 札つきの書く欄。o = {字, 型, 値, 複数, 印}。返すのは input / textarea（.value で読む）
+  function 欄(親, o) {
+    o = o || {};
+    var l = 要('label', '部-欄', 親); 要('span', '部-欄の字', l, o.字 || '');
+    var i = 要(o.複数 ? 'textarea' : 'input', '部-欄の中', l);
+    if (!o.複数) i.type = o.型 || 'text'; else i.rows = 3;
+    if (o.値 != null) i.value = o.値;
+    i.autocomplete = o.型 === 'password' ? 'new-password' : 'off'; i.spellcheck = false;
+    i.setAttribute('autocapitalize', 'off'); i.setAttribute('autocorrect', 'off');
+    if (o.印) i.placeholder = o.印;
+    return i;
+  }
   // 中身を描く: 宿の返事（形が部屋ごとにちがう）を、そのまま読みやすく並べる。配列は一覧、物はカード、字は字
   function 名らしい(x) { if (!x || typeof x !== 'object') return String(x); var k = ['題', '名前', '名', 'タイトル', 'title', 'name', '文', '本文', 'text', 'id']; for (var i = 0; i < k.length; i++) if (x[k[i]] != null && typeof x[k[i]] !== 'object') return String(x[k[i]]); return ''; }
   function 横らしい(x) { if (!x || typeof x !== 'object') return ''; var k = ['時', '日', '日付', '更新', '値', '数', 'date', 'at', '状態']; for (var i = 0; i < k.length; i++) if (x[k[i]] != null && typeof x[k[i]] !== 'object') return String(x[k[i]]).slice(0, 24); return ''; }
@@ -103,5 +115,5 @@
     }
     return { 読む: 読む, 中身: 中身 };
   }
-  道具.部品.預ける({ ボタン: ボタン, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, スイッチ: スイッチ, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
+  道具.部品.預ける({ ボタン: ボタン, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, スイッチ: スイッチ, 欄: 欄, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
 });
