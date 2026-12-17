@@ -1,3 +1,4 @@
+// 窓の枠（版2: 中身は wk-中 の中で必ず一番下までスクロールできる／左の札の列は長押しでつかんで動かせる。場所を覚える）
 // 窓の枠（版1）: ページを全画面ではなく「画面の中の窓」で開く（宿の 窓の枠 と同じ考え。Windows のような窓）
 //  ・窓は 動かせる（上の帯を引く）・大きさを変えられる（右下の角を引く）・帯を2回押すと最大／元にもどる
 //  ・― で最小化すると、左のはし（☰ ランタンの反対側）に札が出る。札を押すと元の場所にもどる
@@ -5,9 +6,39 @@
 //  ・下敷きのページ（チャット）はいつも後ろにいて、窓を開いたまま字を打てる
 //  ・窓の形（場所と大きさ）は ページごとに しまう に覚える。狭い画面では横はいっぱい、縦だけ変えられる
 // どのページの窓も、ここの 着せる から生まれる（横）。土台は この口があれば窓で、なければ今までどおり全画面で見せる
-土台.塊を登録({ 名前: '窓の枠', 版: 'v1', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '窓の枠', 版: 'v2', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 狭い幅 = 700, 最小幅 = 220, 最小高 = 140, 二度押しms = 320, 上の番 = 10;
   var 札置き = document.createElement('div'); 札置き.className = 'wk-札置き'; document.body.appendChild(札置き);
+  // 札の列の場所（縦の割合と、左右どちらのはしか）。長押し（0.4秒）でつかんで動かす。指を離した所を覚える
+  var 列の場所 = 道具.しまう.読む('札の場所', null) || {}, 長押しms = 400, つかみ = null, 押した後の押しを捨てる = false;
+  function 列を置く() {
+    var y = isFinite(列の場所.y) ? 挟む(列の場所.y, 0.05, 0.95) : 0.5;
+    札置き.style.top = (y * 100) + '%'; 札置き.setAttribute('data-側', 列の場所.側 === '右' ? '右' : '左');
+  }
+  列を置く();
+  札置き.addEventListener('pointerdown', function (ev) {
+    if (!ev.target.closest('.wk-左の札')) return;
+    var 始め = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, 的: ev.target };
+    つかみ = { 始め: 始め, 時計: setTimeout(function () {
+      if (!つかみ) return; つかみ.中 = true; 札置き.setAttribute('data-つかみ', '1');
+      try { 始め.的.setPointerCapture(始め.id); } catch (e) { }
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { }
+    }, 長押しms) };
+  });
+  札置き.addEventListener('pointermove', function (ev) {
+    if (!つかみ) return;
+    if (!つかみ.中) { if (Math.abs(ev.clientX - つかみ.始め.x) + Math.abs(ev.clientY - つかみ.始め.y) > 10) { clearTimeout(つかみ.時計); つかみ = null; } return; }
+    ev.preventDefault();
+    列の場所 = { y: ev.clientY / Math.max(1, window.innerHeight), 側: ev.clientX > window.innerWidth / 2 ? '右' : '左' }; 列を置く();
+  });
+  function つかみおわり() {
+    if (!つかみ) return; clearTimeout(つかみ.時計);
+    if (つかみ.中) { 札置き.removeAttribute('data-つかみ'); 道具.しまう.書く('札の場所', { y: +列の場所.y.toFixed(4), 側: 列の場所.側 }); 押した後の押しを捨てる = true; setTimeout(function () { 押した後の押しを捨てる = false; }, 350); }
+    つかみ = null;
+  }
+  札置き.addEventListener('pointerup', つかみおわり); 札置き.addEventListener('pointercancel', つかみおわり);
+  札置き.addEventListener('click', function (ev) { if (押した後の押しを捨てる) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+  札置き.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
   function 挟む(v, 下, 上) { return Math.min(上, Math.max(下, v)); }
   function 狭いか() { return window.innerWidth < 狭い幅; }
   function 既定(狭い) { return 狭い ? { x: 0, y: 0.02, w: 1, h: 0.58 } : { x: 0.46, y: 0.04, w: 0.52, h: 0.82 }; }
@@ -32,6 +63,11 @@
     帯.appendChild(題); 帯.appendChild(小); 帯.appendChild(大); 帯.appendChild(閉);
     箱.insertBefore(帯, 箱.firstChild);
     var 角 = document.createElement('div'); 角.className = 'wk-角'; 角.setAttribute('aria-hidden', 'true'); 箱.appendChild(角);
+    // 中身はぜんぶ wk-中 に入れる。ここだけがスクロールするので、帯は動かず、下の端（角の分も）まで必ず見える
+    var 中 = document.createElement('div'); 中.className = 'wk-中'; 箱.insertBefore(中, 角);
+    function 中へ() { Array.prototype.slice.call(箱.childNodes).forEach(function (n) { if (n !== 帯 && n !== 角 && n !== 中) 中.appendChild(n); }); }
+    中へ();
+    if (typeof MutationObserver === 'function') new MutationObserver(中へ).observe(箱, { childList: true });
     function 置く() {
       if (最大) { 箱.style.left = '0'; 箱.style.top = '0'; 箱.style.width = '100%'; 箱.style.height = '100%'; 箱.setAttribute('data-最大', '1'); return; }
       箱.removeAttribute('data-最大');

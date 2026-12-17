@@ -138,7 +138,13 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .wk-ボ{width:34px;height:28px;border:1px solid #999;border-radius:6px;background:#fff;padding:0;cursor:pointer}
 .wk-角{position:absolute;right:0;bottom:0;width:26px;height:26px;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#888 55%,#888 62%,transparent 62%,transparent 72%,#888 72%,#888 79%,transparent 79%)}
 .土台-ページ[data-窓="枠"][data-最大="1"] .wk-角{display:none}
-.wk-札置き{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:35;display:flex;flex-direction:column;gap:6px}
+.wk-中{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+.wk-中>*{flex-shrink:0}
+.wk-中>.ks-列,.wk-中>.sk-列,.wk-中>.ch-列{flex:1 1 auto;min-height:120px}
+.wk-札置き{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:35;display:flex;flex-direction:column;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.wk-札置き[data-側="右"]{left:auto;right:0}
+.wk-札置き[data-側="右"] .wk-左の札{border-left:1px solid #777;border-right:0;border-radius:10px 0 0 10px}
+.wk-札置き[data-つかみ="1"] .wk-左の札{transform:scale(1.12);box-shadow:0 6px 16px #0006}
 .wk-左の札{width:44px;height:44px;border:1px solid #777;border-left:0;border-radius:0 10px 10px 0;background:#fff;font-size:20px;box-shadow:0 2px 6px #0003}
 /* ⚠ 配線のまちがい（あるときだけ出る） */
 .土台-警告{min-height:34px;padding:0 10px;border:2px solid #b00;border-radius:8px;background:#fee;color:#b00;font-weight:700}

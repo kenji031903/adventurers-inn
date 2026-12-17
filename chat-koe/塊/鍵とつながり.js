@@ -1,5 +1,6 @@
+// 鍵とつながり（版3: ⏱ 速さを測る を足した。宿への往復とAIの返事を別々に秒で見せる）
 // 鍵とつながり（版2: 見本で試す 入/切 を足した）: 鍵があるか・どこから来たかだけを見せる（鍵そのものは見せない）。☰ のメニューに置く
-土台.塊を登録({ 名前: '鍵とつながり', 版: 'v2', 道具: ['席', '画面', '鍵', '口', '知らせ', '掲示板'], 席: 'メニュー', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '鍵とつながり', 版: 'v3', 道具: ['席', '画面', '鍵', '口', '知らせ', '掲示板'], 席: 'メニュー', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
   var 窓 = null;
   道具.席.メニュー({ 名前: '鍵とつながり', 絵: '🔑', 押す: 開く });
   function 開く() {
@@ -24,6 +25,26 @@
       道具.口.呼ぶ(道具.道.引き出しを見る, { ids: [] }, { ms: 20000 }).then(function (r) {
         結.textContent = '✅ つながったよ' + (r && typeof r.起きてる === 'boolean' ? '（パソコンの愛莉は ' + (r.起きてる ? '起きてる' : '寝てる') + '）' : '');
       }, function (e) { 結.textContent = '❌ つながらなかった（' + (e && e.message || e) + '）'; });
+    };
+    var 測 = document.createElement('button'); 測.textContent = '⏱ 速さを測る'; 中.appendChild(測);
+    var 測結 = document.createElement('div'); 測結.className = 'kg-説'; 測結.style.whiteSpace = 'pre-line'; 測結.hidden = true; 中.appendChild(測結);
+    // 宿への往復（軽い道）を3回 → AIのすぐの返事を1回。1回目と2回目の差が「冷えていた分」、AI と往復の差が「AIと宿の中の処理」
+    測.onclick = function () {
+      測.disabled = true; 測結.hidden = false; 測結.textContent = '測っているよ…（15秒ほど）';
+      var 秒 = [], 始め;
+      function 一回(道, d) { 始め = Date.now(); return 道具.口.呼ぶ(道, d, { ms: 40000 }).then(function (r) { 秒.push((Date.now() - 始め) / 1000); return r; }); }
+      一回(道具.道.引き出しを見る, { ids: [] })
+        .then(function () { return 一回(道具.道.引き出しを見る, { ids: [] }); })
+        .then(function () { return 一回(道具.道.引き出しを見る, { ids: [] }); })
+        .then(function () { return 一回(道具.道.すぐ話す, { 本文: '（速さの試し。「はい」とだけ返して）', 前: [], 宛先: '愛莉', 声: false }); })
+        .then(function () {
+          var 温 = Math.min(秒[1], 秒[2]), f = function (x) { return x.toFixed(1) + '秒'; };
+          測結.textContent = '1回目の往復: ' + f(秒[0]) + '（冷えていた分 約' + f(Math.max(0, 秒[0] - 温)) + '）\n'
+            + '温まった往復: ' + f(温) + '（鍵の確かめ＋行き帰り）\n'
+            + 'AIのすぐの返事: ' + f(秒[3]) + '（そのうち AIと宿の中の処理 約' + f(Math.max(0, 秒[3] - 温)) + '）\n'
+            + 'AIへの試しは1回だけ（ほんの少しだけ API を使うよ）';
+        }, function (e) { 測結.textContent = '測れなかった（' + (e && e.message || e) + '）。そこまでの秒: ' + 秒.map(function (x) { return x.toFixed(1); }).join(' / '); })
+        .then(function () { 測.disabled = false; });
     };
     中.appendChild(見本);
     var 説 = document.createElement('div'); 説.className = 'kg-説';

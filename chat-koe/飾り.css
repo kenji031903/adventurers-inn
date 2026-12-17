@@ -90,3 +90,5 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .wk-閉{background:#7a1f16cc}
 .wk-角{background:linear-gradient(135deg,transparent 55%,#c9902c 55%,#c9902c 62%,transparent 62%,transparent 72%,#c9902c 72%,#c9902c 79%,transparent 79%)}
 .wk-左の札{border:2px solid #d4a93a;border-left:0;background:linear-gradient(#ffffff1a,#00000033),var(--本館-木目) center/200px,var(--木板);box-shadow:2px 3px 8px #2e1a0b80}
+
+.wk-札置き[data-側="右"] .wk-左の札{border:2px solid #d4a93a;border-right:0}

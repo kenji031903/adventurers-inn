@@ -101,11 +101,21 @@
     else 体 = { 鍵: k.鍵, 塊: 塊名, すること: すること, データ: データ == null ? null : データ, id: null };
     var ms = o.ms || 60000, 止め = typeof AbortController === 'function' ? new AbortController() : null, 時計 = null;
     if (止め) 時計 = setTimeout(function () { 止め.abort(); }, ms);
+    var 測り = { 道: o.道名 || 組, 始め: Date.now(), 間: 前の呼び ? Date.now() - 前の呼び : null }; 前の呼び = Date.now();
+    function 測りおわり(結果) { 測り.秒 = +((Date.now() - 測り.始め) / 1000).toFixed(2); 測り.結果 = 結果; 速さの記録.push(測り); if (速さの記録.length > 30) 速さの記録.shift(); }
     return fetch(k.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(体), redirect: 'follow', signal: 止め ? 止め.signal : undefined })
       .then(function (r) { if (!r.ok) throw new Error('サーバー ' + r.status); return r.text(); })
       .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('口がまだ開いていない'); } if (j && j.まちがい) throw new Error(String(j.まちがい)); return j; },
         function (e) { if (e && e.name === 'AbortError') throw new Error('時間切れ'); var m = e && e.message; throw new Error(/^サーバー \d+$/.test(String(m)) ? m : '口につながらない'); })
-      .then(function (j) { clearTimeout(時計); return j; }, function (e) { clearTimeout(時計); throw e; });
+      .then(function (j) { clearTimeout(時計); 測りおわり('ok'); return j; }, function (e) { clearTimeout(時計); 測りおわり(String(e && e.message || e)); throw e; });
+  }
+  // 速さの記録: 宿への呼びごとに「何秒かかったか」と「前の呼びから何秒あいたか」（あくと宿が冷える）を残す
+  var 速さの記録 = [], 前の呼び = 0, 温めの間ms = 90 * 1000;
+  // 温め: しばらく呼んでいないとき、軽い道（引き出しを見る）を1回だけ呼んで、宿のサーバーと鍵の確かめを起こしておく。
+  // 字を打ちはじめた時・画面にもどった時に土台が呼ぶ（塊は何もしなくてよい）
+  function 温める(わけ) {
+    if (鍵の口.見本か() || !鍵の口.ある() || Date.now() - 前の呼び < 温めの間ms) return;
+    var d = 道の札.引き出しを見る; 口を呼ぶ(d.塊, d.すること, { ids: [] }, { ms: 20000, 道名: '温め（' + わけ + '）' }).catch(function () { });
   }
 
   // ---------------- 掲示板（合図）
@@ -351,6 +361,8 @@
           var id = o.id || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
           return 口を呼ぶ('根幹', '預けた手紙', { id: id, 塊: '根幹', すること: 頼み.すること, データ: データ }, { ms: o.ms || 30000, 道名: '預けた手紙' }).catch(function (e) { e.塊 = 名; throw e; });
         },
+        速さ: function () { return 速さの記録.map(function (r) { return Object.assign({}, r); }); },
+        温める: function () { 温める(名); },
         見本を預ける: function (fn) { if (預け手か(名, '見本') && typeof fn === 'function') { 預かり.見本 = fn; 見本の印(); } }
       },
       鍵: {
@@ -454,8 +466,13 @@
     } else if (名々.length) ページを見せる(最後 && 画面.ページ[最後] ? 最後 : 名々[0]);
     見本の印();
     document.documentElement.setAttribute('data-土台', '開いた');
+    // 温めは土台が1か所で: 開いた時・画面にもどった時・字を打ちはじめた時（どのページの欄でも同じ）
+    温める('開いた');
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) 温める('もどった'); });
+    document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) 温める('打ちはじめ'); });
+    document.addEventListener('input', function () { 温める('打っている'); }, true);
   }
-  function 様子() { return { 版: 版, 開いた: 開いた, 塊: 動いている.slice(), まちがい: まちがい.slice(), マイク: マイクの口.持ち主(), 鍵: 鍵の口.ある() ? 鍵の口.出どころ() : 'なし', 見本: 鍵の口.見本か(), 飾り: 飾りの口.掛かっているか() }; }
+  function 様子() { return { 版: 版, 開いた: 開いた, 塊: 動いている.slice(), まちがい: まちがい.slice(), マイク: マイクの口.持ち主(), 鍵: 鍵の口.ある() ? 鍵の口.出どころ() : 'なし', 見本: 鍵の口.見本か(), 飾り: 飾りの口.掛かっているか(), 速さ: 速さの記録.slice(-10) }; }
 
   window.土台 = Object.freeze({ 版: 版, 塊を登録: 塊を登録, 開く: 開く, 様子: 様子 });
 })();
