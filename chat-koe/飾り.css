@@ -92,3 +92,12 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .wk-左の札{border:2px solid #d4a93a;border-left:0;background:linear-gradient(#ffffff1a,#00000033),var(--本館-木目) center/200px,var(--木板);box-shadow:2px 3px 8px #2e1a0b80}
 
 .wk-札置き[data-側="右"] .wk-左の札{border:2px solid #d4a93a;border-right:0}
+
+.kb-キー{border:1.5px solid var(--金枠);border-radius:10px;background:var(--白紙);color:var(--茶字);box-shadow:0 2px 0 #8a6a3c55}
+.kb-キー[data-役]{background:linear-gradient(#ffffff1a,#00000033),var(--本館-木目) center/200px,var(--木板);color:var(--生成り);text-shadow:0 1px 2px #000;border-color:#2e1a0b}
+.kb-キー[data-押し="1"]{background:#f0cd84}
+.kb-左,.kb-上,.kb-右,.kb-下{color:var(--木枠)}
+.kb-小{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700}
+.kb-小[aria-pressed=true]{background:var(--茶板);color:var(--生成り)}
+.kb-吹き{border:2px solid #d4a93a;background:var(--紙);color:var(--茶字)}
+.kb-帯{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}
