@@ -1,6 +1,7 @@
+// 鍵とつながり（版4: 灰色の字の秒を出すかの切りかえ）
 // 鍵とつながり（版3: ⏱ 速さを測る を足した。宿への往復とAIの返事を別々に秒で見せる）
 // 鍵とつながり（版2: 見本で試す 入/切 を足した）: 鍵があるか・どこから来たかだけを見せる（鍵そのものは見せない）。☰ のメニューに置く
-土台.塊を登録({ 名前: '鍵とつながり', 版: 'v3', 道具: ['席', '画面', '鍵', '口', '知らせ', '掲示板'], 席: 'メニュー', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '鍵とつながり', 版: 'v4', 道具: ['席', '画面', '鍵', '口', '知らせ', '掲示板', 'マイク'], 席: 'メニュー', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
   var 窓 = null;
   道具.席.メニュー({ 名前: '鍵とつながり', 絵: '🔑', 押す: 開く });
   function 開く() {
@@ -27,6 +28,9 @@
       }, function (e) { 結.textContent = '❌ つながらなかった（' + (e && e.message || e) + '）'; });
     };
     var 測 = document.createElement('button'); 測.textContent = '⏱ 速さを測る'; 中.appendChild(測);
+    var 秒札 = document.createElement('label'); 秒札.className = 'kg-説'; var 秒箱 = document.createElement('input'); 秒箱.type = 'checkbox';
+    秒箱.checked = 道具.マイク.秒を出すか(); 秒箱.onchange = function () { 道具.マイク.秒を出すか(秒箱.checked); };
+    秒札.appendChild(秒箱); 秒札.appendChild(document.createTextNode(' 灰色の字の下に、出るまでの秒を出す')); 中.appendChild(秒札);
     var 測結 = document.createElement('div'); 測結.className = 'kg-説'; 測結.style.whiteSpace = 'pre-line'; 測結.hidden = true; 中.appendChild(測結);
     // 宿への往復（軽い道）を3回 → AIのすぐの返事を1回。1回目と2回目の差が「冷えていた分」、AI と往復の差が「AIと宿の中の処理」
     測.onclick = function () {

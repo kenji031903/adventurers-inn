@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v5';
+  var 版 = 'v6';
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り'];
   var 席の決まり = ['ページ', 'メニュー', 'なし'];
@@ -194,15 +194,29 @@
   // 声の頭を落とさないよう、マイクは開けたまま直前1秒を持っておく。字にするのは 根幹/聞きとり（宿と同じ Groq whisper の道）
   var マイクの口 = (function () {
     var 今 = null; // {持ち主, 器, o}
+    // 灰色の字の秒を出すか（鍵とつながり の画面で切りかえる。どの欄でも同じ）
+    var 仮の秒を出すか = しまう読む('灰色の字の秒', true) !== false;
+    // 重ねた0.5秒で同じ字が2回出たら、つなぎ目の重なりを1回にする
+    function つなぐ(前, 次) {
+      if (!前) return 次; var m = Math.min(8, 前.length, 次.length);
+      for (var L = m; L >= 1; L--) if (前.slice(-L) === 次.slice(0, L)) return 前 + 次.slice(L);
+      return 前 + 次;
+    }
+    // 宿のサーバーだけの往復の目安: 聞きとり以外の軽い道（引き出しを見る・温め）の、最近の秒のまんなか
+    function 宿の往復の目安() {
+      var a = 速さの記録.filter(function (m) { return m.結果 === 'ok' && /引き出しを見る|温め/.test(m.道) && m.秒 != null; }).slice(-5).map(function (m) { return m.秒; }).sort(function (x, y) { return x - y; });
+      return a.length ? a[Math.floor(a.length / 2)] : null;
+    }
     var 休み = false;
     function 器を作る(o) {
       var 頭秒 = 1.0, 黙りms = o.黙りms || 1300, 最短ms = 500, 最長ms = o.最長ms || 25000, 下限 = 0.02, 出口Hz = 16000;
       var 声数 = 0, ac, 流, 元, 係, 輪, 輪位置 = 0, 輪満 = false, 録り = null, 最後の声 = 0, 始めた時 = 0, 床 = 0.005, 止めた = false, 片の番 = 0;
       // 区切りms: いつも録る形で、この長さを過ぎたら次の短い黙り（0.5秒）で区切る。最長ms で必ず区切る（ボイスメモ用。録りは止めずに続ける）
       var 区切りms = o.区切りms || 0;
-      // 仮の字（o.仮の字）: 話している間、4秒ごとに今の片をそこまで字にして灰色で見せる。区切りの本当の字が来たら置きかわる。
+      // 仮の字（o.仮の字）: 話している間、3秒ごとに「前の仮からの続き」だけを字にして灰色で足していく（前と0.5秒重ねる）。区切りの本当の字が来たら置きかわる。
+      // 前は片の頭から全部を送り直していて、長く話すほど重く遅くなった（愛莉の見立て: 薄い字まで8秒）。今は1回3〜4秒ぶんだけ送る。
       // Web Speech はアプリの WebView では使えず、スマホの Chrome ではマイクの取り合いになるので使わない。同じ 根幹/聞きとり の道だけを使う
-      var 仮の間ms = o.仮の間ms || 4000, 仮の中 = false, 前の仮 = 0, 仮の長さ = 0, 仮やめ = false, 仮の時計 = null;
+      var 仮の間ms = o.仮の間ms || 3000, 重ね秒 = 0.5, 仮の中 = false, 前の仮 = 0, 仮の位置 = 0, 仮の文 = '', 仮やめ = false, 仮の時計 = null;
       // さえぎり（o.さえぎる）: 声が鳴っている間も耳は開けておき、鳴っている声の残り（鳴り床）よりはっきり大きい声が続いたら、声を止めて録りはじめる
       // 相づち（o.相づち）: 会話の形で、話しはじめて少し経ったあとの短い間に「うん」を鳴らす。録りは切らない
       var 休み始め = 0, 鳴り床 = 0, 強さ = 0, 相づちの間ms = o.相づちの間ms || 450, 相づちの空きms = o.相づちの空きms || 5000, 前の相づち = 0, この間で打った = false, 猶予まで = 0;
@@ -218,14 +232,25 @@
       }
       function 仮を出す() {
         var t = Date.now();
-        if (止めた || 仮やめ || 仮の中 || !録り || 録り.length < 4 || 録り.length === 仮の長さ || t - 前の仮 < 仮の間ms || t - 始めた時 < 1500 || 声数 < 4) return;
-        var 片 = 録り.slice(-Math.ceil(30 * ac.sampleRate / 2048)), n = 0; 片.forEach(function (p) { n += p.length; });
-        var 全 = new Float32Array(n), k = 0; 片.forEach(function (p) { 全.set(p, k); k += p.length; });
-        var 番 = 片の番 + 1; 仮の中 = true; 前の仮 = t; 仮の長さ = 録り.length;
-        wavを字に(WAV(縮める(全, ac.sampleRate, 出口Hz), 出口Hz)).then(function (x) {
+        if (止めた || 仮やめ || 仮の中 || !録り || 録り.length - 仮の位置 < 8 || t - 前の仮 < 仮の間ms || t - 始めた時 < 1200 || 声数 < 4) return;
+        var 重ね = Math.ceil(重ね秒 * ac.sampleRate / 2048), 片 = 録り.slice(Math.max(0, 仮の位置 - 重ね)), n = 0, 和 = 0;
+        仮の位置 = 録り.length; 前の仮 = t;
+        片.forEach(function (p) { n += p.length; }); var 全 = new Float32Array(n), k = 0; 片.forEach(function (p) { 全.set(p, k); k += p.length; });
+        for (var i = 0; i < n; i += 4) 和 += 全[i] * 全[i];
+        if (Math.sqrt(和 / (n / 4)) < Math.max(下限 * 0.6, 床 * 2)) return; // 黙っていた間は送らない（無音から字をこしらえてしまうので）
+        var 番 = 片の番 + 1, 用意始め = Date.now(), wav = WAV(縮める(全, ac.sampleRate, 出口Hz), 出口Hz), 用意 = (Date.now() - 用意始め) / 1000;
+        仮の中 = true; var 送り始め = Date.now();
+        wavを字に(wav).then(function (x) {
           仮の中 = false; if (止めた || 片の番 + 1 !== 番) return;
-          if (x.文) { try { o.仮の字(x.文, 番); } catch (e) { } }
-          else if (/429|rate|limit|上限|多すぎ/i.test(x.わけ || '')) 仮やめ = true; // 聞きとりの上限に当たったら、この録りでは仮の字をやめる
+          var 往復 = (Date.now() - 送り始め) / 1000;
+          if (x.文) {
+            仮の文 = つなぐ(仮の文, x.文);
+            var 秒 = { 待ち: Math.max(0, n / ac.sampleRate - 重ね秒), 録った: n / ac.sampleRate, 用意: 用意, 往復: 往復, 宿の分: 宿の往復の目安() };
+            秒.文 = '話しはじめの字が灰色になるまで約' + (秒.待ち + 秒.用意 + 秒.往復).toFixed(1) + '秒（ためる' + 秒.待ち.toFixed(1) + '・音' + 秒.録った.toFixed(1) + '秒ぶん・用意' + 秒.用意.toFixed(1) + '・送って戻る' + 秒.往復.toFixed(1)
+              + (秒.宿の分 != null ? '＝宿のサーバー' + Math.min(秒.宿の分, 秒.往復).toFixed(1) + '＋聞きとり' + Math.max(0, 秒.往復 - 秒.宿の分).toFixed(1) : '') + '）';
+            try { o.仮の字(仮の文, 番, 仮の秒を出すか ? 秒 : null); } catch (e) { }
+          }
+          else if (/429|rate|limit|上限|多すぎ|混んで/i.test(x.わけ || '')) 仮やめ = true; // 聞きとりの上限に当たったら、この録りでは仮の字をやめる
         }, function () { 仮の中 = false; 仮やめ = true; });
       }
       function 聞く(x) {
@@ -270,7 +295,7 @@
       function 輪に入れる(x) { for (var i = 0; i < x.length; i++) { 輪[輪位置++] = x[i]; if (輪位置 >= 輪.length) { 輪位置 = 0; 輪満 = true; } } }
       function 輪の中身() { if (!輪満) return 輪.slice(0, 輪位置); var a = new Float32Array(輪.length); a.set(輪.subarray(輪位置)); a.set(輪.subarray(0, 輪位置), 輪.length - 輪位置); return a; }
       function 出す() {
-        var 片 = 録り, 数 = 声数; 録り = o.いつも録る && !止めた ? [] : null; 仮の長さ = 0; 前の仮 = Date.now(); 声数 = 0; if (o.いつも録る) 始めた時 = Date.now();
+        var 片 = 録り, 数 = 声数; 録り = o.いつも録る && !止めた ? [] : null; 仮の位置 = 0; 仮の文 = ''; 前の仮 = Date.now(); 声数 = 0; if (o.いつも録る) 始めた時 = Date.now();
         if (!片 || !片.length) return; if (!o.いつも録る && 数 < 4) return;
         var n = 0; 片.forEach(function (p) { n += p.length; }); var 秒 = n / ac.sampleRate; if (秒 * 1000 < 最短ms) return;
         var 全 = new Float32Array(n), k = 0; 片.forEach(function (p) { 全.set(p, k); k += p.length; });
@@ -321,6 +346,7 @@
         }, function (e) { if (今 === 私) 今 = null; throw e; });
       },
       持ち主: function () { return 今 ? 今.持ち主 : ''; },
+      秒を出すか: function (b) { if (b !== undefined) { 仮の秒を出すか = !!b; しまう書く('灰色の字の秒', 仮の秒を出すか); } return 仮の秒を出すか; },
       字にする: wavを字に,
       _休む: function (b) { 休み = !!b; }
     };
@@ -469,7 +495,7 @@
         聞く: function (合図, fn) { if ((荷.聞く || []).indexOf(合図) < 0) throw new Error('荷札の「聞く」にない合図: ' + 合図); (聞き手[合図] = 聞き手[合図] || []).push({ 塊: 名, fn: fn }); },
         出す: function (合図, データ) { if ((荷.出す || []).indexOf(合図) < 0) throw new Error('荷札の「出す」にない合図: ' + 合図); 合図を出す(合図, データ, 名); }
       },
-      マイク: { 借りる: function (o) { return マイクの口.借りる(名, o); }, 持ち主: マイクの口.持ち主, 字にする: マイクの口.字にする },
+      マイク: { 借りる: function (o) { return マイクの口.借りる(名, o); }, 持ち主: マイクの口.持ち主, 字にする: マイクの口.字にする, 秒を出すか: マイクの口.秒を出すか },
       声: 声の口,
       知らせ: { 出す: 知らせを出す },
       // 横の預け場所: 入力欄・泡・話の帳は、その塊だけが預け、ほかは借りる

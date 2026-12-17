@@ -181,3 +181,5 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .土台-中[data-払い="右"] .土台-ページ:not([hidden]):not([data-窓]) { animation: 払い右 .22s ease-out; }
 @keyframes 払い左 { from { transform: translateX(24px); opacity: .6; } to { transform: none; opacity: 1; } }
 @keyframes 払い右 { from { transform: translateX(-24px); opacity: .6; } to { transform: none; opacity: 1; } }
+.土台-仮の秒 { font-size: 10px; opacity: .7; padding: 0 10px 2px; white-space: normal; }
+.ks-状 { white-space: pre-line; }

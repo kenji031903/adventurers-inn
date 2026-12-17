@@ -2,7 +2,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v3', 道具: ['入力', 'マイク', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v4', 道具: ['入力', 'マイク', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -15,7 +15,8 @@
     var 貯 = o.貯める ? 貯めを作る(枠, 帯, 送, o) : null;
     var 仮 = document.createElement('div'); 仮.className = '土台-仮'; 仮.hidden = true; // 話している間の灰色の字（マイクの口の 仮の字）
     枠.appendChild(欄); 枠.appendChild(仮); 枠.appendChild(帯); 箱.appendChild(枠);
-    function 仮を見せる(t) { 仮.textContent = t || ''; 仮.hidden = !t; }
+    var 仮秒 = document.createElement('div'); 仮秒.className = '土台-仮の秒'; 仮秒.hidden = true; 枠.insertBefore(仮秒, 帯);
+    function 仮を見せる(t, 秒) { 仮.textContent = t || ''; 仮.hidden = !t; 仮秒.textContent = t && 秒 ? 秒.文 : ''; 仮秒.hidden = !(t && 秒); }
     if (貯) 枠.insertBefore(貯.棚, 欄);
     var 下書きの鍵 = '下書き-' + String(o.名前 || 'ふつう');
     欄.value = 道具.しまう.読む(下書きの鍵, '') || '';
@@ -41,7 +42,7 @@
       if (マの今) { マを止める(false); return; }
       道具.マイク.借りる({
         いつも録る: true, 最長ms: 85000,
-        仮の字: function (文) { 仮を見せる(文); },
+        仮の字: function (文, 番, 秒) { 仮を見せる(文, 秒); },
         送りはじめ: function () { 字待ち++; 見た目(); },
         字になった: function (文, わけ) {
           字待ち = Math.max(0, 字待ち - 1); 仮を見せる('');
@@ -101,5 +102,5 @@
     口.外の口 = { 数: function () { return 品.length; }, 足す: 足す };
     return 口;
   }
-  道具.入力.預ける(Object.freeze({ 版: 'v3', 作る: 作る }));
+  道具.入力.預ける(Object.freeze({ 版: 'v4', 作る: 作る }));
 });
