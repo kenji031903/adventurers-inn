@@ -29,8 +29,6 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .awa-時{color:#7a6a60}
 /* チャットの帯 */
 .ch-帯{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}
-.ch-道{border:1.5px solid var(--濃茶);border-radius:8px;background:var(--札地);color:var(--茶枠);font-weight:700}
-.ch-道[aria-pressed=true]{background:var(--紙);color:#3b2a18;box-shadow:inset 0 0 0 2px var(--光金)}
 .ch-様子{color:var(--木枠)}
 /* 入力欄 = 引き出しの下 */
 .nyu{border-top:2px solid var(--木枠);background:linear-gradient(var(--生成り),#efdcb2);box-shadow:0 -2px 8px #8a6a3c33}
@@ -69,7 +67,6 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .nyu-棚の品{border-bottom:1px dashed #d8c08c;color:var(--茶字)}
 .nyu-棚の消,.nyu-棚の閉{border:1.5px solid var(--金枠);background:#f3e4c0;color:var(--茶板);border-radius:8px}
 .nyu-まとめ{border:2px solid #5a3a10;background:linear-gradient(#ffffff40,#00000026),#c9902c;color:#3e2614;border-radius:10px;box-shadow:inset 0 1px 0 #ffffff60,0 2px 0 #5a3a10}
-.ch-道[data-少ない="1"]{color:var(--赤)}
 .sk-帯{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}
 .sk-ボ,.sk-小{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700}
 .sk-送{background:linear-gradient(#ffffff40,#00000026),#c9902c;border-color:#5a3a10;color:#3e2614}
@@ -81,7 +78,7 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .sk-案{border:1.5px solid var(--金枠);border-radius:10px;background:#fffdf6;color:var(--茶字)}
 .sk-案[aria-pressed=true]{background:linear-gradient(#f9e2ae,#f0cd84);border-color:#b98a3e;color:var(--茶字);font-weight:700}
 .sk-言葉の札{background:#f3e3bf;color:var(--茶板);border-top:1.5px solid #c8ab6c}
-.土台-ページ[data-窓="枠"]{background:var(--白紙);border:2px solid #d4a93a;border-radius:10px;box-shadow:0 8px 28px #2e1a0b80}
+.土台-ページ[data-窓="枠"]{background:var(--白紙);border:0;border-radius:10px;box-shadow:0 6px 20px #2e1a0b70}
 .wk-帯{background:linear-gradient(#ffffff1a,#00000033),var(--本館-木目) center/240px,var(--木板);border-bottom:2px solid #2e1a0b;color:var(--生成り);text-shadow:0 1px 2px #000}
 .wk-題{color:var(--生成り)}
 .wk-ボ{border:1.5px solid #d4a93a;background:#2e1a0bcc;color:#f6e7c4;border-radius:7px}
@@ -116,3 +113,13 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .部-帯,.部-札たち { background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80 }
 .部-空,.部-様子,.部-行の横,.部-対の名,.部-読みこみ { color:var(--木枠) }
 .ma-ひとこと { background:var(--紙);border:1.5px solid var(--金枠);color:var(--茶字) }
+
+/* 🏮 話す板（今の宿のチャットの板と同じ木と羊皮紙） */
+.土台-話す{background:linear-gradient(var(--生成り),#f3e6c8);border-left:3px solid var(--濃茶);box-shadow:-4px 0 14px #2e1a0b66}
+.土台-話す頭{background:var(--木の面);color:var(--生成り);text-shadow:0 1px 2px #000;border-bottom:2px solid var(--濃茶)}
+.土台-話す閉{border:2px solid var(--濃茶);border-radius:10px;background:linear-gradient(#ffffff26,#00000040),var(--木板);color:var(--生成り)}
+.土台-話す .土台-札たち{background:var(--木の面);border-bottom:2px solid var(--濃茶)}
+.土台-灯{background:linear-gradient(#ffffff26,#00000040),var(--本館-木目) center/220px,var(--木板);border:2px solid var(--濃茶);box-shadow:inset 0 1px 0 #ffffff40,0 2px 6px #0006}
+.ch-先,.ch-相談の札{border:2px solid var(--濃茶);background:var(--札地);color:var(--茶枠);box-shadow:inset 0 -2px 0 #0000002e}
+.ch-先[aria-pressed=true],.ch-相談の札[aria-pressed=true]{background:var(--紙);color:#3b2a18;box-shadow:inset 0 0 0 2px var(--光金),0 0 8px #e0b04088;border-color:var(--濃茶)}
+.ch-相談{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}

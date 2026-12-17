@@ -1,11 +1,12 @@
 // 見本の宿（版1）: 鍵がないとき（や「見本で試す」が入のとき）に、土台の口の代わりに答える偽の宿。
 // 返事は作りもの。触り心地（送る・待つ・返事が来る・声で読む・メモが字になる）を、宿につながずに確かめるためだけのもの。
+// 版6: 絵日記の見本を足した（写真2枚の列・升の小さな絵・天気と #タグ・更新・切れ切れの写真）。
 // 版5: 試着室の動く服の一覧（見本では動く服はなし）。
 // 版4: 絵日記（目録・1日・写真。写真は色の板の絵）にも答える。
 // 版3: 宿の部屋（読むだけ）の見本にも答える。
 // 版2: 質問箱（質問と🧪試し）・🔑 API の残り・ストックのまとめにも答える。
 // 本物の宿には何も書かない。ここで足した話は、この端末の中だけに残る。
-土台.塊を登録({ 名前: '見本の宿', 版: 'v5', 道具: ['口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '見本の宿', 版: 'v6', 道具: ['口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 預け = {}, 番 = 0, 聞いた番 = 0;
   var 聞きとりの見本 = ['今日の予定を教えて', 'このあと少し散歩してくるね', '明日の朝の作戦会議、早めにお願い', 'さっきの話の続きなんだけど'];
   function 返事(文, 道) {
@@ -28,7 +29,30 @@
   // 版3: 宿の部屋（読むだけ）の見本。中身は作りもの。本物の形に近くしてあるだけ
   var 時 = function (h) { return new Date(Date.now() - h * 3600e3).toISOString().slice(0, 16).replace('T', ' '); };
   var 部屋の見本 = {
-    今日の作戦: function () { return { 日: 時(0).slice(0, 10), 今日: [{ 題: '（見本）宿の新しい画面を試す', 時: '朝' }, { 題: '（見本）ボイスメモをまとめる', 時: '昼' }], ひとこと: '（見本）焦らず1つずつね' }; },
+    今日の作戦: function () {
+  var 日 = function (n) { return new Date(Date.now() + 3 * 36e5 + n * 864e5).toISOString().slice(0, 10); };
+  var 曜 = function (n) { var d = new Date(Date.now() + 3 * 36e5 + n * 864e5); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + '日月火水木金土'.charAt(d.getUTCDay()); };
+  return {
+    date: 日(0), at: Date.now(),
+    weather: { icon: '🌤', place: '（見本）宿の町', label: '晴れ時々くもり', max: 9, min: 1, pop: 20,
+      parts: [{ t: '朝', icon: '☀', label: '晴れ', temp: 2, pop: 0 }, { t: '昼', icon: '🌤', label: '晴れ時々くもり', temp: 8, pop: 10 }, { t: '夜', icon: '☁', label: 'くもり', temp: 4, pop: 20 }],
+      tomorrow: { icon: '🌧', label: '雨', max: 7, min: 3, pop: 70 } },
+    alert: { place: '（見本）宿の町', warn: [{ n: '濃霧注意報', lv: 1 }, { n: '乾燥注意報', lv: 1 }], tc: [],
+      eq: [{ at: '12/17 04:12', where: '（見本）どこかの沖', maxi: '2' }] },
+    events: [
+      { t: '（見本）朝の打ち合わせ', all: false, s: '10:00', e: '11:00', k: 'w', 場: '（見本）2階の会議室' },
+      { t: '（見本）宿の新しい窓を試す', all: false, s: '19:30', e: '20:30' },
+      { t: '（見本）ゴミの日', all: true }],
+    mine: { tomorrow: { day: 曜(1), go: '8:30', back: '18:00', events: [{ t: '（見本）外まわり', all: false, s: '9:00', e: '12:00' }] } },
+    partner: { today: { go: '9:00', back: '17:00', events: [{ t: '（見本）おでかけ', all: false, s: '9:00', e: '17:00' }] }, tomorrow: { day: 曜(1), events: [] } },
+    tasks: { total: 6, items: [
+      { l: 'L1', id: 't1', t: '（見本）書類を出す', due: 日(-1), g: 'over' },
+      { l: 'L1', id: 't2', t: '（見本）チャットの窓を確かめる', due: 日(0), g: 'today' },
+      { l: 'L1', id: 't3', t: '（見本）ボイスメモをまとめる', due: 日(3), g: 'week' },
+      { l: 'L1', id: 't4', t: '（見本）年末の片づけ', due: 日(20), g: 'later' }] },
+    dues: [{ day: 日(2), t: '（見本）申しこみのしめきり' }, { day: 日(5), t: '（見本）本の返す日' }]
+  };
+},
     書庫の一覧: function () { return { 指示書: [{ 名前: '（見本）起動のときに読む.md', 更新: 時(5) }, { 名前: '（見本）チャットの心得.md', 更新: 時(30) }, { 名前: '（見本）宿の作り.md', 更新: 時(80) }] }; },
     暦の一覧: function () { return { 暦: [{ 名前: '（見本）ケンジ', 色: '青' }, { 名前: '（見本）宿の予定', 色: '橙' }] }; },
     やることの一覧: function () { return { やること: [{ id: 't1', 題: '（見本）カレンダーを見直す', リスト: '仕事' }, { id: 't2', 題: '（見本）受け渡し箱を片づける', リスト: '仕事' }] }; },
@@ -45,10 +69,12 @@
     宝箱: function () { return { 宝: [{ 名前: '（見本）初めての手紙' }] }; },
     好感度: function () { return { 好感度: 80, 信頼度: 75, 親密度: 70, 'デレ度': 60, 素直度: 65 }; },
     動く服の一覧: function () { return {}; },
-    絵日記の目録: function () { var 日 = {}; [0, 1, 3].forEach(function (n, i) { var d = 時(n * 24).slice(0, 10); 日[d] = { 題: ['（見本）宿の新しい窓', '（見本）散歩', '（見本）雨の日'][i], 写真: i === 2 ? [] : [d + '_120000.webp'] }; }); return { 目録: { 日: 日 }, at: 時(0) }; },
-    絵日記の1日: function (d) { var 日 = String(d.日 || ''); return { 文: '---\n日: ' + 日 + '\n---\n# （見本）' + 日 + '\n今日は新しい宿の窓を開いてみたよ。\n思ったより速かった。\n\n![[' + 日 + '_120000.webp]]\n\nまた明日。', 更新: 時(1) }; },
-    絵日記の写真: function (d) { var 色 = ['#f6c6a8', '#b8d8f0', '#c8e6b0'][String(d.名 || '').length % 3]; var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" rx="16" fill="' + 色 + '"/><text x="160" y="110" font-size="28" text-anchor="middle">（見本の写真）</text></svg>'; return { b64: btoa(unescape(encodeURIComponent(svg))), mime: 'image/svg+xml', 次: null }; }
+    絵日記の目録: function () { var 日 = {}, 升 = {}; [0, 1, 3].forEach(function (n, i) { var d = 時(n * 24).slice(0, 10), 写 = i === 2 ? [] : i === 0 ? [d + '_120000.webp', d + '_120500.webp'] : [d + '_120000.webp']; 日[d] = { 題: ['（見本）宿の新しい窓', '（見本）散歩', '（見本）雨の日'][i], 写真: 写, 表紙: 写[0] || '', 初め: '今日は新しい宿の窓を開いてみたよ。', タグ: ['日記', '見本'], 天気: ['晴れ', 'くもり', '雨'][i], 更新: 1765900000000 + n }; if (写[0]) 升[d] = { 名: 写[0], u: 'data:image/svg+xml;base64,' + 見本の絵(写[0], 48) }; }); return { 目録: { 日: 日 }, at: 時(0), 升: 升 }; },
+    絵日記の1日: function (d) { var 日 = String(d.日 || ''), 前 = 時(24).slice(0, 10); return { 文: '---\ntitle: ' + 日 + '\ntags: [日記, 見本]\nweather: 晴れ\nmood: ふつう\n---\n# （見本）' + 日 + '\n今日は新しい宿の窓を開いてみたよ。\n思ったより==🟢速かった==。\n\n![[' + 日 + '_120000.webp]]\n![[' + 日 + '_120500.webp]]\n\n- **散歩** した\n- [x] 写真を2枚\n\n> 前の日は [[' + 前 + ']]\n\nまた明日。', 更新: 1765900000000 }; },
+    絵日記の写真: function (d) { var b = 見本の絵(String(d.名 || ''), 200), 半 = Math.ceil(b.length / 8) * 4, 始 = +d.始め || 0; return 始 ? { b64: b.slice(半), mime: 'image/svg+xml', 次: null } : { b64: b.slice(0, 半), mime: 'image/svg+xml', 次: 1 }; }
   };
+  // 版6: 絵日記の見本の絵（色の板）。写真は2つに切れて来る（宿と同じ {b64, 次}）
+  function 見本の絵(名, 高さ) { var 色 = ['#f6c6a8', '#b8d8f0', '#c8e6b0'][String(名).length % 3]; return btoa(unescape(encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="' + 高さ + '"><rect width="320" height="' + 高さ + '" rx="16" fill="' + 色 + '"/><text x="160" y="' + Math.round(高さ / 2 + 10) + '" font-size="28" text-anchor="middle">（見本の写真）</text></svg>'))); }
   function 待つ(ms, v) { return new Promise(function (ok) { setTimeout(function () { ok(v); }, ms); }); }
   function 中身(d) { return d && typeof d === 'object' ? d : {}; }
   // 土台は台帳の道の名前（配線.js の 宿の道）で呼んでくる。台帳にある名前だけに答える

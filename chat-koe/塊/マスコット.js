@@ -1,7 +1,8 @@
+// マスコット（版5: 大きさを ⚙ で変えられる・試着室の服に歩く・寝るなどがあれば、自分で歩いたり寝転んだりする（見ている間だけ・軽くするでは動かない））
 // マスコット（版4: 試着室の「着替えた」を聞いて、服の絵か動く服を着る。版3: 子を替えるのは ⚙ 設定の段・一つ窓では宿の中に出ない）: 宿の上にいる、ちびの子。指で動かせて、さわるとメニュー（宿の機能が並ぶタイル）が開く。
 // メニューは土台の1つだけ（☰ と同じもの）。入口が2つあるだけで、中身を2か所に作らない（横の仕組み）。
 // 子は 愛莉・ミスト・奈央・ヒナタ。絵は今の宿のマスコットの絵（絵/ に写したもの）。いる場所・子は しまう に残す。
-土台.塊を登録({ 名前: 'マスコット', 版: 'v4', 道具: ['画面', '席', 'しまう', '知らせ', '設定', '部品', '口', '掲示板', '動く絵'], 席: 'メニュー', 聞く: ['着替えた'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: 'マスコット', 版: 'v5', 道具: ['画面', '席', 'しまう', '知らせ', '設定', '部品', '口', '掲示板', '動く絵'], 席: 'メニュー', 聞く: ['着替えた'], 出す: [] }, function (道具) {
   var 子たち = {
     愛莉: ['ケンジ、今日もいっしょにがんばろうね', 'メニューはわたしをさわると開くよ', '休むのも、お仕事のうちだよ', '何か頼みたいこと、ある？'],
     ミスト: ['見張りは任せて', '準備はいい？', '無理はしないこと。騎士との約束よ'],
@@ -10,6 +11,7 @@
   };
   var 名前々 = Object.keys(子たち);
   var 服 = 道具.しまう.読む('服', null), 動き = null; // 服 = {絵, 動く}（試着室で選んだもの）
+  var 体 = null, 元へ = function () { };
   var 子 = 道具.しまう.読む('子', '愛莉'); if (!子たち[子]) 子 = '愛莉';
   // 一つ窓（小窓の浮く窓で機能を1つだけ出す）のときは、宿の中のマスコットは出さない（小窓の愛莉がいるので。軽くするためにも）
   var 浮く = !道具.画面.一つ窓か();
@@ -18,37 +20,48 @@
   var 並び = 道具.部品.タイルたち(段), 札 = {};
   名前々.forEach(function (n) { 札[n] = 道具.部品.タイル(並び, { 画像: '絵/' + n + '_ちび.webp', 字: n, 押す: function () { 子 = n; 道具.しまう.書く('子', 子); 服 = null; 道具.しまう.書く('服', null); if (浮く) { 着る(); 話す(); } 印(); 道具.知らせ.出す(子 + ' になったよ'); } }); });
   function 印() { Object.keys(札).forEach(function (k) { if (k === 子) 札[k].setAttribute('aria-current', 'true'); else 札[k].removeAttribute('aria-current'); }); }
+  道具.部品.ボタン(段, { 字: '試着室で服を選ぶ', 絵: '🪞', 押す: function () { 道具.画面.ページを見せる('試着室'); } });
+  var 大 = Number(道具.しまう.読む('大きさ', 1)) || 1;
+  var 大札 = document.createElement('label'); 大札.className = 'kg-説 ma-大きさ'; 大札.appendChild(document.createTextNode('大きさ '));
+  var 大棒 = document.createElement('input'); 大棒.type = 'range'; 大棒.min = '0.6'; 大棒.max = '2.2'; 大棒.step = '0.05'; 大棒.value = String(大);
+  var 大字 = document.createElement('span'); 大字.textContent = Math.round(大 * 100) + '%';
+  大札.appendChild(大棒); 大札.appendChild(大字); 段.appendChild(大札);
+  大棒.oninput = function () { 大 = Number(大棒.value) || 1; 大字.textContent = Math.round(大 * 100) + '%'; if (体) { 体.style.setProperty('--ma-大', 大); 元へ(); } };
+  大棒.onchange = function () { 道具.しまう.書く('大きさ', 大); };
+  var 暮らす = 道具.部品.スイッチ(段, { 字: '歩いたり寝転んだり、自分で動く（動く服のとき）', 値: 道具.しまう.読む('暮らす', true) !== false, 変わる: function (b) { 道具.しまう.書く('暮らす', b); } });
+  var 逆 = 道具.部品.スイッチ(段, { 字: '歩く向きが逆のとき、ここを入れる', 値: 道具.しまう.読む('向き逆', false) === true, 変わる: function (b) { 道具.しまう.書く('向き逆', b); } });
   道具.部品.空(段, '宿の上の子をさわるとメニュー、指で引くと動かせるよ。小窓の愛莉（ほかのアプリの上）は「小窓」の段で替えてね。');
   if (!浮く) return;
   var 居場所 = 道具.しまう.読む('居場所', null);
-  var 体 = document.createElement('div'); 体.className = 'ma-子'; 体.setAttribute('data-払いなし', '1');
+  var 体 = document.createElement('div'); 体.className = 'ma-子'; 体.setAttribute('data-払いなし', '1'); 体.style.setProperty('--ma-大', 大);
   var 絵 = document.createElement('img'); 絵.alt = ''; 体.appendChild(絵);
   var 吹 = document.createElement('div'); 吹.className = 'ma-ひとこと'; 吹.hidden = true;
   道具.画面.上に置く(体); 道具.画面.上に置く(吹);
   function 絵を(二) { if (服 && 服.絵) return; 絵.src = '絵/' + 子 + '_ちび' + (二 ? '2' : '') + '.webp'; }
   // 着る: 服がなければちび。服の絵があればそれ。動く服は 動く絵 に頼む（軽くするのときは 動く絵 が静止画だけにする）
-  function 着る() {
+  function 着る(ポ) {
     if (動き) { 動き.止める(); 動き = null; 体.querySelectorAll('.動-絵,.動-静止').forEach(function (e) { e.remove(); }); }
     絵.hidden = false;
     if (!服 || !服.絵) return 絵を(false);
-    絵.src = 服.絵;
-    if (服.動く) {
+    var 組 = (ポ && 服.ポーズ && 服.ポーズ[ポ]) || { 絵: 服.絵, 動く: 服.動く };
+    絵.src = 組.絵 || 服.絵;
+    if (組.動く) {
       絵.hidden = true;
-      var id = 服.動く;
+      var id = 組.動く;
       動き = 道具.動く絵.出す(体, { 鍵: id, 静止画: 服.絵, 作る: function () { return 道具.口.呼ぶ(道具.道.動く服の中身, { id: id }).then(function (r) { var b64 = r && (r.b64 || r.文); if (!b64) return null; var t = atob(b64), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return new Blob([u], { type: r.mime || 'video/mp4' }); }); } });
     }
   }
   道具.掲示板.聞く(道具.合図.着替えた, function (d) {
     if (!d) return;
     if (子たち[d.子]) { 子 = d.子; 道具.しまう.書く('子', 子); 印(); }
-    服 = d.絵 ? { 絵: d.絵, 動く: d.動く || null } : null; 道具.しまう.書く('服', 服); 着る();
+    服 = d.絵 ? { 絵: d.絵, 動く: d.動く || null, ポーズ: d.ポーズ || null } : null; 道具.しまう.書く('服', 服); 今のポーズ = ''; 着る();
   });
   function 置く(x, y) {
     var w = window.innerWidth, h = window.innerHeight;
     x = Math.max(0, Math.min(w - 88, x)); y = Math.max(40, Math.min(h - 96, y));
     体.style.left = x + 'px'; 体.style.top = y + 'px'; 居場所 = { x: x / w, y: y / h };
   }
-  function 元へ() { var w = window.innerWidth, h = window.innerHeight; if (居場所) 置く(居場所.x * w, 居場所.y * h); else 置く(w - 100, h - 200); }
+  元へ = function () { var w = window.innerWidth, h = window.innerHeight; if (居場所) 置く(居場所.x * w, 居場所.y * h); else 置く(w - 100, h - 200); }
   着る(); 元へ();
   window.addEventListener('resize', 元へ);
   // 指で動かす。少ししか動かなければ「さわった」＝メニュー
@@ -76,4 +89,29 @@
   }
   setInterval(function () { if (!document.hidden && Math.random() < 0.35) 話す(); }, 45000);
   setTimeout(function () { 話す(); }, 1500);
+  // 暮らし: 見ているときだけ、ときどき歩く・寝転ぶ・座る（服にそのポーズがあるときだけ）。指で触ったら立つにもどる
+  var 今のポーズ = '', 暮らしの時計 = null;
+  function 出せる() { var p = 服 && 服.ポーズ; return p ? Object.keys(p).filter(function (k) { return p[k] && p[k].動く; }) : []; }
+  function 立つ() { 体.style.transition = ''; 体.removeAttribute('data-向き'); if (今のポーズ) { 今のポーズ = ''; 着る(); } }
+  function 次の暮らし() { clearTimeout(暮らしの時計); 暮らしの時計 = setTimeout(暮らしの一歩, 18000 + Math.random() * 22000); }
+  function 暮らしの一歩() {
+    次の暮らし();
+    if (document.hidden || 押し || !暮らす.checked || document.documentElement.hasAttribute('data-軽く') || document.documentElement.hasAttribute('data-話す')) return;
+    var p = 出せる(); if (!p.length) return;
+    var 案 = p.filter(function (k) { return k !== '立つ' && k !== '話す'; }); if (!案.length) return;
+    var ポ = 案[Math.floor(Math.random() * 案.length)];
+    if (ポ === '歩く') {
+      var w = window.innerWidth, 今x = 体.offsetLeft, 幅 = 体.offsetWidth, 行き = Math.max(4, Math.min(w - 幅 - 4, 今x + (Math.random() < 0.5 ? -1 : 1) * (80 + Math.random() * w * 0.4)));
+      var 左へ = 行き < 今x, 逆さ = 逆.checked; 今のポーズ = '歩く'; 着る('歩く');
+      if (左へ !== 逆さ) 体.setAttribute('data-向き', '逆'); else 体.removeAttribute('data-向き');
+      var 秒 = Math.abs(行き - 今x) / 45;
+      requestAnimationFrame(function () { 体.style.transition = 'left ' + 秒.toFixed(1) + 's linear'; 体.style.left = 行き + 'px'; });
+      setTimeout(function () { if (今のポーズ !== '歩く') return; 居場所 = { x: 体.offsetLeft / window.innerWidth, y: 体.offsetTop / window.innerHeight }; 道具.しまう.書く('居場所', 居場所); 立つ(); }, 秒 * 1000 + 100);
+    } else {
+      今のポーズ = ポ; 着る(ポ);
+      setTimeout(function () { if (今のポーズ === ポ) 立つ(); }, 9000 + Math.random() * 9000);
+    }
+  }
+  体.addEventListener('pointerdown', function () { if (今のポーズ) { 体.style.left = 体.offsetLeft + 'px'; 立つ(); } }, true);
+  次の暮らし();
 });

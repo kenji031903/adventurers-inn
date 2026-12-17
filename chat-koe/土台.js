@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v13';
+  var 版 = 'v14'; // v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り', '部品', '小窓', '設定', '絵', '動く絵'];
   var 席の決まり = ['ページ', 'メニュー', 'なし'];
@@ -91,8 +91,15 @@
   })();
 
   // ---------------- 口（GAS とつながるのはここだけ）
+  // つながらなかった（電波・宿の寝起き）ときは、1回だけ 1.2秒おいて呼び直す（読む道も頼む道も。宿の手紙は重ね印で2通にならない）
   function 口を呼ぶ(塊名, すること, データ, o) {
     o = o || {};
+    return 口を一度呼ぶ(塊名, すること, データ, o).catch(function (e) {
+      if (o.一度だけ || String(e && e.message) !== '口につながらない') throw e;
+      return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return 口を一度呼ぶ(塊名, すること, データ, o); });
+    });
+  }
+  function 口を一度呼ぶ(塊名, すること, データ, o) {
     if (鍵の口.見本か()) return new Promise(function (ok, ng) { try { ok(預かり.見本(o.道名 || 塊名 + '/' + すること, データ, o)); } catch (e) { ng(e); } });
     var k = 鍵の口._読む();
     if (!k.鍵) return Promise.reject(new Error('鍵がまだない'));
@@ -165,13 +172,34 @@
       return true;
     }
     // 相づち: マイクを休ませずに、短く「うん」と鳴らす。鳴っている間はマイクの口が自分の声を数えない
+    // 相づちの音: 愛莉の声で先に作った短い音（うん・うんうん・へえ…）。あれば端末の声より先にこれを鳴らす。続けて同じのは鳴らさない
+    var 相づちの音 = [], 前の相づち = [];
+    function 相づちを置く(list) {
+      相づちの音 = (list || []).filter(function (x) { return x && x.b64; }).map(function (x) { return { 文: String(x.文 || ''), b64: String(x.b64), buf: null }; });
+    }
+    function 相づちを選ぶ() {
+      var n = 相づちの音.length; if (!n) return null;
+      var 候補 = []; for (var i = 0; i < n; i++) if (前の相づち.indexOf(i) < 0) 候補.push(i);
+      if (!候補.length) 候補 = [0];
+      var i2 = 候補[Math.floor(Math.random() * 候補.length)];
+      前の相づち.push(i2); if (前の相づち.length > Math.min(3, n - 1)) 前の相づち.shift();
+      return 相づちの音[i2];
+    }
     function 相づち(文, おわり) {
-      if (鳴り中 || 相づち中 || !window.speechSynthesis) return false;
+      if (鳴り中 || 相づち中) return false;
       var わたし = ++相づちの番; 相づち中 = true;
       function 済む() { if (わたし !== 相づちの番) return; 相づち中 = false; if (おわり) try { おわり(); } catch (e) { } }
+      setTimeout(済む, 2500); // 終わりの知らせが来ない端末のため
+      var x = 相づちを選ぶ(), a = x && 場();
+      if (x && a) {
+        var 鳴らす = function (buf) { if (わたし !== 相づちの番 || 鳴り中) return 済む(); var g = a.createGain(); g.gain.value = 0.85; var s = a.createBufferSource(); s.buffer = buf; s.connect(g); g.connect(a.destination); s.onended = 済む; s.start(); };
+        if (x.buf) 鳴らす(x.buf);
+        else { try { var b = atob(x.b64), u8 = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); a.decodeAudioData(u8.buffer, function (buf) { x.buf = buf; 鳴らす(buf); }, 済む); } catch (e) { 済む(); } }
+        return true;
+      }
+      if (!window.speechSynthesis) { 済む(); return false; }
       try { var u = new SpeechSynthesisUtterance(文 || 'うん'); u.lang = 'ja-JP'; u.rate = 1.15; u.volume = 0.8; u.onend = 済む; u.onerror = 済む; speechSynthesis.speak(u); }
       catch (e) { 済む(); return false; }
-      setTimeout(済む, 2500); // 終わりの知らせが来ない端末のため
       return true;
     }
     return {
@@ -182,6 +210,8 @@
       止める: function () { 列 = []; try { speechSynthesis.cancel(); } catch (e) { } },
       さえぎる: さえぎる,
       相づち: 相づち,
+      相づちを置く: 相づちを置く,
+      相づちの数: function () { return 相づちの音.length; },
       相づち中か: function () { return 相づち中; },
       今の種類: function () { return 今の種類; },
       済んだら: function (f) { if (!鳴り中 && !列.length) { try { f(); } catch (e) { } } else 終わったら.push(f); },
@@ -356,6 +386,7 @@
   var 画面 = { 帯: null, 中: null, メニュー: null, ページ: {}, 今: '' };
   function 枠を作る(root) {
     root.innerHTML = '';
+    画面.背景 = 要素('div', '土台-背景', root); // いちばん後ろ（宿の広間が描く）
     var 上 = 要素('header', '土台-上', root);
     var 上の行 = 要素('div', '土台-上の行', 上);
     要素('div', '土台-題', 上の行, '🏮 冒険者の宿・愛莉');
@@ -364,15 +395,46 @@
     画面.警告 = 要素('button', '土台-警告', 上の行); 画面.警告.hidden = true;
     画面.警告.onclick = function () { alert('配線のまちがい\n\n' + まちがい.map(function (m) { return '・' + (m.塊 ? '[' + m.塊 + '] ' : '') + m.どこ + ': ' + m.わけ; }).join('\n')); };
     var 三 = 要素('button', '土台-三', 上の行, '☰'); 三.setAttribute('aria-label', 'メニュー');
-    画面.帯 = 要素('nav', '土台-札たち', 上);
+    // 🏮 話す: 右のランタンから開く板（チャット・声・質問箱…のタブはこの中）。閉じると部屋が見える
+    画面.話す = 要素('div', '土台-話す', root); 画面.話す.hidden = true;
+    var 話す頭 = 要素('div', '土台-話す頭', 画面.話す);
+    要素('div', '土台-話す題', 話す頭, '💬 愛莉');
+    var 閉 = 要素('button', '土台-話す閉', 話す頭, '✕'); 閉.setAttribute('aria-label', '閉じる'); 閉.onclick = function () { 話すを開く(false); };
+    画面.帯 = 要素('nav', '土台-札たち', 画面.話す);
+    画面.灯 = 要素('button', '土台-灯', root); 画面.灯.setAttribute('aria-label', 'チャットを開く'); 画面.灯.setAttribute('data-払いなし', '1');
+    画面.灯.innerHTML = '<svg viewBox="0 0 22 32" aria-hidden="true"><path d="M8 1h6v3H8z" fill="#3b2a18"/><path d="M5 5h12l2 4v15l-2 4H5l-2-4V9z" fill="#5a3a10"/><path d="M6.5 9h9v15h-9z" fill="#ffcf6a"/><path d="M11 12c2 2.5 2 5 0 8-2-3-2-5.5 0-8z" fill="#ff8a2a"/><path d="M4 28h14v3H4z" fill="#3b2a18"/></svg>';
+    画面.灯.onclick = function () { 話すを開く(画面.話す.hidden); };
     画面.メニュー = 要素('div', '土台-メニュー', root); 画面.メニュー.hidden = true;
     三.onclick = function () { 画面.メニュー.hidden = !画面.メニュー.hidden; };
     // メニューの外をさわると閉じる（☰・メニューの中・宿の上に浮かぶもの は除く）
     document.addEventListener('pointerdown', function (e) { var t = e.target; if (画面.メニュー.hidden || 画面.メニュー.contains(t) || 三.contains(t) || (画面.上 && 画面.上.contains(t))) return; 画面.メニュー.hidden = true; }, true);
-    画面.中 = 要素('main', '土台-中', root); 払いを付ける(画面.中);
+    画面.中 = 要素('main', '土台-中', 画面.話す); 払いを付ける(画面.中);
     画面.窓置き = 要素('div', '土台-窓置き', root);
     画面.上 = 要素('div', '土台-浮き', root);
     警告を描く();
+  }
+  function 話すを開く(b) {
+    b = !!b; if (!画面.話す || 画面.話す.hidden === !b) return;
+    画面.話す.hidden = !b;
+    if (b) document.documentElement.setAttribute('data-話す', ''); else document.documentElement.removeAttribute('data-話す');
+    画面.灯.setAttribute('aria-label', b ? 'チャットを閉じる' : 'チャットを開く');
+    しまう書く('話す', b);
+    var p = 画面.ページ[画面.今];
+    if (p && !p.窓で) { if (b) { if (p.見えた) try { p.見えた(); } catch (e) { 記録('見えた', e, p.塊); } } else if (p.隠れた) try { p.隠れた(); } catch (e) { 記録('隠れた', e, p.塊); } }
+  }
+  var 起動中 = true;
+  // 全画面（今の宿と同じ。ブラウザの上の帯と下のボタンを隠す）。ブラウザは「指でさわった時」しか全画面にさせないので、最初のひと押しで入る。
+  // 戻るの操作で抜けたら、次にさわった時にまた入る。設定の しまう「全画面」が false なら入らない
+  function 全画面にする() {
+    var d = document.documentElement;
+    function 印() { if (document.fullscreenElement) d.setAttribute('data-全画面', ''); else d.removeAttribute('data-全画面'); }
+    document.addEventListener('fullscreenchange', 印);
+    if (一つ窓 || !d.requestFullscreen || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)) return;
+    document.addEventListener('pointerup', function (e) {
+      if (document.fullscreenElement || しまう読む('全画面', true) === false) return;
+      var t = e.target; if (t && t.closest && t.closest('input, textarea, select')) return;
+      try { var p = d.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(function () { }); } catch (x) { }
+    }, true);
   }
   // 台帳で 窓: true の塊（マスコットのメニューの中身）は、メニューから窓で開く。ほかは上の札で切りかえるタブ（左右に払っても切りかわる）
   function ページを置く(塊名, o) {
@@ -380,7 +442,7 @@
     var 札 = 窓で ? メニューの品(o) : 要素('button', '土台-札', 画面.帯, o.絵 + ' ' + o.名前);
     var 箱 = 要素('section', '土台-ページ', 窓で ? 画面.窓置き : 画面.中); 箱.hidden = true; 箱.setAttribute('data-ページ', o.名前);
     画面.ページ[o.名前] = { 名: o.名前, 絵: o.絵, 札: 札, 箱: 箱, 見えた: o.見えた, 隠れた: o.隠れた, 塊: 塊名, 窓で: 窓で };
-    札.onclick = function () { if (窓で) 画面.メニュー.hidden = true; ページを見せる(o.名前); };
+    札.onclick = function () { if (Date.now() - メニューを開いた時 < 450) return; if (窓で) 画面.メニュー.hidden = true; ページを見せる(o.名前); };
     return 箱;
   }
   // 窓で開くのは台帳で 窓: true の塊だけ（メニューの中身）。ほかはタブ
@@ -422,15 +484,19 @@
     if (前 && 前 !== p) { 前.箱.hidden = true; 前.札.removeAttribute('aria-current'); if (前.隠れた) try { 前.隠れた(); } catch (e) { 記録('隠れた', e, 前.塊); } }
     画面.今 = 名; p.箱.hidden = false; p.札.setAttribute('aria-current', 'page');
     しまう書く('最後のページ', 名);
+    if (!起動中 && 画面.話す.hidden) { 話すを開く(true); 合図を出す('ページが変わった', { 名前: 名 }, '土台'); return true; }
+    if (画面.話す.hidden) return true; // 閉じた板の中のページは、開いた時に 見えた を呼ぶ
     if (p.見えた) try { p.見えた(); } catch (e) { 記録('見えた', e, p.塊); }
     合図を出す('ページが変わった', { 名前: 名 }, '土台');
     return true;
   }
   // メニューの品はタイル（大きな絵と名前）。マスコットからも ☰ からも、同じ1つのメニューを開く
   function メニューの品(o) { var b = 要素('button', '土台-メニューの品', 画面.メニュー); 要素('span', '土台-品の絵', b, o.絵 || '・'); 要素('span', '土台-品の名', b, o.名前); return b; }
+  var メニューを開いた時 = 0;
   function メニューに置く(塊名, o) {
     var b = メニューの品(o);
-    b.onclick = function () { 画面.メニュー.hidden = true; try { o.押す(); } catch (e) { 記録('メニュー', e, 塊名); } };
+    // 開いた直後の押しは数えない（マスコットを指で離した瞬間に開くので、その指の「押した」がメニューの品に落ちて絵日記や石ころが開いていた）
+    b.onclick = function () { if (Date.now() - メニューを開いた時 < 450) return; 画面.メニュー.hidden = true; try { o.押す(); } catch (e) { 記録('メニュー', e, 塊名); } };
     return b;
   }
 
@@ -471,8 +537,10 @@
       画面: { ページを見せる: ページを見せる, 今: function () { return 画面.今; }, 要素: 要素, 起こしておく: function (b) { 起こしておく(名, b); },
         // 宿の上に浮かぶもの（マスコット）を置く・メニューを開く。どちらも土台の画面の1か所だけ
         一つ窓か: function () { return !!一つ窓; },
+        背景: function () { return 画面.背景; },
+        話すを開く: function (b) { 話すを開く(b === undefined ? 画面.話す.hidden : b); },
         上に置く: function (el) { if (画面.上) 画面.上.appendChild(el); return el; },
-        メニューを開く: function (b) { if (画面.メニュー) 画面.メニュー.hidden = b === undefined ? !画面.メニュー.hidden : !b; },
+        メニューを開く: function (b) { if (画面.メニュー) { 画面.メニュー.hidden = b === undefined ? !画面.メニュー.hidden : !b; if (!画面.メニュー.hidden) メニューを開いた時 = Date.now(); } },
         窓の枠を預ける: function (口) { if (預け手か(名, '窓') && 口 && typeof 口.着せる === 'function') 預かり.窓の枠 = 口; } },
       席: {
         ページ: function (o) { if (荷.席 !== 'ページ') throw new Error('荷札の席が ページ ではない'); return ページを置く(名, o); },
@@ -639,10 +707,15 @@
       if (預かり.窓の枠) (しまう読む('開いた窓', []) || []).forEach(function (k) { if (画面.ページ[k] && 画面.ページ[k].窓で) ページを見せる(k); });
       else if (!タ.length && 名々.length) ページを見せる(名々[0]);
     }
+    起動中 = false;
+    全画面にする();
+    if (!一つ窓 && しまう読む('話す', false)) 話すを開く(true);
     見本の印();
     document.documentElement.setAttribute('data-土台', '開いた');
     // 温めは土台が1か所で: 開いた時・画面にもどった時・字を打ちはじめた時（どのページの欄でも同じ）
     温める('開いた');
+    // 見えている間は4分ごとに温め直す（宿のサーバーは数分あくと冷えて、次の1回が7秒ほど遅くなる）。温めは90秒以内に呼んでいたら何もしない
+    setInterval(function () { if (!document.hidden) 温める('見張り'); }, 4 * 60 * 1000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) 温める('もどった'); });
     document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) 温める('打ちはじめ'); });
     document.addEventListener('input', function () { 温める('打っている'); }, true);

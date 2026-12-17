@@ -1,7 +1,8 @@
+// 部品（版3: 中身を描くで JSON をそのまま出さない・読みこみは前に読んだ分をすぐ出す）
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v2', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v3', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -87,7 +88,7 @@
       var l = 一覧(親);
       d.slice(0, o.いくつ || 60).forEach(function (x) {
         if (x && typeof x === 'object' && 深さ < 1 && Object.keys(x).some(function (k) { return x[k] && typeof x[k] === 'object'; })) { var c = カード(l, { 題: 名らしい(x) || '・' }); 中身を描く(c, 残り(x), o, 深さ + 1); }
-        else 行(l, { 絵: o.絵 || '・', 題: 名らしい(x) || JSON.stringify(x).slice(0, 80), 横: 横らしい(x), 押す: o.押す ? function () { o.押す(x); } : null });
+        else 行(l, { 絵: o.絵 || '・', 題: 名らしい(x) || 平らに(x).slice(0, 120), 横: 横らしい(x), 押す: o.押す ? function () { o.押す(x); } : null });
       });
       return l;
     }
@@ -95,21 +96,33 @@
     Object.keys(d).filter(function (k) { return !隠す鍵[k]; }).forEach(function (k) {
       var v = d[k];
       if (v && typeof v === 'object' && 深さ < 2) { var c = カード(箱, { 題: k }); 中身を描く(c, v, o, 深さ + 1); }
-      else { var r = 要('div', '部-対', 箱); 要('span', '部-対の名', r, k); 要('span', '部-対の値', r, v && typeof v === 'object' ? JSON.stringify(v).slice(0, 80) : String(v)); }
+      else { var r = 要('div', '部-対', 箱); 要('span', '部-対の名', r, k); 要('span', '部-対の値', r, v && typeof v === 'object' ? 平らに(v).slice(0, 160) : typeof v === 'number' ? 数(v) : String(v)); }
     });
     return 箱;
   }
+  // 平らに: 中が字や数だけのものは「名 値 · 名 値」の一行に（JSON のまま出さない）
+  function 平らに(v) {
+    if (v == null) return '';
+    if (typeof v !== 'object') return String(v);
+    if (Array.isArray(v)) return v.map(平らに).join('、');
+    return Object.keys(v).filter(function (k) { return !隠す鍵[k]; }).map(function (k) { var x = v[k]; return (typeof x === 'object' && x) ? k + ' ' + 平らに(x) : k + ' ' + (typeof x === 'number' ? 数(x) : String(x)); }).join(' · ');
+  }
+  function 数(n) { return Math.abs(n) >= 1000 ? n.toLocaleString('ja-JP') : String(n); }
   function 残り(x) { var y = {}; Object.keys(x).forEach(function (k) { if (['題', '名前', '名', 'タイトル', 'title', 'name'].indexOf(k) < 0) y[k] = x[k]; }); return y; }
   // 読みこみ: 呼ぶ() → Promise。読んでいる・読めなかった（🔄 もう一度）・描く を、どの部屋でも同じ形で出す
-  function 読みこみ(親, 呼ぶ, 描く) {
-    var 様 = 要('div', '部-読みこみ', 親), 中身 = 要('div', '部-読んだ', 親);
+  // o.写し = { しまう: 呼んだ塊の 道具.しまう, 名: '…' } を渡すと、前に読んだ分をすぐ出して、裏で新しくする（2回目からは待たない）
+  function 読みこみ(親, 呼ぶ, 描く, o) {
+    var 様 = 要('div', '部-読みこみ', 親), 中身 = 要('div', '部-読んだ', 親), 写し = o && o.写し, 出した = false;
+    function 写しの名() { return '写し/' + (typeof 写し.名 === 'function' ? 写し.名() : 写し.名); }
     function 読む() {
-      様.textContent = '読んでいるよ…'; 様.hidden = false;
+      if (写し && !出した) { var w = 写し.しまう.読む(写しの名(), null); if (w && w.d) { 中身.innerHTML = ''; try { 描く(中身, w.d); 出した = true; } catch (e) { } } }
+      様.textContent = 出した ? '新しくしているよ…' : '読んでいるよ…'; 様.hidden = false;
       return Promise.resolve().then(呼ぶ).then(function (r) {
         if (r && (r.無 || r.まちがい || r.err)) throw r;
-        中身.innerHTML = ''; 様.hidden = true; 描く(中身, r);
+        中身.innerHTML = ''; 様.hidden = true; 描く(中身, r); 出した = true;
+        if (写し) { try { var t = JSON.stringify(r); if (t.length < 150000) 写し.しまう.書く(写しの名(), { 時: Date.now(), d: r }); } catch (e) { } }
       }, function (e) {
-        様.innerHTML = ''; 要('span', '', 様, '読めなかったよ（' + String(e && (e.わけ || e.message || e.err) || e || '').slice(0, 60) + '）');
+        様.innerHTML = ''; 要('span', '', 様, (出した ? '新しくできなかったよ（前に読んだ分を出してるね・' : '読めなかったよ（') + String(e && (e.わけ || e.message || e.err) || e || '').slice(0, 60) + '）');
         ボタン(様, { 字: 'もう一度', 絵: '🔄', 形: '小', 押す: 読む });
       });
     }

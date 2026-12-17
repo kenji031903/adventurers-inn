@@ -1,9 +1,10 @@
+// 動く絵（版3: 絵のある所だけに切り詰める＝横長の動画でも子の背丈がそろう。切り方は端末にしまって次から最初から使う）
 // 動く絵（版2: 前のこまを消してから描く（透明のある動画でこまが重なっていた）・はじめから透明のある動画は抜かない・止まった絵を確かに隠す）
 // 動く絵（版1）: 背景が緑・黒などの一色の動画から、背景を抜いてループで出す、ただ1つの所（試着室も宿のマスコットもここを使う）。
 // 動画そのものは 絵の倉 に置く（2回目からは端末の中から）。ここは「抜いて描く」だけ。
 // 軽さの決まり: 描く大きさは高さ 320 まで（半分の大きさ）・1秒に15こま・見えていないときと画面が隠れたときは止める。
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
-土台.塊を登録({ 名前: '動く絵', 版: 'v2', 道具: ['動く絵', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v3', 道具: ['動く絵', '絵', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 高さの上 = 320, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -11,6 +12,7 @@
   function 出す(親, o) {
     o = o || {};
     var 止めた = false, v = null, c = null, 時 = 0, 番 = 0, 透明あり = null;
+    var 切り = 道具.しまう.読む('切り/' + o.鍵, null), 測り = null, 測った = 0;
     var 絵 = document.createElement('img'); 絵.className = '動-静止'; 絵.alt = ''; if (o.静止画) 絵.src = o.静止画; 親.appendChild(絵);
     if (!o.作る || 軽いか()) return { 止める: function () { 止めた = true; } };
     道具.絵.取る('動く絵/' + o.鍵, o.作る).then(function (u) {
@@ -19,16 +21,36 @@
       v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
       v.addEventListener('loadeddata', function () {
         if (止めた) return;
-        var 比 = Math.min(1, 高さの上 / (v.videoHeight || 高さの上));
+        var W = v.videoWidth || 320, H = v.videoHeight || 320;
+        if (!切り || 切り.W !== W || 切り.H !== H) { 切り = null; 測り = { x0: W, y0: H, x1: 0, y1: 0, W: W, H: H }; }
         c = document.createElement('canvas'); c.className = '動-絵';
-        c.width = Math.round((v.videoWidth || 320) * 比); c.height = Math.round((v.videoHeight || 320) * 比);
-        親.appendChild(c); 絵.hidden = true;
+        大きさ(); 親.appendChild(c);
+        if (切り) 絵.hidden = true; else c.style.visibility = 'hidden'; // 切り方を測る間は静止画のまま（大きさが跳ねないように）
         try { v.currentTime = 頭を飛ばす; } catch (e) { }
         var p = v.play(); if (p && p.catch) p.catch(function () { });
         番 = requestAnimationFrame(回す);
       });
     }, function () { });
-    var x = null;
+    var x = null, 地色 = null;
+    function 範() { return 切り || { x: 0, y: 0, w: v.videoWidth || 320, h: v.videoHeight || 320 }; }
+    function 大きさ() { var r = 範(), 比 = Math.min(1, 高さの上 / r.h); c.width = Math.round(r.w * 比); c.height = Math.round(r.h * 比); x = null; }
+    // 絵のある所（透けていない所）を、はじめの8こまで重ねて測る。上下左右に少しだけ余白
+    function 測る(d, w, h) {
+      var a = d.data, k = (測り.W / w);
+      for (var yy = 0; yy < h; yy += 2) for (var xx = 0; xx < w; xx += 2) if (a[(yy * w + xx) * 4 + 3] > 40) {
+        if (xx < 測り.x0) 測り.x0 = xx; if (xx > 測り.x1) 測り.x1 = xx; if (yy < 測り.y0) 測り.y0 = yy; if (yy > 測り.y1) 測り.y1 = yy;
+      }
+      if (++測った < 8) return;
+      var r = null;
+      if (測り.x1 > 測り.x0 && 測り.y1 > 測り.y0) {
+        var pw = (測り.x1 - 測り.x0) * 0.04, ph = (測り.y1 - 測り.y0) * 0.02;
+        var x0 = Math.max(0, (測り.x0 - pw) * k), y0 = Math.max(0, (測り.y0 - ph) * k), x1 = Math.min(測り.W, (測り.x1 + pw) * k), y1 = Math.min(測り.H, (測り.y1 + ph) * k);
+        r = { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0), W: 測り.W, H: 測り.H };
+      }
+      測り = null; 切り = r || { x: 0, y: 0, w: 0, h: 0, W: -1, H: -1 };
+      if (r) { 道具.しまう.書く('切り/' + o.鍵, r); 大きさ(); } else 切り = null;
+      c.style.visibility = ''; 絵.hidden = true;
+    }
     function 回す(t) {
       if (止めた) return;
       番 = requestAnimationFrame(回す);
@@ -36,21 +58,23 @@
       時 = t;
       if (v.duration && v.currentTime > v.duration - 0.06) { try { v.currentTime = 頭を飛ばす; } catch (e) { } }
       if (!x) x = c.getContext('2d', { willReadFrequently: true });
+      var r = 範();
       x.clearRect(0, 0, c.width, c.height);
-      x.drawImage(v, 0, 0, c.width, c.height);
-      if (透明あり === true) return;
+      x.drawImage(v, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+      if (透明あり === true && !測り) return;
       var d; try { d = x.getImageData(0, 0, c.width, c.height); } catch (e) { return; }
-      // はじめのこまで、四すみがもう透明なら（透明つきの動画）抜かない
-      if (透明あり === null) { var a = d.data, w = c.width, h = c.height; 透明あり = a[3] < 16 && a[(w - 1) * 4 + 3] < 16 && a[((h - 1) * w) * 4 + 3] < 16 && a[((h - 1) * w + w - 1) * 4 + 3] < 16; if (透明あり) return; }
-      抜く(d.data, c.width, c.height, o.抜く || '自動');
-      x.putImageData(d, 0, 0);
+      // はじめのこまで、四すみがもう透明なら（透明つきの動画）抜かない（切ったあとは四すみで見ない）
+      if (透明あり === null) { var a = d.data, w = c.width, h = c.height; 透明あり = !!切り ? (道具.しまう.読む('透明/' + o.鍵, false) === true) : (a[3] < 16 && a[(w - 1) * 4 + 3] < 16 && a[((h - 1) * w) * 4 + 3] < 16 && a[((h - 1) * w + w - 1) * 4 + 3] < 16); if (!切り) 道具.しまう.書く('透明/' + o.鍵, 透明あり); }
+      if (!透明あり) { if (!o.抜く || o.抜く === '自動') { if (!地色) 地色 = 切り ? 道具.しまう.読む('地色/' + o.鍵, null) : null; if (!地色) { 地色 = 四すみの色(d.data, c.width, c.height); 道具.しまう.書く('地色/' + o.鍵, 地色); } } 抜く(d.data, c.width, c.height, 地色 || o.抜く); x.putImageData(d, 0, 0); }
+      if (測り) 測る(d, c.width, c.height);
     }
     return { 止める: function () { 止めた = true; cancelAnimationFrame(番); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); } } };
   }
+  function 四すみの色(a, w, h) { var s = [0, 0, 0], q = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4]; q.forEach(function (i) { s[0] += a[i]; s[1] += a[i + 1]; s[2] += a[i + 2]; }); return [s[0] / 4, s[1] / 4, s[2] / 4]; }
   // 背景の色を見つけて透明にする（自動は四すみの色）。縁はやわらかく
   function 抜く(a, w, h, 色名) {
-    var k = 決めた色[色名];
-    if (!k) { var s = [0, 0, 0], q = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4]; q.forEach(function (i) { s[0] += a[i]; s[1] += a[i + 1]; s[2] += a[i + 2]; }); k = [s[0] / 4, s[1] / 4, s[2] / 4]; }
+    var k = Array.isArray(色名) ? 色名 : 決めた色[色名];
+    if (!k) k = 四すみの色(a, w, h);
     var 内 = 60 * 60, 外 = 120 * 120;
     for (var i = 0; i < a.length; i += 4) {
       var r = a[i] - k[0], g = a[i + 1] - k[1], b = a[i + 2] - k[2], d = r * r + g * g + b * b;

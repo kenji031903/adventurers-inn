@@ -37,8 +37,6 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .awa[data-だれ=知らせ] .awa-下{display:none}
 /* チャット */
 .ch-帯{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--枠);flex-wrap:wrap}
-.ch-道{font-size:13px;min-height:36px;padding:0 10px;border:1px solid var(--枠);border-radius:999px;background:var(--面)}
-.ch-道[aria-pressed=true]{background:var(--差し色);color:var(--差し色の上の字)}
 .ch-様子{margin-left:auto;font-size:12px;color:var(--薄い文字)}
 .ch-列{flex:1;min-height:0;overflow-y:auto;padding:6px 0 10px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 /* 入力欄 */
@@ -100,7 +98,6 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .nyu-棚の下{display:flex;gap:6px;padding:6px;border-top:1px solid var(--枠)}
 .nyu-まとめ{flex:1;min-height:40px;border:1px solid var(--濃い枠);border-radius:8px;background:var(--面);font-weight:700}
 .nyu-棚の閉{min-height:40px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
-.ch-道[data-少ない="1"]{color:var(--危ない)}
 /* 質問箱 */
 .sk-帯{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--枠)}
 .sk-ボ{min-height:36px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
@@ -213,7 +210,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 /* ---- 宿の上に浮かぶもの（マスコット） ---- */
 .土台-浮き{position:fixed;inset:0;pointer-events:none;z-index:25}
 .土台-浮き>*{pointer-events:auto}
-.ma-子{position:fixed;width:88px;height:88px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.ma-子{position:fixed;width:calc(88px * var(--ma-大,1));height:calc(88px * var(--ma-大,1));touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .ma-子 img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 4px #0005)}
 .ma-子[data-跳ね]{animation:ma-跳ね .5s}
 @keyframes ma-跳ね{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
@@ -236,12 +233,6 @@ html[data-一つ窓] [data-窓]:not([hidden]){left:0!important;top:0!important;w
 .部-欄の中{font:inherit;padding:8px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);min-height:40px}
 textarea.部-欄の中{resize:vertical}
 /* 絵日記・石ころ（版1） */
-.nk-月{font-weight:600;padding:0 6px}
-.nk-文{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:6px 0}
-.nk-見出し{margin:10px 0 4px}
-.nk-絵{margin:8px 0;text-align:center}
-.nk-絵 img{max-width:100%;height:auto;border-radius:var(--角)}
-.nk-絵 figcaption{font-size:12px;color:var(--薄い文字)}
 .is-石{font-size:72px;text-align:center;margin:24px 0 8px;line-height:1}
 .is .部-対 .部-ボ{flex:none}
 /* 動く絵・試着室（版1） */
@@ -253,3 +244,226 @@ textarea.部-欄の中{resize:vertical}
 /* 窓置き（版13）: 窓は画面のいちばん上までかぶってよい。マスコットより下・メニューより下 */
 .土台-窓置き{position:fixed;inset:0;z-index:24;pointer-events:none}
 .土台-窓置き>*{pointer-events:auto}
+
+/* 絵日記（版2） */
+/* 絵日記（版2）: 今の宿の 絵日記（nik-）の形を、骨組み.css の変数で。
+   色は 骨組み の変数（--面 --文字 --枠 --差し色2 …）。飾り（木の宿）が掛かっているときだけ、宿の紙と金の色（--紙 --金枠 --札地 --光金 --茶字）を先に使う。
+   金の窓枠・大きな影・ふわっと出す・ずっと付いた will-change・backdrop-filter は使わない。html[data-軽く] では動きを止める。
+   部品（部-ボ・部-タイル・部-帯…）の形は 部品 のまま。ここでは .nk の中での並べ方と大きさだけを足す */
+.nk{--nk-字:var(--茶字,var(--文字));--nk-薄:var(--木枠,var(--薄い文字));--nk-枠:var(--金枠,var(--枠));--nk-濃枠:var(--木枠,var(--濃い枠));--nk-面:var(--紙,var(--面));--nk-ある:var(--札地,var(--差し色2));--nk-印:var(--光金,var(--差し色));--nk-赤:var(--赤,var(--危ない))}
+.nk .部-帯{flex-wrap:nowrap}
+.nk-時{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.nk-地{color:var(--nk-字);padding:10px 12px 28px;overflow-x:hidden}
+/* 紙の題（金の枠ではなく、細い線の板） */
+.nk-題{margin:2px 6px 10px;padding:6px 10px;text-align:center;font-weight:700;letter-spacing:.08em;border:1px solid var(--nk-枠);border-radius:var(--角);background:var(--nk-面);color:var(--nk-字)}
+.nk-副題{margin:-4px 6px 8px;text-align:center;font-size:12px;color:var(--nk-薄);overflow-wrap:anywhere}
+.nk-副題[hidden],.nk-性[hidden]{display:none}
+.nk-注{margin:0 0 6px;font-size:12px;line-height:1.55;color:var(--nk-赤);overflow-wrap:anywhere}.nk-注:empty{display:none}
+.nk-小{margin:2px 0 8px;font-size:11px;color:var(--nk-薄);overflow-wrap:anywhere}
+.nk-日付{display:block;margin:0 0 6px}
+.nk-月の名{text-align:center;font-size:16px;font-weight:700;margin:4px 0 6px}
+/* ミニカレンダー */
+.nk-ミニ{margin:4px 0 8px;padding:8px;border:1px solid var(--nk-枠);border-radius:10px;background:var(--nk-面);color:var(--nk-字)}
+.nk-ミニ[hidden]{display:none}
+.nk-ミニ年{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.nk-ミニ年 b{flex:1 1 auto;text-align:center;font-size:16px}
+.nk-ミニ月{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.nk-ミニ月 button{min-height:44px;min-width:0;padding:2px;border-radius:8px;border:1px solid var(--nk-枠);background:transparent;color:var(--nk-字);font:inherit;font-size:13px}
+.nk-ミニ月 button[data-ある]{background:var(--nk-ある);font-weight:700}
+.nk-ミニ月 button[data-今]{outline:2px solid var(--nk-赤);outline-offset:-2px}
+.nk-ミニ月 button[aria-current=true]{border-width:2px;border-color:var(--nk-印)}
+.nk-ミニ月 button:disabled{opacity:.45}
+.nk-ミニ月 button small{display:block;font-size:10px;color:var(--nk-薄)}
+.nk-ミニ日{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-bottom:6px}
+.nk-ミニ日 div{text-align:center;font-size:11px;color:var(--nk-薄)}
+.nk-ミニ日 button{position:relative;overflow:hidden;min-height:36px;min-width:0;padding:0;border-radius:6px;border:1px dashed var(--nk-枠);background:transparent;color:var(--nk-字);font:inherit;font-size:12px}
+.nk-ミニ日 button[data-ある]{border:2px solid var(--nk-印);background:var(--nk-ある);font-weight:700}
+.nk-ミニ日 button[data-ある]::after{content:"●";position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-size:8px;line-height:1;color:var(--nk-赤)}
+.nk-ミニ日 button[data-今日]{box-shadow:inset 0 0 0 2px var(--nk-赤)}
+.nk-ミニ日 button:disabled{opacity:.45}
+.nk-ミニ日 button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.7;pointer-events:none}
+.nk-ミニ日 button img[hidden]{display:none}
+.nk-ミニ日 .nk-日の字{position:relative}
+.nk-ミニ日 button[data-絵] .nk-日の字{color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
+/* 札（部品のタイルを、宿の 日の札・月の札 の形に並べ直す） */
+.nk .nk-札,.nk .nk-月の札{position:relative;overflow:hidden;text-align:left;font-weight:400;color:var(--nk-字);background:var(--nk-面);border-color:var(--nk-濃枠)}
+.nk .nk-札{flex-direction:row;justify-content:flex-start;gap:10px;width:100%;min-height:0;margin:10px 0 4px;padding:8px}
+.nk-札 .nk-表紙,.nk-札 .部-タイルの絵{flex:0 0 72px;width:72px;height:72px;border-radius:8px;object-fit:cover;background:var(--nk-ある);display:flex;align-items:center;justify-content:center;font-size:26px}
+.nk-札 .部-タイルの字,.nk-月の札 .部-タイルの字{display:block;flex:1 1 auto;min-width:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.nk-札 small,.nk-月の札 small{display:block;font-size:11px;color:var(--nk-薄)}
+.nk-札 .nk-札の題,.nk-月の札 .nk-札の題{color:var(--nk-字);font-size:12px}
+.nk .nk-月の板{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+@media (min-width:560px){.nk .nk-月の板{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.nk .nk-月の札{display:block;width:100%;min-height:0;padding:0;border-radius:10px}
+.nk-月の札 .nk-表紙,.nk-月の札 .部-タイルの絵{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--nk-ある);font-size:28px}
+.nk-月の札 .部-タイルの字{padding:4px 6px 6px;font-size:12px;line-height:1.4}
+.nk-表紙[hidden],.nk .部-タイルの絵[hidden]{display:none}
+.nk-月の札 .nk-枚,.nk-月の札 .nk-動,.nk-札 .nk-動{position:absolute;top:4px;font-style:normal;font-size:11px;padding:0 4px;border-radius:4px;background:var(--nk-面);color:var(--nk-字)}
+.nk-月の札 .nk-枚{right:4px}.nk-月の札 .nk-動,.nk-札 .nk-動{left:4px}
+/* 1日: 天気・気分・#タグ */
+.nk-性{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px;font-size:12px;color:var(--nk-薄)}
+.nk-性 span{padding:1px 8px;border-radius:999px;background:var(--nk-ある)}
+/* 本文（今の宿の nik-文 と同じ並び） */
+.nk-文{font-size:14px;line-height:1.7;overflow-wrap:anywhere;min-width:0;color:var(--nk-字)}
+.nk-文 p{margin:4px 0;white-space:pre-wrap}
+.nk-文 h4{margin:12px 0 4px;font-size:16px;border-bottom:1px solid var(--nk-枠)}
+.nk-文 h5{margin:10px 0 4px;font-size:14px}
+.nk-文 ul,.nk-文 ol{margin:4px 0;padding-left:1.4em}
+.nk-文 pre{white-space:pre-wrap;background:var(--nk-ある);padding:6px 8px;border-radius:6px;overflow-wrap:anywhere}
+.nk-文 code{background:var(--nk-ある);padding:0 4px;border-radius:4px}
+.nk-文 blockquote{margin:4px 0;padding-left:10px;border-left:3px solid var(--nk-枠);color:var(--nk-薄)}
+.nk-文 hr{border:0;border-top:1px solid var(--nk-枠)}
+.nk-文 mark{color:#3b2a1c;border-radius:3px;padding:0 2px}
+.nk-文 table{border-collapse:collapse;font-size:12px;background:var(--nk-面)}
+.nk-文 th,.nk-文 td{border:1px solid var(--nk-枠);padding:3px 6px;text-align:left;vertical-align:top}
+.nk-横{display:block;overflow-x:auto;max-width:100%;margin:6px 0}
+.nk-つなぎ{padding:0 2px;border-bottom:1px dashed var(--nk-薄)}
+.nk-つなぎ[role=link]{cursor:pointer;color:var(--差し色)}
+/* 写真の列: 1枚ずつ横にめくる（今の宿と同じ） */
+.nk-絵たち{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;margin:6px 0;scrollbar-width:none;border-radius:8px;border:1px solid var(--nk-濃枠);background:#2a1a0c}
+.nk-絵たち::-webkit-scrollbar{display:none}
+span.nk-絵たち{display:flex}
+.nk-絵{position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 100%;width:100%;height:min(62vh,440px);margin:0;scroll-snap-align:start;overflow:hidden;cursor:pointer;color:#f6e7c4;font-size:24px}
+.nk-絵 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.nk-絵 img[hidden],.nk-絵の仮[hidden]{display:none}
+.nk-絵の仮{font-size:14px}
+.nk-絵 i{position:absolute;right:8px;bottom:6px;font-style:normal;font-size:18px;color:#fff;text-shadow:0 0 4px #000}
+.nk-絵の数{margin:2px 0 6px;text-align:center;font-size:12px;color:var(--nk-薄);font-style:italic}
+/* 大きく見る（ふわっと出さない・ぼかさない） */
+.nk-幕{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#0a0602f0;color:#f6e7c4}
+.nk-幕 img{flex:1 1 auto;min-height:0;width:100%;object-fit:contain}
+.nk-幕の帯{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px}
+.nk-幕の字{min-width:4em;text-align:center;font-size:13px}
+/* 押したときだけ少し縮む（軽くするでは 骨組み が止める） */
+.nk .nk-札:active,.nk .nk-月の札:active,.nk-ミニ月 button:active:not(:disabled),.nk-ミニ日 button[data-ある]:active{transform:scale(.97)}
+html[data-軽く] .nk .nk-札:active,html[data-軽く] .nk .nk-月の札:active{transform:none}
+
+/* 朝の作戦会議（版1） */
+/* 朝の作戦会議（版1）: as-*。宿の 朝の作戦会議（am-*）の羊皮紙を、骨組みの変数だけで描く（着せ替えの色に付いてくる）。
+   金の窓枠・全画面の暗幕・背景の絵・大きい影・すりガラス・付けっぱなしの will-change は使わない */
+.as .部-中{padding:8px}
+.as-紙{max-width:520px;margin:0 auto;padding:14px 16px;background:linear-gradient(180deg,var(--面),var(--差し色2));color:var(--文字);border:1px solid var(--枠);border-radius:10px;line-height:1.5;overflow-wrap:anywhere;box-shadow:0 1px 3px #0002}
+.as-題{display:flex;gap:8px;align-items:center;margin:0 0 12px;font-family:"Kaisei Decol",serif;font-size:18px;font-weight:400;white-space:nowrap}
+.as-題::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--星),transparent)}
+.as-頭{display:flex;gap:10px;align-items:center}
+.as-顔{flex:none;width:72px;height:72px;border-radius:12px;border:3px solid var(--星);background:radial-gradient(circle,var(--面),var(--差し色2));display:flex;align-items:center;justify-content:center;font-size:34px;overflow:hidden}
+.as-顔 img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
+.as-言う{flex:1;min-width:0;font-size:14px;line-height:1.6}
+.as-行{margin-top:10px;font-size:13px}
+.as-行 ul{margin:4px 0 0;padding-left:18px}
+.as-薄い{color:var(--薄い文字);font-size:11px}
+.as-明日{margin-top:2px}
+.as-天気{padding-left:1.2em;line-height:1.5}
+.as-天気 b{display:inline-block;min-width:2.4em}
+.as-警報{background:var(--危ない);color:var(--差し色の上の字);font-weight:700;border-radius:8px;padding:6px 10px}
+.as-注意{color:var(--薄い文字);font-size:14px}
+.as-台風{border:1px solid var(--枠);border-radius:8px;padding:6px 10px}
+.as-台風.as-警報{border-color:transparent}
+.as-台風.as-警報 .as-薄い{color:inherit}
+.as-近い{color:var(--危ない);font-weight:700}
+.as-出入り{font-weight:700;margin:2px 0}
+.as-場所{color:var(--薄い文字);font-size:12px}
+.as-タスク{list-style:none;padding-left:0!important;margin:4px 0}
+.as-タスク li{display:flex;gap:6px;align-items:flex-start;padding:3px 0;line-height:1.4}
+.as-タスク li::before{content:"☐";flex:none;color:var(--星)}
+.as-札{display:inline-block;flex:none;font-size:12px;padding:0 6px;border-radius:6px;background:var(--差し色2);color:var(--文字);white-space:nowrap}
+.as-札.as-切れ{background:var(--危ない);color:var(--差し色の上の字)}
+.as-札.as-今日{background:var(--星);color:var(--差し色の上の字)}
+.as-紙 .部-ボ{width:100%;margin-top:6px}
+@media (max-width:400px){.as-紙{padding:12px}.as-顔{width:60px;height:60px;font-size:28px}}
+html[data-軽く] .as-紙{box-shadow:none;background:var(--面)}
+
+/* 宿の広間（版1） */
+/* 宿の広間（版1）: 新しい宿のいちばん後ろに描く1階の部屋。軽さがいちばん。
+   ・全画面の fade・backdrop-filter・mix-blend-mode・大きな影・ずっと付けっぱなしの will-change は使わない。
+   ・動くのは: 窓の戸（開け閉めの1回だけ）・空の帯（窓が開いている間だけ）・歩く子の transform と小さな弾み（歩いている間だけ）。
+   ・背景はほかの物の邪魔をしない: 根から下はさわれない。さわれるのは 窓の的（2回押す）と 子の絵（押す）だけ。 */
+.広-根{--広間:1;position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#1c130b;pointer-events:none;-webkit-user-select:none;user-select:none;contain:strict}
+.広-舞台{position:absolute;left:0;top:0;width:832px;height:1848px;transform-origin:0 0;overflow:hidden;pointer-events:none}
+.広-舞台 img{display:block;max-width:none;-webkit-user-drag:none;pointer-events:none}
+
+/* 空（窓の外）: 景色の帯を横に流す。閉じている間は止まったまま（位置はそのまま） */
+.広-空{position:absolute;left:0;top:50px;width:832px;height:818px;overflow:hidden;z-index:1}
+.広-軌{display:flex;width:max-content;height:818px;animation:広-流れ linear infinite;animation-play-state:paused}
+.広-景{flex:none;height:818px}
+@keyframes 広-流れ{from{transform:translateX(0)}to{transform:translateX(calc(var(--p,3438px)*-1))}}
+.広-根[data-開] .広-軌{animation-play-state:running}
+/* 窓を開けると外の光が少し入る（窓の中だけの小さな層） */
+.広-空::after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;background:rgba(255,244,214,.12);opacity:0;transition:opacity 1.1s}
+.広-根[data-開] .広-空::after{opacity:1}
+/* 夕方・夜: 空に色を重ねるだけ（混ぜ方は使わない） */
+.広-空色{position:absolute;left:0;top:0;width:100%;height:100%;display:none}
+.広-根[data-時="夕"] .広-空色{display:block;background:rgba(255,150,90,.30)}
+.広-根[data-時="夜"] .広-空色{display:block;background:rgba(22,30,78,.62)}
+
+.広-殻{position:absolute;left:0;top:0;width:832px;height:1848px;z-index:5}
+
+/* 窓のガラス戸2枚: 外へ向かって開く（左は左の端、右は右の端が蝶番） */
+.広-窓{position:absolute;left:0;top:0;width:832px;height:1848px;z-index:6;perspective:2200px;perspective-origin:416px 458px;pointer-events:none}
+.広-戸{position:absolute;box-sizing:border-box;background:linear-gradient(135deg,rgba(220,240,255,.18),rgba(220,240,255,.04) 60%);transition:transform 1.1s cubic-bezier(.4,.1,.3,1)}
+.広-戸左{transform-origin:0 50%;box-shadow:inset -5px 0 0 #5b3a1e,inset 0 0 0 3px rgba(91,58,30,.8)}
+.広-戸右{transform-origin:100% 50%;box-shadow:inset 5px 0 0 #5b3a1e,inset 0 0 0 3px rgba(91,58,30,.8)}
+.広-根[data-開] .広-戸左{transform:rotateY(72deg)}
+.広-根[data-開] .広-戸右{transform:rotateY(-72deg)}
+/* 2回押す所（見えない）。ダブルタップで拡大しないように */
+.広-窓の的{position:absolute;z-index:7;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+
+.広-家{position:absolute}
+
+/* 子: 足もとが原点の0の大きさの箱。transform（位置と遠近の倍）だけを transition で動かす */
+.広-子{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.広-影{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.32),rgba(0,0,0,0))}
+.広-体{position:absolute;pointer-events:auto!important;cursor:pointer;transform-origin:50% 100%;-webkit-tap-highlight-color:transparent}
+.広-子[data-歩] .広-体{animation:広-弾み .3s ease-in-out infinite alternate}
+@keyframes 広-弾み{from{transform:translateY(0)}to{transform:translateY(-3.2px)}}
+.広-子[data-座] .広-体{transform:scale(.88)}
+.広-しぐさ{position:absolute;left:0;transform:translateX(-50%);font-size:36px;line-height:1;white-space:nowrap}
+
+/* ひとこと（画面の座標で出す。部屋の倍に関係なく読める大きさ） */
+.広-吹{position:absolute;z-index:2;max-width:min(240px,calc(100% - 16px));padding:6px 10px;border-radius:12px;background:rgba(255,248,236,.96);color:#3a2410;font-size:13px;line-height:1.45;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
+.広-吹 b{display:block;font-size:11px;color:#8a5a2b}
+.広-吹[hidden]{display:none}
+
+/* 止まる: 隠れている間・軽くする間は、動きを全部止める */
+.広-根[data-止] *,.広-根[data-止] *::after{animation-play-state:paused!important}
+html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!important;transition:none!important}
+
+/* 土台 v14: いちばん後ろの背景・🏮 話す板 */
+.土台-背景{position:fixed;inset:0;z-index:0;pointer-events:none}
+.土台-背景>*{pointer-events:auto}
+.土台-上{position:relative;z-index:5}
+.土台-話す{position:fixed;top:0;right:0;bottom:0;width:calc(100% - 52px);max-width:600px;z-index:20;display:flex;flex-direction:column;background:var(--面)}
+.土台-話す[hidden]{display:none}
+.土台-話す頭{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 12px;font-weight:700}
+.土台-話す題{flex:1;min-width:0}
+.土台-話す閉{width:44px;height:44px;border:1px solid var(--枠);border-radius:8px;background:var(--面);font-size:18px;padding:0}
+.土台-話す .土台-札たち{padding:6px;overflow-x:auto;scrollbar-width:none}
+.土台-話す .土台-札たち::-webkit-scrollbar{display:none}
+.土台-話す .土台-中{flex:1;min-height:0;position:relative}
+.土台-灯{position:fixed;right:0;top:44%;z-index:26;width:44px;height:64px;padding:8px 8px 8px 10px;border:1px solid var(--濃い枠);border-right:0;border-radius:14px 0 0 14px;background:var(--面)}
+.土台-灯 svg{width:100%;height:100%;display:block}
+html[data-話す] .土台-灯{right:auto;left:4px;border-right:1px solid var(--濃い枠);border-radius:14px}
+html[data-話す] .ma-子,html[data-話す] .ma-ひとこと{display:none!important}
+html[data-一つ窓] .土台-灯,html[data-一つ窓] .土台-背景,html[data-一つ窓] .土台-話す{display:none!important}
+@media (min-width:700px){html[data-話す] .土台-灯{left:auto;right:min(600px,calc(100% - 52px))}}
+/* チャットの欄（今の宿と同じ: 横いっぱいの欄、下に丸いボタンの列） */
+.nyu{flex:0 0 auto}
+.nyu-欄{min-height:48px;display:block}
+html[data-全画面] .土台-話す頭{padding-top:6px}
+label.kg-説{display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
+/* チャットの送り先（今の宿の MAX/API の札と同じ: 絵・名・下に相談） */
+.ch-帯{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
+.ch-帯::-webkit-scrollbar{display:none}
+.ch-先{flex:1 1 0;min-width:72px;max-width:180px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;border:1px solid var(--枠);border-radius:8px;background:var(--面);padding:2px 4px}
+.ch-先[aria-pressed=true]{border:2px solid var(--差し色)}
+.ch-先の絵{font-size:15px}.ch-先の名{font-size:13px;font-weight:700}.ch-先の下{font-size:10.5px;color:var(--薄い文字)}
+.ch-様子{flex:0 0 auto;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-相談{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--枠)}
+.ch-相談[hidden]{display:none}
+.ch-相談の札{flex:1;min-height:40px;border:1px solid var(--枠);border-radius:8px;background:var(--面);font-size:14px}
+.ch-相談の札[aria-pressed=true]{border:2px solid var(--差し色);font-weight:700}
+/* マスコット 版5: 歩く向き・大きさの棒 */
+.ma-子[data-向き="逆"] img,.ma-子[data-向き="逆"] .動-絵,.ma-子[data-向き="逆"] .動-静止{transform:scaleX(-1)}
+.ma-大きさ{display:flex;align-items:center;gap:8px;margin:8px 0}
+.ma-大きさ input{flex:1;min-width:0}
