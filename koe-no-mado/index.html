@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>声の窓（試し・版2）</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;font-family:system-ui,sans-serif;background:#1d1712;color:#f3e6cf}
+main{max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 10px}
+.mode{display:flex;gap:8px;margin-bottom:10px}
+.mode button{flex:1;font-size:17px;padding:10px;border-radius:12px;border:2px solid #6b5338;background:#2b2119;color:#f3e6cf}
+.mode button[aria-pressed=true]{background:#7a4f1f;border-color:#e0a95a}
+canvas{width:100%;height:90px;background:#120e0a;border-radius:12px;display:block}
+#st{margin:8px 0;font-size:15px;min-height:1.4em}
+#go{width:100%;font-size:22px;padding:16px;border-radius:16px;border:0;background:#c9772b;color:#fff;margin:6px 0}
+#go.on{background:#b0302a}
+textarea{width:100%;box-sizing:border-box;min-height:140px;font-size:17px;padding:10px;border-radius:12px;background:#2b2119;color:#f3e6cf;border:1px solid #6b5338}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.row button{flex:1;font-size:15px;padding:10px;border-radius:10px;border:1px solid #6b5338;background:#2b2119;color:#f3e6cf}
+#log{font-size:13px;color:#c9b493;white-space:pre-wrap;margin-top:8px;max-height:160px;overflow:auto}
+details{margin-top:14px;background:#251c15;border-radius:12px;padding:8px 12px}
+details input{width:100%;box-sizing:border-box;font-size:15px;padding:8px;margin:4px 0 8px;border-radius:8px;border:1px solid #6b5338;background:#1d1712;color:#f3e6cf}
+small{color:#a8957a}
+</style></head><body><main>
+<h1>🎙 声の窓（試し・版2）</h1>
+<div class="mode">
+  <button id="m-rec" aria-pressed="true">🎤 レコーダー</button>
+  <button id="m-talk" aria-pressed="false">🎧 会話</button>
+</div>
+<canvas id="wave" width="640" height="90"></canvas>
+<div id="st">押すとマイクを開くよ</div>
+<button id="go">● 録る</button>
+<textarea id="box" placeholder="ここに字が入るよ。直してからコピーしてね"></textarea>
+<div class="row">
+  <button id="copy">コピー</button>
+  <button id="clear">消す</button>
+  <button id="play">最後の声を聞く</button>
+</div>
+<div id="log"></div>
+<details id="set"><summary>⚙ 設定（はじめに1回）</summary>
+  <small>宿の JSON の口の URL と、宿の ⚙設定 → 📲スマホ版に鍵 で作った鍵。どちらもこのスマホの中だけに残るよ。</small>
+  <label>口の URL<input id="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+  <label>鍵<input id="key" type="password" autocomplete="off"></label>
+  <label><input id="ns" type="checkbox" style="width:auto"> 音の加工を切る（ノイズ抑え・自動音量。聞きとりが良くなるか試す）</label><br>
+  <label><input id="reply" type="checkbox" style="width:auto"> 🎧会話で愛莉が声で返す（パソコンの見張りが起きているときだけ声が来るよ）</label><br>
+  <label><input id="flow" type="checkbox" style="width:auto"> 流れで返す（文も書きながら返す道。宿の話では少しおそい）</label>
+  <div class="row"><button id="save">しまう</button><button id="forget">鍵を消す</button></div>
+</details>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var 形='rec', 開いた=false, 器=null, 最後の音=null, 波=[], 送り中=0;
+var LS={url:'声の窓/url',key:'声の窓/key',ns:'声の窓/ns',reply:'声の窓/reply',flow:'声の窓/flow'};
+$('url').value=localStorage.getItem(LS.url)||''; $('key').value=localStorage.getItem(LS.key)||''; $('ns').checked=localStorage.getItem(LS.ns)==='1'; $('reply').checked=localStorage.getItem(LS.reply)!=='0'; $('flow').checked=localStorage.getItem(LS.flow)==='1';
+if(!$('url').value||!$('key').value) $('set').open=true;
+$('save').onclick=function(){localStorage.setItem(LS.url,$('url').value.trim());localStorage.setItem(LS.key,$('key').value.trim());localStorage.setItem(LS.ns,$('ns').checked?'1':'0');localStorage.setItem(LS.reply,$('reply').checked?'1':'0');localStorage.setItem(LS.flow,$('flow').checked?'1':'0');$('set').open=false;記('設定をしまったよ')};
+$('forget').onclick=function(){localStorage.removeItem(LS.key);$('key').value='';記('鍵を消したよ')};
+function 記(s){var d=new Date();$('log').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+' '+s+'\n'+$('log').textContent.slice(0,3000)}
+function 状(s){$('st').textContent=s}
+function 形を変える(f){ if(開いた) 閉じる(); 形=f; $('m-rec').setAttribute('aria-pressed',f==='rec'); $('m-talk').setAttribute('aria-pressed',f==='talk'); 見た目(); }
+$('m-rec').onclick=function(){形を変える('rec')}; $('m-talk').onclick=function(){形を変える('talk')};
+function 見た目(){ var b=$('go'); b.classList.toggle('on',開いた);
+  b.textContent=開いた?(形==='rec'?'■ 止めて字にする':'■ 会話をやめる'):(形==='rec'?'● 録る':'🎧 会話を始める');
+  if(!開いた) 状(形==='rec'?'押して話して、終わったら止めてね':'押したら、あとは話すだけ。黙ると区切って字にするよ'); }
+$('go').onclick=function(){ 開いた?閉じる():開く(); };
+
+// ---- 声の器: マイクは1回だけ開けて閉じない。直前1秒を持っておき、声の頭を落とさない
+function 声の器(o){
+  var 頭秒=1.0,黙りms=1600,最短ms=500,最長ms=o.最長ms||25000,下限=0.02,出口Hz=16000;
+  var 休み=false,声数=0,ac,流,元,係,輪,輪位置=0,輪満=false,録り=null,最後の声=0,始めた時=0,床=0.005,止めた=false;
+  function 始める(){
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:!o.加工なし,autoGainControl:!o.加工なし,channelCount:1}}).then(function(s){
+      流=s; var AC=window.AudioContext||window.webkitAudioContext; ac=new AC(); 元=ac.createMediaStreamSource(s);
+      輪=new Float32Array(Math.ceil(ac.sampleRate*頭秒)); 係=ac.createScriptProcessor(2048,1,1);
+      係.onaudioprocess=function(e){聞く(e.inputBuffer.getChannelData(0))}; 元.connect(係); 係.connect(ac.destination);
+      if(ac.state==='suspended') ac.resume();
+      if(o.いつも録る){ 録り=[]; 始めた時=Date.now(); }
+    });
+  }
+  function 聞く(x){
+    if(止めた) return; var 和=0; for(var i=0;i<x.length;i++) 和+=x[i]*x[i];
+    var r=Math.sqrt(和/x.length), 今=Date.now(), 声=r>Math.max(下限,床*3);
+    if(!声) 床=Math.min(0.03,床*0.95+r*0.05);
+    o.大きさ(Math.min(1,r*8),声);
+    if(休み&&!o.いつも録る){ 録り=null; 輪に入れる(x); return; } // 愛莉の声が鳴っている間は聞かない（自分の声を拾わないため）。頭の1秒はためておく
+    if(録り){ 録り.push(new Float32Array(x)); if(声){ 最後の声=今; 声数++; }
+      if(o.いつも録る){ if(今-始めた時>=最長ms) o.長すぎ(); }
+      else if(今-最後の声>=黙りms||今-始めた時>=最長ms) 出す(); }
+    else if(声){ 録り=[輪の中身(),new Float32Array(x)]; 最後の声=始めた時=今; 声数=1; o.聞き始め&&o.聞き始め(); }
+    輪に入れる(x);
+  }
+  function 輪に入れる(x){for(var i=0;i<x.length;i++){輪[輪位置++]=x[i]; if(輪位置>=輪.length){輪位置=0;輪満=true}}}
+  function 輪の中身(){ if(!輪満) return 輪.slice(0,輪位置); var a=new Float32Array(輪.length); a.set(輪.subarray(輪位置)); a.set(輪.subarray(0,輪位置),輪.length-輪位置); return a; }
+  function 出す(){ var 片=録り, 数=声数; 録り=o.いつも録る&&!止めた?[]:null; 声数=0; if(!片||!片.length) return; if(!o.いつも録る&&数<4) return; // 声らしい所が0.2秒ない（カチッ・咳）は送らない
+    var n=0; 片.forEach(function(p){n+=p.length}); var 秒=n/ac.sampleRate; if(秒*1000<最短ms) return;
+    var 全=new Float32Array(n),k=0; 片.forEach(function(p){全.set(p,k);k+=p.length});
+    o.発話(WAV(縮める(全,ac.sampleRate,出口Hz),出口Hz),秒); }
+  function 縮める(x,入,出){ if(入===出) return x; var 比=入/出,n=Math.floor(x.length/比),y=new Float32Array(n);
+    for(var i=0;i<n;i++){var a=Math.floor(i*比),b=Math.min(x.length,Math.floor((i+1)*比)),s=0;for(var j=a;j<b;j++)s+=x[j];y[i]=s/Math.max(1,b-a)} return y; }
+  function WAV(x,Hz){ var buf=new ArrayBuffer(44+x.length*2),v=new DataView(buf);
+    function 字(p,s){for(var i=0;i<s.length;i++)v.setUint8(p+i,s.charCodeAt(i))}
+    字(0,'RIFF');v.setUint32(4,36+x.length*2,true);字(8,'WAVE');字(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+    v.setUint32(24,Hz,true);v.setUint32(28,Hz*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);字(36,'data');v.setUint32(40,x.length*2,true);
+    for(var i=0;i<x.length;i++){var s=Math.max(-1,Math.min(1,x[i]));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)} return new Blob([buf],{type:'audio/wav'}); }
+  return { 始める:始める, 区切る:出す, 休む:function(b){ 休み=!!b; }, 音の場:function(){ return ac; },
+    止める:function(送る){ if(送る) 出す(); 止めた=true; 録り=null; try{係&&係.disconnect();元&&元.disconnect()}catch(e){} if(流) 流.getTracks().forEach(function(t){t.stop()}); if(ac) ac.close(); } };
+}
+
+function 開く(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ 状('このブラウザではマイクが使えないみたい'); return; }
+  var 録る=形==='rec';
+  器=声の器({ いつも録る:録る, 最長ms:録る?85000:25000, 加工なし:$('ns').checked,
+    大きさ:function(v,声){ 波.push(v); if(波.length>120) 波.shift(); },
+    聞き始め:function(){ if(形==='talk') 状('🟢 聞いてるよ…'); },
+    長すぎ:function(){ 記('85秒になったので区切って送るね'); 器.区切る(); },
+    発話:function(wav,秒){ 最後の音=wav; 送る(wav,秒); if(形==='talk') 状('🎧 聞いてるよ。話してね'); } });
+  状('マイクを開いてるよ…');
+  器.始める().then(function(){ 開いた=true; 見た目(); 状(録る?'🔴 録ってるよ。終わったら止めてね':'🎧 聞いてるよ。話してね'); 記('マイクを開いたよ（止めるまで開けたまま）'); if(!録る&&$('reply').checked) 口('ハンズフリー','起こす',{}).catch(function(){}); },
+    function(e){ 器=null; 状('マイクが開けなかったよ（'+(e&&e.name||e)+'）'); 記('マイクのまちがい: '+(e&&e.name||e)); });
+}
+function 閉じる(){ 返し.止める(); var 送る=形==='rec'; if(器) 器.止める(送る); 器=null; 開いた=false; 見た目(); 記('マイクを閉じたよ'); if(送る) 状('字にしてるよ…'); }
+
+function 送る(wav,秒){
+  var url=localStorage.getItem(LS.url)||'', key=localStorage.getItem(LS.key)||'';
+  if(!url||!key){ 記('URL か鍵がないので、字にしないで残したよ（'+秒.toFixed(1)+'秒）。「最後の声を聞く」で頭が欠けてないか確かめてね'); $('set').open=true; return; }
+  送り中++; 記('送ってるよ（'+秒.toFixed(1)+'秒）');
+  var fr=new FileReader(); fr.onload=function(){
+    var b64=String(fr.result).split(',')[1]||'';
+    fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({鍵:key,塊:'根幹',すること:'聞きとり',データ:{b64:b64,mime:'audio/wav',道:'声の窓'}})})
+    .then(function(r){return r.json()}).then(function(j){
+      if(j&&typeof j.文==='string'){ if(j.文){ var t=$('box'); t.value+=(t.value&&!/\n$/.test(t.value)?(形==='talk'?'\n':''):'')+(形==='talk'&&$('reply').checked?'けんじ: ':'')+j.文; 記('字になったよ: '+j.文.slice(0,40)); if(形==='talk'&&開いた&&$('reply').checked) 話しかける(j.文); } else 記('声がなかったみたい'); }
+      else 記('字にできなかったよ（'+((j&&(j.わけ||j.まちがい))||'わけ不明')+'）');
+    }).catch(function(e){ 記('送れなかったよ（'+(e&&e.message||e)+'）'); })
+    .then(function(){ 送り中--; if(!開いた&&!送り中) 見た目(); });
+  }; fr.readAsDataURL(wav);
+}
+// ---- 愛莉の返事（版2）: 宿のハンズフリーと同じ道。返事の文は見張り（パソコン）が1文ずつ声にして中継に置く。
+//      こちらは来たそばから1文ずつ鳴らす（全部そろうのを待たない）。鳴っている間はマイクを休ませ、鳴り終わって0.8秒で聞き直す
+function 口(塊,すること,データ){
+  var url=localStorage.getItem(LS.url)||'', key=localStorage.getItem(LS.key)||'';
+  if(!url||!key) return Promise.reject(new Error('URLか鍵がない'));
+  var 体=(塊==='ハンズフリー'&&(すること==='話す'||すること==='流れ'))
+    ? {鍵:key,塊:'根幹',すること:'AIに話す',データ:{塊:塊,すること:すること,データ:データ}}
+    : {鍵:key,塊:塊,すること:すること,データ:データ};
+  return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(体)}).then(function(r){return r.json()});
+}
+function 声idを作る(){ var d=new Date(Date.now()+9*3600e3), z=function(n){return ('0'+n).slice(-2)};
+  return d.getUTCFullYear()+z(d.getUTCMonth()+1)+z(d.getUTCDate())+'-'+z(d.getUTCHours())+z(d.getUTCMinutes())+z(d.getUTCSeconds())+'-'+(Math.random().toString(36).slice(2,6)+'0000').slice(0,4); }
+var 返し=(function(){
+  var 前=[], 待ち=[], 中=false, 列=[], 鳴り中=false, 番=0, 起こし時計=null;
+  function 書く(だれ,文){ var t=$('box'); t.value+=(t.value&&!/\n$/.test(t.value)?'\n':'')+だれ+': '+文; t.scrollTop=t.scrollHeight; }
+  function 休ませる(b){ if(器) 器.休む(b); }
+  // 1文ずつ鳴らす列
+  function 足す(b64){ 列.push(b64); if(!鳴り中) 次を鳴らす(); }
+  function 次を鳴らす(){
+    var ac=器&&器.音の場(); if(!ac||!列.length){ 鳴り中=false; clearTimeout(起こし時計); 起こし時計=setTimeout(function(){ if(!鳴り中) { 休ませる(false); if(開いた&&形==='talk') 状('🎧 聞いてるよ。話してね'); } },800); return; }
+    鳴り中=true; clearTimeout(起こし時計); 休ませる(true); 状('🔊 愛莉が話してるよ');
+    var b=atob(列.shift()), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i);
+    ac.decodeAudioData(u.buffer,function(buf){ var s=ac.createBufferSource(); s.buffer=buf; s.connect(ac.destination); s.onended=次を鳴らす; s.start(); },
+      function(){ 記('声の1文が読めなかったよ'); 次を鳴らす(); });
+  }
+  // 声を受け取る（話す の道）/ 流れを聞く（流れ の道）を、済むまでくり返す
+  function 声を待つ(id,流れ,わたし){
+    var 次=0, 始め=Date.now(), 鳴った=false, 字=[], しくじり=0;
+    return new Promise(function(おしまい){
+      function 一回(){
+        if(わたし!==番) return おしまい('');
+        var p=流れ?口('ハンズフリー','流れを聞く',{声id:id,from:次,待つ:4}):口('根幹','声を受け取る',{id:id,from:次,待つ:6});
+        p.then(function(v){
+          v=v||{}; しくじり=0;
+          (v.文||[]).slice().sort(function(a,b){return a.n-b.n}).forEach(function(x){ if(!x||x.n<=次) return; 次=x.n; if(x.字) 字.push(x.字);
+            if(!鳴った) 記('1文目の声が来たよ（'+((Date.now()-始め)/1000).toFixed(1)+'秒）'); 鳴った=true; if(x.mp3) 足す(x.mp3); });
+          if(v.済み&&次>=(v.合計||0)&&(鳴った||v.合計>0)) return おしまい(v.返事||字.join(''));
+          if(v.失敗){ 記('声が作れなかったよ（'+v.失敗+'）'); return おしまい(v.返事||字.join('')); }
+          var 経=Date.now()-始め;
+          if(!鳴った&&経>(流れ?(v.受けた?30e3:12e3):20e3)){ 記('声が来ないよ。パソコンの見張りが寝てるかも'); return おしまい(字.join('')); }
+          if(経>90e3) return おしまい(字.join(''));
+          setTimeout(一回,v.待った?0:800);
+        },function(e){ if(++しくじり>3){ 記('声を聞けなかったよ（'+(e&&e.message||e)+'）'); return おしまい(字.join('')); } setTimeout(一回,1000); });
+      }
+      一回();
+    });
+  }
+  function 送る(本文){
+    if(中){ 待ち.push(本文); return; }
+    中=true; var わたし=++番, 声id=声idを作る(), 流れ=$('flow').checked, t0=Date.now();
+    var d={本文:本文,前:前.slice(-12),宛先:'愛莉',みんな:false,声:true,声id:声id,相づち済み:false};
+    状('💭 愛莉が考えてるよ…');
+    口('ハンズフリー',流れ?'流れ':'話す',d).then(function(r){
+      if(わたし!==番) return;
+      if(r&&r.流れ&&r.声id){ 記('流れで返すよ'); return 声を待つ(r.声id,true,わたし).then(function(文){ 文=String(文||'').trim(); if(文){ 書く('愛莉',文); 前.push({だれ:'けんじ',文:本文},{だれ:'愛莉',文:文}); } }); }
+      if(!r||r.無||!r.文){ 記('返事が来なかったよ（'+((r&&(r.わけ||r.まちがい))||'わけ不明')+'）'); return; }
+      var だれ=r.だれ||'愛莉'; 書く(だれ,r.文); 前.push({だれ:'けんじ',文:本文},{だれ:だれ,文:r.文});
+      記('返事の字が来たよ（'+((Date.now()-t0)/1000).toFixed(1)+'秒）');
+      if(r.声id) return 声を待つ(r.声id,false,わたし); else 記('声のidがないので、字だけだよ');
+    }).catch(function(e){ 記('返事を頼めなかったよ（'+(e&&e.message||e)+'）'); })
+    .then(function(){ if(わたし!==番) return; 中=false; if(前.length>24) 前=前.slice(-24); var 次=待ち.splice(0).join('。'); if(次&&開いた) 送る(次); else if(!鳴り中&&開いた&&形==='talk') 状('🎧 聞いてるよ。話してね'); });
+  }
+  return { 送る:送る, 止める:function(){ 番++; 中=false; 待ち=[]; 列=[]; 鳴り中=false; clearTimeout(起こし時計); } };
+})();
+function 話しかける(文){ 返し.送る(文); }
+$('copy').onclick=function(){ var t=$('box'); t.select(); (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){記('コピーしたよ')},function(){document.execCommand('copy');記('コピーしたよ')}); };
+$('clear').onclick=function(){ $('box').value=''; };
+$('play').onclick=function(){ if(!最後の音){記('まだ録った声がないよ');return} var a=new Audio(URL.createObjectURL(最後の音)); a.play(); };
+
+// 波形
+var cv=$('wave'),g=cv.getContext('2d');
+(function 描く(){ var w=cv.width,h=cv.height; g.clearRect(0,0,w,h); var n=120,bw=w/n;
+  for(var i=0;i<n;i++){ var v=波[波.length-n+i]||0, bh=Math.max(2,v*h*0.95); g.fillStyle=開いた?'#e0a95a':'#5a4630'; g.fillRect(i*bw+1,(h-bh)/2,bw-2,bh); }
+  requestAnimationFrame(描く); })();
+見た目();
+})();
+</script>
+</body></html>
