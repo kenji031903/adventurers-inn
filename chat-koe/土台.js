@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v16'; // v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v17'; // v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り', '部品', '小窓', '設定', '絵', '動く絵', '好感度', '家具の役'];
   var 席の決まり = ['ページ', 'メニュー', 'なし'];
@@ -426,14 +426,14 @@
   }
   var 起動中 = true;
   // 全画面（今の宿と同じ。ブラウザの上の帯と下のボタンを隠す）。ブラウザは「指でさわった時」しか全画面にさせないので、最初のひと押しで入る。
-  // 戻るの操作で抜けたら、次にさわった時にまた入る。設定の しまう「全画面」が false なら入らない
+  // 戻るの操作で抜けたら、次にさわった時にまた入る。設定の 🏠 宿のこと の「ブラウザで全画面」を入れた時だけ（12-18 ケンジ: 全画面の帯は出さない）
   function 全画面にする() {
     var d = document.documentElement;
     function 印() { if (document.fullscreenElement) d.setAttribute('data-全画面', ''); else d.removeAttribute('data-全画面'); }
     document.addEventListener('fullscreenchange', 印);
     if (一つ窓 || !d.requestFullscreen || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)) return;
     document.addEventListener('pointerup', function (e) {
-      if (document.fullscreenElement || しまう読む('全画面', true) === false) return;
+      if (document.fullscreenElement || しまう読む('設定/全画面', false) !== true) return; // 最初は入らない（ブラウザが「全画面を終了するには」の帯を出すので。帯なしはホーム画面から）
       var t = e.target; if (t && t.closest && t.closest('input, textarea, select')) return;
       try { var p = d.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(function () { }); } catch (x) { }
     }, true);

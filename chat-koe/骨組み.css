@@ -399,12 +399,12 @@ html[data-軽く] .as-紙{box-shadow:none;background:var(--面)}
 .広-殻{position:absolute;left:0;top:0;width:832px;height:1848px;z-index:5}
 
 /* 窓のガラス戸2枚: 外へ向かって開く（左は左の端、右は右の端が蝶番） */
-.広-窓{position:absolute;left:0;top:0;width:832px;height:1848px;z-index:6;perspective:2200px;perspective-origin:416px 458px;pointer-events:none}
+.広-窓{position:absolute;left:0;top:0;width:832px;height:1848px;z-index:6;pointer-events:none}
 .広-戸{position:absolute;box-sizing:border-box;background:linear-gradient(135deg,rgba(220,240,255,.18),rgba(220,240,255,.04) 60%);transition:transform 1.1s cubic-bezier(.4,.1,.3,1)}
 .広-戸左{transform-origin:0 50%;box-shadow:inset -5px 0 0 #5b3a1e,inset 0 0 0 3px rgba(91,58,30,.8)}
 .広-戸右{transform-origin:100% 50%;box-shadow:inset 5px 0 0 #5b3a1e,inset 0 0 0 3px rgba(91,58,30,.8)}
-.広-根[data-開] .広-戸左{transform:rotateY(72deg)}
-.広-根[data-開] .広-戸右{transform:rotateY(-72deg)}
+/* 開くときは横に縮める（v243 と同じ scaleX(.22)）。立体の回し（rotateY と perspective）は、縮めた部屋の中で ちらつく ので使わない */
+.広-根[data-開] .広-戸左,.広-根[data-開] .広-戸右{transform:scaleX(.22)}
 /* 2回押す所（見えない）。ダブルタップで拡大しないように */
 .広-窓の的{position:absolute;z-index:7;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 
@@ -442,10 +442,9 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .土台-話す .土台-中{flex:1;min-height:0;position:relative}
 .土台-灯{position:fixed;right:0;top:44%;z-index:26;width:32px;height:60px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--濃い枠);border-right:0;border-radius:16px 0 0 16px;background:var(--面)}
 .土台-灯 svg{width:22px;height:32px;display:block;pointer-events:none}
-html[data-話す] .土台-灯{right:auto;left:4px;border-right:1px solid var(--濃い枠);border-radius:16px}
+html[data-話す] .土台-灯{right:min(600px,calc(100% - 52px))}
 html[data-話す] .ma-子,html[data-話す] .ma-ひとこと{display:none!important}
 html[data-一つ窓] .土台-灯,html[data-一つ窓] .土台-背景,html[data-一つ窓] .土台-話す{display:none!important}
-@media (min-width:700px){html[data-話す] .土台-灯{left:auto;right:min(600px,calc(100% - 40px))}}
 /* チャットの欄（今の宿と同じ: 横いっぱいの欄、下に丸いボタンの列） */
 .nyu{flex:0 0 auto}
 .nyu-欄{min-height:48px;display:block}
@@ -585,7 +584,6 @@ html[data-軽く] .秘-舞,html[data-軽く] .秘-棒 i{animation:none;transitio
 
 /* ===== 宿の広間 版3（2部屋つなぎ・手前の植物・部屋のマスコット・家具を動かす）2026-12-18 セツナ ===== */
 .広-舞台,.広-空,.広-殻,.広-窓{width:1664px}
-.広-窓{perspective-origin:832px 684.4px}
 /* 手前のぼけた観葉植物: 絵そのものがぼけている（CSS のぼかしは使わない）。軽くする・家具を動かす間は出さない */
 .広-舞台 img.広-前景{position:absolute;max-width:none;opacity:.92;pointer-events:none}
 .広-舞台 img.広-前景左{transform:scaleX(-1)}
@@ -654,3 +652,16 @@ html[data-軽く] .広-舞台 img.広-映{display:none}
 .広-根[data-開]:not([data-止]) .広-花{animation-play-state:running}
 html[data-軽く] .広-花群,.広-根[data-止] .広-花群{display:none}
 @keyframes 広-花{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.85}25%{transform:translate(-80px,150px) rotate(130deg)}50%{transform:translate(-40px,300px) rotate(270deg)}75%{transform:translate(-110px,450px) rotate(400deg);opacity:.85}100%{transform:translate(-90px,600px) rotate(540deg);opacity:0}}
+
+/* 版 1218-夜: みんなの部屋の上の帯はなし（天井と吊りランプが見える）。まちがいの札だけ、あるときに左上へ浮かぶ。版は設定の中。☰ はマスコットに任せる */
+.土台-上{position:fixed;top:0;left:0;z-index:27;padding:calc(env(safe-area-inset-top) + 6px) 8px 0;background:none!important;border:0!important;box-shadow:none!important;pointer-events:none}
+.土台-上 .土台-題,.土台-上 .土台-版,.土台-上 .土台-三{display:none}
+.土台-上 .土台-警告,.土台-上 .土台-印{pointer-events:auto}
+/* マスコットのメニュー（版2・12-18 ケンジの5枚目と同じ形）: 部屋の真ん中に浮かぶ板。上に札、4×3 の木のタイル（絵の下に名前）、間をあけて下の帯 */
+.土台-メニュー[data-板]{position:fixed;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(94vw,440px);max-width:none;margin:0;height:min(82dvh,640px);max-height:calc(100dvh - 24px);overflow:hidden;padding:12px}
+.土台-メニュー[data-板] .mn-盤{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+.mn-盤 .部-タイルたち{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mn-盤 .部-タイル{aspect-ratio:1/1;min-height:0;padding:4px 2px;gap:4px;justify-content:center}
+.mn-盤 .部-タイルの絵{font-size:30px}
+.mn-盤 .部-タイルの字{font-size:12px;line-height:1.2;text-align:center}
+.mn-下{flex:0 0 auto}

@@ -1,0 +1,15 @@
+{
+  "name": "冒険者の宿・愛莉",
+  "short_name": "冒険者の宿",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#2b1d14",
+  "theme_color": "#3e2614",
+  "icons": [
+    { "src": "絵/宿の印192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "絵/宿の印512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
