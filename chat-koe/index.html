@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>冒険者の宿・チャットと声（試し・版2）</title>
+<meta name="theme-color" content="#3e2614">
+<!-- 読む順: 配線（台帳）→ 土台 → 塊 → 帳面。見た目は 骨組み.css（飾りなし）の上に、飾りの塊が 飾り.css を掛ける。
+     GAS とは fetch（JSON の口）だけでつながるので、この同じファイルを GitHub Pages に置いても、小窓アプリ（APK）の中に入れても、そのまま動く -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="骨組み.css">
+</head><body>
+<script src="配線.js"></script>
+<script src="土台.js"></script>
+<script src="塊/話の帳.js"></script>
+<script src="塊/泡.js"></script>
+<script src="塊/入力欄.js"></script>
+<script src="塊/窓の枠.js"></script>
+<script src="塊/見本の宿.js"></script>
+<script src="塊/飾り.js"></script>
+<script src="塊/チャット.js"></script>
+<script src="塊/声で話す.js"></script>
+<script src="塊/ボイスメモ.js"></script>
+<script src="塊/質問箱.js"></script>
+<script src="塊/できたもの.js"></script>
+<script src="塊/鍵とつながり.js"></script>
+<script src="帳面.js"></script>
+<script>土台.開く(窓の帳面, document.body);</script>
+</body></html>

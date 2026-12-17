@@ -1,0 +1,461 @@
+/**
+ * 土台（チャットと声の新しい窓）版3 2026-12-17 セツナ
+ * 版3: 配線を固くした。つなぎは全部 配線.js（配線の台帳）の1か所。塊は名前の字を直書きせず、台帳の札（道具.道・道具.合図・道具.頼み）を使う。
+ *      台帳にない名前は、その場で止めて画面の上の ⚠ 配線 に出す。起動のときに 帳面・台帳・荷札 を照らし合わせる。
+ *      窓の枠の塊がいれば、下敷き（チャット）のほかのページを画面の中の窓で開く
+ * 版2: 骨組み（飾りなし）と飾りを分けた。飾りは 飾り の塊が 道具.飾り で掛ける・外す（宿を作ったときと同じ順: まず骨組み、その上に飾り）
+ *      鍵がないときは 見本の宿 の塊が預けた見本の口で動く（偽の返事で、触り心地だけ確かめられる）
+ * 宿の 根幹.js と同じ作り。
+ *  縦: この土台がパソコン。塊は 土台.塊を登録(荷札, 始める) で差しこむ USB の機器。
+ *      塊は荷札に書いた「道具」だけを受けとる（書いていない道具はもらえない）。
+ *      塊どうしは直接呼ばず、掲示板の合図（聞く・出す）でだけ話す。何を動かすかは 帳面.js が決める。
+ *  横: 同じ働きは1か所だけ。
+ *      ・GAS とつながるのは 道具.口 だけ（fetch はこのファイルの中だけ）
+ *      ・鍵と口の URL を読むのは 道具.鍵 だけ
+ *      ・マイクを開けるのは 道具.マイク だけ（持ち主は1つ）
+ *      ・声を鳴らすのは 道具.声 だけ（鳴っている間はマイクを休ませる）
+ *      ・入力欄・泡・話の帳は、それぞれの塊が1つだけ作って土台に預け、ほかの塊はそこから借りる
+ */
+(function () {
+  'use strict';
+  var 版 = 'v3';
+  var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
+  var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り'];
+  var 席の決まり = ['ページ', 'メニュー', 'なし'];
+  // 合図の辞書: 塊が聞く・出す合図は台帳にあるものだけ（宿の 合図の辞書 と同じ考え）
+  var 合図の辞書 = {}; Object.keys(台帳.合図).forEach(function (k) { 合図の辞書[k] = 1; });
+  // 宿（殻.js）と同じ JSON の口。宿のスマホ版がこの端末にしまった値があれば、そちらを使う
+  var 既定のAPI = 'https://script.google.com/macros/s/AKfycbxYLTt4rW874cOe9fReXd-GO3NuACL07eBIiEW2XL6VKWusxZy8Boz-bEhydjR9RAtAMw/exec';
+
+  var 登録 = {}, 開いた = false, 動いている = [], まちがい = [], 聞き手 = {}, 預かり = {};
+  function 記録(どこ, e, 塊) { まちがい.push({ どこ: どこ, わけ: String(e && e.message || e).slice(0, 160), 塊: 塊 || '' }); if (まちがい.length > 30) まちがい.shift(); try { console.warn('[土台]', どこ, 塊 || '', e); } catch (x) { } 警告を描く(); }
+  // ⚠ 配線: まちがいがあれば上の帯に出す。押すと中身が見える（気づかないまま動き続けないように）
+  function 警告を描く() {
+    var b = 画面 && 画面.警告; if (!b) return;
+    b.hidden = !まちがい.length; b.textContent = '⚠ 配線 ' + まちがい.length;
+  }
+  // ---------------- 台帳の札（名前の打ちまちがいを、その場で止める）
+  function 固い札(中, 何) {
+    中 = Object.freeze(中); if (typeof Proxy !== 'function') return 中;
+    return new Proxy(中, { get: function (t, k) {
+      if (typeof k !== 'string' || k in t || k === 'toJSON' || k === 'then') return t[k];
+      var e = new Error(何 + 'にない名前「' + k + '」（配線.js の台帳を見てね）'); 記録('配線', e); throw e;
+    } });
+  }
+  var 道の札 = {}, 頼みの札 = {}, 合図の札 = {};
+  Object.keys(台帳.宿の道).forEach(function (n) { var v = 台帳.宿の道[n]; 道の札[n] = Object.freeze({ 名: n, 塊: v[0], すること: v[1], AI: !!v[2] }); });
+  Object.keys(台帳.預ける頼み).forEach(function (n) { 頼みの札[n] = Object.freeze({ 名: n, すること: 台帳.預ける頼み[n] }); });
+  Object.keys(台帳.合図).forEach(function (n) { 合図の札[n] = n; });
+  var 固い道 = 固い札(道の札, '台帳の 宿の道 '), 固い頼み = 固い札(頼みの札, '台帳の 預ける頼み '), 固い合図 = 固い札(合図の札, '台帳の 合図 ');
+  function 台帳の塊(名) { return 台帳.塊[名] || null; }
+  function 道を確かめる(名, 道) {
+    if (!道 || 道の札[道.名] !== 道) throw new Error('台帳の道の札ではない（字で書かずに 道具.道.○○ を使ってね）');
+    var t = 台帳の塊(名); if (!t || t.道.indexOf(道.名) < 0) throw new Error('台帳の「' + 名 + '」の道に「' + 道.名 + '」がない');
+  }
+  function $(id) { return document.getElementById(id); }
+  function 要素(tag, cls, 親, 字) { var el = document.createElement(tag); if (cls) el.className = cls; if (字 != null) el.textContent = 字; if (親) 親.appendChild(el); return el; }
+
+  // ---------------- しまう（この端末の中だけ）
+  var 頭 = 'チャットと声/';
+  function しまう読む(k, 既定) { try { var v = localStorage.getItem(頭 + k); return v == null ? 既定 : JSON.parse(v); } catch (e) { return 既定; } }
+  function しまう書く(k, v) { try { localStorage.setItem(頭 + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+
+  // ---------------- 鍵（ここだけが鍵と口の URL を読む。鍵は画面にも記録にも出さない）
+  var 鍵の口 = (function () {
+    function 宿の設定() { try { return JSON.parse(localStorage.getItem('honkan-shell/設定') || '{}') || {}; } catch (e) { return {}; } }
+    function 入れ物の鍵() { try { var c = window.本館の入れ物; return c && typeof c.鍵 === 'function' ? String(c.鍵() || '') : ''; } catch (e) { return ''; } }
+    function 入れ物のAPI() { try { var c = window.本館の入れ物; return c && c.API ? String(c.API) : ''; } catch (e) { return ''; } }
+    // #鍵=… で来たら、しまって URL から消す（宿のスマホ版と同じやり方）
+    try {
+      var h = /^#鍵=(.+)$/.exec(decodeURIComponent(location.hash || ''));
+      if (h) { しまう書く('鍵', h[1].trim()); history.replaceState(null, '', location.pathname + location.search); }
+    } catch (e) { }
+    function 読む() {
+      var s = 宿の設定(), 自分 = しまう読む('鍵', ''), 入 = 入れ物の鍵();
+      var 鍵 = 自分 || 入 || (typeof s.鍵 === 'string' ? s.鍵 : '');
+      var 出どころ = 自分 ? 'この窓' : 入 ? '小窓アプリ' : s.鍵 ? '宿のスマホ版' : '';
+      var API = しまう読む('API', '') || 入れ物のAPI() || s.API || 既定のAPI;
+      return { 鍵: 鍵, API: API, 出どころ: 出どころ };
+    }
+    return {
+      ある: function () { return !!読む().鍵; },
+      出どころ: function () { return 読む().出どころ; },
+      しまう: function (k) { k = String(k || '').trim(); if (k.length < 16) return false; しまう書く('鍵', k); 合図を出す('鍵が変わった', {}, '土台'); return true; },
+      消す: function () { try { localStorage.removeItem(頭 + '鍵'); } catch (e) { } 合図を出す('鍵が変わった', {}, '土台'); 見本の印(); },
+      // 見本: 見本の宿が口を預けていて、鍵がないか「見本で試す」が入っているとき
+      見本か: function () { return !!預かり.見本 && (しまう読む('見本', false) === true || !読む().鍵); },
+      見本にする: function (b) { しまう書く('見本', !!b); 合図を出す('見本が変わった', { 見本: !!b }, '土台'); },
+      見本の入切: function () { return しまう読む('見本', false) === true; },
+      _読む: 読む // 口だけが使う
+    };
+  })();
+
+  // ---------------- 口（GAS とつながるのはここだけ）
+  function 口を呼ぶ(塊名, すること, データ, o) {
+    o = o || {};
+    if (鍵の口.見本か()) return new Promise(function (ok, ng) { try { ok(預かり.見本(o.道名 || 塊名 + '/' + すること, データ, o)); } catch (e) { ng(e); } });
+    var k = 鍵の口._読む();
+    if (!k.鍵) return Promise.reject(new Error('鍵がまだない'));
+    var 組 = 塊名 + '/' + すること, 体;
+    if (o.AI) 体 = { 鍵: k.鍵, 塊: '根幹', すること: 'AIに話す', データ: { 塊: 塊名, すること: すること, データ: データ == null ? null : データ }, id: null };
+    else 体 = { 鍵: k.鍵, 塊: 塊名, すること: すること, データ: データ == null ? null : データ, id: null };
+    var ms = o.ms || 60000, 止め = typeof AbortController === 'function' ? new AbortController() : null, 時計 = null;
+    if (止め) 時計 = setTimeout(function () { 止め.abort(); }, ms);
+    return fetch(k.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(体), redirect: 'follow', signal: 止め ? 止め.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('サーバー ' + r.status); return r.text(); })
+      .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('口がまだ開いていない'); } if (j && j.まちがい) throw new Error(String(j.まちがい)); return j; },
+        function (e) { if (e && e.name === 'AbortError') throw new Error('時間切れ'); var m = e && e.message; throw new Error(/^サーバー \d+$/.test(String(m)) ? m : '口につながらない'); })
+      .then(function (j) { clearTimeout(時計); return j; }, function (e) { clearTimeout(時計); throw e; });
+  }
+
+  // ---------------- 掲示板（合図）
+  function 合図を出す(合図, データ, 出し手) {
+    (聞き手[合図] || []).slice().forEach(function (h) { try { h.fn(データ, 出し手); } catch (e) { 記録('合図「' + 合図 + '」', e, h.塊); } });
+  }
+
+  // ---------------- 知らせ（下に出る小さな帯）
+  var 知らせの帯 = null, 知らせの時計 = null;
+  function 知らせを出す(文) {
+    if (!知らせの帯) 知らせの帯 = 要素('div', '土台-知らせ', document.body);
+    知らせの帯.textContent = String(文); 知らせの帯.hidden = false;
+    clearTimeout(知らせの時計); 知らせの時計 = setTimeout(function () { 知らせの帯.hidden = true; }, 3200);
+  }
+
+  // ---------------- 声（鳴らすのはここだけ。鳴っている間はマイクを休ませる）
+  var 声の口 = (function () {
+    var ac = null, 列 = [], 鳴り中 = false, 起こし = null, 終わったら = [];
+    function 場() { if (!ac) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+    function 次() {
+      var a = 場();
+      if (!a || !列.length) { 鳴り中 = false; clearTimeout(起こし); 起こし = setTimeout(function () { if (!鳴り中) { マイクの口._休む(false); 合図を出す('声が鳴りおわり', {}, '土台'); 終わったら.splice(0).forEach(function (f) { try { f(); } catch (e) { } }); } }, 800); return; }
+      if (!鳴り中) 合図を出す('声が鳴りはじめ', {}, '土台');
+      鳴り中 = true; clearTimeout(起こし); マイクの口._休む(true);
+      var x = 列.shift();
+      if (x.字だけ) { // スマホの声で読む（パソコンの声が来ないときの代わり）
+        try { var u = new SpeechSynthesisUtterance(x.字だけ); u.lang = 'ja-JP'; u.rate = 1.05; u.onend = 次; u.onerror = 次; speechSynthesis.speak(u); } catch (e) { 次(); }
+        return;
+      }
+      var b = atob(x.b64), u8 = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
+      a.decodeAudioData(u8.buffer, function (buf) { var s = a.createBufferSource(); s.buffer = buf; s.connect(a.destination); s.onended = 次; s.start(); }, function () { 次(); });
+    }
+    return {
+      温める: function () { 場(); },
+      足す: function (b64) { if (!b64) return; 列.push({ b64: String(b64) }); if (!鳴り中) 次(); },
+      読む: function (文) { if (!文) return; 列.push({ 字だけ: String(文) }); if (!鳴り中) 次(); },
+      鳴っているか: function () { return 鳴り中; },
+      止める: function () { 列 = []; try { speechSynthesis.cancel(); } catch (e) { } },
+      済んだら: function (f) { if (!鳴り中 && !列.length) { try { f(); } catch (e) { } } else 終わったら.push(f); },
+      音の場: 場
+    };
+  })();
+
+  // ---------------- マイク（開けるのはここだけ。持ち主は1つ）
+  // 録る形: 止めるまで全部録る（チャット欄の 🎤）。会話の形: 黙ると区切る（🎧 声で話す）
+  // 声の頭を落とさないよう、マイクは開けたまま直前1秒を持っておく。字にするのは 根幹/聞きとり（宿と同じ Groq whisper の道）
+  var マイクの口 = (function () {
+    var 今 = null; // {持ち主, 器, o}
+    var 休み = false;
+    function 器を作る(o) {
+      var 頭秒 = 1.0, 黙りms = o.黙りms || 1300, 最短ms = 500, 最長ms = o.最長ms || 25000, 下限 = 0.02, 出口Hz = 16000;
+      var 声数 = 0, ac, 流, 元, 係, 輪, 輪位置 = 0, 輪満 = false, 録り = null, 最後の声 = 0, 始めた時 = 0, 床 = 0.005, 止めた = false, 片の番 = 0;
+      // 区切りms: いつも録る形で、この長さを過ぎたら次の短い黙り（0.5秒）で区切る。最長ms で必ず区切る（ボイスメモ用。録りは止めずに続ける）
+      var 区切りms = o.区切りms || 0;
+      function 始める() {
+        return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: !o.加工なし, autoGainControl: !o.加工なし, channelCount: 1 } }).then(function (s) {
+          流 = s; var AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); 元 = ac.createMediaStreamSource(s);
+          輪 = new Float32Array(Math.ceil(ac.sampleRate * 頭秒)); 係 = ac.createScriptProcessor(2048, 1, 1);
+          係.onaudioprocess = function (e) { 聞く(e.inputBuffer.getChannelData(0)); }; 元.connect(係); 係.connect(ac.destination);
+          if (ac.state === 'suspended') ac.resume();
+          if (o.いつも録る) { 録り = []; 始めた時 = Date.now(); }
+        });
+      }
+      function 聞く(x) {
+        if (止めた) return; var 和 = 0; for (var i = 0; i < x.length; i++) 和 += x[i] * x[i];
+        var r = Math.sqrt(和 / x.length), t = Date.now(), 声 = r > Math.max(下限, 床 * 3);
+        if (!声) 床 = Math.min(0.03, 床 * 0.95 + r * 0.05);
+        if (o.大きさ) o.大きさ(Math.min(1, r * 8), 声);
+        if (休み && !o.いつも録る) { 録り = null; 輪に入れる(x); return; }
+        if (録り) {
+          録り.push(new Float32Array(x)); if (声) { 最後の声 = t; 声数++; }
+          if (o.いつも録る) {
+            var 長さ = t - 始めた時;
+            if (長さ >= 最長ms) { if (o.長すぎ) o.長すぎ(); 出す(); }
+            else if (区切りms && 長さ >= 区切りms && t - 最後の声 >= 500) 出す();
+          }
+          else if (t - 最後の声 >= 黙りms || t - 始めた時 >= 最長ms) 出す();
+        } else if (声) { 録り = [輪の中身(), new Float32Array(x)]; 最後の声 = 始めた時 = t; 声数 = 1; if (o.聞き始め) o.聞き始め(); }
+        輪に入れる(x);
+      }
+      function 輪に入れる(x) { for (var i = 0; i < x.length; i++) { 輪[輪位置++] = x[i]; if (輪位置 >= 輪.length) { 輪位置 = 0; 輪満 = true; } } }
+      function 輪の中身() { if (!輪満) return 輪.slice(0, 輪位置); var a = new Float32Array(輪.length); a.set(輪.subarray(輪位置)); a.set(輪.subarray(0, 輪位置), 輪.length - 輪位置); return a; }
+      function 出す() {
+        var 片 = 録り, 数 = 声数; 録り = o.いつも録る && !止めた ? [] : null; 声数 = 0; if (o.いつも録る) 始めた時 = Date.now();
+        if (!片 || !片.length) return; if (!o.いつも録る && 数 < 4) return;
+        var n = 0; 片.forEach(function (p) { n += p.length; }); var 秒 = n / ac.sampleRate; if (秒 * 1000 < 最短ms) return;
+        var 全 = new Float32Array(n), k = 0; 片.forEach(function (p) { 全.set(p, k); k += p.length; });
+        var wav = WAV(縮める(全, ac.sampleRate, 出口Hz), 出口Hz), 番 = ++片の番;
+        if (o.片ができた) try { o.片ができた(wav, 秒, 番); } catch (e) { }
+        字にする(wav, 秒, o, 番);
+      }
+      function 止める(送る) { if (送る) 出す(); 止めた = true; 録り = null; try { 係 && 係.disconnect(); 元 && 元.disconnect(); } catch (e) { } if (流) 流.getTracks().forEach(function (t) { t.stop(); }); if (ac) ac.close(); }
+      return { 始める: 始める, 止める: 止める };
+    }
+    function 縮める(x, 入, 出) { if (入 === 出) return x; var 比 = 入 / 出, n = Math.floor(x.length / 比), y = new Float32Array(n); for (var i = 0; i < n; i++) { var a = Math.floor(i * 比), b = Math.min(x.length, Math.floor((i + 1) * 比)), s = 0; for (var j = a; j < b; j++) s += x[j]; y[i] = s / Math.max(1, b - a); } return y; }
+    function WAV(x, Hz) {
+      var buf = new ArrayBuffer(44 + x.length * 2), v = new DataView(buf);
+      function 字(p, s) { for (var i = 0; i < s.length; i++) v.setUint8(p + i, s.charCodeAt(i)); }
+      字(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); 字(8, 'WAVE'); 字(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, Hz, true); v.setUint32(28, Hz * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); 字(36, 'data'); v.setUint32(40, x.length * 2, true);
+      for (var i = 0; i < x.length; i++) { var s = Math.max(-1, Math.min(1, x[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+    // 声の片を字にする道はここだけ（根幹/聞きとり）。ボイスメモのやり直しもここを通す
+    function wavを字に(wav) {
+      return new Promise(function (ok, ng) {
+        var fr = new FileReader();
+        fr.onerror = function () { ng(new Error('音を読めなかった')); };
+        fr.onload = function () {
+          var b64 = String(fr.result).split(',')[1] || '';
+          口を呼ぶ(道の札.聞きとり.塊, 道の札.聞きとり.すること, { b64: b64, mime: 'audio/wav', 道: 'チャットと声' }, { ms: 45000, 道名: '聞きとり' }).then(function (j) {
+            ok({ 文: j && typeof j.文 === 'string' ? j.文.trim() : '', わけ: j && (j.わけ || j.まちがい) || '' });
+          }, ng);
+        };
+        fr.readAsDataURL(wav);
+      });
+    }
+    function 字にする(wav, 秒, o, 番) {
+      if (o.送りはじめ) o.送りはじめ(秒, 番);
+      wavを字に(wav).then(function (x) { if (o.字になった) o.字になった(x.文, x.わけ, 番); },
+        function (e) { if (o.字になった) o.字になった('', String(e && e.message || e), 番); });
+    }
+    return {
+      // 借りる: 前の持ち主からは取り上げる（宿の マイク.持ち主 と同じ考え）
+      借りる: function (持ち主, o) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('このブラウザではマイクが使えないみたい'));
+        if (今) { var 前 = 今; 今 = null; try { 前.器.止める(false); } catch (e) { } if (前.o.取られた) try { 前.o.取られた(); } catch (e) { } }
+        var 器 = 器を作る(o || {}), 私 = { 持ち主: 持ち主, 器: 器, o: o || {} };
+        今 = 私;
+        return 器.始める().then(function () {
+          return { 止める: function (送る) { if (今 === 私) 今 = null; 器.止める(!!送る); }, 区切る: function () { } };
+        }, function (e) { if (今 === 私) 今 = null; throw e; });
+      },
+      持ち主: function () { return 今 ? 今.持ち主 : ''; },
+      字にする: wavを字に,
+      _休む: function (b) { 休み = !!b; }
+    };
+  })();
+
+  // ---------------- 画面と席（上の帯にページの札、☰ にメニュー）
+  var 画面 = { 帯: null, 中: null, メニュー: null, ページ: {}, 今: '' };
+  function 枠を作る(root) {
+    root.innerHTML = '';
+    var 上 = 要素('header', '土台-上', root);
+    var 上の行 = 要素('div', '土台-上の行', 上);
+    要素('div', '土台-題', 上の行, '🏮 冒険者の宿・愛莉');
+    画面.印 = 要素('span', '土台-印', 上の行); 画面.印.hidden = true;
+    画面.警告 = 要素('button', '土台-警告', 上の行); 画面.警告.hidden = true;
+    画面.警告.onclick = function () { alert('配線のまちがい\n\n' + まちがい.map(function (m) { return '・' + (m.塊 ? '[' + m.塊 + '] ' : '') + m.どこ + ': ' + m.わけ; }).join('\n')); };
+    var 三 = 要素('button', '土台-三', 上の行, '☰'); 三.setAttribute('aria-label', 'メニュー');
+    画面.帯 = 要素('nav', '土台-札たち', 上);
+    画面.メニュー = 要素('div', '土台-メニュー', root); 画面.メニュー.hidden = true;
+    三.onclick = function () { 画面.メニュー.hidden = !画面.メニュー.hidden; };
+    画面.中 = 要素('main', '土台-中', root);
+    警告を描く();
+  }
+  function ページを置く(塊名, o) {
+    var 札 = 要素('button', '土台-札', 画面.帯, o.絵 + ' ' + o.名前);
+    var 箱 = 要素('section', '土台-ページ', 画面.中); 箱.hidden = true; 箱.setAttribute('data-ページ', o.名前);
+    画面.ページ[o.名前] = { 名: o.名前, 絵: o.絵, 札: 札, 箱: 箱, 見えた: o.見えた, 隠れた: o.隠れた, 塊: 塊名, 下敷き: !!o.下敷き };
+    札.onclick = function () { ページを見せる(o.名前); };
+    return 箱;
+  }
+  // 窓の枠の塊がいれば、下敷き（チャット）のほかは画面の中の窓で開く。いなければ1枚ずつ全画面で見せる
+  function 窓で開くか(p) { return !!預かり.窓の枠 && !p.下敷き && Object.keys(画面.ページ).some(function (k) { return 画面.ページ[k].下敷き; }); }
+  function 開いた窓を覚える() { しまう書く('開いた窓', Object.keys(画面.ページ).filter(function (k) { var q = 画面.ページ[k]; return q.窓 && q.窓.状態() !== '閉じ'; })); }
+  function 窓を見せる(p) {
+    if (!p.窓) p.窓 = 預かり.窓の枠.着せる(p.箱, {
+      名前: p.名, 絵: p.絵,
+      見えた: function () { p.札.setAttribute('aria-current', 'page'); 開いた窓を覚える(); if (p.見えた) try { p.見えた(); } catch (e) { 記録('見えた', e, p.塊); } 合図を出す('ページが変わった', { 名前: p.名 }, '土台'); },
+      隠れた: function () { p.札.removeAttribute('aria-current'); 開いた窓を覚える(); if (p.隠れた) try { p.隠れた(); } catch (e) { 記録('隠れた', e, p.塊); } }
+    });
+    if (p.窓.いちばん上か()) p.窓.最小化(); else if (p.窓.状態() === '開き') p.窓.前へ(); else p.窓.開く();
+    return true;
+  }
+  function ページを見せる(名) {
+    var p = 画面.ページ[名]; if (!p) return false;
+    if (窓で開くか(p)) return 窓を見せる(p);
+    if (預かり.窓の枠 && p.下敷き) { p.箱.hidden = false; p.札.setAttribute('aria-current', 'page'); if (p.見えた) try { p.見えた(); } catch (e) { 記録('見えた', e, p.塊); } return true; }
+    var 前 = 画面.ページ[画面.今];
+    if (前 && 前 !== p) { 前.箱.hidden = true; 前.札.removeAttribute('aria-current'); if (前.隠れた) try { 前.隠れた(); } catch (e) { 記録('隠れた', e, 前.塊); } }
+    画面.今 = 名; p.箱.hidden = false; p.札.setAttribute('aria-current', 'page');
+    しまう書く('最後のページ', 名);
+    if (p.見えた) try { p.見えた(); } catch (e) { 記録('見えた', e, p.塊); }
+    合図を出す('ページが変わった', { 名前: 名 }, '土台');
+    return true;
+  }
+  function メニューに置く(塊名, o) {
+    var b = 要素('button', '土台-メニューの品', 画面.メニュー, o.絵 + ' ' + o.名前);
+    b.onclick = function () { 画面.メニュー.hidden = true; try { o.押す(); } catch (e) { 記録('メニュー', e, 塊名); } };
+    return b;
+  }
+
+  // ---------------- 画面を消さない（長い録音のあいだ。持ち主ごとに数える）
+  var 起こし手 = {}, 起こしの錠 = null;
+  function 起こしておく(持ち主, b) {
+    if (b) 起こし手[持ち主] = 1; else delete 起こし手[持ち主];
+    var 要る = Object.keys(起こし手).length > 0;
+    try {
+      if (要る && !起こしの錠 && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { 起こしの錠 = l; l.addEventListener('release', function () { 起こしの錠 = null; }); }, function () { });
+      if (!要る && 起こしの錠) { 起こしの錠.release(); 起こしの錠 = null; }
+    } catch (e) { }
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Object.keys(起こし手).length) 起こしておく(Object.keys(起こし手)[0], true); });
+
+  // ---------------- 飾り（骨組みの上に掛ける見た目。外すと骨組みだけになる）
+  var 飾りの口 = {
+    掛ける: function (href) {
+      var l = document.getElementById('土台-飾り');
+      if (!l) { l = document.createElement('link'); l.id = '土台-飾り'; l.rel = 'stylesheet'; document.head.appendChild(l); }
+      l.href = String(href); l.disabled = false; document.documentElement.setAttribute('data-飾り', 'あり');
+    },
+    外す: function () { var l = document.getElementById('土台-飾り'); if (l) l.disabled = true; document.documentElement.setAttribute('data-飾り', 'なし'); },
+    掛かっているか: function () { return document.documentElement.getAttribute('data-飾り') === 'あり'; }
+  };
+  function 見本の印() { if (画面.印) { var b = 鍵の口.見本か(); 画面.印.hidden = !b; 画面.印.textContent = b ? '🧪 見本' : ''; } }
+
+  // ---------------- 道具箱: 荷札の 道具 に書いたものだけを渡す（宿の 道具箱を作る と同じ）
+  function 道具箱を作る(塊) {
+    var 名 = 塊.名前, 荷 = 塊.荷札;
+    var 全部 = {
+      画面: { ページを見せる: ページを見せる, 今: function () { return 画面.今; }, 要素: 要素, 起こしておく: function (b) { 起こしておく(名, b); },
+        窓の枠を預ける: function (口) { if (預け手か(名, '窓') && 口 && typeof 口.着せる === 'function') 預かり.窓の枠 = 口; } },
+      席: {
+        ページ: function (o) { if (荷.席 !== 'ページ') throw new Error('荷札の席が ページ ではない'); return ページを置く(名, o); },
+        メニュー: function (o) { if (荷.席 !== 'メニュー' && 荷.席 !== 'ページ') throw new Error('荷札の席にメニューがない'); return メニューに置く(名, o); }
+      },
+      口: {
+        // 宿を呼ぶのは台帳の道の札だけ: 道具.口.呼ぶ(道具.道.引き出しを見る, データ, {ms})
+        呼ぶ: function (道, データ, o) {
+          try { 道を確かめる(名, 道); } catch (e) { 記録('配線', e, 名); return Promise.reject(e); }
+          o = Object.assign({}, o || {}, { AI: 道.AI, 道名: 道.名 });
+          return 口を呼ぶ(道.塊, 道.すること, データ, o).catch(function (e) { e.塊 = 名; throw e; });
+        },
+        // パソコンの愛莉に頼みを預ける: 道具.口.預ける(道具.頼み.引き出しで話す, 荷札, {id, ms})
+        預ける: function (頼み, データ, o) {
+          o = o || {};
+          try {
+            if (!頼み || 頼みの札[頼み.名] !== 頼み) throw new Error('台帳の頼みの札ではない（道具.頼み.○○ を使ってね）');
+            var t = 台帳の塊(名); if (!t || t.頼み.indexOf(頼み.名) < 0) throw new Error('台帳の「' + 名 + '」の頼みに「' + 頼み.名 + '」がない');
+            道を確かめる(名, 道の札.預けた手紙);
+          } catch (e) { 記録('配線', e, 名); return Promise.reject(e); }
+          var id = o.id || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+          return 口を呼ぶ('根幹', '預けた手紙', { id: id, 塊: '根幹', すること: 頼み.すること, データ: データ }, { ms: o.ms || 30000, 道名: '預けた手紙' }).catch(function (e) { e.塊 = 名; throw e; });
+        },
+        見本を預ける: function (fn) { if (預け手か(名, '見本') && typeof fn === 'function') { 預かり.見本 = fn; 見本の印(); } }
+      },
+      鍵: {
+        ある: 鍵の口.ある, 出どころ: 鍵の口.出どころ, しまう: 鍵の口.しまう, 消す: 鍵の口.消す,
+        見本か: 鍵の口.見本か, 見本の入切: 鍵の口.見本の入切,
+        見本にする: function (b) { 鍵の口.見本にする(b); 見本の印(); },
+        使える: function () { return 鍵の口.ある() || 鍵の口.見本か(); }
+      },
+      飾り: { 掛ける: function (href) { if (名 === '飾り') 飾りの口.掛ける(href); }, 外す: function () { if (名 === '飾り') 飾りの口.外す(); }, 掛かっているか: 飾りの口.掛かっているか },
+      しまう: { 読む: function (k, d) { return しまう読む(名 + '/' + k, d); }, 書く: function (k, v) { return しまう書く(名 + '/' + k, v); } },
+      掲示板: {
+        聞く: function (合図, fn) { if ((荷.聞く || []).indexOf(合図) < 0) throw new Error('荷札の「聞く」にない合図: ' + 合図); (聞き手[合図] = 聞き手[合図] || []).push({ 塊: 名, fn: fn }); },
+        出す: function (合図, データ) { if ((荷.出す || []).indexOf(合図) < 0) throw new Error('荷札の「出す」にない合図: ' + 合図); 合図を出す(合図, データ, 名); }
+      },
+      マイク: { 借りる: function (o) { return マイクの口.借りる(名, o); }, 持ち主: マイクの口.持ち主, 字にする: マイクの口.字にする },
+      声: 声の口,
+      知らせ: { 出す: 知らせを出す },
+      // 横の預け場所: 入力欄・泡・話の帳は、その塊だけが預け、ほかは借りる
+      入力: { 預ける: function (口) { if (預け手か(名, '入力')) 預かり.入力 = 口; }, 欄を作る: function (箱, o) { if (!預かり.入力) throw new Error('入力欄の塊がいない'); return 預かり.入力.作る(箱, o); } },
+      泡: { 預ける: function (口) { if (預け手か(名, '泡')) 預かり.泡 = 口; }, 足す: function (列, だれ, 文, o) { if (!預かり.泡) throw new Error('泡の塊がいない'); return 預かり.泡.足す(列, だれ, 文, o); } },
+      話: {
+        預ける: function (口) { if (預け手か(名, '話')) 預かり.話 = 口; },
+        足す: function (だれ, 文, o) { return 預かり.話 ? 預かり.話.足す(だれ, 文, o, 名) : null; },
+        前: function (件) { return 預かり.話 ? 預かり.話.前(件) : []; },
+        全部: function () { return 預かり.話 ? 預かり.話.全部() : []; },
+        直す: function (id, 変え) { return 預かり.話 ? 預かり.話.直す(id, 変え) : false; }
+      }
+    };
+    var 箱 = {};
+    (荷.道具 || []).forEach(function (n) { if (全部[n]) 箱[n] = 全部[n]; });
+    // 台帳の札はどの塊にも渡す（名前の表だけ。呼んでいいかは 口 が台帳で確かめる）
+    箱.道 = 固い道; 箱.頼み = 固い頼み; 箱.合図 = 固い合図;
+    return Object.freeze(箱);
+  }
+
+  function 預け手か(名, 品) { var t = 台帳の塊(名); var ok = !!t && t.預ける === 品; if (!ok) 記録('配線', new Error('台帳では「' + 品 + '」を預ける塊ではない'), 名); return ok; }
+  // 起動の照らし合わせ: 帳面・台帳・荷札
+  function 配線を照らす(動く名) {
+    function 同じ(a, b) { a = (a || []).slice().sort(); b = (b || []).slice().sort(); return a.join('|') === b.join('|'); }
+    var 預け先 = {};
+    動く名.forEach(function (n) { var t = 台帳の塊(n); if (t && t.預ける) 預け先[t.預ける] = n; });
+    var 借り手の品 = { 入力: '入力', 泡: '泡', 話: '話' };
+    var 出し = {}, 聞き = {};
+    動く名.forEach(function (n) {
+      var t = 台帳の塊(n), 荷 = 登録[n] && 登録[n].荷札;
+      if (!t) { 記録('照らし合わせ', new Error('台帳にない塊'), n); return; }
+      if (!荷) return;
+      if (t.席 !== 荷.席) 記録('照らし合わせ', new Error('席が台帳とちがう（台帳 ' + t.席 + '・荷札 ' + 荷.席 + '）'), n);
+      if (!同じ(t.道具, 荷.道具)) 記録('照らし合わせ', new Error('道具が台帳とちがう（台帳 ' + t.道具.join('・') + '／荷札 ' + 荷.道具.join('・') + '）'), n);
+      if (!同じ(t.聞く, 荷.聞く)) 記録('照らし合わせ', new Error('聞く合図が台帳とちがう'), n);
+      if (!同じ(t.出す, 荷.出す)) 記録('照らし合わせ', new Error('出す合図が台帳とちがう'), n);
+      t.道.forEach(function (d) { if (!道の札[d]) 記録('照らし合わせ', new Error('台帳の 宿の道 にない道「' + d + '」'), n); });
+      t.頼み.forEach(function (d) { if (!頼みの札[d]) 記録('照らし合わせ', new Error('台帳の 預ける頼み にない頼み「' + d + '」'), n); });
+      荷.道具.forEach(function (d) { var 品 = 借り手の品[d]; if (品 && !預け先[品]) 記録('照らし合わせ', new Error('「' + d + '」を借りるのに、預ける塊が帳面にいない'), n); });
+      t.出す.forEach(function (g) { 出し[g] = 1; }); t.聞く.forEach(function (g) { 聞き[g] = 1; });
+    });
+    Object.keys(出し).forEach(function (g) { if (!聞き[g]) 記録('照らし合わせ', new Error('合図「' + g + '」を出す塊はいるが、聞く塊がいない')); });
+    Object.keys(聞き).forEach(function (g) { if (!出し[g] && ['鍵が変わった', '見本が変わった', 'ページが変わった', '声が鳴りはじめ', '声が鳴りおわり'].indexOf(g) < 0) 記録('照らし合わせ', new Error('合図「' + g + '」を聞く塊はいるが、出す塊がいない')); });
+  }
+  function 荷札を確かめる(荷) {
+    if (!荷 || typeof 荷 !== 'object') return '荷札がない';
+    if (!/^[^\s:]{1,20}$/.test(String(荷.名前 || ''))) return '名前がない';
+    if (!/^v\d+$/.test(String(荷.版 || ''))) return '版の形がちがう';
+    if (!Array.isArray(荷.道具)) return '道具がない';
+    var 知らない = 荷.道具.filter(function (n) { return 道具の名前.indexOf(n) < 0; });
+    if (知らない.length) return '知らない道具: ' + 知らない.join('・');
+    if (席の決まり.indexOf(荷.席) < 0) return '席の形がちがう';
+    var 合図 = (荷.聞く || []).concat(荷.出す || []).filter(function (n) { return !合図の辞書[n]; });
+    if (合図.length) return '辞書にない合図: ' + 合図.join('・');
+    return '';
+  }
+  function 塊を登録(荷札, 始める) {
+    try {
+      if (開いた) throw new Error('土台が開いたあとには登録できない');
+      var わけ = 荷札を確かめる(荷札); if (わけ) throw new Error(わけ);
+      if (登録[荷札.名前]) throw new Error('同じ名前の塊が2つある');
+      if (typeof 始める !== 'function') throw new Error('始める がない');
+      登録[荷札.名前] = { 荷札: Object.freeze(JSON.parse(JSON.stringify(荷札))), 始める: 始める };
+    } catch (e) { 記録('塊の登録', e, 荷札 && 荷札.名前); }
+  }
+  function 開く(帳面, root) {
+    if (開いた) return; 開いた = true;
+    枠を作る(root || document.body);
+    (帳面 || []).forEach(function (行) {
+      var m = /^\s*([^:\s]+)\s*:\s*(v\d+)\s*$/.exec(String(行));
+      if (!m) { 記録('帳面', new Error('行の形がちがう: ' + 行)); return; }
+      var r = 登録[m[1]]; if (!r) { 記録('帳面', new Error('塊が見つからない'), m[1]); return; }
+      if (r.荷札.版 !== m[2]) 記録('帳面', new Error('帳面の版と荷札の版がちがう'), m[1]);
+      var 塊 = { 名前: r.荷札.名前, 版: r.荷札.版, 荷札: r.荷札 };
+      動いている.push({ 名前: 塊.名前, 版: 塊.版 });
+      try { r.始める(道具箱を作る(塊)); } catch (e) { 記録('始める', e, 塊.名前); }
+    });
+    if (!window.配線の台帳) 記録('照らし合わせ', new Error('配線.js が読まれていない'));
+    配線を照らす(動いている.map(function (x) { return x.名前; }));
+    // 最初に見せるページは、全部の塊が始まってから決める（途中で 見えた を呼ばない）
+    var 最後 = しまう読む('最後のページ', ''), 名々 = Object.keys(画面.ページ);
+    var 下敷き = 名々.filter(function (k) { return 画面.ページ[k].下敷き; })[0];
+    if (預かり.窓の枠 && 下敷き) {
+      ページを見せる(下敷き);
+      (しまう読む('開いた窓', []) || []).forEach(function (k) { if (画面.ページ[k] && k !== 下敷き) ページを見せる(k); });
+    } else if (名々.length) ページを見せる(最後 && 画面.ページ[最後] ? 最後 : 名々[0]);
+    見本の印();
+    document.documentElement.setAttribute('data-土台', '開いた');
+  }
+  function 様子() { return { 版: 版, 開いた: 開いた, 塊: 動いている.slice(), まちがい: まちがい.slice(), マイク: マイクの口.持ち主(), 鍵: 鍵の口.ある() ? 鍵の口.出どころ() : 'なし', 見本: 鍵の口.見本か(), 飾り: 飾りの口.掛かっているか() }; }
+
+  window.土台 = Object.freeze({ 版: 版, 塊を登録: 塊を登録, 開く: 開く, 様子: 様子 });
+})();
