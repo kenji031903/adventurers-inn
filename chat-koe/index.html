@@ -2,29 +2,47 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>冒険者の宿・チャットと声（試し・版2）</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="theme-color" content="#3e2614">
 <!-- 読む順: 配線（台帳）→ 土台 → 塊 → 帳面。見た目は 骨組み.css（飾りなし）の上に、飾りの塊が 飾り.css を掛ける。
      GAS とは fetch（JSON の口）だけでつながるので、この同じファイルを GitHub Pages に置いても、小窓アプリ（APK）の中に入れても、そのまま動く -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="骨組み.css">
 </head><body>
-<script src="配線.js"></script>
-<script src="土台.js"></script>
-<script src="塊/話の帳.js"></script>
-<script src="塊/泡.js"></script>
-<script src="塊/入力欄.js"></script>
-<script src="塊/窓の枠.js"></script>
-<script src="塊/見本の宿.js"></script>
-<script src="塊/飾り.js"></script>
-<script src="塊/チャット.js"></script>
-<script src="塊/声で話す.js"></script>
-<script src="塊/ボイスメモ.js"></script>
-<script src="塊/質問箱.js"></script>
-<script src="塊/できたもの.js"></script>
-<script src="塊/キーボード.js"></script>
-<script src="塊/鍵とつながり.js"></script>
-<script src="帳面.js"></script>
-<script>土台.開く(窓の帳面, document.body);</script>
+<!-- 古い写しを使わないための読みこみ役: 版.json だけは毎回取りに行き（cache: no-store）、その版の番号をつけて全部を読む。
+     版.json の番号が変われば、スマホに残った古い JS や CSS は使われない。右上に版が出る -->
+<script>
+(function () {
+  var 読む = ["配線.js", "土台.js", "塊/話の帳.js", "塊/泡.js", "塊/入力欄.js", "塊/窓の枠.js", "塊/見本の宿.js", "塊/飾り.js", "塊/チャット.js", "塊/声で話す.js", "塊/ボイスメモ.js", "塊/質問箱.js", "塊/できたもの.js", "塊/キーボード.js", "塊/鍵とつながり.js", "帳面.js"];
+  function 始める(v) {
+    window.宿の版 = v;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '骨組み.css?v=' + encodeURIComponent(v); document.head.appendChild(l);
+    var i = 0;
+    (function 次() {
+      if (i >= 読む.length) { 土台.開く(窓の帳面, document.body); return; }
+      var f = 読む[i++], s = document.createElement('script'); s.src = f + '?v=' + encodeURIComponent(v);
+      s.onload = 次; s.onerror = function () { document.title = '読めなかった: ' + f; 次(); };
+      document.body.appendChild(s);
+    })();
+  }
+  // このページ自体が古い写しなら（版がちがえば）その場で1回だけ読み直す。戻るボタンで出た古い画面（bfcache）も同じ
+  var この版 = '1217-2221';
+  function 版を見る(はじめ) {
+    return fetch('版.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      var v = String(j.版 || '');
+      if (v && v !== この版) {
+        var 印 = 'chat-koe-読み直し-' + v;
+        try { if (!sessionStorage.getItem(印)) { sessionStorage.setItem(印, '1'); location.reload(); return null; } } catch (e) { }
+      }
+      return v || この版;
+    }, function () { return この版; });
+  }
+  版を見る(true).then(function (v) { if (v) 始める(v); });
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) 版を見る(false); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) 版を見る(false); });
+})();
+</script>
 </body></html>

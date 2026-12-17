@@ -171,3 +171,4 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 /* ⚠ 配線のまちがい（あるときだけ出る） */
 .土台-警告{min-height:34px;padding:0 10px;border:2px solid #b00;border-radius:8px;background:#fee;color:#b00;font-weight:700}
 .土台-警告[hidden]{display:none}
+.土台-版{font-size:10px;opacity:.75;white-space:nowrap;align-self:center}

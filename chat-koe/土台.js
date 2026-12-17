@@ -263,6 +263,7 @@
     var 上の行 = 要素('div', '土台-上の行', 上);
     要素('div', '土台-題', 上の行, '🏮 冒険者の宿・愛莉');
     画面.印 = 要素('span', '土台-印', 上の行); 画面.印.hidden = true;
+    if (window.宿の版) 要素('span', '土台-版', 上の行, '版 ' + window.宿の版);
     画面.警告 = 要素('button', '土台-警告', 上の行); 画面.警告.hidden = true;
     画面.警告.onclick = function () { alert('配線のまちがい\n\n' + まちがい.map(function (m) { return '・' + (m.塊 ? '[' + m.塊 + '] ' : '') + m.どこ + ': ' + m.わけ; }).join('\n')); };
     var 三 = 要素('button', '土台-三', 上の行, '☰'); 三.setAttribute('aria-label', 'メニュー');
@@ -326,7 +327,7 @@
     掛ける: function (href) {
       var l = document.getElementById('土台-飾り');
       if (!l) { l = document.createElement('link'); l.id = '土台-飾り'; l.rel = 'stylesheet'; document.head.appendChild(l); }
-      l.href = String(href); l.disabled = false; document.documentElement.setAttribute('data-飾り', 'あり');
+      l.href = String(href) + (window.宿の版 ? (String(href).indexOf('?') < 0 ? '?' : '&') + 'v=' + encodeURIComponent(window.宿の版) : ''); l.disabled = false; document.documentElement.setAttribute('data-飾り', 'あり');
     },
     外す: function () { var l = document.getElementById('土台-飾り'); if (l) l.disabled = true; document.documentElement.setAttribute('data-飾り', 'なし'); },
     掛かっているか: function () { return document.documentElement.getAttribute('data-飾り') === 'あり'; }
