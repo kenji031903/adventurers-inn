@@ -101,3 +101,6 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .kb-小[aria-pressed=true]{background:var(--茶板);color:var(--生成り)}
 .kb-吹き{border:2px solid #d4a93a;background:var(--紙);color:var(--茶字)}
 .kb-帯{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}
+
+/* 話している間の灰色の字（宿の木の色に合わせた薄い字） */
+.土台-仮 { color: #b9a58a; }
