@@ -1,12 +1,13 @@
+// 窓の枠（版3: 狭い画面でも横の大きさを変えられる・窓ごとに前回の形を覚え、初めての窓は最後に使った形で開く・窓は画面のいちばん上（見出し）までかぶってよい）
 // 窓の枠（版2: 中身は wk-中 の中で必ず一番下までスクロールできる／左の札の列は長押しでつかんで動かせる。場所を覚える）
 // 窓の枠（版1）: ページを全画面ではなく「画面の中の窓」で開く（宿の 窓の枠 と同じ考え。Windows のような窓）
 //  ・窓は 動かせる（上の帯を引く）・大きさを変えられる（右下の角を引く）・帯を2回押すと最大／元にもどる
 //  ・― で最小化すると、左のはし（☰ ランタンの反対側）に札が出る。札を押すと元の場所にもどる
 //  ・✕ で閉じる。上の札をもう一度押すと開く。触った窓がいちばん上に来る
 //  ・窓で開くのは台帳で 窓: true の塊（メニューの中身）。タブのページはいつも後ろにいて、窓を開いたまま字を打てる
-//  ・窓の形（場所と大きさ）は ページごとに しまう に覚える。狭い画面では横はいっぱい、縦だけ変えられる
+//  ・窓の形（場所と大きさ）は ページごとに しまう に覚える（版3: 狭い画面でも横も変えられる。はじめは横いっぱい）
 // どのページの窓も、ここの 着せる から生まれる（横）。土台は この口があれば窓で、なければ今までどおり全画面で見せる
-土台.塊を登録({ 名前: '窓の枠', 版: 'v2', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '窓の枠', 版: 'v3', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 狭い幅 = 700, 最小幅 = 220, 最小高 = 140, 二度押しms = 320, 上の番 = 10;
   var 札置き = document.createElement('div'); 札置き.className = 'wk-札置き'; document.body.appendChild(札置き);
   // 札の列の場所（縦の割合と、左右どちらのはしか）。長押し（0.4秒）でつかんで動かす。指を離した所を覚える
@@ -46,14 +47,13 @@
     var W = Math.max(1, 親.clientWidth), H = Math.max(1, 親.clientHeight), 狭い = 狭いか(), 既 = 既定(狭い);
     f = f && typeof f === 'object' ? f : {};
     var r = { x: isFinite(f.x) ? f.x : 既.x, y: isFinite(f.y) ? f.y : 既.y, w: isFinite(f.w) ? f.w : 既.w, h: isFinite(f.h) ? f.h : 既.h };
-    if (狭い) { r.x = 0; r.w = 1; }
     r.w = 挟む(r.w, Math.min(1, 最小幅 / W), 1); r.h = 挟む(r.h, Math.min(1, 最小高 / H), 1);
     r.x = 挟む(r.x, 0, 1 - r.w); r.y = 挟む(r.y, 0, 1 - r.h);
     return r;
   }
   function 着せる(箱, o) {
     o = o || {};
-    var 名 = String(o.名前 || '窓'), 親 = 箱.parentNode, 形 = 整える(道具.しまう.読む('形-' + 名, null), 親), 最大 = false, 状態 = '閉じ', 札 = null;
+    var 名 = String(o.名前 || '窓'), 親 = 箱.parentNode, 形 = 整える(道具.しまう.読む('形-' + 名, null) || 道具.しまう.読む('形-前回', null), 親), 最大 = false, 状態 = '閉じ', 札 = null;
     箱.setAttribute('data-窓', '枠');
     var 帯 = document.createElement('div'); 帯.className = 'wk-帯';
     var 題 = document.createElement('span'); 題.className = 'wk-題'; 題.textContent = (o.絵 ? o.絵 + ' ' : '') + 名;
@@ -73,7 +73,7 @@
       箱.removeAttribute('data-最大');
       箱.style.left = (形.x * 100) + '%'; 箱.style.top = (形.y * 100) + '%'; 箱.style.width = (形.w * 100) + '%'; 箱.style.height = (形.h * 100) + '%';
     }
-    function 覚える() { 道具.しまう.書く('形-' + 名, { x: +形.x.toFixed(4), y: +形.y.toFixed(4), w: +形.w.toFixed(4), h: +形.h.toFixed(4) }); }
+    function 覚える() { var f = { x: +形.x.toFixed(4), y: +形.y.toFixed(4), w: +形.w.toFixed(4), h: +形.h.toFixed(4) }; 道具.しまう.書く('形-' + 名, f); 道具.しまう.書く('形-前回', f); }
     function 前へ() { 箱.style.zIndex = String(++上の番); }
     function 札を外す() { if (札) { 札.remove(); 札 = null; } }
     var 窓 = {

@@ -127,7 +127,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .wk-帯{flex:none;display:flex;align-items:center;gap:4px;height:34px;padding:0 4px 0 10px;background:var(--差し色2);border-bottom:1px solid var(--枠);touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
 .wk-題{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wk-ボ{width:34px;height:28px;border:1px solid var(--枠);border-radius:6px;background:var(--面);padding:0;cursor:pointer}
-.wk-角{position:absolute;right:0;bottom:0;width:26px;height:26px;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#888 55%,#888 62%,transparent 62%,transparent 72%,#888 72%,#888 79%,transparent 79%)}
+.wk-角{position:absolute;right:0;bottom:0;width:36px;height:36px;z-index:2;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#888 55%,#888 62%,transparent 62%,transparent 72%,#888 72%,#888 79%,transparent 79%)}
 .土台-ページ[data-窓="枠"][data-最大="1"] .wk-角{display:none}
 .wk-中{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
 .wk-中>*{flex-shrink:0}
@@ -245,7 +245,11 @@ textarea.部-欄の中{resize:vertical}
 .is-石{font-size:72px;text-align:center;margin:24px 0 8px;line-height:1}
 .is .部-対 .部-ボ{flex:none}
 /* 動く絵・試着室（版1） */
+.動-絵[hidden],.動-静止[hidden]{display:none!important}
 .動-絵,.動-静止{display:block;max-width:100%;max-height:100%;margin:0 auto;object-fit:contain}
 .ma-子 .動-絵,.ma-子 .動-静止{width:100%;height:100%;pointer-events:none}
 .fi-舞台{height:min(52vh,360px);display:flex;align-items:center;justify-content:center;margin:6px 0}
 .fi .部-帯 .部-ボ[aria-current=true]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
+/* 窓置き（版13）: 窓は画面のいちばん上までかぶってよい。マスコットより下・メニューより下 */
+.土台-窓置き{position:fixed;inset:0;z-index:24;pointer-events:none}
+.土台-窓置き>*{pointer-events:auto}

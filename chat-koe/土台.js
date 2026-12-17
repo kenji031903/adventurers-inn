@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v12';
+  var 版 = 'v13';
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り', '部品', '小窓', '設定', '絵', '動く絵'];
   var 席の決まり = ['ページ', 'メニュー', 'なし'];
@@ -370,6 +370,7 @@
     // メニューの外をさわると閉じる（☰・メニューの中・宿の上に浮かぶもの は除く）
     document.addEventListener('pointerdown', function (e) { var t = e.target; if (画面.メニュー.hidden || 画面.メニュー.contains(t) || 三.contains(t) || (画面.上 && 画面.上.contains(t))) return; 画面.メニュー.hidden = true; }, true);
     画面.中 = 要素('main', '土台-中', root); 払いを付ける(画面.中);
+    画面.窓置き = 要素('div', '土台-窓置き', root);
     画面.上 = 要素('div', '土台-浮き', root);
     警告を描く();
   }
@@ -377,7 +378,7 @@
   function ページを置く(塊名, o) {
     var 窓で = !!(台帳の塊(塊名) || {}).窓;
     var 札 = 窓で ? メニューの品(o) : 要素('button', '土台-札', 画面.帯, o.絵 + ' ' + o.名前);
-    var 箱 = 要素('section', '土台-ページ', 画面.中); 箱.hidden = true; 箱.setAttribute('data-ページ', o.名前);
+    var 箱 = 要素('section', '土台-ページ', 窓で ? 画面.窓置き : 画面.中); 箱.hidden = true; 箱.setAttribute('data-ページ', o.名前);
     画面.ページ[o.名前] = { 名: o.名前, 絵: o.絵, 札: 札, 箱: 箱, 見えた: o.見えた, 隠れた: o.隠れた, 塊: 塊名, 窓で: 窓で };
     札.onclick = function () { if (窓で) 画面.メニュー.hidden = true; ページを見せる(o.名前); };
     return 箱;
