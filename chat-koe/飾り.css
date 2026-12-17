@@ -123,3 +123,28 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .ch-先,.ch-相談の札{border:2px solid var(--濃茶);background:var(--札地);color:var(--茶枠);box-shadow:inset 0 -2px 0 #0000002e}
 .ch-先[aria-pressed=true],.ch-相談の札[aria-pressed=true]{background:var(--紙);color:#3b2a18;box-shadow:inset 0 0 0 2px var(--光金),0 0 8px #e0b04088;border-color:var(--濃茶)}
 .ch-相談{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}
+
+/* ---- 窓の枠 版4: 左の札は今の宿の引き出しのタブと同じ（木の板・濃茶の縁・ランタンが灯る） ---- */
+.wk-左の札{border:2px solid var(--濃茶);border-left:0;border-radius:0 16px 16px 0;background:linear-gradient(90deg,#00000038,#ffffff1f),var(--本館-木目) center/220px,var(--木板);box-shadow:inset 0 1px 0 #ffffff40,2px 3px 6px #0006}
+.wk-左の札 svg{filter:drop-shadow(0 0 4px #ffc85acc)}
+.wk-札の絵{text-shadow:0 1px 2px #000}
+html[data-軽く] .wk-左の札 svg{filter:none}
+
+/* ---- 設定 版2 ---- */
+.st-帯{background:#f6ecd2}
+.st-段 .部-スイッチ,.st-段 label.kg-説,.st-目盛り,.st-段 .ks-開く{background:var(--白紙);border:1.5px solid var(--金枠);border-radius:10px;color:var(--茶字)}
+.st-段 .ks-開く{background:#f3e4c0;color:var(--茶板);font-weight:700}
+/* メニュー（版1・メニューの塊）: 飾り.css のおしまいに足す。今の宿の板と同じ: 生成りの紙に、木の札とボタン・金の縁・出すものは赤い枠。
+   大きな影・backdrop-filter・ずっと付いた will-change は使わない */
+.土台-メニュー[data-板]{background:var(--紙);border:2px solid var(--金枠);border-radius:14px;box-shadow:0 2px 6px #2e1a0b4d;padding:10px}
+.mn-頭 .部-札,.mn-頭 .mn-えらぶ,.mn-盤 .部-ボ,.mn-盤 .部-タイル,.mn-下 .部-ボ{background:var(--木の面);color:var(--生成り);border:2px solid var(--濃茶);border-radius:8px;text-shadow:0 1px 2px #000;box-shadow:inset 0 1px 0 #ffffff33,inset 0 -3px 0 #0000004d}
+.mn-頭 .部-札[aria-current=page]{background:linear-gradient(#f3d58f,#b98d45);color:#3b2a18;text-shadow:none;box-shadow:inset 0 0 0 2px var(--光金)}
+.mn-頭 .mn-えらぶ[aria-pressed=true]{background:linear-gradient(#f3d58f,#b98d45);color:#3b2a18;text-shadow:none}
+.mn-絵欄,.mn-名欄,.mn-自分 .部-欄の中{background:var(--白紙);border:2px solid var(--金枠);border-radius:8px;color:var(--茶字);font-family:inherit}
+.mn-段,.mn-説{color:var(--茶板);font-weight:700}
+.mn-盤[data-えらぶ] .部-タイル[data-星="1"]{outline:3px solid var(--赤);opacity:1}
+.mn-盤[data-えらぶ] .部-タイル[data-星="0"]{opacity:.7}
+.mn-行 .部-ボ[aria-pressed=true]{outline:2px solid var(--光金)}
+.mn-盤 .部-ボ[data-形=危]{color:#ffd2cc}
+.mn-頭 .部-札:active,.mn-盤 .部-ボ:active,.mn-盤 .部-タイル:active,.mn-下 .部-ボ:active{transform:translateY(2px);box-shadow:none}
+html[data-軽く] .mn-頭 .部-札,html[data-軽く] .mn-盤 .部-ボ,html[data-軽く] .mn-盤 .部-タイル,html[data-軽く] .mn-下 .部-ボ{background:var(--木板)}

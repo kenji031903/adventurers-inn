@@ -467,3 +467,118 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .ma-子[data-向き="逆"] img,.ma-子[data-向き="逆"] .動-絵,.ma-子[data-向き="逆"] .動-静止{transform:scaleX(-1)}
 .ma-大きさ{display:flex;align-items:center;gap:8px;margin:8px 0}
 .ma-大きさ input{flex:1;min-width:0}
+
+/* ---- 窓の枠 版4: 左の札は1枚ずつ上下に引いて動かす（札置きは左はしの細い層。札は data-y の割合で縦に置く） ---- */
+.wk-札置き{top:0;bottom:0;transform:none;display:block;width:0;overflow:visible;pointer-events:none}
+.wk-左の札{position:absolute;left:0;margin-top:-35px;width:40px;height:70px;padding:3px 0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;border:1px solid var(--濃い枠);border-left:0;border-radius:0 14px 14px 0;background:var(--面);box-shadow:none;font-size:13px;line-height:1}
+.wk-左の札 svg{width:22px;height:32px;display:block;pointer-events:none}
+.wk-札の絵{font-size:14px;line-height:1;pointer-events:none}
+.wk-左の札[data-引き="1"]{cursor:grabbing;z-index:1}
+
+/* ---- 設定 版2: 段の札は折り返して全部見せる（横に流すと左はしが切れて見つからなかった）。札の帯は窓の上に貼りつく ---- */
+.st-帯{position:sticky;top:0;z-index:3;margin:0 0 6px;background:var(--面)}
+.st-帯 .部-札たち{flex-wrap:wrap;overflow-x:visible;padding:6px}
+.st-帯 .部-札{flex:1 1 auto;min-height:36px;padding:4px 10px;white-space:nowrap}
+.st-段{padding:2px 6px 14px}
+.st-段 .部-スイッチ,.st-段 label.kg-説,.st-目盛り{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0;padding:8px 10px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);box-sizing:border-box;line-height:1.5}
+.st-段 .部-スイッチ input,.st-段 label.kg-説 input[type=checkbox]{flex:none;width:20px;height:20px;margin:0}
+.st-段 label.kg-説 input[type=range],.st-目盛り input[type=range]{flex:1;min-width:0;width:auto;height:auto;margin:0}
+.st-段 .ks-開く{min-height:40px;margin:6px 0;padding:6px 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字)}
+/* メニュー（版1・メニューの塊）: 骨組み.css のおしまいに足す。並べ方と大きさだけ。
+   土台-メニュー に data-板 が付いたら（メニューの塊が描いたら）、板の形にする: 上の札と ✏・盤・下の帯 */
+.土台-メニュー[data-板]:not([hidden]){display:flex;flex-direction:column;gap:8px}
+.mn-頭{display:flex;gap:6px;align-items:stretch}
+.mn-頭 .部-札たち{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:0;border:0;overflow:visible;background:none}
+.mn-頭 .部-札{min-width:0;min-height:44px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-頭 .mn-えらぶ{flex:0 0 52px;min-height:44px;padding:0;font-size:20px}
+.mn-盤{display:flex;flex-direction:column;gap:8px}
+.mn-盤 .部-ボ[data-形=大],.mn-広{width:100%}
+.mn-編む{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px;align-items:stretch}
+.mn-絵欄,.mn-名欄{font:inherit;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字)}
+.mn-絵欄{text-align:center;font-size:22px;padding:4px}
+.mn-名欄{font-size:18px}
+.mn-段{font-size:13px;color:var(--薄い文字);margin:2px 2px -4px}
+.mn-盤 .部-タイルたち{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mn-盤 .部-タイル{min-width:0;min-height:72px;padding:4px 2px}
+.mn-盤 .部-タイルの字{line-height:1.2;overflow-wrap:anywhere;word-break:keep-all}
+.mn-盤[data-えらぶ] .部-タイル[data-星="0"]{opacity:.6}
+.mn-盤[data-えらぶ] .部-タイル[data-星="1"]{outline:3px solid var(--危ない);outline-offset:-2px}
+.mn-並び品,.mn-自分の品{display:flex;align-items:center;gap:6px}
+.mn-並び名{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-自分{display:flex;flex-direction:column;gap:6px}
+.mn-行{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mn-行 .部-ボ[aria-pressed=true]{outline:2px solid var(--差し色)}
+.mn-自分の絵{width:64px;flex:0 0 64px}
+.mn-説{font-size:12px;color:var(--薄い文字)}
+.mn-注意{font-size:13px;color:var(--注意)}
+.mn-下{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mn-下 .部-ボ{min-width:0;min-height:48px;padding:4px 2px;white-space:nowrap;overflow:hidden}
+.mn-下 .部-ボの絵{font-size:20px}
+
+/* ---------------- 宿の広間 版2: 明かり・秘密の本棚・床の扉（1階案17 v243 と同じ見た目） */
+.広-舞台 img.広-押せる{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.広-暗{position:absolute;background:rgba(10,5,0,.38);opacity:0;transition:opacity .5s;pointer-events:none}
+.広-根[data-暗] .広-暗{opacity:1}
+.広-家[data-家具="shelf"]{transition:transform .9s ease}
+.広-根[data-棚ずれ] .広-家[data-家具="shelf"]{transform:translateX(-251px)}
+.広-床扉{position:absolute;visibility:hidden;opacity:0;pointer-events:auto;cursor:pointer;background:repeating-linear-gradient(90deg,#6b4423 0 22px,#4d2f16 22px 24px);border:4px solid #3b2410;border-radius:6px;box-shadow:inset 0 0 14px #0009,0 4px 10px #0007;transition:opacity .6s .5s,background .4s}
+.広-根[data-棚ずれ] .広-床扉{visibility:visible;opacity:1}
+.広-床扉[data-開]{background:#120804}
+
+/* ---------------- 秘密の部屋（入口の問いの札と、全画面の部屋） */
+.秘-合言葉{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 32px));padding:16px;border:1px solid var(--枠);border-radius:var(--角,10px);background:var(--面);color:var(--文字);box-shadow:0 6px 24px rgba(0,0,0,.35);z-index:3}
+.秘-合言葉問{margin:0 0 10px;font-size:18px;font-weight:700;text-align:center}
+.秘-合言葉入力{display:block;width:100%;height:44px;margin-bottom:10px;padding:0 10px;border:1px solid var(--枠);border-radius:8px;font:inherit;font-size:16px}
+.秘-根{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;background:#2a1626;color:#fff5f8;padding-top:env(safe-area-inset-top)}
+.秘-根[hidden]{display:none}
+.秘-根[data-うとうと]::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.6);pointer-events:none;transition:opacity 2s}
+.秘-頭{display:flex;align-items:center;gap:6px;padding:6px 8px}
+.秘-題{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.秘-気持ち{display:flex;align-items:center;gap:4px;min-height:36px;padding:2px 8px;border:1px solid #f6b8cf;border-radius:999px;background:rgba(255,240,246,.12);color:inherit;font-size:12px}
+.秘-心{color:#ff7aa8;font-size:16px}
+.秘-棒{display:inline-block;width:64px;height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;vertical-align:middle}
+.秘-棒 i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9ec0,#ff5c93);transition:width .6s}
+.秘-根 .部-札たち{border-color:rgba(255,255,255,.2)}
+.秘-面{flex:1;min-height:0;position:relative;overflow:auto;padding:8px}
+.秘-面[hidden]{display:none}
+.秘-面[data-面="部屋"]{padding:0;overflow:hidden}
+.秘-面:not([data-面="部屋"]){background:#fff5f8;color:#5b3a29}
+.秘-部屋{position:absolute;inset:0;overflow:hidden;container-type:size;background:radial-gradient(ellipse at 50% 20%,#7a3d6a,#3a1a33 60%,#1e0d1b) center/cover no-repeat}
+.秘-具{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border:0;background:none;color:#fff5f8;font-size:11px;text-shadow:0 1px 3px #000;-webkit-tap-highlight-color:transparent}
+.秘-具 b{font-size:min(9cqmin,40px);line-height:1}
+.秘-具 b img{display:block;height:min(22cqmin,160px);width:auto}
+.秘-具[data-秘具="bed"] b{font-size:min(16cqmin,72px)}
+.秘-愛莉{position:absolute;left:38%;bottom:14%;height:min(46cqh,420px);transform:translateX(-50%);z-index:60;cursor:pointer;-webkit-user-drag:none}
+.秘-部屋:has(.秘-映 canvas) .秘-愛莉{visibility:hidden}
+.秘-映{position:absolute;left:50%;bottom:10%;height:min(60cqh,520px);aspect-ratio:1;transform:translateX(-50%);z-index:70;pointer-events:none}
+.秘-映 canvas,.秘-映 img{display:block;height:100%;width:auto;margin:0 auto}
+.秘-映.秘-左耳{transform:translateX(-50%) scaleX(-1)}
+.秘-吹{position:absolute;left:50%;top:8%;transform:translateX(-50%);max-width:min(300px,calc(100% - 24px));padding:8px 12px;border-radius:14px;background:rgba(255,248,252,.96);color:#5b3a29;font-size:14px;line-height:1.5;z-index:90;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.秘-吹[hidden]{display:none}
+.秘-舞{position:absolute;bottom:30%;font-size:26px;z-index:95;pointer-events:none;animation:秘-舞う 2.4s ease-out forwards}
+@keyframes 秘-舞う{from{transform:translateY(0);opacity:1}to{transform:translateY(-140px);opacity:0}}
+.秘-バー,.秘-窓{position:absolute;left:50%;transform:translateX(-50%);z-index:93;border-radius:14px;background:rgba(40,16,36,.92);color:#fff5f8;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.秘-バー{bottom:10px;display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.秘-窓{top:30%;width:min(300px,calc(100% - 32px));padding:14px}
+.秘-窓の題{font-weight:700;text-align:center;margin-bottom:10px}
+.秘-窓の列{display:flex;flex-direction:column;gap:6px}
+.秘-おやすみ{position:absolute;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;background:#000;color:#c9b6d8;font-size:20px}
+.秘-おやすみ small{font-size:12px;opacity:.6}
+.秘-動{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #f3d6e1}
+.秘-動の題{flex:1;min-width:0;height:36px;padding:0 8px;border:1px solid #e9bcd0;border-radius:8px;font:inherit;font-size:14px;background:#fff}
+.秘-再生{position:sticky;bottom:0;margin-top:8px;padding:8px;border-radius:12px;background:#2a1626;color:#fff5f8}
+.秘-動画{display:block;width:100%;max-height:60vh;background:#000;border-radius:8px}
+.秘-数{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}
+.秘-数 .秘-数の名{width:5.5em;flex:none}
+.秘-数 .秘-棒{flex:1;width:auto;background:#f6d9e4}
+.秘-数 .秘-数の値{width:4.5em;flex:none;text-align:right}
+html[data-軽く] .秘-舞,html[data-軽く] .秘-棒 i{animation:none;transition:none}
+/* 秘密の部屋: 家具まで描いてある絵（描いた部屋）のとき */
+.秘-部屋[data-描いた部屋]{background-size:cover;background-position:center}
+.秘-寝床{position:absolute;background:transparent;border:0;padding:0;z-index:5;border-radius:18px;cursor:pointer}
+.秘-寝床:active{background:rgba(255,190,230,.18)}
+.秘-具の列{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 8px);display:flex;justify-content:center;gap:8px;z-index:6}
+.秘-具の列[hidden]{display:none}
+.秘-具の列 .秘-具{position:static;transform:none}
+.秘-具の列 .秘-具 b img{display:none}
+.秘-具[hidden]{display:none}

@@ -1,45 +1,55 @@
+// 窓の枠（版4: 左の札を1枚ずつ上下に引いて動かせる・場所を窓ごとに覚える・見た目は木の板にランタン）
 // 窓の枠（版3: 狭い画面でも横の大きさを変えられる・窓ごとに前回の形を覚え、初めての窓は最後に使った形で開く・窓は画面のいちばん上（見出し）までかぶってよい）
 // 窓の枠（版2: 中身は wk-中 の中で必ず一番下までスクロールできる／左の札の列は長押しでつかんで動かせる。場所を覚える）
 // 窓の枠（版1）: ページを全画面ではなく「画面の中の窓」で開く（宿の 窓の枠 と同じ考え。Windows のような窓）
 //  ・窓は 動かせる（上の帯を引く）・大きさを変えられる（右下の角を引く）・帯を2回押すと最大／元にもどる
-//  ・― で最小化すると、左のはし（☰ ランタンの反対側）に札が出る。札を押すと元の場所にもどる
+//  ・― で最小化すると、左のはし（🏮 ランタンの反対側）に札（木の板にランタン）が出る。札を押すと元の場所にもどる。札は上下に引いて動かせて、場所を覚える
 //  ・✕ で閉じる。上の札をもう一度押すと開く。触った窓がいちばん上に来る
 //  ・窓で開くのは台帳で 窓: true の塊（メニューの中身）。タブのページはいつも後ろにいて、窓を開いたまま字を打てる
 //  ・窓の形（場所と大きさ）は ページごとに しまう に覚える（版3: 狭い画面でも横も変えられる。はじめは横いっぱい）
 // どのページの窓も、ここの 着せる から生まれる（横）。土台は この口があれば窓で、なければ今までどおり全画面で見せる
-土台.塊を登録({ 名前: '窓の枠', 版: 'v3', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '窓の枠', 版: 'v4', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 狭い幅 = 700, 最小幅 = 220, 最小高 = 140, 二度押しms = 320, 上の番 = 10;
+  // 版4: 左の札は1枚ずつ、上下に引いて動かせる（横には動かない）。離した所を窓ごとに覚える（しまう '札-窓の名'）。
+  //   少ししか動かなければ「押した」＝窓をもどす。札の見た目は今の宿の引き出しのタブ（木の板にランタン）
   var 札置き = document.createElement('div'); 札置き.className = 'wk-札置き'; document.body.appendChild(札置き);
-  // 札の列の場所（縦の割合と、左右どちらのはしか）。長押し（0.4秒）でつかんで動かす。指を離した所を覚える
-  var 列の場所 = 道具.しまう.読む('札の場所', null) || {}, 長押しms = 400, つかみ = null, 押した後の押しを捨てる = false;
-  function 列を置く() {
-    var y = isFinite(列の場所.y) ? 挟む(列の場所.y, 0.05, 0.95) : 0.5;
-    札置き.style.top = (y * 100) + '%'; 札置き.setAttribute('data-側', 列の場所.側 === '右' ? '右' : '左');
+  var 動きの幅 = 8, 札の間 = 72, 札の基 = (道具.しまう.読む('札の場所', null) || {}).y; // 版3の列の場所があれば、はじめの札はそこから
+  var 灯の絵 = '<svg viewBox="0 0 22 32" aria-hidden="true"><path d="M8 2.5h6M11 2.5v3" stroke="#f6e7c4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4.5 6.5h13l-1.5 3h-10z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/><rect x="5" y="9.5" width="12" height="14" rx="3" fill="#ffd27a" stroke="#3b2412" stroke-width="1.6"/><ellipse cx="11" cy="16.5" rx="3.6" ry="5" fill="#fff3c4"/><path d="M11 12.6c2 2.1 2 4.4 0 6.3c-2-1.9-2-4.2 0-6.3z" fill="#f08a24"/><path d="M8.3 9.8v13.4M13.7 9.8v13.4" stroke="#3b2412" stroke-width=".9"/><path d="M6 23.5h10l1.5 3h-13z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/></svg>';
+  function 札のy(b) { return +b.getAttribute('data-y'); }
+  function 札を置く(b, y) { y = 挟む(y, 0.06, 0.94); b.setAttribute('data-y', y.toFixed(4)); b.style.top = (y * 100).toFixed(2) + '%'; }
+  // 覚えた場所がない札は、ほかの札と重ならない所へ
+  function 空いた所() {
+    var H = Math.max(1, window.innerHeight), 他 = Array.prototype.map.call(札置き.children, 札のy), y = typeof 札の基 === 'number' && isFinite(札の基) ? 札の基 : 0.4;
+    for (var n = 0; n < 12 && 他.some(function (v) { return Math.abs(v - y) * H < 札の間 - 6; }); n++) { y += 札の間 / H; if (y > 0.94) y = 0.08; }
+    return y;
   }
-  列を置く();
-  札置き.addEventListener('pointerdown', function (ev) {
-    if (!ev.target.closest('.wk-左の札')) return;
-    var 始め = { x: ev.clientX, y: ev.clientY, id: ev.pointerId, 的: ev.target };
-    つかみ = { 始め: 始め, 時計: setTimeout(function () {
-      if (!つかみ) return; つかみ.中 = true; 札置き.setAttribute('data-つかみ', '1');
-      try { 始め.的.setPointerCapture(始め.id); } catch (e) { }
-      if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { }
-    }, 長押しms) };
-  });
-  札置き.addEventListener('pointermove', function (ev) {
-    if (!つかみ) return;
-    if (!つかみ.中) { if (Math.abs(ev.clientX - つかみ.始め.x) + Math.abs(ev.clientY - つかみ.始め.y) > 10) { clearTimeout(つかみ.時計); つかみ = null; } return; }
-    ev.preventDefault();
-    列の場所 = { y: ev.clientY / Math.max(1, window.innerHeight), 側: ev.clientX > window.innerWidth / 2 ? '右' : '左' }; 列を置く();
-  });
-  function つかみおわり() {
-    if (!つかみ) return; clearTimeout(つかみ.時計);
-    if (つかみ.中) { 札置き.removeAttribute('data-つかみ'); 道具.しまう.書く('札の場所', { y: +列の場所.y.toFixed(4), 側: 列の場所.側 }); 押した後の押しを捨てる = true; setTimeout(function () { 押した後の押しを捨てる = false; }, 350); }
-    つかみ = null;
+  function 札を作る(名, 絵, 押す) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'wk-左の札'; b.title = 名; b.setAttribute('aria-label', 名 + 'を開く');
+    b.innerHTML = 灯の絵; var 印 = document.createElement('span'); 印.className = 'wk-札の絵'; 印.textContent = 絵 || '🗔'; b.appendChild(印);
+    var 覚え = 道具.しまう.読む('札-' + 名, null);
+    札を置く(b, typeof 覚え === 'number' && isFinite(覚え) ? 覚え : 空いた所()); 札置き.appendChild(b);
+    var 押し = null, 動かした時 = 0;
+    b.addEventListener('pointerdown', function (ev) {
+      if (ev.button > 0) return;
+      押し = { y: ev.clientY, 元: 札のy(b), 動いた: false };
+      try { b.setPointerCapture(ev.pointerId); } catch (e) { }
+    });
+    b.addEventListener('pointermove', function (ev) {
+      if (!押し) return; var dy = ev.clientY - 押し.y;
+      if (!押し.動いた && Math.abs(dy) < 動きの幅) return;
+      押し.動いた = true; b.setAttribute('data-引き', '1'); ev.preventDefault();
+      札を置く(b, 押し.元 + dy / Math.max(1, window.innerHeight));
+    });
+    function 離した() {
+      var p = 押し; 押し = null; if (!p) return; b.removeAttribute('data-引き');
+      if (p.動いた) { 動かした時 = Date.now(); 道具.しまう.書く('札-' + 名, 札のy(b)); }
+    }
+    b.addEventListener('pointerup', 離した); b.addEventListener('pointercancel', 離した);
+    // 押した（ほとんど動かなかった）ときだけ もどす。引いたあとの click は捨てる
+    b.addEventListener('click', function () { if (Date.now() - 動かした時 < 400) return; 押す(); });
+    b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    return b;
   }
-  札置き.addEventListener('pointerup', つかみおわり); 札置き.addEventListener('pointercancel', つかみおわり);
-  札置き.addEventListener('click', function (ev) { if (押した後の押しを捨てる) { ev.stopPropagation(); ev.preventDefault(); } }, true);
-  札置き.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
   function 挟む(v, 下, 上) { return Math.min(上, Math.max(下, v)); }
   function 狭いか() { return window.innerWidth < 狭い幅; }
   function 既定(狭い) { return 狭い ? { x: 0, y: 0.02, w: 1, h: 0.58 } : { x: 0.46, y: 0.04, w: 0.52, h: 0.82 }; }
@@ -81,8 +91,7 @@
       閉じる: function () { if (状態 === '閉じ') return; 札を外す(); 状態 = '閉じ'; 箱.hidden = true; if (o.隠れた) o.隠れた('閉じた'); },
       最小化: function () {
         if (状態 !== '開き') return; 状態 = '小'; 箱.hidden = true;
-        札 = document.createElement('button'); 札.className = 'wk-左の札'; 札.textContent = o.絵 || '🗔'; 札.title = 名; 札.setAttribute('aria-label', 名 + 'を開く');
-        札.onclick = function () { 窓.開く(); }; 札置き.appendChild(札);
+        札 = 札を作る(名, o.絵, function () { 窓.開く(); });
         if (o.隠れた) o.隠れた('小さくした');
       },
       前へ: 前へ,
