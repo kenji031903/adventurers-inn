@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v15'; // v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v16'; // v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り', '部品', '小窓', '設定', '絵', '動く絵', '好感度', '家具の役'];
   var 席の決まり = ['ページ', 'メニュー', 'なし'];
@@ -402,7 +402,7 @@
     var 閉 = 要素('button', '土台-話す閉', 話す頭, '✕'); 閉.setAttribute('aria-label', '閉じる'); 閉.onclick = function () { 話すを開く(false); };
     画面.帯 = 要素('nav', '土台-札たち', 画面.話す);
     画面.灯 = 要素('button', '土台-灯', root); 画面.灯.setAttribute('aria-label', 'チャットを開く'); 画面.灯.setAttribute('data-払いなし', '1');
-    画面.灯.innerHTML = '<svg viewBox="0 0 22 32" aria-hidden="true"><path d="M8 1h6v3H8z" fill="#3b2a18"/><path d="M5 5h12l2 4v15l-2 4H5l-2-4V9z" fill="#5a3a10"/><path d="M6.5 9h9v15h-9z" fill="#ffcf6a"/><path d="M11 12c2 2.5 2 5 0 8-2-3-2-5.5 0-8z" fill="#ff8a2a"/><path d="M4 28h14v3H4z" fill="#3b2a18"/></svg>';
+    画面.灯.innerHTML = '<svg viewBox="0 0 22 32" aria-hidden="true"><path d="M8 2.5h6M11 2.5v3" stroke="#f6e7c4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4.5 6.5h13l-1.5 3h-10z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/><rect x="5" y="9.5" width="12" height="14" rx="3" fill="#ffd27a" stroke="#3b2412" stroke-width="1.6"/><ellipse cx="11" cy="16.5" rx="3.6" ry="5" fill="#fff3c4"/><path d="M11 12.6c2 2.1 2 4.4 0 6.3c-2-1.9-2-4.2 0-6.3z" fill="#f08a24"/><path d="M8.3 9.8v13.4M13.7 9.8v13.4" stroke="#3b2412" stroke-width=".9"/><path d="M6 23.5h10l1.5 3h-13z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/></svg>';
     画面.灯.onclick = function () { 話すを開く(画面.話す.hidden); };
     画面.メニュー = 要素('div', '土台-メニュー', root); 画面.メニュー.hidden = true;
     三.onclick = function () { メニューを開く(); };

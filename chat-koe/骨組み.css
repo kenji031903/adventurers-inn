@@ -412,7 +412,7 @@ html[data-軽く] .as-紙{box-shadow:none;background:var(--面)}
 
 /* 子: 足もとが原点の0の大きさの箱。transform（位置と遠近の倍）だけを transition で動かす */
 .広-子{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
-.広-影{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.32),rgba(0,0,0,0))}
+.広-影{position:absolute;border-radius:50%;background:radial-gradient(ellipse at center,rgba(20,8,0,.88) 0%,rgba(20,8,0,.6) 40%,rgba(30,12,0,0) 72%)}
 .広-体{position:absolute;pointer-events:auto!important;cursor:pointer;transform-origin:50% 100%;-webkit-tap-highlight-color:transparent}
 .広-子[data-歩] .広-体{animation:広-弾み .3s ease-in-out infinite alternate}
 @keyframes 広-弾み{from{transform:translateY(0)}to{transform:translateY(-3.2px)}}
@@ -440,12 +440,12 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .土台-話す .土台-札たち{padding:6px;overflow-x:auto;scrollbar-width:none}
 .土台-話す .土台-札たち::-webkit-scrollbar{display:none}
 .土台-話す .土台-中{flex:1;min-height:0;position:relative}
-.土台-灯{position:fixed;right:0;top:44%;z-index:26;width:44px;height:64px;padding:8px 8px 8px 10px;border:1px solid var(--濃い枠);border-right:0;border-radius:14px 0 0 14px;background:var(--面)}
-.土台-灯 svg{width:100%;height:100%;display:block}
-html[data-話す] .土台-灯{right:auto;left:4px;border-right:1px solid var(--濃い枠);border-radius:14px}
+.土台-灯{position:fixed;right:0;top:44%;z-index:26;width:32px;height:60px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--濃い枠);border-right:0;border-radius:16px 0 0 16px;background:var(--面)}
+.土台-灯 svg{width:22px;height:32px;display:block;pointer-events:none}
+html[data-話す] .土台-灯{right:auto;left:4px;border-right:1px solid var(--濃い枠);border-radius:16px}
 html[data-話す] .ma-子,html[data-話す] .ma-ひとこと{display:none!important}
 html[data-一つ窓] .土台-灯,html[data-一つ窓] .土台-背景,html[data-一つ窓] .土台-話す{display:none!important}
-@media (min-width:700px){html[data-話す] .土台-灯{left:auto;right:min(600px,calc(100% - 52px))}}
+@media (min-width:700px){html[data-話す] .土台-灯{left:auto;right:min(600px,calc(100% - 40px))}}
 /* チャットの欄（今の宿と同じ: 横いっぱいの欄、下に丸いボタンの列） */
 .nyu{flex:0 0 auto}
 .nyu-欄{min-height:48px;display:block}
@@ -637,3 +637,20 @@ html[data-軽く] .広-舞台 img.広-前景,.広-根[data-配置] .広-舞台 i
 .sk-絵の仮{display:block;padding:24px 8px;font-size:12px;color:var(--薄い文字);text-align:center;overflow-wrap:anywhere}
 .sk-幕{position:absolute;inset:0;z-index:40;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
 .sk-幕 img{max-width:100%;max-height:calc(100% - 56px);object-fit:contain}
+
+/* 1218-0300: スマホは窓を上の通知を引き出す所（画面のいちばん上）より下に置く。窓の帯をつかんで動かせるように */
+@media (pointer:coarse){.土台-窓置き{top:max(40px,calc(env(safe-area-inset-top,0px) + 12px))}}
+
+/* 宿の広間 版4: 元の宿（1階案17）と同じ 床の影・床の映り・花びら */
+.広-床影{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,8,0,.88) 0%,rgba(20,8,0,.6) 40%,rgba(30,12,0,0) 72%)}
+.広-舞台 img.広-映{position:absolute;max-width:none;opacity:.34;pointer-events:none;transform:scaleY(-1);-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,0) 34%);mask-image:linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,0) 34%)}
+.広-床影[data-影の家具="shelf"],.広-舞台 img.広-映[data-影の家具="shelf"]{transition:transform .9s ease}
+.広-根[data-棚ずれ] .広-床影[data-影の家具="shelf"]{transform:translateX(-251px)}
+.広-根[data-棚ずれ] .広-舞台 img.広-映[data-影の家具="shelf"]{transform:translateX(-251px) scaleY(-1)}
+html[data-軽く] .広-舞台 img.広-映{display:none}
+.広-花群{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s;z-index:8000;pointer-events:none}
+.広-根[data-開] .広-花群{opacity:1;visibility:visible;transition:opacity 1.2s}
+.広-花{position:absolute;width:12px;height:8px;border-radius:60% 40%;background:#ffd6e0;opacity:0;animation:広-花 linear infinite;animation-play-state:paused;pointer-events:none}
+.広-根[data-開]:not([data-止]) .広-花{animation-play-state:running}
+html[data-軽く] .広-花群,.広-根[data-止] .広-花群{display:none}
+@keyframes 広-花{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.85}25%{transform:translate(-80px,150px) rotate(130deg)}50%{transform:translate(-40px,300px) rotate(270deg)}75%{transform:translate(-110px,450px) rotate(400deg);opacity:.85}100%{transform:translate(-90px,600px) rotate(540deg);opacity:0}}

@@ -20,16 +20,17 @@
   function 始める(v) {
     window.宿の版 = v;
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '骨組み.css?v=' + encodeURIComponent(v); document.head.appendChild(l);
-    var i = 0;
-    (function 次() {
-      if (i >= 読む.length) { 土台.開く(窓の帳面, document.body); return; }
-      var f = 読む[i++], s = document.createElement('script'); s.src = f + '?v=' + encodeURIComponent(v);
-      s.onload = 次; s.onerror = function () { document.title = '読めなかった: ' + f; 次(); };
-      document.body.appendChild(s);
-    })();
+    // 全部を同時に取りに行き（async=false なので、動く順は 読む の順のまま）、最後の1つが動いたら開く。1つずつ待つと 35 往復かかって遅かった
+    var 残り = 読む.length;
+    function 済んだ() { if (--残り === 0) 土台.開く(窓の帳面, document.body); }
+    読む.forEach(function (f) {
+      var s = document.createElement('script'); s.src = f + '?v=' + encodeURIComponent(v); s.async = false;
+      s.onload = 済んだ; s.onerror = function () { document.title = '読めなかった: ' + f; 済んだ(); };
+      document.head.appendChild(s);
+    });
   }
   // このページ自体が古い写しなら（版がちがえば）その場で1回だけ読み直す。戻るボタンで出た古い画面（bfcache）も同じ
-  var この版 = '1218-0237';
+  var この版 = '1218-0804';
   function 版を見る(はじめ) {
     return fetch('版.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var v = String(j.版 || '');
@@ -40,7 +41,8 @@
       return v || この版;
     }, function () { return この版; });
   }
-  版を見る(true).then(function (v) { if (v) 始める(v); });
+  // 版.json を待たずに、この版ですぐ読み始める（版がちがえば 版を見る が読み直す）
+  始める(この版); 版を見る(true);
   window.addEventListener('pageshow', function (ev) { if (ev.persisted) 版を見る(false); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) 版を見る(false); });
 })();
