@@ -104,3 +104,17 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 
 /* 話している間の灰色の字（宿の木の色に合わせた薄い字） */
 .土台-仮 { color: #b9a58a; }
+
+/* ---- 部品とメニューのタイルにも、宿の木と金の縁 ---- */
+.土台-メニュー { display:grid }
+.土台-メニューの品 { background:linear-gradient(#fff8e6,#f0dcae);color:var(--茶板);box-shadow:inset 0 -2px 0 #8a6a3c33,0 2px 4px #8a6a3c33 }
+.部-ボ,.部-札,.部-タイル { border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700;box-shadow:inset 0 -2px 0 #0000001f }
+.部-ボ[data-形=丸] { border-radius:50% }
+.部-ボ[data-形=送る],.部-札[aria-current=page] { background:var(--木の面);color:var(--生成り);border-color:var(--濃茶);text-shadow:0 1px 2px #000 }
+.部-札[aria-current=page] { box-shadow:inset 0 0 0 2px var(--光金),0 0 8px #e0b04088 }
+.部-ボ[data-形=危] { color:var(--赤);border-color:var(--赤) }
+.部-行,.部-カード { background:var(--白紙);border:1.5px solid var(--金枠);border-radius:12px;color:var(--茶字);box-shadow:0 2px 4px #8a6a3c26 }
+.部-見出し,.部-カードの題 { color:var(--茶板) }
+.部-帯,.部-札たち { background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80 }
+.部-空,.部-様子,.部-行の横,.部-対の名,.部-読みこみ { color:var(--木枠) }
+.ma-ひとこと { background:var(--紙);border:1.5px solid var(--金枠);color:var(--茶字) }

@@ -18,9 +18,9 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v6';
+  var 版 = 'v8';
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
-  var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り'];
+  var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り', '部品', '小窓'];
   var 席の決まり = ['ページ', 'メニュー', 'なし'];
   // 合図の辞書: 塊が聞く・出す合図は台帳にあるものだけ（宿の 合図の辞書 と同じ考え）
   var 合図の辞書 = {}; Object.keys(台帳.合図).forEach(function (k) { 合図の辞書[k] = 1; });
@@ -367,13 +367,16 @@
     画面.帯 = 要素('nav', '土台-札たち', 上);
     画面.メニュー = 要素('div', '土台-メニュー', root); 画面.メニュー.hidden = true;
     三.onclick = function () { 画面.メニュー.hidden = !画面.メニュー.hidden; };
+    // メニューの外をさわると閉じる（☰・メニューの中・宿の上に浮かぶもの は除く）
+    document.addEventListener('pointerdown', function (e) { var t = e.target; if (画面.メニュー.hidden || 画面.メニュー.contains(t) || 三.contains(t) || (画面.上 && 画面.上.contains(t))) return; 画面.メニュー.hidden = true; }, true);
     画面.中 = 要素('main', '土台-中', root); 払いを付ける(画面.中);
+    画面.上 = 要素('div', '土台-浮き', root);
     警告を描く();
   }
   // 台帳で 窓: true の塊（マスコットのメニューの中身）は、メニューから窓で開く。ほかは上の札で切りかえるタブ（左右に払っても切りかわる）
   function ページを置く(塊名, o) {
     var 窓で = !!(台帳の塊(塊名) || {}).窓;
-    var 札 = 窓で ? 要素('button', '土台-メニューの品', 画面.メニュー, o.絵 + ' ' + o.名前) : 要素('button', '土台-札', 画面.帯, o.絵 + ' ' + o.名前);
+    var 札 = 窓で ? メニューの品(o) : 要素('button', '土台-札', 画面.帯, o.絵 + ' ' + o.名前);
     var 箱 = 要素('section', '土台-ページ', 画面.中); 箱.hidden = true; 箱.setAttribute('data-ページ', o.名前);
     画面.ページ[o.名前] = { 名: o.名前, 絵: o.絵, 札: 札, 箱: 箱, 見えた: o.見えた, 隠れた: o.隠れた, 塊: 塊名, 窓で: 窓で };
     札.onclick = function () { if (窓で) 画面.メニュー.hidden = true; ページを見せる(o.名前); };
@@ -421,8 +424,10 @@
     合図を出す('ページが変わった', { 名前: 名 }, '土台');
     return true;
   }
+  // メニューの品はタイル（大きな絵と名前）。マスコットからも ☰ からも、同じ1つのメニューを開く
+  function メニューの品(o) { var b = 要素('button', '土台-メニューの品', 画面.メニュー); 要素('span', '土台-品の絵', b, o.絵 || '・'); 要素('span', '土台-品の名', b, o.名前); return b; }
   function メニューに置く(塊名, o) {
-    var b = 要素('button', '土台-メニューの品', 画面.メニュー, o.絵 + ' ' + o.名前);
+    var b = メニューの品(o);
     b.onclick = function () { 画面.メニュー.hidden = true; try { o.押す(); } catch (e) { 記録('メニュー', e, 塊名); } };
     return b;
   }
@@ -447,8 +452,14 @@
       l.href = String(href) + (window.宿の版 ? (String(href).indexOf('?') < 0 ? '?' : '&') + 'v=' + encodeURIComponent(window.宿の版) : ''); l.disabled = false; document.documentElement.setAttribute('data-飾り', 'あり');
     },
     外す: function () { var l = document.getElementById('土台-飾り'); if (l) l.disabled = true; document.documentElement.setAttribute('data-飾り', 'なし'); },
-    掛かっているか: function () { return document.documentElement.getAttribute('data-飾り') === 'あり'; }
+    掛かっているか: function () { return document.documentElement.getAttribute('data-飾り') === 'あり'; },
+    // 着せ替えの色: 骨組み.css の変数（--床 --面 --文字 …）を上から置く。外すと骨組みの色にもどる
+    色を置く: function (変数, 名) { var st = document.documentElement.style; 色の口.外す(); Object.keys(変数 || {}).forEach(function (k) { if (/^--/.test(k)) { st.setProperty(k, String(変数[k])); 色の口.置いた.push(k); } }); document.documentElement.setAttribute('data-着せ替え', 名 || '色'); },
+    色を外す: function () { 色の口.外す(); document.documentElement.removeAttribute('data-着せ替え'); },
+    // 軽くする（ちらつき直しの教え）: 動きを止め、飾りの層を隠す。入れたかどうかは html の data-軽く だけで見る
+    軽く: function (b) { if (b) document.documentElement.setAttribute('data-軽く', '1'); else document.documentElement.removeAttribute('data-軽く'); }
   };
+  var 色の口 = { 置いた: [], 外す: function () { var st = document.documentElement.style; 色の口.置いた.forEach(function (k) { st.removeProperty(k); }); 色の口.置いた = []; } };
   function 見本の印() { if (画面.印) { var b = 鍵の口.見本か(); 画面.印.hidden = !b; 画面.印.textContent = b ? '🧪 見本' : ''; } }
 
   // ---------------- 道具箱: 荷札の 道具 に書いたものだけを渡す（宿の 道具箱を作る と同じ）
@@ -456,6 +467,9 @@
     var 名 = 塊.名前, 荷 = 塊.荷札;
     var 全部 = {
       画面: { ページを見せる: ページを見せる, 今: function () { return 画面.今; }, 要素: 要素, 起こしておく: function (b) { 起こしておく(名, b); },
+        // 宿の上に浮かぶもの（マスコット）を置く・メニューを開く。どちらも土台の画面の1か所だけ
+        上に置く: function (el) { if (画面.上) 画面.上.appendChild(el); return el; },
+        メニューを開く: function (b) { if (画面.メニュー) 画面.メニュー.hidden = b === undefined ? !画面.メニュー.hidden : !b; },
         窓の枠を預ける: function (口) { if (預け手か(名, '窓') && 口 && typeof 口.着せる === 'function') 預かり.窓の枠 = 口; } },
       席: {
         ページ: function (o) { if (荷.席 !== 'ページ') throw new Error('荷札の席が ページ ではない'); return ページを置く(名, o); },
@@ -489,7 +503,14 @@
         見本にする: function (b) { 鍵の口.見本にする(b); 見本の印(); },
         使える: function () { return 鍵の口.ある() || 鍵の口.見本か(); }
       },
-      飾り: { 掛ける: function (href) { if (名 === '飾り') 飾りの口.掛ける(href); }, 外す: function () { if (名 === '飾り') 飾りの口.外す(); }, 掛かっているか: 飾りの口.掛かっているか },
+      // 見た目を変えるのは 着せ替え の塊だけ（ほかの塊が持っても何も起きない）
+      飾り: { 掛ける: function (href) { if (名 === '着せ替え') 飾りの口.掛ける(href); }, 外す: function () { if (名 === '着せ替え') 飾りの口.外す(); }, 掛かっているか: 飾りの口.掛かっているか,
+        色を置く: function (v, n) { if (名 === '着せ替え') 飾りの口.色を置く(v, n); }, 色を外す: function () { if (名 === '着せ替え') 飾りの口.色を外す(); },
+        軽く: function (b) { if (名 === '着せ替え') 飾りの口.軽く(b); } },
+      // 部品（ボタン・札・一覧…）は 部品 の塊だけが預け、ほかは同じ形を借りる
+      部品: 部品の窓口(名),
+      // 小窓（スマホのアプリ）の橋は 小窓の橋 の塊だけが触る。ほかは同じ名前で借りる。橋がない（ふつうのブラウザ）ときも止まらない
+      小窓: 小窓の窓口(名),
       しまう: { 読む: function (k, d) { return しまう読む(名 + '/' + k, d); }, 書く: function (k, v) { return しまう書く(名 + '/' + k, v); } },
       掲示板: {
         聞く: function (合図, fn) { if ((荷.聞く || []).indexOf(合図) < 0) throw new Error('荷札の「聞く」にない合図: ' + 合図); (聞き手[合図] = 聞き手[合図] || []).push({ 塊: 名, fn: fn }); },
@@ -516,13 +537,25 @@
     return Object.freeze(箱);
   }
 
+  var 部品の名 = ['ボタン', '見出し', '帯', '中', '空', '様子', '札たち', '一覧', '行', 'カード', 'タイルたち', 'タイル', 'スイッチ', '中身を描く', '読みこみ', '要'];
+  function 部品の窓口(名) {
+    var 口 = { 預ける: function (x) { if (預け手か(名, '部品') && x) 預かり.部品 = x; } };
+    部品の名.forEach(function (n) { 口[n] = function () { if (!預かり.部品 || typeof 預かり.部品[n] !== 'function') throw new Error('部品の塊に「' + n + '」がない'); return 預かり.部品[n].apply(null, arguments); }; });
+    return Object.freeze(口);
+  }
+  var 小窓の名 = ['ある', '設定を読む', '設定を書く', '設定ぜんぶ', '外で開く', 'アプリで開く', 'アプリを探す', 'セツナを開く', '小窓の設定', 'モード', '写す', '吹き出し'];
+  function 小窓の窓口(名) {
+    var 口 = { 預ける: function (x) { if (預け手か(名, '小窓') && x) 預かり.小窓 = x; } };
+    小窓の名.forEach(function (n) { 口[n] = function () { if (!預かり.小窓 || typeof 預かり.小窓[n] !== 'function') throw new Error('小窓の橋の塊に「' + n + '」がない'); return 預かり.小窓[n].apply(null, arguments); }; });
+    return Object.freeze(口);
+  }
   function 預け手か(名, 品) { var t = 台帳の塊(名); var ok = !!t && t.預ける === 品; if (!ok) 記録('配線', new Error('台帳では「' + 品 + '」を預ける塊ではない'), 名); return ok; }
   // 起動の照らし合わせ: 帳面・台帳・荷札
   function 配線を照らす(動く名) {
     function 同じ(a, b) { a = (a || []).slice().sort(); b = (b || []).slice().sort(); return a.join('|') === b.join('|'); }
     var 預け先 = {};
     動く名.forEach(function (n) { var t = 台帳の塊(n); if (t && t.預ける) 預け先[t.預ける] = n; });
-    var 借り手の品 = { 入力: '入力', 泡: '泡', 話: '話' };
+    var 借り手の品 = { 入力: '入力', 泡: '泡', 話: '話', 部品: '部品', 小窓: '小窓' };
     var 出し = {}, 聞き = {};
     動く名.forEach(function (n) {
       var t = 台帳の塊(n), 荷 = 登録[n] && 登録[n].荷札;

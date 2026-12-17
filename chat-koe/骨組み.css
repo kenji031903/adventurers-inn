@@ -1,141 +1,144 @@
 /* 骨組み.css（版2）: 飾りのない骨組み。並べ方と大きさだけ。色は最小限。
    宿を作ったときと同じで、まずこの骨組みで動きを確かめ、見た目は 飾り.css（飾りの塊が掛ける）で上から足す。
    ☰ → 🪵 飾りを外す で、いつでもこの姿に戻せる */
+:root{--床:#fff;--面:#fff;--文字:#222;--薄い文字:#666;--枠:#aaa;--濃い枠:#555;--差し色:#333;--差し色2:#eee;--差し色の上の字:#fff;--星:#333;--危ない:#c33;--注意:#b60;--良い:#393;--光:none;--見出しの光:none;--地の絵:none;--地の大きさ:auto;--字体:system-ui,sans-serif;--角:8px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{display:flex;flex-direction:column;height:100dvh;font-family:system-ui,sans-serif;font-size:16px;color:#222;background:#fff}
+body{display:flex;flex-direction:column;height:100dvh;font-family:var(--字体);font-size:16px;color:var(--文字);background:var(--床);background-image:var(--地の絵);background-size:var(--地の大きさ)}
 button{font:inherit;cursor:pointer;touch-action:manipulation}
-.土台-上{display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;border-bottom:1px solid #bbb;background:#f4f4f4}
+.土台-上{display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;border-bottom:1px solid var(--枠);background:var(--差し色2)}
 .土台-上の行{display:flex;align-items:center;gap:6px}
 .土台-題{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.土台-印{font-size:11px;padding:2px 6px;border:1px solid #999;border-radius:6px}
+.土台-印{font-size:11px;padding:2px 6px;border:1px solid var(--枠);border-radius:6px}
 .土台-印[hidden]{display:none}
 .土台-札たち{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
-.土台-札{height:44px;padding:0 4px;border:1px solid #999;border-radius:6px;background:#fff;font-size:13px;white-space:nowrap}
-.土台-札[aria-current=page]{border-width:2px;border-color:#333;font-weight:700}
-.土台-三{width:44px;height:44px;border:1px solid #999;border-radius:6px;background:#fff;font-size:20px}
-.土台-メニュー{position:absolute;right:8px;top:calc(env(safe-area-inset-top) + 56px);z-index:20;background:#fff;border:1px solid #999;border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:220px}
+.土台-札{height:44px;padding:0 4px;border:1px solid var(--枠);border-radius:6px;background:var(--面);font-size:13px;white-space:nowrap}
+.土台-札[aria-current=page]{border-width:2px;border-color:var(--差し色);font-weight:700}
+.土台-三{width:44px;height:44px;border:1px solid var(--枠);border-radius:6px;background:var(--面);font-size:20px}
+.土台-メニュー{position:absolute;right:8px;left:8px;max-width:420px;margin-left:auto;top:calc(env(safe-area-inset-top) + 56px);max-height:calc(100dvh - 80px);overflow:auto;z-index:30;background:var(--面);border:1px solid var(--枠);border-radius:var(--角);padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;box-shadow:var(--光)}
 .土台-メニュー[hidden]{display:none}
-.土台-メニューの品{text-align:left;padding:10px;border:1px solid #ccc;border-radius:6px;background:#fff}
+.土台-メニューの品{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:6px 4px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font-size:12px;line-height:1.2;text-align:center}
+.土台-品の絵{font-size:26px;line-height:1}
+.土台-品の名{word-break:keep-all;overflow-wrap:anywhere}
 .土台-中{flex:1;min-height:0;position:relative}
 .土台-ページ{position:absolute;inset:0;display:flex;flex-direction:column}
 .土台-ページ[hidden]{display:none}
-.土台-知らせ{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;z-index:30;max-width:90vw}
+.土台-知らせ{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--差し色);color:var(--差し色の上の字);padding:8px 14px;border-radius:999px;font-size:14px;z-index:30;max-width:90vw}
 .土台-知らせ[hidden]{display:none}
 /* 泡 */
-.awa{max-width:86%;margin:6px 10px;padding:8px 12px;border:1px solid #bbb;border-radius:10px;white-space:pre-wrap;word-break:break-word;line-height:1.55;align-self:flex-start}
-.awa[data-だれ=自分]{margin-left:auto;background:#eee}
-.awa[data-だれ=知らせ]{margin:4px auto;border:0;font-size:13px;color:#666;text-align:center}
-.awa[data-待ち="1"] .awa-文{color:#888}
+.awa{max-width:86%;margin:6px 10px;padding:8px 12px;border:1px solid var(--枠);border-radius:10px;white-space:pre-wrap;word-break:break-word;line-height:1.55;align-self:flex-start}
+.awa[data-だれ=自分]{margin-left:auto;background:var(--差し色2)}
+.awa[data-だれ=知らせ]{margin:4px auto;border:0;font-size:13px;color:var(--薄い文字);text-align:center}
+.awa[data-待ち="1"] .awa-文{color:var(--薄い文字)}
 .awa-名{display:block;font-size:12px;font-weight:700}
 .awa-下{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px}
-.awa-声{font-size:12px;padding:2px 8px;border:1px solid #bbb;border-radius:6px;background:#fff}
-.awa-時{font-size:11px;color:#777}
+.awa-声{font-size:12px;padding:2px 8px;border:1px solid var(--枠);border-radius:6px;background:var(--面)}
+.awa-時{font-size:11px;color:var(--薄い文字)}
 .awa[data-だれ=知らせ] .awa-下{display:none}
 /* チャット */
-.ch-帯{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid #ddd;flex-wrap:wrap}
-.ch-道{font-size:13px;min-height:36px;padding:0 10px;border:1px solid #999;border-radius:999px;background:#fff}
-.ch-道[aria-pressed=true]{background:#333;color:#fff}
-.ch-様子{margin-left:auto;font-size:12px;color:#555}
+.ch-帯{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--枠);flex-wrap:wrap}
+.ch-道{font-size:13px;min-height:36px;padding:0 10px;border:1px solid var(--枠);border-radius:999px;background:var(--面)}
+.ch-道[aria-pressed=true]{background:var(--差し色);color:var(--差し色の上の字)}
+.ch-様子{margin-left:auto;font-size:12px;color:var(--薄い文字)}
 .ch-列{flex:1;min-height:0;overflow-y:auto;padding:6px 0 10px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 /* 入力欄 */
-.nyu{border-top:1px solid #bbb;padding:6px 6px calc(env(safe-area-inset-bottom) + 8px)}
-.nyu-欄{width:100%;resize:none;font:inherit;font-size:16px;line-height:1.45;padding:7px 8px;border:1px solid #999;border-radius:8px;max-height:min(calc(5.8em + 17px),24vh)}
+.nyu{border-top:1px solid var(--枠);padding:6px 6px calc(env(safe-area-inset-bottom) + 8px)}
+.nyu-欄{width:100%;resize:none;font:inherit;font-size:16px;line-height:1.45;padding:7px 8px;border:1px solid var(--枠);border-radius:8px;max-height:min(calc(5.8em + 17px),24vh)}
 .nyu-帯{display:flex;align-items:center;gap:8px;margin-top:6px}
-.nyu-マ,.nyu-送{width:44px;height:44px;border:1px solid #666;border-radius:50%;background:#fff;font-size:19px;padding:0}
-.nyu-マ[data-光る="1"]{background:#c33;color:#fff}
+.nyu-マ,.nyu-送{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
+.nyu-マ[data-光る="1"]{background:var(--危ない);color:var(--差し色の上の字)}
 .nyu-送{margin-left:auto}
-.nyu-状{font-size:13px;color:#555}
+.nyu-状{font-size:13px;color:var(--薄い文字)}
 /* 声で話す */
 .ks{padding:0 0 calc(env(safe-area-inset-bottom) + 10px)}
 .ks-列{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
-.ks-波{width:calc(100% - 20px);height:60px;margin:6px 10px;display:block;border:1px solid #ddd}
+.ks-波{width:calc(100% - 20px);height:60px;margin:6px 10px;display:block;border:1px solid var(--枠)}
 .ks-状{text-align:center;min-height:1.6em;margin:4px 10px}
-.ks-大{margin:6px 10px;font-size:20px;padding:16px;border:1px solid #333;border-radius:12px;background:#fff;font-weight:700}
-.ks-大.on{background:#c33;color:#fff}
-.ks-選び{font-size:13px;color:#555;margin:2px 12px}
+.ks-大{margin:6px 10px;font-size:20px;padding:16px;border:1px solid var(--差し色);border-radius:12px;background:var(--面);font-weight:700}
+.ks-大.on{background:var(--危ない);color:var(--差し色の上の字)}
+.ks-選び{font-size:13px;color:var(--薄い文字);margin:2px 12px}
 /* ボイスメモ */
 .vm{overflow-y:auto;padding:0 0 calc(env(safe-area-inset-bottom) + 10px)}
 .vm-上{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px}
-.vm-録{width:120px;height:120px;border-radius:50%;border:2px solid #333;background:#fff;font-size:20px;font-weight:700}
-.vm-録.on{background:#c33;color:#fff}
+.vm-録{width:120px;height:120px;border-radius:50%;border:2px solid var(--差し色);background:var(--面);font-size:20px;font-weight:700}
+.vm-録.on{background:var(--危ない);color:var(--差し色の上の字)}
 .vm-時{font-size:22px;font-variant-numeric:tabular-nums}
-.vm-状{font-size:13px;color:#555;text-align:center}
-.vm-波{width:100%;height:40px;border:1px solid #ddd}
-.vm-今{margin:0 10px;padding:8px;border:1px solid #ccc;border-radius:8px;min-height:120px;max-height:40vh;overflow-y:auto;line-height:1.6}
+.vm-状{font-size:13px;color:var(--薄い文字);text-align:center}
+.vm-波{width:100%;height:40px;border:1px solid var(--枠)}
+.vm-今{margin:0 10px;padding:8px;border:1px solid var(--枠);border-radius:8px;min-height:120px;max-height:40vh;overflow-y:auto;line-height:1.6}
 .vm-行{display:flex;gap:6px;align-items:center;justify-content:space-between}
-.vm-行[data-状態=中]{color:#888}
-.vm-行[data-状態=だめ]{color:#a33}
-.vm-空{color:#999;text-align:center;padding:20px 0}
+.vm-行[data-状態=中]{color:var(--薄い文字)}
+.vm-行[data-状態=だめ]{color:var(--危ない)}
+.vm-空{color:var(--薄い文字);text-align:center;padding:20px 0}
 .vm-帯{display:flex;gap:6px;flex-wrap:wrap;margin:8px 10px}
-.vm-ボ,.vm-小{min-height:40px;padding:0 12px;border:1px solid #999;border-radius:8px;background:#fff}
+.vm-ボ,.vm-小{min-height:40px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
 .vm-小{min-height:32px;font-size:13px}
 .vm-見出し{margin:12px 10px 4px;font-weight:700;font-size:14px}
 .vm-見出し[hidden]{display:none}
 .vm-前{margin:0 10px;display:flex;flex-direction:column;gap:6px}
-.vm-古{border:1px solid #ccc;border-radius:8px;padding:6px 8px}
+.vm-古{border:1px solid var(--枠);border-radius:8px;padding:6px 8px}
 .vm-古 summary{min-height:32px;display:flex;align-items:center}
 .vm-古の字{white-space:pre-wrap;line-height:1.6;margin:6px 0}
 /* できたもの */
 .dk{overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
-.dk-帯{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #ddd}
-.dk-ボ{min-height:36px;padding:0 12px;border:1px solid #999;border-radius:8px;background:#fff}
-.dk-様子{font-size:12px;color:#555}
+.dk-帯{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--枠)}
+.dk-ボ{min-height:36px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
+.dk-様子{font-size:12px;color:var(--薄い文字)}
 .dk-中{padding:0 10px}
 .dk-段 h3{font-size:15px;margin:14px 0 6px}
 .dk-列{display:flex;flex-direction:column;gap:4px}
-.dk-行{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #ddd;border-radius:8px}
-.dk-行[data-済="1"] .dk-題{color:#888;text-decoration:line-through}
+.dk-行{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--枠);border-radius:8px}
+.dk-行[data-済="1"] .dk-題{color:var(--薄い文字);text-decoration:line-through}
 .dk-題{flex:1;min-width:0;word-break:break-word}
-.dk-時{font-size:11px;color:#777;white-space:nowrap}
-.dk-空,.dk-控え{color:#888;font-size:13px;padding:6px 2px}
+.dk-時{font-size:11px;color:var(--薄い文字);white-space:nowrap}
+.dk-空,.dk-控え{color:var(--薄い文字);font-size:13px;padding:6px 2px}
 .dk-済み summary{min-height:32px;display:flex;align-items:center;font-size:13px}
 /* 鍵とつながり */
 .kg-窓{position:fixed;inset:0;background:#0008;z-index:40;display:flex;align-items:center;justify-content:center;padding:14px}
-.kg-中{background:#fff;border:1px solid #999;border-radius:10px;padding:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;line-height:1.7}
+.kg-中{background:var(--面);border:1px solid var(--枠);border-radius:10px;padding:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;line-height:1.7}
 .kg-中 h2{margin:0 0 6px;font-size:18px}
-.kg-中 button{font-size:15px;padding:8px 12px;margin:4px 4px 4px 0;border:1px solid #999;border-radius:8px;background:#fff}
-.kg-中 .kg-控え{font-size:13px;color:#777}
-.kg-説{font-size:14px;border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0}
+.kg-中 button{font-size:15px;padding:8px 12px;margin:4px 4px 4px 0;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
+.kg-中 .kg-控え{font-size:13px;color:var(--薄い文字)}
+.kg-説{font-size:14px;border:1px solid var(--枠);border-radius:8px;padding:10px;margin:8px 0}
 /* 入力欄の 📥 ストック */
-.nyu-貯{min-width:44px;height:44px;border:1px solid #666;border-radius:22px;background:#fff;font-size:16px;padding:0 8px}
+.nyu-貯{min-width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:22px;background:var(--面);font-size:16px;padding:0 8px}
 .nyu-貯[data-ある="1"]{font-weight:700}
-.nyu-棚{border:1px solid #999;border-radius:8px;margin-bottom:6px;max-height:34vh;display:flex;flex-direction:column;background:#fafafa}
+.nyu-棚{border:1px solid var(--枠);border-radius:8px;margin-bottom:6px;max-height:34vh;display:flex;flex-direction:column;background:var(--差し色2)}
 .nyu-棚[hidden]{display:none}
 .nyu-棚の並び{overflow-y:auto;padding:4px}
-.nyu-棚の品{display:flex;gap:6px;align-items:flex-start;padding:5px 4px;border-bottom:1px dashed #ccc}
+.nyu-棚の品{display:flex;gap:6px;align-items:flex-start;padding:5px 4px;border-bottom:1px dashed var(--枠)}
 .nyu-棚の字{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word;font-size:14px;max-height:4.5em;overflow:hidden}
-.nyu-棚の消{width:32px;height:32px;border:1px solid #999;border-radius:6px;background:#fff}
-.nyu-棚の下{display:flex;gap:6px;padding:6px;border-top:1px solid #ccc}
-.nyu-まとめ{flex:1;min-height:40px;border:1px solid #666;border-radius:8px;background:#fff;font-weight:700}
-.nyu-棚の閉{min-height:40px;padding:0 12px;border:1px solid #999;border-radius:8px;background:#fff}
-.ch-道[data-少ない="1"]{color:#b00}
+.nyu-棚の消{width:32px;height:32px;border:1px solid var(--枠);border-radius:6px;background:var(--面)}
+.nyu-棚の下{display:flex;gap:6px;padding:6px;border-top:1px solid var(--枠)}
+.nyu-まとめ{flex:1;min-height:40px;border:1px solid var(--濃い枠);border-radius:8px;background:var(--面);font-weight:700}
+.nyu-棚の閉{min-height:40px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
+.ch-道[data-少ない="1"]{color:var(--危ない)}
 /* 質問箱 */
-.sk-帯{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #ddd}
-.sk-ボ{min-height:36px;padding:0 12px;border:1px solid #999;border-radius:8px;background:#fff}
+.sk-帯{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--枠)}
+.sk-ボ{min-height:36px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
 .sk-送{margin-left:auto;font-weight:700}
-.sk-様子{font-size:12px;color:#555}
+.sk-様子{font-size:12px;color:var(--薄い文字)}
 .sk-列{flex:1;min-height:0;overflow-y:auto;padding:6px 10px;display:flex;flex-direction:column;gap:8px}
-.sk-札{border:1px solid #bbb;border-radius:10px;padding:8px 10px}
+.sk-札{border:1px solid var(--枠);border-radius:10px;padding:8px 10px}
 .sk-札[data-試し="1"]{border-width:2px}
-.sk-札[data-選んだ="1"]{border-color:#333}
-.sk-題{font-size:13px;font-weight:700;color:#444}
+.sk-札[data-選んだ="1"]{border-color:var(--差し色)}
+.sk-題{font-size:13px;font-weight:700;color:var(--薄い文字)}
 .sk-文{margin:4px 0;line-height:1.5;white-space:pre-wrap;word-break:break-word}
-.sk-理由{font-size:12px;color:#666}
+.sk-理由{font-size:12px;color:var(--薄い文字)}
 .sk-並び{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.sk-案,.sk-小{min-height:38px;padding:0 12px;border:1px solid #999;border-radius:8px;background:#fff}
-.sk-案[aria-pressed=true]{background:#333;color:#fff}
-.sk-小{font-size:13px;color:#444}
+.sk-案,.sk-小{min-height:38px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
+.sk-案[aria-pressed=true]{background:var(--差し色);color:var(--差し色の上の字)}
+.sk-小{font-size:13px;color:var(--薄い文字)}
 .sk-選んだ{font-size:13px;margin-top:6px}
-.sk-空{color:#888;font-size:14px;padding:16px 4px;text-align:center}
-.sk-言葉の札{font-size:13px;padding:4px 10px;border-top:1px solid #ddd;background:#f4f4f4}
+.sk-空{color:var(--薄い文字);font-size:14px;padding:16px 4px;text-align:center}
+.sk-言葉の札{font-size:13px;padding:4px 10px;border-top:1px solid var(--枠);background:var(--差し色2)}
 .sk-言葉の札[hidden]{display:none}
 /* 窓の枠（画面の中の窓） */
-.土台-ページ[data-窓="枠"]{inset:auto;border:1px solid #777;border-radius:8px;box-shadow:0 6px 24px #0005;background:#fff;overflow:hidden}
+.土台-ページ[data-窓="枠"]{inset:auto;border:1px solid var(--枠);border-radius:8px;box-shadow:0 6px 24px #0005;background:var(--面);overflow:hidden}
 .土台-ページ[data-窓="枠"][data-最大="1"]{border-radius:0}
-.wk-帯{flex:none;display:flex;align-items:center;gap:4px;height:34px;padding:0 4px 0 10px;background:#eee;border-bottom:1px solid #bbb;touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
+.wk-帯{flex:none;display:flex;align-items:center;gap:4px;height:34px;padding:0 4px 0 10px;background:var(--差し色2);border-bottom:1px solid var(--枠);touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
 .wk-題{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wk-ボ{width:34px;height:28px;border:1px solid #999;border-radius:6px;background:#fff;padding:0;cursor:pointer}
+.wk-ボ{width:34px;height:28px;border:1px solid var(--枠);border-radius:6px;background:var(--面);padding:0;cursor:pointer}
 .wk-角{position:absolute;right:0;bottom:0;width:26px;height:26px;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#888 55%,#888 62%,transparent 62%,transparent 72%,#888 72%,#888 79%,transparent 79%)}
 .土台-ページ[data-窓="枠"][data-最大="1"] .wk-角{display:none}
 .wk-中{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
@@ -143,33 +146,33 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .wk-中>.ks-列,.wk-中>.sk-列,.wk-中>.ch-列{flex:1 1 auto;min-height:120px}
 .wk-札置き{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:35;display:flex;flex-direction:column;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
 .wk-札置き[data-側="右"]{left:auto;right:0}
-.wk-札置き[data-側="右"] .wk-左の札{border-left:1px solid #777;border-right:0;border-radius:10px 0 0 10px}
+.wk-札置き[data-側="右"] .wk-左の札{border-left:1px solid var(--枠);border-right:0;border-radius:10px 0 0 10px}
 .wk-札置き[data-つかみ="1"] .wk-左の札{transform:scale(1.12);box-shadow:0 6px 16px #0006}
-.wk-左の札{width:44px;height:44px;border:1px solid #777;border-left:0;border-radius:0 10px 10px 0;background:#fff;font-size:20px;box-shadow:0 2px 6px #0003}
+.wk-左の札{width:44px;height:44px;border:1px solid var(--枠);border-left:0;border-radius:0 10px 10px 0;background:var(--面);font-size:20px;box-shadow:0 2px 6px #0003}
 /* キーボード（試し） */
 .kb-帯{display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px}
-.kb-小{min-height:36px;padding:0 12px;border:1px solid #999;border-radius:8px;background:#fff;font-size:13px}
-.kb-小[aria-pressed=true]{background:#333;color:#fff}
-.kb-設定{padding:6px 10px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #ddd}
+.kb-小{min-height:36px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面);font-size:13px}
+.kb-小[aria-pressed=true]{background:var(--差し色);color:var(--差し色の上の字)}
+.kb-設定{padding:6px 10px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--枠)}
 .kb-設定[hidden]{display:none}
 .kb-設定の行{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .kb-設定の行>span:first-child{min-width:7em;font-size:13px}
 .kb-設定 input[type=range]{flex:1;min-width:120px}
 .kb-値{font-size:12px;min-width:3.5em;text-align:right}
-.kb-説{font-size:12px;color:#666}
+.kb-説{font-size:12px;color:var(--薄い文字)}
 .kb-盤{display:flex;flex-direction:column;gap:5px;padding:6px;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
 .kb-行{display:grid;grid-template-columns:1fr 1fr 1fr .8fr;gap:5px}
-.kb-キー{position:relative;height:var(--kb-高さ,52px);border:1px solid #999;border-radius:8px;background:#fff;font-size:20px;padding:0;touch-action:none;-webkit-tap-highlight-color:transparent}
-.kb-キー[data-役]{font-size:13px;background:#eee}
-.kb-キー[data-押し="1"]{background:#ddd}
+.kb-キー{position:relative;height:var(--kb-高さ,52px);border:1px solid var(--枠);border-radius:8px;background:var(--面);font-size:20px;padding:0;touch-action:none;-webkit-tap-highlight-color:transparent}
+.kb-キー[data-役]{font-size:13px;background:var(--差し色2)}
+.kb-キー[data-押し="1"]{background:var(--差し色2)}
 .kb-真{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.kb-左,.kb-上,.kb-右,.kb-下{position:absolute;font-size:9px;color:#999}
+.kb-左,.kb-上,.kb-右,.kb-下{position:absolute;font-size:9px;color:var(--薄い文字)}
 .kb-左{left:4px;top:50%;transform:translateY(-50%)}.kb-右{right:4px;top:50%;transform:translateY(-50%)}
 .kb-上{top:2px;left:50%;transform:translateX(-50%)}.kb-下{bottom:2px;left:50%;transform:translateX(-50%)}
-.kb-吹き{position:fixed;z-index:60;transform:translate(-50%,-100%);min-width:52px;padding:6px 10px;border:1px solid #333;border-radius:10px;background:#fff;font-size:30px;text-align:center;pointer-events:none;box-shadow:0 4px 12px #0004}
+.kb-吹き{position:fixed;z-index:60;transform:translate(-50%,-100%);min-width:52px;padding:6px 10px;border:1px solid var(--差し色);border-radius:10px;background:var(--面);font-size:30px;text-align:center;pointer-events:none;box-shadow:0 4px 12px #0004}
 .kb-吹き[hidden]{display:none}
 /* ⚠ 配線のまちがい（あるときだけ出る） */
-.土台-警告{min-height:34px;padding:0 10px;border:2px solid #b00;border-radius:8px;background:#fee;color:#b00;font-weight:700}
+.土台-警告{min-height:34px;padding:0 10px;border:2px solid var(--危ない);border-radius:8px;background:#fee;color:var(--危ない);font-weight:700}
 .土台-警告[hidden]{display:none}
 .土台-版{font-size:10px;opacity:.75;white-space:nowrap;align-self:center}
 
@@ -183,3 +186,53 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes 払い右 { from { transform: translateX(-24px); opacity: .6; } to { transform: none; opacity: 1; } }
 .土台-仮の秒 { font-size: 10px; opacity: .7; padding: 0 10px 2px; white-space: normal; }
 .ks-状 { white-space: pre-line; }
+
+/* ---- 部品（部品の塊が作るものは全部 部-*。ページごとに別の形を作らない） ---- */
+.部-ボ{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:6px 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);box-shadow:var(--光)}
+.部-ボ[data-形=小]{min-height:32px;padding:4px 8px;font-size:13px}
+.部-ボ[data-形=大]{min-height:52px;font-size:18px;width:100%}
+.部-ボ[data-形=丸]{width:44px;height:44px;padding:0;border-radius:50%}
+.部-ボ[data-形=送る]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
+.部-ボ[data-形=戻る]{border-radius:999px}
+.部-ボ[data-形=危]{color:var(--危ない);border-color:var(--危ない)}
+.部-ボ:disabled{opacity:.5}
+.部-見出し{margin:10px 0 6px;font-size:15px;text-shadow:var(--見出しの光)}
+.部-帯{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--枠)}
+.部-中{flex:1;min-height:0;overflow:auto;padding:8px}
+.部-空,.部-様子,.部-読みこみ{color:var(--薄い文字);font-size:13px;padding:6px 2px}
+.部-読みこみ{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.部-札たち{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;border-bottom:1px solid var(--枠)}
+.部-札{flex:0 0 auto;min-height:38px;padding:4px 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字)}
+.部-札[aria-current=page]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
+.部-一覧{display:flex;flex-direction:column;gap:6px}
+.部-行{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit}
+.部-行[data-済="1"]{opacity:.6}
+.部-行の題{flex:1;min-width:0;overflow-wrap:anywhere}
+.部-行の横{color:var(--薄い文字);font-size:12px;white-space:nowrap}
+.部-カード{border:1px solid var(--枠);border-radius:var(--角);background:var(--面);padding:8px 10px;margin:6px 0}
+.部-カードの題{margin:0 0 6px;font-size:14px}
+.部-カードの文,.部-文{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.部-タイルたち{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.部-タイル{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:6px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font-size:12px}
+.部-タイル[aria-current=true]{outline:3px solid var(--差し色)}
+.部-タイルの絵{font-size:28px;line-height:1}
+.部-タイルの画像{width:64px;height:64px;object-fit:contain}
+.部-スイッチ{display:flex;align-items:center;gap:8px;padding:6px 0}
+.部-対{display:flex;gap:8px;padding:3px 0;border-bottom:1px dashed var(--枠)}
+.部-対の名{color:var(--薄い文字);min-width:6em}
+.部-対の値{flex:1;overflow-wrap:anywhere}
+.部-見本{font-size:12px;color:var(--注意);padding:4px 0}
+/* ---- 宿の上に浮かぶもの（マスコット） ---- */
+.土台-浮き{position:fixed;inset:0;pointer-events:none;z-index:25}
+.土台-浮き>*{pointer-events:auto}
+.ma-子{position:fixed;width:88px;height:88px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.ma-子 img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 4px #0005)}
+.ma-子[data-跳ね]{animation:ma-跳ね .5s}
+@keyframes ma-跳ね{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+.ma-ひとこと{position:fixed;max-width:220px;padding:6px 10px;border:1px solid var(--枠);border-radius:12px;background:var(--面);color:var(--文字);font-size:13px;box-shadow:0 3px 10px #0003}
+.ma-ひとこと[hidden]{display:none}
+/* 軽くする（着せ替えの切りかえ。今の宿のちらつき直しの教え: 全面の明るさの出し入れ・付けっぱなしの will-change・大きい影・すりガラスは使わない） */
+html[data-軽く] *,html[data-軽く] *::before,html[data-軽く] *::after{animation:none!important;transition:none!important}
+html[data-軽く] body{background-image:none!important}
+html[data-軽く] .ma-子 img{filter:none}
+.yb .部-様子{display:block;margin:0 0 8px}
