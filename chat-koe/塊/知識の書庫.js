@@ -1,0 +1,257 @@
+// 知識の書庫（版1）2026-12-17 セツナ: 宿の部屋の「📚 知識の書庫」の1行を、自分の塊に分けたもの（宿の部屋.js の頭の決まりのとおり）。
+// 札は2つ: 🗄 資料室（保管庫 AIクエスト3 の 資料室 を棚ごとにたどって .md を読む）・📜 指示書（前からの指示書の棚。押すと読める）。
+// 読むだけ。道は本館にもうある 知識の書庫 の 木の中・木を読む・木の絵・一覧・読む（v243 の書庫と同じ道。ドライブの ID は持たない。根は名前 'v:資料室'）。
+// 本の Markdown は ![[絵]] と ![](道) の絵も出す。絵は「見えるところに来たら」だけ宿に聞く（IntersectionObserver）。
+//   宿が小さな絵をくれるなら（木の絵 {小さく:true} → {小さく:true}）先に小さく出して、見えている間に大きい絵へ替える。くれない宿なら1回で終わる。
+//   絵は 絵の倉（道具.絵）に置くので、2回目からは宿を呼ばない。本の字と棚の一覧は しまう に写して、先に出してから裏で新しくする。
+// 見本（🧪）のときは しまう も 絵の倉 も 見本/ の棚を使う（本物の写しとまぜない）。
+土台.塊を登録({ 名前: '知識の書庫', 版: 'v1', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+  var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
+  var 根 = 'v:資料室';
+  // 近道（棚の名前の道すじだけ。ID は持たない）。⭐ で足したものは この端末の しまう に
+  var 決まりの近道 = []; // 近道は ☆ でこの端末にだけ覚える（フォルダの名前を公開のファイルに書かない）
+  var 世 = 0, 顔 = '', 今の段 = null, 見本だった = null, 幕 = null;
+
+  var 箱 = 道具.席.ページ({ 名前: '知識の書庫', 絵: '📚', 見えた: 見えた, 隠れた: 幕を閉じる });
+  箱.classList.add('yb', 'sk');
+  部.様子(箱, '保管庫の資料室と指示書の棚（読むだけ）');
+  var 札 = 部.札たち(箱, [{ 名: '資料室', 絵: '🗄' }, { 名: '指示書', 絵: '📜' }], function (n) { 蔵.書く('札', n); if (n === '指示書') 指示書を描く(); else 棚を開く(今の段 || 蔵.読む(棚() + '今の段', []) || []); });
+  var 上 = 部.帯(箱), 中 = 部.中(箱);
+
+  // ---- 小さな道具
+  function 空に(e) { while (e.firstChild) e.removeChild(e.firstChild); }
+  function 見本か() { try { return !!道具.鍵.見本か(); } catch (e) { return false; } }
+  function 棚() { return 見本か() ? '見本/' : ''; }
+  function わけ(e) { return String(e && (e.わけ || e.message || e.err) || e || 'つながらない').slice(0, 60); }
+  function 呼ぶ(d道, データ, o) { return 道具.口.呼ぶ(d道, データ || {}, o).then(function (r) { if (!r || r.無 || r.まちがい || r.err) throw (r || { わけ: '返事が空' }); return r; }); }
+  function 顔替え(名) { 世++; 顔 = 名; 幕を閉じる(); 空に(上); 空に(中); 中.scrollTop = 0; 見張りを作る(); 箱.setAttribute('data-顔', 名); return 要('div', 'sk-紙', 中); }
+  function 時(t) { return String(t || '').slice(5, 16).replace('-', '/'); }
+  function 並べ(a, b) { return String(a.名).localeCompare(String(b.名), 'ja', { numeric: true }); }
+
+  // ---- 🗄 資料室の棚（段 = 資料室の下の棚の名前の並び）
+  function 近道() { var x = 蔵.読む(棚() + '近道', null); return Array.isArray(x) ? x : 決まりの近道; }
+  function 近道か(段) { var k = 段.join('/'); return 近道().some(function (x) { return x.段.join('/') === k; }); }
+  function 星(段) {
+    var 今 = 近道(), k = 段.join('/');
+    蔵.書く(棚() + '近道', 近道か(段) ? 今.filter(function (x) { return x.段.join('/') !== k; }) : 今.concat([{ 名: '⭐ ' + 段[段.length - 1], 段: 段 }]));
+    棚を開く(段);
+  }
+  function 棚を開く(段) {
+    var 紙 = 顔替え('棚'); 今の段 = 段; 蔵.書く(棚() + '今の段', 段);
+    if (段.length) 部.ボタン(上, { 字: 'もどる', 絵: '⬆', 形: '戻る', 押す: function () { 棚を開く(段.slice(0, -1)); } });
+    var 読 = null;
+    部.ボタン(上, { 絵: '🔄', 形: '丸', 題: '読み直す', 押す: function () { if (読) 読.読む(); } });
+    if (段.length) 部.ボタン(上, { 絵: 近道か(段) ? '★' : '☆', 形: '丸', 題: '近道に置く・外す', 押す: function () { 星(段); } });
+    var 道すじ = 要('div', 'sk-道', 紙);
+    ['資料室'].concat(段).forEach(function (n, i) { var b = 要('button', '', 道すじ, (i ? '› ' : '🗄 ') + n); b.type = 'button'; b.onclick = function () { 棚を開く(段.slice(0, i)); }; });
+    if (!段.length) {
+      var 近 = 要('div', 'sk-近道', 紙);
+      近道().forEach(function (x) { var b = 部.ボタン(近, { 字: x.名, 形: '小', 押す: function () { 棚を開く(x.段.slice()); } }); b.title = x.段.join(' / '); });
+    }
+    var 絞り = 要('input', 'sk-絞り', 紙); 絞り.type = 'search'; 絞り.placeholder = '名前でしぼる'; 絞り.hidden = true;
+    読 = 部.読みこみ(紙, function () { return 呼ぶ(道.書庫の棚, { 根: 根, 道: 段 }); }, function (親, r) {
+      var 並 = Array.isArray(r.中) ? r.中 : [];
+      if (!並.length) { 部.空(親, 'この棚は空だよ'); return; }
+      var 一 = 部.一覧(親), 行々 = [];
+      並.filter(function (x) { return x.種 === '棚'; }).sort(並べ).concat(並.filter(function (x) { return x.種 !== '棚'; }).sort(並べ)).forEach(function (x) {
+        var 本か = x.種 === '本';
+        var 行 = 部.行(一, { 絵: x.種 === '棚' ? '📁' : 本か ? '📄' : '・', 題: 本か ? String(x.名).replace(/\.md$/i, '') : x.名, 横: 時(x.更新), 押す: x.種 === '棚' ? function () { 棚を開く(段.concat([x.名])); } : 本か ? function () { 本を開く({ 段: 段, 名: x.名 }); } : null });
+        行.setAttribute('data-名', x.名); 行々.push(行);
+      });
+      if (r.多い) 要('p', 'sk-注', 親, 'この棚は多いので、宿が途中まで返したよ');
+      絞り.hidden = 行々.length < 15;
+      絞り.oninput = function () { var q = 絞り.value.trim().toLowerCase(); 行々.forEach(function (e) { e.hidden = !!q && e.getAttribute('data-名').toLowerCase().indexOf(q) < 0; }); };
+      絞り.oninput();
+    }, { 写し: { しまう: 蔵, 名: function () { return 棚() + '棚/' + 段.join('/'); } } });
+    読.読む();
+  }
+
+  // ---- 📜 指示書の棚（前の 宿の部屋 と同じ 書庫の一覧。押すと 書庫の指示書 で読む）
+  function 指示書を描く() {
+    var 紙 = 顔替え('指示書');
+    部.読みこみ(紙, function () { return 呼ぶ(道.書庫の一覧, {}); }, function (親, r) {
+      var 並 = Array.isArray(r.指示書) ? r.指示書 : [];
+      if (!並.length) { 部.空(親, 'まだ何もないよ'); return; }
+      var 一 = 部.一覧(親);
+      並.forEach(function (x) { 部.行(一, { 絵: '📜', 題: x.名 || x.名前 || x.道, 横: 時(x.更新), 押す: x.道 ? function () { 本を開く({ 指示書: x.道, 名: x.名 || x.道 }); } : null }); });
+      (r.指示書の見えない || []).forEach(function (n) { 要('p', 'sk-注', 親, '見えなかった: ' + n); });
+    }, { 写し: { しまう: 蔵, 名: function () { return 棚() + '指示書の一覧'; } } }).読む();
+  }
+
+  // ---- 本を開く: 源 = {段, 名}（資料室）か {指示書: '@指示書/…', 名}。字は しまう の写しを先に出し、裏で聞き直す（同じ版なら宿は中身を送らない）
+  function 本を開く(源) {
+    var 紙 = 顔替え('本'), 自分 = 世, 描いた = null;
+    部.ボタン(上, { 字: 'もどる', 絵: '📚', 形: '戻る', 押す: function () { if (源.指示書) 指示書を描く(); else 棚を開く(源.段); } });
+    var 様 = 部.様子(上, '');
+    要('div', 'sk-題', 紙, String(源.名).replace(/\.md$/i, ''));
+    if (源.段) 要('div', 'sk-道 sk-小', 紙, ['資料室'].concat(源.段).join(' › '));
+    var 本 = 要('div', 'sk-本', 紙), 鍵 = 棚() + '本/' + (源.指示書 || 源.段.concat([源.名]).join('/'));
+    var 写 = 蔵.読む(鍵, null); if (!写 || typeof 写.文 !== 'string') 写 = null;
+    function 描く(文, 途中) {
+      if (世 !== 自分 || 文 === 描いた) return;
+      描いた = 文; 空に(本); 見張りを作る();
+      if (!文.trim()) { 部.空(本, 'この本は空だよ'); return; }
+      md(本, 文, 源.段 || null);
+      if (途中) 要('p', 'sk-注', 本, '長いので途中まで');
+    }
+    function 読む() {
+      様.textContent = 写 ? '新しくしているよ…' : '読んでいるよ…';
+      var p = 源.指示書 ? 呼ぶ(道.書庫の指示書, { 道: 源.指示書 }) : 呼ぶ(道.書庫の本, { 根: 根, 道: 源.段.concat([源.名]), 版: 写 && 写.版 || '' });
+      p.then(function (r) {
+        if (世 !== 自分) return;
+        様.textContent = '';
+        if (r.同じ && 写) { 本の札(鍵); return; }
+        var 文 = typeof r.文 === 'string' ? r.文 : '';
+        写 = { 文: 文, 版: String(r.版 || ''), 途中: !!r.途中 }; 本をしまう(鍵, 写);
+        描く(文, r.途中);
+      }, function (e) {
+        if (世 !== 自分) return;
+        様.textContent = 写 ? '前に読んだ写し（' + わけ(e) + '）' : '';
+        if (!写) { 空に(本); 要('span', 'sk-注', 本, '読めなかったよ（' + わけ(e) + '）'); 部.ボタン(本, { 字: 'もう一度', 絵: '🔄', 形: '小', 押す: 読む }); }
+      });
+    }
+    if (写) { 描く(写.文, 写.途中); 本の札(鍵); }
+    読む();
+  }
+  // 本の写し: 40冊・1冊10万字まで。長く開いていない本から消す
+  function 本の札(鍵) { var 札 = 蔵.読む(棚() + '本の札', {}) || {}; 札[鍵] = Date.now(); 蔵.書く(棚() + '本の札', 札); return 札; }
+  function 本をしまう(鍵, 写) {
+    if (写.文.length > 100000) return;
+    var 札 = 本の札(鍵), 並 = Object.keys(札).sort(function (a, b) { return 札[a] - 札[b]; });
+    while (並.length > 40) { var k = 並.shift(); delete 札[k]; 蔵.書く(k, null); }
+    蔵.書く(棚() + '本の札', 札);
+    if (!蔵.書く(鍵, 写)) { 並.slice(0, 20).forEach(function (k) { delete 札[k]; 蔵.書く(k, null); }); 蔵.書く(棚() + '本の札', 札); 蔵.書く(鍵, 写); }
+  }
+
+  // ---- 文の読み方（絵日記の読み方と同じ決まりの、小さい版。書きかえはしない）
+  var 絵の名 = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
+  function md(親, 文, 段) {
+    var 箱2 = 要('div', 'sk-文', 親), 行 = String(文 || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n?/, '').split('\n'), i = 0;
+    var 区切り = /^\s*(```|#{1,6}\s|\||>|[-*+]\s|\d+[.)]\s)/;
+    while (i < 行.length) {
+      var l = 行[i], h;
+      if (/^\s*$/.test(l)) { i++; continue; }
+      if (/^\s*```/.test(l)) { var c = []; i++; while (i < 行.length && !/^\s*```/.test(行[i])) c.push(行[i++]); i++; 要('pre', '', 箱2, c.join('\n')); continue; }
+      if ((h = /^(#{1,6})\s+(.*)$/.exec(l))) { 飾り(要(h[1].length <= 2 ? 'h4' : 'h5', '', 箱2), h[2], 段); i++; continue; }
+      if (/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(l)) { 要('hr', '', 箱2); i++; continue; }
+      if (/^\s*\|/.test(l)) {
+        var 横 = 要('div', 'sk-横', 箱2), tb = 要('table', '', 横), 頭 = true;
+        while (i < 行.length && /^\s*\|/.test(行[i])) {
+          var r = 行[i++]; if (/^\s*\|[\s:|-]+\|?\s*$/.test(r)) continue;
+          var tr = 要('tr', '', tb); r.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').forEach(function (x) { 飾り(要(頭 ? 'th' : 'td', '', tr), x.trim(), 段); }); 頭 = false;
+        }
+        continue;
+      }
+      if (/^\s*>/.test(l)) { var q = []; while (i < 行.length && /^\s*>/.test(行[i])) q.push(行[i++].replace(/^\s*>\s?(\[![^\]]*\]\s*)?/, '')); 飾り(要('blockquote', '', 箱2), q.join(' '), 段); continue; }
+      var 順 = /^\s*\d+[.)]\s+/.test(l);
+      if (順 || /^\s*[-*+]\s+/.test(l)) {
+        var ul = 要(順 ? 'ol' : 'ul', '', 箱2), 型 = 順 ? /^\s*\d+[.)]\s+/ : /^\s*[-*+]\s+/;
+        while (i < 行.length && 型.test(行[i])) { 飾り(要('li', '', ul), 行[i++].replace(型, '').replace(/^\[([ xX])\]\s*/, function (m, x) { return x === ' ' ? '☐ ' : '☑ '; }), 段); }
+        continue;
+      }
+      var p = []; while (i < 行.length && !/^\s*$/.test(行[i]) && (!p.length || !区切り.test(行[i]))) p.push(行[i++]);
+      var 段落 = 要('p', '', 箱2); p.forEach(function (x, k) { if (k) 要('br', '', 段落); 飾り(段落, x, 段); });
+    }
+  }
+  // 行の中: ![[絵]]・![字](絵)・[[つなぎ]]・[字](先)・**太**・==印==・~~消し~~・`符`
+  function 飾り(親, 文, 段) {
+    String(文 == null ? '' : 文).split(/(!\[\[[^\]]+\]\]|!\[[^\]]*\]\([^)]+\)|\[\[[^\]]+\]\]|\[[^\]]*\]\([^)]*\)|\*\*[^*]+\*\*|==[^=]+==|~~[^~]+~~|`[^`]+`)/).forEach(function (s) {
+      if (!s) return;
+      var m, 名;
+      if ((m = /^!\[\[([^\]|#]+)[^\]]*\]\]$/.exec(s)) || (m = /^!\[[^\]]*\]\(([^)\s]+)[^)]*\)$/.exec(s))) {
+        名 = m[1].trim(); try { 名 = decodeURIComponent(名); } catch (e) { }
+        名 = 名.split('/').pop();
+        if (絵の名.test(名)) { 絵の札(親, 名, 段); return; }
+        s = '[[' + 名 + ']]';
+      }
+      if ((m = /^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]$/.exec(s))) {
+        var 先 = m[1].trim(), t = 要('span', 'sk-つなぎ', 親, '🔗 ' + (m[2] || 先).trim());
+        if (段) { t.setAttribute('role', 'link'); t.tabIndex = 0; t.onclick = function () { 本を開く({ 段: 段, 名: /\.md$/i.test(先) ? 先.split('/').pop() : 先.split('/').pop() + '.md' }); }; }
+        return;
+      }
+      if (/^\[[^\]]*\]\([^)]*\)$/.test(s)) { 親.appendChild(document.createTextNode(s.replace(/^\[([^\]]*)\].*$/, '$1'))); return; }
+      if (/^\*\*[^*]+\*\*$/.test(s)) 要('b', '', 親, s.slice(2, -2));
+      else if (/^==[^=]+==$/.test(s)) 要('mark', '', 親, s.slice(2, -2));
+      else if (/^~~[^~]+~~$/.test(s)) 要('s', '', 親, s.slice(2, -2));
+      else if (/^`[^`]+`$/.test(s)) 要('code', '', 親, s.slice(1, -1));
+      else 親.appendChild(document.createTextNode(s));
+    });
+  }
+
+  // ---- 絵: 見えたら読む。宿へは一度に2つまで（小さな絵を先に）
+  var 見張り = null, 待ち列 = [], 走る = 0;
+  function 見張りを作る() {
+    if (見張り) { try { 見張り.disconnect(); } catch (e) { } }
+    見張り = null; 待ち列 = [];
+    try { if (window.IntersectionObserver) 見張り = new IntersectionObserver(function (並) { 並.forEach(function (x) { x.target.__見えて = x.isIntersecting; if (x.isIntersecting) 絵を出す(x.target); }); }, { root: 中, rootMargin: '300px 0px' }); } catch (e) { 見張り = null; }
+  }
+  function 順に(仕事, 先に) { return new Promise(function (ok, ng) { 待ち列[先に ? 'unshift' : 'push']({ 仕事: 仕事, ok: ok, ng: ng, 世: 世 }); 回す(); }); }
+  function 回す() {
+    while (走る < 2 && 待ち列.length) (function (x) {
+      if (x.世 !== 世) { x.ok(null); return; }
+      走る++; Promise.resolve().then(x.仕事).then(function (v) { 走る--; x.ok(v); 回す(); }, function (e) { 走る--; x.ng(e); 回す(); });
+    })(待ち列.shift());
+  }
+  function 全() { var x = 蔵.読む(棚() + '絵は1つ', null); return x && typeof x === 'object' ? x : {}; }
+  function 全にする(k) { var x = 全(), 鍵々 = Object.keys(x); if (鍵々.length > 2000) x = {}; x[k] = 1; 蔵.書く(棚() + '絵は1つ', x); }
+  function 絵の鍵(絵道) { return 棚() + '書庫/' + 絵道.join('/'); }
+  function 絵を読む(絵道, 小) {
+    return 順に(function () {
+      return 呼ぶ(道.書庫の絵, 小 ? { 根: 根, 道: 絵道, 小さく: true } : { 根: 根, 道: 絵道 }, { ms: 90000 }).then(function (r) {
+        if (typeof r.b64 !== 'string') return null;
+        if (小 && !r.小さく) 全にする(絵の鍵(絵道)); // 小さな絵をくれない宿: 来たのが大きい絵
+        var s = atob(r.b64), u = new Uint8Array(s.length); for (var k = 0; k < s.length; k++) u[k] = s.charCodeAt(k);
+        return new Blob([u], { type: r.型 || r.mime || 'image/webp' });
+      });
+    }, 小);
+  }
+  function 何もしない() { return null; }
+  function 絵の札(親, 名, 段) {
+    var e = 要('span', 'sk-絵', 親); e.setAttribute('data-絵', 名);
+    var 仮 = 要('span', 'sk-絵の仮', e, '🖼 ' + 名);
+    if (!段) return e; // 指示書の本の絵は、まだ読む道がない
+    var img = 要('img', '', e); img.alt = 名; img.decoding = 'async'; img.hidden = true;
+    e.__道 = 段.concat([名]); e.__仮 = 仮;
+    e.onclick = function () { if (!img.hidden) 大きく(e.__道); };
+    if (見張り) 見張り.observe(e); else 絵を出す(e);
+    return e;
+  }
+  function はめる(e, u, 段階) { var img = e.querySelector('img'); img.src = u; img.hidden = false; e.__仮.hidden = true; e.__段階 = 段階; e.setAttribute('data-段階', 段階); if (段階 === '大' && 見張り) 見張り.unobserve(e); }
+  function 絵を出す(e) {
+    if (e.__段階 === '大' || e.__読み中) return;
+    var 自分 = 世, 絵道 = e.__道, k = 絵の鍵(絵道); e.__読み中 = true;
+    var 大を読む = function () {
+      if (世 !== 自分 || (見張り && !e.__見えて)) return null; // 見えなくなった: 次に見えたら
+      return 道具.絵.取る(k, function () { return 絵を読む(絵道, false); }).then(function (u) { if (u && 世 === 自分) はめる(e, u, '大'); });
+    };
+    (e.__段階 ? Promise.resolve(null) : 道具.絵.取る(k, 何もしない)).then(function (u) {
+      if (u) { はめる(e, u, '大'); return; }
+      if (e.__段階 === '小') return 大を読む();
+      return 道具.絵.取る(k + '#小', function () { return 絵を読む(絵道, true); }).then(function (u2) {
+        if (世 !== 自分) return;
+        if (u2) はめる(e, u2, 全()[k] ? '大' : '小');
+        else if (!e.__段階) { e.__仮.textContent = '🖼 ' + e.getAttribute('data-絵') + '（読めなかったよ）'; return; }
+        if (e.__段階 === '小') return 大を読む();
+      });
+    }).then(function () { e.__読み中 = false; }, function () { e.__読み中 = false; if (!e.__段階) e.__仮.textContent = '🖼 ' + e.getAttribute('data-絵') + '（読めなかったよ）'; });
+  }
+  // 大きく見る（押した絵だけ。小さな絵しかなければ、大きい絵を先に読む）
+  function 大きく(絵道) {
+    幕を閉じる();
+    var k = 絵の鍵(絵道), 自分 = 世;
+    幕 = 要('div', 'sk-幕', 箱); 幕.setAttribute('role', 'dialog'); 幕.setAttribute('data-払いなし', '');
+    var img = 要('img', '', 幕); img.alt = 絵道[絵道.length - 1];
+    部.ボタン(幕, { 字: 'とじる', 絵: '✖', 形: '小', 押す: 幕を閉じる });
+    (全()[k] ? 道具.絵.取る(k + '#小', 何もしない) : 道具.絵.取る(k, function () { return 絵を読む(絵道, false); })).then(function (u) { if (幕 && 世 === 自分 && u) img.src = u; }, function () { });
+  }
+  function 幕を閉じる() { if (幕 && 幕.parentNode) 幕.parentNode.removeChild(幕); 幕 = null; }
+  document.addEventListener('keydown', function (e) { if (幕 && e.key === 'Escape') 幕を閉じる(); });
+
+  // ---- 見えたとき: 前の顔のまま（はじめてなら、前に選んだ札）
+  function 見えた() {
+    var 見 = 見本か();
+    if (見本だった !== null && 見 !== 見本だった) { 顔 = ''; 今の段 = null; }
+    見本だった = 見;
+    if (!顔) 札.選ぶ(蔵.読む('札', '資料室') === '指示書' ? '指示書' : '資料室');
+  }
+});

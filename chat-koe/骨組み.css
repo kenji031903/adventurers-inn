@@ -582,3 +582,58 @@ html[data-軽く] .秘-舞,html[data-軽く] .秘-棒 i{animation:none;transitio
 .秘-具の列 .秘-具{position:static;transform:none}
 .秘-具の列 .秘-具 b img{display:none}
 .秘-具[hidden]{display:none}
+
+/* ===== 宿の広間 版3（2部屋つなぎ・手前の植物・部屋のマスコット・家具を動かす）2026-12-18 セツナ ===== */
+.広-舞台,.広-空,.広-殻,.広-窓{width:1664px}
+.広-窓{perspective-origin:832px 684.4px}
+/* 手前のぼけた観葉植物: 絵そのものがぼけている（CSS のぼかしは使わない）。軽くする・家具を動かす間は出さない */
+.広-舞台 img.広-前景{position:absolute;max-width:none;opacity:.92;pointer-events:none}
+.広-舞台 img.広-前景左{transform:scaleX(-1)}
+html[data-軽く] .広-舞台 img.広-前景,.広-根[data-配置] .広-舞台 img.広-前景{display:none}
+/* 部屋のマスコット（マスコットの子）: 部屋が見えない間は部屋から外す。浮いている方は、部屋にいる間は隠れる */
+.広-子[data-隠],.広-根[data-配置] .広-子{display:none}
+.ma-子[data-部屋]{display:none!important}
+/* 家具を動かす（⚙ 🛋 広間） */
+.広-根[data-配置] .広-舞台 img.広-家{pointer-events:auto;cursor:grab;touch-action:none}
+.広-根[data-配置]{pointer-events:auto;touch-action:none}
+.広-線{position:absolute;display:none;border-left:4px dotted rgba(255,255,255,.75);pointer-events:none}
+.広-根[data-配置] .広-線{display:block;z-index:9590}
+.広-枠{position:absolute;box-sizing:border-box;border:3px solid #39c86a;border-radius:6px;pointer-events:none}
+.広-枠[data-線="1"]{border-color:#f2c230}
+.広-枠[data-だめ="1"]{border-color:#e5484d}
+.広-枠[hidden]{display:none}
+.広-配置の帯{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(40,26,12,.92);color:#fff3df;font-size:13px;pointer-events:auto}
+.広-根[data-配置] .広-配置の帯{display:flex}
+.広-配置の字{flex:1;min-width:0}
+.広-配置のボ{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#f0c27a;color:#3a2410;font:inherit;font-weight:700;cursor:pointer}
+
+/* 知識の書庫（版1）: 資料室の棚・本・絵（sk-）。骨組み.css のいちばん下に足す */
+.sk .部-帯{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sk-道{display:flex;flex-wrap:wrap;gap:2px 4px;margin:0 0 6px;font-size:13px}
+.sk-道 button{border:0;background:none;color:var(--文字);padding:4px 2px;font:inherit;text-decoration:underline dotted}
+.sk-小{font-size:12px;color:var(--薄い文字)}
+.sk-近道{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.sk-絞り{width:100%;box-sizing:border-box;margin:0 0 6px;padding:6px 8px;border:1px solid var(--枠);border-radius:var(--角);font:inherit}
+.sk-注{font-size:12px;color:var(--薄い文字);margin:6px 0}
+.sk-題{font-size:17px;font-weight:700;margin:2px 0 4px;overflow-wrap:anywhere}
+.sk-文{font-size:14px;line-height:1.7;overflow-wrap:anywhere;min-width:0}
+.sk-文 p{margin:4px 0;white-space:pre-wrap}
+.sk-文 h4{margin:14px 0 4px;font-size:16px;border-bottom:1px solid var(--枠)}
+.sk-文 h5{margin:10px 0 4px;font-size:14px}
+.sk-文 ul,.sk-文 ol{margin:4px 0;padding-left:1.4em}
+.sk-文 pre{white-space:pre-wrap;background:var(--差し色2);padding:6px 8px;border-radius:6px}
+.sk-文 code{background:var(--差し色2);padding:0 4px;border-radius:4px}
+.sk-文 blockquote{margin:4px 0;padding-left:10px;border-left:3px solid var(--枠);color:var(--薄い文字)}
+.sk-文 hr{border:0;border-top:1px solid var(--枠)}
+.sk-横{overflow-x:auto}
+.sk-文 table{border-collapse:collapse;font-size:13px}
+.sk-文 th,.sk-文 td{border:1px solid var(--枠);padding:2px 6px}
+.sk-つなぎ{text-decoration:underline dotted;cursor:pointer}
+/* 絵: 読むまでは名前の札だけ（高さを先にとって、読んだときに字が跳ねないように） */
+.sk-絵{display:block;margin:6px 0;min-height:72px;border-radius:8px;background:var(--差し色2);overflow:hidden;cursor:zoom-in}
+.sk-絵[data-段階]{min-height:0;background:none}
+.sk-絵 img{display:block;max-width:100%;height:auto;margin:0 auto}
+.sk-絵[data-段階="小"] img{width:100%;filter:blur(1px)}
+.sk-絵の仮{display:block;padding:24px 8px;font-size:12px;color:var(--薄い文字);text-align:center;overflow-wrap:anywhere}
+.sk-幕{position:absolute;inset:0;z-index:40;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
+.sk-幕 img{max-width:100%;max-height:calc(100% - 56px);object-fit:contain}
