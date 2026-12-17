@@ -51,13 +51,11 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .vm-録.on{background:var(--赤);border-color:#6e1a12;box-shadow:0 0 14px #ff6a4a99}
 .vm-時{color:var(--茶板);font-weight:700}
 .vm-状,.vm-空{color:var(--木枠)}
-.vm-今,.vm-古,.dk-行{background:var(--白紙);border:1.5px solid var(--金枠);border-radius:12px;color:var(--茶字);box-shadow:0 2px 4px #8a6a3c26}
+.vm-今,.vm-古{background:var(--白紙);border:1.5px solid var(--金枠);border-radius:12px;color:var(--茶字);box-shadow:0 2px 4px #8a6a3c26}
 .vm-行[data-状態=だめ]{color:#9c2a20}
-.vm-ボ,.vm-小,.dk-ボ{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700}
-.vm-見出し,.dk-段 h3{color:var(--茶板);border-bottom:1px dashed #c9a96e;padding-bottom:2px}
+.vm-ボ,.vm-小{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700}
+.vm-見出し{color:var(--茶板);border-bottom:1px dashed #c9a96e;padding-bottom:2px}
 /* できたもの */
-.dk-帯{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}
-.dk-時,.dk-空,.dk-控え,.dk-様子{color:var(--木枠)}
 /* 鍵とつながり = 宿の紙の窓 */
 .kg-窓{background:#1e1208a0}
 .kg-中{background:var(--紙);border:2px solid var(--木枠);border-radius:12px;color:var(--茶枠);box-shadow:0 8px 24px #00000073}

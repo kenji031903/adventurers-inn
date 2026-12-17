@@ -81,18 +81,6 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .vm-古の字{white-space:pre-wrap;line-height:1.6;margin:6px 0}
 /* できたもの */
 .dk{overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
-.dk-帯{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--枠)}
-.dk-ボ{min-height:36px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
-.dk-様子{font-size:12px;color:var(--薄い文字)}
-.dk-中{padding:0 10px}
-.dk-段 h3{font-size:15px;margin:14px 0 6px}
-.dk-列{display:flex;flex-direction:column;gap:4px}
-.dk-行{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--枠);border-radius:8px}
-.dk-行[data-済="1"] .dk-題{color:var(--薄い文字);text-decoration:line-through}
-.dk-題{flex:1;min-width:0;word-break:break-word}
-.dk-時{font-size:11px;color:var(--薄い文字);white-space:nowrap}
-.dk-空,.dk-控え{color:var(--薄い文字);font-size:13px;padding:6px 2px}
-.dk-済み summary{min-height:32px;display:flex;align-items:center;font-size:13px}
 /* 鍵とつながり */
 .kg-窓{position:fixed;inset:0;background:#0008;z-index:40;display:flex;align-items:center;justify-content:center;padding:14px}
 .kg-中{background:var(--面);border:1px solid var(--枠);border-radius:10px;padding:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;line-height:1.7}
@@ -256,3 +244,8 @@ textarea.部-欄の中{resize:vertical}
 .nk-絵 figcaption{font-size:12px;color:var(--薄い文字)}
 .is-石{font-size:72px;text-align:center;margin:24px 0 8px;line-height:1}
 .is .部-対 .部-ボ{flex:none}
+/* 動く絵・試着室（版1） */
+.動-絵,.動-静止{display:block;max-width:100%;max-height:100%;margin:0 auto;object-fit:contain}
+.ma-子 .動-絵,.ma-子 .動-静止{width:100%;height:100%;pointer-events:none}
+.fi-舞台{height:min(52vh,360px);display:flex;align-items:center;justify-content:center;margin:6px 0}
+.fi .部-帯 .部-ボ[aria-current=true]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
