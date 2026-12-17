@@ -18,9 +18,9 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v8';
+  var 版 = 'v10';
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
-  var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り', '部品', '小窓'];
+  var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り', '部品', '小窓', '設定'];
   var 席の決まり = ['ページ', 'メニュー', 'なし'];
   // 合図の辞書: 塊が聞く・出す合図は台帳にあるものだけ（宿の 合図の辞書 と同じ考え）
   var 合図の辞書 = {}; Object.keys(台帳.合図).forEach(function (k) { 合図の辞書[k] = 1; });
@@ -403,12 +403,13 @@
       setTimeout(function () { 画面.中.removeAttribute('data-払い'); }, 260);
     }, { passive: true });
   }
+  function 小窓に閉じてと言う() { try { if (預かり.小窓 && 預かり.小窓.閉じる) 預かり.小窓.閉じる(); } catch (e) { } }
   function 開いた窓を覚える() { しまう書く('開いた窓', Object.keys(画面.ページ).filter(function (k) { var q = 画面.ページ[k]; return q.窓 && q.窓.状態() !== '閉じ'; })); }
   function 窓を見せる(p) {
     if (!p.窓) p.窓 = 預かり.窓の枠.着せる(p.箱, {
       名前: p.名, 絵: p.絵,
       見えた: function () { p.札.setAttribute('aria-current', 'page'); 開いた窓を覚える(); if (p.見えた) try { p.見えた(); } catch (e) { 記録('見えた', e, p.塊); } 合図を出す('ページが変わった', { 名前: p.名 }, '土台'); },
-      隠れた: function () { p.札.removeAttribute('aria-current'); 開いた窓を覚える(); if (p.隠れた) try { p.隠れた(); } catch (e) { 記録('隠れた', e, p.塊); } }
+      隠れた: function () { p.札.removeAttribute('aria-current'); if (一つ窓 === p.名) { 小窓に閉じてと言う(); } else 開いた窓を覚える(); if (p.隠れた) try { p.隠れた(); } catch (e) { 記録('隠れた', e, p.塊); } }
     });
     if (p.窓.いちばん上か()) p.窓.最小化(); else if (p.窓.状態() === '開き') p.窓.前へ(); else p.窓.開く();
     return true;
@@ -468,6 +469,7 @@
     var 全部 = {
       画面: { ページを見せる: ページを見せる, 今: function () { return 画面.今; }, 要素: 要素, 起こしておく: function (b) { 起こしておく(名, b); },
         // 宿の上に浮かぶもの（マスコット）を置く・メニューを開く。どちらも土台の画面の1か所だけ
+        一つ窓か: function () { return !!一つ窓; },
         上に置く: function (el) { if (画面.上) 画面.上.appendChild(el); return el; },
         メニューを開く: function (b) { if (画面.メニュー) 画面.メニュー.hidden = b === undefined ? !画面.メニュー.hidden : !b; },
         窓の枠を預ける: function (口) { if (預け手か(名, '窓') && 口 && typeof 口.着せる === 'function') 預かり.窓の枠 = 口; } },
@@ -511,6 +513,8 @@
       部品: 部品の窓口(名),
       // 小窓（スマホのアプリ）の橋は 小窓の橋 の塊だけが触る。ほかは同じ名前で借りる。橋がない（ふつうのブラウザ）ときも止まらない
       小窓: 小窓の窓口(名),
+      // 設定は ⚙ の窓1つだけ（設定 の塊が持つ）。ほかの塊は 道具.設定.置く({名前, 絵, 見えた}) で自分の段（箱）をもらい、その中に描く
+      設定: 窓口(名, '設定', ['置く', '開く']),
       しまう: { 読む: function (k, d) { return しまう読む(名 + '/' + k, d); }, 書く: function (k, v) { return しまう書く(名 + '/' + k, v); } },
       掲示板: {
         聞く: function (合図, fn) { if ((荷.聞く || []).indexOf(合図) < 0) throw new Error('荷札の「聞く」にない合図: ' + 合図); (聞き手[合図] = 聞き手[合図] || []).push({ 塊: 名, fn: fn }); },
@@ -543,10 +547,15 @@
     部品の名.forEach(function (n) { 口[n] = function () { if (!預かり.部品 || typeof 預かり.部品[n] !== 'function') throw new Error('部品の塊に「' + n + '」がない'); return 預かり.部品[n].apply(null, arguments); }; });
     return Object.freeze(口);
   }
-  var 小窓の名 = ['ある', '設定を読む', '設定を書く', '設定ぜんぶ', '外で開く', 'アプリで開く', 'アプリを探す', 'セツナを開く', '小窓の設定', 'モード', '写す', '吹き出し'];
+  var 小窓の名 = ['ある', '設定を読む', '設定を書く', '設定ぜんぶ', '外で開く', 'アプリで開く', 'アプリを探す', 'セツナを開く', '小窓の設定', 'モード', '写す', '吹き出し', '閉じる'];
   function 小窓の窓口(名) {
     var 口 = { 預ける: function (x) { if (預け手か(名, '小窓') && x) 預かり.小窓 = x; } };
     小窓の名.forEach(function (n) { 口[n] = function () { if (!預かり.小窓 || typeof 預かり.小窓[n] !== 'function') throw new Error('小窓の橋の塊に「' + n + '」がない'); return 預かり.小窓[n].apply(null, arguments); }; });
+    return Object.freeze(口);
+  }
+  function 窓口(名, 品, 名々) {
+    var 口 = { 預ける: function (x) { if (預け手か(名, 品) && x) 預かり[品] = x; } };
+    名々.forEach(function (n) { 口[n] = function () { if (!預かり[品] || typeof 預かり[品][n] !== 'function') throw new Error(品 + 'の塊に「' + n + '」がない'); return 預かり[品][n].apply(null, arguments); }; });
     return Object.freeze(口);
   }
   function 預け手か(名, 品) { var t = 台帳の塊(名); var ok = !!t && t.預ける === 品; if (!ok) 記録('配線', new Error('台帳では「' + 品 + '」を預ける塊ではない'), 名); return ok; }
@@ -555,7 +564,7 @@
     function 同じ(a, b) { a = (a || []).slice().sort(); b = (b || []).slice().sort(); return a.join('|') === b.join('|'); }
     var 預け先 = {};
     動く名.forEach(function (n) { var t = 台帳の塊(n); if (t && t.預ける) 預け先[t.預ける] = n; });
-    var 借り手の品 = { 入力: '入力', 泡: '泡', 話: '話', 部品: '部品', 小窓: '小窓' };
+    var 借り手の品 = { 入力: '入力', 泡: '泡', 話: '話', 部品: '部品', 小窓: '小窓', 設定: '設定' };
     var 出し = {}, 聞き = {};
     動く名.forEach(function (n) {
       var t = 台帳の塊(n), 荷 = 登録[n] && 登録[n].荷札;
@@ -594,8 +603,17 @@
       登録[荷札.名前] = { 荷札: Object.freeze(JSON.parse(JSON.stringify(荷札))), 始める: 始める };
     } catch (e) { 記録('塊の登録', e, 荷札 && 荷札.名前); }
   }
+  // 一つ窓: アドレスに #窓=知識の書庫 のように付けて開くと、その窓1つだけを画面いっぱいに出す（上の帯・札・マスコットは出さない）。
+  // 小窓の浮く窓（ほかのアプリの上）で宿の機能を1つ呼ぶための形。✕ や ― を押すと、小窓に「閉じて」と伝える
+  var 一つ窓 = '';
+  function 一つ窓の名() {
+    var m = /(?:^|[#?&])窓=([^&#]+)/.exec(decodeURIComponent(String(location.hash || '') + '&' + String(location.search || '')));
+    return m ? m[1].trim().slice(0, 20) : '';
+  }
   function 開く(帳面, root) {
     if (開いた) return; 開いた = true;
+    try { 一つ窓 = 一つ窓の名(); } catch (e) { 一つ窓 = ''; }
+    if (一つ窓) document.documentElement.setAttribute('data-一つ窓', 一つ窓);
     枠を作る(root || document.body);
     (帳面 || []).forEach(function (行) {
       var m = /^\s*([^:\s]+)\s*:\s*(v\d+)\s*$/.exec(String(行));
@@ -611,9 +629,13 @@
     // 最初に見せるページは、全部の塊が始まってから決める（途中で 見えた を呼ばない）
     var 最後 = しまう読む('最後のページ', ''), 名々 = Object.keys(画面.ページ);
     var タ = タブたち();
-    if (タ.length) ページを見せる(最後 && タ.indexOf(最後) >= 0 ? 最後 : タ[0]);
-    if (預かり.窓の枠) (しまう読む('開いた窓', []) || []).forEach(function (k) { if (画面.ページ[k] && 画面.ページ[k].窓で) ページを見せる(k); });
-    else if (!タ.length && 名々.length) ページを見せる(名々[0]);
+    if (一つ窓 && 画面.ページ[一つ窓]) ページを見せる(一つ窓);
+    else {
+      if (一つ窓) { 記録('一つ窓', new Error('そのページはない: ' + 一つ窓)); 一つ窓 = ''; document.documentElement.removeAttribute('data-一つ窓'); }
+      if (タ.length) ページを見せる(最後 && タ.indexOf(最後) >= 0 ? 最後 : タ[0]);
+      if (預かり.窓の枠) (しまう読む('開いた窓', []) || []).forEach(function (k) { if (画面.ページ[k] && 画面.ページ[k].窓で) ページを見せる(k); });
+      else if (!タ.length && 名々.length) ページを見せる(名々[0]);
+    }
     見本の印();
     document.documentElement.setAttribute('data-土台', '開いた');
     // 温めは土台が1か所で: 開いた時・画面にもどった時・字を打ちはじめた時（どのページの欄でも同じ）

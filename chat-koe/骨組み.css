@@ -236,3 +236,9 @@ html[data-軽く] *,html[data-軽く] *::before,html[data-軽く] *::after{anima
 html[data-軽く] body{background-image:none!important}
 html[data-軽く] .ma-子 img{filter:none}
 .yb .部-様子{display:block;margin:0 0 8px}
+/* 一つ窓（#窓=名前）: その窓だけを画面いっぱいに。上の帯・札・浮くもの・左のタブは出さない */
+html[data-一つ窓] .土台-上,html[data-一つ窓] .土台-浮き,html[data-一つ窓] .wk-左の札,html[data-一つ窓] .wk-角{display:none!important}
+html[data-一つ窓] [data-窓]:not([hidden]){left:0!important;top:0!important;width:100%!important;height:100%!important;position:fixed}
+/* 設定（⚙ の窓1つ）: 上の札で段を切りかえる */
+.st-帯{margin:0 0 8px}
+.st-段 .kg-中{max-width:none;max-height:none;border:0;padding:0;background:none;box-shadow:none}

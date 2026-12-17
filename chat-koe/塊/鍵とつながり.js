@@ -1,14 +1,13 @@
+// 鍵とつながり（版5: ⚙ 設定の1段に）
 // 鍵とつながり（版4: 灰色の字の秒を出すかの切りかえ）
 // 鍵とつながり（版3: ⏱ 速さを測る を足した。宿への往復とAIの返事を別々に秒で見せる）
 // 鍵とつながり（版2: 見本で試す 入/切 を足した）: 鍵があるか・どこから来たかだけを見せる（鍵そのものは見せない）。☰ のメニューに置く
-土台.塊を登録({ 名前: '鍵とつながり', 版: 'v4', 道具: ['席', '画面', '鍵', '口', '知らせ', '掲示板', 'マイク'], 席: 'メニュー', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
-  var 窓 = null;
-  道具.席.メニュー({ 名前: '鍵とつながり', 絵: '🔑', 押す: 開く });
+土台.塊を登録({ 名前: '鍵とつながり', 版: 'v5', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
+  // 版5: 自分の窓をやめて、⚙ 設定の窓の1段になった（設定は1つ）。段が見えるたびに描き直す
+  var 段 = 道具.設定.置く({ 名前: '鍵とつながり', 絵: '🔑', 見えた: 開く }), 窓 = null;
   function 開く() {
-    if (窓) 窓.remove();
-    窓 = document.createElement('div'); 窓.className = 'kg-窓';
-    var 中 = document.createElement('div'); 中.className = 'kg-中'; 窓.appendChild(中);
-    var h = document.createElement('h2'); h.textContent = '🔑 鍵とつながり'; 中.appendChild(h);
+    段.innerHTML = '';
+    var 中 = document.createElement('div'); 中.className = 'kg-中'; 段.appendChild(中); 窓 = 中;
     var 今 = document.createElement('p'); 中.appendChild(今);
     var 見本 = document.createElement('button'); 
     function 描く() {
@@ -60,9 +59,6 @@
     中.appendChild(説);
     var 消 = document.createElement('button'); 消.textContent = 'この窓だけの鍵を消す'; 消.className = 'kg-控え'; 中.appendChild(消);
     消.onclick = function () { 道具.鍵.消す(); 描く(); };
-    var 閉 = document.createElement('button'); 閉.textContent = 'とじる'; 中.appendChild(閉);
-    閉.onclick = function () { 窓.remove(); 窓 = null; };
-    document.body.appendChild(窓);
   }
   道具.掲示板.聞く(道具.合図.鍵が変わった, function () { if (窓) 開く(); });
   道具.掲示板.聞く(道具.合図.見本が変わった, function () { if (窓) 開く(); });
