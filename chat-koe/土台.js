@@ -2,7 +2,7 @@
  * 土台（チャットと声の新しい窓）版3 2026-12-17 セツナ
  * 版3: 配線を固くした。つなぎは全部 配線.js（配線の台帳）の1か所。塊は名前の字を直書きせず、台帳の札（道具.道・道具.合図・道具.頼み）を使う。
  *      台帳にない名前は、その場で止めて画面の上の ⚠ 配線 に出す。起動のときに 帳面・台帳・荷札 を照らし合わせる。
- *      窓の枠の塊がいれば、下敷き（チャット）のほかのページを画面の中の窓で開く
+ *      窓の枠の塊がいれば、台帳で 窓: true の塊（マスコットのメニューの中身）を画面の中の窓で開く。ほかは左右に払って切りかえるタブ
  * 版2: 骨組み（飾りなし）と飾りを分けた。飾りは 飾り の塊が 道具.飾り で掛ける・外す（宿を作ったときと同じ順: まず骨組み、その上に飾り）
  *      鍵がないときは 見本の宿 の塊が預けた見本の口で動く（偽の返事で、触り心地だけ確かめられる）
  * 宿の 根幹.js と同じ作り。
@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v4';
+  var 版 = 'v5';
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り'];
   var 席の決まり = ['ページ', 'メニュー', 'なし'];
@@ -200,6 +200,9 @@
       var 声数 = 0, ac, 流, 元, 係, 輪, 輪位置 = 0, 輪満 = false, 録り = null, 最後の声 = 0, 始めた時 = 0, 床 = 0.005, 止めた = false, 片の番 = 0;
       // 区切りms: いつも録る形で、この長さを過ぎたら次の短い黙り（0.5秒）で区切る。最長ms で必ず区切る（ボイスメモ用。録りは止めずに続ける）
       var 区切りms = o.区切りms || 0;
+      // 仮の字（o.仮の字）: 話している間、4秒ごとに今の片をそこまで字にして灰色で見せる。区切りの本当の字が来たら置きかわる。
+      // Web Speech はアプリの WebView では使えず、スマホの Chrome ではマイクの取り合いになるので使わない。同じ 根幹/聞きとり の道だけを使う
+      var 仮の間ms = o.仮の間ms || 4000, 仮の中 = false, 前の仮 = 0, 仮の長さ = 0, 仮やめ = false, 仮の時計 = null;
       // さえぎり（o.さえぎる）: 声が鳴っている間も耳は開けておき、鳴っている声の残り（鳴り床）よりはっきり大きい声が続いたら、声を止めて録りはじめる
       // 相づち（o.相づち）: 会話の形で、話しはじめて少し経ったあとの短い間に「うん」を鳴らす。録りは切らない
       var 休み始め = 0, 鳴り床 = 0, 強さ = 0, 相づちの間ms = o.相づちの間ms || 450, 相づちの空きms = o.相づちの空きms || 5000, 前の相づち = 0, この間で打った = false, 猶予まで = 0;
@@ -210,7 +213,20 @@
           係.onaudioprocess = function (e) { 聞く(e.inputBuffer.getChannelData(0)); }; 元.connect(係); 係.connect(ac.destination);
           if (ac.state === 'suspended') ac.resume();
           if (o.いつも録る) { 録り = []; 始めた時 = Date.now(); }
+          if (o.仮の字) 仮の時計 = setInterval(仮を出す, 500);
         });
+      }
+      function 仮を出す() {
+        var t = Date.now();
+        if (止めた || 仮やめ || 仮の中 || !録り || 録り.length < 4 || 録り.length === 仮の長さ || t - 前の仮 < 仮の間ms || t - 始めた時 < 1500 || 声数 < 4) return;
+        var 片 = 録り.slice(-Math.ceil(30 * ac.sampleRate / 2048)), n = 0; 片.forEach(function (p) { n += p.length; });
+        var 全 = new Float32Array(n), k = 0; 片.forEach(function (p) { 全.set(p, k); k += p.length; });
+        var 番 = 片の番 + 1; 仮の中 = true; 前の仮 = t; 仮の長さ = 録り.length;
+        wavを字に(WAV(縮める(全, ac.sampleRate, 出口Hz), 出口Hz)).then(function (x) {
+          仮の中 = false; if (止めた || 片の番 + 1 !== 番) return;
+          if (x.文) { try { o.仮の字(x.文, 番); } catch (e) { } }
+          else if (/429|rate|limit|上限|多すぎ/i.test(x.わけ || '')) 仮やめ = true; // 聞きとりの上限に当たったら、この録りでは仮の字をやめる
+        }, function () { 仮の中 = false; 仮やめ = true; });
       }
       function 聞く(x) {
         if (止めた) return; var 和 = 0; for (var i = 0; i < x.length; i++) 和 += x[i] * x[i];
@@ -254,7 +270,7 @@
       function 輪に入れる(x) { for (var i = 0; i < x.length; i++) { 輪[輪位置++] = x[i]; if (輪位置 >= 輪.length) { 輪位置 = 0; 輪満 = true; } } }
       function 輪の中身() { if (!輪満) return 輪.slice(0, 輪位置); var a = new Float32Array(輪.length); a.set(輪.subarray(輪位置)); a.set(輪.subarray(0, 輪位置), 輪.length - 輪位置); return a; }
       function 出す() {
-        var 片 = 録り, 数 = 声数; 録り = o.いつも録る && !止めた ? [] : null; 声数 = 0; if (o.いつも録る) 始めた時 = Date.now();
+        var 片 = 録り, 数 = 声数; 録り = o.いつも録る && !止めた ? [] : null; 仮の長さ = 0; 前の仮 = Date.now(); 声数 = 0; if (o.いつも録る) 始めた時 = Date.now();
         if (!片 || !片.length) return; if (!o.いつも録る && 数 < 4) return;
         var n = 0; 片.forEach(function (p) { n += p.length; }); var 秒 = n / ac.sampleRate; if (秒 * 1000 < 最短ms) return;
         var 全 = new Float32Array(n), k = 0; 片.forEach(function (p) { 全.set(p, k); k += p.length; });
@@ -262,7 +278,7 @@
         if (o.片ができた) try { o.片ができた(wav, 秒, 番); } catch (e) { }
         字にする(wav, 秒, o, 番);
       }
-      function 止める(送る) { if (送る) 出す(); 止めた = true; 録り = null; try { 係 && 係.disconnect(); 元 && 元.disconnect(); } catch (e) { } if (流) 流.getTracks().forEach(function (t) { t.stop(); }); if (ac) ac.close(); }
+      function 止める(送る) { if (送る) 出す(); 止めた = true; clearInterval(仮の時計); 録り = null; try { 係 && 係.disconnect(); 元 && 元.disconnect(); } catch (e) { } if (流) 流.getTracks().forEach(function (t) { t.stop(); }); if (ac) ac.close(); }
       return { 始める: 始める, 止める: 止める };
     }
     function 縮める(x, 入, 出) { if (入 === 出) return x; var 比 = 入 / 出, n = Math.floor(x.length / 比), y = new Float32Array(n); for (var i = 0; i < n; i++) { var a = Math.floor(i * 比), b = Math.min(x.length, Math.floor((i + 1) * 比)), s = 0; for (var j = a; j < b; j++) s += x[j]; y[i] = s / Math.max(1, b - a); } return y; }
@@ -325,18 +341,39 @@
     画面.帯 = 要素('nav', '土台-札たち', 上);
     画面.メニュー = 要素('div', '土台-メニュー', root); 画面.メニュー.hidden = true;
     三.onclick = function () { 画面.メニュー.hidden = !画面.メニュー.hidden; };
-    画面.中 = 要素('main', '土台-中', root);
+    画面.中 = 要素('main', '土台-中', root); 払いを付ける(画面.中);
     警告を描く();
   }
+  // 台帳で 窓: true の塊（マスコットのメニューの中身）は、メニューから窓で開く。ほかは上の札で切りかえるタブ（左右に払っても切りかわる）
   function ページを置く(塊名, o) {
-    var 札 = 要素('button', '土台-札', 画面.帯, o.絵 + ' ' + o.名前);
+    var 窓で = !!(台帳の塊(塊名) || {}).窓;
+    var 札 = 窓で ? 要素('button', '土台-メニューの品', 画面.メニュー, o.絵 + ' ' + o.名前) : 要素('button', '土台-札', 画面.帯, o.絵 + ' ' + o.名前);
     var 箱 = 要素('section', '土台-ページ', 画面.中); 箱.hidden = true; 箱.setAttribute('data-ページ', o.名前);
-    画面.ページ[o.名前] = { 名: o.名前, 絵: o.絵, 札: 札, 箱: 箱, 見えた: o.見えた, 隠れた: o.隠れた, 塊: 塊名, 下敷き: !!o.下敷き };
-    札.onclick = function () { ページを見せる(o.名前); };
+    画面.ページ[o.名前] = { 名: o.名前, 絵: o.絵, 札: 札, 箱: 箱, 見えた: o.見えた, 隠れた: o.隠れた, 塊: 塊名, 窓で: 窓で };
+    札.onclick = function () { if (窓で) 画面.メニュー.hidden = true; ページを見せる(o.名前); };
     return 箱;
   }
-  // 窓の枠の塊がいれば、下敷き（チャット）のほかは画面の中の窓で開く。いなければ1枚ずつ全画面で見せる
-  function 窓で開くか(p) { return !!預かり.窓の枠 && !p.下敷き && Object.keys(画面.ページ).some(function (k) { return 画面.ページ[k].下敷き; }); }
+  // 窓で開くのは台帳で 窓: true の塊だけ（メニューの中身）。ほかはタブ
+  function 窓で開くか(p) { return !!預かり.窓の枠 && p.窓で; }
+  function タブたち() { return Object.keys(画面.ページ).filter(function (k) { return !画面.ページ[k].窓で; }); }
+  // 左右に払うと、となりのタブへ。窓の中・字を打つ欄・払いを使う所（data-払いなし）では動かない
+  function 払いを付ける(中) {
+    var x0 = 0, y0 = 0, t0 = 0, 使う = false;
+    中.addEventListener('touchstart', function (e) {
+      var t = e.target, 触 = e.touches[0];
+      使う = e.touches.length === 1 && !(t.closest && t.closest('[data-窓], [data-払いなし], input, textarea, select, canvas'));
+      if (使う) { x0 = 触.clientX; y0 = 触.clientY; t0 = Date.now(); }
+    }, { passive: true });
+    中.addEventListener('touchend', function (e) {
+      if (!使う) return; 使う = false;
+      var 触 = e.changedTouches[0], dx = 触.clientX - x0, dy = 触.clientY - y0;
+      if (Date.now() - t0 > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      var 並 = タブたち(), i = 並.indexOf(画面.今); if (i < 0) return;
+      var 次 = 並[i + (dx < 0 ? 1 : -1)]; if (!次) return;
+      ページを見せる(次); 画面.中.setAttribute('data-払い', dx < 0 ? '左' : '右');
+      setTimeout(function () { 画面.中.removeAttribute('data-払い'); }, 260);
+    }, { passive: true });
+  }
   function 開いた窓を覚える() { しまう書く('開いた窓', Object.keys(画面.ページ).filter(function (k) { var q = 画面.ページ[k]; return q.窓 && q.窓.状態() !== '閉じ'; })); }
   function 窓を見せる(p) {
     if (!p.窓) p.窓 = 預かり.窓の枠.着せる(p.箱, {
@@ -350,7 +387,6 @@
   function ページを見せる(名) {
     var p = 画面.ページ[名]; if (!p) return false;
     if (窓で開くか(p)) return 窓を見せる(p);
-    if (預かり.窓の枠 && p.下敷き) { p.箱.hidden = false; p.札.setAttribute('aria-current', 'page'); if (p.見えた) try { p.見えた(); } catch (e) { 記録('見えた', e, p.塊); } return true; }
     var 前 = 画面.ページ[画面.今];
     if (前 && 前 !== p) { 前.箱.hidden = true; 前.札.removeAttribute('aria-current'); if (前.隠れた) try { 前.隠れた(); } catch (e) { 記録('隠れた', e, 前.塊); } }
     画面.今 = 名; p.箱.hidden = false; p.札.setAttribute('aria-current', 'page');
@@ -515,11 +551,10 @@
     配線を照らす(動いている.map(function (x) { return x.名前; }));
     // 最初に見せるページは、全部の塊が始まってから決める（途中で 見えた を呼ばない）
     var 最後 = しまう読む('最後のページ', ''), 名々 = Object.keys(画面.ページ);
-    var 下敷き = 名々.filter(function (k) { return 画面.ページ[k].下敷き; })[0];
-    if (預かり.窓の枠 && 下敷き) {
-      ページを見せる(下敷き);
-      (しまう読む('開いた窓', []) || []).forEach(function (k) { if (画面.ページ[k] && k !== 下敷き) ページを見せる(k); });
-    } else if (名々.length) ページを見せる(最後 && 画面.ページ[最後] ? 最後 : 名々[0]);
+    var タ = タブたち();
+    if (タ.length) ページを見せる(最後 && タ.indexOf(最後) >= 0 ? 最後 : タ[0]);
+    if (預かり.窓の枠) (しまう読む('開いた窓', []) || []).forEach(function (k) { if (画面.ページ[k] && 画面.ページ[k].窓で) ページを見せる(k); });
+    else if (!タ.length && 名々.length) ページを見せる(名々[0]);
     見本の印();
     document.documentElement.setAttribute('data-土台', '開いた');
     // 温めは土台が1か所で: 開いた時・画面にもどった時・字を打ちはじめた時（どのページの欄でも同じ）
