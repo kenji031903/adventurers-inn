@@ -1,10 +1,13 @@
+// 版6（12-18 ケンジ「＋で写真を送れたり、絵日記に送れたり。スクショは貼りつけ。圧縮してから読む」）: o.荷物 が真のページは ＋ を出す。
+//   ＋ → 🖼 写真・スクショ／📔 絵日記へ／📎 ファイル。欄への貼りつけ・落としこみも同じ棚へ。絵は長い辺1600pxのJPEG（1.5MBを超えたら画質を下げる）、絵日記行きは WebP。
+//   1回に6つ・1つ5MBまで（宿のサーバーの HONKAN_DRAWER_FILES・FILE_MAX と同じ）。送るときは o.送る(字, 荷) に渡す。棚から消すのは送れたときだけ
 // 版5（12-18 ケンジ「声で話すはチャットの●ボタンに。入力欄がマイクに切り替わればいい」）: o.会話 があれば ● を出す。押すと欄と帯を隠して 会場 を貸す。
 //   会場に何を描くかは借り手（声で話す）が決め、終わったら 戻す を呼ぶ。欄はこのまま（下書きも消えない）
 // 入力欄（版2）: 書く欄はこの塊1つが作る（横）。どのページの欄も、ここの 作る から生まれる
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v5', 道具: ['入力', 'マイク', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v6', 道具: ['入力', 'マイク', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -29,11 +32,13 @@
       return true;
     }
     var 貯 = o.貯める ? 貯めを作る(枠, 帯, 送, o) : null;
+    var 荷 = o.荷物 ? 荷を作る(枠, 帯, 欄) : null;
     var 仮 = document.createElement('div'); 仮.className = '土台-仮'; 仮.hidden = true; // 話している間の灰色の字（マイクの口の 仮の字）
     枠.appendChild(欄); 枠.appendChild(仮); 枠.appendChild(帯); if (会場) 枠.appendChild(会場); 箱.appendChild(枠);
     var 仮秒 = document.createElement('div'); 仮秒.className = '土台-仮の秒'; 仮秒.hidden = true; 枠.insertBefore(仮秒, 帯);
     function 仮を見せる(t, 秒) { 仮.textContent = t || ''; 仮.hidden = !t; 仮秒.textContent = t && 秒 ? 秒.文 : ''; 仮秒.hidden = !(t && 秒); }
     if (貯) 枠.insertBefore(貯.棚, 欄);
+    if (荷) { 枠.insertBefore(荷.選び, 欄); 枠.insertBefore(荷.並び, 欄); }
     var 下書きの鍵 = '下書き-' + String(o.名前 || 'ふつう');
     欄.value = 道具.しまう.読む(下書きの鍵, '') || '';
     function 高さ() { 欄.style.height = 'auto'; 欄.style.height = Math.min(欄.scrollHeight, Math.round(window.innerHeight * 0.4)) + 'px'; }
@@ -41,10 +46,13 @@
     // スマホは Enter で改行、パソコンは Ctrl+Enter で送る
     欄.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && !ev.isComposing) { ev.preventDefault(); 送る(); } });
     function 送る() {
-      var v = 欄.value.trim(); if (!v) return;
+      var v = 欄.value.trim(), 品 = 荷 ? 荷.品() : [];
+      if (荷 && 荷.読み中()) { 道具.知らせ.出す('写真を縮めているところ。少し待ってね'); return; }
+      if (!v && !品.length) return;
       if (マの今) マを止める(true);
-      欄.value = ''; 道具.しまう.書く(下書きの鍵, ''); 高さ();
-      if (typeof o.送る === 'function') o.送る(v);
+      if (typeof o.送る !== 'function') return;
+      if (o.送る(v, 品) === false) return; // 送れなかったときは 欄も棚もそのまま
+      欄.value = ''; 道具.しまう.書く(下書きの鍵, ''); 高さ(); if (荷) 荷.空に();
     }
     送.onclick = 送る;
     if (貯) 貯.ためるを押した = function () {
@@ -72,6 +80,111 @@
     };
     高さ(); 見た目();
     return { 欄: 欄, 送る: 送る, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { マを止める(true); }, 会話を始める: 会話を始める };
+  }
+  // ---- ＋ 荷物（写真・スクショ・ファイル）。中身はこの端末のメモリだけに置き、送ったら手放す（話の帳には名前しか残さない）
+  var 荷の最多 = 6, 荷の重さ = 5 * 1024 * 1024, 縮めの長辺 = 1600, 縮めの重さ = 1.5e6;
+  function 荷を作る(枠, 帯, 欄) {
+    var 品々 = [], 読み = 0, 行き = 'いつもどおり';
+    var 足 = document.createElement('button'); 足.className = 'nyu-荷'; 足.textContent = '＋'; 足.setAttribute('aria-label', '写真やファイルを付ける');
+    帯.insertBefore(足, 帯.firstChild);
+    var 取り = document.createElement('input'); 取り.type = 'file'; 取り.multiple = true; 取り.hidden = true; 帯.appendChild(取り);
+    var 選び = document.createElement('div'); 選び.className = 'nyu-荷の選び'; 選び.hidden = true;
+    var 並び = document.createElement('div'); 並び.className = 'nyu-荷の並び'; 並び.hidden = true;
+    [['🖼 写真・スクショ', 'image/*', 'いつもどおり'], ['📔 絵日記へ', 'image/*', '絵日記'], ['📎 ファイル', '', 'いつもどおり']].forEach(function (x) {
+      var b = document.createElement('button'); b.className = 'nyu-荷の選びの札'; b.textContent = x[0];
+      b.onclick = function () { 選び.hidden = true; 行き = x[2]; if (x[1]) 取り.setAttribute('accept', x[1]); else 取り.removeAttribute('accept'); 取り.click(); };
+      選び.appendChild(b);
+    });
+    足.onclick = function () { 選び.hidden = !選び.hidden; };
+    取り.addEventListener('change', function () { 足す(Array.prototype.slice.call(取り.files || []), 行き); 取り.value = ''; });
+    欄.addEventListener('paste', function (ev) {
+      var fs = 貼った品(ev && ev.clipboardData); if (!fs.length) return;
+      ev.preventDefault(); 足す(fs, 'いつもどおり');
+    });
+    枠.addEventListener('dragover', function (ev) { if (ev.dataTransfer) ev.preventDefault(); });
+    枠.addEventListener('drop', function (ev) { var fs = ev.dataTransfer ? Array.prototype.slice.call(ev.dataTransfer.files || []) : []; if (!fs.length) return; ev.preventDefault(); 足す(fs, 'いつもどおり'); });
+    function 足す(fs, 先) {
+      fs.forEach(function (f) {
+        if (品々.length + 読み >= 荷の最多) { 道具.知らせ.出す('1回に' + 荷の最多 + 'つまでだよ'); return; }
+        if (先 === '絵日記' && !/^image\//.test(f.type || '')) { 道具.知らせ.出す('絵日記へは写真だけだよ'); return; }
+        読み++; 描く();
+        縮める(f, 先).then(function (x) {
+          読み--;
+          if (!x) { 道具.知らせ.出す((f.name || 'ファイル') + ' は読めなかったよ'); }
+          else if (x.b64.length * 0.75 > 荷の重さ) 道具.知らせ.出す(x.名前 + ' は大きすぎるみたい（5MBまで）');
+          else 品々.push(x);
+          描く();
+        }, function () { 読み--; 道具.知らせ.出す((f.name || 'ファイル') + ' は読めなかったよ'); 描く(); });
+      });
+    }
+    function 描く() {
+      並び.textContent = ''; 並び.hidden = !品々.length && !読み;
+      足.textContent = 品々.length ? '＋' + 品々.length : '＋';
+      品々.forEach(function (x, i) {
+        var c = document.createElement('div'); c.className = 'nyu-荷の品'; if (x.行き先 === '絵日記') c.setAttribute('data-日記', '1');
+        if (x.絵) { var im = document.createElement('img'); im.className = 'nyu-荷の絵'; im.alt = ''; im.src = x.絵; c.appendChild(im); }
+        var n = document.createElement('span'); n.className = 'nyu-荷の名'; n.textContent = (x.行き先 === '絵日記' ? '📔 ' : x.絵 ? '' : '📎 ') + x.名前; c.appendChild(n);
+        var k = document.createElement('button'); k.className = 'nyu-荷の消'; k.textContent = '✕'; k.setAttribute('aria-label', x.名前 + ' をはずす');
+        k.onclick = function () { 品々.splice(i, 1); 描く(); };
+        c.appendChild(k); 並び.appendChild(c);
+      });
+      if (読み) { var w = document.createElement('div'); w.className = 'nyu-荷の品'; w.textContent = '⏳ 縮めてるよ…'; 並び.appendChild(w); }
+    }
+    return { 選び: 選び, 並び: 並び, 品: function () { return 品々.slice(); }, 読み中: function () { return 読み > 0; }, 空に: function () { 品々 = []; 描く(); } };
+  }
+  // 貼りつけた中の ファイル（スクショのコピーなど）を取り出す
+  function 貼った品(cd) {
+    var out = []; if (!cd) return out;
+    var its = cd.items ? Array.prototype.slice.call(cd.items) : [];
+    its.forEach(function (it) { if (it && it.kind === 'file') { var f = it.getAsFile(); if (f) out.push(f); } });
+    if (!out.length && cd.files) out = Array.prototype.slice.call(cd.files);
+    return out;
+  }
+  function b64で読む(blob) {
+    return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { var u = String(r.result || ''); ok(u.slice(u.indexOf(',') + 1)); }; r.onerror = function () { ng(r.error); }; r.readAsDataURL(blob); });
+  }
+  function 絵を開く(f) {
+    if (typeof createImageBitmap === 'function') return createImageBitmap(f).then(function (b) { return { 絵: b, w: b.width, h: b.height, 閉じる: function () { try { b.close(); } catch (e) { } } }; });
+    return new Promise(function (ok, ng) { var u = URL.createObjectURL(f), im = new Image(); im.onload = function () { ok({ 絵: im, w: im.naturalWidth, h: im.naturalHeight, 閉じる: function () { URL.revokeObjectURL(u); } }); }; im.onerror = function () { URL.revokeObjectURL(u); ng(new Error('絵として開けない')); }; im.src = u; });
+  }
+  function 描き出す(開, 長辺, 型, 画質) {
+    var k = Math.min(1, 長辺 / Math.max(開.w, 開.h, 1)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(開.w * k)); c.height = Math.max(1, Math.round(開.h * k));
+    var g = c.getContext('2d'); if (型 === 'image/jpeg') { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+    g.drawImage(開.絵, 0, 0, c.width, c.height);
+    return new Promise(function (ok) { c.toBlob(function (b) { c.width = c.height = 0; ok(b && b.type === 型 ? b : null); }, 型, 画質); });
+  }
+  function 縮める(f, 先) {
+    var 名 = String(f.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 60);
+    var 絵か = /^image\/(jpeg|png|webp|heic|heif|avif|bmp)$/.test(f.type || '');
+    if (!絵か) {
+      if (先 === '絵日記') return Promise.resolve(null);
+      return b64で読む(f).then(function (b) { return { 名前: 名 || 'ファイル', 型: f.type || 'application/octet-stream', b64: b, 行き先: 'いつもどおり', 撮: Number(f.lastModified) || 0 }; });
+    }
+    return 絵を開く(f).then(function (開) {
+      var 型 = 先 === '絵日記' ? 'image/webp' : 'image/jpeg', 拡 = 先 === '絵日記' ? '.webp' : '.jpg';
+      var 本 = 描き出す(開, 縮めの長辺, 型, 先 === '絵日記' ? 0.7 : 0.8).then(function (b) {
+        if (b && b.size > 縮めの重さ && 型 === 'image/jpeg') return 描き出す(開, 縮めの長辺, 型, 0.6);
+        return b;
+      });
+      return 本.then(function (b) {
+        return 描き出す(開, 240, 'image/jpeg', 0.6).then(function (小) {
+          開.閉じる();
+          if (!b) { if (先 === '絵日記') throw new Error('この端末では絵日記の形（WebP）にできない'); return null; }
+          return Promise.all([b64で読む(b), 小 ? b64で読む(小) : '']).then(function (r) {
+            return { 名前: (名 || 'スクショ').replace(/\.[^.]*$/, '') + 拡, 型: 型, b64: r[0], 絵: r[1] ? 'data:image/jpeg;base64,' + r[1] : '', 行き先: 先 === '絵日記' ? '絵日記' : 'いつもどおり', 撮: Number(f.lastModified) || Date.now() };
+          });
+        });
+      });
+    }).then(function (x) {
+      if (x) return x;
+      if (先 === '絵日記' || f.size > 荷の重さ) return null; // 開けない絵（HEIC など）は 5MB までならそのまま送る
+      return b64で読む(f).then(function (b) { return { 名前: 名 || '写真', 型: f.type, b64: b, 行き先: 'いつもどおり', 撮: Number(f.lastModified) || 0 }; });
+    }, function (e) {
+      if (先 === '絵日記') { 道具.知らせ.出す(String(e && e.message || '絵日記に置ける形にできなかった')); return null; }
+      if (f.size > 荷の重さ) return null;
+      return b64で読む(f).then(function (b) { return { 名前: 名 || '写真', 型: f.type, b64: b, 行き先: 'いつもどおり', 撮: Number(f.lastModified) || 0 }; });
+    });
   }
   // ---- 📥 ストック（棚）。中身は しまう に残るので、閉じても消えない
   var 貯めの最多 = 20, 貯めの字の上限 = 4000;

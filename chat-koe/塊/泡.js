@@ -1,5 +1,6 @@
+// 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v1', 道具: ['泡', '声'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v2', 道具: ['泡', '声'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function 足す(列, だれ, 文, o) {
@@ -9,7 +10,16 @@
     泡.setAttribute('data-だれ', だれ === 自分 ? '自分' : だれ === '知らせ' ? '知らせ' : '相手');
     if (o.id) 泡.setAttribute('data-id', o.id);
     if (だれ !== 自分 && だれ !== '知らせ') { var 名 = document.createElement('div'); 名.className = 'awa-名'; 名.textContent = だれ; 泡.appendChild(名); }
-    var 本 = document.createElement('div'); 本.className = 'awa-文'; 本.textContent = 文; 泡.appendChild(本);
+    if (Array.isArray(o.荷) && o.荷.length) {
+      var 荷 = document.createElement('div'); 荷.className = 'awa-荷';
+      o.荷.forEach(function (x, i) {
+        var u = o.絵 && o.絵[i];
+        if (u) { var im = document.createElement('img'); im.className = 'awa-荷の絵'; im.alt = String(x.名前 || ''); im.src = u; 荷.appendChild(im); }
+        else { var c = document.createElement('span'); c.className = 'awa-荷の札'; c.textContent = (/^image\//.test(x.型 || '') ? '🖼 ' : '📎 ') + String(x.名前 || ''); 荷.appendChild(c); }
+      });
+      泡.appendChild(荷);
+    }
+    var 本 = document.createElement('div'); 本.className = 'awa-文'; 本.textContent = 文; 泡.appendChild(本); if (!文 && o.荷 && o.荷.length) 本.hidden = true;
     var 下 = document.createElement('div'); 下.className = 'awa-下';
     if (だれ !== 自分 && だれ !== '知らせ') {
       var b = document.createElement('button'); b.className = 'awa-声'; b.textContent = '🔊 もう一度';

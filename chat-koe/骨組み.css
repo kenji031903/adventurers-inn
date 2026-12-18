@@ -43,7 +43,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .nyu{border-top:1px solid var(--枠);padding:6px 6px calc(env(safe-area-inset-bottom) + 8px)}
 .nyu-欄{width:100%;resize:none;font:inherit;font-size:16px;line-height:1.45;padding:7px 8px;border:1px solid var(--枠);border-radius:8px;max-height:min(calc(5.8em + 17px),24vh)}
 .nyu-帯{display:flex;align-items:center;gap:8px;margin-top:6px}
-.nyu-マ,.nyu-送,.nyu-会{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
+.nyu-マ,.nyu-送,.nyu-会,.nyu-荷{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
 .nyu-マ[data-光る="1"]{background:var(--危ない);color:var(--差し色の上の字)}
 .nyu-送{margin-left:auto}
 .nyu-状{font-size:13px;color:var(--薄い文字)}
@@ -56,7 +56,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .ks-大.on{background:var(--危ない);color:var(--差し色の上の字)}
 /* ● 声で話す（入力欄 v5）: 押すと欄と帯を隠して、会場に 波・様子・■ を出す */
 .nyu-会{color:var(--危ない)}
-.nyu[data-会話] .nyu-欄,.nyu[data-会話] .nyu-帯,.nyu[data-会話] .土台-仮,.nyu[data-会話] .土台-仮の秒,.nyu[data-会話] .nyu-棚{display:none!important}
+.nyu[data-会話] .nyu-欄,.nyu[data-会話] .nyu-帯,.nyu[data-会話] .土台-仮,.nyu[data-会話] .土台-仮の秒,.nyu[data-会話] .nyu-棚,.nyu[data-会話] .nyu-荷の並び,.nyu[data-会話] .nyu-荷の選び{display:none!important}
 .nyu-会場{display:flex;flex-direction:column;gap:4px}
 .nyu-会場 .ks-波{width:100%;height:44px;margin:0}
 .nyu-会場 .ks-状{margin:2px 4px;font-size:14px}
@@ -678,3 +678,16 @@ html[data-軽く] .広-花群,.広-根[data-止] .広-花群{display:none}
 /* 経験の帳 L-011: 横に数 px はみ出して本番だけ横に揺れた。はみ出しは切る（100vw は使わない） */
 html,body{overflow-x:clip}
 .土台-話す頭 .土台-版{margin-left:auto;margin-right:8px}
+/* ＋ の荷物（入力欄 v6・チャットの泡 v2） */
+.nyu-荷{font-size:22px;line-height:1}
+.nyu-荷の選び{display:flex;gap:6px;flex-wrap:wrap;padding:4px 2px}
+.nyu-荷の選びの札{min-height:44px;padding:0 12px;border:1px solid var(--濃い枠);border-radius:10px;background:var(--面);font-size:15px}
+.nyu-荷の並び{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.nyu-荷の品{flex:none;display:flex;align-items:center;gap:4px;max-width:200px;padding:3px 4px 3px 3px;border:1px solid var(--枠);border-radius:10px;background:var(--面);font-size:13px}
+.nyu-荷の品[data-日記]{border-color:var(--危ない)}
+.nyu-荷の絵{width:44px;height:44px;object-fit:cover;border-radius:7px}
+.nyu-荷の名{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nyu-荷の消{flex:none;width:32px;height:32px;border:0;background:none;font-size:15px;padding:0}
+.awa-荷{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
+.awa-荷の絵{width:96px;height:96px;object-fit:cover;border-radius:8px}
+.awa-荷の札{font-size:13px;padding:2px 6px;border-radius:8px;background:var(--面)}
