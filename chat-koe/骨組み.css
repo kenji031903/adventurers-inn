@@ -26,7 +26,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .土台-知らせ{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--差し色);color:var(--差し色の上の字);padding:8px 14px;border-radius:999px;font-size:14px;z-index:30;max-width:90vw}
 .土台-知らせ[hidden]{display:none}
 /* 泡 */
-.awa{max-width:86%;margin:6px 10px;padding:8px 12px;border:1px solid var(--枠);border-radius:10px;white-space:pre-wrap;word-break:break-word;line-height:1.55;align-self:flex-start}
+.awa{max-width:86%;margin:6px 10px;padding:8px 12px;border:1px solid var(--枠);border-radius:10px;white-space:pre-wrap;word-break:break-word;line-height:1.7;align-self:flex-start}
 .awa[data-だれ=自分]{margin-left:auto;background:var(--差し色2)}
 .awa[data-だれ=知らせ]{margin:4px auto;border:0;font-size:13px;color:var(--薄い文字);text-align:center}
 .awa[data-待ち="1"] .awa-文{color:var(--薄い文字)}
@@ -34,6 +34,9 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .awa-下{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px}
 .awa-声{font-size:12px;padding:2px 8px;border:1px solid var(--枠);border-radius:6px;background:var(--面)}
 .awa-時{font-size:11px;color:var(--薄い文字)}
+/* 読み上げの追い（泡 v7）: 読んでいる1文を黄色で、読み終えた文は少し薄く（円卓の間の .会-文 と同じ色） */
+.awa-文[data-読み中] .awa-区[data-読んだ]{opacity:.62}
+.awa-文[data-読み中] .awa-区[data-今]{background-color:#ffe36e99;box-shadow:0 0 0 2px #ffe36e99;border-radius:4px;color:#2e1a0b;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .awa[data-だれ=知らせ] .awa-下{display:none}
 /* チャット */
 .ch-帯{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--枠);flex-wrap:wrap}

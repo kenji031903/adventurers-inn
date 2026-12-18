@@ -20,11 +20,11 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .土台-メニューの品{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700}
 .土台-知らせ{background:#2e1a0bee;color:var(--生成り);border:1.5px solid var(--金枠)}
 /* 泡 = 引き出しの泡 */
-.awa{border-radius:12px 12px 12px 4px;background:var(--白紙);border:1.5px solid var(--金枠);box-shadow:0 2px 4px #8a6a3c26;color:var(--茶字);font-size:15px}
+.awa{border-radius:12px 12px 12px 4px;background:var(--白紙);border:1.5px solid var(--金枠);box-shadow:0 2px 4px #8a6a3c26;color:var(--茶字);font-size:16px}
 .awa-名{color:#a0602a;letter-spacing:.04em}
 .awa[data-だれ=自分]{border-radius:12px 12px 4px 12px;background:linear-gradient(#f9e2ae,#f0cd84);border-color:#b98a3e;color:#3b2a18}
 .awa[data-だれ=知らせ]{background:transparent;border:0;box-shadow:none;color:var(--木枠)}
-.awa[data-待ち="1"] .awa-文{color:#9a8462}
+.awa[data-待ち="1"] .awa-文{color:var(--薄い文字)}
 .awa-声{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板)}
 .awa-時{color:#7a6a60}
 /* チャットの帯 */
