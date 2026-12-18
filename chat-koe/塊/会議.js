@@ -79,8 +79,9 @@
   function 返してもらう(だれ, 文, 待ち行, 前) {
     var 始め = Date.now();
     var 本文 = 頭々[だれ] + (前 ? '（ここまでの話）\n' + 前 + '\n\n' : '') + 'ケンジ: ' + 文;
-    道具.口.呼ぶ(道具.道.すぐ話す, { 本文: 本文, 前: [], 宛先: だれ, 声: false, 重さ: String(文).length > 60 ? '重い' : '軽い' }, { ms: 30000 }).then(function (r) {
-      if (r && !r.無 && r.文) { 道具.話.直す(待ち行, { だれ: だれ, 文: String(r.文), 状態: '', 時: Date.now() }); 様.textContent = '⏱ ' + 人(だれ).名 + ' ' + ((Date.now() - 始め) / 1000).toFixed(1) + '秒'; }
+    // 宛先 はチャットと同じ '愛莉'（宿のサーバーが知っている名前。セツナかどうかは 頭 の字で分ける）
+    道具.口.呼ぶ(道具.道.すぐ話す, { 本文: 本文, 前: [], 宛先: '愛莉', 声: false, 重さ: String(文).length > 60 ? '重い' : '軽い' }, { ms: 30000 }).then(function (r) {
+      if (r && !r.無 && r.文) { 道具.話.直す(待ち行, { だれ: だれ, 文: String(r.文), 状態: '', 時: Date.now() }); if (声で) 声を頼む({ 鍵: 待ち行, だれ: だれ, 文: String(r.文) }); 様.textContent = '⏱ ' + 人(だれ).名 + ' ' + ((Date.now() - 始め) / 1000).toFixed(1) + '秒'; }
       else 道具.話.直す(待ち行, { だれ: '知らせ', 文: 人(だれ).名 + 'の返事が来なかった（' + ((r && r.わけ) || 'わけ不明') + '）', 状態: '' });
       新しくなった();
     }, function (e) { 道具.話.直す(待ち行, { だれ: '知らせ', 文: 人(だれ).名 + 'に届かなかった（' + (e && e.message || e) + '）', 状態: '' }); 新しくなった(); });
@@ -161,14 +162,24 @@
     if (!x || x.待ち) { 今読む = null; 光る(''); 様.textContent = x ? '💭 ' + 人(x.だれ).名 + 'が考え中…' : '🎧 新しい行を待ってるよ'; return; }
     今読む = x; 光る(x.鍵); 様.textContent = '🔊 ' + 人(x.だれ).名;
     var 先 = 今の行々.indexOf(x); [1, 2].forEach(function (n) { var y = 今の行々[先 + n]; if (y && !y.待ち && y.だれ !== '知らせ') 声を頼む(y); });
-    声を得る(x).then(function (b64) {
-      if (わたし !== 声の番 || !声で) return;
-      文の光りを始める(x, !b64);
-      if (b64) 道具.声.足す(b64); else 道具.声.読む(x.文, 人(x.だれ).端末);
+    var 流 = 声を頼む(x), 使った = 0;
+    function 古い() { return わたし !== 声の番 || !声で; }
+    function おわり() { 文の光りを止める(); 読んだ = x.鍵; 道具.しまう.書く('読んだ', 読んだ); 次を読む(); }
+    function 流す() { while (使った < 流.片.length) 道具.声.足す(流.片[使った++]); }
+    function 終わりを待つ() {
       道具.声.済んだら(function () {
-        if (わたし !== 声の番 || !声で) return;
-        文の光りを止める(); 読んだ = x.鍵; 道具.しまう.書く('読んだ', 読んだ); 次を読む();
+        if (古い()) return;
+        if (使った < 流.片.length) { 流す(); return 終わりを待つ(); }
+        if (!流.済み) { 流.待ち手.push(function () { if (古い()) return; 流す(); 終わりを待つ(); }); return; } // 次の文の声が作られている途中
+        おわり();
       });
+    }
+    最初を待つ(流, function () {
+      if (古い()) return;
+      if (流.片.length) { 文の光りを始める(x, false); 流す(); 終わりを待つ(); return; }
+      // その人の声がまだ無い・間に合わない: 端末の声（人ごとに高さを変える）
+      文の光りを始める(x, true); 道具.声.読む(x.文, 人(x.だれ).端末);
+      道具.声.済んだら(function () { if (!古い()) おわり(); });
     });
   }
   // ---- 読んでいる所を光らせる（文ごと）。宿の声 = 文ごとに分かれて来るので、鳴りはじめごとに次の文へ。
@@ -198,35 +209,40 @@
     });
     光らせる(0);
   }
-  // 宿の「声だけ」で、その人の声を作る（ケンジは端末の声）。宿に道が無い・セツナの声がまだ無いときは '' で端末の声
+  // 宿の「声だけ」で、その人の声を作る（ケンジは端末の声）。
+  //   版6（12-19 ケンジ「声で返ってくるのが1分ぐらい」）: 前は全部の文の声がそろうまで（最大45秒）待ってから鳴らしていた。
+  //   今は 返事が来た時にすぐ頼み（2人同時）、1つ目の文の声が来たら鳴らしはじめ、続きは届いた順に足す。10秒で1つ目が来なければ端末の声で読む
+  //   セツナの声: パソコンでの声作り（愛莉への頼み 30）が済むまでは頼まない（待たずに端末の声）。済んだら 声の宛先 に 'セツナ' を入れる
+  var 声の宛先 = { 愛莉: '愛莉', セツナ: '' }, 最初の待ちms = 10000;
   function 声を頼む(x) {
     if (頼んだ[x.鍵]) return 頼んだ[x.鍵];
-    var p = 人(x.だれ);
-    if (!p.宛先 || 道具.鍵.見本か() || !道具.鍵.使える()) return (頼んだ[x.鍵] = Promise.resolve(''));
-    var id = 'kai' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), 始め = Date.now(), 集め = [];
-    頼んだ[x.鍵] = new Promise(function (おしまい) {
-      道具.口.呼ぶ(道具.道.声だけ, { id: id, 欄: 'みんな', 種類: '声だけ', 本文: x.文.slice(0, 600), 宛先: p.宛先, 送り方: 'チャット' }, { ms: 20000 }).then(function () {
-        var 次 = 0;
-        (function 一回() {
-          道具.口.呼ぶ(道具.道.声を受け取る, { id: id, from: 次, 待つ: 6 }, { ms: 20000 }).then(function (v) {
-            v = v || {};
-            (v.文 || []).slice().sort(function (a, b) { return a.n - b.n; }).forEach(function (y) { if (y && y.n > 次) { 次 = y.n; if (y.mp3) 集め.push(y.mp3); } });
-            if (v.失敗) return おしまい(集め.length ? 集め : '');
-            if (v.済み && 次 >= (v.合計 || 0) && (集め.length || v.合計 > 0)) return おしまい(集め);
-            if (Date.now() - 始め > 45000) return おしまい(集め.length ? 集め : '');
-            setTimeout(一回, v.待った ? 0 : 900);
-          }, function () { if (Date.now() - 始め > 45000) return おしまい(''); setTimeout(一回, 1500); });
-        })();
-      }, function () { おしまい(''); });
-    });
-    return 頼んだ[x.鍵];
+    var 流 = 頼んだ[x.鍵] = { 片: [], 済み: false, 待ち手: [], 始め: Date.now() };
+    function 来た() { 流.待ち手.splice(0).forEach(function (f) { try { f(); } catch (e) { } }); }
+    function おしまい() { 流.済み = true; 来た(); }
+    var 宛 = 声の宛先[x.だれ] || '';
+    if (!宛 || 道具.鍵.見本か() || !道具.鍵.使える()) { おしまい(); return 流; }
+    var id = 'kai' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    道具.口.呼ぶ(道具.道.声だけ, { id: id, 欄: 'みんな', 種類: '声だけ', 本文: x.文.slice(0, 600), 宛先: 宛, 送り方: 'チャット' }, { ms: 20000 }).then(function () {
+      var 次 = 0;
+      (function 一回() {
+        道具.口.呼ぶ(道具.道.声を受け取る, { id: id, from: 次, 待つ: 6 }, { ms: 20000 }).then(function (v) {
+          v = v || {}; var 足した = false;
+          (v.文 || []).slice().sort(function (a, b) { return a.n - b.n; }).forEach(function (y) { if (y && y.n > 次) { 次 = y.n; if (y.mp3) { 流.片.push(y.mp3); 足した = true; } } });
+          if (足した) { if (!流.初めて) { 流.初めて = Date.now(); 声の秒(x, 流); } 来た(); }
+          if (v.失敗 || (v.済み && 次 >= (v.合計 || 0)) || Date.now() - 流.始め > 60000) return おしまい();
+          setTimeout(一回, v.待った ? 0 : 700);
+        }, function () { if (Date.now() - 流.始め > 60000) return おしまい(); setTimeout(一回, 1200); });
+      })();
+    }, function () { おしまい(); });
+    return 流;
   }
-  function 声を得る(x) {
-    return 声を頼む(x).then(function (r) {
-      if (Array.isArray(r) && r.length) { r.slice(1).forEach(function (b) { 道具.声.足す(b); }); return r[0]; } // 文が分かれて来たら続けて鳴らす
-      return '';
-    });
+  function 最初を待つ(流, f) {
+    if (流.片.length || 流.済み) return f();
+    var 残り = 最初の待ちms - (Date.now() - 流.始め); if (残り <= 0) return f();
+    var 済 = false, g = function () { if (済) return; 済 = true; f(); };
+    流.待ち手.push(g); setTimeout(g, 残り);
   }
+  function 声の秒(x, 流) { 様.textContent = '🔊 ' + 人(x.だれ).名 + '（声まで ' + ((流.初めて - 流.始め) / 1000).toFixed(1) + '秒）'; }
   // 読んでいる人の顔と、その行が光る
   // 動く顔: 開いている間だけ再生（話し中 = 話す、ほか = 立つ）。閉じたら止める
   function 顔を動かす() {

@@ -1165,7 +1165,9 @@ button{-webkit-user-select:none;user-select:none}
 .会-丸[data-動く]>img{visibility:hidden}
 .会-全身{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:50%}
 .会-全身 .動-静止{display:none}
-.会-全身 .動-絵{position:absolute;left:50%;top:2%;width:230%;height:auto;max-width:none;transform:translateX(-50%);object-fit:contain}
+/* 12-19 ケンジ「愛莉もセツナと同じサイズに。胸元より上」: 全身の動きを丸の3.3倍の高さにして上から切る（max-height を外す。前は丸に全身が収まっていた） */
+.会-全身 .動-絵{position:absolute;left:50%;top:-1%;height:330%;width:auto;max-width:none;max-height:none;transform:translateX(-50%);object-fit:contain}
+.会-顔[data-だれ=愛莉] .会-丸>img{object-fit:cover;object-position:50% 0;transform:scale(1.9);transform-origin:50% 0}
 .会-行 .会-吹[data-便箋=夜空]{color:#1d2550;background-color:#eef1fb;background-image:repeating-linear-gradient(transparent 0 calc(1.55em - 1px),#5b6fc422 calc(1.55em - 1px) 1.55em);border:1px solid #c9a95a;box-shadow:0 1px 2px #0002}
 .会-行 .会-吹[data-便箋=夜空]::after{color:#b38a2a}
 .会-吹[data-待ち]{letter-spacing:.3em;opacity:.7;animation:会-待つ 1.2s ease-in-out infinite;cursor:default}

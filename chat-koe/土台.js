@@ -156,7 +156,7 @@
   }
   // 速さの記録: 宿への呼びごとに「何秒かかったか」と「前の呼びから何秒あいたか」（あくと宿が冷える）を残す
   var 速さの記録 = [], 前の呼び = 0, 温めの間ms = 90 * 1000;
-  var 門の耳なし = false;
+  var 門の耳なし = false, 門のわけ = ''; // 12-19: 近道を使えないわけ（灰色の字の秒に添える。404 = Cloudflare に GROQ_KEY がない）
   function 門の耳を使う() { return !門の耳なし && !鍵の口.見本か() && location.protocol === 'https:' && !/github\.io$/.test(location.hostname) && typeof fetch === 'function'; }
   // 温め: しばらく呼んでいないとき、軽い道（引き出しを見る）を1回だけ呼んで、宿のサーバーと鍵の確かめを起こしておく。
   // 字を打ちはじめた時・画面にもどった時に土台が呼ぶ（塊は何もしなくてよい）
@@ -331,7 +331,7 @@
       }
       function 仮を出す() {
         var t = Date.now();
-        if (止めた || 仮やめ || 仮の中 || !録り || 録り.length - 仮の位置 < 8 || t - 前の仮 < 仮の間ms || t - 始めた時 < 1200 || 声数 < 4) return;
+        if (止めた || 仮やめ || 仮の中 || !録り || 録り.length - 仮の位置 < 8 || t - 前の仮 < (仮の位置 ? 仮の間ms : 1500) || t - 始めた時 < 1200 || 声数 < 4) return;
         var 重ね = Math.ceil(重ね秒 * ac.sampleRate / 2048), 片 = 録り.slice(Math.max(0, 仮の位置 - 重ね)), n = 0, 和 = 0;
         仮の位置 = 録り.length; 前の仮 = t;
         片.forEach(function (p) { n += p.length; }); var 全 = new Float32Array(n), k = 0; 片.forEach(function (p) { 全.set(p, k); k += p.length; });
@@ -346,7 +346,7 @@
             仮の文 = つなぐ(仮の文, x.文);
             var 秒 = { 待ち: Math.max(0, n / ac.sampleRate - 重ね秒), 録った: n / ac.sampleRate, 用意: 用意, 往復: 往復, 宿の分: 宿の往復の目安() };
             秒.文 = '話しはじめの字が灰色になるまで約' + (秒.待ち + 秒.用意 + 秒.往復).toFixed(1) + '秒（ためる' + 秒.待ち.toFixed(1) + '・音' + 秒.録った.toFixed(1) + '秒ぶん・用意' + 秒.用意.toFixed(1) + '・送って戻る' + 秒.往復.toFixed(1)
-              + (x.門 ? '＝門の近道（Cloudflare → 聞きとり）' : 秒.宿の分 != null ? '＝宿のサーバー' + Math.min(秒.宿の分, 秒.往復).toFixed(1) + '＋聞きとり' + Math.max(0, 秒.往復 - 秒.宿の分).toFixed(1) : '') + '）';
+              + (x.門 ? '＝門の近道（Cloudflare → 聞きとり）' : 門のわけ ? '＝近道なし: ' + 門のわけ + '・宿のサーバーで' : 秒.宿の分 != null ? '＝宿のサーバー' + Math.min(秒.宿の分, 秒.往復).toFixed(1) + '＋聞きとり' + Math.max(0, 秒.往復 - 秒.宿の分).toFixed(1) : '') + '）';
             try { o.仮の字(仮の文, 番, 仮の秒を出すか ? 秒 : null); } catch (e) { }
           }
           else if (/429|rate|limit|上限|多すぎ|混んで/i.test(x.わけ || '')) 仮やめ = true; // 聞きとりの上限に当たったら、この録りでは仮の字をやめる
@@ -420,7 +420,7 @@
     // 12-18 聞きとりの近道: Cloudflare の住所では、宿の門の /_listen（Groq へ直に）を先に使う。GAS を通る往復（約4秒）がなくなる。
     //   門に GROQ_KEY がない・通れないときは、この開きの間は今の道（根幹/聞きとり）だけを使う
     function wavを字に(wav) {
-      if (門の耳を使う()) return 門で字に(wav).then(null, function () { 門の耳なし = true; return GASで字に(wav); });
+      if (門の耳を使う()) return 門で字に(wav).then(null, function (e) { 門の耳なし = true; 門のわけ = /404/.test(String(e && e.message)) ? 'Cloudflare に GROQ_KEY がまだない' : String(e && e.message || e).slice(0, 40); return GASで字に(wav); });
       return GASで字に(wav);
     }
     function 門で字に(wav) {

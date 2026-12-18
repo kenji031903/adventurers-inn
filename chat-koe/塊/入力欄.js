@@ -1,3 +1,5 @@
+// 版15（12-19 ケンジ「マイクは通った。でも送れない」）: 録っている間に ➤ を押すと、録りを止めて字になるのを待ってから送る（前は欄が空のままなので何も起きなかった）。
+//   字が来なければ灰色の字で送る。どの欄も同じ（横）
 // 版14（12-18 ケンジ「押してもすぐは送らず溜めて、言葉も足して1回で送る」）: 📮 まとめて送る は、欄に書きかけの字（と付けた写真）も最後の1通として一緒に送る
 // 版13（12-18 絵日記の 📷）: 縮める を 道具.入力.縮める として貸す（チャットの ＋ も絵日記も同じ縮め方・同じ名前の付け方＝横）。
 //   撮った時は JPEG の中の撮った日時（Exif）を先に読み、なければファイルの日時。絵日記行きには 日 と 想い出の名（YYYY-MM-DD_hhmmss）も付ける
@@ -21,7 +23,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v14', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v15', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -50,7 +52,8 @@
     var 仮 = document.createElement('div'); 仮.className = '土台-仮'; 仮.hidden = true; // 話している間の灰色の字（マイクの口の 仮の字）
     枠.appendChild(欄); 枠.appendChild(仮); 枠.appendChild(帯); if (会場) 枠.appendChild(会場); 箱.appendChild(枠);
     var 仮秒 = document.createElement('div'); 仮秒.className = '土台-仮の秒'; 仮秒.hidden = true; 枠.insertBefore(仮秒, 帯);
-    function 仮を見せる(t, 秒) { 仮.textContent = t || ''; 仮.hidden = !t; 仮秒.textContent = t && 秒 ? 秒.文 : ''; 仮秒.hidden = !(t && 秒); }
+    var 仮の最後 = '';
+    function 仮を見せる(t, 秒) { if (t) 仮の最後 = t; 仮.textContent = t || ''; 仮.hidden = !t; 仮秒.textContent = t && 秒 ? 秒.文 : ''; 仮秒.hidden = !(t && 秒); }
     var 話題 = '', 話題札 = document.createElement('div'); 話題札.className = 'nyu-話題'; 話題札.hidden = true; 枠.insertBefore(話題札, 欄);
     var 話題の字 = document.createElement('span'); 話題札.appendChild(話題の字);
     var 話題の消 = document.createElement('button'); 話題の消.textContent = '×'; 話題の消.setAttribute('aria-label', '話題の札を外す'); 話題札.appendChild(話題の消);
@@ -65,7 +68,15 @@
     欄.addEventListener('input', function () { 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); });
     // スマホは Enter で改行、パソコンは Ctrl+Enter で送る
     欄.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && !ev.isComposing) { ev.preventDefault(); 送る(); } });
+    var 送り待ち = 0;
     function 送る() {
+      // 録っている・字にしている途中: 止めて、字になったら送る
+      if (マの今 || 字待ち) {
+        if (!送り待ち) { 送り待ち = setTimeout(待ちを送る, 12000); 仮の最後 = 仮.textContent || 仮の最後; }
+        if (マの今) マを止める(false); 状.textContent = '字にしてから送るね…';
+        setTimeout(function () { if (送り待ち && !マの今 && !字待ち) 待ちを送る(); }, 1500); // 止めても字にする片がなかったとき
+        return;
+      }
       var v = 欄.value.trim(), 品 = 荷 ? 荷.品() : [];
       if (荷 && 荷.読み中()) { 道具.知らせ.出す('写真を縮めているところ。少し待ってね'); return; }
       if (!v && !品.length) return;
@@ -73,6 +84,11 @@
       if (typeof o.送る !== 'function') return;
       if (o.送る(頭(v), 品) === false) return; // 送れなかったときは 欄も棚もそのまま
       欄.value = ''; 道具.しまう.書く(下書きの鍵, ''); 高さ(); if (荷) 荷.空に();
+    }
+    function 待ちを送る() {
+      clearTimeout(送り待ち); 送り待ち = 0;
+      if (!欄.value.trim() && 仮の最後) { 欄.value = 仮の最後; 高さ(); } // 字が来なかったら灰色の字で
+      仮の最後 = ''; 仮を見せる(''); 見た目(); 送る();
     }
     送.onclick = 送る;
     if (貯) {
@@ -89,7 +105,7 @@
         欄.focus();
       };
     }
-    var マの今 = null, 字待ち = 0;
+    var マの今 = null, 字待ち = 0; // 送り待ち は上（送る の前）
     function 見た目() { マ.setAttribute('data-光る', マの今 ? '1' : '0'); マ.textContent = マの今 ? '■' : '🎤'; 状.textContent = マの今 ? '🔴 録ってるよ' : 字待ち ? '字にしてるよ…' : ''; }
     function マを止める(送らず) { var m = マの今; マの今 = null; if (m) m.止める(!送らず); 見た目(); }
     マ.onclick = function () {
@@ -101,8 +117,9 @@
         字になった: function (文, わけ) {
           字待ち = Math.max(0, 字待ち - 1); 仮を見せる('');
           if (文) { 欄.value += (欄.value && !/\s$/.test(欄.value) ? ' ' : '') + 文; 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); }
-          else if (わけ) 道具.知らせ.出す('字にできなかったよ（' + わけ + '）');
+          else if (わけ && !送り待ち) 道具.知らせ.出す('字にできなかったよ（' + わけ + '）');
           見た目();
+          if (送り待ち && !字待ち && !マの今) 待ちを送る();
         },
         長すぎ: function () { 道具.知らせ.出す('85秒になったので、区切って字にするね'); },
         取られた: function () { マの今 = null; 見た目(); }
@@ -458,5 +475,5 @@
     口.外の口 = { 数: function () { return 引きの品().length; }, 足す: ためる };
     return 口;
   }
-  道具.入力.預ける(Object.freeze({ 版: 'v14', 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
+  道具.入力.預ける(Object.freeze({ 版: 'v15', 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
 });
