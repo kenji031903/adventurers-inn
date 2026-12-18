@@ -249,10 +249,10 @@ textarea.部-欄の中{resize:vertical}
 .fi-舞台{height:min(52vh,360px);display:flex;align-items:center;justify-content:center;margin:6px 0}
 .fi .部-帯 .部-ボ[aria-current=true]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
 /* 窓置き（版13）: 窓は画面のいちばん上までかぶってよい。マスコットより下・メニューより下 */
-.土台-窓置き{position:fixed;inset:0;right:34px;z-index:24;pointer-events:none}
-/* 窓はランタンの通り道（右の34px／チャットが開いているときはチャットの左の34px）にかぶらない。狭い画面でチャットを開いたら、チャットの上だけに置く */
-html[data-話す] .土台-窓置き{right:calc(min(600px,100% - 52px) + 34px)}
-@media (max-width:699px){html[data-話す] .土台-窓置き{right:0;left:54px}}
+.土台-窓置き{position:fixed;inset:0;left:34px;right:34px;z-index:24;pointer-events:none}
+/* 窓は左右に同じ34pxの余白をあけて真ん中に出る（右はランタンの通り道、左は最小化した札。12-18 ケンジ）。チャットが開いているときはチャットの左の34px。狭い画面でチャットを開いたら、チャットの上だけに置く */
+html[data-話す] .土台-窓置き{right:calc(min(600px,100% - 32px) + 34px)}
+@media (max-width:699px){html[data-話す] .土台-窓置き{right:34px;left:34px}}
 .土台-窓置き>*{pointer-events:auto}
 
 /* 絵日記（版2） */
@@ -442,7 +442,7 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .土台-背景{position:fixed;inset:0;z-index:0;pointer-events:none}
 .土台-背景>*{pointer-events:auto}
 .土台-上{position:relative;z-index:5}
-.土台-話す{position:fixed;top:0;right:0;bottom:0;width:calc(100% - 52px);max-width:600px;z-index:20;display:flex;flex-direction:column;background:var(--面)}
+.土台-話す{position:fixed;top:0;right:0;bottom:0;width:calc(100% - 32px);max-width:600px;z-index:20;display:flex;flex-direction:column;background:var(--面)}
 .土台-話す[hidden]{display:none}
 .土台-話す頭{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 12px;font-weight:700}
 .土台-話す題{flex:1;min-width:0}
@@ -452,7 +452,8 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .土台-話す .土台-中{flex:1;min-height:0;position:relative}
 .土台-灯{position:fixed;right:0;top:44%;z-index:26;width:32px;height:60px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--濃い枠);border-right:0;border-radius:16px 0 0 16px;background:var(--面)}
 .土台-灯 svg{width:22px;height:32px;display:block;pointer-events:none}
-html[data-話す] .土台-灯{right:min(600px,calc(100% - 52px))}
+html[data-話す] .土台-灯{right:min(600px,calc(100% - 32px))}
+.土台-灯[data-引き="1"]{cursor:grabbing;filter:brightness(1.15)}
 html[data-話す] .ma-子,html[data-話す] .ma-ひとこと{display:none!important}
 html[data-一つ窓] .土台-灯,html[data-一つ窓] .土台-背景,html[data-一つ窓] .土台-話す{display:none!important}
 /* チャットの欄（今の宿と同じ: 横いっぱいの欄、下に丸いボタンの列） */

@@ -1,3 +1,5 @@
+// 宿の広間（版8: みんなの会話。暮らしの台本の塊から来る手順（合図「台本で暮らす」）で動き、会話（合図「台本で言う」）を吹き出しで言う。台本のない子はいつもの流れのまま）
+// 宿の広間（版7: みんなが一人ずつ好きな時に動く。動きだす時を3秒以上ずらす（v243 の 待ちを決める）・4割はただ歩く・また動く時もずらす）
 // 宿の広間（版6: すれちがう時の前後の入れかわりに 12px のあそび（経験の帳 lu-075 の ちらつき））
 // 宿の広間（版5: 窓の戸は横に縮めて開く（立体の回しは ちらつく）・大きい殻の絵は ほどき終えてから替える）
 // 宿の広間（版1）2026-12-17 セツナ: 今の宿の1階（1階案17）の部屋を、新しい宿のいちばん後ろ（背景）に描く塊。
@@ -19,7 +21,7 @@
 //  ・マスコットの子（合図「マスコットの子」）は、部屋が見えている間は部屋の子になる: 下の入口から歩いて入ってきて、
 //    合図「部屋のマスコット {いる:true}」でマスコットの塊に浮いている体を隠させる。さわるとメニュー。部屋が隠れたら返す（同じ子が2人出ない）。
 //  ・家具を押した時に何をするかは 家具の役 の塊の表（家具の id で引く）。明かりと本棚は部屋の中のことなので、ここがする。
-土台.塊を登録({ 名前: '宿の広間', 版: 'v6', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v8', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -128,7 +130,7 @@
     ぶらぶら: [{ 行: '' }]
   };
   function 流れの重さ(時) {
-    var w = { コーヒー: 2, 本: 2, 料理: 2, 窓: 1, ひと休み: 1, 右のソファ: 2, ぶらぶら: 3 };
+    var w = { コーヒー: 2, 本: 2, 料理: 2, 窓: 1, ひと休み: 1, 右のソファ: 2, ぶらぶら: 0 };
     if (時 >= 7 && 時 < 9 || 時 >= 12 && 時 < 13 || 時 >= 18 && 時 < 20) w.料理 *= 3;
     if (時 >= 5 && 時 < 10) { w.本 *= 2; w.コーヒー *= 2; }
     return w;
@@ -263,7 +265,7 @@
     var 話す板 = html.hasAttribute('data-話す'), 広い = vw >= 640 && vw >= vh * 0.9, k, x0, ty, 見幅 = vw, 覆う = 話す板 && !広い;
     if (配置中) { k = Math.min(vw / W, vh / H); x0 = (vw - W * k) / 2; ty = (vh - H * k) / 2; }
     else if (広い) {
-      var 板 = 話す板 ? Math.min(600, vw - 52) : 0, rw = vw - 板;
+      var 板 = 話す板 ? Math.min(600, vw - 32) : 0, rw = vw - 板;
       if (rw < 240) { rw = vw; 覆う = 話す板; }
       k = Math.max(rw / W, vh / 1650);
       var hv = Math.min(H, vh / k), y0 = hv >= 1480 ? 0 : Math.max(0, Math.min(H - hv, Math.min(1480 - hv, 250)));
@@ -362,6 +364,17 @@
   }
   // 経験の帳 lu-075: すれちがう子どうしで前後が行ったり来たりすると ちらつく。歩く間は 12px より動いた時だけ前後を変える（止まる時・置く時は すぐ変える）
   function 重なり(c, y, 歩き) { if (歩き && c.zy != null && Math.abs(y - c.zy) < 12) return; c.zy = y; c.e.style.zIndex = Math.round(Math.floor(y / 6) * 12 + 10 + c.番 * 2); }
+  // v243 の fif待ちを決める: 待っている子どうしで、動きだす時が3秒より近くならないように選ぶ（みんな一度に動きださない）
+  function 待ちを決める(c, 基, 幅) {
+    var 今 = Date.now(), v = 基;
+    for (var k = 0; k < 8; k++) {
+      v = 基 + Math.random() * 幅;
+      var 当たる = 子表.some(function (d) { return d !== c && d.動きだす && Math.abs(d.動きだす - (今 + v * 1000)) < 3000; });
+      if (!当たる) break;
+    }
+    c.動きだす = 今 + v * 1000;
+    return v;
+  }
   function 待つ(c, 秒, 次) {
     clearTimeout(c.時計);
     c.時計 = setTimeout(function () { c.時計 = null; if (止まるか() || c.話し中 || 配置中) { c.再開 = 次; return; } 次(); }, 秒 * 1000);
@@ -423,18 +436,23 @@
     var w = 流れの重さ(new Date().getHours()), 合計 = 0, k;
     if (!配置.広い) for (k in w) { var r0 = 流れの室(k); if (r0 >= 0 && r0 !== 室) w[k] = 0; }
     for (k in w) 合計 += w[k];
+    if (Math.random() < 0.4 || !合計) return 'ぶらぶら'; // v243 と同じ: 4割は好きな所へ歩くだけ、6割は流れ（コーヒー・本…）
     var r = Math.random() * 合計; for (k in w) { r -= w[k]; if (r <= 0 && w[k] > 0) return k; } return 'ぶらぶら';
   }
   function しぐさ(c, 字) { c.印.textContent = 字 || ''; c.印.hidden = !字; }
   function 次の行い(c) {
     c.再開 = null;
     if (止まるか() || c.話し中 || 配置中) { c.再開 = function () { 次の行い(c); }; return; }
-    var 手 = 流れ表[流れを選ぶ()], i = 0;
+    var 手 = c.台本 && c.台本.length ? 台本の手(c.台本) : 流れ表[流れを選ぶ()], i = 0;
+    c.台本 = null;
     放す(c);
     (function 次() {
-      if (i >= 手.length) { しぐさ(c, ''); c.座 = false; c.e.removeAttribute('data-座'); 待つ(c, 3 + Math.random() * 5, function () { 次の行い(c); }); return; }
+      if (i >= 手.length) { しぐさ(c, ''); c.座 = false; c.e.removeAttribute('data-座'); 待つ(c, 待ちを決める(c, 4, 8), function () { 次の行い(c); }); return; }
       var s = 手[i++];
-      if (s.行 != null) { var p = 行き先(c, s.行); 放す(c); if (p.名) 取った[p.名] = c; しぐさ(c, ''); 歩く(c, p, 次); }
+      if (s.点) { 放す(c); しぐさ(c, ''); 歩く(c, s.点, 次); }
+      else if (s.行 != null) { var p = 行き先(c, s.行); 放す(c); if (p.名) 取った[p.名] = c; しぐさ(c, ''); 歩く(c, p, 次); }
+      else if (s.言) { 台本の吹(c, s.言, s.間); 待つ(c, s.間 / 1000, 次); }
+      else if (s.待) 待つ(c, s.待, 次);
       else if (s.座る) { c.座 = true; c.e.setAttribute('data-座', ''); しぐさ(c, s.しぐさ); 待つ(c, s.秒, 次); }
       else { しぐさ(c, s.しぐさ); 待つ(c, s.秒, 次); }
     })();
@@ -492,6 +510,41 @@
       待つ(c, 3 + Math.random() * 4, function () { 次の行い(c); });
     }, hm0);
   }
+  // ---------------- みんなの会話（暮らしの台本の塊が決めた手順と会話を、ここで動き・吹き出しにする）
+  //  手順の 行 は宿の場所の名前（テーブル は テーブル席）か [x, y]（部屋の点。床の中に寄せる）。言 はその子の吹き出し。
+  function 台本の手(列) {
+    return 列.map(function (s) {
+      if (s.行 != null) {
+        if (Array.isArray(s.行)) { var x = Math.max(52, Math.min(W - 52, +s.行[0])), y = Math.max(壁のy(x) + 8, Math.min(H - 6, +s.行[1])); return { 点: 近い空き(x, y) }; }
+        var 名 = s.行 === 'テーブル' ? 'テーブル席' : s.行; return { 行: 場所表[名] || 席の組[名] ? 名 : '' };
+      }
+      return s;
+    });
+  }
+  function 見えている子か(c) { if (!c || c.隠 || document.hidden || 配置中) return false; var r = c.体.getBoundingClientRect(); return r.right > 0 && r.left < 配置.vw && r.bottom > 0; }
+  var 台本の吹の時計 = null, 台本の話し手 = null, 追う = 0;
+  function 台本の吹(c, 文, 間) {
+    if (話し手 && 話し手 !== c || !見えている子か(c)) return; // ケンジがさわって話している間は、会話の吹き出しを出さない
+    吹を出す(c, 文); 台本の話し手 = c; clearTimeout(吹の時計); clearTimeout(台本の吹の時計);
+    var 終わり = Date.now() + (間 || 3000);
+    cancelAnimationFrame(追う);
+    (function 追いかける() { // 歩いている子の上に吹き出しをついていかせる（出ている間だけ）
+      if (台本の話し手 !== c || 吹.hidden) return;
+      var r = c.体.getBoundingClientRect(), w = 吹.offsetWidth || 200, h = 吹.offsetHeight || 48;
+      吹.style.left = Math.round(Math.max(8, Math.min(配置.vw - w - 8, (r.left + r.right) / 2 - w / 2))) + 'px'; 吹.style.top = Math.round(Math.max(8, r.top - h - 6)) + 'px';
+      if (Date.now() < 終わり) 追う = requestAnimationFrame(追いかける);
+    })();
+    台本の吹の時計 = setTimeout(function () { if (台本の話し手 === c && !話し手) 吹.hidden = true; 台本の話し手 = null; }, 間 || 3000);
+  }
+  道具.掲示板.聞く(道具.合図.台本で暮らす, function (d) {
+    var c = 子を探す(String(d && d.だれ || '')); if (!c || !Array.isArray(d.手順) || !d.手順.length) return;
+    c.台本 = d.手順.slice(0, 12);
+    if (c.話し中 || 配置中 || 止まるか() || c.e.hasAttribute('data-入る')) { c.再開 = function () { 次の行い(c); }; return; } // 今の用が済んだら台本へ
+    その場で止める(c); しぐさ(c, ''); c.座 = false; c.e.removeAttribute('data-座'); 放す(c);
+    待つ(c, 0.5 + Math.random() * 3, function () { 次の行い(c); }); // 4人が同じ瞬間に動きださないように少しずらす
+  });
+  道具.掲示板.聞く(道具.合図.台本で言う, function (d) { var c = 子を探す(String(d && d.だれ || '')); if (c && d.文) 台本の吹(c, String(d.文).slice(0, 60), Math.min(9000, Math.max(2500, +d.間 || 3000))); });
+
   道具.掲示板.聞く(道具.合図.マスコットの子, function (d) { var n = String(d && d.子 || ''); if (n === 役の名) return; 役の名 = n; 役を見直す(true); });
 
   // ---------------- 家具を動かす（v243 の 家具の配置 を小さくしたもの。⚙ 設定の「🛋 広間」から）
@@ -564,7 +617,8 @@
   子表.forEach(function (c) { var p = 近い空き(c.x, c.y); c.x = p.x; c.y = p.y; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); });
   function みんな動く() {
     止めの印(); if (止まるか() || 配置中) return;
-    子表.forEach(function (c) { if (c.話し中) return; var f = c.再開; c.再開 = null; if (f) f(); else if (!c.時計) 次の行い(c); });
+    // また動くときも、ひとりずつ間をあけて（板を閉じた・画面にもどった時に4人が一度に歩きださない）
+    子表.forEach(function (c) { if (c.話し中) return; var f = c.再開; c.再開 = null; if (!f && c.時計) return; 待つ(c, 待ちを決める(c, 0.4, 7), f || function () { 次の行い(c); }); });
   }
   function みんな止まる(今すぐ) {
     止めの印();
@@ -585,5 +639,5 @@
   } catch (e) { }
   止めの印(); 始まった = true;
   // はじめは少しずつずらして歩きだす（4人が同時に動かない）。マスコットの子は、合図が来たら入口から入ってくる（その時この待ちは消える）
-  子表.forEach(function (c, n) { 待つ(c, 2 + n * 3.5 + Math.random() * 2, function () { 次の行い(c); }); });
+  子表.forEach(function (c, n) { 待つ(c, 待ちを決める(c, 1.5 + n * 3, 3), function () { 次の行い(c); }); });
 });

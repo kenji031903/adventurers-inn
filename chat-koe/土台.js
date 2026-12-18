@@ -404,7 +404,29 @@
     画面.帯 = 要素('nav', '土台-札たち', 画面.話す);
     画面.灯 = 要素('button', '土台-灯', root); 画面.灯.setAttribute('aria-label', 'チャットを開く'); 画面.灯.setAttribute('data-払いなし', '1');
     画面.灯.innerHTML = '<svg viewBox="0 0 22 32" aria-hidden="true"><path d="M8 2.5h6M11 2.5v3" stroke="#f6e7c4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4.5 6.5h13l-1.5 3h-10z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/><rect x="5" y="9.5" width="12" height="14" rx="3" fill="#ffd27a" stroke="#3b2412" stroke-width="1.6"/><ellipse cx="11" cy="16.5" rx="3.6" ry="5" fill="#fff3c4"/><path d="M11 12.6c2 2.1 2 4.4 0 6.3c-2-1.9-2-4.2 0-6.3z" fill="#f08a24"/><path d="M8.3 9.8v13.4M13.7 9.8v13.4" stroke="#3b2412" stroke-width=".9"/><path d="M6 23.5h10l1.5 3h-13z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/></svg>';
-    画面.灯.onclick = function () { 話すを開く(画面.話す.hidden); };
+    // 12-18 ケンジ: ランタンは上下に引いて動かせる（場所は しまう '灯のy' に覚える。チャットを開いても閉じても同じ高さ）。少ししか動かなければ「押した」
+    (function () {
+      var 灯 = 画面.灯, 押し = null, 引いた時 = 0;
+      function 置く(y) { y = Math.min(0.92, Math.max(0.08, y)); 灯.style.top = 'calc(' + (y * 100).toFixed(2) + '% - 30px)'; return y; }
+      var 覚え = しまう読む('灯のy', null); if (typeof 覚え === 'number' && isFinite(覚え)) 置く(覚え);
+      灯.style.touchAction = 'none';
+      灯.addEventListener('pointerdown', function (e) { if (e.button > 0) return; var r = 灯.getBoundingClientRect(); 押し = { y: e.clientY, 元: (r.top + r.height / 2) / Math.max(1, innerHeight), 動いた: false }; try { 灯.setPointerCapture(e.pointerId); } catch (x) { } });
+      灯.addEventListener('pointermove', function (e) {
+        if (!押し) return; var dy = e.clientY - 押し.y;
+        if (!押し.動いた && Math.abs(dy) < 8) return;
+        押し.動いた = true; 灯.setAttribute('data-引き', '1'); 押し.今 = 置く(押し.元 + dy / Math.max(1, innerHeight));
+      });
+      function 離した() { var p = 押し; 押し = null; if (!p) return; 灯.removeAttribute('data-引き'); if (p.動いた) { 引いた時 = Date.now(); しまう書く('灯のy', +p.今.toFixed(4)); } }
+      灯.addEventListener('pointerup', 離した); 灯.addEventListener('pointercancel', 離した);
+      灯.onclick = function () { if (Date.now() - 引いた時 < 400) return; 話すを開く(画面.話す.hidden); };
+    })();
+    // 12-18 ケンジ: チャットを開いている間、チャットの外の余白（宿の部屋）をさわったら閉じる。ランタン・窓・札・メニュー・浮いている子は別
+    root.addEventListener('click', function (e) {
+      if (!画面.話す || 画面.話す.hidden) return;
+      var t = e.target;
+      if (!(t === root || t === document.body || (画面.背景 && 画面.背景.contains(t)))) return;
+      話すを開く(false);
+    });
     画面.メニュー = 要素('div', '土台-メニュー', root); 画面.メニュー.hidden = true;
     三.onclick = function () { メニューを開く(); };
     // メニューの外をさわると閉じる（☰・メニューの中・宿の上に浮かぶもの は除く）
