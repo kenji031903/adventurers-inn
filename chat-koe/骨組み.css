@@ -249,8 +249,8 @@ textarea.部-欄の中{resize:vertical}
 .fi-舞台{height:min(52vh,360px);display:flex;align-items:center;justify-content:center;margin:6px 0}
 .fi .部-帯 .部-ボ[aria-current=true]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
 /* 窓置き（版13）: 窓は画面のいちばん上までかぶってよい。マスコットより下・メニューより下 */
-.土台-窓置き{position:fixed;inset:0;left:34px;right:34px;z-index:24;pointer-events:none}
-/* 窓は左右に同じ34pxの余白をあけて真ん中に出る（右はランタンの通り道、左は最小化した札。12-18 ケンジ）。チャットが開いているときはチャットの左の34px。狭い画面でチャットを開いたら、チャットの上だけに置く */
+.土台-窓置き{position:fixed;inset:0;z-index:24;pointer-events:none}
+/* 12-18 ケンジ「ランタンで潰れてる分も含めて横幅を広げたい。右も左も」: 窓は画面の左右いっぱいまで。ランタンとしまった札は窓より上に浮く（前は左右に34pxあけていた）。チャットが開いているときはチャットの左の34px。狭い画面でチャットを開いたら、チャットの上だけに置く */
 /* 版: チャットを開いても窓置きは縮めない（窓が半分にならない）。かかる窓は 窓の枠 が左へよける */
 .土台-窓置き>*{pointer-events:auto}
 
@@ -1023,3 +1023,12 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .会-時{flex:none;font-size:10px;opacity:.65;margin-bottom:2px}
 .会-行[data-読み中] .会-吹{outline:2px solid #ffd86a;outline-offset:2px}
 .awa[data-名=セツナ] .awa-名{color:#7a5cc2}
+
+/* チャット 版20: 質問の札（欄の上・押すと📥ストックへ） */
+.ch-問い{margin:4px 8px 2px;padding:6px 8px;border-radius:12px;background:rgba(255,248,232,.94);border:1px solid rgba(120,80,30,.35);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.ch-問いの題{font-size:13px;line-height:1.4;color:#4a3216;max-height:3.6em;overflow:hidden;margin-bottom:5px}
+.ch-問いの案{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.ch-問いの案::-webkit-scrollbar{display:none}
+.ch-問いの札{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid #b08a52;background:#fff;color:#4a3216;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
+.ch-問いの札:active{background:#f3e3c2}
+.ch-問いのあと{flex:0 0 auto;padding:6px 10px;border:0;background:none;color:#7a5a2a;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}

@@ -1,3 +1,5 @@
+// 版5（12-18 ケンジ「今日一日は今日一日のノート。写真は独立してスワイプ」「上写真の方が好き」）: 1日1ページ。写真は上に1本の列（撮った順・横にめくる・書いた時だけ下に一言）、下に字。字だけの日は写真の場所なし。
+//   📋 貼る: 写真を貼ると その日へすぐ置く（縮めて・日時の名・AIは通さない）。書く欄では欄の中へ
 // 版4（12-18 ケンジ「前の宿の絵日記はかなりよく作られてた。編集ボタンとか。絵日記に写真を入れる」）: 今の宿（v243）の 書く 側を入れた。
 //   ✏️ 書く（その日の日記を書く・直す。下書きは端末に・📄 ひな形・🏷️ タグ・🔗 リンク・🎤 声・日付を押すと日を動かす）
 //   1日の画面: 字を押すと その塊だけ その場で直す（💾 しまう／✖ やめる）・＋ ここに書く・下に 📷 写真を足す／📸 撮る／💾 保存
@@ -15,7 +17,7 @@
 // 写真は 絵の倉（道具.絵.取る）に頼む: 1回目は宿から切れ切れに読み、2回目からは端末の中からすぐ出す。
 // 見本（🧪）のときは、しまう も 絵の倉 も別の棚（見本/）を使い、本物の写しとまぜない。
 // 絵日記は人に見せないもの。中身は鍵つきの宿の口からだけ読む（GitHub の中には何も置かない）。
-土台.塊を登録({ 名前: '絵日記', 版: 'v4', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', 'マイク'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '絵日記', 版: 'v5', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', 'マイク'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 曜 = ['日', '月', '火', '水', '木', '金', '土'];
   var 一枚の上 = 24 * 1048576;          // 写真1枚の上限（切れ切れに読むとき）
@@ -429,6 +431,7 @@
     要('div', 'nk-小 nk-日付', 紙, 日.replace(/-/g, '/'));
     場.注 = 要('div', 'nk-注', 紙);
     場.性 = 要('div', 'nk-性', 紙);
+    場.上絵 = 要('div', 'nk-上の絵', 紙); 場.上絵.hidden = true;
     場.本 = 要('div', 'nk-本文', 紙);
     // 版4: 字の塊を押すと、その塊だけ その場で直す。＋ ここに書く は いちばん下に足す
     場.本.addEventListener('click', function (e) {
@@ -457,12 +460,12 @@
     if (!写し) {
       // 写しがないとき: 先に目録の写真だけ並べておき、字は部品の読みこみで待つ
       var 先の絵 = (行.写真 || []).filter(Boolean);
-      if (先の絵.length) { var 仮 = 要('div', 'nk-文', 場.本); 絵の列(仮, 先の絵, 日); }
+      if (先の絵.length) 上の列(日, 先の絵, {});
       部.読みこみ(場.本, function () { return 呼ぶ(道.絵日記の1日, { 日: 日 }); }, function (親, r) {
         if (世 !== 自分) return;
         var 文 = typeof r.文 === 'string' ? r.文 : '';
         日をしまう(日, 文, r.更新);
-        if (!文.trim()) { 空に(場.本); 部.空(場.本, 'この日は字がないよ'); 場.全 = ''; 場.更新 = String(r.更新 || ''); 場.追.hidden = false; return; }
+        if (!文.trim()) { 空に(場.本); if (場.上絵.hidden) 部.空(場.本, 'この日は字がないよ'); 場.全 = ''; 場.更新 = String(r.更新 || ''); 場.追.hidden = false; return; }
         描く(文, r.更新); 場.時.textContent = '⏱ ' + ((Date.now() - 始め) / 1000).toFixed(1) + '秒で開いたよ';
       }).読む();
       return;
@@ -479,15 +482,33 @@
       場.時.textContent = '前に読んだ写し（' + わけ(e) + '）';
     });
   }
+  // 版5: 写真は上の1本の列へ集める（本文の ![[絵]] と 目録の写真）。撮った順にならべる
+  var 集め = null;
+  function 時の印(名) { var m = /(\d{4})-?(\d\d)-?(\d\d)[_ T-]?(\d\d)?(\d\d)?(\d\d)?/.exec(String(名 || '')); return m ? m.slice(1).map(function (x) { return x || '00'; }).join('') : ''; }
+  function 上の列(日, 名々, 添え) {
+    var 見た = {}, 並 = [];
+    名々.forEach(function (n, k) { n = String(n || '').trim(); if (n && !見た[n]) { 見た[n] = 1; 並.push({ 名: n, 印: 時の印(n), k: k }); } });
+    並.sort(function (a, b) { if (a.印 && b.印 && a.印 !== b.印) return a.印 < b.印 ? -1 : 1; return a.k - b.k; });
+    場.上絵.hidden = !並.length; 空に(場.上絵);
+    if (!並.length) return;
+    var 列 = 絵の列(場.上絵, 並.map(function (x) { return x.名; }), 日);
+    Array.prototype.forEach.call(列.querySelectorAll('.nk-絵'), function (札) { var t = 添え[札.getAttribute('data-絵')]; if (t) 要('span', 'nk-絵の言葉', 札, t); });
+    絵の数を付ける(場.上絵);
+  }
   function 本文を描く(日, 文) {
     var h = 頭(文);
     空に(場.性); 空に(場.本);
+    var 目の絵 = ((行の(日) || {}).写真 || []).filter(Boolean);
+    集め = { 名: [], 添え: {} };
     if (h.title && h.title !== 日 && !/^\d{4}-\d\d-\d\d$/.test(String(h.title).trim())) { 場.副題.textContent = String(h.title); 場.副題.hidden = false; }
     [h.weather && '天気 ' + h.weather, h.mood && '気分 ' + h.mood].concat(並び(h.tags).map(function (x) { return '#' + x; })).filter(Boolean).forEach(function (x) { 要('span', '', 場.性, x); });
     場.性.hidden = !場.性.firstChild;
     var 本 = 本文だけ(文);
-    if (!本.trim()) { 部.空(場.本, 'この日は字がないよ'); return; }
-    md(場.本, 本, 日);
+    var 字ある = 本.replace(/!\[\[[^\]]+\]\]/g, '').trim();
+    if (字ある) md(場.本, 本, 日); else 本.replace(/!\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, function (_, n, t) { 集め.名.push(n.trim()); if (t && !/^\d+(x\d+)?$/.test(t.trim())) 集め.添え[n.trim()] = t.trim(); return ''; });
+    var 名々 = 集め.名.concat(目の絵), 添え = 集め.添え; 集め = null;
+    上の列(日, 名々, 添え);
+    if (!字ある) { if (!名々.length) 部.空(場.本, 'この日は字がないよ'); return; }
     絵の数を付ける(場.本);
   }
 
@@ -520,13 +541,15 @@
       var l = 行[i];
       if (/^\s*$/.test(l)) {
         var 空数 = 0; while (i < 行.length && /^\s*$/.test(行[i])) { 空数++; i++; }
+        if (集め && (!箱2.lastChild || i >= 行.length || 絵だけの行.test(行[i]))) return; // 写真を上へ寄せたあとの すき間は詰める
         var 前 = 箱2.lastChild, 前の絵か = !!(前 && 前.classList && 前.classList.contains('nk-絵たち')), 次の絵か = i < 行.length && 絵だけの行.test(行[i]);
         for (var k = 0, 空き = 空きの数(空数, 前の絵か, 次の絵か); k < 空き; k++) 要('p', 'nk-空き', 箱2, '\u00a0');
         return;
       }
       if (絵だけの行.test(l)) {
-        var 名々 = [];
-        while (i < 行.length && 絵だけの行.test(行[i])) { 行[i].replace(/!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g, function (_, n) { 名々.push(n.trim()); return ''; }); i++; }
+        var 名々 = [], 添え = {};
+        while (i < 行.length && 絵だけの行.test(行[i])) { 行[i].replace(/!\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, function (_, n, t) { 名々.push(n.trim()); if (t && !/^\d+(x\d+)?$/.test(t.trim())) 添え[n.trim()] = t.trim(); return ''; }); i++; }
+        if (集め) { 集め.名 = 集め.名.concat(名々); Object.keys(添え).forEach(function (k) { 集め.添え[k] = 添え[k]; }); return; }
         絵の列(箱2, 名々, 日);
         return;
       }
@@ -563,7 +586,7 @@
     String(文 == null ? '' : 文).split(/(!\[\[[^\]]+\]\]|\[\[[^\]]+\]\]|==[^=]+==|\*\*[^*]+\*\*|~~[^~]+~~|`[^`]+`|!?\[[^\]]*\]\([^)]*\))/).forEach(function (p) {
       if (!p) return;
       var m;
-      if ((m = /^!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec(p))) { 絵の列(親, [m[1].trim()], 日, true); return; }
+      if ((m = /^!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]$/.exec(p))) { if (集め) { 集め.名.push(m[1].trim()); return; } 絵の列(親, [m[1].trim()], 日, true); return; }
       if ((m = /^\[\[([^\]|]+)(?:\|([^\]]*))?\]\]$/.exec(p))) {
         var 先 = m[1].trim(), s = 要('span', 'nk-つなぎ', 親, '🔗 ' + (m[2] || 先).trim());
         var 先の日 = (/^(\d{4}-\d\d-\d\d)/.exec(先) || [])[1];
@@ -788,6 +811,26 @@
         else if (並.length === 1 && 顔 === '家') 日を開く(並[0]);
       });
     });
+  }
+  // 版5: 写真を貼る → その日へすぐ置く（日記の日ページ）／書く欄なら欄の中へ／家なら撮った日へ
+  function 貼った絵(e) {
+    var 品 = e.clipboardData && e.clipboardData.items, fs = [];
+    for (var k = 0; 品 && k < 品.length; k++) if (品[k].kind === 'file' && /^image\//.test(品[k].type)) { var f = 品[k].getAsFile(); if (f) fs.push(f); }
+    if (!fs.length) return;
+    var 欄 = e.target && e.target.closest ? e.target.closest('textarea') : null;
+    e.preventDefault();
+    if (欄 && 今の日) { 欄へ写真を足す(fs, 今の日, 欄, 場.注, false); return; }
+    if (顔 === '日' && 今の日) { その日へ置く(fs, 今の日); return; }
+    写真を日記へ足す(fs, 場.注);
+  }
+  箱.addEventListener('paste', 貼った絵);
+  function その日へ置く(fs, 日) {
+    var 自分 = 世;
+    return 縮めて送る(fs, 場.注, function (x) {
+      return 呼ぶ(道.写真を日記へ, { 日: 日, 想い出の名: 日 + String(x.想い出の名 || '').slice(10), b64: x.b64 }, { ms: 90000 }).then(function (r) {
+        var 名 = String(r.名 || 日 + String(x.想い出の名 || '').slice(10) + '.webp'); 控える(名, 日, x); return 名;
+      }, function (e) { 道具.知らせ.出す('📷 ' + わけ(e)); return ''; });
+    }).then(function (済) { 写しを捨てる(日); if (済) 目録を読む().catch(なにも).then(function () { if (世 === 自分 && 顔 === '日' && 今の日 === 日) 日を開く(日); }); });
   }
   // 書く画面・直す欄の 📷: その日の写真の箱に置いて、欄の中へ入れる（絵日記の写真を置く＝今の宿の 一度に置く）
   function 欄へ写真を足す(fs, 日, 欄, 注, 頭も) {
@@ -1047,7 +1090,7 @@
   var 幕 = null;
   function 大きく(列, 名) { // 全画面で見る形は 部品.大きく見る（宿じゅう1つ）。左右に払って前後の写真
     幕を閉じる();
-    var 全 = Array.prototype.slice.call(場.本.querySelectorAll('.nk-絵[data-絵]')).map(function (e) { return e.getAttribute('data-絵'); }).filter(function (n) { return !動画か(n); });
+    var 全 = Array.prototype.slice.call((場.上絵 ? 場.上絵.querySelectorAll('.nk-絵[data-絵]') : []).length ? 場.上絵.querySelectorAll('.nk-絵[data-絵]') : 場.本.querySelectorAll('.nk-絵[data-絵]')).map(function (e) { return e.getAttribute('data-絵'); }).filter(function (n) { return !動画か(n); });
     var 日 = 今の日;
     幕 = 部.大きく見る({ 数: 全.length, 始め: Math.max(0, 全.indexOf(名)), 取る: function (i) { return 絵を取る(全[i], 日, '先'); }, 閉じた: function () { 幕 = null; },
       ボタン: [{ 字: '消す', 絵: '🗑', 押す: function (i, 閉じる) { 写真を消す(全[i], 日, 閉じる); } }] });

@@ -59,7 +59,25 @@ async function 聞きとる(req, env) {
   return 返す({ 文 }, 200);
 }
 
+// 12-18 版3 本館を起こす（愛莉「5分ごとの見張り」・ケンジOK）: 宿のサーバー（GAS）は しばらく誰も呼ばないと寝て、次の1回が遅い。
+//   Cloudflare の時計（wrangler.jsonc の crons）で5分ごとに いちばん軽い道（根幹/引き出しを見る・ids なし）を1回だけ呼んで起こしておく。
+//   GAS 側の権限（時計の許可）は増やさない。口の URL はここに書かない: HONKAN_URL があればそれ、なければ 土台.js の既定の口を読む。夜中（2〜6時）は休む
+async function 本館を起こす(env) {
+  if (!env.YADO_KEY) return;
+  const 時 = (new Date().getUTCHours() + 9) % 24; if (時 >= 2 && 時 < 6) return;
+  let 口 = String(env.HONKAN_URL || '').trim();
+  if (!口) {
+    const r = await env.ASSETS.fetch(new Request('https://yado.invalid' + encodeURI('/chat-koe/土台.js')));
+    const m = /既定のAPI = '(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)'/.exec(r.ok ? await r.text() : '');
+    口 = m ? m[1] : '';
+  }
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(口)) return;
+  await fetch(口, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
+    body: JSON.stringify({ 鍵: String(env.YADO_KEY).trim(), 塊: '根幹', すること: '引き出しを見る', データ: { ids: [] }, id: null }) }).then(r => r.text(), () => '');
+}
+
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(本館を起こす(env).catch(() => { })); },
   async fetch(req, env) {
     const u = new URL(req.url);
     if (u.pathname !== '/_key' && u.pathname !== '/_listen') return env.ASSETS.fetch(req);
