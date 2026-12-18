@@ -316,5 +316,31 @@ paintCatch();
 holdHeight();
 if ('serviceWorker' in navigator) void 0 /* 本館は sw を使わない（家のアイコンの切りかえは順番8） */;
 </script>
+<script>
+// 愛莉への頼み7番（12-18）: 戻る・タブ復帰（bfcache）で古い玄関が出ないように。玄関の版を キャッシュなし で取りにいき、前に覚えた版とちがえば、1回だけ読み直す。
+// 見るのは pageshow（persisted のとき）と、画面が戻ってきたとき（visibilitychange）。URL のうしろ（?open=…）は変えない
+(function () {
+  var KEY = 'honkan-genkan-ver', FLAG = 'honkan-genkan-reloaded', busy = false;
+  function hash(s) { var h = 5381, i; for (i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length + ':' + h; }
+  function now() {
+    return fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { return t ? hash(t) : ''; });
+  }
+  function check() {
+    if (busy) return; busy = true;
+    now().then(function (v) {
+      busy = false; if (!v) return;
+      var old = null, done = null; try { old = sessionStorage.getItem(KEY); done = sessionStorage.getItem(FLAG); } catch (e) { }
+      if (!old) { try { sessionStorage.setItem(KEY, v); } catch (e) { } return; }
+      if (old === v) { try { sessionStorage.removeItem(FLAG); } catch (e) { } return; }
+      if (done === v) return; // 同じ版へは1回だけ
+      try { sessionStorage.setItem(FLAG, v); sessionStorage.setItem(KEY, v); } catch (e) { }
+      location.reload();
+    }, function () { busy = false; });
+  }
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted) check(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  check();
+})();
+</script>
 </body>
 </html>
