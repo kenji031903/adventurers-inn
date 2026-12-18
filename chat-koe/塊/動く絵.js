@@ -1,10 +1,11 @@
+// 動く絵（版4: 見えない間は動画を止める（経験の帳 lu-078））
 // 動く絵（版3: 絵のある所だけに切り詰める＝横長の動画でも子の背丈がそろう。切り方は端末にしまって次から最初から使う）
 // 動く絵（版2: 前のこまを消してから描く（透明のある動画でこまが重なっていた）・はじめから透明のある動画は抜かない・止まった絵を確かに隠す）
 // 動く絵（版1）: 背景が緑・黒などの一色の動画から、背景を抜いてループで出す、ただ1つの所（試着室も宿のマスコットもここを使う）。
 // 動画そのものは 絵の倉 に置く（2回目からは端末の中から）。ここは「抜いて描く」だけ。
 // 軽さの決まり: 描く大きさは高さ 320 まで（半分の大きさ）・1秒に15こま・見えていないときと画面が隠れたときは止める。
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
-土台.塊を登録({ 名前: '動く絵', 版: 'v3', 道具: ['動く絵', '絵', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v4', 道具: ['動く絵', '絵', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 高さの上 = 320, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -54,7 +55,10 @@
     function 回す(t) {
       if (止めた) return;
       番 = requestAnimationFrame(回す);
-      if (document.hidden || !c.isConnected || !c.offsetParent || t - 時 < 間) return;
+      // 経験の帳 lu-078: 見えない間は動画も止める（閉じた後も裏で回り続けて重かった）。見えたらまた回す
+      if (document.hidden || !c.isConnected || !c.offsetParent) { if (!v.paused) try { v.pause(); } catch (e) { } return; }
+      if (v.paused && !測り) { var q = v.play(); if (q && q.catch) q.catch(function () { }); }
+      if (t - 時 < 間) return;
       時 = t;
       if (v.duration && v.currentTime > v.duration - 0.06) { try { v.currentTime = 頭を飛ばす; } catch (e) { } }
       if (!x) x = c.getContext('2d', { willReadFrequently: true });

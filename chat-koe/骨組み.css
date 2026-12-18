@@ -665,3 +665,6 @@ html[data-軽く] .広-花群,.広-根[data-止] .広-花群{display:none}
 .mn-盤 .部-タイルの絵{font-size:30px}
 .mn-盤 .部-タイルの字{font-size:12px;line-height:1.2;text-align:center}
 .mn-下{flex:0 0 auto}
+/* 経験の帳 L-011: 横に数 px はみ出して本番だけ横に揺れた。はみ出しは切る（100vw は使わない） */
+html,body{overflow-x:clip}
+.土台-話す頭 .土台-版{margin-left:auto;margin-right:8px}
