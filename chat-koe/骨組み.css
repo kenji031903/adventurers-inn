@@ -1178,3 +1178,12 @@ button{-webkit-user-select:none;user-select:none}
 .会-行[data-読み中] .会-吹{outline:none;box-shadow:0 0 0 2px #ffd86a,0 0 14px 3px #ffd86a88}
 .会-知らせ{align-self:center;font-size:12px;opacity:.75;padding:2px 10px;border-radius:10px;background:#0000001a}
 .会-箱>.入-欄,.会-箱>[class*=欄]{flex:0 0 auto}
+/* 宿の広間 版17: 動く服の子は 立つ・歩く・座る・話す の動きを出す（出ている間は止まった絵と映りを隠す。押せるのは今までどおり 体） */
+.広-動箱{position:absolute;pointer-events:none;transform-origin:50% 100%}
+.広-動箱 .動-静止{display:none}
+.広-動箱 .動-絵{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;max-height:none;transform:translateX(-50%)}
+.広-動箱[data-ポ=座る] .動-絵{height:82%}
+.広-動箱[data-ポ=寝る] .動-絵{height:46%}
+.広-子[data-向き=逆] .広-動箱{transform:scaleX(-1)}
+.広-子[data-動く] .広-体,.広-子[data-動く] .広-子映{opacity:0}
+.広-子[data-歩][data-動く] .広-体{animation:none}

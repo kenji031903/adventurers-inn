@@ -1,3 +1,4 @@
+// 受け口 版3 2026-12-19 セツナ（ケンジ「デザイン帳も前の宿から塊ごと」）: 端末の蔵 を持つ形に（Cache Storage「宿の蔵/<名>」）。デザイン帳の絵は2回目から端末の中から
 // 受け口 版2 2026-12-19 セツナ（ケンジ「株とかもいい感じに。ページはそれの通りに。？ボタンで教えてくれる」）: 📈 株の見張り（株のシミュレーター）を後で読むに足した。
 //   古い 紙のカード・紙の帯 の見た目を足した（古い塊みんなに効く）。開くのを速く: 控える表の道は、前の答えをすぐ見せて裏で読み直す（書いたら控えを捨てる）。
 // 受け口（版1）2026-12-18 セツナ（ケンジ「アイコンが少ない。前の宿にあったデザイン帳とかゲームとか」）:
@@ -19,6 +20,40 @@
   var 台帳 = window.配線の台帳 || { 合図: {} };
   // 古い道具 → 新しい道具（ここに無い古い道具は、この受け口が中で作る: 時計・モード・放送室・入力・マイク・手紙）
   var 古い道具表 = { 席: '席', 画面: '画面', しまう: 'しまう', 知らせ: '知らせ', 掲示板: '掲示板', サーバー: '口', 手紙: '口' };
+  function 蔵を開く(名, o) {
+    o = o || {}; var 数 = Math.max(4, +o.数 || 200), 器名 = '宿の蔵/' + String(名 || 'ふつう');
+    var 使える = typeof caches !== 'undefined' && caches && typeof caches.open === 'function';
+    function 器() { return caches.open(器名); }
+    function 場所(鍵, 版) { return new URL('./__蔵/' + encodeURIComponent(名) + '/' + encodeURIComponent(String(鍵)) + (版 ? '?v=' + encodeURIComponent(版) : ''), location.href).href; }
+    function 減らす(c) { return c.keys().then(function (ks) { var 多 = ks.length - 数; return 多 > 0 ? Promise.all(ks.slice(0, 多).map(function (k) { return c.delete(k); })) : null; }); }
+    function 入れる(u, res) { return 器().then(function (c) { return c.put(u, res).then(function () { return 減らす(c); }); }).catch(function () { }); }
+    return {
+      読む: function (鍵) {
+        if (!使える) return Promise.resolve(null);
+        return 器().then(function (c) { return c.match(場所(鍵)); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; });
+      },
+      置く: function (鍵, 値) {
+        if (!使える) return Promise.resolve();
+        var t; try { t = JSON.stringify(値); } catch (e) { return Promise.resolve(); }
+        return 入れる(場所(鍵), new Response(t, { headers: { 'Content-Type': 'application/json' } }));
+      },
+      // 取る() → {b64, 型} を Blob にして置く。2回目からは端末の中から（サーバーを呼ばない）
+      ファイルを出す: function (鍵, 取る, oo) {
+        var 版 = oo && oo.版 || '', u = 場所(鍵, 版);
+        function 新しく() {
+          return Promise.resolve().then(取る).then(function (r) {
+            if (!r || !r.b64) return null;
+            var t = atob(r.b64), a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i);
+            var b = new Blob([a], { type: r.型 || r.mime || 'application/octet-stream' });
+            if (使える) 入れる(u, new Response(b, { headers: { 'Content-Type': b.type } }));
+            return b;
+          });
+        }
+        if (!使える) return 新しく();
+        return 器().then(function (c) { return c.match(u); }).then(function (r) { return r ? r.blob() : 新しく(); }, 新しく);
+      }
+    };
+  }
   // （受け口が中で作る古い道具: 時計・モード・放送室・入力・マイク・手紙・端末の蔵）
   // 後で読む塊: [版, ファイル]。大きいゲームと占い・デザイン帳は、起動のときには読まない（窓を開いた時か、聞く合図が来た時に読む）
   var 後で読む = {
@@ -312,8 +347,9 @@
         // チャットの欄に入れる: 新しい宿では合図「チャットへ渡す」{文}（絵の荷はまだ渡せない。文だけ）
         チャットに入れる: function (文) { if (荷.出す.indexOf('チャットへ渡す') < 0) return false; 新.掲示板.出す('チャットへ渡す', { 文: String(文 || '') }); return true; }
       },
-      // 端末の蔵（古い宿の大きい控え）: 新しい宿ではまだ持たない。読むといつも空・置いても覚えない（古い塊はサーバーから読み直す）
-      端末の蔵: { 開く: function () { return { 読む: function () { return Promise.resolve(null); }, 置く: function () { return Promise.resolve(); } }; } },
+      // 端末の蔵（古い宿の大きい控え）: 12-19 版3 で持つ形にした（ケンジ「デザイン帳も前の宿から塊ごと」。前は空で、絵を開くたびにサーバーから読み直していた）。
+      //   ブラウザの Cache Storage に「宿の蔵/<名>」で置く。読む(鍵)・置く(鍵, 値)・ファイルを出す(鍵, 取る, {版}) は古い宿と同じ形。数 を超えたら古い物から消す
+      端末の蔵: { 開く: 蔵を開く },
       時計: {
         あとで: function (ms, fn) { var t = setTimeout(守る(fn, 'あとで'), Math.max(0, +ms || 0)); return function () { clearTimeout(t); }; },
         毎秒: function (fn) { var t = setInterval(守る(fn, '毎秒'), 1000); return function () { clearInterval(t); }; },
