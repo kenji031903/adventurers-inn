@@ -1,9 +1,10 @@
+// 鍵とつながり（版7 12-18 ケンジ「新しい住所で見本のまま」: 🚪 宿の門を試す。門の答え（番号とわけ）を見せ、鍵が届いたらしまって開き直す。鍵の中身は見せない）
 // 鍵とつながり（版6 12-18 ケンジ「パソコンで宿を開けない」: 📋 鍵を写す を足した。Cloudflare の秘密 YADO_KEY に一度しまえば、どの端末も宿の門から鍵をもらう）
 // 鍵とつながり（版5: ⚙ 設定の1段に）
 // 鍵とつながり（版4: 灰色の字の秒を出すかの切りかえ）
 // 鍵とつながり（版3: ⏱ 速さを測る を足した。宿への往復とAIの返事を別々に秒で見せる）
 // 鍵とつながり（版2: 見本で試す 入/切 を足した）: 鍵があるか・どこから来たかだけを見せる（鍵そのものは見せない）。☰ のメニューに置く
-土台.塊を登録({ 名前: '鍵とつながり', 版: 'v6', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '鍵とつながり', 版: 'v7', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
   // 版5: 自分の窓をやめて、⚙ 設定の窓の1段になった（設定は1つ）。段が見えるたびに描き直す
   var 段 = 道具.設定.置く({ 名前: '鍵とつながり', 絵: '🔑', 見えた: 開く }), 窓 = null;
   function 開く() {
@@ -51,6 +52,14 @@
         .then(function () { 測.disabled = false; });
     };
     中.appendChild(見本);
+    if (!/github\.io$/.test(location.hostname)) {
+      var 門 = document.createElement('button'); 門.textContent = '🚪 宿の門を試す（鍵をもらう）'; 中.appendChild(門);
+      var 門結 = document.createElement('p'); 門結.className = 'kg-説'; 門結.style.whiteSpace = 'pre-line'; 中.appendChild(門結);
+      門.onclick = function () {
+        門結.textContent = '門に聞いているよ…';
+        道具.鍵.門に聞く().then(function (r) { 門結.textContent = r; if (/^✅/.test(r)) setTimeout(function () { location.reload(); }, 900); }, function (e) { 門結.textContent = '❌ 門につながらない（' + (e && e.message || e) + '）'; });
+      };
+    }
     if (道具.鍵.ある()) {
       var 写 = document.createElement('button'); 写.textContent = '📋 鍵を写す（Cloudflare にしまう用）'; 中.appendChild(写);
       var 写結 = document.createElement('p'); 写結.className = 'kg-説'; 中.appendChild(写結);

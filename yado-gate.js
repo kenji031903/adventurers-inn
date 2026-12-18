@@ -20,7 +20,9 @@ async function 鍵たち() {
 }
 
 async function 通った人か(req) {
-  const t = req.headers.get('cf-access-jwt-assertion') || '';
+  // Access が付ける印。ないときは同じ印が入っている CF_Authorization のクッキーを見る
+  const c = /(?:^|;\s*)CF_Authorization=([^;]+)/.exec(req.headers.get('cookie') || '');
+  const t = req.headers.get('cf-access-jwt-assertion') || (c ? c[1] : '');
   const 部 = t.split('.'); if (部.length !== 3) return false;
   let 頭, 中;
   try { 頭 = JSON.parse(文字(b64u(部[0]))); 中 = JSON.parse(文字(b64u(部[1]))); } catch (e) { return false; }
