@@ -426,19 +426,25 @@
     if (p && !p.窓で) { if (b) { if (p.見えた) try { p.見えた(); } catch (e) { 記録('見えた', e, p.塊); } } else if (p.隠れた) try { p.隠れた(); } catch (e) { 記録('隠れた', e, p.塊); } }
   }
   var 起動中 = true;
-  // 全画面（今の宿と同じ。ブラウザの上の帯と下のボタンを隠す）。ブラウザは「指でさわった時」しか全画面にさせないので、最初のひと押しで入る。
-  // 戻るの操作で抜けたら、次にさわった時にまた入る。設定の 🏠 宿のこと の「ブラウザで全画面」を入れた時だけ（12-18 ケンジ: 全画面の帯は出さない）
+  // 全画面（12-18 ケンジ: 全画面の帯は出さない）。今の宿は requestFullscreen を一度も呼ばない。帯なしの全画面は2つの道だけ:
+  // ① スマホの小窓アプリ（KomadoActivity が状態バーと下のボタンを自分で隠す） ② ホーム画面に入れた宿（manifest の display: fullscreen）
+  // ブラウザのタブで requestFullscreen を呼ぶと、Chrome は必ず「全画面表示を終了するには」の帯を出すので、ここでは呼ばない。
+  var 入れる口 = null;
+  function 入ったか() { return !!(window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || /YadoKomado|; wv\)/.test(navigator.userAgent); }
   function 全画面にする() {
     var d = document.documentElement;
-    function 印() { if (document.fullscreenElement) d.setAttribute('data-全画面', ''); else d.removeAttribute('data-全画面'); }
-    document.addEventListener('fullscreenchange', 印);
-    if (一つ窓 || !d.requestFullscreen || (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)) return;
-    document.addEventListener('pointerup', function (e) {
-      if (document.fullscreenElement || しまう読む('設定/全画面', false) !== true) return; // 最初は入らない（ブラウザが「全画面を終了するには」の帯を出すので。帯なしはホーム画面から）
-      var t = e.target; if (t && t.closest && t.closest('input, textarea, select')) return;
-      try { var p = d.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(function () { }); } catch (x) { }
-    }, true);
+    try { if (しまう読む('設定/全画面', false) === true) しまう書く('設定/全画面', false); } catch (e) { } // 前の版の「ブラウザで全画面」の名残を消す
+    if (入ったか()) d.setAttribute('data-全画面', '');
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); 入れる口 = e; });
+    window.addEventListener('appinstalled', function () { 入れる口 = null; });
+    // ホーム画面に入れるための、何も覚えない見張り役（古い画面を出さない。宿の玄関の sw.js より、この場所ではこちらが勝つ）
+    if (!一つ窓 && navigator.serviceWorker && location.protocol === 'https:') window.addEventListener('load', function () { try { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () { }); } catch (e) { } });
   }
+  var アプリの口 = {
+    入ったか: 入ったか,
+    できるか: function () { return !!入れる口; },
+    入れる: function () { var e = 入れる口; if (!e) return Promise.resolve('できない'); 入れる口 = null; try { e.prompt(); return e.userChoice.then(function (c) { return c && c.outcome === 'accepted' ? '入れた' : 'やめた'; }, function () { return 'やめた'; }); } catch (x) { return Promise.resolve('できない'); } }
+  };
   // 台帳で 窓: true の塊（マスコットのメニューの中身）は、メニューから窓で開く。ほかは上の札で切りかえるタブ（左右に払っても切りかわる）
   // どのページもメニューの品になる（窓のページはメニューのタイルが札。タブのページは 🏮 の札とメニューの品の2つの入口）
   function ページを置く(塊名, o) {
@@ -563,6 +569,7 @@
       画面: { ページを見せる: ページを見せる, 今: function () { return 画面.今; }, 要素: 要素, 起こしておく: function (b) { 起こしておく(名, b); },
         // 宿の上に浮かぶもの（マスコット）を置く・メニューを開く。どちらも土台の画面の1か所だけ
         一つ窓か: function () { return !!一つ窓; },
+        アプリ: アプリの口,
         背景: function () { return 画面.背景; },
         話すを開く: function (b) { 話すを開く(b === undefined ? 画面.話す.hidden : b); },
         上に置く: function (el) { if (画面.上) 画面.上.appendChild(el); return el; },
