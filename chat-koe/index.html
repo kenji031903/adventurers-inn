@@ -9,7 +9,7 @@
 <meta name="googlebot" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#3e2614">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <meta name="mobile-web-app-capable" content="yes">
 <!-- 読む順: 配線（台帳）→ 土台 → 塊 → 帳面。見た目は 骨組み.css（飾りなし）の上に、飾りの塊が 飾り.css を掛ける。
      GAS とは fetch（JSON の口）だけでつながるので、この同じファイルを GitHub Pages に置いても、小窓アプリ（APK）の中に入れても、そのまま動く -->
@@ -35,7 +35,7 @@
     });
   }
   // このページ自体が古い写しなら（版がちがえば）その場で1回だけ読み直す。戻るボタンで出た古い画面（bfcache）も同じ
-  var この版 = '1218-1745';
+  var この版 = '1218-1806';
   function 版を見る(はじめ) {
     return fetch('版.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var v = String(j.版 || '');

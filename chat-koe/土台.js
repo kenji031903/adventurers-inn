@@ -74,9 +74,14 @@
     //   鍵の置き場は Cloudflare の秘密1つ。もらったらこの端末にしまって、1回だけ開き直す（もらう前は見本で動いている）。github.io や小窓では呼ばない
     function 門からもらう() {
       try {
-        if (読む().鍵 || location.protocol !== 'https:' || /github\.io$/.test(location.hostname) || typeof fetch !== 'function') return;
+        // 12-18 版: 門からもらった鍵も、開くたびに門に聞き直す（Cloudflare で YADO_KEY を直せば、どの端末も次に開いた時に新しい鍵になる）
+        var 前 = 読む(), 門の鍵 = 前.鍵 && しまう読む('鍵の出どころ', '') === '宿の門';
+        if ((前.鍵 && !門の鍵) || location.protocol !== 'https:' || /github\.io$/.test(location.hostname) || typeof fetch !== 'function') return;
         fetch('/_key', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-          var k = j && typeof j.鍵 === 'string' ? j.鍵.trim() : ''; if (k.length < 16 || 読む().鍵) return;
+          var k = j && typeof j.鍵 === 'string' ? j.鍵.trim() : ''; if (k.length < 16) return;
+          var 今 = 読む();
+          if (門の鍵) { if (しまう読む('鍵の出どころ', '') === '宿の門' && 今.鍵 !== k) { しまう書く('鍵', k); 合図を出す('鍵が変わった', {}, '土台'); } return; }
+          if (今.鍵) return;
           しまう書く('鍵', k); しまう書く('鍵の出どころ', '宿の門');
           try { if (!sessionStorage.getItem('門で開き直した')) { sessionStorage.setItem('門で開き直した', '1'); location.reload(); return; } } catch (e) { }
           合図を出す('鍵が変わった', {}, '土台');
@@ -95,6 +100,9 @@
       出どころ: function () { return 読む().出どころ; },
       しまう: function (k) { k = String(k || '').trim(); if (k.length < 16) return false; しまう書く('鍵', k); 合図を出す('鍵が変わった', {}, '土台'); return true; },
       // Cloudflare の秘密にしまう用: 鍵を画面に出さずに写す（貼るのはケンジが Cloudflare の画面で）
+      // 鍵の印: 鍵そのものは見せず、SHA-256 の頭6字と字の数だけ。2つの宿で同じ鍵か見くらべる用
+      印: function () { var k = 読む().鍵; if (!k) return Promise.resolve(''); if (!window.crypto || !crypto.subtle) return Promise.resolve(k.length + '字');
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b).slice(0, 3), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('') + '・' + k.length + '字'; }); },
       写す: function () { var k = 読む().鍵; if (!k || !navigator.clipboard) return Promise.reject(new Error(k ? '写せない' : '鍵がない')); return navigator.clipboard.writeText(k); },
       門からもらう: 門からもらう,
       // 🚪 の試し: 門の答えを文で返す（鍵の中身は返さない）。届いたらこの端末にしまう
@@ -685,7 +693,7 @@
         見本を預ける: function (fn) { if (預け手か(名, '見本') && typeof fn === 'function') { 預かり.見本 = fn; 見本の印(); } }
       },
       鍵: {
-        ある: 鍵の口.ある, 出どころ: 鍵の口.出どころ, しまう: 鍵の口.しまう, 消す: 鍵の口.消す, 写す: 鍵の口.写す, 門に聞く: 鍵の口.門に聞く,
+        ある: 鍵の口.ある, 出どころ: 鍵の口.出どころ, しまう: 鍵の口.しまう, 消す: 鍵の口.消す, 写す: 鍵の口.写す, 門に聞く: 鍵の口.門に聞く, 印: 鍵の口.印,
         見本か: 鍵の口.見本か, 見本の入切: 鍵の口.見本の入切,
         見本にする: function (b) { 鍵の口.見本にする(b); 見本の印(); },
         使える: function () { return 鍵の口.ある() || 鍵の口.見本か(); }
