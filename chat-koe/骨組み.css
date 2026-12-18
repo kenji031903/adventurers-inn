@@ -1153,3 +1153,11 @@ button{-webkit-user-select:none;user-select:none}
 /* 水辺（セツナ・水色）: ゆらぐ波の罫と 白い縁、角に ♪ */
 .会-行 .会-吹[data-便箋=水辺]{color:#10324a;background-color:#bfe9fb;background-image:repeating-linear-gradient(transparent 0 calc(1.55em - 1px),#ffffffb0 calc(1.55em - 1px) 1.55em),radial-gradient(ellipse 9px 3px at 50% 100%,#ffffff70 60%,transparent 62%);background-size:100% 1.55em,18px 1.55em;background-position:0 8px,0 6px;box-shadow:inset 0 0 0 3px #bfe9fb,inset 0 0 0 4px #ffffffd0,0 1px 2px #0000002e}
 .会-行 .会-吹[data-便箋=水辺]::after{content:"♪";right:7px;color:#2a8fbf}
+/* 秘密の部屋 版5: ベッドの帯の中の 手ぶらで話す（声で話す の場を小さく） */
+.秘-声{display:flex;align-items:center;gap:6px;min-width:0;max-width:46vw}
+.秘-声[hidden]{display:none}
+.秘-声 .ks-波{width:64px;height:20px;flex:none}
+.秘-声 .ks-状{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;opacity:.9}
+.秘-声 .ks-大{display:none}
+.秘-バー [data-秘-手ぶら]{opacity:.55}
+.秘-バー [data-秘-手ぶら].on{opacity:1;box-shadow:0 0 0 2px #7fd3f5aa}

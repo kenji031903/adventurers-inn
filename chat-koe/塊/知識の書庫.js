@@ -41,7 +41,7 @@
     var 紙 = 顔替え('棚'); 今の段 = 段; 蔵.書く(棚() + '今の段', 段);
     if (段.length) 部.ボタン(上, { 字: 'もどる', 絵: '⬆', 形: '戻る', 押す: function () { 棚を開く(段.slice(0, -1)); } });
     var 読 = null;
-    部.ボタン(上, { 絵: '🔄', 形: '丸', 題: '読み直す', 押す: function () { if (読) 読.読む(); } });
+    部.ボタン(上, { 絵: '🔄', 形: '丸', 題: '読み直す', 押す: function () { if (読) 読.読む(true); } });
     if (段.length) 部.ボタン(上, { 絵: 近道か(段) ? '★' : '☆', 形: '丸', 題: '近道に置く・外す', 押す: function () { 星(段); } });
     var 道すじ = 要('div', 'sk-道', 紙);
     ['資料室'].concat(段).forEach(function (n, i) { var b = 要('button', '', 道すじ, (i ? '› ' : '🗄 ') + n); b.type = 'button'; b.onclick = function () { 棚を開く(段.slice(0, i)); }; });
@@ -50,7 +50,7 @@
       近道().forEach(function (x) { var b = 部.ボタン(近, { 字: x.名, 形: '小', 押す: function () { 棚を開く(x.段.slice()); } }); b.title = x.段.join(' / '); });
     }
     var 絞り = 要('input', 'sk-絞り', 紙); 絞り.type = 'search'; 絞り.placeholder = '名前でしぼる'; 絞り.hidden = true;
-    読 = 部.読みこみ(紙, function () { return 呼ぶ(道.書庫の棚, { 根: 根, 道: 段 }); }, function (親, r) {
+    読 = 部.読みこみ(紙, function (前の版) { return 呼ぶ(道.書庫の棚, 前の版 ? { 根: 根, 道: 段, 版: 前の版 } : { 根: 根, 道: 段 }); }, function (親, r) {
       var 並 = Array.isArray(r.中) ? r.中 : [];
       目録に入れる(段, 並);
       if (!並.length) { 部.空(親, 'この棚は空だよ'); return; }

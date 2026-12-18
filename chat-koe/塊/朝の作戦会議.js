@@ -18,7 +18,7 @@
   } });
   箱.classList.add('as');
   var 帯 = 部.帯(箱), 様 = 部.様子(帯, '');
-  部.ボタン(帯, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { 読み.読む(); } });
+  部.ボタン(帯, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { 読み.読む(true); } });
   var 読み = 部.読みこみ(部.中(箱), function () {
     return 道具.口.呼ぶ(道.今日の作戦, {}).then(function (r) {
       if (r && r.err === 'auth') throw { わけ: '許可がまだ。Apps Script で innMorningAuth を1回動かしてね' };
