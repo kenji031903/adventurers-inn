@@ -441,8 +441,12 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .土台-背景{position:fixed;inset:0;z-index:0;pointer-events:none}
 .土台-背景>*{pointer-events:auto}
 .土台-上{position:relative;z-index:5}
-.土台-話す{position:fixed;top:0;right:0;bottom:0;width:calc(100% - 32px);max-width:600px;z-index:20;display:flex;flex-direction:column;background:var(--面)}
+.土台-話す{position:fixed;top:0;right:0;bottom:0;width:min(var(--話す幅,600px),calc(100% - 32px));z-index:20;display:flex;flex-direction:column;background:var(--面)}
 .土台-話す[hidden]{display:none}
+.土台-話す縁{display:none;position:absolute;left:-6px;top:0;bottom:0;width:12px;cursor:ew-resize;z-index:2;touch-action:none}
+.土台-話す縁::after{content:'';position:absolute;left:4px;top:50%;width:4px;height:64px;margin-top:-32px;border-radius:2px;background:#c9a14a;opacity:.5;transition:opacity .15s}
+.土台-話す縁:hover::after,.土台-話す縁[data-引き]::after{opacity:1}
+@media (min-width:900px){.土台-話す縁{display:block}}
 .土台-話す:not([hidden]){animation:土台-話す出る .42s cubic-bezier(.16,.84,.3,1)}
 .土台-話す[hidden][data-閉じ中]{display:flex;pointer-events:none;animation:土台-話すしまう .32s cubic-bezier(.5,0,.75,.4) forwards}
 @keyframes 土台-話す出る{from{transform:translateX(100%);opacity:.6}62%{transform:translateX(-6px);opacity:1}to{transform:none}}
@@ -450,8 +454,8 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 /* ランタンはチャットの板と同じ動き（right の移りは使わない。transform だけなので板とぴったり同じ速さ） */
 .土台-灯[data-動き="開"]{animation:土台-灯出る .42s cubic-bezier(.16,.84,.3,1)}
 .土台-灯[data-動き="閉"]{animation:土台-灯しまう .32s cubic-bezier(.5,0,.75,.4)}
-@keyframes 土台-灯出る{from{transform:translateX(min(600px,calc(100vw - 32px)))}62%{transform:translateX(-6px)}to{transform:none}}
-@keyframes 土台-灯しまう{from{transform:translateX(calc(-1 * min(600px,calc(100vw - 32px))))}to{transform:none}}
+@keyframes 土台-灯出る{from{transform:translateX(min(var(--話す幅,600px),calc(100vw - 32px)))}62%{transform:translateX(-6px)}to{transform:none}}
+@keyframes 土台-灯しまう{from{transform:translateX(calc(-1 * min(var(--話す幅,600px),calc(100vw - 32px))))}to{transform:none}}
 .土台-話す頭{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 12px;font-weight:700}
 .土台-話す題{flex:1;min-width:0}
 .土台-話す閉{width:44px;height:44px;border:1px solid var(--枠);border-radius:8px;background:var(--面);font-size:18px;padding:0}
@@ -460,7 +464,7 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .土台-話す .土台-中{flex:1;min-height:0;position:relative}
 .土台-灯{position:fixed;right:0;top:44%;z-index:26;width:32px;height:60px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--濃い枠);border-right:0;border-radius:16px 0 0 16px;background:var(--面)}
 .土台-灯 svg{width:22px;height:32px;display:block;pointer-events:none}
-html[data-話す] .土台-灯{right:min(600px,calc(100% - 32px));z-index:23} /* 12-18 ケンジ「パソコンだとまだランタン浮いてる」: チャットが開いている間、ランタンはチャットの板の一部。窓が上にかぶったら窓の下にもぐる（窓の上に浮かない） */
+html[data-話す] .土台-灯{right:min(var(--話す幅,600px),calc(100% - 32px));z-index:23} /* 12-18 ケンジ「パソコンだとまだランタン浮いてる」: チャットが開いている間、ランタンはチャットの板の一部。窓が上にかぶったら窓の下にもぐる（窓の上に浮かない） */
 .土台-灯[data-引き="1"]{cursor:grabbing;filter:brightness(1.15)}
 html[data-話す] .ma-子,html[data-話す] .ma-ひとこと{display:none!important}
 html[data-一つ窓] .土台-灯,html[data-一つ窓] .土台-背景,html[data-一つ窓] .土台-話す{display:none!important}

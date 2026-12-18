@@ -402,6 +402,21 @@
     if (window.宿の版) 要素('span', '土台-版', 話す頭, '版 ' + window.宿の版); // 経験の帳 L-142: 見えている版で、直ったかを確かめる
     var 閉 = 要素('button', '土台-話す閉', 話す頭, '✕'); 閉.setAttribute('aria-label', '閉じる'); 閉.onclick = function () { 話すを開く(false); };
     画面.帯 = 要素('nav', '土台-札たち', 画面.話す);
+    // 12-18 ケンジ「チャット引っ込めて、窓とどうしても被る」: 広い画面では、チャットの板の左のへりを引いて幅を変えられる（端末に覚える）。
+    //   へりを2回押すと いちばん細く／元の幅。幅を知りたい塊は 道具.画面.話すの幅() の1か所から読む（横）
+    (function () {
+      var 縁 = 要素('div', '土台-話す縁', 画面.話す); 縁.setAttribute('aria-hidden', 'true'); 縁.title = '引いて幅を変える（2回押すと細く／元に）';
+      var 押し = null, 待ち = 0;
+      function 知らせる() { if (待ち) return; 待ち = requestAnimationFrame(function () { 待ち = 0; try { window.dispatchEvent(new Event('resize')); } catch (e) { } }); }
+      function 幅にする(w, 覚える) { w = 話す幅の挟み(w); 話す.幅 = w; 話す幅を塗る(); 知らせる(); if (覚える) しまう書く('話す幅', w); }
+      縁.addEventListener('pointerdown', function (e) { if (e.button > 0) return; e.preventDefault(); 押し = { x: e.clientX, 元: 話すの幅() }; 縁.setAttribute('data-引き', '1'); try { 縁.setPointerCapture(e.pointerId); } catch (x) { } });
+      縁.addEventListener('pointermove', function (e) { if (押し) 幅にする(押し.元 - (e.clientX - 押し.x), false); });
+      function 離した() { if (!押し) return; 押し = null; 縁.removeAttribute('data-引き'); しまう書く('話す幅', 話すの幅()); }
+      縁.addEventListener('pointerup', 離した); 縁.addEventListener('pointercancel', 離した);
+      縁.addEventListener('dblclick', function () { var 今 = 話すの幅(); if (今 > 話す幅.細い + 20) { しまう書く('話す幅前', 今); 幅にする(話す幅.細い, true); } else 幅にする(しまう読む('話す幅前', 話す幅.既定), true); });
+      window.addEventListener('resize', function () { if (!押し) 話す幅を塗る(); });
+      話す幅を塗る();
+    })();
     画面.灯 = 要素('button', '土台-灯', root); 画面.灯.setAttribute('aria-label', 'チャットを開く'); 画面.灯.setAttribute('data-払いなし', '1');
     画面.灯.innerHTML = '<svg viewBox="0 0 22 32" aria-hidden="true"><path d="M8 2.5h6M11 2.5v3" stroke="#f6e7c4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4.5 6.5h13l-1.5 3h-10z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/><rect x="5" y="9.5" width="12" height="14" rx="3" fill="#ffd27a" stroke="#3b2412" stroke-width="1.6"/><ellipse cx="11" cy="16.5" rx="3.6" ry="5" fill="#fff3c4"/><path d="M11 12.6c2 2.1 2 4.4 0 6.3c-2-1.9-2-4.2 0-6.3z" fill="#f08a24"/><path d="M8.3 9.8v13.4M13.7 9.8v13.4" stroke="#3b2412" stroke-width=".9"/><path d="M6 23.5h10l1.5 3h-13z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/></svg>';
     // 12-18 ケンジ: ランタンは上下に引いて動かせる（場所は しまう '灯のy' に覚える。チャットを開いても閉じても同じ高さ）。少ししか動かなければ「押した」
@@ -439,6 +454,11 @@
     警告を描く();
   }
   var 話す = { 閉じ時計: 0 };
+  // チャットの板の幅（px）。狭い画面はいつもどおり 右から 600px まで（ランタンの分だけ残す）。広い画面（900px〜）は覚えた幅（はじめは 440px）
+  var 話す幅 = { 広い: 900, 細い: 340, 既定: 440 };
+  function 話す幅の挟み(w) { var vw = window.innerWidth || 360; w = +w; if (!isFinite(w)) w = 話す幅.既定; return Math.round(Math.max(話す幅.細い, Math.min(600, vw * 0.6, w))); }
+  function 話すの幅() { var vw = window.innerWidth || 360; if (vw < 話す幅.広い) return Math.min(600, vw - 32); return 話す幅の挟み(話す.幅 != null ? 話す.幅 : しまう読む('話す幅', 話す幅.既定)); }
+  function 話す幅を塗る() { document.documentElement.style.setProperty('--話す幅', 話すの幅() + 'px'); }
   function 話すを開く(b) {
     b = !!b; if (!画面.話す || 画面.話す.hidden === !b) return;
     // ぬるっと開く（12-18 ケンジ「すっとじゃなくて、開くような動き」）: 開く時は 出る の動き、閉じる時は しまう の動きが終わってから消す
@@ -601,6 +621,7 @@
         アプリ: アプリの口,
         背景: function () { return 画面.背景; },
         話すを開く: function (b) { 話すを開く(b === undefined ? 画面.話す.hidden : b); },
+        話すの幅: function () { return 話すの幅(); }, // チャットの板の幅（px）。開いているかは html の data-話す
         上に置く: function (el) { if (画面.上) 画面.上.appendChild(el); return el; },
         メニューを開く: function (b) { メニューを開く(b); },
         ホームへ: ホームへ,
