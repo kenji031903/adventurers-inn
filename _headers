@@ -1,0 +1,17 @@
+# Cloudflare Pages 用（GitHub Pages では使われない）。2026-12-18 セツナ
+# 絵・動画・音は30日覚える（中身を替えるときは、名前を替える決まり）。JSON（版.json）は毎回取りに行く。JS・CSS・HTML は Pages の既定（毎回確かめる）
+/*.webm
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/*.mp4
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/*.webp
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/*.png
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/*.mp3
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/*.json
+  Cache-Control: no-store
+/*/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
