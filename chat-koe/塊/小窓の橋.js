@@ -1,9 +1,10 @@
+// 小窓の橋（版7: ブラウザの幕でも流せるよう 前の動画・動画の位置・動画ID を出す）
 // 小窓の橋（版6: スクリーンのテレビ。v243 の 1階案17 と同じ橋 tvAvailable/tvOpen/tvMove/tvClose。アプリは __ykTv(種,値)・__ykTvResume(url) を呼ぶ。見ていた動画と秒をここで覚え、次は続きから）
 // 小窓の橋（版4: 通知の一覧・通知を開く・通知の許可 を足した。小窓の NotiService の橋 notiList / openNoti / notiAllowed）
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v6', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v7', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -66,7 +67,11 @@
     // 開く: r は画面の px {l,t,w,h}。受け(種,値) に opened・closed・fs・error が返る。前に見ていた動画を止めた秒から
     テレビを開く: function (r, 受け) { テレビの受け = typeof 受け === 'function' ? 受け : null; return 呼ぶ('tvOpen', [r.l, r.t, r.w, r.h, 行き先()]) !== undefined; },
     テレビを動かす: function (r) { 呼ぶ('tvMove', [r.l, r.t, r.w, r.h]); },
-    テレビを閉じる: function () { 呼ぶ('tvClose'); }
+    テレビを閉じる: function () { 呼ぶ('tvClose'); },
+    // 版7: ブラウザでも幕の上で流す（埋めこみの再生）ための口。続きの秒は同じ表で覚える（横: 動画の覚えはここだけ）
+    前の動画: function () { return 前の動画 ? { id: 前の動画, 秒: 続きの秒(前の動画) } : null; },
+    動画の位置: function (id, 秒, 総) { 位置を覚える(String(id || ''), +秒, +総); },
+    動画ID: function (u) { u = String(u || '').trim(); return /^[\w-]{11}$/.test(u) ? u : 動画ID(u); }
   };
   Object.keys(置き).forEach(function (k) { 口[k] = 置き[k]; });
   // ⚙ 設定の「小窓」の段: 小窓アプリの設定も、宿の設定の窓1つから変える（鍵は橋の一覧の getSetting / setSetting）

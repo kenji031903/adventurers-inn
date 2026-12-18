@@ -1,3 +1,5 @@
+// 宿の広間 版14（12-18 ケンジ「家具を上にも動かしたい」「スクリーンは押したらその場で再生」「ダブルタップで大きい小さい」）:
+//   家具は床・壁・天井のどこでも置ける（壁に掛けた家具は歩く道を塞がない）。幕は紐について動く。ブラウザでも幕の上で YouTube を流す（前の動画の続き）。幕を2回押すと大きく／もとに
 // 版13 2026-12-18 セツナ（ケンジ「スクリーンの紐が天井から降りてて、押すと YouTube。前の宿の仕組みで」）: v243 の 1階案17 と同じ。右の部屋の天井の引きひも（家具 cord・役 スクリーン）を押すと
 //   幕が降りてきて、小窓アプリが幕の上に YouTube の窓を重ねる（前に見ていた動画を止めた秒から）。ブラウザでは幕に「YouTube を開く」。テレビの橋と続きの秒は 小窓の橋 が持つ
 // 宿の広間 版12（12-18）: チャットの板の幅は 道具.画面.話すの幅 から読む（パソコンではケンジが幅を変えられる）
@@ -24,7 +26,7 @@
 //  ・マスコットの子（合図「マスコットの子」）は、部屋が見えている間は部屋の子になる: 下の入口から歩いて入ってきて、
 //    合図「部屋のマスコット {いる:true}」でマスコットの塊に浮いている体を隠させる。さわるとメニュー。部屋が隠れたら返す（同じ子が2人出ない）。
 //  ・家具を押した時に何をするかは 家具の役 の塊の表（家具の id で引く）。明かりと本棚は部屋の中のことなので、ここがする。
-土台.塊を登録({ 名前: '宿の広間', 版: 'v13', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v14', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -71,8 +73,9 @@
   //   通れないときだけ 狭い塞ぎ（これまでの 8px）で探し直す。それでも道がなければ、まっすぐ突っ切らずにその場にいる（家具の隙間で詰まらない）。
   //   子どうしはぶつからない（当たり判定なし）。すれ違うときは 重なり（奥行きの順）で前後が決まるだけ＝詰まらない
   var 塞ぎ = [], 塞ぎ広 = [], 塞ぎ狭 = [], 体の余白 = 22;
+  function 床にあるか(id) { var p = 位置(id); return !吊りか(id) && p.y >= 壁のy(p.x) + 4; } // 版14: 壁に掛けた家具は歩く道を塞がない
   function 塞ぎを作る() {
-    var fs = 家具表.filter(function (f) { return f[7] > 0; });
+    var fs = 家具表.filter(function (f) { return f[7] > 0 && 床にあるか(f[0]); });
     塞ぎ狭 = fs.map(function (f) { var p = 位置(f[0]); return 足の四角(f[0], p.x, p.y, 8); });
     塞ぎ広 = fs.map(function (f) { var p = 位置(f[0]), r = 足の四角(f[0], p.x, p.y, 体の余白); r[1] -= 6; r[3] += 8; return r; });
     塞ぎ = 塞ぎ広;
@@ -231,7 +234,7 @@
     // 動かした家具は、はじめの場所との遠近の比で大きさを変える（奥ほど小さく）。吊り物はそのまま
     var k = 吊りか(id) ? 1 : Math.max(0.6, Math.min(1.4, 倍(p.x, p.y) / 倍(f[2], f[3]))), w = Math.round(f[4] * k), h = Math.round(f[5] * k);
     置く(家具の絵[id], p.x - w / 2, p.y - h, w, h, z);
-    if (家具の影[id]) { var sw = w * 1.1, sh = w * 0.26; 置く(家具の影[id], p.x - sw / 2, p.y + w * 0.027 - sh / 2, sw, sh, z - 1); 置く(家具の映[id], p.x - w / 2, p.y - 1, w, h, z - 1); }
+    if (家具の影[id]) { var 床 = 床にあるか(id); 家具の影[id].style.display = 家具の映[id].style.display = 床 ? '' : 'none'; var sw = w * 1.1, sh = w * 0.26; 置く(家具の影[id], p.x - sw / 2, p.y + w * 0.027 - sh / 2, sw, sh, z - 1); 置く(家具の映[id], p.x - w / 2, p.y - 1, w, h, z - 1); }
     if (id === 'shelf') 置く(床扉, p.x - 96, p.y - 26, 192, 64, zOf(p.y) - 2);
   }
   家具表.forEach(function (f) { 家具を描く(f[0]); });
@@ -248,12 +251,14 @@
     }
   }
   // ---- スクリーン（v243 の fif-幕 と同じ形・同じ動き: 降りるとき少し弾む。動くのは CSS の transform だけ）
-  var 幕 = 作る('div', '広-幕', 舞台); 置く(幕, 868, 50, 760, 702, 8);
-  幕.innerHTML = '<div class="幕-影"></div><div class="幕-縄" style="left:80px"></div><div class="幕-縄" style="left:676px"></div><div class="幕-金" style="left:82px"></div><div class="幕-金" style="left:678px"></div><div class="幕-棒"></div><div class="幕-布"></div><div class="幕-面"><button type="button" class="幕-外">▶ YouTube を開く</button></div><button type="button" class="幕-閉">とじる</button>';
+  var 幕 = 作る('div', '広-幕', 舞台);
+  function 幕の場所() { var p = 位置('cord'); 置く(幕, Math.max(0, Math.min(W - 760, p.x - 720)), Math.max(-200, Math.min(H - 702, p.y - 670)), 760, 702, 8); } // 版14: 幕は紐について動く
+  幕の場所();
+  幕.innerHTML = '<div class="幕-暗"></div><div class="幕-影"></div><div class="幕-縄" style="left:80px"></div><div class="幕-縄" style="left:676px"></div><div class="幕-金" style="left:82px"></div><div class="幕-金" style="left:678px"></div><div class="幕-棒"></div><div class="幕-布"></div><div class="幕-面"><div class="幕-選ぶ"><button type="button" class="幕-貼る">📋 コピーした動画を流す</button><div class="幕-欄の列"><input class="幕-欄" type="url" inputmode="url" placeholder="YouTube のリンクを貼る" aria-label="YouTube のリンク"><button type="button" class="幕-流す">▶</button></div><button type="button" class="幕-外">YouTube で探す</button></div></div><button type="button" class="幕-替">別の動画</button><button type="button" class="幕-閉">とじる</button>';
   var 面 = 幕.querySelector('.幕-面'), テレビ中 = false, 追う時計 = null, 前の枠 = null, 降り待ち = null;
   幕.addEventListener('click', function (ev) { ev.stopPropagation(); });
   function 面の枠() { var r = 面.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; }
-  function 幕を上げる() { clearTimeout(降り待ち); clearInterval(追う時計); 追う時計 = null; 前の枠 = null; 根.removeAttribute('data-幕'); 根.removeAttribute('data-上映'); 根.removeAttribute('data-外'); }
+  function 幕を上げる() { 埋めを外す(); 根.removeAttribute('data-大'); 面.style.transform = ''; 幕.style.zIndex = '8'; clearTimeout(降り待ち); clearInterval(追う時計); 追う時計 = null; 前の枠 = null; 根.removeAttribute('data-幕'); 根.removeAttribute('data-上映'); 根.removeAttribute('data-外'); }
   function 追う() { // 部屋を左右に替えたり向きを変えたら、アプリの窓も幕について動く
     var r = 面の枠(), p = 前の枠; if (p && Math.abs(r.l - p.l) < 0.5 && Math.abs(r.t - p.t) < 0.5 && Math.abs(r.w - p.w) < 0.5 && Math.abs(r.h - p.h) < 0.5) return;
     前の枠 = r; 道具.小窓.テレビを動かす(r);
@@ -269,12 +274,64 @@
       if (!根.hasAttribute('data-幕')) return;
       var r = 面の枠();
       if (道具.小窓.テレビがある() && r.w > 20 && r.h > 12) { if (!道具.小窓.テレビを開く(r, テレビの知らせ)) 幕を上げる(); }
-      else 根.setAttribute('data-外', ''); // ブラウザ: 幕に「YouTube を開く」
+      else ウェブで流す(); // 版14: ブラウザでも幕の上でそのまま流す（前に見ていた動画の続きから）
     }, 1700);
   }
   function スクリーンを閉じる() { if (テレビ中) { 道具.小窓.テレビを閉じる(); テレビ中 = false; } 幕を上げる(); }
   幕.querySelector('.幕-閉').addEventListener('click', スクリーンを閉じる);
-  幕.querySelector('.幕-外').addEventListener('click', function () { 道具.小窓.外で開く('https://www.youtube.com/'); 幕を上げる(); });
+  // ---- 版14（12-18 ケンジ「押したらその場で再生がいい。今は外で開いちゃう」）: ブラウザでは幕の面に YouTube の埋めこみを置いて流す。
+  //   流す動画は 小窓の橋 が覚えている「前に見ていた動画と秒」（小窓アプリと同じ表）。覚えがなければ、コピーしたリンクか貼ったリンクで流す。
+  //   見ている間は秒を 小窓の橋 に返して覚える（次は続きから）。埋めこみを止めている動画（エラー 101・150）だけ、外の YouTube で続きを開く
+  var 埋め = null, 埋めのID = '', 埋めの時計 = null;
+  function 埋めを外す() { clearInterval(埋めの時計); 埋めの時計 = null; if (埋め) { 埋め.remove(); 埋め = null; } 埋めのID = ''; 根.removeAttribute('data-埋め'); }
+  function ウェブで流す() { var 前 = 道具.小窓.前の動画(); if (前 && 前.id) 埋めで流す(前.id, 前.秒); else 選ぶを出す(''); }
+  function 選ぶを出す(字) { 埋めを外す(); 根.setAttribute('data-外', ''); 根.setAttribute('data-上映', ''); var b = 幕.querySelector('.幕-貼る'); b.textContent = 字 || '📋 コピーした動画を流す'; }
+  function 埋めで流す(id, 秒) {
+    埋めを外す(); 根.removeAttribute('data-外'); 根.setAttribute('data-上映', ''); 根.setAttribute('data-埋め', '');
+    埋めのID = id; 秒 = Math.max(0, Math.floor(+秒 || 0));
+    埋め = document.createElement('iframe'); 埋め.className = '幕-埋め';
+    埋め.src = 'https://www.youtube.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&start=' + 秒 + '&origin=' + encodeURIComponent(location.origin);
+    埋め.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; 埋め.setAttribute('allowfullscreen', ''); 埋め.referrerPolicy = 'strict-origin-when-cross-origin'; 埋め.title = 'YouTube';
+    埋め.addEventListener('load', function () { try { 埋め.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube.com'); } catch (e) { } });
+    面.appendChild(埋め);
+  }
+  var 埋めの秒 = 0, 埋めの総 = 0, 書いた時 = 0;
+  window.addEventListener('message', function (ev) {
+    if (!埋め || ev.source !== 埋め.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(ev.origin)) return;
+    var d; try { d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+    if (!d || typeof d !== 'object') return;
+    if (d.event === 'onError') { var 今のID = 埋めのID, 秒 = Math.floor(埋めの秒); 埋めを外す(); 選ぶを出す(''); 外の続き = 'https://m.youtube.com/watch?v=' + 今のID + (秒 > 0 ? '&t=' + 秒 + 's' : ''); 幕.querySelector('.幕-外').textContent = 'この動画は埋めこみ不可。YouTube で続きを開く'; return; }
+    var i = d.info; if (d.event !== 'infoDelivery' || !i || typeof i !== 'object') return;
+    if (typeof i.duration === 'number' && i.duration > 0) 埋めの総 = i.duration;
+    if (typeof i.currentTime === 'number') { 埋めの秒 = i.currentTime; var 今 = Date.now(); if (今 - 書いた時 > 5000) { 書いた時 = 今; 道具.小窓.動画の位置(埋めのID, 埋めの秒, 埋めの総); } }
+  });
+  var 外の続き = '';
+  幕.querySelector('.幕-外').addEventListener('click', function () { 道具.小窓.外で開く(外の続き || 'https://www.youtube.com/'); 外の続き = ''; this.textContent = 'YouTube で探す'; 幕を上げる(); });
+  function リンクで流す(字) { var id = 道具.小窓.動画ID(字); if (id) { 外の続き = ''; 幕.querySelector('.幕-外').textContent = 'YouTube で探す'; 埋めで流す(id, 道具.小窓.動画ID && (道具.小窓.前の動画() || {}).id === id ? (道具.小窓.前の動画() || {}).秒 : 0); return true; } return false; }
+  幕.querySelector('.幕-貼る').addEventListener('click', function () {
+    var b = this;
+    if (!navigator.clipboard || !navigator.clipboard.readText) { b.textContent = '下の欄に貼ってね'; return; }
+    navigator.clipboard.readText().then(function (t) { if (!リンクで流す(t)) b.textContent = 'コピーに YouTube のリンクがないよ'; }, function () { b.textContent = '下の欄に貼ってね'; });
+  });
+  var 欄 = 幕.querySelector('.幕-欄');
+  function 欄で流す() { if (!リンクで流す(欄.value)) { 欄.value = ''; 欄.placeholder = 'YouTube のリンクじゃないみたい'; } else 欄.value = ''; }
+  幕.querySelector('.幕-流す').addEventListener('click', 欄で流す);
+  欄.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); 欄で流す(); } });
+  幕.querySelector('.幕-替').addEventListener('click', function () { if (テレビ中) { 道具.小窓.テレビを閉じる(); テレビ中 = false; } 選ぶを出す(''); });
+  // 版14（ケンジ「ダブルタップで大きい小さい」）: 幕（枠・布・棒）を2回すばやく押すと、面が画面いっぱいに大きくなる／もとにもどる。小窓のテレビも 追う で一緒に動く
+  var 幕の前押し = 0;
+  幕.addEventListener('pointerup', function (ev) {
+    if (ev.target.closest('button, input, iframe')) return;
+    var 今 = Date.now(); if (今 - 幕の前押し < 320) { 幕の前押し = 0; 大きさを替える(); } else 幕の前押し = 今;
+  });
+  function 大きさを替える() {
+    if (根.hasAttribute('data-大')) { 根.removeAttribute('data-大'); 面.style.transform = ''; 幕.style.zIndex = '8'; return; }
+    面.style.transform = ''; var r = 面.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    if (r.width < 4) return;
+    var s = Math.min(vw * 0.96 / r.width, vh * 0.9 / r.height), k = r.width / 720; // k: 舞台の縮み（面の中の px → 画面の px）
+    var dx = (vw / 2 - (r.left + r.width / 2)) / k, dy = (vh / 2 - (r.top + r.height / 2)) / k;
+    根.setAttribute('data-大', ''); 幕.style.zIndex = '9700'; 面.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+  }
   window.addEventListener('pagehide', function () { if (テレビ中) スクリーンを閉じる(); });
   function 本棚をずらす(開く) {
     ずれ中 = 開く; clearTimeout(戻す時計);
@@ -657,12 +714,13 @@
   function 置けるか(id, x, y) {
     var f = 家具[id], w = f[4];
     if (x - w / 2 < 8 || x + w / 2 > W - 8) return { ok: false, わけ: 'はしからはみ出す' };
-    if (吊りか(id) ? (y < f[5] + 4 || y > 壁のy(x) - 100) : (y > 1514 || y < 壁のy(x) + 4)) return { ok: false, わけ: 吊りか(id) ? '壁と天井だけ' : 'ここは床の外' };
+    // 版14（ケンジ「家具を上にも動かしたい。置き方に謎の制限がある」）: 床・壁・天井のどこでも置ける。部屋の絵からはみ出すときだけだめ
+    if (y - f[5] < -40 || y > H - 4) return { ok: false, わけ: '部屋の外' };
     var 線上 = x - w / 2 < 部屋幅 && x + w / 2 > 部屋幅;
-    if (f[7] > 0) {
+    if (f[7] > 0 && !吊りか(id) && y >= 壁のy(x) + 4) {
       var a = 足の四角(id, x, y, 0);
       for (var j = 0; j < 家具表.length; j++) {
-        var o = 家具表[j][0]; if (o === id || 家具表[j][7] <= 0) continue;
+        var o = 家具表[j][0]; if (o === id || 家具表[j][7] <= 0 || !床にあるか(o)) continue;
         var q = 位置(o), b = 足の四角(o, q.x, q.y, 0);
         if (a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]) return { ok: false, わけ: 'ほかの家具に重なる' };
       }
@@ -680,11 +738,11 @@
     置く(家具の絵[持.id], 持.x - f[4] / 2, 持.y - f[5], f[4], f[5], 9600);
     枠.hidden = false; 置く(枠, 持.x - f[4] / 2, 持.y - f[5], f[4], f[5], 9601);
     枠.setAttribute('data-だめ', j.ok ? '0' : '1'); 枠.setAttribute('data-線', j.ok && j.線 ? '1' : '0');
-    配置の字.textContent = !j.ok ? j.わけ : j.線 ? 'まんなかの線をまたいでるよ（スマホは半分ずつ見える）' : 'ここに置けるよ';
+    配置の字.textContent = !j.ok ? j.わけ : !吊りか(持.id) && 持.y < 壁のy(持.x) + 4 ? '壁に掛けるよ（みんなは通れる）' : j.線 ? 'まんなかの線をまたいでるよ（スマホは半分ずつ見える）' : 'ここに置けるよ';
   }
   根.addEventListener('pointermove', function (ev) {
     if (!持) return; var k = 配置.k || 1;
-    持.x = 持.x0 + ((ev.clientX || 0) - 持.sx) / k; if (!吊りか(持.id)) 持.y = 持.y0 + ((ev.clientY || 0) - 持.sy) / k;
+    持.x = 持.x0 + ((ev.clientX || 0) - 持.sx) / k; 持.y = 持.y0 + ((ev.clientY || 0) - 持.sy) / k;
     枠を描く();
   });
   function 離す() {
@@ -695,6 +753,7 @@
   }
   根.addEventListener('pointerup', 離す); 根.addEventListener('pointercancel', 離す);
   function 家具が変わった() {
+    幕の場所();
     塞ぎを作る(); 家具表.forEach(function (f) { 家具を描く(f[0]); });
     子表.forEach(function (c) { var p = 近い空き(c.x, c.y); if (p.x !== c.x || p.y !== c.y) { c.x = p.x; c.y = p.y; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); } });
   }

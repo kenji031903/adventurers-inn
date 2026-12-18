@@ -217,3 +217,8 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .部-見る{background:rgba(8,5,2,.94)}
 .部-見る-閉,.部-見る-帯 button{background:rgba(40,28,14,.85);color:#f6ecd2;border:1.5px solid #c8ab6c99;font-size:16px}
 .部-見る-字{color:#f6ecd2}
+.幕-暗{background:rgba(6,4,2,.78)}
+.幕-貼る,.幕-流す{border-radius:16px;background:rgba(255,248,232,.92);color:#5a1d12;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.幕-欄{border-radius:14px;border:2px solid #8d8068;background:#fbf7ee;color:#3a2410}
+.幕-外{font-size:22px;height:52px}
+.幕-替{border-radius:11px;background:#e9dcc4;color:#3a2410;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.3)}
