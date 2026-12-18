@@ -43,7 +43,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .nyu{border-top:1px solid var(--枠);padding:6px 6px calc(env(safe-area-inset-bottom) + 8px)}
 .nyu-欄{width:100%;resize:none;font:inherit;font-size:16px;line-height:1.45;padding:7px 8px;border:1px solid var(--枠);border-radius:8px;max-height:min(calc(5.8em + 17px),24vh)}
 .nyu-帯{display:flex;align-items:center;gap:8px;margin-top:6px}
-.nyu-マ,.nyu-送{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
+.nyu-マ,.nyu-送,.nyu-会{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
 .nyu-マ[data-光る="1"]{background:var(--危ない);color:var(--差し色の上の字)}
 .nyu-送{margin-left:auto}
 .nyu-状{font-size:13px;color:var(--薄い文字)}
@@ -54,6 +54,13 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .ks-状{text-align:center;min-height:1.6em;margin:4px 10px}
 .ks-大{margin:6px 10px;font-size:20px;padding:16px;border:1px solid var(--差し色);border-radius:12px;background:var(--面);font-weight:700}
 .ks-大.on{background:var(--危ない);color:var(--差し色の上の字)}
+/* ● 声で話す（入力欄 v5）: 押すと欄と帯を隠して、会場に 波・様子・■ を出す */
+.nyu-会{color:var(--危ない)}
+.nyu[data-会話] .nyu-欄,.nyu[data-会話] .nyu-帯,.nyu[data-会話] .土台-仮,.nyu[data-会話] .土台-仮の秒,.nyu[data-会話] .nyu-棚{display:none!important}
+.nyu-会場{display:flex;flex-direction:column;gap:4px}
+.nyu-会場 .ks-波{width:100%;height:44px;margin:0}
+.nyu-会場 .ks-状{margin:2px 4px;font-size:14px}
+.nyu-会場 .ks-大{margin:0;padding:10px;font-size:17px}
 .ks-選び{font-size:13px;color:var(--薄い文字);margin:2px 12px}
 /* ボイスメモ */
 .vm{overflow-y:auto;padding:0 0 calc(env(safe-area-inset-bottom) + 10px)}

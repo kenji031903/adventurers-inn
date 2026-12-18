@@ -1,3 +1,5 @@
+// 版11 2026-12-18 セツナ（ケンジ「声で話すは同じチャットに繋がっているから、チャットの●ボタンに」）: 自分のページをやめた。チャットの入力欄の ● が貸す 場 に
+//   波・様子・■ を出し、話はチャットと同じ 話の帳 の同じ部屋（開発・株…）へ。話し手の名前と口調の頭もチャットから受けとる（相談ごとの顔はチャットの1か所）
 // 版10 2026-12-18 セツナ: 合図「みんなと話す」（広間のテーブルを押した・家具の役）を聞くと、このページを出して「4人みんなと」でマイクを開く（v243 のハンズフリーの みんな と同じ道 ハンズフリー/みんな）。やめると愛莉ひとりにもどる
 // 版9: ⚙ 設定の「声」に 話し終わりの待ち秒・さえぎれる・🎧 声で話すを開く を足した（今の宿のハンズフリーの設定）
 // 版8: 相づちは愛莉の声（先に作って端末にしまう・続けて同じのは鳴らさない）。声は返事を待たずに待ちはじめる（往復1つぶん速い）。波は話している間だけ描く
@@ -8,14 +10,13 @@
 // マイクは 道具.マイク を「会話の形」で借りる。声は 道具.声 が鳴らす（鳴っている間、土台がマイクを休ませる）
 // 道は 宿のハンズフリーと同じ: 根幹/聞きとり → 根幹/AIに話す(ハンズフリー/話す) → 根幹/声を受け取る（パソコンの見張りが1文ずつ声にする）
 // 声が来ないときは、スマホの声で読む（切りかえは しまう に残す）
-土台.塊を登録({ 名前: '声で話す', 版: 'v10', 道具: ['席', '画面', '口', 'マイク', '声', '泡', '話', 'しまう', '知らせ', '掲示板', '鍵', '設定'], 席: 'ページ', 聞く: ['話が増えた', 'みんなと話す'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '声で話す', 版: 'v11', 道具: ['画面', '口', 'マイク', '声', '話', 'しまう', '知らせ', '掲示板', '鍵', '設定'], 席: 'なし', 聞く: ['声の会話'], 出す: [] }, function (道具) {
   var みんな = false, 開いた = false, 器 = null, 中 = false, 待ち = [], 番 = 0, 波 = [];
-  var 箱 = 道具.席.ページ({ 名前: '声で話す', 絵: '🎧', 見えた: function () { 列.scrollTop = 列.scrollHeight; } });
-  箱.classList.add('ks');
-  var 列 = document.createElement('div'); 列.className = 'ks-列'; 箱.appendChild(列);
-  var 絵 = document.createElement('canvas'); 絵.className = 'ks-波'; 絵.width = 640; 絵.height = 80; 箱.appendChild(絵);
-  var 状 = document.createElement('div'); 状.className = 'ks-状'; 箱.appendChild(状);
-  var 大 = document.createElement('button'); 大.className = 'ks-大'; 箱.appendChild(大);
+  var 今 = null; // 今の会話 {場, 戻す, 部屋, 名, 口調の頭, みんな}（チャットの ● から）
+  var 絵 = document.createElement('canvas'); 絵.className = 'ks-波'; 絵.width = 640; 絵.height = 48;
+  var 状 = document.createElement('div'); 状.className = 'ks-状';
+  var 大 = document.createElement('button'); 大.className = 'ks-大';
+  function 名() { return (今 && 今.名) || '愛莉'; }
   // 2つの切りかえは ⚙ 設定の「声」の段へ（ケンジ 12-18「チェックボックスは設定に移してもらう」）
   var 段 = 道具.設定.置く({ 名前: '声', 絵: '🎧' });
   function 切りかえ(鍵, 字) {
@@ -35,19 +36,21 @@
   待ち札.appendChild(待ち棒); 待ち札.appendChild(待ち字); 段.appendChild(待ち札);
   待ち棒.oninput = function () { 待ち秒 = Number(待ち棒.value) || 0.95; 待ち字.textContent = 待ち秒.toFixed(2) + '秒'; };
   待ち棒.onchange = function () { 道具.しまう.書く('待ち秒', 待ち秒); };
-  var 開く札 = document.createElement('button'); 開く札.type = 'button'; 開く札.className = 'ks-開く'; 開く札.textContent = '🎧 声で話すを開く'; 段.appendChild(開く札);
-  開く札.onclick = function () { 道具.画面.ページを見せる('声で話す'); };
-  var 泡々 = {};
-  function 描く行(行) { if (行.状態 === '待ち') return; var 前 = 泡々[行.id]; if (前) { 前.文を変える(行.文); return; } 泡々[行.id] = 道具.泡.足す(列, 行.だれ, 行.文, { id: 行.id, 時: 行.時 }); }
-  道具.話.全部().slice(-30).forEach(描く行);
-  道具.掲示板.聞く(道具.合図.話が増えた, function (d) { if (d && d.行) { 描く行(d.行); 列.scrollTop = 列.scrollHeight; } });
+  var 開く札 = document.createElement('div'); 開く札.className = 'kg-説 ks-開く'; 開く札.textContent = '声で話すときは、チャットの入力欄の ● を押してね'; 段.appendChild(開く札);
 
   var 前の秒 = '';
   function 言う(s) { 状.textContent = s + (前の秒 && /^🎧|^🔊/.test(s) ? '（前の返事まで ' + 前の秒 + '秒）' : ''); }
-  function 見た目() { 大.classList.toggle('on', 開いた); 大.textContent = 開いた ? (みんな ? '■ みんなとの会話をやめる' : '■ 会話をやめる') : '🎧 話しはじめる'; if (!開いた) 言う(''); }
-  // 版10: 広間のテーブル（家具の役）から。押した指のうちにマイクを借りる（スマホは指で押した時しかマイクと音を起こせない）
-  道具.掲示板.聞く(道具.合図.みんなと話す, function () { みんな = true; 道具.画面.ページを見せる('声で話す'); if (!開いた) 開く(); else 言う('🎧 みんなと話してるよ'); 見た目(); });
-  大.onclick = function () { 開いた ? 閉じる() : 開く(); };
+  function 見た目() { 大.classList.toggle('on', 開いた); 大.textContent = 開いた ? (みんな ? '■ みんなとやめる' : '■ やめる') : '✕ もどる'; }
+  // 版11: チャットの ● から（広間のテーブルの「みんなと」もチャットを通って来る）。押した指のうちにマイクを借りる（スマホは指で押した時しかマイクと音を起こせない）
+  道具.掲示板.聞く(道具.合図.声の会話, function (d) {
+    if (!d || !d.場) return;
+    if (今 && 今.場 !== d.場) 閉じる();
+    今 = d; みんな = !!d.みんな;
+    d.場.appendChild(絵); d.場.appendChild(状); d.場.appendChild(大);
+    言う(''); 見た目();
+    if (!開いた) 開く(); else 言う('🎧 聞いてるよ');
+  });
+  大.onclick = function () { 閉じる(); };
   見た目();
 
   // 波の絵
@@ -105,33 +108,35 @@
         if (!文) { if (わけ) 言う('字にできなかったよ（' + わけ + '）'); else 言う('🎧 聞いてるよ。話してね'); return; }
         話を送る(文);
       },
-      取られた: function () { 開いた = false; 器 = null; 見た目(); }
+      取られた: function () { 開いた = false; 器 = null; 見た目(); 戻る(); }
     }).then(function (m) { 器 = m; 開いた = true; 見た目(); 描きはじめ(); 言う(みんな ? '🎧 みんなと話してるよ。話してね' : '🎧 聞いてるよ。話してね'); 起こす(); setTimeout(相づちを作る, 1500); },
       function (e) { 言う('マイクが開けなかったよ（' + (e && (e.name || e.message) || e) + '）'); });
   }
-  function 閉じる() { みんな = false; 番++; 道具.声.止める(); if (器) 器.止める(false); 器 = null; 開いた = false; 中 = false; 待ち = []; 見た目(); }
+  function 閉じる() { みんな = false; 番++; 道具.声.止める(); if (器) 器.止める(false); 器 = null; 開いた = false; 中 = false; 待ち = []; 見た目(); 戻る(); }
+  function 戻る() { var d = 今; 今 = null; 言う(''); if (d && typeof d.戻す === 'function') try { d.戻す(); } catch (e) { } }
   function 起こす() { 道具.口.呼ぶ(道具.道.声を起こす, {}, { ms: 15000 }).catch(function () { }); } // パソコンの見張りに「声を作る用意を」と伝える
 
   function 声idを作る() { var d = new Date(Date.now() + 9 * 3600e3), z = function (n) { return ('0' + n).slice(-2); }; return d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + '-' + z(d.getUTCHours()) + z(d.getUTCMinutes()) + z(d.getUTCSeconds()) + '-' + (Math.random().toString(36).slice(2, 6) + '0000').slice(0, 4); }
 
   function 話を送る(本文) {
     if (中) { 待ち.push(本文); return; }
-    中 = true; var わたし = ++番, 声id = 声idを作る(), 前 = 道具.話.前(8), t0 = Date.now();
-    道具.話.足す('けんじ', 本文, { 道: '声' });
-    言う(みんな ? '💭 みんなが考えてるよ…' : '💭 愛莉が考えてるよ…');
+    var 部屋 = (今 && 今.部屋) || '開発', 頭 = (今 && 今.口調の頭) || '';
+    中 = true; var わたし = ++番, 声id = 声idを作る(), 前 = 道具.話.前(8, 部屋), t0 = Date.now();
+    道具.話.足す('けんじ', 本文, { 道: '声', 部屋: 部屋 });
+    言う(みんな ? '💭 みんなが考えてるよ…' : '💭 ' + 名() + 'が考えてるよ…');
     // 声は返事を待たずに、決めた声idで待ちはじめる（返事が来た瞬間には、もう宿で声を待っている＝往復1つぶん速い）
     var 返事 = { 来た: false, 文: '', 時: 0, だめ: false }, 声の待ち = 声を待つ(声id, わたし, 返事, t0);
-    道具.口.呼ぶ(みんな ? 道具.道.みんなと声で : 道具.道.声で話す, { 本文: 本文, 前: 前, 宛先: '愛莉', みんな: みんな, 声: true, 声id: 声id, 相づち済み: false }, { ms: 90000 }).then(function (r) {
+    道具.口.呼ぶ(みんな ? 道具.道.みんなと声で : 道具.道.声で話す, { 本文: (みんな ? '' : 頭) + 本文, 前: 前, 宛先: '愛莉', みんな: みんな, 声: true, 声id: 声id, 相づち済み: false }, { ms: 90000 }).then(function (r) {
       if (わたし !== 番) return;
-      if (!r || r.無 || !r.文) { 返事.だめ = true; 道具.話.足す('知らせ', '返事が来なかったよ（' + ((r && (r.わけ || r.まちがい)) || 'わけ不明') + '）'); return; }
-      道具.話.足す(r.だれ || '愛莉', String(r.文), { 道: '声' });
+      if (!r || r.無 || !r.文) { 返事.だめ = true; 道具.話.足す('知らせ', '返事が来なかったよ（' + ((r && (r.わけ || r.まちがい)) || 'わけ不明') + '）', { 部屋: 部屋 }); return; }
+      道具.話.足す(みんな ? (r.だれ || '愛莉') : 名(), String(r.文), { 道: '声', 部屋: 部屋 });
       前の秒 = ((Date.now() - t0) / 1000).toFixed(1); 言う('⏱ 返事まで ' + 前の秒 + '秒');
       返事.文 = String(r.文); 返事.時 = Date.now(); 返事.来た = true;
       if (r.声id && String(r.声id) === 声id) return 声の待ち;
       返事.だめ = true; // 宿が別の声idを返した（古い宿）か、声がつかなかった
       if (r.声id) return 声を待つ(String(r.声id), わたし, 返事, t0);
       if (代わり.checked) 道具.声.読む(String(r.文));
-    }).catch(function (e) { 返事.だめ = true; 道具.話.足す('知らせ', '返事を頼めなかったよ（' + (e && e.message || e) + '）'); })
+    }).catch(function (e) { 返事.だめ = true; 道具.話.足す('知らせ', '返事を頼めなかったよ（' + (e && e.message || e) + '）', { 部屋: 部屋 }); })
       .then(function () {
         if (わたし !== 番) return;
         道具.声.済んだら(function () {
@@ -151,7 +156,7 @@
           v = v || {}; しくじり = 0;
           (v.文 || []).slice().sort(function (a, b) { return a.n - b.n; }).forEach(function (x) {
             if (!x || x.n <= 次) return; 次 = x.n;
-            if (x.mp3) { if (!鳴った && t0) 言う('🔊 愛莉が話してるよ（声まで ' + ((Date.now() - t0) / 1000).toFixed(1) + '秒）'); else if (!鳴った) 言う('🔊 愛莉が話してるよ'); 鳴った = true; 道具.声.足す(x.mp3); }
+            if (x.mp3) { if (!鳴った && t0) 言う('🔊 ' + 名() + 'が話してるよ（声まで ' + ((Date.now() - t0) / 1000).toFixed(1) + '秒）'); else if (!鳴った) 言う('🔊 ' + 名() + 'が話してるよ'); 鳴った = true; 道具.声.足す(x.mp3); }
           });
           if (v.済み && 次 >= (v.合計 || 0) && (鳴った || v.合計 > 0)) return おしまい();
           if (v.失敗) { if (!鳴った && 代わり.checked && 返事.文) 道具.声.読む(返事.文); return おしまい(); }

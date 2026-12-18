@@ -1,8 +1,10 @@
+// 版5（12-18 ケンジ「声で話すはチャットの●ボタンに。入力欄がマイクに切り替わればいい」）: o.会話 があれば ● を出す。押すと欄と帯を隠して 会場 を貸す。
+//   会場に何を描くかは借り手（声で話す）が決め、終わったら 戻す を呼ぶ。欄はこのまま（下書きも消えない）
 // 入力欄（版2）: 書く欄はこの塊1つが作る（横）。どのページの欄も、ここの 作る から生まれる
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v4', 道具: ['入力', 'マイク', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v5', 道具: ['入力', 'マイク', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -12,9 +14,23 @@
     var 状 = document.createElement('span'); 状.className = 'nyu-状';
     var 送 = document.createElement('button'); 送.className = 'nyu-送'; 送.textContent = '➤'; 送.setAttribute('aria-label', '送る');
     帯.appendChild(マ); 帯.appendChild(状); 帯.appendChild(送);
+    var 会 = null, 会場 = null, 会中 = false;
+    if (typeof o.会話 === 'function') {
+      会 = document.createElement('button'); 会.className = 'nyu-会'; 会.textContent = '●'; 会.setAttribute('aria-label', '声で話す');
+      帯.insertBefore(会, マ);
+      会場 = document.createElement('div'); 会場.className = 'nyu-会場'; 会場.hidden = true;
+      会.onclick = function () { 会話を始める({}); };
+    }
+    function 会話を始める(追加) {
+      if (!会 || 会中) return false;
+      if (マの今) マを止める(true);
+      会中 = true; 枠.setAttribute('data-会話', '1'); 会場.hidden = false;
+      o.会話(会場, function 戻す() { 会中 = false; 枠.removeAttribute('data-会話'); 会場.hidden = true; 会場.textContent = ''; }, 追加 || {});
+      return true;
+    }
     var 貯 = o.貯める ? 貯めを作る(枠, 帯, 送, o) : null;
     var 仮 = document.createElement('div'); 仮.className = '土台-仮'; 仮.hidden = true; // 話している間の灰色の字（マイクの口の 仮の字）
-    枠.appendChild(欄); 枠.appendChild(仮); 枠.appendChild(帯); 箱.appendChild(枠);
+    枠.appendChild(欄); 枠.appendChild(仮); 枠.appendChild(帯); if (会場) 枠.appendChild(会場); 箱.appendChild(枠);
     var 仮秒 = document.createElement('div'); 仮秒.className = '土台-仮の秒'; 仮秒.hidden = true; 枠.insertBefore(仮秒, 帯);
     function 仮を見せる(t, 秒) { 仮.textContent = t || ''; 仮.hidden = !t; 仮秒.textContent = t && 秒 ? 秒.文 : ''; 仮秒.hidden = !(t && 秒); }
     if (貯) 枠.insertBefore(貯.棚, 欄);
@@ -55,7 +71,7 @@
       }).then(function (m) { マの今 = m; 見た目(); }, function (e) { 道具.知らせ.出す('マイクが開けなかったよ（' + (e && (e.name || e.message) || e) + '）'); });
     };
     高さ(); 見た目();
-    return { 欄: 欄, 送る: 送る, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { マを止める(true); } };
+    return { 欄: 欄, 送る: 送る, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { マを止める(true); }, 会話を始める: 会話を始める };
   }
   // ---- 📥 ストック（棚）。中身は しまう に残るので、閉じても消えない
   var 貯めの最多 = 20, 貯めの字の上限 = 4000;
