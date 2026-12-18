@@ -1,0 +1,13 @@
+// 冒険者の宿を Cloudflare Workers（静かなファイルだけ）で出す。2026-12-18 セツナ
+// name は Cloudflare で作った Worker の名前とそろえる（ちがうと組み立てが止まる）
+{
+  "name": "yado-k7m3q9",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "workers_dev": true,
+  "preview_urls": false
+}

@@ -1,0 +1,16 @@
+# 宿のページに出さないもの（.gitignore と同じ書き方）。wrangler の自動設定の分も入れてある
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+.dev.vars*
+.env*
+.DS_Store
+.npmrc
+node_modules
+/_worker.js
+/_routes.json
+/functions
+wrangler.jsonc
+*.md
