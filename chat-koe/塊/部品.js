@@ -1,10 +1,12 @@
+// 部品（版6: 12-18 ケンジ「つまんでというよりはゲージみたいなので。小さくするとつかめなくなる」）: 大きさゲージ（画面の下に固定の帯。品の大きさに関係なく同じ大きさでつかめる）と 長押し を1か所に。
+// 部品（版6: 大きく見る に o.ボタン（左上に並ぶ。絵日記の 🗑 消す））
 // 部品（版4: 12-18 ケンジ「1回目も複数同時に読む・2回目からは前の分をすぐ・新しい分だけ足す」）: 読みこみ は 中身が変わっていなければ描き直さない（ちらつかない・読んでいる所がずれない）。
 //   写しを持つ読みこみは、開いてしばらくしてから 裏でまとめて（3つずつ同時に）読んでおく。窓を開いたときは写しがすぐ出る。15分以内に読んだものは読まない。
 // 部品（版3: 中身を描くで JSON をそのまま出さない・読みこみは前に読んだ分をすぐ出す）
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v5', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v6', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -157,6 +159,8 @@
     var 幕 = document.createElement('div'); 幕.className = '部-見る'; 幕.setAttribute('role', 'dialog'); 幕.setAttribute('data-払いなし', '');
     var img = document.createElement('img'); img.alt = ''; img.draggable = false; 幕.appendChild(img);
     var 閉 = ボタン(幕, { 字: 'とじる', 絵: '✖', 形: '小', 押す: function () { 閉じる(); } }); 閉.classList.add('部-見る-閉');
+    // 版6: o.ボタン = [{字, 絵, 押す(今の番, 閉じる)}]。左上に並ぶ（絵日記の 🗑 消す など）
+    (o.ボタン || []).forEach(function (x) { var b = ボタン(幕, { 字: x.字, 絵: x.絵, 形: '小', 押す: function () { x.押す(i, 閉じる); } }); b.classList.add('部-見る-他'); });
     var 前 = null, 次 = null, 字 = null;
     if (数 > 1) {
       var 下 = document.createElement('div'); 下.className = '部-見る-帯'; 幕.appendChild(下);
@@ -223,5 +227,54 @@
     見せる(i);
     return { 閉じる: function () { 閉じる(); } };
   }
-  道具.部品.預ける({ 大きく見る: 大きく見る, ボタン: ボタン, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, スイッチ: スイッチ, 欄: 欄, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
+  // ---- 大きさゲージ（版6）: o = {名, 値, 最小, 最大, もと, 変わる(v, 終わった), 閉じた(v)}。宿じゅうで1つだけ（新しく開くと前のは閉じる）。
+  //   帯は画面の下に固定（チャットの板より上）。－／＋ は 5% ずつ・スライダーは大きなつまみ・↺ でもとに（1倍）・✓ で閉じる。返すのは {閉じる, 帯}
+  var 今のゲージ = null;
+  function 大きさゲージ(o) {
+    o = o || {}; if (今のゲージ) 今のゲージ.閉じる();
+    var 最小 = +o.最小 || 0.5, 最大 = +o.最大 || 2, もと = +o.もと || 1, v = 挟む(+o.値 || もと), 開 = true;
+    function 挟む(x) { return Math.round(Math.min(最大, Math.max(最小, +x || もと)) * 100) / 100; }
+    var 帯 = 要('div', '部-ゲージ', document.body); 帯.setAttribute('role', 'group'); 帯.setAttribute('aria-label', (o.名 || '') + 'の大きさ'); 帯.setAttribute('data-払いなし', '');
+    要('b', '部-ゲージの名', 帯, o.名 || '大きさ');
+    var 減 = ボタン(帯, { 絵: '－', 形: '丸', 題: '小さく', 押す: function () { 出す(v - 0.05, true); } });
+    var 棒 = 要('input', '部-ゲージの棒', 帯); 棒.type = 'range'; 棒.min = String(最小); 棒.max = String(最大); 棒.step = '0.01'; 棒.value = String(v); 棒.setAttribute('aria-label', (o.名 || '') + 'の大きさ');
+    var 増 = ボタン(帯, { 絵: '＋', 形: '丸', 題: '大きく', 押す: function () { 出す(v + 0.05, true); } });
+    var 字 = 要('span', '部-ゲージの字', 帯, Math.round(v * 100) + '%');
+    ボタン(帯, { 絵: '↺', 字: 'もとに', 形: '小', 押す: function () { 出す(もと, true); } }).setAttribute('data-ゲージもと', '');
+    ボタン(帯, { 絵: '✓', 字: '閉じる', 形: '小', 押す: function () { 閉じる(); } }).setAttribute('data-ゲージ閉じる', '');
+    function 出す(nv, 終) {
+      if (!開) return; v = 挟む(nv); 棒.value = String(v); 字.textContent = Math.round(v * 100) + '%';
+      減.disabled = v <= 最小; 増.disabled = v >= 最大;
+      if (typeof o.変わる === 'function') try { o.変わる(v, !!終); } catch (e) { }
+    }
+    棒.addEventListener('input', function () { 出す(棒.value, false); });
+    棒.addEventListener('change', function () { 出す(棒.value, true); });
+    function 鍵(e) { if (e.key === 'Escape') 閉じる(); }
+    document.addEventListener('keydown', 鍵);
+    function 閉じる() {
+      if (!開) return; 開 = false; document.removeEventListener('keydown', 鍵);
+      if (帯.parentNode) 帯.parentNode.removeChild(帯); if (今のゲージ === 口) 今のゲージ = null;
+      if (typeof o.閉じた === 'function') try { o.閉じた(v); } catch (e) { }
+    }
+    減.disabled = v <= 最小; 増.disabled = v >= 最大;
+    var 口 = { 閉じる: 閉じる, 帯: 帯 }; 今のゲージ = 口;
+    return 口;
+  }
+  // ---- 長押し（版6）: el を 550ms 動かさずに押すと f(ev)。f が false を返したら「自分のではない」（その後の押したも消さない）。
+  //   それ以外は、指を離したときの click を1回だけ消す（長押しのあとにメニューやベッドが開かないように）。2本目の指・10px 動く・離すで やめ
+  function 長押し(el, f, ms) {
+    var 時 = 0, 始 = null, 消す = false;
+    function やめ() { clearTimeout(時); 時 = 0; 始 = null; }
+    el.addEventListener('pointerdown', function (e) {
+      消す = false; if (始 || (e.button && e.button > 0)) { やめ(); return; }
+      始 = { x: e.clientX, y: e.clientY };
+      var ev = e; 時 = setTimeout(function () { 時 = 0; 始 = null; var r; try { r = f(ev); } catch (x) { r = false; } 消す = r !== false; }, ms || 550);
+    }, true);
+    el.addEventListener('pointermove', function (e) { if (始 && Math.abs(e.clientX - 始.x) + Math.abs(e.clientY - 始.y) > 10) やめ(); }, true);
+    el.addEventListener('pointerup', やめ, true); el.addEventListener('pointercancel', やめ, true);
+    el.addEventListener('click', function (e) { if (消す) { 消す = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    el.addEventListener('contextmenu', function (e) { if (始 || 消す) e.preventDefault(); }, true);
+    return { やめる: やめ };
+  }
+  道具.部品.預ける({ 大きさゲージ: 大きさゲージ, 長押し: 長押し, 大きく見る: 大きく見る, ボタン: ボタン, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, スイッチ: スイッチ, 欄: 欄, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
 });

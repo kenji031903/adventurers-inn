@@ -1,3 +1,7 @@
+// 宿の広間 版15（12-18 ケンジ「ゲージみたいので大きさ。キャラの大きさも変えたい」）: 家具を動かす間に家具やキャラを動かさずに押す・ふだんは長押し → 大きさゲージ（部品）。
+//   家具は 幅・高さ と足の四角（当たり判定）に倍をかける（部屋ごと品ごと）。キャラは 姿の箱の scale にかける（立つ・歩く・座る・寝る・話す、影と印も一緒）。
+//   キャラの大きさは しまう の「共に」'大きさ/子/<名>'（秘密の部屋の愛莉と同じ値）。秘密の部屋が開いている間は 広間の4人は止まり、マスコットは浮いた方にもどる
+// 宿の広間 版15 2026-12-18 セツナ（ケンジ「前の宿にあったショップを戻して」）: 合図「ショップの置き物」で、ショップで買って置いたラグ・観葉植物の絵を替え、家具（ソファ・本棚・ランプ・テレビ・サイドテーブル）を家具表に足して描く
 // 宿の広間 版14（12-18 ケンジ「家具を上にも動かしたい」「スクリーンは押したらその場で再生」「ダブルタップで大きい小さい」）:
 //   家具は床・壁・天井のどこでも置ける（壁に掛けた家具は歩く道を塞がない）。幕は紐について動く。ブラウザでも幕の上で YouTube を流す（前の動画の続き）。幕を2回押すと大きく／もとに
 // 版13 2026-12-18 セツナ（ケンジ「スクリーンの紐が天井から降りてて、押すと YouTube。前の宿の仕組みで」）: v243 の 1階案17 と同じ。右の部屋の天井の引きひも（家具 cord・役 スクリーン）を押すと
@@ -26,7 +30,7 @@
 //  ・マスコットの子（合図「マスコットの子」）は、部屋が見えている間は部屋の子になる: 下の入口から歩いて入ってきて、
 //    合図「部屋のマスコット {いる:true}」でマスコットの塊に浮いている体を隠させる。さわるとメニュー。部屋が隠れたら返す（同じ子が2人出ない）。
 //  ・家具を押した時に何をするかは 家具の役 の塊の表（家具の id で引く）。明かりと本棚は部屋の中のことなので、ここがする。
-土台.塊を登録({ 名前: '宿の広間', 版: 'v14', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v15', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -68,7 +72,9 @@
   var 置き場 = 道具.しまう.読む('家具の置き場', {}) || {};
   function 位置(id) { var p = 置き場[id], f = 家具[id]; return p && isFinite(p[0]) && isFinite(p[1]) ? { x: +p[0], y: +p[1] } : { x: f[2], y: f[3] }; }
   function 吊りか(id) { return id.indexOf('pend') === 0 || id === 'cord'; }
-  function 足の四角(id, x, y, 余) { var f = 家具[id], fw = f[8] || f[4]; return [x - fw / 2 - 余, y - f[7] - (余 ? 2 : 0), x + fw / 2 + 余, y + (余 ? 2 : 0)]; }
+  var 家具の大 = 道具.しまう.読む('家具の大きさ', {}) || {}; // 版15: 大きさゲージの倍（品ごと）
+  function 大(id) { var k = +家具の大[id]; return k > 0.2 && k < 5 ? k : 1; }
+  function 足の四角(id, x, y, 余) { var f = 家具[id], k = 大(id), fw = (f[8] || f[4]) * k; return [x - fw / 2 - 余, y - f[7] * k - (余 ? 2 : 0), x + fw / 2 + 余, y + (余 ? 2 : 0)]; }
   // 版11（12-18 ケンジ「家具に被らないように・すれ違う感じで」）: 塞ぎは2つ。歩く道は 体の幅ぶん広げた塞ぎ（足の点だけでなく体が家具にかからない）で探し、
   //   通れないときだけ 狭い塞ぎ（これまでの 8px）で探し直す。それでも道がなければ、まっすぐ突っ切らずにその場にいる（家具の隙間で詰まらない）。
   //   子どうしはぶつからない（当たり判定なし）。すれ違うときは 重なり（奥行きの順）で前後が決まるだけ＝詰まらない
@@ -167,7 +173,7 @@
 
   // ---------------- 組み立て
   function 作る(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
-  function 絵(ファイル, cls, 親) { var i = 作る('img', cls, 親); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.src = 元 + ファイル; return i; }
+  function 絵(ファイル, cls, 親) { var i = 作る('img', cls, 親); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.src = ファイル.indexOf('/') >= 0 ? ファイル : 元 + ファイル; return i; } // 版15: '絵/ショップ/…' のように場所ごと来た絵はそのまま
   function 置く(e, l, t, w, h, z) { var s = e.style; s.left = l + 'px'; s.top = t + 'px'; if (w != null) { s.width = w + 'px'; s.height = h + 'px'; } if (z != null) s.zIndex = z; }
   function 軽いか() { return html.hasAttribute('data-軽く'); }
   // 背景の層（土台がまだ持っていなければ、自分で後ろに1枚置く）
@@ -204,13 +210,54 @@
   // 家具（役は 家具の役 の表から。家具の id で引くので、家具を動かしても役は一緒）
   var 家具の絵 = {}, 家具の影 = {}, 家具の映 = {}, 配置中 = false, 持 = null;
   function 役(id) { try { return 道具.家具の役.役(id); } catch (e) { return null; } }
-  家具表.forEach(function (f) {
+  function 家具の絵を作る(f) {
     // 床に置く物は、元の宿と同じ「床の影」と「床の映り（上下さかさ・下へ薄く）」を後ろに敷く（敷物・吊り物はなし）
     if (f[0].indexOf('rug') !== 0 && !吊りか(f[0])) { 家具の影[f[0]] = 作る('div', '広-床影', 舞台); 家具の映[f[0]] = 絵(f[1], '広-映', 舞台); 家具の影[f[0]].setAttribute('data-影の家具', f[0]); 家具の映[f[0]].setAttribute('data-影の家具', f[0]); }
     var e = 絵(f[1], '広-家', 舞台); e.setAttribute('data-家具', f[0]); 家具の絵[f[0]] = e;
     var r = 役(f[0]); if (r) { e.classList.add('広-押せる'); e.setAttribute('aria-label', r.名); }
     e.addEventListener('click', function (ev) { ev.stopPropagation(); if (!配置中) 家具を押した(f[0]); });
     e.addEventListener('pointerdown', function (ev) { if (配置中) 持ちあげる(f[0], ev); });
+  }
+  家具表.forEach(家具の絵を作る);
+  // 版15 ショップの置き物（合図「ショップの置き物」{元, ラグ, 観葉植物, 家具:[{id, 絵}]}）: 買って置いた品を部屋に出す
+  //  ・ラグ・観葉植物は、部屋のラグ（rug・rug2）と観葉植物（plant・plantT）の絵を替える（ラグは幅、植物は高さをそのままに、絵の縦横の比で）
+  //  ・家具は 家具表 に 'shop_'+id で足して描く（はじめは右の部屋。⚙ 広間 の 🪑 で動かせて、置き場に覚える）。しまったら消す
+  var 店の家具 = { // [幅, 高さ, 奥行き, 足の幅, はじめの x, y]（部屋の大きさに合わせた。ソファ・本棚・ランプは f17 の家具と同じ大きさ）
+    sofaW: [392, 170, 34, 330, 1060, 1220], sofaG: [392, 170, 34, 330, 1440, 1220], sofaP: [392, 170, 34, 330, 1248, 1120],
+    shelf2: [221, 246, 26, 190, 960, 1000], shelfG: [221, 246, 26, 190, 1540, 1000], lamp2: [63, 215, 12, 40, 880, 1150], lampP: [63, 215, 12, 40, 1620, 1150],
+    tv: [300, 211, 24, 260, 1248, 990], side1: [200, 73, 20, 170, 1560, 1470]
+  };
+  var 替えた絵 = {}; // id → 元の [絵, 幅, 高さ]
+  function 絵を替える(ids, 場所, 幅のまま) {
+    ids.forEach(function (id) {
+      var f = 家具[id]; if (!f) return;
+      if (!替えた絵[id]) 替えた絵[id] = [f[1], f[4], f[5]];
+      var 元の = 替えた絵[id];
+      if (!場所) { f[1] = 元の[0]; f[4] = 元の[1]; f[5] = 元の[2]; delete 替えた絵[id]; return 描き替え(id); }
+      var im = new Image(); im.decoding = 'async';
+      im.onload = function () { var r = im.naturalHeight / Math.max(1, im.naturalWidth); f[1] = 場所; if (幅のまま) { f[4] = 元の[1]; f[5] = Math.round(元の[1] * r); } else { f[5] = 元の[2]; f[4] = Math.round(元の[2] / r); } 描き替え(id); };
+      im.src = 場所;
+    });
+    function 描き替え(id) { var f = 家具[id], src = f[1].indexOf('/') >= 0 ? f[1] : 元 + f[1]; 家具の絵[id].src = src; if (家具の映[id]) 家具の映[id].src = src; 家具を描く(id); }
+  }
+  道具.掲示板.聞く(道具.合図.ショップの置き物, function (d) {
+    d = d || {}; var 元の場所 = String(d.元 || '');
+    function 場所(x) { return x ? 元の場所 + String(x) : ''; }
+    絵を替える(['rug', 'rug2'], 場所(d.ラグ), true);
+    絵を替える(['plant', 'plantT'], 場所(d.観葉植物), false);
+    var 来た = {};
+    (Array.isArray(d.家具) ? d.家具 : []).forEach(function (x) {
+      var 大 = x && 店の家具[x.id]; if (!大) return;
+      var id = 'shop_' + x.id; 来た[id] = 1; if (家具[id]) return;
+      var f = [id, 場所(x.絵), 大[4], 大[5], 大[0], 大[1], null, 大[2], 大[3]];
+      家具表.push(f); 家具[id] = f; 家具の絵を作る(f);
+    });
+    家具表.slice().forEach(function (f) {
+      if (f[0].indexOf('shop_') !== 0 || 来た[f[0]]) return;
+      [家具の絵, 家具の影, 家具の映].forEach(function (t) { if (t[f[0]]) { t[f[0]].remove(); delete t[f[0]]; } });
+      家具表.splice(家具表.indexOf(f), 1); delete 家具[f[0]];
+    });
+    家具が変わった();
   });
   // 花びら（1階案17 の fif-花群 と同じ: 窓が開いている間だけ、窓の前に22枚。CSS の animation だけ）
   var 花群 = 作る('div', '広-花群', 舞台);
@@ -232,7 +279,7 @@
   function 家具を描く(id) {
     var f = 家具[id], p = 位置(id), z = f[6] != null ? f[6] : zOf(p.y);
     // 動かした家具は、はじめの場所との遠近の比で大きさを変える（奥ほど小さく）。吊り物はそのまま
-    var k = 吊りか(id) ? 1 : Math.max(0.6, Math.min(1.4, 倍(p.x, p.y) / 倍(f[2], f[3]))), w = Math.round(f[4] * k), h = Math.round(f[5] * k);
+    var k = (吊りか(id) ? 1 : Math.max(0.6, Math.min(1.4, 倍(p.x, p.y) / 倍(f[2], f[3])))) * 大(id), w = Math.round(f[4] * k), h = Math.round(f[5] * k);
     置く(家具の絵[id], p.x - w / 2, p.y - h, w, h, z);
     if (家具の影[id]) { var 床 = 床にあるか(id); 家具の影[id].style.display = 家具の映[id].style.display = 床 ? '' : 'none'; var sw = w * 1.1, sh = w * 0.26; 置く(家具の影[id], p.x - sw / 2, p.y + w * 0.027 - sh / 2, sw, sh, z - 1); 置く(家具の映[id], p.x - w / 2, p.y - 1, w, h, z - 1); }
     if (id === 'shelf') 置く(床扉, p.x - 96, p.y - 26, 192, 64, zOf(p.y) - 2);
@@ -345,8 +392,9 @@
     setTimeout(function () { 本棚をずらす(false); 道具.掲示板.出す(道具.合図.秘密の扉を開けた, { から: '宿の広間' }); }, 450);
   });
   // 4人: 足もとが (x,y) の0の大きさの箱を transform で動かす。中の絵は 倍1 の大きさで置き、箱の scale で遠近を出す
+  function 子の大きさを読む(c) { var v = +道具.しまう.共に読む('大きさ/子/' + c.名, 1); c.大 = v > 0.2 && v < 5 ? v : 1; }
   子表.forEach(function (c, n) {
-    c.番 = n; c.hm = 1;
+    c.番 = n; c.hm = 1; 子の大きさを読む(c);
     var h0 = Math.round(150 * c.身), w0 = Math.round(h0 * c.比);
     c.e = 作る('div', '広-子', 舞台); c.e.setAttribute('data-だれ', c.名);
     var 影 = 作る('div', '広-影', c.e); var sw = c.影 * c.身 * 1.1, sh = sw * 0.24; 置く(影, -sw / 2, -sh / 2, sw, sh);
@@ -359,6 +407,7 @@
     //   ほかの子は ひとこと言って「選んだ子」になる。床を押すとその子がそこへ歩く（v243 と同じ。マスコットの前からどかせる）
     c.体.addEventListener('click', function (ev) {
       ev.stopPropagation();
+      if (配置中) { 子のゲージ(c); return; }
       if (c.役 || マスコットが下に(ev.clientX, ev.clientY)) { 選ぶ(null); 道具.画面.メニューを開く(true); return; }
       選ぶ(選んだ子 === c ? null : c); 話す(c);
     });
@@ -479,12 +528,12 @@
   時の色(); setInterval(function () { if (!document.hidden) 時の色(); }, 5 * 60 * 1000);
 
   // ---------------- 止まる時（隠れている・軽くする）
-  function 止まるか() { return document.hidden || 軽いか(); }
+  function 止まるか() { return document.hidden || 軽いか() || html.hasAttribute('data-秘密') || 調整中; } // 版15: 秘密の部屋の間・ゲージの間も止まる
   function 止めの印() { if (止まるか()) 根.setAttribute('data-止', ''); else 根.removeAttribute('data-止'); }
 
   // ---------------- 歩く（1区切り = transition 1回。毎フレームの JS はない）
   function 動かす(c, x, y, 秒) {
-    var S = 倍(x, y) * (c.hm || 1);
+    var S = 倍(x, y) * (c.hm || 1) * (c.大 || 1);
     c.e.style.transition = 秒 > 0 ? 'transform ' + 秒.toFixed(2) + 's linear' : 'none';
     c.e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + S.toFixed(3) + ')';
   }
@@ -613,7 +662,7 @@
   //  見えるようになった時（開いた・🏮 板を閉じた・画面にもどった）は、下の入口から歩いて入ってくる。軽くする では歩かずにその場に出る
   var 役の名 = '', 知らせた = '', 起きた時 = Date.now(), 帰り時 = 0;
   function 子を探す(名) { for (var j = 0; j < 子表.length; j++) if (子表[j].名 === 名) return 子表[j]; return null; }
-  function 部屋が見えるか() { return !document.hidden && !配置中 && !配置.覆う; }
+  function 部屋が見えるか() { return !document.hidden && !配置中 && !配置.覆う && !html.hasAttribute('data-秘密'); }
   function 役を見直す(入る) {
     var c = 子を探す(役の名), 出す = !!c && 部屋が見えるか();
     子表.forEach(function (d) {
@@ -712,10 +761,10 @@
   var おわる = 作る('button', '広-配置のボ', 配置の帯); おわる.type = 'button'; おわる.textContent = '✓ おわる';
   おわる.addEventListener('click', function (ev) { ev.stopPropagation(); 配置する(false); });
   function 置けるか(id, x, y) {
-    var f = 家具[id], w = f[4];
+    var f = 家具[id], w = f[4] * 大(id);
     if (x - w / 2 < 8 || x + w / 2 > W - 8) return { ok: false, わけ: 'はしからはみ出す' };
     // 版14（ケンジ「家具を上にも動かしたい。置き方に謎の制限がある」）: 床・壁・天井のどこでも置ける。部屋の絵からはみ出すときだけだめ
-    if (y - f[5] < -40 || y > H - 4) return { ok: false, わけ: '部屋の外' };
+    if (y - f[5] * 大(id) < -40 || y > H - 4) return { ok: false, わけ: '部屋の外' };
     var 線上 = x - w / 2 < 部屋幅 && x + w / 2 > 部屋幅;
     if (f[7] > 0 && !吊りか(id) && y >= 壁のy(x) + 4) {
       var a = 足の四角(id, x, y, 0);
@@ -734,19 +783,21 @@
     枠を描く();
   }
   function 枠を描く() {
-    var f = 家具[持.id], j = 置けるか(持.id, 持.x, 持.y); 持.ok = j.ok;
-    置く(家具の絵[持.id], 持.x - f[4] / 2, 持.y - f[5], f[4], f[5], 9600);
-    枠.hidden = false; 置く(枠, 持.x - f[4] / 2, 持.y - f[5], f[4], f[5], 9601);
+    var f = 家具[持.id], j = 置けるか(持.id, 持.x, 持.y), fw = f[4] * 大(持.id), fh = f[5] * 大(持.id); 持.ok = j.ok;
+    置く(家具の絵[持.id], 持.x - fw / 2, 持.y - fh, fw, fh, 9600);
+    枠.hidden = false; 置く(枠, 持.x - fw / 2, 持.y - fh, fw, fh, 9601);
     枠.setAttribute('data-だめ', j.ok ? '0' : '1'); 枠.setAttribute('data-線', j.ok && j.線 ? '1' : '0');
     配置の字.textContent = !j.ok ? j.わけ : !吊りか(持.id) && 持.y < 壁のy(持.x) + 4 ? '壁に掛けるよ（みんなは通れる）' : j.線 ? 'まんなかの線をまたいでるよ（スマホは半分ずつ見える）' : 'ここに置けるよ';
   }
   根.addEventListener('pointermove', function (ev) {
-    if (!持) return; var k = 配置.k || 1;
-    持.x = 持.x0 + ((ev.clientX || 0) - 持.sx) / k; 持.y = 持.y0 + ((ev.clientY || 0) - 持.sy) / k;
+    if (!持) return; var k = 配置.k || 1, dx = (ev.clientX || 0) - 持.sx, dy = (ev.clientY || 0) - 持.sy;
+    if (!持.動いた && Math.abs(dx) + Math.abs(dy) < 6) return; // 版15: 少しの動きは「押した」（離すと大きさゲージ）
+    持.動いた = true; 持.x = 持.x0 + dx / k; 持.y = 持.y0 + dy / k;
     枠を描く();
   });
   function 離す() {
     if (!持) return; var m = 持; 持 = null; 枠.hidden = true;
+    if (!m.動いた) { 家具を描く(m.id); 家具のゲージ(m.id); return; }
     if (m.ok && (m.x !== m.x0 || m.y !== m.y0)) { 置き場[m.id] = [Math.round(m.x * 10) / 10, Math.round(m.y * 10) / 10]; 道具.しまう.書く('家具の置き場', 置き場); 配置の字.textContent = '置いたよ'; }
     else if (!m.ok) 配置の字.textContent = '置けないので、もどしたよ';
     家具が変わった();
@@ -765,10 +816,44 @@
     並べる(); 役を見直す(false);
     if (!入) { みんなを見る部屋へ(); みんな動く(); }
   }
+  // ---- 大きさゲージ（版15）: 家具は品ごと（この部屋の しまう）、キャラは宿じゅう同じ「共に」'大きさ/子/<名>'。ゲージの間はその子は止まる
+  var 家具の名 = { rug: '敷物', shelf: '本棚', lamp: 'ランプ', plantT: '観葉植物（奥）', island: 'キッチン', sofa: 'ソファ', table: 'テーブル', plant: '観葉植物', pend1: '吊り明かり', pend2: '吊り明かり', rug2: '敷物（右）', sofa2: 'ソファ（右）', cord: 'スクリーンの紐' };
+  var 調整中 = null;
+  function 家具のゲージ(id) {
+    var e = 家具の絵[id]; e.setAttribute('data-調整', '');
+    道具.部品.大きさゲージ({ 名: (家具の名[id] || id) + 'の大きさ', 値: 大(id), 最小: .4, 最大: 2.5,
+      変わる: function (v, 終) { 家具の大[id] = v; 家具を描く(id); if (終) { 道具.しまう.書く('家具の大きさ', 家具の大); 家具が変わった(); } },
+      閉じた: function () { e.removeAttribute('data-調整'); 道具.しまう.書く('家具の大きさ', 家具の大); 家具が変わった(); } });
+  }
+  function 子のゲージ(c) {
+    if (話し手 === c) 話しおわり(c);
+    その場で止める(c); しぐさ(c, ''); if (!c.再開) c.再開 = function () { 次の行い(c); };
+    調整中 = c; c.体.setAttribute('data-調整', '');
+    道具.部品.大きさゲージ({ 名: c.名 + '（部屋の中の姿と動きぜんぶ）', 値: c.大 || 1, 最小: .5, 最大: 2,
+      変わる: function (v, 終) { c.大 = v; 動かす(c, c.x, c.y, 0); if (終) 道具.しまう.共に書く('大きさ/子/' + c.名, v); },
+      閉じた: function (v) { 道具.しまう.共に書く('大きさ/子/' + c.名, v); c.体.removeAttribute('data-調整'); 調整中 = null; みんな動く(); } });
+  }
+  // 配置の外: 部屋の上を長押し（キャラ・家具。家具は押せない絵でも、押した所の絵を家具表の形で探す）
+  function 押した家具(x, y) {
+    var r = 舞台.getBoundingClientRect(), k = r.width / W; if (!k) return null;
+    var px = (x - r.left) / k, py = (y - r.top) / k, 上 = null, 上z = -1;
+    家具表.forEach(function (f) {
+      var e = 家具の絵[f[0]], l = parseFloat(e.style.left), t = parseFloat(e.style.top), w = parseFloat(e.style.width), h = parseFloat(e.style.height), z = +e.style.zIndex || 0;
+      if (px >= l && px <= l + w && py >= t && py <= t + h && z > 上z) { 上 = f[0]; 上z = z; }
+    });
+    return 上;
+  }
+  道具.部品.長押し(document, function (ev) {
+    var t = ev.target; if (配置中 || html.hasAttribute('data-秘密') || !部屋の上か(t)) return false;
+    var 体 = t.closest && t.closest('.広-体'); if (体) { var c = 子表.filter(function (d) { return d.体 === 体; })[0]; if (c) { 子のゲージ(c); return; } }
+    var id = 押した家具(ev.clientX || 0, ev.clientY || 0); if (!id) return false;
+    家具のゲージ(id);
+  });
   var 段 = 道具.設定.置く({ 名前: '広間', 絵: '🛋' });
   道具.部品.ボタン(段, { 絵: '🪑', 字: '家具を動かす（左右の部屋をつなげて並べる）', 押す: function () { 道具.画面.ホームへ(); 配置する(true); } });
   道具.部品.ボタン(段, { 絵: '↺', 字: '家具をはじめの並びにもどす', 押す: function () { 置き場 = {}; 道具.しまう.書く('家具の置き場', 置き場); 家具が変わった(); } });
-  道具.部品.空(段, '押せる家具: テーブル＝4人と声で話す・ランプ＝明かり・観葉植物（すばやく5回）＝石ころ。役は家具に付いているので、動かしても同じ。スマホは左右の部屋を横になぞって行き来するよ。');
+  道具.部品.ボタン(段, { 絵: '↺', 字: '家具の大きさをもとにもどす', 押す: function () { 家具の大 = {}; 道具.しまう.書く('家具の大きさ', 家具の大); 家具が変わった(); } });
+  道具.部品.空(段, '大きさ: 家具を動かす間に、家具やキャラを動かさずに押すか、ふだんは長押しすると、下に大きさのゲージが出るよ。キャラの大きさは秘密の部屋の愛莉とも同じ。押せる家具: テーブル＝4人と声で話す・ランプ＝明かり・観葉植物（すばやく5回）＝石ころ。役は家具に付いているので、動かしても同じ。スマホは左右の部屋を横になぞって行き来するよ。');
 
   // ---------------- 始める・止める・また動く
   子表.forEach(function (c) { var p = 近い空き(c.x, c.y); c.x = p.x; c.y = p.y; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); });
@@ -789,10 +874,11 @@
   });
   try {
     new MutationObserver(function (l) {
-      var 軽 = l.some(function (m) { return m.attributeName === 'data-軽く'; }), 話 = l.some(function (m) { return m.attributeName === 'data-話す'; });
+      var 軽 = l.some(function (m) { return m.attributeName === 'data-軽く'; }), 話 = l.some(function (m) { return m.attributeName === 'data-話す'; }), 秘 = l.some(function (m) { return m.attributeName === 'data-秘密'; });
       if (軽) { if (軽いか()) みんな止まる(true); else みんな動く(); }
+      if (秘) { 役を見直す(false); if (html.hasAttribute('data-秘密')) みんな止まる(false); else { 子表.forEach(function (c) { var 前 = c.大; 子の大きさを読む(c); if (前 !== c.大) 動かす(c, c.x, c.y, 0); }); みんな動く(); } }
       if (話) { 並べる(); 役を見直す(false); }
-    }).observe(html, { attributes: true, attributeFilter: ['data-軽く', 'data-話す'] });
+    }).observe(html, { attributes: true, attributeFilter: ['data-軽く', 'data-話す', 'data-秘密'] });
   } catch (e) { }
   止めの印(); 始まった = true;
   // はじめは少しずつずらして歩きだす（4人が同時に動かない）。マスコットの子は、合図が来たら入口から入ってくる（その時この待ちは消える）

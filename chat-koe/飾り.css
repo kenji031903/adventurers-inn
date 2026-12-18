@@ -224,3 +224,36 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .幕-替{border-radius:11px;background:#e9dcc4;color:#3a2410;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .土台-札の席:not([aria-current=page]) .ch-先[aria-pressed=true]{background:var(--札地)}
 .ch-様子{color:var(--木枠);border:1px solid #c8ab6c80}
+/* 質問箱 v3 の装い（元の宿の羊皮紙と木） */
+.ya-頭{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}
+.ya-目標{background:linear-gradient(#fff6dc,#f3e4c0);border:1.5px solid var(--金枠);color:var(--茶字);box-shadow:inset 0 1px 0 #fff8}
+.ya-目標の印{color:#a0602a;font-weight:700}
+.ya-再,.ya-棚の閉{background:#f3e4c0;border:1.5px solid var(--金枠);color:var(--茶板)}
+.ya-見出し{color:#a0602a;letter-spacing:.08em}
+.ya-行,.ya-親{background:var(--白紙);border:1.5px solid var(--金枠);color:var(--茶字);box-shadow:0 2px 4px #8a6a3c26}
+.ya-子{background:#fffaf0;box-shadow:none;border-color:#c8ab6c}
+.ya-印{border-color:#8a6a40;background:#fff8e8;color:#5a7a2a}
+.ya-元{background:#f3e4c0;border-color:#c8ab6c;color:var(--茶板)}
+.ya-元[data-元="試し"]{background:#e6f0d2;border-color:#7a9a4a}
+.ya-元[data-元="愛莉から"]{background:#e3e8fa;border-color:#7d8ad0}
+.ya-元[data-元="俺のタスク"]{background:#f7e2c8;border-color:#c08a4a}
+.ya-元[data-元="セツナ"]{background:#f6dff0;border-color:#c07ab0}
+.ya-案{background:#fffdf6;border:1.5px solid var(--金枠);color:var(--茶字)}
+.ya-行[data-払い中="中止"]{background:#f2d8cc}
+.ya-あと,.ya-寝かせ,.ya-リンク,.ya-期日,.ya-数,.ya-文,.ya-空,.ya-様子{color:var(--木枠)}
+.ya-棚{background:#fbf3df}
+.ya-棚の帯{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80;color:var(--茶字)}
+.ya-棚の名{background:var(--白紙);border:1.5px solid var(--金枠);color:var(--茶字)}
+.nyu-話題{background:#f3e4c0;border:1.5px solid var(--金枠);color:var(--茶板)}
+/* 絵日記の書く・写真（v4） */
+.nk-下{background:linear-gradient(#6e4a26,#4a2e16);border-top:2px solid #c8ab6c;box-shadow:inset 0 1px 0 #ffffff22}
+.nk-下 .部-ボ{background:#f6ecd2;color:#4a2e16;border:1.5px solid #c8ab6c}
+.nk-編{background:#fffaf0;color:#3b2a1c;border:1.5px solid #9a7444;box-shadow:inset 0 1px 3px #0000001f}
+.nk-直す{background:#f6ecd2;border:1.5px dashed #c8ab6c}
+.nk-問い{background:rgba(20,12,4,.55)}
+.nk-問いの紙{background:#fbf3df;color:#3b2a1c;border:2px solid #c8ab6c;box-shadow:0 0 0 3px #6e4a26,0 6px 18px #0006}
+.nk-問いの題{color:#5a3c1c;border-bottom:1px solid #c8ab6c80;padding-bottom:4px}
+.nk-タグたち .部-ボ[data-済]{background:#e9d6a6;font-weight:700}
+.部-見る-他{background:rgba(40,28,14,.85);color:#f6ecd2;border:1.5px solid #c8ab6c99;font-size:15px}
+/* 品（12-18）: 書くの紙は羊皮紙の色 */
+.品-書く欄{background:var(--白紙);border:1.5px solid var(--金枠);color:var(--茶字)}

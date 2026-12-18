@@ -1,112 +1,280 @@
-// 版2: 答えは 📥 ストック（入力欄の塊の引き出し）へ。チャットの 📮 まとめて送る で、ほかの文といっしょに1通で届く
-// 質問箱（版1）: パソコンの愛莉が「けんじに聞きたいこと」と「🧪 試してほしいこと」を出す箱。宿の 引き出し の 質問箱 と同じ中身を読む
-//  ・読む: 根幹/引き出しの質問（宿と同じ道。質問は 元/組/Q/文/案/理由、試しは 案が ⭕/❌ か 種類 '試し' か 組が「試し・」で始まる）
-//  ・答える: 案のボタンを押すか、✏️ で言葉を書く。言葉の欄は 入力欄 の塊から借りる（マイクも同じ1つ）
-//  ・送る: 選んだ答えを 📮 でまとめて1回で送る（宿の 引き出しの答え と同じ形 {組, Q, 字|言葉}）。答えた文は話の帳にも残す
-//  ・🧪 試し: 作り終えると愛莉が試しを出す。⭕ できた／❌ まだ（どこがまだかを書ける）。新しい試しが来たら知らせる
-土台.塊を登録({ 名前: '質問箱', 版: 'v2', 道具: ['席', '口', '入力', 'しまう', '知らせ', '鍵', '画面'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+// 版3（12-18 ケンジ・試しの絵その3）: 質問箱を「今やること」の1列にする。前の宿の5つの札（質問箱・試し・やるべきこと・宿のタスク・目標100）はやめて、
+//   どこから来たものも同じ列に、小さな出どころの札（質問・試し・愛莉から・俺のタスク・セツナ）を付けて並べる。
+//  ・すぐ済むものから3つだけ見せる。残りは「あと◯件」の下にたたむ。くじ引きはしない
+//  ・目標100 は3つに入れない。上に「🎯 今の目標」を留めて、押すと目標100の棚が開き、いつでも差し替えられる。棚は下のリンクからも開く
+//  ・分かれていく大きな仕事は、親の1行の中に小さな仕事をたたむ（親の印: 頼みの 親 ／ 題の頭の【〇〇】／ 質問の 組）
+//  ・1週間さわらなかったものは、下の 💤 寝かせ箱 へ。押すと起きて列に戻る
+//  ・✓ で完了、左へスワイプで中止。どちらも 📜 実績 に残る。ボタンは増やさない
+//  ・愛莉の質問と試しは、行の中の案を押すと答えが 📥 ストックに入り、行が消える（チャットの 📮 まとめて送る で1通で届く）
+//  ・行ごとの書く欄はない。行を長押しすると、その名前が札になってチャットの欄の上にくっつく（入力欄の 話題を付ける）。そのまま話せば、そのタスクの相談
+//  ・セツナからの頼み: ドライブの マイドライブ直下「セツナからの頼み.json」を宿のサーバーが読む（道 セツナの頼み）。✓ と中止は「セツナからの頼み_宿の印.json」に足す（道 セツナの頼みに印）。
+//    サーバーの道ができるまでは、セツナの行は出ない（読めなかったら静かに飛ばす）。印は端末にためて、道ができたら送る
+//  ・速さ: 出どころごとに前回の中身を端末に置き、開いた瞬間にそれで描く。4つの出どころは同時に読み、届いた順に描き直す
+土台.塊を登録({ 名前: '質問箱', 版: 'v3', 道具: ['席', '口', '入力', 'しまう', '知らせ', '鍵', '画面', '掲示板'], 席: 'ページ', 聞く: [], 出す: ['やることを話す'] }, function (道具) {
   var 箱 = 道具.席.ページ({ 名前: '質問箱', 絵: '❓', 見えた: function () { if (Date.now() - 読んだ時 > 30e3) 読む(); }, 隠れた: function () { } });
-  var 帯 = document.createElement('div'); 帯.className = 'sk-帯'; 箱.appendChild(帯);
-  var 再 = document.createElement('button'); 再.className = 'sk-ボ'; 再.textContent = '🔄'; 再.setAttribute('aria-label', '読み直す'); 帯.appendChild(再);
-  var 様子 = document.createElement('span'); 様子.className = 'sk-様子'; 帯.appendChild(様子);
-  var 送 = document.createElement('button'); 送.className = 'sk-ボ sk-送'; 帯.appendChild(送);
-  var 列 = document.createElement('div'); 列.className = 'sk-列'; 箱.appendChild(列);
-  var 言葉の先 = null; // ✏️ を押した質問
-  var 言葉の札 = document.createElement('div'); 言葉の札.className = 'sk-言葉の札'; 言葉の札.hidden = true; 箱.appendChild(言葉の札);
-  var 欄 = 道具.入力.欄を作る(箱, { 名前: '質問箱', 置き文: '✏️ を押した質問に、言葉で答える', 送る: function (v) {
-    if (!言葉の先) { 道具.知らせ.出す('先に、答えたい質問の ✏️ を押してね'); 欄.入れる(v); return; }
-    var q = 言葉の先; 言葉の先 = null; 言葉の札.hidden = true;
-    選ぶ(q, 試しか(q) ? { 言葉: '❌ まだ: ' + v } : { 言葉: v }, (試しか(q) ? '❌ ' : '✏️ ') + v);
-  } });
+  var 蔵 = 道具.しまう;
+  function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
+  function 蔵物(名, 既) { var v = 蔵.読む(名, 既); return v && typeof v === 'object' ? v : 既; }
 
-  var 質問 = [], 読んだ時 = 0, 読み中 = false;
-  var 選び = 道具.しまう.読む('選び', {}); if (!選び || typeof 選び !== 'object') 選び = {}; // 鍵 → {答え, 見せ}（送るまで残す）
-  var 答えた = 道具.しまう.読む('答えた', {}); if (!答えた || typeof 答えた !== 'object') 答えた = {};
-  var 見た試し = 道具.しまう.読む('見た試し', []); if (!Array.isArray(見た試し)) 見た試し = [];
-  function 今日() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  var 今日は出さない = 道具.しまう.読む('今日は出さない', {}); if (!今日は出さない || 今日は出さない.日 !== 今日()) 今日は出さない = { 日: 今日(), 鍵: [] };
+  // ---------------- 形
+  var 頭 = 要('div', 'ya-頭', 箱);
+  var 目標b = 要('button', 'ya-目標', 頭); 目標b.setAttribute('data-ya-目標', '');
+  var 再 = 要('button', 'ya-再', 頭, '🔄'); 再.setAttribute('aria-label', '読み直す');
+  var 列 = 要('div', 'ya-列', 箱);
+  var 様子 = 要('div', 'ya-様子', null);
+  var 棚 = 要('div', 'ya-棚', 箱); 棚.hidden = true; 棚.setAttribute('role', 'dialog'); 棚.setAttribute('aria-label', '目標100の棚');
+
+  // ---------------- 端末に置くもの
+  var 源 = 蔵物('源', {});                 // 出どころ → 前回の中身
+  var 済 = 蔵物('済', {});                 // 鍵 → 時（完了・中止・答えた。列に二度と出さない）
+  var 触 = 蔵物('触', {});                 // 鍵 → 最後にさわった時（はじめて見た時もここ）
+  var 実績 = 蔵.読む('実績', []); if (!Array.isArray(実績)) 実績 = [];
+  var 印待ち = 蔵.読む('セツナの印待ち', []); if (!Array.isArray(印待ち)) 印待ち = [];
+  var 開いた親 = {}, あとを開く = false, 寝かせを開く = false;
+  function 書く() { 蔵.書く('済', 済); 蔵.書く('触', 触); 蔵.書く('実績', 実績.slice(-300)); 蔵.書く('セツナの印待ち', 印待ち); }
+  var 週 = 7 * 864e5;
+
+  // ---------------- 出どころ（4つを同時に読む）
+  var 読んだ時 = 0, 読み中 = 0;
   function 小さな印(t) { var h = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
-  function 鍵(q) { return [q.元 || '', q.組 || '', q.Q || '', 小さな印(q.文)].join('/'); }
   function 試しか(q) { var 案 = Array.isArray(q.案) ? q.案 : []; return q.種類 === '試し' || /^試し・/.test(String(q.組 || '')) || (案.length === 2 && /⭕/.test(案[0].字 || '') && /❌/.test(案[1].字 || '')); }
-  function 書く() { 道具.しまう.書く('選び', 選び); 道具.しまう.書く('答えた', 答えた); 道具.しまう.書く('今日は出さない', 今日は出さない); }
-
+  var 読み方 = {
+    質問: [function () { return 道具.道.引き出しの質問; }, function (r) { return Array.isArray(r.質問) ? r.質問.filter(function (q) { return q && q.文; }) : []; }],
+    愛莉から: [function () { return 道具.道.クエスト; }, function (r) { return Array.isArray(r.todos) ? r.todos.filter(function (t) { return typeof t === 'string' && t.trim(); }).slice(0, 50) : []; }],
+    俺のタスク: [function () { return 道具.道.やることの一覧; }, function (r) { return Array.isArray(r.やること) ? r.やること.slice(0, 80) : []; }],
+    セツナ: [function () { return 道具.道.セツナの頼み; }, function (r) { return { 頼み: Array.isArray(r.頼み) ? r.頼み : (Array.isArray(r.tasks) ? r.tasks : []), 印: Array.isArray(r.印) ? r.印 : [] }; }]
+  };
   function 読む() {
-    if (読み中) return;
-    if (!道具.鍵.使える()) { 様子.textContent = '鍵がまだないよ（☰ → 🔑）'; return; }
-    読み中 = true; 様子.textContent = '読んでるよ…';
-    道具.口.呼ぶ(道具.道.引き出しの質問, {}, { ms: 20000 }).then(function (r) {
-      読み中 = false; 読んだ時 = Date.now(); r = r || {};
-      質問 = Array.isArray(r.質問) ? r.質問.filter(function (q) { return q && q.文; }) : [];
-      var 新しい試し = 質問.filter(function (q) { return 試しか(q) && !答えた[鍵(q)] && 見た試し.indexOf(鍵(q)) < 0; });
-      if (新しい試し.length) {
-        道具.知らせ.出す('🧪 試しが ' + 新しい試し.length + ' つ届いたよ（❓ 質問箱）');
-        見た試し = 見た試し.concat(新しい試し.map(鍵)).slice(-200); 道具.しまう.書く('見た試し', 見た試し);
-      }
-      描く();
-    }, function (e) { 読み中 = false; 様子.textContent = '読めなかった（' + (e && e.message || e) + '）'; });
-  }
-  function 選ぶ(q, 中, 見せ) {
-    var k = 鍵(q);
-    if (選び[k] && 選び[k].見せ === 見せ) delete 選び[k]; // もう一度押すと取り消し
-    else 選び[k] = { 答え: Object.assign({ 組: q.組, Q: q.Q }, 中), 見せ: 見せ, 題: String(q.組 || '') + (q.Q ? ' ' + q.Q : ''), 文: String(q.文 || '').slice(0, 120) };
-    書く(); 描く();
-  }
-  function 描く() {
-    var 出す = 質問.filter(function (q) { var k = 鍵(q); return !答えた[k] && 今日は出さない.鍵.indexOf(k) < 0; });
-    出す.sort(function (a, b) { return (試しか(b) ? 1 : 0) - (試しか(a) ? 1 : 0); }); // 試しを上に
-    var n = Object.keys(選び).length;
-    送.textContent = '📥 ストックへ（' + n + '）'; 送.disabled = !n;
-    様子.textContent = 出す.length ? '質問 ' + 出す.length : (質問.length ? '' : 'いまは質問なし');
-    列.textContent = '';
-    if (!出す.length) { var 空 = document.createElement('div'); 空.className = 'sk-空'; 空.textContent = '愛莉からの質問は、いまはないよ。'; 列.appendChild(空); }
-    出す.forEach(function (q) {
-      var k = 鍵(q), 試 = 試しか(q), 札 = document.createElement('div'); 札.className = 'sk-札'; 札.setAttribute('data-試し', 試 ? '1' : '0');
-      if (選び[k]) 札.setAttribute('data-選んだ', '1');
-      var 題 = document.createElement('div'); 題.className = 'sk-題'; 題.textContent = (試 ? '🧪 けんじの試し ' : '❓ ') + String(q.組 || '').replace(/^試し・/, '') + (q.Q ? ' ' + q.Q : ''); 札.appendChild(題);
-      var 文 = document.createElement('div'); 文.className = 'sk-文'; 文.textContent = String(q.文); 札.appendChild(文);
-      if (q.理由) { var 理 = document.createElement('div'); 理.className = 'sk-理由'; 理.textContent = String(q.理由); 札.appendChild(理); }
-      var 並 = document.createElement('div'); 並.className = 'sk-並び'; 札.appendChild(並);
-      var 案 = 試 ? [{ 字: '⭕', 文: 'できた' }, { 字: '❌', 文: 'まだ' }] : (Array.isArray(q.案) ? q.案 : []);
-      案.forEach(function (a) {
-        var b = document.createElement('button'); b.className = 'sk-案';
-        var 見せ = String(a.字 || '') + (a.文 ? ' ' + a.文 : '');
-        b.textContent = (a.おすすめ ? '⭐ ' : '') + 見せ;
-        if (選び[k] && 選び[k].見せ === 見せ) b.setAttribute('aria-pressed', 'true');
-        b.onclick = function () {
-          if (試 && /❌/.test(a.字)) { // ❌ は「どこがまだ」を書けるように欄へ
-            選ぶ(q, { 字: '❌' }, 見せ);
-            言葉の先 = q; 言葉の札.hidden = false; 言葉の札.textContent = '❌ どこがまだ？（書かずに 📮 でもいいよ）: ' + String(q.文).slice(0, 40); 欄.欄.focus();
-            return;
-          }
-          選ぶ(q, { 字: a.字 }, 見せ);
-        };
-        並.appendChild(b);
-      });
-      var 書 = document.createElement('button'); 書.className = 'sk-小'; 書.textContent = '✏️ 言葉で';
-      書.onclick = function () { 言葉の先 = q; 言葉の札.hidden = false; 言葉の札.textContent = '✏️ ' + String(q.文).slice(0, 60); 欄.欄.focus(); };
-      var 隠 = document.createElement('button'); 隠.className = 'sk-小'; 隠.textContent = '🙈 今日は出さない';
-      隠.onclick = function () { 今日は出さない.鍵.push(k); delete 選び[k]; 書く(); 描く(); };
-      並.appendChild(書); 並.appendChild(隠);
-      if (選び[k]) { var 選 = document.createElement('div'); 選.className = 'sk-選んだ'; 選.textContent = '✅ ' + 選び[k].見せ + '（📥 でストックへ）'; 札.appendChild(選); }
-      列.appendChild(札);
+    if (!道具.鍵.使える()) { 様子.textContent = '鍵がまだないよ（☰ → 🔑）'; 描く(); return; }
+    読んだ時 = Date.now();
+    Object.keys(読み方).forEach(function (名) {
+      var m = 読み方[名]; 読み中++; 様子.textContent = '読んでるよ…';
+      道具.口.呼ぶ(m[0](), {}, { ms: 25000 }).then(function (r) {
+        var v = m[1](r || {}); 源[名] = v; 蔵.書く('源', 源);
+        if (名 === '質問') 試しを知らせる(v);
+        if (名 === 'セツナ') 印を送る();
+      }, function () { }).then(function () { 読み中--; if (!読み中) 様子.textContent = ''; 描く(); });
     });
   }
-  // 版2（12-18 ケンジ「質問箱の返答も試しも全てそこに入るよ」）: 答えはチャットの 📥 ストックに入れる。送るのはチャットの 📮 まとめて送る で1通にまとめて
-  送.onclick = function () {
-    var ks = Object.keys(選び); if (!ks.length) return;
-    var 入った = 0;
-    for (var i = 0; i < ks.length; i++) {
-      var x = 選び[ks[i]];
-      if (!道具.入力.ためる('❓ ' + x.題 + '「' + x.文 + '」→ ' + x.見せ, true)) break;
-      答えた[ks[i]] = Date.now(); delete 選び[ks[i]]; 入った++;
+  var 見た試し = 蔵.読む('見た試し', []); if (!Array.isArray(見た試し)) 見た試し = [];
+  function 試しを知らせる(qs) {
+    var 新 = qs.filter(function (q) { return 試しか(q) && !済[鍵の質問(q)] && 見た試し.indexOf(鍵の質問(q)) < 0; });
+    if (!新.length) return;
+    道具.知らせ.出す('🧪 試しが ' + 新.length + ' つ届いたよ（❓ 質問箱）');
+    見た試し = 見た試し.concat(新.map(鍵の質問)).slice(-200); 蔵.書く('見た試し', 見た試し);
+  }
+  function 鍵の質問(q) { return '質/' + [q.元 || '', q.組 || '', q.Q || '', 小さな印(q.文)].join('/'); }
+
+  // ---------------- 1つの列にそろえる。行: {鍵, 元, 題, 文, 分, 期日, 親, 案, 生}
+  function 行たち() {
+    var 全 = [];
+    (源.質問 || []).forEach(function (q) {
+      var 試 = 試しか(q), 組 = String(q.組 || '').replace(/^試し・/, '');
+      全.push({ 鍵: 鍵の質問(q), 元: 試 ? '試し' : '質問', 題: String(q.文), 文: q.理由 ? String(q.理由) : '', 分: 試 ? 3 : 1, 親: 組, 親は組: true,
+        案: 試 ? [{ 字: '⭕', 文: 'できた' }, { 字: '❌', 文: 'まだ' }] : (Array.isArray(q.案) ? q.案 : []), 生: q });
+    });
+    (源.愛莉から || []).forEach(function (t) { 全.push({ 鍵: '愛/' + 小さな印(t), 元: '愛莉から', 題: t, 分: 10, 生: t }); });
+    (源.俺のタスク || []).forEach(function (t) { if (t && t.題) 全.push({ 鍵: '俺/' + (t.id || 小さな印(t.題)), 元: '俺のタスク', 題: String(t.題), 分: 15, 期日: t.期日 || '', 生: t }); });
+    var セ = 源.セツナ || {}, セ済 = {};
+    (セ.印 || []).forEach(function (m) { if (m && m.id) セ済[m.id] = 1; });
+    (セ.頼み || []).forEach(function (t) {
+      if (!t) return; var id = String(t.id || ''), 題 = String(t.題 || t.title || ''), 状 = String(t.状態 || t.status || 'open');
+      if (!id || !題 || セ済[id] || !/^(open|開|やる)/.test(状)) return;
+      全.push({ 鍵: 'セ/' + id, 元: 'セツナ', 題: 題, 文: String(t.メモ || t.note || ''), 分: Number(t.分 || t.minutes) || 5, 期日: String(t.期日 || t.due || ''), 親: String(t.親 || t.parent || ''), 生: t });
+    });
+    var 今 = Date.now(), 変 = false;
+    全 = 全.filter(function (x) { return !済[x.鍵]; });
+    全.forEach(function (x) {
+      if (!触[x.鍵]) { 触[x.鍵] = 今; 変 = true; }
+      if (!x.親) { var m = /^【([^】]{1,20})】\s*(.+)$/.exec(x.題); if (m) { x.親 = m[1]; x.題 = m[2]; } }
+    });
+    if (変) 蔵.書く('触', 触);
+    var 数 = {}; 全.forEach(function (x) { if (x.親) 数[x.元 + '|' + x.親] = (数[x.元 + '|' + x.親] || 0) + 1; });
+    全.forEach(function (x) { if (x.親 && x.親は組 && 数[x.元 + '|' + x.親] < 2) x.親 = ''; }); // 質問の組は2つ以上のときだけ親に
+    return 全;
+  }
+  function 並べる(a) {
+    return a.sort(function (x, y) { return (x.分 - y.分) || String(x.期日 || '9').localeCompare(String(y.期日 || '9')) || ((触[x.鍵] || 0) - (触[y.鍵] || 0)); });
+  }
+
+  // ---------------- 描く
+  function 描く() {
+    目標を描く();
+    var 全 = 行たち(), 今 = Date.now(), 起き = [], 寝 = [];
+    全.forEach(function (x) { (今 - (触[x.鍵] || 今) > 週 ? 寝 : 起き).push(x); });
+    var 束 = [], 親表 = {}; // 親の行は、中で一番すぐ済む子の分で並ぶ
+    並べる(起き).forEach(function (x) {
+      if (!x.親) { 束.push({ 行: x }); return; }
+      var k = x.元 + '|' + x.親;
+      if (!親表[k]) { 親表[k] = { 親: x.親, 元: x.元, 子: [] }; 束.push(親表[k]); }
+      親表[k].子.push(x);
+    });
+    列.textContent = '';
+    要('div', 'ya-見出し', 列, '今やること');
+    if (!束.length) 要('div', 'ya-空', 列, 道具.鍵.使える() ? (読み中 ? '読んでるよ…' : '今やることは、ないよ。ひと休みしよ') : '鍵がまだないよ（☰ → 🔑）');
+    束.slice(0, 3).forEach(function (b) { 列.appendChild(束を描く(b)); });
+    if (束.length > 3) {
+      var あと = 要('button', 'ya-あと', 列, (あとを開く ? '▴ たたむ' : '▾ あと' + (束.length - 3) + '件')); あと.setAttribute('data-ya-あと', '');
+      あと.onclick = function () { あとを開く = !あとを開く; 描く(); };
+      if (あとを開く) 束.slice(3).forEach(function (b) { 列.appendChild(束を描く(b)); });
     }
-    var 古い = Object.keys(答えた); while (古い.length > 200) delete 答えた[古い.shift()];
-    書く(); 描く();
-    if (入った) 道具.知らせ.出す('📥 ' + 入った + 'つストックに入れたよ。チャットの 📮 まとめて送る で1通で届くよ');
-  };
+    if (寝.length) {
+      var 寝b = 要('button', 'ya-寝かせ', 列, '💤 寝かせ箱（' + 寝.length + '）' + (寝かせを開く ? ' ▴' : ' ▾')); 寝b.setAttribute('data-ya-寝かせ', '');
+      寝b.onclick = function () { 寝かせを開く = !寝かせを開く; 描く(); };
+      if (寝かせを開く) 並べる(寝).forEach(function (x) { var r = 行を描く(x); r.setAttribute('data-寝', ''); 列.appendChild(r); });
+    }
+    if (様子.textContent) 列.appendChild(様子);
+    var 下 = 要('div', 'ya-下', 列);
+    要('button', 'ya-リンク', 下, '🎯 目標100の棚').onclick = 棚を開く;
+    要('button', 'ya-リンク', 下, '📜 実績（' + 実績.length + '）').onclick = 実績を見せる;
+  }
+  function 束を描く(b) {
+    if (b.行) return 行を描く(b.行);
+    var k = b.元 + '|' + b.親, 開 = !!開いた親[k];
+    var 親 = 要('div', 'ya-親'); 親.setAttribute('data-開', 開 ? '1' : '0');
+    var 頭b = 要('button', 'ya-親の頭', 親); 頭b.setAttribute('aria-expanded', 開 ? 'true' : 'false');
+    要('span', 'ya-元', 頭b, b.元).setAttribute('data-元', b.元);
+    要('span', 'ya-題', 頭b, b.親);
+    要('span', 'ya-数', 頭b, (開 ? '▴ ' : '▸ ') + b.子.length + '件');
+    頭b.onclick = function () { 開いた親[k] = !開; b.子.forEach(function (x) { 触[x.鍵] = Date.now(); }); 書く(); 描く(); };
+    if (開) b.子.forEach(function (x) { 親.appendChild(行を描く(x, true)); });
+    return 親;
+  }
+  function 行を描く(x, 子) {
+    var 行 = 要('div', 'ya-行' + (子 ? ' ya-子' : '')); 行.setAttribute('data-ya-行', x.鍵); 行.setAttribute('data-元', x.元);
+    var 上 = 要('div', 'ya-上', 行);
+    if (!(x.元 === '質問' || x.元 === '試し')) {
+      var c = 要('button', 'ya-印', 上); c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', 'false'); c.setAttribute('aria-label', '済んだ: ' + x.題);
+      c.onclick = function (ev) { ev.stopPropagation(); 終える(x, '完了', 行); };
+    }
+    要('span', 'ya-元', 上, x.元).setAttribute('data-元', x.元);
+    要('span', 'ya-題', 上, x.題);
+    if (x.期日) 要('span', 'ya-期日', 上, String(x.期日).slice(5, 10).replace('-', '/'));
+    if (x.文) 要('div', 'ya-文', 行, x.文);
+    if (x.案 && x.案.length) {
+      var 並 = 要('div', 'ya-案たち', 行);
+      x.案.forEach(function (a) {
+        var 見せ = String(a.字 || '') + (a.文 ? ' ' + a.文 : '');
+        要('button', 'ya-案', 並, (a.おすすめ ? '⭐ ' : '') + 見せ).onclick = function (ev) { ev.stopPropagation(); 答える(x, a, 見せ, 行); };
+      });
+    }
+    手ざわり(行, x);
+    return 行;
+  }
+
+  // ---------------- 長押し（話題の札）と左スワイプ（中止）
+  function 手ざわり(行, x) {
+    var 始 = null, 長 = 0, 動いた = false;
+    行.addEventListener('pointerdown', function (e) {
+      if (e.button) return; 始 = { x: e.clientX, y: e.clientY }; 動いた = false;
+      clearTimeout(長); 長 = setTimeout(function () { if (始 && !動いた) { 始 = null; 話題にする(x); } }, 550);
+    });
+    行.addEventListener('pointermove', function (e) {
+      if (!始) return; var dx = e.clientX - 始.x, dy = e.clientY - 始.y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { 動いた = true; clearTimeout(長); }
+      if (dx < 0 && Math.abs(dx) > Math.abs(dy)) { 行.style.transform = 'translateX(' + Math.max(dx, -140) + 'px)'; 行.setAttribute('data-払い中', dx < -70 ? '中止' : ''); }
+    });
+    function 離す(e) {
+      clearTimeout(長); if (!始) return; var dx = e.clientX - 始.x, dy = e.clientY - 始.y; 始 = null;
+      行.style.transform = ''; 行.removeAttribute('data-払い中');
+      if (dx < -70 && Math.abs(dx) > Math.abs(dy) * 1.5) 終える(x, '中止', 行);
+      else if (行.hasAttribute('data-寝') && !動いた) { 触[x.鍵] = Date.now(); 書く(); 描く(); }
+    }
+    行.addEventListener('pointerup', 離す);
+    行.addEventListener('pointercancel', function () { clearTimeout(長); 始 = null; 行.style.transform = ''; 行.removeAttribute('data-払い中'); });
+    行.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  function 話題にする(x) {
+    触[x.鍵] = Date.now(); 書く();
+    道具.掲示板.出す(道具.合図.やることを話す, { 題: x.元 + '・' + x.題.slice(0, 60), 元: x.元 });
+  }
+
+  // ---------------- 終える（✓完了・スワイプ中止）と答える
+  function 記す(x, 結果) {
+    済[x.鍵] = Date.now(); 実績.push({ 題: x.題, 元: x.元, 結果: 結果, 時: Date.now() });
+    var ks = Object.keys(済); if (ks.length > 600) ks.sort(function (a, b) { return 済[a] - 済[b]; }).slice(0, ks.length - 600).forEach(function (k) { delete 済[k]; });
+    delete 触[x.鍵]; 書く();
+  }
+  function 消える(行, f) { 行.setAttribute('data-消える', ''); setTimeout(f, 220); }
+  function 終える(x, 結果, 行) {
+    記す(x, 結果);
+    if (x.元 === '俺のタスク' && 結果 === '完了' && x.生 && x.生.id) {
+      道具.口.呼ぶ(道具.道.やることを済ませる, { id: x.生.id, リスト: x.生.リスト }, { ms: 30000 }).then(null, function () {
+        delete 済[x.鍵]; 実績.pop(); 書く(); 描く(); 道具.知らせ.出す('「' + x.題.slice(0, 20) + '」を済みにできなかったよ。もう一度押してみて');
+      });
+    }
+    if (x.元 === 'セツナ' && x.生 && x.生.id) { 印待ち.push({ id: String(x.生.id), 結果: 結果, 時: new Date().toISOString() }); 書く(); 印を送る(); }
+    if (x.元 === '愛莉から') 道具.入力.ためる((結果 === '完了' ? '✅ やったよ：' : '🚫 やめたよ：') + x.題, true);
+    if (x.元 === '質問' || x.元 === '試し') 道具.入力.ためる('🚫 答えないでおくね：' + x.題.slice(0, 80), true);
+    道具.知らせ.出す((結果 === '完了' ? '✅ ' : '🚫 中止：') + x.題.slice(0, 24));
+    消える(行, 描く);
+  }
+  function 答える(x, a, 見せ, 行) {
+    var 題 = (x.元 === '試し' ? '🧪 ' : '❓ ') + (x.生.組 || '') + (x.生.Q ? ' ' + x.生.Q : '');
+    if (!道具.入力.ためる(題 + '「' + x.題.slice(0, 120) + '」→ ' + 見せ, true)) { 道具.知らせ.出す('📥 ストックがいっぱい。先に 📮 まとめて送ってね'); return; }
+    記す(x, x.元 === '試し' ? (/⭕/.test(a.字) ? '試し⭕' : '試し❌') : '答えた');
+    消える(行, 描く);
+    if (x.元 === '試し' && /❌/.test(a.字)) { 道具.知らせ.出す('どこがまだか、チャットに書いてね'); 話題にする(x); }
+    else 道具.知らせ.出す('📥 ストックに入れたよ。📮 まとめて送る で届くよ');
+  }
+  function 印を送る() {
+    if (!印待ち.length || !道具.鍵.使える()) return;
+    var 送る分 = 印待ち.slice();
+    道具.口.呼ぶ(道具.道.セツナの頼みに印, { 印: 送る分 }, { ms: 25000 }).then(function () {
+      印待ち = 印待ち.filter(function (m) { return 送る分.indexOf(m) < 0; }); 書く();
+    }, function () { });
+  }
+
+  // ---------------- 🎯 今の目標と 目標100の棚（中身は 目標100.json。元の宿の100個。達成の印と今の目標は端末に置く）
+  var 目標 = null, 目標の印 = 蔵物('目標の印', {}), 今の目標 = 蔵.読む('今の目標', null);
+  function 目標を描く() {
+    目標b.textContent = '';
+    要('span', 'ya-目標の印', 目標b, '🎯 今の目標');
+    要('span', 'ya-目標の名', 目標b, 今の目標 && 今の目標.名 ? 今の目標.名 : 'えらぶ');
+  }
+  目標b.onclick = 棚を開く;
+  function 目標を読む() {
+    if (目標) return Promise.resolve(目標);
+    return fetch('目標100.json', { cache: 'force-cache' }).then(function (r) { return r.json(); }).then(function (a) { 目標 = Array.isArray(a) ? a : []; return 目標; });
+  }
+  function 棚の帯(題) {
+    棚.hidden = false; 棚.textContent = '';
+    var 帯 = 要('div', 'ya-棚の帯', 棚); 要('span', 'ya-棚の題', 帯, 題);
+    var 閉 = 要('button', 'ya-棚の閉', 帯, '✕'); 閉.setAttribute('aria-label', 'とじる'); 閉.onclick = function () { 棚.hidden = true; };
+    return 要('div', 'ya-棚の中', 棚);
+  }
+  function 棚を開く() {
+    var 中 = 棚の帯('🎯 目標100の棚'); 中.textContent = '読んでるよ…';
+    目標を読む().then(function (a) {
+      中.textContent = '';
+      要('div', 'ya-棚の注', 中, '押すと「今の目標」になるよ。□ で達成');
+      a.slice().sort(function (x, y) { return (目標の印[x.id] ? 1 : 0) - (目標の印[y.id] ? 1 : 0) || String(x.期日).localeCompare(String(y.期日)); }).forEach(function (g) {
+        var r = 要('div', 'ya-棚の行', 中);
+        if (今の目標 && 今の目標.id === g.id) r.setAttribute('data-今', '');
+        if (目標の印[g.id]) r.setAttribute('data-済', '');
+        var c = 要('button', 'ya-印', r); c.setAttribute('role', 'checkbox'); c.setAttribute('aria-checked', 目標の印[g.id] ? 'true' : 'false'); c.setAttribute('aria-label', '達成: ' + g.名);
+        c.onclick = function () {
+          if (目標の印[g.id]) delete 目標の印[g.id]; else { 目標の印[g.id] = Date.now(); 実績.push({ 題: g.名, 元: '目標100', 結果: '達成', 時: Date.now() }); 書く(); }
+          蔵.書く('目標の印', 目標の印); 棚を開く();
+        };
+        var b = 要('button', 'ya-棚の名', r);
+        要('span', '', b, g.名); 要('small', '', b, '★'.repeat(Math.max(0, Math.min(5, g.星 || 0))) + '　' + String(g.期日 || '').slice(0, 7).replace('-', '/'));
+        b.onclick = function () { 今の目標 = { id: g.id, 名: g.名 }; 蔵.書く('今の目標', 今の目標); 目標を描く(); 棚.hidden = true; 道具.知らせ.出す('🎯 今の目標：' + g.名); };
+      });
+    }, function () { 中.textContent = '目標100の棚が読めなかったよ'; });
+  }
+  function 実績を見せる() {
+    var 中 = 棚の帯('📜 実績');
+    if (!実績.length) 要('div', 'ya-空', 中, 'まだ何もないよ');
+    実績.slice().reverse().slice(0, 150).forEach(function (m) {
+      var d = new Date(m.時), r = 要('div', 'ya-実績', 中); r.setAttribute('data-結果', m.結果);
+      要('span', 'ya-実績の印', r, m.結果 === '中止' ? '🚫' : m.結果 === '達成' ? '🎯' : '✅');
+      要('span', 'ya-題', r, m.題); 要('small', '', r, (d.getMonth() + 1) + '/' + d.getDate() + '・' + m.元);
+    });
+  }
+
   再.onclick = 読む;
   描く();
-  // 開いていて見えている間は、2分ごとに新しい質問と試しを見る
   setInterval(function () { if (!document.hidden && 道具.鍵.使える()) 読む(); }, 120e3);
   setTimeout(function () { if (道具.鍵.使える()) 読む(); }, 1500);
 });

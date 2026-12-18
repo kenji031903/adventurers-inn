@@ -858,3 +858,168 @@ html[data-軽く] .秘3-柱灯,html[data-軽く] .秘3-立ち灯 i{animation:non
 .立-板[hidden],.立-影[hidden]{display:none}
 .秘-部屋[data-立体]>.立-舞台{z-index:1}
 .秘-部屋[data-立体] .秘-吹{z-index:90}
+/* 質問箱 v3（今やること） */
+.ya-頭{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--枠)}
+.ya-目標{flex:1 1 auto;min-width:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--枠);border-radius:10px;background:var(--面);text-align:left}
+.ya-目標の印{flex:none;font-size:12px}
+.ya-目標の名{flex:1 1 auto;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ya-再{flex:none;width:40px;min-height:40px;border:1px solid var(--枠);border-radius:10px;background:var(--面)}
+.ya-列{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 10px 12px;display:flex;flex-direction:column;gap:8px}
+.ya-見出し{font-size:13px;font-weight:700}
+.ya-行,.ya-親{border:1px solid var(--枠);border-radius:12px;padding:8px 10px;touch-action:pan-y;transition:transform .15s,opacity .2s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ya-行[data-払い中="中止"]{opacity:.55}
+.ya-行[data-消える]{opacity:0;transform:translateX(-30px)}
+.ya-上,.ya-親の頭{display:flex;align-items:center;gap:8px;min-width:0}
+.ya-親の頭{width:100%;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;min-height:32px}
+.ya-印{flex:none;width:26px;height:26px;border:2px solid var(--枠);border-radius:7px;background:var(--面);padding:0}
+.ya-印[aria-checked=true]::after{content:"✓";font-weight:700}
+.ya-元{flex:none;font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--枠);white-space:nowrap}
+.ya-題{flex:1 1 auto;min-width:0;line-height:1.45;overflow-wrap:anywhere}
+.ya-期日,.ya-数{flex:none;font-size:12px;color:var(--薄い文字)}
+.ya-文{font-size:12px;color:var(--薄い文字);margin:4px 0 0 34px;white-space:pre-wrap}
+.ya-案たち{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ya-案{min-height:38px;padding:0 12px;border:1px solid var(--枠);border-radius:10px;background:var(--面)}
+.ya-子{margin-top:6px;border-style:dashed}
+.ya-あと,.ya-寝かせ{align-self:flex-start;min-height:36px;padding:0 12px;border:0;background:none;font:inherit;font-size:13px;color:var(--薄い文字)}
+.ya-行[data-寝]{opacity:.7}
+.ya-空,.ya-様子{font-size:13px;color:var(--薄い文字);text-align:center;padding:12px 4px}
+.ya-下{display:flex;gap:14px;justify-content:center;margin-top:auto;padding-top:10px}
+.ya-リンク{border:0;background:none;font:inherit;font-size:13px;text-decoration:underline dotted;color:inherit;min-height:36px}
+.ya-棚{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--地,#fff)}
+.ya-棚[hidden]{display:none}
+.ya-棚の帯{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--枠)}
+.ya-棚の題{flex:1;font-weight:700}
+.ya-棚の閉{width:40px;min-height:40px;border:1px solid var(--枠);border-radius:10px;background:var(--面)}
+.ya-棚の中{flex:1;min-height:0;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.ya-棚の注{font-size:12px;color:var(--薄い文字)}
+.ya-棚の行,.ya-実績{display:flex;align-items:center;gap:8px}
+.ya-棚の名{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:2px 10px;border:1px solid var(--枠);border-radius:10px;background:var(--面);text-align:left}
+.ya-棚の名 small,.ya-実績 small{font-size:11px;color:var(--薄い文字)}
+.ya-棚の行[data-今] .ya-棚の名{border-width:2px}
+.ya-棚の行[data-済] .ya-棚の名{opacity:.55;text-decoration:line-through}
+.ya-実績{padding:4px 2px;border-bottom:1px dotted var(--枠)}
+.nyu-話題{display:flex;align-items:center;gap:4px;align-self:flex-start;max-width:100%;margin:0 0 4px;padding:2px 4px 2px 10px;border-radius:12px;font-size:12px}
+.nyu-話題[hidden]{display:none}
+.nyu-話題 span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nyu-話題 button{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:none;font-size:15px;line-height:1}
+/* チャット v17: 届かない手紙を API に頼み直す */
+.ch-救い{flex:0 0 auto;font:inherit;font-size:12px;padding:3px 9px;border-radius:12px;border:1px solid #c8ab6c;background:#fff4d8;color:#5a3c1c;margin-left:6px;cursor:pointer}
+.ch-救い[hidden]{display:none}
+/* 秘密の部屋 v3・立体 v2・大きさゲージ（合11_秘 12-18） */
+/* 押した時の薄青い色・選択・長押しの吹き出し・絵の引きずりを宿じゅうで出さない（キーボードで動かす時の枠だけ残す） */
+html{-webkit-tap-highlight-color:transparent}
+:focus:not(:focus-visible){outline:none}
+.ma-子,.土台-灯,.wk-左の札,.広-根,.秘-部屋,.秘-具,.秘-愛莉,.立-舞台{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ma-子 img,.広-舞台 img,.秘-部屋 img,.立-舞台 img,.土台-灯 img{-webkit-user-drag:none}
+.秘3-押し場{-webkit-tap-highlight-color:transparent}
+/* 秘密の部屋の中でもマスコットのメニュー: 浮いたマスコットを部屋より上（窓・チャットより下）に。窓も部屋より上 */
+html[data-秘密] .ma-子{z-index:3}
+html[data-秘密]:not([data-話す]) .ma-子[data-部屋]{display:block!important}
+html[data-秘密] .ma-ひとこと{z-index:4}
+html[data-秘密] .土台-窓置き{z-index:26}
+/* 大きさゲージ（部品 v6）: 画面の下に固定。チャットの板（2000）より上 */
+.部-ゲージ{position:fixed;left:0;right:0;bottom:0;z-index:2100;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 10px);background:var(--面,#fff8ec);color:var(--文字,#3a2410);border-top:2px solid var(--枠,#c8ab6c);box-shadow:0 -4px 16px #0005;touch-action:none;-webkit-user-select:none;user-select:none}
+.部-ゲージの名{flex:1 0 100%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.部-ゲージ .部-ボ[data-形="丸"]{flex:none;width:48px;height:48px;min-height:48px;padding:0;font-size:24px}
+.部-ゲージの棒{flex:1 1 140px;min-width:0;height:48px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;touch-action:none}
+.部-ゲージの棒::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#efe0b8,#b07a2a)}
+.部-ゲージの棒::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;margin-top:-13px;border-radius:50%;background:#fffaf0;border:3px solid #8a5a1c;box-shadow:0 2px 6px #0006}
+.部-ゲージの棒::-moz-range-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#efe0b8,#b07a2a)}
+.部-ゲージの棒::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#fffaf0;border:3px solid #8a5a1c}
+.部-ゲージの字{flex:none;width:3.6em;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+[data-調整]{outline:2px dashed #ffd76a;outline-offset:3px}
+/* 宿の広間: 家具を動かす間も 4人は見える（押すと大きさゲージ）。部屋のマスコットは今までどおり隠れる */
+.広-根[data-配置] .広-子:not([data-隠]){display:block}
+/* 秘密の部屋 2D: 絵が無いときの CSS の部屋（色は 3D の 秘3-* と同じ。夜の紺の壁・アーチの窓と月・ラベンダーのカーテン・床・桃色の灯り） */
+.秘2-部屋{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:radial-gradient(circle,#fff 0 1px,#0000 1.5px) 0 0/31px 29px,linear-gradient(#0b0f3a 0%,#1d2a80 38%,#4b5cc4 62%,#8a7ad8 70%)}
+.秘-部屋[data-絵] .秘2-部屋,.秘-部屋[data-立体] .秘2-部屋{display:none}
+.秘2-部屋 i{position:absolute;display:block}
+.秘2-床{left:0;right:0;bottom:0;height:32%;background:radial-gradient(circle at 50% 22%,#ffffff30 0 2px,#0000 3px) 0 0/37px 41px,radial-gradient(ellipse at 50% 0%,#a99cf0 0%,#6e72d6 45%,#3a3f9e 85%,#262a74 100%);border-top:2px solid #d9c8ff55;box-shadow:inset 0 14px 22px #0006}
+.秘2-敷物{left:22%;width:56%;bottom:5%;height:17%;border-radius:50%;background:radial-gradient(circle,#0000 52%,#f3e9ff55 53% 55%,#0000 56%),radial-gradient(circle at 50% 50%,#c8b6ff 0 1.5px,#0000 2px) 0 0/22px 22px,radial-gradient(ellipse,#3b3596 0%,#2a2a80 70%,#1d1e62 100%);box-shadow:0 0 0 3px #d9c8ff66}
+.秘2-窓{left:50%;top:7%;width:min(30%,40cqh);height:52%;transform:translateX(-50%);border-radius:999px 999px 6px 6px;border:6px solid #e8e6ff;background:radial-gradient(circle at 70% 22%,#ffe9f6 0 9%,#ffe9f633 11%,#0000 16%),radial-gradient(circle,#fff 0 1px,#0000 1.6px) 0 0/19px 23px,linear-gradient(#070b2e,#16206a 70%,#2a3a9a);box-shadow:0 0 30px #b9c4ff88,inset 0 0 0 2px #9aa4e8}
+.秘2-幕{top:3%;height:64%;width:14%;background:repeating-linear-gradient(90deg,#eef2ff26 0 10px,#e3d4ff66 16px,#eef2ff14 24px);mask:linear-gradient(#000 62%,#0000);-webkit-mask:linear-gradient(#000 62%,#0000)}
+.秘2-幕左{left:calc(50% - min(15%,20cqh) - 12%)}
+.秘2-幕右{right:calc(50% - min(15%,20cqh) - 12%)}
+.秘2-灯{bottom:30%;width:4%;height:30%;min-width:14px;background:linear-gradient(#c9b8e6,#7d6aa8) 50% 100%/18% 74% no-repeat}
+.秘2-灯::before{content:"";position:absolute;left:-60%;right:-60%;top:0;aspect-ratio:1.1;border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 50% 60%,#fff2fb,#ffb3e2 45%,#c77ad6 80%);box-shadow:0 0 26px 10px #ff9fd899;animation:秘3-ゆらぐ 2.6s ease-in-out infinite alternate}
+.秘2-灯左{left:9%}
+.秘2-灯右{right:9%}
+html[data-軽く] .秘2-灯::before{animation:none}
+/* 秘密の部屋 v3: 愛莉は動く絵（姿の箱）。家具は大きさゲージの倍。吹き出し・帯は歩く愛莉より上 */
+.秘-愛莉{display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
+.秘-姿{height:100%;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
+.秘-姿>*{height:100%;width:auto;display:block;-webkit-user-drag:none;pointer-events:none}
+.秘-姿>[hidden]{display:none}
+.秘-愛莉[data-向き="逆"] .秘-姿>*{transform:scaleX(-1)}
+.秘-部屋[data-踊り] .秘-姿{animation:秘-踊る .85s ease-in-out infinite alternate}
+@keyframes 秘-踊る{0%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(0) translateY(-5%)}100%{transform:rotate(6deg) translateY(0)}}
+html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
+.秘-具{transform:translateX(-50%) scale(var(--具-大,1));transform-origin:50% 100%}
+.秘-吹{z-index:190}
+.秘-舞{z-index:195}
+.秘-バー,.秘-窓{z-index:193}
+.秘-具の列{z-index:120}
+.秘-おやすみ{z-index:220}
+.秘-頭 [data-秘-戻す][hidden]{display:none}
+/* 3D: 映（ダンス・耳かき・添い寝）は愛莉の板の上 */
+.立-立つ .秘-映{position:absolute;left:50%;bottom:-3%;height:150%;width:auto;aspect-ratio:1;transform:translateX(-50%);z-index:2}
+.立-立つ .秘-映.秘-左耳{transform:translateX(-50%) scaleX(-1)}
+/* 立体の部屋 v2: カメラをずらす（床の translate）・板を見下ろしの35%だけ倒して顔をこちらへ・足もとの影を濃く */
+.立-床{transform:rotateX(var(--立-傾き,62deg)) rotateZ(var(--立-角,0deg)) translate(var(--立-x,0px),var(--立-y,0px))}
+.立-板{transform:translateZ(var(--立-z,0px)) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(calc(-90deg + (90deg - var(--立-傾き,62deg)) * .35))}
+.立-立つ{transform-origin:50% 100%}
+.立-影{background:radial-gradient(closest-side,#000d,#0006 55%,#0000)}
+/* 絵日記の書く・写真（v4） */
+.nk-下{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
+.nk-書く欄{display:block;width:100%;box-sizing:border-box;min-height:56vh;margin:0 0 8px;resize:vertical}
+.nk-編{font:inherit;font-size:15px;line-height:1.7;padding:10px 12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.nk-直す{margin:6px 0;padding:6px;border-radius:8px}
+.nk-直しの欄{display:block;width:100%;box-sizing:border-box;min-height:72px;resize:none}
+.nk-文>[hidden]{display:none}
+.nk-文>:not(.nk-絵たち):not(.nk-空き){cursor:text}
+.nk-追記{display:flex;margin:8px auto 0}
+.nk-追記[hidden]{display:none}
+.nk-問い{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:16px}
+.nk-問いの紙{width:min(420px,100%);max-height:100%;overflow:auto;padding:14px 14px 10px;border-radius:12px}
+.nk-問いの題{font-weight:700;margin:0 0 6px}
+.nk-問いの文{margin:0 0 8px;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.nk-問いの帯{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}
+.nk-タグたち{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.nk-下書き{margin-top:8px}
+.部-見る-他{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;min-width:44px;height:44px;border-radius:22px;z-index:2}
+.nk [data-光る="1"]{outline:2px solid var(--nk-赤);outline-offset:1px}
+/* 品（12-18 古い宿のメニューの品を戻した）: 古い塊の器（影の箱）・よそのアプリの窓・書く */
+.wk-中>.品-古い器{flex:1 1 auto;position:relative;display:block;min-height:420px}
+.wk-中>.品-よその窓{flex:1 1 auto;display:block;width:100%;min-height:440px;border:0;border-radius:10px;background:#fff}
+.品-書く欄{display:block;width:100%;min-height:9em;resize:vertical;font:inherit;font-size:16px;line-height:1.5;padding:10px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);margin:6px 0}
+.品-書く消{flex:none;padding:2px 6px;cursor:pointer}
+/* 会議（12-18）: セツナと愛莉とケンジ。LINE の形・3人の顔（ビデオ通話の形） */
+.会-箱{display:flex;flex-direction:column;height:100%;min-height:0}
+.会-顔たち{display:flex;justify-content:space-around;gap:6px;padding:10px 6px 6px;flex:none}
+.会-顔{display:flex;flex-direction:column;align-items:center;gap:4px;width:30%;opacity:.72;transition:opacity .25s,transform .25s}
+.会-丸{width:64px;height:64px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;border:2px solid #c8ab6c;background:#fbf3df;color:#5a3c1c;transition:box-shadow .25s,border-color .25s}
+.会-丸 img,.会-小顔 img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.会-顔[data-だれ=けんじ] .会-丸{background:linear-gradient(#ffe27a,#f2c23c);color:#5a3c10}
+.会-顔[data-だれ=セツナ] .会-丸{background:linear-gradient(#efe6ff,#cbb6f2);color:#5b3f99}
+.会-顔の名{font-size:12px;font-weight:700}
+.会-顔[data-話し中]{opacity:1;transform:scale(1.06)}
+.会-顔[data-話し中] .会-丸{border-color:#ffe9a8;box-shadow:0 0 0 3px #fff6d0,0 0 18px 6px #ffd86a;animation:会-光る 1.2s ease-in-out infinite}
+@keyframes 会-光る{50%{box-shadow:0 0 0 3px #fff6d0,0 0 26px 10px #ffd86a}}
+.会-顔[data-だれ=セツナ][data-話し中] .会-丸{box-shadow:0 0 0 3px #f3ecff,0 0 18px 6px #b89cf0}
+.会-列{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px 8px 14px;display:flex;flex-direction:column;gap:6px}
+.会-空{padding:24px 16px;text-align:center;font-size:14px;opacity:.75}
+.会-空[hidden]{display:none}
+.会-仕切り{align-self:center;margin:8px 0 2px;padding:2px 10px;border-radius:10px;font-size:11px;background:#0000002a}
+.会-行{display:flex;align-items:flex-end;gap:6px;max-width:100%}
+.会-行[data-右]{flex-direction:row-reverse}
+.会-小顔{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;align-self:flex-start;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;background:#fbf3df;border:1.5px solid #c8ab6c;color:#5a3c1c}
+.会-行[data-だれ=セツナ] .会-小顔{background:linear-gradient(#efe6ff,#cbb6f2);color:#5b3f99}
+.会-体{display:flex;flex-direction:column;max-width:76%;min-width:0}
+.会-名{font-size:11px;font-weight:700;margin:0 0 2px 4px}
+.会-行[data-だれ=セツナ] .会-名{color:#7a5cc2}
+.会-吹{padding:8px 12px;border-radius:16px;white-space:pre-wrap;word-break:break-word;line-height:1.55;font-size:15px;background:#fff;color:#2b2118;box-shadow:0 1px 2px #0000002e;cursor:pointer}
+.会-行:not([data-右]) .会-吹{border-top-left-radius:4px}
+.会-行[data-右] .会-吹{background:#ffe86b;border-top-right-radius:4px}
+.会-時{flex:none;font-size:10px;opacity:.65;margin-bottom:2px}
+.会-行[data-読み中] .会-吹{outline:2px solid #ffd86a;outline-offset:2px}
+.awa[data-名=セツナ] .awa-名{color:#7a5cc2}
