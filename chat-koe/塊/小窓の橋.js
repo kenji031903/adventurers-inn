@@ -1,7 +1,8 @@
+// 小窓の橋（版4: 通知の一覧・通知を開く・通知の許可 を足した。小窓の NotiService の橋 notiList / openNoti / notiAllowed）
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v3', 道具: ['小窓', '画面', '部品', '設定'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v4', 道具: ['小窓', '画面', '部品', '設定'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -29,6 +30,10 @@
     },
     // 閉じる: 一つ窓（小窓の浮く窓）で ✕ を押したとき。小窓を後ろへ下げる
     閉じる: function () { return 呼ぶ('close') !== undefined; },
+    // 版4: お知らせ（NotiService）。一覧は新しい順の [{app,title,text,when}]。中身はスマホの中だけ
+    通知の一覧: function () { var a = 読む(呼ぶ('notiList'), []); return Array.isArray(a) ? a : []; },
+    通知を開く: function (i, when) { return 呼ぶ('openNoti', [+i || 0, String(when || '')]) !== undefined; },
+    通知の許可: function () { var v = 呼ぶ('notiAllowed'); return v === undefined ? null : !!v; },
     吹き出し: function (だれ, 文) { return 呼ぶ('say', [String(だれ || '愛莉'), String(文 || '')]) !== undefined; }
   });
   // ⚙ 設定の「小窓」の段: 小窓アプリの設定も、宿の設定の窓1つから変える（鍵は橋の一覧の getSetting / setSetting）

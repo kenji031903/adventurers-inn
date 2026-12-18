@@ -21,7 +21,7 @@
 //  ・マスコットの子（合図「マスコットの子」）は、部屋が見えている間は部屋の子になる: 下の入口から歩いて入ってきて、
 //    合図「部屋のマスコット {いる:true}」でマスコットの塊に浮いている体を隠させる。さわるとメニュー。部屋が隠れたら返す（同じ子が2人出ない）。
 //  ・家具を押した時に何をするかは 家具の役 の塊の表（家具の id で引く）。明かりと本棚は部屋の中のことなので、ここがする。
-土台.塊を登録({ 名前: '宿の広間', 版: 'v9', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v11', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -63,8 +63,16 @@
   function 位置(id) { var p = 置き場[id], f = 家具[id]; return p && isFinite(p[0]) && isFinite(p[1]) ? { x: +p[0], y: +p[1] } : { x: f[2], y: f[3] }; }
   function 吊りか(id) { return id.indexOf('pend') === 0; }
   function 足の四角(id, x, y, 余) { var f = 家具[id], fw = f[8] || f[4]; return [x - fw / 2 - 余, y - f[7] - (余 ? 2 : 0), x + fw / 2 + 余, y + (余 ? 2 : 0)]; }
-  var 塞ぎ = [];
-  function 塞ぎを作る() { 塞ぎ = 家具表.filter(function (f) { return f[7] > 0; }).map(function (f) { var p = 位置(f[0]); return 足の四角(f[0], p.x, p.y, 8); }); }
+  // 版11（12-18 ケンジ「家具に被らないように・すれ違う感じで」）: 塞ぎは2つ。歩く道は 体の幅ぶん広げた塞ぎ（足の点だけでなく体が家具にかからない）で探し、
+  //   通れないときだけ 狭い塞ぎ（これまでの 8px）で探し直す。それでも道がなければ、まっすぐ突っ切らずにその場にいる（家具の隙間で詰まらない）。
+  //   子どうしはぶつからない（当たり判定なし）。すれ違うときは 重なり（奥行きの順）で前後が決まるだけ＝詰まらない
+  var 塞ぎ = [], 塞ぎ広 = [], 塞ぎ狭 = [], 体の余白 = 22;
+  function 塞ぎを作る() {
+    var fs = 家具表.filter(function (f) { return f[7] > 0; });
+    塞ぎ狭 = fs.map(function (f) { var p = 位置(f[0]); return 足の四角(f[0], p.x, p.y, 8); });
+    塞ぎ広 = fs.map(function (f) { var p = 位置(f[0]), r = 足の四角(f[0], p.x, p.y, 体の余白); r[1] -= 6; r[3] += 8; return r; });
+    塞ぎ = 塞ぎ広;
+  }
   塞ぎを作る();
   function 塞がり(x, y) { for (var i = 0; i < 塞ぎ.length; i++) { var r = 塞ぎ[i]; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return true; } return false; }
   function 見通し(x0, y0, x1, y1) { var d = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), n = Math.max(1, Math.ceil(d / 6)); for (var i = 0; i <= n; i++) if (塞がり(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }
@@ -81,6 +89,12 @@
   // 道: まっすぐ見通せればそのまま。だめなら 12px の升目で A*（宿の fif道 と同じ）して、見通せる点だけに間引く
   var 格 = 12, 上端 = 700, 列 = Math.ceil(W / 格), 行 = Math.ceil((H - 上端) / 格);
   function 道(x0, y0, x1, y1) {
+    塞ぎ = 塞ぎ広; var r = 道を探す(x0, y0, x1, y1);
+    if (!r) { 塞ぎ = 塞ぎ狭; r = 道を探す(x0, y0, x1, y1); }
+    塞ぎ = 塞ぎ広;
+    return r || [];
+  }
+  function 道を探す(x0, y0, x1, y1) {
     var g = 近い空き(x1, y1); x1 = g.x; y1 = g.y;
     if (見通し(x0, y0, x1, y1)) return [{ x: x1, y: y1 }];
     function 番(x, y) { return Math.max(0, Math.min(行 - 1, Math.floor((y - 上端) / 格))) * 列 + Math.max(0, Math.min(列 - 1, Math.floor(x / 格))); }
@@ -107,9 +121,9 @@
         if (距[m] === undefined || nd < 距[m]) { 距[m] = nd; 前[m] = n; if (開.indexOf(m) < 0) 開.push(m); }
       }
     }
-    if (!見つけた) return [{ x: x1, y: y1 }];
+    if (!見つけた) return null;
     var 点 = [], k = 終; while (k !== 始 && k !== undefined) { 点.unshift({ x: 中x(k), y: 中y(k) }); k = 前[k]; }
-    if (!点.length) return [{ x: x1, y: y1 }];
+    if (!点.length) return null;
     点[点.length - 1] = { x: x1, y: y1 };
     var 出 = [], px = x0, py = y0, j = 0;
     while (j < 点.length) { var q = 点.length - 1; while (q > j && !見通し(px, py, 点[q].x, 点[q].y)) q--; 出.push(点[q]); px = 点[q].x; py = 点[q].y; j = q + 1; }
@@ -545,6 +559,31 @@
   });
   道具.掲示板.聞く(道具.合図.台本で言う, function (d) { var c = 子を探す(String(d && d.だれ || '')); if (c && d.文) 台本の吹(c, String(d.文).slice(0, 60), Math.min(9000, Math.max(2500, +d.間 || 3000))); });
 
+  // 版10（12-18 ケンジ「キャラを着せ替えたら、マスコットだけじゃなくてみんなの部屋でも変わる。3人それぞれ。端末ごとの保存」）
+  //   試着室の 合図「着替えた」を聞いて、その子の部屋の姿を替える。服は子ごとに しまう（この端末だけ）。
+  //   動く服は動画を回さず、動く絵 の 一枚（背景を抜いた止まった絵）を出す＝部屋は軽いまま
+  function 姿を置く(c, url, 比) {
+    var 先 = new Image(); 先.decoding = 'async';
+    先.onload = function () {
+      var h0 = Math.round(150 * c.身), r = 比 || (先.naturalWidth && 先.naturalHeight ? 先.naturalWidth / 先.naturalHeight : c.比), w0 = Math.round(h0 * r);
+      置く(c.体, -w0 / 2, -h0, w0, h0); 置く(c.映, -w0 / 2, -1, w0, h0); c.体.src = 先.src;
+    };
+    先.src = url;
+  }
+  function 姿を替える(c, 服) {
+    var 立 = 服 && 服.ポーズ && 服.ポーズ['立つ'] || null;
+    var 静 = (立 && 立.絵) || (服 && 服.絵) || '', 動 = (立 && 立.動く) || (服 && 服.動く) || null;
+    var いつもの絵 = !静 || /\/C_[^\/]*\.webp$/.test(静);
+    if (!服 || (いつもの絵 && !動)) { if (c.体.src.indexOf(c.絵) < 0) 姿を置く(c, 元 + c.絵, c.比); return; }
+    if (!動) { 姿を置く(c, 静); return; }
+    道具.動く絵.一枚(動).then(function (u) { if (u) 姿を置く(c, u); else if (!いつもの絵) 姿を置く(c, 静); });
+  }
+  道具.掲示板.聞く(道具.合図.着替えた, function (d) {
+    var c = d && 子を探す(String(d.子 || '')); if (!c) return;
+    var 服 = d.絵 ? { 絵: d.絵, 動く: d.動く || null, ポーズ: d.ポーズ || null } : null;
+    道具.しまう.書く('服/' + c.名, 服); 姿を替える(c, 服);
+  });
+  子表.forEach(function (c) { var 服 = 道具.しまう.読む('服/' + c.名, null); if (服) 姿を替える(c, 服); });
   道具.掲示板.聞く(道具.合図.マスコットの子, function (d) { var n = String(d && d.子 || ''); if (n === 役の名) return; 役の名 = n; 役を見直す(true); });
 
   // ---------------- 家具を動かす（v243 の 家具の配置 を小さくしたもの。⚙ 設定の「🛋 広間」から）

@@ -1,3 +1,5 @@
+// 動く絵（版7: 中身(id) を1か所に。'gh:<名>' は宿の家（GitHub）の 絵/動く服/<名> から読む＝速い。それ以外は宿の引き出し（ドライブ）。鍵だけ渡せば 作る はいらない）
+// 動く絵（版5: 先に読む を足した。描かずに動画だけ端末にしまっておく）
 // 動く絵（版4: 見えない間は動画を止める（経験の帳 lu-078））
 // 動く絵（版3: 絵のある所だけに切り詰める＝横長の動画でも子の背丈がそろう。切り方は端末にしまって次から最初から使う）
 // 動く絵（版2: 前のこまを消してから描く（透明のある動画でこまが重なっていた）・はじめから透明のある動画は抜かない・止まった絵を確かに隠す）
@@ -5,7 +7,7 @@
 // 動画そのものは 絵の倉 に置く（2回目からは端末の中から）。ここは「抜いて描く」だけ。
 // 軽さの決まり: 描く大きさは高さ 320 まで（半分の大きさ）・1秒に15こま・見えていないときと画面が隠れたときは止める。
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
-土台.塊を登録({ 名前: '動く絵', 版: 'v4', 道具: ['動く絵', '絵', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v7', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 高さの上 = 320, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -15,8 +17,9 @@
     var 止めた = false, v = null, c = null, 時 = 0, 番 = 0, 透明あり = null;
     var 切り = 道具.しまう.読む('切り/' + o.鍵, null), 測り = null, 測った = 0;
     var 絵 = document.createElement('img'); 絵.className = '動-静止'; 絵.alt = ''; if (o.静止画) 絵.src = o.静止画; 親.appendChild(絵);
-    if (!o.作る || 軽いか()) return { 止める: function () { 止めた = true; } };
-    道具.絵.取る('動く絵/' + o.鍵, o.作る).then(function (u) {
+    var 作る = o.作る || (o.鍵 ? 服を読む(o.鍵) : null);
+    if (!作る || 軽いか()) return { 止める: function () { 止めた = true; } };
+    道具.絵.取る('動く絵/' + o.鍵, 作る).then(function (u) {
       if (止めた || !u) return;
       v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.src = u;
       v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
@@ -85,5 +88,56 @@
       if (d < 内) a[i + 3] = 0; else if (d < 外) a[i + 3] = Math.round(255 * (d - 内) / (外 - 内));
     }
   }
-  道具.動く絵.預ける({ 出す: 出す });
+  // 版5: 先に読む(鍵, 作る) … 描かずに、動画だけ 絵の倉 に入れておく（試着室が次に押されそうな服を前もって読む）。倉の鍵の付け方はここだけ
+  function 先に読む(鍵, 作る) { if (!鍵) return Promise.resolve(null); if (typeof 作る !== 'function') 作る = 服を読む(鍵); return 道具.絵.取る('動く絵/' + 鍵, 作る).catch(function () { return null; }); }
+  // 版6（12-18 ケンジ「着せ替えたら、みんなの部屋でも変わる」）: 一枚(鍵, 作る?) … 動く服から、背景を抜いて絵のある所だけに切った止まった絵を1枚つくる。
+  //   部屋の子は動画を回さず、この1枚だけを出す（軽さ）。1枚は 絵の倉 にしまうので、2回目からはすぐ。作る を渡さなければ 宿の 動く服の中身 から読む
+  // 版7: 動く服の中身を読むのは、ここだけ（試着室・マスコット・部屋の子は 鍵 を渡すだけ）
+  var 家の動く服 = '絵/動く服/';
+  function 服を読む(id) {
+    return function () {
+      if (String(id).indexOf('gh:') === 0) return fetch(家の動く服 + encodeURIComponent(String(id).slice(3))).then(function (r) { return r.ok ? r.blob() : null; });
+      return 道具.口.呼ぶ(道具.道.動く服の中身, { id: id }).then(function (r) {
+        var b64 = r && (r.b64 || r.文); if (!b64) return null;
+        var t = atob(b64), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
+        return new Blob([u], { type: r.mime || 'video/mp4' });
+      });
+    };
+  }
+  function 一枚(鍵, 作る) {
+    if (!鍵 || 軽いか()) return Promise.resolve(null);
+    作る = typeof 作る === 'function' ? 作る : 服を読む(鍵);
+    return 道具.絵.取る('一枚/' + 鍵, function () {
+      return 道具.絵.取る('動く絵/' + 鍵, 作る).then(function (u) {
+        if (!u) return null;
+        return new Promise(function (ok) {
+          var v = document.createElement('video'), 済 = false;
+          v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+          function 終(b) { if (済) return; 済 = true; try { v.removeAttribute('src'); v.load(); } catch (e) { } ok(b || null); }
+          function 描() {
+            if (済) return;
+            var W = v.videoWidth || 320, H = v.videoHeight || 320, 比 = Math.min(1, 480 / H), w = Math.round(W * 比), h = Math.round(H * 比);
+            var c = document.createElement('canvas'); c.width = w; c.height = h;
+            var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, w, h);
+            var d; try { d = x.getImageData(0, 0, w, h); } catch (e) { 終(null); return; }
+            var a = d.data, 透 = a[3] < 16 && a[(w - 1) * 4 + 3] < 16 && a[((h - 1) * w) * 4 + 3] < 16;
+            if (!透) { 抜く(a, w, h, 道具.しまう.読む('地色/' + 鍵, null) || '自動'); x.putImageData(d, 0, 0); }
+            var x0 = w, y0 = h, x1 = 0, y1 = 0;
+            for (var yy = 0; yy < h; yy += 2) for (var xx = 0; xx < w; xx += 2) if (a[(yy * w + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+            if (x1 <= x0 || y1 <= y0) { 終(null); return; }
+            x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(w, x1 + 3); y1 = Math.min(h, y1 + 3);
+            var o = document.createElement('canvas'); o.width = x1 - x0; o.height = y1 - y0;
+            o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+            if (o.toBlob) o.toBlob(終, 'image/webp', 0.85); else 終(null);
+          }
+          setTimeout(function () { 終(null); }, 9000);
+          v.addEventListener('loadeddata', function () { try { v.currentTime = 頭を飛ばす; } catch (e) { 描(); } });
+          v.addEventListener('seeked', 描);
+          v.addEventListener('error', function () { 終(null); });
+          v.src = u;
+        });
+      });
+    }).catch(function () { return null; });
+  }
+  道具.動く絵.預ける({ 出す: 出す, 先に読む: 先に読む, 一枚: 一枚, 中身: function (id) { return 服を読む(id)(); } });
 });

@@ -1,3 +1,5 @@
+// 窓の枠 版8（12-18 ケンジ「ウィンドウはサイズを変えられるように」）: 右下の角だけでなく、右・下・左のへりと左下の角でも大きさを変えられる（Windows と同じ）。角は金の ◢ で見えるように。
+// 窓の枠 版7（12-18 ケンジ）: しまった窓の札は右のランタンと同じ形・同じ大きさ。中はランタンの絵ではなく窓の印だけ（見分けやすく、色もちがう）。
 // 窓の枠（版6: チャットを開いても窓の大きさは変えない。チャットにかかる窓だけ、入る所まで左へよける（閉じたら元の場所へ）。12-18 ケンジ「パソコンでチャットを開くと窓が半分になる」）
 // 窓の枠（版5: 窓は開くたびに画面の真ん中に出る。大きさは覚えたまま。最小化から戻すときは元の場所）
 // 窓の枠（版4: 左の札を1枚ずつ上下に引いて動かせる・場所を窓ごとに覚える・見た目は木の板にランタン）
@@ -10,13 +12,12 @@
 //  ・窓で開くのは台帳で 窓: true の塊（メニューの中身）。タブのページはいつも後ろにいて、窓を開いたまま字を打てる
 //  ・窓の形（場所と大きさ）は ページごとに しまう に覚える（版3: 狭い画面でも横も変えられる。はじめは横いっぱい）
 // どのページの窓も、ここの 着せる から生まれる（横）。土台は この口があれば窓で、なければ今までどおり全画面で見せる
-土台.塊を登録({ 名前: '窓の枠', 版: 'v6', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '窓の枠', 版: 'v8', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 狭い幅 = 700, 最小幅 = 220, 最小高 = 140, 二度押しms = 320, 上の番 = 10;
   // 版4: 左の札は1枚ずつ、上下に引いて動かせる（横には動かない）。離した所を窓ごとに覚える（しまう '札-窓の名'）。
   //   少ししか動かなければ「押した」＝窓をもどす。札の見た目は今の宿の引き出しのタブ（木の板にランタン）
   var 札置き = document.createElement('div'); 札置き.className = 'wk-札置き'; document.body.appendChild(札置き);
   var 動きの幅 = 8, 札の間 = 72, 札の基 = (道具.しまう.読む('札の場所', null) || {}).y; // 版3の列の場所があれば、はじめの札はそこから
-  var 灯の絵 = '<svg viewBox="0 0 22 32" aria-hidden="true"><path d="M8 2.5h6M11 2.5v3" stroke="#f6e7c4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4.5 6.5h13l-1.5 3h-10z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/><rect x="5" y="9.5" width="12" height="14" rx="3" fill="#ffd27a" stroke="#3b2412" stroke-width="1.6"/><ellipse cx="11" cy="16.5" rx="3.6" ry="5" fill="#fff3c4"/><path d="M11 12.6c2 2.1 2 4.4 0 6.3c-2-1.9-2-4.2 0-6.3z" fill="#f08a24"/><path d="M8.3 9.8v13.4M13.7 9.8v13.4" stroke="#3b2412" stroke-width=".9"/><path d="M6 23.5h10l1.5 3h-13z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/></svg>';
   function 札のy(b) { return +b.getAttribute('data-y'); }
   function 札を置く(b, y) { y = 挟む(y, 0.06, 0.94); b.setAttribute('data-y', y.toFixed(4)); b.style.top = (y * 100).toFixed(2) + '%'; }
   // 覚えた場所がない札は、ほかの札と重ならない所へ
@@ -27,7 +28,7 @@
   }
   function 札を作る(名, 絵, 押す) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'wk-左の札'; b.title = 名; b.setAttribute('aria-label', 名 + 'を開く');
-    b.innerHTML = 灯の絵; var 印 = document.createElement('span'); 印.className = 'wk-札の絵'; 印.textContent = 絵 || '🗔'; b.appendChild(印);
+    var 印 = document.createElement('span'); 印.className = 'wk-札の絵'; 印.textContent = 絵 || '🗔'; b.appendChild(印);
     var 覚え = 道具.しまう.読む('札-' + 名, null);
     札を置く(b, typeof 覚え === 'number' && isFinite(覚え) ? 覚え : 空いた所()); 札置き.appendChild(b);
     var 押し = null, 動かした時 = 0;
@@ -79,9 +80,11 @@
     帯.appendChild(題); 帯.appendChild(小); 帯.appendChild(大); 帯.appendChild(閉);
     箱.insertBefore(帯, 箱.firstChild);
     var 角 = document.createElement('div'); 角.className = 'wk-角'; 角.setAttribute('aria-hidden', 'true'); 箱.appendChild(角);
+    // 版8: Windows と同じく、右・下・左のへりと左下の角でも大きさを変えられる（へりは見えない 10px のつかみ。上のへりは帯＝動かす）
+    var へり = ['右', '下', '左', '左下'].map(function (向き) { var e = document.createElement('div'); e.className = 'wk-へり'; e.setAttribute('data-向き', 向き); e.setAttribute('aria-hidden', 'true'); 箱.appendChild(e); return e; });
     // 中身はぜんぶ wk-中 に入れる。ここだけがスクロールするので、帯は動かず、下の端（角の分も）まで必ず見える
     var 中 = document.createElement('div'); 中.className = 'wk-中'; 箱.insertBefore(中, 角);
-    function 中へ() { Array.prototype.slice.call(箱.childNodes).forEach(function (n) { if (n !== 帯 && n !== 角 && n !== 中) 中.appendChild(n); }); }
+    function 中へ() { Array.prototype.slice.call(箱.childNodes).forEach(function (n) { if (n !== 帯 && n !== 角 && n !== 中 && へり.indexOf(n) < 0) 中.appendChild(n); }); }
     中へ();
     if (typeof MutationObserver === 'function') new MutationObserver(中へ).observe(箱, { childList: true });
     function 置く() {
@@ -110,7 +113,7 @@
     // 帯を引くと動く。2回押すと最大／元にもどる
     var 引き = null, 前の押し = 0;
     function 引きはじめ(ev, 種) {
-      if (ev.button > 0 || 最大 && 種 === '角') return;
+      if (ev.button > 0 || 最大 && 種 !== '動く') return;
       if (種 === '動く' && ev.target.closest('.wk-ボ')) return;
       if (種 === '動く') { var 今 = Date.now(); if (今 - 前の押し < 二度押しms) { 前の押し = 0; 最大 = !最大; 置く(); return; } 前の押し = 今; if (最大) return; }
       ev.preventDefault();
@@ -121,13 +124,20 @@
       if (!引き) return;
       var dx = (ev.clientX - 引き.x) / 引き.W, dy = (ev.clientY - 引き.y) / 引き.H, f = 引き.形;
       if (引き.種 === '動く') 形 = 整える({ x: f.x + dx, y: f.y + dy, w: f.w, h: f.h }, 親);
-      else 形 = 整える({ x: f.x, y: f.y, w: f.w + dx, h: f.h + dy }, 親);
+      else {
+        var 種 = 引き.種 === '角' ? '右下' : 引き.種, n = { x: f.x, y: f.y, w: f.w, h: f.h }, 最w = Math.min(1, 最小幅 / 引き.W);
+        if (種.indexOf('右') >= 0 || 種 === '右下') n.w = f.w + dx;
+        if (種.indexOf('下') >= 0) n.h = f.h + dy;
+        if (種.indexOf('左') >= 0) { var 右端 = f.x + f.w; n.x = 挟む(f.x + dx, 0, 右端 - 最w); n.w = 右端 - n.x; }
+        形 = 整える(n, 親);
+      }
       置く();
     }
     function 引きおわり() { if (!引き) return; 引き = null; よけ前 = null; 覚える(); }
     帯.addEventListener('pointerdown', function (ev) { 引きはじめ(ev, '動く'); });
     角.addEventListener('pointerdown', function (ev) { 引きはじめ(ev, '角'); });
-    [帯, 角].forEach(function (el) { el.addEventListener('pointermove', 引き中); el.addEventListener('pointerup', 引きおわり); el.addEventListener('pointercancel', 引きおわり); });
+    へり.forEach(function (e) { e.addEventListener('pointerdown', function (ev) { 引きはじめ(ev, e.getAttribute('data-向き')); }); });
+    [帯, 角].concat(へり).forEach(function (el) { el.addEventListener('pointermove', 引き中); el.addEventListener('pointerup', 引きおわり); el.addEventListener('pointercancel', 引きおわり); });
     window.addEventListener('resize', function () { if (状態 === '開き') { 形 = 整える(形, 親); 置く(); } });
     var よけ前 = null;
     function よける() {

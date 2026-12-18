@@ -96,15 +96,15 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 /* 入力欄の 📥 ストック */
 .nyu-貯{min-width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:22px;background:var(--面);font-size:16px;padding:0 8px}
 .nyu-貯[data-ある="1"]{font-weight:700}
-.nyu-棚{border:1px solid var(--枠);border-radius:8px;margin-bottom:6px;max-height:34vh;display:flex;flex-direction:column;background:var(--差し色2)}
+.nyu-棚{margin-bottom:6px;max-height:42vh;display:flex;flex-direction:column;gap:6px}
 .nyu-棚[hidden]{display:none}
-.nyu-棚の並び{overflow-y:auto;padding:4px}
-.nyu-棚の品{display:flex;gap:6px;align-items:flex-start;padding:5px 4px;border-bottom:1px dashed var(--枠)}
-.nyu-棚の字{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word;font-size:14px;max-height:4.5em;overflow:hidden}
-.nyu-棚の消{width:32px;height:32px;border:1px solid var(--枠);border-radius:6px;background:var(--面)}
-.nyu-棚の下{display:flex;gap:6px;padding:6px;border-top:1px solid var(--枠)}
-.nyu-まとめ{flex:1;min-height:40px;border:1px solid var(--濃い枠);border-radius:8px;background:var(--面);font-weight:700}
-.nyu-棚の閉{min-height:40px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
+.nyu-棚の頭{min-height:36px;text-align:left;padding:0 12px;border:1px solid var(--枠);border-radius:10px;background:var(--面);font-size:14px;color:inherit}
+.nyu-棚の並び{overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.nyu-棚[data-たたむ] .nyu-棚の並び,.nyu-棚[data-たたむ] .nyu-まとめ{display:none}
+.nyu-棚の品{display:flex;gap:6px;align-items:stretch}
+.nyu-棚の字{flex:1;min-width:0;min-height:40px;text-align:left;padding:8px 12px;border:1px solid var(--枠);border-radius:10px;background:var(--面);white-space:pre-wrap;word-break:break-word;font-size:14px;max-height:5em;overflow:hidden;color:inherit;font:inherit}
+.nyu-棚の消{flex:0 0 40px;min-height:40px;border:1px solid var(--枠);border-radius:8px;background:var(--面);font-size:16px}
+.nyu-まとめ{min-height:46px;border:1px solid var(--濃い枠);border-radius:10px;background:var(--面);font-weight:700;font-size:15px}
 /* 質問箱 */
 .sk-帯{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--枠)}
 .sk-ボ{min-height:36px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
@@ -447,8 +447,11 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .土台-話す[hidden][data-閉じ中]{display:flex;pointer-events:none;animation:土台-話すしまう .32s cubic-bezier(.5,0,.75,.4) forwards}
 @keyframes 土台-話す出る{from{transform:translateX(100%);opacity:.6}62%{transform:translateX(-6px);opacity:1}to{transform:none}}
 @keyframes 土台-話すしまう{from{transform:none}to{transform:translateX(104%)}}
-.土台-灯{transition:right .42s cubic-bezier(.16,.84,.3,1)}
-html:not([data-話す]) .土台-灯{transition-duration:.32s}
+/* ランタンはチャットの板と同じ動き（right の移りは使わない。transform だけなので板とぴったり同じ速さ） */
+.土台-灯[data-動き="開"]{animation:土台-灯出る .42s cubic-bezier(.16,.84,.3,1)}
+.土台-灯[data-動き="閉"]{animation:土台-灯しまう .32s cubic-bezier(.5,0,.75,.4)}
+@keyframes 土台-灯出る{from{transform:translateX(min(600px,calc(100vw - 32px)))}62%{transform:translateX(-6px)}to{transform:none}}
+@keyframes 土台-灯しまう{from{transform:translateX(calc(-1 * min(600px,calc(100vw - 32px))))}to{transform:none}}
 .土台-話す頭{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 12px;font-weight:700}
 .土台-話す題{flex:1;min-width:0}
 .土台-話す閉{width:44px;height:44px;border:1px solid var(--枠);border-radius:8px;background:var(--面);font-size:18px;padding:0}
@@ -457,7 +460,7 @@ html:not([data-話す]) .土台-灯{transition-duration:.32s}
 .土台-話す .土台-中{flex:1;min-height:0;position:relative}
 .土台-灯{position:fixed;right:0;top:44%;z-index:26;width:32px;height:60px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--濃い枠);border-right:0;border-radius:16px 0 0 16px;background:var(--面)}
 .土台-灯 svg{width:22px;height:32px;display:block;pointer-events:none}
-html[data-話す] .土台-灯{right:min(600px,calc(100% - 32px))}
+html[data-話す] .土台-灯{right:min(600px,calc(100% - 32px));z-index:23} /* 12-18 ケンジ「パソコンだとまだランタン浮いてる」: チャットが開いている間、ランタンはチャットの板の一部。窓が上にかぶったら窓の下にもぐる（窓の上に浮かない） */
 .土台-灯[data-引き="1"]{cursor:grabbing;filter:brightness(1.15)}
 html[data-話す] .ma-子,html[data-話す] .ma-ひとこと{display:none!important}
 html[data-一つ窓] .土台-灯,html[data-一つ窓] .土台-背景,html[data-一つ窓] .土台-話す{display:none!important}
@@ -675,8 +678,8 @@ html[data-軽く] .広-花群,.広-根[data-止] .広-花群{display:none}
 .土台-上 .土台-警告,.土台-上 .土台-印{pointer-events:auto}
 /* マスコットのメニュー（版2・12-18 ケンジの5枚目と同じ形）: 部屋の真ん中に浮かぶ板。上に札、4×3 の木のタイル（絵の下に名前）、間をあけて下の帯 */
 .土台-メニュー[data-板]{position:fixed;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(calc(100vw - 16px),400px);max-width:none;margin:0;height:auto;max-height:calc(100dvh - 24px);overflow:hidden;padding:8px;gap:6px}
-/* 本館と同じ：中身ぴったりの高さ。12こより多いと「ひらく」。ひらいて入らないときだけ盤が流れる */
-.土台-メニュー[data-板] .mn-盤{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+.土台-メニュー[data-板] .mn-盤{flex:0 0 auto;height:238px;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+/* ↑ 12こ（3段×58）＋ ▼ ひらく の分で決まった高さ。どの札を押しても、ボタンは同じ所にある（12-18 ケンジ） */
 .mn-盤 .部-タイルたち{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:58px;gap:6px}
 .mn-盤 .部-タイル{height:58px;min-height:0;padding:2px;gap:2px;justify-content:center}
 .mn-盤 .部-タイルの絵{font-size:20px}
@@ -713,3 +716,30 @@ html,body{overflow-x:clip}
 .sd-行の日[data-過ぎ]{color:var(--危ない)}
 .sd-行[data-済] .sd-行の題{text-decoration:line-through;opacity:.6}
 .sd-行[data-中]{opacity:.75}
+
+/* 窓の枠 版7: しまった窓の札 = 右のランタンと同じ寸法（幅32・高さ60・角16）。中は窓の印を丸い紙にのせて出すだけ */
+.wk-左の札{width:32px;height:60px;margin-top:-30px;padding:0;gap:0}
+.wk-左の札 svg{display:none}
+.wk-札の絵{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:15px;line-height:1}
+.土台-メニュー[data-板] .mn-盤[data-えらぶ]{height:min(56dvh,420px)}
+/* 窓の枠 版8: へりでも大きさを変えられる（見えない 10px のつかみ） */
+.wk-へり{position:absolute;z-index:2;touch-action:none}
+.wk-へり[data-向き="右"]{top:28px;right:0;bottom:36px;width:10px;cursor:ew-resize}
+.wk-へり[data-向き="左"]{top:28px;left:0;bottom:36px;width:10px;cursor:ew-resize}
+.wk-へり[data-向き="下"]{left:36px;right:36px;bottom:0;height:10px;cursor:ns-resize}
+.wk-へり[data-向き="左下"]{left:0;bottom:0;width:36px;height:36px;cursor:nesw-resize}
+.土台-ページ[data-窓="枠"][data-最大="1"] .wk-へり,html[data-一つ窓] .wk-へり{display:none}
+.nyu-荷の選び[hidden],.nyu-荷の並び[hidden]{display:none}
+.sd-ボード{border:1px solid var(--枠);border-radius:10px;background:var(--面);padding:12px 14px;margin:6px 2px}
+.sd-ボードの字{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.7}
+.sd-ボードの下{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px dashed var(--枠);font-size:13px}
+.sd-ボードの道{text-decoration:none;font-weight:700}
+/* ✏ 絵の手直し（入力欄の塊 版9） */
+.nyu-荷の手{width:32px;height:32px;flex:none;border:1px solid var(--枠);border-radius:50%;background:var(--面);font-size:15px;padding:0}
+.nyu-手直し{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:#000d;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+.nyu-手直しの帯{flex:none;display:flex;justify-content:center;gap:8px;padding:6px 0}
+.nyu-手直しの場{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.nyu-手直しの場 canvas{max-width:100%;max-height:100%;touch-action:none;background:#fff}
+.nyu-手直しの札{min-height:44px;padding:0 14px;border:1px solid #fff6;border-radius:10px;background:#2b2b2b;color:#fff;font-size:15px}
+.nyu-手直しの札[data-今]{background:#c62828;border-color:#ff8a80}
+.nyu-手直しの札[data-名="できた"]{background:#2e7d32;border-color:#81c784}
