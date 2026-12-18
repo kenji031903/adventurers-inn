@@ -1124,3 +1124,11 @@ button{-webkit-user-select:none;user-select:none}
 
 /* 会議 v4: セツナの動く顔（丸の中いっぱい。ポスターは静止画） */
 .会-丸{position:relative;overflow:hidden}.会-丸 .会-動き{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+
+/* 宿の広間 v16: セツナの部屋の入口（キッチンが右へずれて床の扉） */
+.広-根[data-台所ずれ] .広-家[data-家具="island"],.広-根[data-台所ずれ] .広-床影[data-影の家具="island"]{transform:translateX(230px)}
+.広-根[data-台所ずれ] .広-舞台 img.広-映[data-影の家具="island"]{transform:translateX(230px) scaleY(-1)}
+.広-根[data-台所ずれ] .広-床扉{visibility:visible;opacity:1}
+.広-家[data-家具="island"]{transition:transform .45s ease}
+/* 12-19 ケンジ「質問箱の方だと展開が中途半端にしか開かない」: 列(縦の流し)の中で札が縮まないようにする。長い問いは札の中だけ縦に流す */
+.ya-列>*{flex-shrink:0}
