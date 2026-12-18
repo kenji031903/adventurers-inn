@@ -242,7 +242,10 @@ textarea.部-欄の中{resize:vertical}
 .fi-舞台{height:min(52vh,360px);display:flex;align-items:center;justify-content:center;margin:6px 0}
 .fi .部-帯 .部-ボ[aria-current=true]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
 /* 窓置き（版13）: 窓は画面のいちばん上までかぶってよい。マスコットより下・メニューより下 */
-.土台-窓置き{position:fixed;inset:0;z-index:24;pointer-events:none}
+.土台-窓置き{position:fixed;inset:0;right:34px;z-index:24;pointer-events:none}
+/* 窓はランタンの通り道（右の34px／チャットが開いているときはチャットの左の34px）にかぶらない。狭い画面でチャットを開いたら、チャットの上だけに置く */
+html[data-話す] .土台-窓置き{right:calc(min(600px,100% - 52px) + 34px)}
+@media (max-width:699px){html[data-話す] .土台-窓置き{right:0;left:54px}}
 .土台-窓置き>*{pointer-events:auto}
 
 /* 絵日記（版2） */
