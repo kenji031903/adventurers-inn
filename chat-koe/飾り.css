@@ -222,3 +222,5 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .幕-欄{border-radius:14px;border:2px solid #8d8068;background:#fbf7ee;color:#3a2410}
 .幕-外{font-size:22px;height:52px}
 .幕-替{border-radius:11px;background:#e9dcc4;color:#3a2410;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.土台-札の席:not([aria-current=page]) .ch-先[aria-pressed=true]{background:var(--札地)}
+.ch-様子{color:var(--木枠);border:1px solid #c8ab6c80}

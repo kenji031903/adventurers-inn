@@ -808,3 +808,53 @@ html,body{overflow-x:clip}
 .土台-話す{z-index:2000}
 html[data-話す] .土台-灯{z-index:2003}
 .土台-灯{z-index:2001}
+/* 12-18 ケンジ「タブ2段は場所だけ取る」: チャットの 💬MAX/🔑API/✨セツナ を上のタブの席に入れて1段に。質問箱は右のタブ。様子（起きてる・返事待ち）は右上に小さく浮かべる */
+.土台-札の席{grid-column:span 3;display:flex;gap:4px;min-width:0}
+.土台-札の席 .ch-先{flex:1 1 0;min-width:0;max-width:none;height:46px}
+.土台-札の席 .ch-先の下{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.土台-札の席:not([aria-current=page]) .ch-先[aria-pressed=true]{box-shadow:none;border-width:1px}
+.ch-帯{display:contents}
+.ch-様子{position:absolute;top:4px;right:8px;z-index:3;font-size:11px;padding:1px 6px;border-radius:8px;background:#fffaf0d9;pointer-events:none}
+.ch-様子:empty{display:none}
+/* 立体の部屋（12-18）: CSS の 3D だけの箱庭。回すときに書くのは --立-角・--立-傾き・--立-寄り の3つだけ */
+.立-舞台{position:absolute;inset:0;overflow:hidden;perspective:1500px;perspective-origin:50% 30%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.立-舞台[data-回し中]{cursor:grabbing}
+.立-地{position:absolute;left:50%;top:54%;width:0;height:0;transform-style:preserve-3d;transform:scale(var(--立-寄り,1))}
+.立-床{position:absolute;left:0;top:0;transform-style:preserve-3d;transform:rotateX(var(--立-傾き,56deg)) rotateZ(var(--立-角,0deg))}
+.立-壁{position:absolute;transform-origin:50% 100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.立-板{position:absolute;width:0;height:0;transform-style:preserve-3d;transform:translateZ(var(--立-z,0px)) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(-90deg)}
+.立-立つ{position:absolute;left:0;bottom:0;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;height:120px}
+.立-立つ>img{height:100%;width:auto;display:block;-webkit-user-drag:none}
+.立-影{position:absolute;aspect-ratio:2.4;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,#0008,#0000);pointer-events:none}
+/* 秘密の部屋 🧊 3D（12-18）: 色は 愛莉の絵 8の21 から（夜の紺・ロイヤルブルー・ペリウィンクル・ラベンダー・桃色の灯・白い薄カーテン） */
+.秘-部屋[data-立体]{background:radial-gradient(ellipse at 50% 40%,#2a2f7a 0%,#141849 55%,#07081f 100%)!important}
+.秘-部屋[data-立体]>.秘-具の列,.秘-部屋[data-立体]>.秘-寝床{display:none}
+.秘3-床{background:radial-gradient(circle at 50% 22%,#ffffff30 0 2px,#0000 3px) 0 0/37px 41px,radial-gradient(circle at 30% 70%,#f6c8ff40 0 1.5px,#0000 2.5px) 0 0/53px 47px,radial-gradient(ellipse at 50% 30%,#a99cf0 0%,#6e72d6 45%,#3a3f9e 85%,#262a74 100%);box-shadow:0 0 0 6px #1a1d55,0 30px 60px #000a}
+.秘3-敷物{position:absolute;left:22%;top:30%;width:56%;height:52%;border-radius:50%;background:radial-gradient(circle,#0000 52%,#f3e9ff55 53% 55%,#0000 56%),radial-gradient(circle at 50% 50%,#c8b6ff 0 1.5px,#0000 2px) 0 0/22px 22px,radial-gradient(ellipse,#3b3596 0%,#2a2a80 70%,#1d1e62 100%);box-shadow:0 0 0 3px #d9c8ff66}
+.秘3-月明かり{position:absolute;left:35%;top:0;width:30%;height:55%;background:linear-gradient(#dfe6ff55,#dfe6ff00);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);pointer-events:none}
+.秘3-灯の床{position:absolute;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;background:radial-gradient(closest-side,#ff9fd866,#ff9fd800);pointer-events:none}
+.秘3-横壁{background:radial-gradient(circle,#fff 0 1px,#0000 1.5px) 0 0/31px 29px,linear-gradient(#10144a 0%,#24308a 30%,#4a5bc4 62%,#8a7ad8 88%,#c39be6 100%)}
+.秘3-奥壁{background-color:#2a3590;background-image:linear-gradient(#10144a 0%,#2d3a9c 40%,#5b6fd6 75%,#a58ae0 100%);background-repeat:no-repeat}
+.秘3-カーテン{position:absolute;inset:0 0 0 auto;width:34%;background:repeating-linear-gradient(90deg,#eef2ff1a 0 9px,#eef2ff4d 14px,#eef2ff14 22px);mask:linear-gradient(#000 60%,#0000);-webkit-mask:linear-gradient(#000 60%,#0000);pointer-events:none}
+.秘3-奥壁 .秘3-カーテン{inset:0;width:auto;background:repeating-linear-gradient(90deg,#eef2ff26 0 10px,#eef2ff59 16px,#eef2ff14 24px);mask:linear-gradient(90deg,#000 0 28%,#0000 36% 64%,#000 72%);-webkit-mask:linear-gradient(90deg,#000 0 28%,#0000 36% 64%,#000 72%)}
+.秘3-柱灯{position:absolute;left:8%;top:30%;width:44px;height:46%;border-radius:22px;background:linear-gradient(#a98cff00,#e9a6ff99 60%,#ffc6f0);box-shadow:0 0 30px #f3a6ff88;animation:秘3-ゆらぐ 3.4s ease-in-out infinite alternate}
+.秘3-窓{position:absolute;left:36%;top:10%;width:28%;height:62%;border-radius:999px 999px 4px 4px;border:6px solid #e8e6ff;background:radial-gradient(circle at 70% 22%,#ffe9f6 0 9px,#0000 10px),radial-gradient(circle,#fff 0 1px,#0000 1.6px) 0 0/19px 23px,linear-gradient(#070b2e,#16206a 70%,#2a3a9a);box-shadow:0 0 24px #b9c4ff88,inset 0 0 0 2px #9aa4e8;padding:0;cursor:pointer}
+.秘3-押し場{position:absolute;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:#ffffff33}
+.秘3-立ち灯{position:relative;width:100%;height:100%}
+.秘3-立ち灯::before{content:"";position:absolute;left:46%;width:8%;top:24%;bottom:0;background:linear-gradient(#c9b8e6,#7d6aa8);border-radius:3px}
+.秘3-立ち灯 i{position:absolute;left:0;right:0;top:0;height:30%;border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 50% 60%,#fff2fb,#ffb3e2 45%,#c77ad6 80%);box-shadow:0 0 26px 8px #ff9fd899;animation:秘3-ゆらぐ 2.6s ease-in-out infinite alternate}
+.秘3-花{width:100%;height:100%;border-radius:50% 50% 8px 8px/70% 70% 8px 8px;background:radial-gradient(circle at 20% 40%,#fbe2ff 0 6px,#0000 7px),radial-gradient(circle at 62% 30%,#ffd6f2 0 5px,#0000 6px),radial-gradient(circle at 80% 60%,#e9f0ff 0 5px,#0000 6px),radial-gradient(circle at 40% 70%,#b9a4ff 0 7px,#0000 8px),radial-gradient(ellipse at 50% 100%,#6a58c8,#8e74e0 50%,#c79cf0 80%);filter:drop-shadow(0 0 6px #e7c4ff88)}
+.立-立つ .秘-具{position:static;transform:none;height:100%;width:100%;padding:0;justify-content:flex-end;gap:1px}
+.立-立つ .秘-具 b{flex:1 1 auto;min-height:0;display:flex;align-items:flex-end;justify-content:center;font-size:56px}
+.立-立つ .秘-具 b img{height:100%;width:auto;max-width:none}
+.立-立つ .秘-具 span{font-size:12px;white-space:nowrap;padding:0 6px;border-radius:8px;background:#1a1d55b3}
+.立-立つ .秘-具[data-秘具="chandelier"] span{display:none}
+.立-立つ .秘-愛莉{position:static;transform:none;height:100%;left:auto;bottom:auto;filter:drop-shadow(0 0 10px #c9b6ff66)}
+.秘3-空気{position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at 50% 45%,#0000 55%,#05061acc 100%)}
+.秘3-空気 i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #f1d6ff;animation:秘3-きらり 6s ease-in-out infinite}
+@keyframes 秘3-ゆらぐ{from{opacity:.82}to{opacity:1}}
+@keyframes 秘3-きらり{0%,100%{opacity:0;transform:translateY(6px) scale(.6)}50%{opacity:.9;transform:translateY(-10px) scale(1)}}
+html[data-軽く] .秘3-柱灯,html[data-軽く] .秘3-立ち灯 i{animation:none}
+.立-板[hidden],.立-影[hidden]{display:none}
+.秘-部屋[data-立体]>.立-舞台{z-index:1}
+.秘-部屋[data-立体] .秘-吹{z-index:90}

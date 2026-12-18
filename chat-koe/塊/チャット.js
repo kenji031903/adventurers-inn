@@ -24,8 +24,10 @@
 //  🖥 パソコン（宿の引き出しと同じ道）: 根幹/預けた手紙 で 根幹/引き出しで話す を預け、返事は 根幹/引き出しを見る を2秒ごとに見る
 //  ⚡ すぐ（宿の AI の道）: 根幹/AIに話す で チャット/話す。返事はその場で来る
 // 待っている返事は しまう に残すので、閉じて開き直しても続きから見にいく。画面に戻った瞬間にもすぐ見る
-土台.塊を登録({ 名前: 'チャット', 版: 'v14', 道具: ['席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓'], 席: 'ページ', 聞く: ['話が増えた', 'チャットへ渡す', 'みんなと話す'], 出す: ['セツナと話した', '声の会話'] }, function (道具) {
-  var 箱 = 道具.席.ページ({ 名前: 'チャット', 絵: '💬', 見えた: function () { 下へ(); 見回り(); }, 隠れた: function () { } });
+土台.塊を登録({ 名前: 'チャット', 版: 'v15', 道具: ['席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓'], 席: 'ページ', 聞く: ['話が増えた', 'チャットへ渡す', 'みんなと話す'], 出す: ['セツナと話した', '声の会話'] }, function (道具) {
+  // 版15（12-18 ケンジ「タブ2段は場所だけ取る」）: 💬MAX/🔑API/✨セツナ は、上のタブの「チャット」の席にそのまま入る（1段）。質問箱は右のタブのまま
+  var 先の席 = document.createElement('div');
+  var 箱 = 道具.席.ページ({ 名前: 'チャット', 絵: '💬', 札: 先の席, 見えた: function () { 下へ(); 見回り(); }, 隠れた: function () { } });
   var 帯 = document.createElement('div'); 帯.className = 'ch-帯'; 箱.appendChild(帯);
   // 送り先の札（版7・ケンジ 12-18「基本はもう2段でいい。パソコンだけ・すぐだけ・クリアはいらない」）:
   //  💬 MAX = Claude Code の Max の愛莉。いつも二段（⚡ すぐの短い返事を先に、🖥 パソコンの愛莉がじっくり続ける。Claude Duet と同じ作り）
@@ -56,7 +58,7 @@
     var e = document.createElement('span'); e.className = 'ch-先の絵'; e.textContent = 絵; b.appendChild(e);
     var n = document.createElement('span'); n.className = 'ch-先の名'; n.textContent = 名; b.appendChild(n);
     var 下 = document.createElement('span'); 下.className = 'ch-先の下'; b.appendChild(下); b.下 = 下;
-    帯.appendChild(b); 札たち[k] = b; return b;
+    先の席.appendChild(b); 札たち[k] = b; return b;
   }
   var 相談の列 = document.createElement('div'); 相談の列.className = 'ch-相談'; 相談の列.hidden = true;
   相談たち.forEach(function (n) {
