@@ -1,3 +1,4 @@
+// 立体の部屋（版3: 軽くするの間も、板の歩きは transition で動かす（1区切りに1回なので軽い）。12-19 秘密の部屋で子が止まって見えた）
 // 立体の部屋（版2 12-18 ケンジ「あつ森みたいに入り込んだ感じ」「部屋を広く」「上から見るとペラペラ」「2本指でカメラの視点を動かしたい」）:
 //  ・はじめは低い目線（傾き 62・寄り 1.5）。傾きは 45〜76、寄りは 0.6〜3。
 //  ・2本指: 中点の動きでカメラをずらす（床の transform に translate を足す。動けるのは部屋の中だけ）＋つまんで寄る。
@@ -14,7 +15,7 @@
 //    o = { 幅, 奥, 高さ, 角, 傾き, 寄り, 変わった(見方) }
 //    → 場 = { 根, 床, 壁:{奥,手前,左,右}, 置く(要素, {x,y,z,高さ,幅,影}) → 板, 動かす(板, x, y, 秒), 大きさ(板, 倍), 板の今(板),
 //             寄る(板), 戻す(), 寄せ中(), 見方(), 回す(角), 合わせる(), 消す() }   （x, y は 0〜1 の割合）
-土台.塊を登録({ 名前: '立体の部屋', 版: 'v2', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '立体の部屋', 版: 'v3', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   'use strict';
   function 要(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
   function 挟む(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -59,7 +60,7 @@
     // 板を床の上で動かす（x, y は割合。秒 > 0 なら CSS の transition で歩く＝毎フレームの JS はない）
     function 動かす(板, x, y, 秒) {
       var 今 = 板の今(板), nx = x * W, ny = y * D, ms = Math.max(0, (+秒 || 0) * 1000);
-      var t = ms > 0 && !軽いか() ? 'left ' + (ms / 1000).toFixed(2) + 's linear,top ' + (ms / 1000).toFixed(2) + 's linear' : 'none';
+      var t = ms > 0 ? 'left ' + (ms / 1000).toFixed(2) + 's linear,top ' + (ms / 1000).toFixed(2) + 's linear' : 'none';
       [板, 板.影].forEach(function (e) { if (!e) return; e.style.transition = t; e.style.left = nx + 'px'; e.style.top = ny + 'px'; });
       板.動き = t === 'none' ? null : { x0: 今.x, y0: 今.y, x1: nx, y1: ny, t0: performance.now(), ms: ms };
       板.位 = { x: nx, y: ny };

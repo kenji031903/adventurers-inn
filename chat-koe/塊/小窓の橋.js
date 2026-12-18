@@ -1,10 +1,11 @@
+// 小窓の橋（版8: マイクの許可。一時隠れる(ms)=hideOverlay・マイクの許可=micAllowed・マイクを頼む=askMic。まだない橋では何もしない（愛莉への頼み 31）)
 // 小窓の橋（版7: ブラウザの幕でも流せるよう 前の動画・動画の位置・動画ID を出す）
 // 小窓の橋（版6: スクリーンのテレビ。v243 の 1階案17 と同じ橋 tvAvailable/tvOpen/tvMove/tvClose。アプリは __ykTv(種,値)・__ykTvResume(url) を呼ぶ。見ていた動画と秒をここで覚え、次は続きから）
 // 小窓の橋（版4: 通知の一覧・通知を開く・通知の許可 を足した。小窓の NotiService の橋 notiList / openNoti / notiAllowed）
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v7', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v8', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -36,6 +37,10 @@
     通知の一覧: function () { var a = 読む(呼ぶ('notiList'), []); return Array.isArray(a) ? a : []; },
     通知を開く: function (i, when) { return 呼ぶ('openNoti', [+i || 0, String(when || '')]) !== undefined; },
     通知の許可: function () { var v = 呼ぶ('notiAllowed'); return v === undefined ? null : !!v; },
+    // 版8: マイクの許可。宿が許可を求める直前に、アプリのランタン（重ねて表示）に ms だけ隠れてもらう（Android の「オーバーレイを検出」よけ）
+    一時隠れる: function (ms) { return 呼ぶ('hideOverlay', [Math.max(1000, Math.min(30000, +ms || 8000))]) !== undefined; },
+    マイクの許可: function () { var v = 呼ぶ('micAllowed'); return v === undefined ? null : !!v; },
+    マイクを頼む: function () { return 呼ぶ('askMic') !== undefined; },
     吹き出し: function (だれ, 文) { return 呼ぶ('say', [String(だれ || '愛莉'), String(文 || '')]) !== undefined; },
     // 通話の帯（版5）: 声で話している間、アプリが通知に「通話終了・ミュート」を出す（橋の callState。まだない橋では何もしない）。押されたら __ykCall('hangup'|'mute') で戻る
     通話中: function (b, 名, 消音中, 受け) { window.__ykCall = b && typeof 受け === 'function' ? function (a) { try { 受け(String(a)); } catch (e) { } } : null; return 呼ぶ('callState', [!!b, String(名 || '愛莉'), !!消音中]) !== undefined; }

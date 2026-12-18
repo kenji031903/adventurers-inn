@@ -175,13 +175,18 @@
   function 知らせを出す(文) {
     if (!知らせの帯) 知らせの帯 = 要素('div', '土台-知らせ', document.body);
     知らせの帯.textContent = String(文); 知らせの帯.hidden = false;
-    clearTimeout(知らせの時計); 知らせの時計 = setTimeout(function () { 知らせの帯.hidden = true; }, 3200);
+    clearTimeout(知らせの時計); 知らせの時計 = setTimeout(function () { 知らせの帯.hidden = true; }, Math.min(14000, Math.max(3200, String(文).length * 90))); // 長い知らせ（マイクの直し方など）は長めに。押すと消える
+    知らせの帯.onclick = function () { 知らせの帯.hidden = true; };
   }
 
   // ---------------- 声（鳴らすのはここだけ。鳴っている間はマイクを休ませる）
   var 声の口 = (function () {
     var ac = null, 列 = [], 鳴り中 = false, 起こし = null, 終わったら = [], 今の音 = null, 今の種類 = '', 相づち中 = false, 相づちの番 = 0;
     function 場() { if (!ac) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+    // 鳴りはじめ（12-19 円卓の間「どこを読んでいるか」）: 1片が鳴りはじめたら、長さ（秒）を聞き手に言う。端末の声は 字の区切り も言う
+    var 鳴り聞き = [];
+    function 鳴りはじめを言う(秒, x) { 鳴り聞き.forEach(function (f) { try { f({ 秒: +秒 || 0, 種類: x && x.字だけ ? '端末' : '宿' }); } catch (e) { } }); }
+    function 区切りを言う(i, 全) { 鳴り聞き.forEach(function (f) { try { f({ 区切り: +i || 0, 全: +全 || 0 }); } catch (e) { } }); }
     function 次() {
       var a = 場();
       if (!a || !列.length) { 鳴り中 = false; clearTimeout(起こし); 起こし = setTimeout(function () { if (!鳴り中) { マイクの口._休む(false); 合図を出す('声が鳴りおわり', {}, '土台'); 終わったら.splice(0).forEach(function (f) { try { f(); } catch (e) { } }); } }, 800); return; }
@@ -190,14 +195,14 @@
       var x = 列.shift();
       if (x.字だけ) { // スマホの声で読む（パソコンの声が来ないときの代わり）。v21: 高さ・速さ（会議でセツナとケンジを分ける）
         今の種類 = '字';
-        try { var u = new SpeechSynthesisUtterance(x.字だけ); u.lang = 'ja-JP'; u.rate = x.速さ || 1.05; if (x.高さ) u.pitch = x.高さ; u.onend = 次; u.onerror = 次; speechSynthesis.speak(u); } catch (e) { 次(); }
+        try { var u = new SpeechSynthesisUtterance(x.字だけ); u.lang = 'ja-JP'; u.rate = x.速さ || 1.05; if (x.高さ) u.pitch = x.高さ; u.onend = 次; u.onerror = 次; u.onboundary = function (ev) { 区切りを言う(ev && ev.charIndex, x.字だけ.length); }; speechSynthesis.speak(u); 鳴りはじめを言う(x.字だけ.length / 7.5 / (x.速さ || 1.05), x); } catch (e) { 次(); }
         return;
       }
       今の種類 = '音';
       var b = atob(x.b64), u8 = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
       a.decodeAudioData(u8.buffer, function (buf) {
         if (!鳴り中) return; // 鳴らす前に さえぎられた
-        var s = a.createBufferSource(); s.buffer = buf; s.connect(a.destination); s.onended = function () { if (今の音 === s) 今の音 = null; 次(); }; 今の音 = s; s.start();
+        var s = a.createBufferSource(); s.buffer = buf; s.connect(a.destination); s.onended = function () { if (今の音 === s) 今の音 = null; 次(); }; 今の音 = s; s.start(); 鳴りはじめを言う(buf.duration || 0, x);
       }, function () { 次(); });
     }
     // さえぎり: ケンジが話しはじめたら、鳴っている声も、この先の声も、すぐ全部やめる（マイクの口だけが呼ぶ）
@@ -254,6 +259,7 @@
       相づちの数: function () { return 相づちの音.length; },
       相づち中か: function () { return 相づち中; },
       今の種類: function () { return 今の種類; },
+      鳴りを聞く: function (f) { if (typeof f === 'function') 鳴り聞き.push(f); return function () { 鳴り聞き = 鳴り聞き.filter(function (g) { return g !== f; }); }; },
       済んだら: function (f) { if (!鳴り中 && !列.length) { try { f(); } catch (e) { } } else 終わったら.push(f); },
       音の場: 場
     };
@@ -278,6 +284,29 @@
       return a.length ? a[Math.floor(a.length / 2)] : null;
     }
     var 休み = false;
+    // マイクの許可（1219-0049）: どの画面で借りても同じ所を通る。断られたら、どこを押せば直るかを一行で返す
+    function 小窓に隠れてもらう() { try { var k = 預かり.小窓; if (k && typeof k.一時隠れる === 'function') k.一時隠れる(10000); } catch (e) { } }
+    function マイクの許可() {
+      try { var k = 預かり.小窓; if (k && typeof k.マイクの許可 === 'function') { var a = k.マイクの許可(); if (a === false) return Promise.resolve('アプリになし'); } } catch (e) { }
+      if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve('わからない');
+      return navigator.permissions.query({ name: 'microphone' }).then(function (r) { return r.state === 'granted' ? '許可' : r.state === 'denied' ? '拒否' : 'まだ'; }, function () { return 'わからない'; });
+    }
+    function マイクの直し方() {
+      if (window.YadoKomado) return 'スマホの 設定 → アプリ → 小窓 → 権限 → マイク を「アプリの使用中のみ許可」にしてね';
+      var 名 = navigator.brave ? 'Brave' : /SamsungBrowser/.test(navigator.userAgent) ? 'Samsung Internet' : /Chrome/.test(navigator.userAgent) ? 'Chrome' : 'ブラウザ';
+      return '① スマホの 設定 → アプリ → ' + 名 + ' → 権限 → マイク を「アプリの使用中のみ許可」　② 宿のアドレス欄の左の印 → 権限 → マイク を許可。「オーバーレイを検出」と出るときは、小窓を一度止めてから許可してね（一度許可すれば次からは聞かれない）';
+    }
+    function マイクのわけ(e) {
+      var n = e && e.name || '';
+      if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError') {
+        try { var k = 預かり.小窓; if (k && typeof k.マイクを頼む === 'function') k.マイクを頼む(); } catch (x) { }
+        var m = new Error('🎤 マイクの許可がないよ。' + マイクの直し方()); m.name = ''; m.元の名 = n; m.許可なし = true;
+        return m;
+      }
+      if (n === 'NotFoundError') return new Error('🎤 マイクが見つからないよ');
+      if (n === 'NotReadableError' || n === 'AbortError') return new Error('🎤 ほかのアプリがマイクを使ってるみたい（通話中かも）。通話を切ってからもう一度押してね');
+      return e;
+    }
     function 器を作る(o) {
       var 頭秒 = 1.0, 黙りms = o.黙りms || 1300, 最短ms = 500, 最長ms = o.最長ms || 25000, 下限 = 0.02, 出口Hz = 16000;
       var 声数 = 0, ac, 流, 元, 係, 輪, 輪位置 = 0, 輪満 = false, 録り = null, 最後の声 = 0, 始めた時 = 0, 床 = 0.005, 止めた = false, 片の番 = 0;
@@ -428,14 +457,17 @@
       // 借りる: 前の持ち主からは取り上げる（宿の マイク.持ち主 と同じ考え）
       借りる: function (持ち主, o) {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('このブラウザではマイクが使えないみたい'));
+        // 許可の窓が出る前に、小窓アプリのランタン（重ねて表示）に少し隠れてもらう。Android は重なりがあると「オーバーレイを検出」で許可を押せない（橋が古いときは何もしない）
+        小窓に隠れてもらう();
         if (今) { var 前 = 今; 今 = null; try { 前.器.止める(false); } catch (e) { } if (前.o.取られた) try { 前.o.取られた(); } catch (e) { } }
         var 器 = 器を作る(o || {}), 私 = { 持ち主: 持ち主, 器: 器, o: o || {} };
         今 = 私;
         return 器.始める().then(function () {
           return { 止める: function (送る) { if (今 === 私) 今 = null; 器.止める(!!送る); }, 区切る: function () { }, 消音: function (b) { 器.消音(!!b); } };
-        }, function (e) { if (今 === 私) 今 = null; throw e; });
+        }, function (e) { if (今 === 私) 今 = null; throw マイクのわけ(e); });
       },
       持ち主: function () { return 今 ? 今.持ち主 : ''; },
+      許可: マイクの許可, 直し方: マイクの直し方,
       秒を出すか: function (b) { if (b !== undefined) { 仮の秒を出すか = !!b; しまう書く('灰色の字の秒', 仮の秒を出すか); } return 仮の秒を出すか; },
       字にする: wavを字に,
       _休む: function (b) { 休み = !!b; }
@@ -750,14 +782,14 @@
         聞く: function (合図, fn) { if ((荷.聞く || []).indexOf(合図) < 0) throw new Error('荷札の「聞く」にない合図: ' + 合図); (聞き手[合図] = 聞き手[合図] || []).push({ 塊: 名, fn: fn }); },
         出す: function (合図, データ) { if ((荷.出す || []).indexOf(合図) < 0) throw new Error('荷札の「出す」にない合図: ' + 合図); 合図を出す(合図, データ, 名); }
       },
-      マイク: { 借りる: function (o) { return マイクの口.借りる(名, o); }, 持ち主: マイクの口.持ち主, 字にする: マイクの口.字にする, 秒を出すか: マイクの口.秒を出すか },
+      マイク: { 借りる: function (o) { return マイクの口.借りる(名, o); }, 持ち主: マイクの口.持ち主, 許可: マイクの口.許可, 直し方: マイクの口.直し方, 字にする: マイクの口.字にする, 秒を出すか: マイクの口.秒を出すか },
       声: 声の口,
       知らせ: { 出す: 知らせを出す },
       // 横の預け場所: 入力欄・泡・話の帳は、その塊だけが預け、ほかは借りる
       入力: { 預ける: function (口) { if (預け手か(名, '入力')) 預かり.入力 = 口; }, 欄を作る: function (箱, o) { if (!預かり.入力) throw new Error('入力欄の塊がいない'); return 預かり.入力.作る(箱, o); }, ためる: function (t, 静か, 荷々) { return !!(預かり.入力 && 預かり.入力.ためる && 預かり.入力.ためる(t, 静か, 荷々)); }, 貯めの数: function () { return 預かり.入力 && 預かり.入力.貯めの数 ? 預かり.入力.貯めの数() : 0; },
         // v20: 写真の縮め方も入力欄の1か所（チャットの ＋ も絵日記の 📷 も同じ）。縮める(ファイル, '絵日記'|'') → {名前, 型, b64, 絵, 撮, 日?, 想い出の名?}
         縮める: function (f, 先) { if (!預かり.入力 || !預かり.入力.縮める) return Promise.reject(new Error('入力欄の塊がいない')); return 預かり.入力.縮める(f, 先); } },
-      泡: { 預ける: function (口) { if (預け手か(名, '泡')) 預かり.泡 = 口; }, 足す: function (列, だれ, 文, o) { if (!預かり.泡) throw new Error('泡の塊がいない'); return 預かり.泡.足す(列, だれ, 文, o); } },
+      泡: { 預ける: function (口) { if (預け手か(名, '泡')) 預かり.泡 = 口; }, 足す: function (列, だれ, 文, o) { if (!預かり.泡) throw new Error('泡の塊がいない'); return 預かり.泡.足す(列, だれ, 文, o); }, 本の札: function (親, 文) { if (!預かり.泡 || !預かり.泡.本の札) return null; return 預かり.泡.本の札(親, 文); } },
       話: {
         預ける: function (口) { if (預け手か(名, '話')) 預かり.話 = 口; },
         足す: function (だれ, 文, o) { return 預かり.話 ? 預かり.話.足す(だれ, 文, o, 名) : null; },
@@ -780,7 +812,7 @@
     部品の名.forEach(function (n) { 口[n] = function () { if (!預かり.部品 || typeof 預かり.部品[n] !== 'function') throw new Error('部品の塊に「' + n + '」がない'); return 預かり.部品[n].apply(null, arguments); }; });
     return Object.freeze(口);
   }
-  var 小窓の名 = ['ある', '設定を読む', '設定を書く', '設定ぜんぶ', '外で開く', 'アプリで開く', 'アプリを探す', 'セツナを開く', '小窓の設定', 'モード', '写す', '吹き出し', '閉じる', '通知の一覧', '通知を開く', '通知の許可', '通話中', 'テレビがある', 'テレビを開く', 'テレビを動かす', 'テレビを閉じる', '前の動画', '動画の位置', '動画ID'];
+  var 小窓の名 = ['ある', '設定を読む', '設定を書く', '設定ぜんぶ', '外で開く', 'アプリで開く', 'アプリを探す', 'セツナを開く', '小窓の設定', 'モード', '写す', '吹き出し', '閉じる', '通知の一覧', '通知を開く', '通知の許可', '通話中', 'テレビがある', 'テレビを開く', 'テレビを動かす', 'テレビを閉じる', '前の動画', '動画の位置', '動画ID', '一時隠れる', 'マイクの許可', 'マイクを頼む'];
   function 小窓の窓口(名) {
     var 口 = { 預ける: function (x) { if (預け手か(名, '小窓') && x) 預かり.小窓 = x; } };
     小窓の名.forEach(function (n) { 口[n] = function () { if (!預かり.小窓 || typeof 預かり.小窓[n] !== 'function') throw new Error('小窓の橋の塊に「' + n + '」がない'); return 預かり.小窓[n].apply(null, arguments); }; });

@@ -1161,3 +1161,18 @@ button{-webkit-user-select:none;user-select:none}
 .秘-声 .ks-大{display:none}
 .秘-バー [data-秘-手ぶら]{opacity:.55}
 .秘-バー [data-秘-手ぶら].on{opacity:1;box-shadow:0 0 0 2px #7fd3f5aa}
+/* 円卓の間 版6（12-19）: 丸の中の動きが出たら下の静止画を隠す（二重の立ち絵）・愛莉は星空ドレスの動く絵・読みやすい夜空・読んでいる文を光らせる */
+.会-丸[data-動く]>img{visibility:hidden}
+.会-全身{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:50%}
+.会-全身 .動-静止{display:none}
+.会-全身 .動-絵{position:absolute;left:50%;top:2%;width:230%;height:auto;max-width:none;transform:translateX(-50%);object-fit:contain}
+.会-行 .会-吹[data-便箋=夜空]{color:#1d2550;background-color:#eef1fb;background-image:repeating-linear-gradient(transparent 0 calc(1.55em - 1px),#5b6fc422 calc(1.55em - 1px) 1.55em);border:1px solid #c9a95a;box-shadow:0 1px 2px #0002}
+.会-行 .会-吹[data-便箋=夜空]::after{color:#b38a2a}
+.会-吹[data-待ち]{letter-spacing:.3em;opacity:.7;animation:会-待つ 1.2s ease-in-out infinite;cursor:default}
+@keyframes 会-待つ{50%{opacity:.35}}
+.会-文{border-radius:4px;transition:background-color .25s,color .25s}
+.会-行[data-読み中] .会-文[data-読んだ]{opacity:.62}
+.会-行[data-読み中] .会-文[data-今]{background-color:#ffe36e99;box-shadow:0 0 0 2px #ffe36e99}
+.会-行[data-読み中] .会-吹{outline:none;box-shadow:0 0 0 2px #ffd86a,0 0 14px 3px #ffd86a88}
+.会-知らせ{align-self:center;font-size:12px;opacity:.75;padding:2px 10px;border-radius:10px;background:#0000001a}
+.会-箱>.入-欄,.会-箱>[class*=欄]{flex:0 0 auto}
