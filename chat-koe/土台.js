@@ -374,7 +374,9 @@
         字にする(wav, 秒, o, 番);
       }
       function 止める(送る) { if (送る) 出す(); 止めた = true; clearInterval(仮の時計); 録り = null; try { 係 && 係.disconnect(); 元 && 元.disconnect(); } catch (e) { } if (流) 流.getTracks().forEach(function (t) { t.stop(); }); if (ac) ac.close(); }
-      return { 始める: 始める, 止める: 止める };
+      // 消音: 通話の帯の 🔇。耳は開けたまま、トラックだけ無音にする（ほどくとすぐ聞ける）
+      function 消音(b) { if (流 && 流.getAudioTracks) 流.getAudioTracks().forEach(function (t) { t.enabled = !b; }); }
+      return { 始める: 始める, 止める: 止める, 消音: 消音 };
     }
     function 縮める(x, 入, 出) { if (入 === 出) return x; var 比 = 入 / 出, n = Math.floor(x.length / 比), y = new Float32Array(n); for (var i = 0; i < n; i++) { var a = Math.floor(i * 比), b = Math.min(x.length, Math.floor((i + 1) * 比)), s = 0; for (var j = a; j < b; j++) s += x[j]; y[i] = s / Math.max(1, b - a); } return y; }
     function WAV(x, Hz) {
@@ -430,7 +432,7 @@
         var 器 = 器を作る(o || {}), 私 = { 持ち主: 持ち主, 器: 器, o: o || {} };
         今 = 私;
         return 器.始める().then(function () {
-          return { 止める: function (送る) { if (今 === 私) 今 = null; 器.止める(!!送る); }, 区切る: function () { } };
+          return { 止める: function (送る) { if (今 === 私) 今 = null; 器.止める(!!送る); }, 区切る: function () { }, 消音: function (b) { 器.消音(!!b); } };
         }, function (e) { if (今 === 私) 今 = null; throw e; });
       },
       持ち主: function () { return 今 ? 今.持ち主 : ''; },
@@ -759,13 +761,13 @@
     return Object.freeze(箱);
   }
 
-  var 部品の名 = ['ボタン', '見出し', '帯', '中', '空', '様子', '札たち', '一覧', '行', 'カード', 'タイルたち', 'タイル', 'スイッチ', '欄', '中身を描く', '読みこみ', '要'];
+  var 部品の名 = ['大きく見る', 'ボタン', '見出し', '帯', '中', '空', '様子', '札たち', '一覧', '行', 'カード', 'タイルたち', 'タイル', 'スイッチ', '欄', '中身を描く', '読みこみ', '要'];
   function 部品の窓口(名) {
     var 口 = { 預ける: function (x) { if (預け手か(名, '部品') && x) 預かり.部品 = x; } };
     部品の名.forEach(function (n) { 口[n] = function () { if (!預かり.部品 || typeof 預かり.部品[n] !== 'function') throw new Error('部品の塊に「' + n + '」がない'); return 預かり.部品[n].apply(null, arguments); }; });
     return Object.freeze(口);
   }
-  var 小窓の名 = ['ある', '設定を読む', '設定を書く', '設定ぜんぶ', '外で開く', 'アプリで開く', 'アプリを探す', 'セツナを開く', '小窓の設定', 'モード', '写す', '吹き出し', '閉じる', '通知の一覧', '通知を開く', '通知の許可'];
+  var 小窓の名 = ['ある', '設定を読む', '設定を書く', '設定ぜんぶ', '外で開く', 'アプリで開く', 'アプリを探す', 'セツナを開く', '小窓の設定', 'モード', '写す', '吹き出し', '閉じる', '通知の一覧', '通知を開く', '通知の許可', '通話中', 'テレビがある', 'テレビを開く', 'テレビを動かす', 'テレビを閉じる'];
   function 小窓の窓口(名) {
     var 口 = { 預ける: function (x) { if (預け手か(名, '小窓') && x) 預かり.小窓 = x; } };
     小窓の名.forEach(function (n) { 口[n] = function () { if (!預かり.小窓 || typeof 預かり.小窓[n] !== 'function') throw new Error('小窓の橋の塊に「' + n + '」がない'); return 預かり.小窓[n].apply(null, arguments); }; });

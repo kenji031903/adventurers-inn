@@ -1,13 +1,14 @@
+// 小窓の橋（版6: スクリーンのテレビ。v243 の 1階案17 と同じ橋 tvAvailable/tvOpen/tvMove/tvClose。アプリは __ykTv(種,値)・__ykTvResume(url) を呼ぶ。見ていた動画と秒をここで覚え、次は続きから）
 // 小窓の橋（版4: 通知の一覧・通知を開く・通知の許可 を足した。小窓の NotiService の橋 notiList / openNoti / notiAllowed）
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v4', 道具: ['小窓', '画面', '部品', '設定'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v6', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
   function タブで(url) { var w = window.open(url, '_blank', 'noopener'); return w !== null; }
-  道具.小窓.預ける({
+  var 口 = {
     ある: function () { return !!橋(); },
     設定を読む: function (k, 既) { return 読む(呼ぶ('getSetting', [String(k)]), 既); },
     設定を書く: function (k, v) { return 呼ぶ('setSetting', [String(k), JSON.stringify(v)]) !== undefined; },
@@ -34,8 +35,40 @@
     通知の一覧: function () { var a = 読む(呼ぶ('notiList'), []); return Array.isArray(a) ? a : []; },
     通知を開く: function (i, when) { return 呼ぶ('openNoti', [+i || 0, String(when || '')]) !== undefined; },
     通知の許可: function () { var v = 呼ぶ('notiAllowed'); return v === undefined ? null : !!v; },
-    吹き出し: function (だれ, 文) { return 呼ぶ('say', [String(だれ || '愛莉'), String(文 || '')]) !== undefined; }
-  });
+    吹き出し: function (だれ, 文) { return 呼ぶ('say', [String(だれ || '愛莉'), String(文 || '')]) !== undefined; },
+    // 通話の帯（版5）: 声で話している間、アプリが通知に「通話終了・ミュート」を出す（橋の callState。まだない橋では何もしない）。押されたら __ykCall('hangup'|'mute') で戻る
+    通話中: function (b, 名, 消音中, 受け) { window.__ykCall = b && typeof 受け === 'function' ? function (a) { try { 受け(String(a)); } catch (e) { } } : null; return 呼ぶ('callState', [!!b, String(名 || '愛莉'), !!消音中]) !== undefined; }
+  };
+  道具.小窓.預ける(口);
+
+  // ---- スクリーンのテレビ（v243 と同じ）: アプリが幕の上に YouTube の窓を重ねる。動画ごとの続きの秒は ここで覚える（50本まで）
+  var 位置表 = {}, 前の動画 = '', テレビの受け = null;
+  (function () { var 記 = 道具.しまう.読む('再生位置', null); if (記 && 記.表 && typeof 記.表 === 'object') { 位置表 = 記.表; 前の動画 = typeof 記.前 === 'string' ? 記.前 : ''; } })();
+  function 動画ID(u) { var m = /[?&]v=([\w-]{11})/.exec(String(u || '')) || /youtu\.be\/([\w-]{11})/.exec(String(u || '')) || /\/(?:shorts|embed|live)\/([\w-]{11})/.exec(String(u || '')); return m ? m[1] : ''; }
+  function 位置を書く() { 道具.しまう.書く('再生位置', { 表: 位置表, 前: 前の動画 }); }
+  function 位置を覚える(id, 秒, 総) {
+    if (!id || !(秒 >= 0)) return;
+    if (秒 < 5 || (総 > 0 && (秒 >= 総 * 0.97 || 総 - 秒 <= 10))) { delete 位置表[id]; if (前の動画 === id) 前の動画 = ''; 位置を書く(); return; } // 見はじめ・見おわりは覚えない
+    位置表[id] = [Math.floor(秒), Math.floor(総 > 0 ? 総 : 0), Date.now()]; 前の動画 = id;
+    var ks = Object.keys(位置表); if (ks.length > 50) ks.sort(function (a, b) { return 位置表[a][2] - 位置表[b][2]; }).slice(0, ks.length - 50).forEach(function (k) { delete 位置表[k]; });
+    位置を書く();
+  }
+  function 続きの秒(id) { var r = 位置表[id]; return r ? r[0] : 0; }
+  function 行き先() { var s = 前の動画 ? 続きの秒(前の動画) : 0; return 前の動画 && s > 0 ? 'https://m.youtube.com/watch?v=' + 前の動画 + '&t=' + s + 's' : 'https://www.youtube.com/'; }
+  window.__ykTv = function (種, 値) {
+    種 = String(種);
+    if (種 === 'pos') { var 欄 = String(値 == null ? '' : 値).split('\t'); 位置を覚える(動画ID(欄[0]), parseFloat(欄[1]), parseFloat(欄[2])); return; }
+    if (テレビの受け) try { テレビの受け(種, 値); } catch (e) { }
+  };
+  window.__ykTvResume = function (url) { return 続きの秒(動画ID(url)); };
+  var 置き = {
+    テレビがある: function () { var b = 橋(); try { return !!(b && typeof b.tvAvailable === 'function' && b.tvAvailable()); } catch (e) { return false; } },
+    // 開く: r は画面の px {l,t,w,h}。受け(種,値) に opened・closed・fs・error が返る。前に見ていた動画を止めた秒から
+    テレビを開く: function (r, 受け) { テレビの受け = typeof 受け === 'function' ? 受け : null; return 呼ぶ('tvOpen', [r.l, r.t, r.w, r.h, 行き先()]) !== undefined; },
+    テレビを動かす: function (r) { 呼ぶ('tvMove', [r.l, r.t, r.w, r.h]); },
+    テレビを閉じる: function () { 呼ぶ('tvClose'); }
+  };
+  Object.keys(置き).forEach(function (k) { 口[k] = 置き[k]; });
   // ⚙ 設定の「小窓」の段: 小窓アプリの設定も、宿の設定の窓1つから変える（鍵は橋の一覧の getSetting / setSetting）
   var 部 = 道具.部品;
   var 段 = 道具.設定.置く({ 名前: '小窓', 絵: '📱', 見えた: 小窓の段を描く });

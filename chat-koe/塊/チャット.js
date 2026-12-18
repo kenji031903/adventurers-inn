@@ -24,7 +24,7 @@
 //  🖥 パソコン（宿の引き出しと同じ道）: 根幹/預けた手紙 で 根幹/引き出しで話す を預け、返事は 根幹/引き出しを見る を2秒ごとに見る
 //  ⚡ すぐ（宿の AI の道）: 根幹/AIに話す で チャット/話す。返事はその場で来る
 // 待っている返事は しまう に残すので、閉じて開き直しても続きから見にいく。画面に戻った瞬間にもすぐ見る
-土台.塊を登録({ 名前: 'チャット', 版: 'v13', 道具: ['席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓'], 席: 'ページ', 聞く: ['話が増えた', 'チャットへ渡す', 'みんなと話す'], 出す: ['セツナと話した', '声の会話'] }, function (道具) {
+土台.塊を登録({ 名前: 'チャット', 版: 'v14', 道具: ['席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓'], 席: 'ページ', 聞く: ['話が増えた', 'チャットへ渡す', 'みんなと話す'], 出す: ['セツナと話した', '声の会話'] }, function (道具) {
   var 箱 = 道具.席.ページ({ 名前: 'チャット', 絵: '💬', 見えた: function () { 下へ(); 見回り(); }, 隠れた: function () { } });
   var 帯 = document.createElement('div'); 帯.className = 'ch-帯'; 箱.appendChild(帯);
   // 送り先の札（版7・ケンジ 12-18「基本はもう2段でいい。パソコンだけ・すぐだけ・クリアはいらない」）:
@@ -68,13 +68,35 @@
   先の札('API', '🔑', 'API').onclick = function () { 今の道 = 'API'; 道具.しまう.書く('道', 'API'); 相談の列.hidden = true; 描く札(); 描き直す(); };
   先の札('セツナ', '✨', 'セツナ').onclick = function () { 相談の列.hidden = true; 道具.掲示板.出す(道具.合図.セツナと話した, {}); try { 道具.小窓.セツナを開く('https://claude.ai/messages'); } catch (e) { 道具.知らせ.出す('セツナを開けなかったよ'); } };
   var 様子 = document.createElement('span'); 様子.className = 'ch-様子'; 帯.appendChild(様子);
+  // 版14（12-18 ケンジ「Max とジェミニの使用量を見たい。前の宿の作りで」）: 宿の 引き出しの写し／引き出しを見る が返す 量 {ヒナタ, API, Max: {文, 割合, 近い}, 時刻ms}
+  //   （パソコンの愛莉の見張りが書く数）を、v243 の 引き出しの週を描く と同じ決まりで出す: 30分以内の数だけ・Max（API の道では API）とヒナタ（Gemini）の2本・上限が近いと赤
+  var 量の帯 = document.createElement('div'); 量の帯.className = 'ch-量'; 量の帯.hidden = true; 帯.parentNode.insertBefore(量の帯, 帯.nextSibling);
+  function 量を受ける(量, 週) {
+    if (量 && typeof 量 === 'object' && (量.Max || 量.ヒナタ || 量.API)) 道具.しまう.書く('量', 量);
+    else if (週 && typeof 週.割合 === 'number') 道具.しまう.書く('量', { Max: { 文: '週 ' + 週.割合 + '%', 割合: 週.割合, 近い: 週.割合 >= 80 }, 時刻ms: 週.時刻ms });
+    量を描く();
+  }
+  function 量を描く() {
+    var q = 道具.しまう.読む('量', null), 新しい = q && Date.now() - (+q.時刻ms || 0) < 30 * 60000;
+    量の帯.textContent = ''; 量の帯.hidden = !新しい; if (!新しい) return;
+    [[今の道 === 'API' ? 'API' : 'Max', 今の道 === 'API' ? 'API' : 'Max'], ['ヒナタ', 'ヒナ（Gemini）']].forEach(function (k) {
+      var v = q[k[0]]; if (!v) return;
+      var 箱 = document.createElement('span'); 箱.className = 'ch-量の1つ'; if (v.近い) 箱.setAttribute('data-警告', '1');
+      var 割 = +v.割合 || 0; if (割 > 0 && 割 <= 1) 割 *= 100; 割 = Math.max(0, Math.min(100, 割));
+      var 字 = document.createElement('span'); 字.textContent = k[1] + ' ' + String(v.文 || (Math.round(割) + '%')); 箱.appendChild(字);
+      var 棒 = document.createElement('i'); 棒.style.width = 割 + '%'; var 溝 = document.createElement('b'); 溝.appendChild(棒); 箱.appendChild(溝);
+      箱.title = { Max: 'Max の今週の使用量', API: 'API の残り（毎月27日に戻る $100 のうち）', ヒナタ: 'ヒナタ（Gemini）の今週（7日）の使用量' }[k[0]] + (v.近い ? '（上限が近い）' : '');
+      量の帯.appendChild(箱);
+    });
+    if (!量の帯.firstChild) 量の帯.hidden = true;
+  }
   箱.appendChild(相談の列);
   // 宿の 根幹.js の 引出の頼みの頭.自動 と同じ文（変えるときは宿と一緒に）
   var 自動の頭 = '【自動モード】けんじはしばらく離れるので、下の頼みを完成まで進めてね。トークンを節約するやり方で、1つずつでも並べてでもよい。本当に必要な確認のほかは、けんじの帽子で決めて、完成まで進める。確認が要るときは 返事待ちの質問 に入れ、ひきつぎを書いて降りる。全部が完成するか止まるまで、これをくり返す。けんじの確かめを待たずに [x] にしてよい。';
   function 自動と言った(t) { t = String(t || ''); return /^\s*自動モードで[\s、,，:：]*\S/.test(t) || /\S[\s、,，]*自動モードで(お願いします?|やって|進めて|頼む|おねがい)?[\s。.!！]*$/.test(t); }
   function 自動の言葉を外す(t) { t = String(t || ''); if (/^\s*自動モードで[\s、,，:：]*\S/.test(t)) return t.replace(/^\s*自動モードで[\s、,，:：]*/, ''); return t.replace(/[\s、,，]*自動モードで(お願いします?|やって|進めて|頼む|おねがい)?[\s。.!！]*$/, ''); }
   function 描く札() {
-    ['MAX', 'API'].forEach(function (k) { 札たち[k].setAttribute('aria-pressed', k === 今の道 ? 'true' : 'false'); });
+    ['MAX', 'API'].forEach(function (k) { 札たち[k].setAttribute('aria-pressed', k === 今の道 ? 'true' : 'false'); }); 量を描く();
     札たち.MAX.下.textContent = 相談 + '・' + 顔々[相談].名; 札たち.API.下.textContent = '開発';
     if (欄 && 欄.欄) 欄.欄.placeholder = 顔().名 + 'に話す'; 札たち['セツナ'].下.textContent = 'Duet';
     相談の列.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-相談') === 相談 ? 'true' : 'false'); });
@@ -92,14 +114,23 @@
   // 広間のテーブル（家具の役）: チャットを出して、● を「みんなと」で押す
   道具.掲示板.聞く(道具.合図.みんなと話す, function () { 道具.画面.ページを見せる('チャット'); if (欄 && 欄.会話を始める) 欄.会話を始める({ みんな: true }); });
   // ストックは「指示書の読み直しを1回にする」ためのものなので、二段にせず、パソコンの愛莉へ1通で送る
+  // 版14: 宿の入口（JSONの口）は今、1通 2万字まで。写真を b64 で乗せると越えて「大きすぎる」になるので、送る前に量って止める
+  //   （欄と棚は残す）。愛莉のサーバー直し（引き出しで話す の荷物つきは上限を上げる）が入ったら 手紙の上限 を変えるだけ
+  var 手紙の上限 = 19000;
+  function 重すぎる(文, 送荷) {
+    var 荷物 = 荷物にする(送荷); if (!荷物.some(function (y) { return y.b64; })) return false;
+    return String(文 || '').length + JSON.stringify(荷物).length + JSON.stringify(道具.話.前(6, 部屋())).length > 手紙の上限;
+  }
+  function 重すぎの知らせ() { 足す('知らせ', '📷 写真がまだ宿の入口を通れない大きさだったよ（今は1通2万字まで）。愛莉のサーバー直しが入ったら送れるから、写真と文は入力欄に残しておいたね'); return false; }
   function まとめて送る(品, 文, 荷) {
     if (!道具.鍵.使える()) { 足す('知らせ', '鍵がまだないよ。☰ → 🔑 鍵とつながり を見てね'); return false; }
     荷 = Array.isArray(荷) ? 荷 : [];
     var 日記 = 荷.filter(function (x) { return x.行き先 === '絵日記'; }), 送荷 = 荷.filter(function (x) { return x.行き先 !== '絵日記'; });
+    if (重すぎる(文, 送荷)) return 重すぎの知らせ();
     if (日記.length) 日記へ置く(日記, false);
     var 前 = 道具.話.前(6, 部屋()), API = 今の道 === 'API', 先 = 送り先(), 顔の今 = 顔();
     var 自分の行 = 足す('けんじ', '📮 ' + 品.length + '通をまとめて\n\n' + 文, { 道: API ? 'API' : 'パソコン', 荷: 送荷 });
-    if (送荷.length) { 絵の控え[自分の行] = 送荷.map(function (x) { return x.絵 || ''; }); if (泡々[自分の行]) { 泡々[自分の行].el.remove(); delete 泡々[自分の行]; 描き直す(); } }
+    if (送荷.length) { 絵の控え[自分の行] = 送荷.map(function (x) { return x.絵 || ''; }); 大の控え[自分の行] = 送荷.map(大きい絵); if (泡々[自分の行]) { 泡々[自分の行].el.remove(); delete 泡々[自分の行]; 描き直す(); } }
     パソコンへ送る(文, 前, 足す(顔の今.名, '', { 道: API ? 'API' : 'パソコン', 状態: '待ち' }), { API: API, まとめて: true, 送り先: 先, 名: 顔の今.名, 頭: 顔の今.頭, 荷物: 荷物にする(送荷) });
   }
   // 荷物にする（版12）: 宿へ渡す形。ドライブへ直接上げた荷は {ドライブ: id} だけ（中身は宿を通らない）。動画のこまは絵として添える（1通に6つまで）
@@ -111,12 +142,14 @@
     return 出;
   }
   var 泡々 = {}, 絵の控え = {}; // 絵の控え: 行の id → 小さい絵（この端末の今だけ。しまわない）
+  var 大の控え = {}; // 大の控え: タップで大きく見る絵（送った大きさの絵。この端末の今だけ）
+  function 大きい絵(x) { return x && x.b64 && /^image\//.test(x.型 || '') ? 'data:' + x.型 + ';base64,' + x.b64 : (x && x.絵) || ''; }
   function 下へ() { if (列) 列.scrollTop = 列.scrollHeight; }
   function 描く行(行) {
     var 前 = 泡々[行.id];
     var 文 = 行.状態 === '待ち' ? (行.途中 || (行.裏 ? '💭 じっくり考え中…' : '…考え中')) : 行.文;
     if (前) { 前.文を変える(文); 前.待ち(行.状態 === '待ち'); return; }
-    泡々[行.id] = 道具.泡.足す(列, 行.だれ, 文, { id: 行.id, 時: 行.時, 待ち: 行.状態 === '待ち', 荷: 行.荷, 絵: 絵の控え[行.id] });
+    泡々[行.id] = 道具.泡.足す(列, 行.だれ, 文, { id: 行.id, 時: 行.時, 待ち: 行.状態 === '待ち', 荷: 行.荷, 絵: 絵の控え[行.id], 大: 大の控え[行.id] });
   }
   function 描き直す() { 列.textContent = ''; 泡々 = {}; var 今の = 部屋(); 道具.話.全部().filter(function (x) { return 行の部屋(x) === 今の; }).slice(-80).forEach(描く行); 下へ(); }
   描き直す();
@@ -132,13 +165,14 @@
     if (!道具.鍵.使える()) { 足す('知らせ', '鍵がまだないよ。☰ → 🔑 鍵とつながり を見てね'); return false; }
     文 = String(文 || ''); 荷 = Array.isArray(荷) ? 荷 : [];
     var 日記 = 荷.filter(function (x) { return x.行き先 === '絵日記'; }), 送荷 = 荷.filter(function (x) { return x.行き先 !== '絵日記'; });
+    if (重すぎる(文, 送荷)) return 重すぎの知らせ();
     if (日記.length) 日記へ置く(日記, !文 && !送荷.length);
     if (!文 && !送荷.length) return;
     var 前 = 道具.話.前(6, 部屋()), 自動 = 自動と言った(文), 顔の今 = 顔(), 名 = 顔の今.名, 頭 = 顔の今.頭;
     var 先 = 送り先(), 道 = 今の道 === 'API' ? 'API' : 'パソコン';
     var 荷物 = 荷物にする(送荷);
     var 自分の行 = 足す('けんじ', (自動 ? '🤖 ' + 自動の言葉を外す(文) : 文), { 道: 道, 相談: 先, 荷: 送荷 });
-    if (送荷.length) { 絵の控え[自分の行] = 送荷.map(function (x) { return x.絵 || ''; }); if (泡々[自分の行]) { 泡々[自分の行].el.remove(); delete 泡々[自分の行]; 描き直す(); } }
+    if (送荷.length) { 絵の控え[自分の行] = 送荷.map(function (x) { return x.絵 || ''; }); 大の控え[自分の行] = 送荷.map(大きい絵); if (泡々[自分の行]) { 泡々[自分の行].el.remove(); delete 泡々[自分の行]; 描き直す(); } }
     if (!文) 文 = '（' + (送荷.every(function (x) { return /^image\//.test(x.型); }) ? '写真' : 送荷.some(function (x) { return /^video\//.test(x.型); }) ? '動画' : 'ファイル') + 'を送ったよ）';
     if (自動) return パソコンへ送る(自動の頭 + '\n\n' + 自動の言葉を外す(文), 前, 足す(名, '', { 道: 'パソコン', 状態: '待ち' }), { 送り先: 先, 名: 名, 頭: 頭, 荷物: 荷物 }); // 自動モードはいつもパソコンの愛莉へ
     var 待ち行 = 足す(名, '', { 道: 道, 状態: '待ち' });
@@ -161,7 +195,7 @@
   function 日の名(ms) { var d = new Date(ms > 0 ? ms : Date.now()), z = function (n) { return (n < 10 ? '0' : '') + n; }, 日 = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); return { 日: 日, 名: 日 + '_' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) }; }
   function 日記へ置く(品, だけ) {
     品 = 品.slice().sort(function (a, b) { return (a.撮 || 0) - (b.撮 || 0); });
-    var 行 = 足す('けんじ', '📔 絵日記へ 写真' + 品.length + '枚', { 荷: 品 }); 絵の控え[行] = 品.map(function (x) { return x.絵 || ''; }); 描き直す();
+    var 行 = 足す('けんじ', '📔 絵日記へ 写真' + 品.length + '枚', { 荷: 品 }); 絵の控え[行] = 品.map(function (x) { return x.絵 || ''; }); 大の控え[行] = 品.map(大きい絵); 描き直す();
     var 置いた = 0, だめ = [];
     品.reduce(function (p, x) {
       return p.then(function () {
@@ -224,7 +258,7 @@
     道具.口.呼ぶ(道具.道.引き出しを見る, { ids: 待ち.map(function (w) { return w.id; }).slice(0, 30) }, { ms: 20000 }).then(function (r) {
       見回り中 = false; r = r || {};
       if (typeof r.起きてる === 'boolean') 様子.textContent = (r.起きてる ? '🟢 起きてる' : '💤 寝てる') + (待ち.length ? '・返事待ち ' + 待ち.length : '');
-      APIの残りを見る(r.量);
+      APIの残りを見る(r.量); 量を受ける(r.量, r.週);
       var got = r.返事 || {};
       待ち = 待ち.filter(function (w) {
         var x = got[w.id], 経 = Math.round((Date.now() - w.始め) / 1000), 分 = Math.floor(経 / 60), 時 = 分 ? 分 + '分' : 経 + '秒';
@@ -315,7 +349,7 @@
       写し.中 = false; r = r || {};
       if (r.変わりなし) return;
       写し.印 = typeof r.印 === 'string' ? r.印 : ''; 写し.全部の時 = Date.now();
-      APIの残りを見る(r.量);
+      APIの残りを見る(r.量); 量を受ける(r.量, r.週);
       var 最後 = 写しの行々(r.行, '開発', '愛莉');
       if (初め || 最後 > から) 道具.しまう.書く('写しから', Math.max(最後, 初め ? Date.now() - 24 * 36e5 : から));
       (Array.isArray(r.つなぎ先) ? r.つなぎ先 : []).forEach(function (t) {

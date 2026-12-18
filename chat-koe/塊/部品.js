@@ -4,7 +4,7 @@
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v4', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v5', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -149,5 +149,79 @@
     function 一つ() { var f = 列.shift(); if (f) return f().then(一つ); }
     return Promise.all([一つ(), 一つ(), 一つ()]);
   }
-  道具.部品.預ける({ ボタン: ボタン, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, スイッチ: スイッチ, 欄: 欄, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
+  // ---- 大きく見る（版5: 12-18 ケンジ「チャットの画像をタップしたらアップで」）: 絵を全画面で見る形は、宿じゅうでここ1つ（チャット・書庫・絵日記が借りる）。
+  //   o: {数, 始め, 取る(i) → URL か Promise, 字(i)?, 閉じた()?}。2本指で広げる・ダブルタップで2.5倍・広げたら1本指で動かす・
+  //   広げていなければ左右に払って前後・外側をタップ／✖／スマホの戻る で閉じる。返すのは {閉じる}
+  function 大きく見る(o) {
+    o = o || {}; var 数 = Math.max(1, +o.数 || 1), i = Math.max(0, Math.min(数 - 1, +o.始め || 0)), 開 = true, 世 = 0;
+    var 幕 = document.createElement('div'); 幕.className = '部-見る'; 幕.setAttribute('role', 'dialog'); 幕.setAttribute('data-払いなし', '');
+    var img = document.createElement('img'); img.alt = ''; img.draggable = false; 幕.appendChild(img);
+    var 閉 = ボタン(幕, { 字: 'とじる', 絵: '✖', 形: '小', 押す: function () { 閉じる(); } }); 閉.classList.add('部-見る-閉');
+    var 前 = null, 次 = null, 字 = null;
+    if (数 > 1) {
+      var 下 = document.createElement('div'); 下.className = '部-見る-帯'; 幕.appendChild(下);
+      前 = ボタン(下, { 絵: '‹', 形: '丸', 題: '前', 押す: function () { 見せる(i - 1); } });
+      字 = document.createElement('span'); 字.className = '部-見る-字'; 下.appendChild(字);
+      次 = ボタン(下, { 絵: '›', 形: '丸', 題: '次', 押す: function () { 見せる(i + 1); } });
+    }
+    document.body.appendChild(幕);
+    var 履歴 = false; try { history.pushState({ 部見る: 1 }, ''); 履歴 = true; } catch (e) { }
+    function 戻った() { 閉じる(true); }
+    function 鍵(e) { if (e.key === 'Escape') 閉じる(); else if (e.key === 'ArrowLeft') 見せる(i - 1); else if (e.key === 'ArrowRight') 見せる(i + 1); }
+    window.addEventListener('popstate', 戻った); document.addEventListener('keydown', 鍵);
+    function 閉じる(戻りから) {
+      if (!開) return; 開 = false; 世++;
+      window.removeEventListener('popstate', 戻った); document.removeEventListener('keydown', 鍵);
+      if (幕.parentNode) 幕.parentNode.removeChild(幕);
+      if (履歴 && !戻りから) try { history.back(); } catch (e) { }
+      if (typeof o.閉じた === 'function') try { o.閉じた(); } catch (e) { }
+    }
+    var s = 1, tx = 0, ty = 0;
+    function 当てる() { img.style.transform = s > 1.001 ? 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')' : ''; if (s > 1.001) 幕.setAttribute('data-拡', ''); else 幕.removeAttribute('data-拡'); }
+    function 元に() { s = 1; tx = 0; ty = 0; 当てる(); }
+    function 見せる(k) {
+      if (k < 0 || k >= 数) return; i = k; 元に(); var 自分 = ++世;
+      if (字) { 字.textContent = o.字 ? o.字(i) : (i + 1) + ' / ' + 数; 前.disabled = i <= 0; 次.disabled = i >= 数 - 1; }
+      img.removeAttribute('src');
+      Promise.resolve(typeof o.取る === 'function' ? o.取る(i) : '').then(function (u) { if (開 && 世 === 自分 && u) img.src = u; }, function () { });
+    }
+    // 指（Pointer Events だけ。動かすのは transform だけ＝軽い）
+    var 指 = {}, 始 = null, 前のタップ = 0;
+    function 指々() { return Object.keys(指).map(function (k) { return 指[k]; }); }
+    function 中() { var r = 幕.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    function 形を取る() {
+      var p = 指々(); if (!p.length) return null;
+      if (p.length >= 2) return { 二: true, d: Math.max(1, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)), cx: (p[0].x + p[1].x) / 2, cy: (p[0].y + p[1].y) / 2, s: s, tx: tx, ty: ty };
+      return { 二: false, x: p[0].x, y: p[0].y, s: s, tx: tx, ty: ty, 時: Date.now(), 動: 0 };
+    }
+    幕.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button')) return; 指[e.pointerId] = { x: e.clientX, y: e.clientY, 的: e.target }; 始 = 形を取る(); });
+    幕.addEventListener('pointermove', function (e) {
+      var f = 指[e.pointerId]; if (!f || !始) return; f.x = e.clientX; f.y = e.clientY;
+      var p = 指々(), c = 中();
+      if (始.二 && p.length >= 2) {
+        var d = Math.max(1, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)), cx = (p[0].x + p[1].x) / 2, cy = (p[0].y + p[1].y) / 2;
+        var ns = Math.max(1, Math.min(5, 始.s * d / 始.d)), k = ns / 始.s;
+        tx = cx - c.x - (始.cx - c.x - 始.tx) * k; ty = cy - c.y - (始.cy - c.y - 始.ty) * k; s = ns; if (s <= 1.001) { tx = 0; ty = 0; } 当てる();
+      } else if (!始.二) {
+        var dx = f.x - 始.x, dy = f.y - 始.y; 始.動 = Math.max(始.動, Math.abs(dx) + Math.abs(dy));
+        if (s > 1.001) { tx = 始.tx + dx; ty = 始.ty + dy; 当てる(); }
+      }
+    });
+    function 離す(e) {
+      var f = 指[e.pointerId]; if (!f) return; delete 指[e.pointerId];
+      if (始 && !始.二 && !指々().length) {
+        var dx = f.x - 始.x, dy = f.y - 始.y;
+        if (s <= 1.001 && 数 > 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) 見せる(i + (dx < 0 ? 1 : -1));
+        else if (始.動 < 10 && Date.now() - 始.時 < 350) {
+          if (f.的 === img) { var 今 = Date.now(); if (今 - 前のタップ < 320) { 前のタップ = 0; if (s > 1.001) 元に(); else { var c = 中(); s = 2.5; tx = (c.x - f.x) * 1.5; ty = (c.y - f.y) * 1.5; 当てる(); } } else 前のタップ = 今; }
+          else if (s <= 1.001) 閉じる();
+        }
+      }
+      始 = 形を取る();
+    }
+    幕.addEventListener('pointerup', 離す); 幕.addEventListener('pointercancel', 離す);
+    見せる(i);
+    return { 閉じる: function () { 閉じる(); } };
+  }
+  道具.部品.預ける({ 大きく見る: 大きく見る, ボタン: ボタン, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, スイッチ: スイッチ, 欄: 欄, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
 });

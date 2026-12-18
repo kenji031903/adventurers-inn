@@ -236,16 +236,12 @@
     }).then(function () { e.__読み中 = false; }, function () { e.__読み中 = false; if (!e.__段階) e.__仮.textContent = '🖼 ' + e.getAttribute('data-絵') + '（読めなかったよ）'; });
   }
   // 大きく見る（押した絵だけ。小さな絵しかなければ、大きい絵を先に読む）
-  function 大きく(絵道) {
+  function 大きく(絵道) { // 全画面で見る形は 部品.大きく見る（宿じゅう1つ）
     幕を閉じる();
     var k = 絵の鍵(絵道), 自分 = 世;
-    幕 = 要('div', 'sk-幕', 箱); 幕.setAttribute('role', 'dialog'); 幕.setAttribute('data-払いなし', '');
-    var img = 要('img', '', 幕); img.alt = 絵道[絵道.length - 1];
-    部.ボタン(幕, { 字: 'とじる', 絵: '✖', 形: '小', 押す: 幕を閉じる });
-    (全()[k] ? 道具.絵.取る(k + '#小', 何もしない) : 道具.絵.取る(k, function () { return 絵を読む(絵道, false); })).then(function (u) { if (幕 && 世 === 自分 && u) img.src = u; }, function () { });
+    幕 = 部.大きく見る({ 取る: function () { return (全()[k] ? 道具.絵.取る(k + '#小', 何もしない) : 道具.絵.取る(k, function () { return 絵を読む(絵道, false); })).then(function (u) { return 世 === 自分 ? u : ''; }); }, 閉じた: function () { 幕 = null; } });
   }
-  function 幕を閉じる() { if (幕 && 幕.parentNode) 幕.parentNode.removeChild(幕); 幕 = null; }
-  document.addEventListener('keydown', function (e) { if (幕 && e.key === 'Escape') 幕を閉じる(); });
+  function 幕を閉じる() { var m = 幕; 幕 = null; if (m) m.閉じる(); }
 
   // ---- 見えたとき: 前の顔のまま（はじめてなら、前に選んだ札）
   function 見えた() {

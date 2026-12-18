@@ -539,27 +539,13 @@
 
   // ---- 大きく見る（その日の写真を ‹ › でめくる。ふわっと出さない）
   var 幕 = null;
-  function 大きく(列, 名) {
+  function 大きく(列, 名) { // 全画面で見る形は 部品.大きく見る（宿じゅう1つ）。左右に払って前後の写真
     幕を閉じる();
     var 全 = Array.prototype.slice.call(場.本.querySelectorAll('.nk-絵[data-絵]')).map(function (e) { return e.getAttribute('data-絵'); }).filter(function (n) { return !動画か(n); });
-    var i = Math.max(0, 全.indexOf(名)), 日 = 今の日;
-    幕 = 要('div', 'nk-幕', 箱); 幕.setAttribute('data-払いなし', ''); 幕.setAttribute('role', 'dialog');
-    var img = 要('img', '', 幕); img.alt = '';
-    var 下 = 要('div', 'nk-幕の帯', 幕);
-    var 前 = 部.ボタン(下, { 絵: '‹', 形: '丸', 題: '前の写真', 押す: function () { 見せる(i - 1); } });
-    var 字 = 要('span', 'nk-幕の字', 下, '');
-    var 次 = 部.ボタン(下, { 絵: '›', 形: '丸', 題: '次の写真', 押す: function () { 見せる(i + 1); } });
-    部.ボタン(下, { 字: 'とじる', 絵: '✖', 形: '小', 押す: 幕を閉じる });
-    function 見せる(k) {
-      if (k < 0 || k >= 全.length) return; i = k;
-      字.textContent = (i + 1) + ' / ' + 全.length; 前.disabled = i <= 0; 次.disabled = i >= 全.length - 1;
-      img.removeAttribute('src');
-      絵を取る(全[i], 日, '先').then(function (u) { if (幕 && u) img.src = u; });
-    }
-    見せる(i);
+    var 日 = 今の日;
+    幕 = 部.大きく見る({ 数: 全.length, 始め: Math.max(0, 全.indexOf(名)), 取る: function (i) { return 絵を取る(全[i], 日, '先'); }, 閉じた: function () { 幕 = null; } });
   }
-  function 幕を閉じる() { if (幕 && 幕.parentNode) 幕.parentNode.removeChild(幕); 幕 = null; }
-  document.addEventListener('keydown', function (e) { if (幕 && e.key === 'Escape') 幕を閉じる(); });
+  function 幕を閉じる() { var m = 幕; 幕 = null; if (m) m.閉じる(); }
 
   // ---- 見えたとき: 写しをすぐ出し、裏で聞き直す
   function 見えた() {

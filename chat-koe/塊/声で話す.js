@@ -1,3 +1,5 @@
+// 版12 2026-12-18 セツナ（ケンジ「Duet みたいに、別の画面に行っても通話中の帯（通話終了・ミュート）が出るのがいい」）: 話している間、● の場所が見えなくなったら
+//   上に小さい通話の帯を出す（名前と経った時間・🔇 ミュート・赤い 終了）。帯を押すとチャットに戻る。ミュートはマイクを閉じず無音にするだけ（ほどけばすぐ聞ける）
 // 版11 2026-12-18 セツナ（ケンジ「声で話すは同じチャットに繋がっているから、チャットの●ボタンに」）: 自分のページをやめた。チャットの入力欄の ● が貸す 場 に
 //   波・様子・■ を出し、話はチャットと同じ 話の帳 の同じ部屋（開発・株…）へ。話し手の名前と口調の頭もチャットから受けとる（相談ごとの顔はチャットの1か所）
 // 版10 2026-12-18 セツナ: 合図「みんなと話す」（広間のテーブルを押した・家具の役）を聞くと、このページを出して「4人みんなと」でマイクを開く（v243 のハンズフリーの みんな と同じ道 ハンズフリー/みんな）。やめると愛莉ひとりにもどる
@@ -10,7 +12,7 @@
 // マイクは 道具.マイク を「会話の形」で借りる。声は 道具.声 が鳴らす（鳴っている間、土台がマイクを休ませる）
 // 道は 宿のハンズフリーと同じ: 根幹/聞きとり → 根幹/AIに話す(ハンズフリー/話す) → 根幹/声を受け取る（パソコンの見張りが1文ずつ声にする）
 // 声が来ないときは、スマホの声で読む（切りかえは しまう に残す）
-土台.塊を登録({ 名前: '声で話す', 版: 'v11', 道具: ['画面', '口', 'マイク', '声', '話', 'しまう', '知らせ', '掲示板', '鍵', '設定'], 席: 'なし', 聞く: ['声の会話'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '声で話す', 版: 'v12', 道具: ['画面', '口', 'マイク', '声', '話', 'しまう', '知らせ', '掲示板', '鍵', '設定', '小窓'], 席: 'なし', 聞く: ['声の会話'], 出す: [] }, function (道具) {
   var みんな = false, 開いた = false, 器 = null, 中 = false, 待ち = [], 番 = 0, 波 = [];
   var 今 = null; // 今の会話 {場, 戻す, 部屋, 名, 口調の頭, みんな}（チャットの ● から）
   var 絵 = document.createElement('canvas'); 絵.className = 'ks-波'; 絵.width = 640; 絵.height = 48;
@@ -45,13 +47,38 @@
   道具.掲示板.聞く(道具.合図.声の会話, function (d) {
     if (!d || !d.場) return;
     if (今 && 今.場 !== d.場) 閉じる();
-    今 = d; みんな = !!d.みんな;
+    今 = d; みんな = !!d.みんな; 場を見張る(d.場);
     d.場.appendChild(絵); d.場.appendChild(状); d.場.appendChild(大);
     言う(''); 見た目();
     if (!開いた) 開く(); else 言う('🎧 聞いてるよ');
   });
   大.onclick = function () { 閉じる(); };
   見た目();
+
+  // ---- 通話の帯（版12）: ● の場所が見えない間だけ、上に出す
+  var 帯 = document.createElement('div'); 帯.className = 'ks-帯'; 帯.hidden = true;
+  var 帯字 = document.createElement('button'); 帯字.className = 'ks-帯字';
+  var 消 = document.createElement('button'); 消.className = 'ks-帯消'; 消.setAttribute('aria-label', 'ミュート');
+  var 切 = document.createElement('button'); 切.className = 'ks-帯切'; 切.textContent = '終了'; 切.setAttribute('aria-label', '通話終了');
+  帯.appendChild(帯字); 帯.appendChild(消); 帯.appendChild(切); document.body.appendChild(帯);
+  var 始め時 = 0, 消音中 = false, 場が見える = true, 帯の時計 = null, 見張り = null;
+  function 経過() { var s = Math.floor((Date.now() - 始め時) / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function 帯を描く() {
+    var 出す = 開いた && !場が見える; 帯.hidden = !出す;
+    消.textContent = 消音中 ? '🔇' : '🎤'; 消.classList.toggle('on', 消音中);
+    if (出す) { 帯字.textContent = '📞 ' + (みんな ? 'みんな' : 名()) + 'と話し中 ' + 経過() + (消音中 ? '・ミュート' : ''); if (!帯の時計) 帯の時計 = setInterval(帯を描く, 1000); }
+    else if (帯の時計) { clearInterval(帯の時計); 帯の時計 = null; }
+  }
+  function 場を見張る(場) {
+    if (見張り) { 見張り.disconnect(); 見張り = null; } 場が見える = true;
+    try { if (window.IntersectionObserver && 場) { 見張り = new IntersectionObserver(function (並) { 場が見える = 並.some(function (x) { return x.isIntersecting; }); 帯を描く(); }); 見張り.observe(場); } } catch (e) { }
+  }
+  function 消音(b) { 消音中 = !!b; if (器 && 器.消音) 器.消音(消音中); 帯を描く(); if (開いた) 小窓に知らせる(true); if (開いた) 言う(消音中 ? '🔇 ミュート中（帯の 🎤 でもどる）' : '🎧 聞いてるよ'); }
+  消.onclick = function (e) { e.stopPropagation(); 消音(!消音中); };
+  切.onclick = function (e) { e.stopPropagation(); 閉じる(); };
+  帯字.onclick = function () { 道具.画面.ページを見せる('チャット'); };
+  // 画面の外（通知の帯・ヘッドホン）の「終了・ミュート」: 受けられるブラウザだけ。スマホの通知に出すのは小窓のアプリの役
+  try { if (navigator.mediaSession && navigator.mediaSession.setActionHandler) { navigator.mediaSession.setActionHandler('hangup', function () { 閉じる(); }); navigator.mediaSession.setActionHandler('togglemicrophone', function () { 消音(!消音中); }); } } catch (e) { }
 
   // 波の絵
   var 描き中 = false;
@@ -108,11 +135,13 @@
         if (!文) { if (わけ) 言う('字にできなかったよ（' + わけ + '）'); else 言う('🎧 聞いてるよ。話してね'); return; }
         話を送る(文);
       },
-      取られた: function () { 開いた = false; 器 = null; 見た目(); 戻る(); }
-    }).then(function (m) { 器 = m; 開いた = true; 見た目(); 描きはじめ(); 言う(みんな ? '🎧 みんなと話してるよ。話してね' : '🎧 聞いてるよ。話してね'); 起こす(); setTimeout(相づちを作る, 1500); },
+      取られた: function () { 開いた = false; 器 = null; 消音中 = false; 見た目(); 帯を描く(); 小窓に知らせる(false); 戻る(); }
+    }).then(function (m) { 器 = m; 開いた = true; 始め時 = Date.now(); 消音中 = false; 見た目(); 帯を描く(); 小窓に知らせる(true); 描きはじめ(); 言う(みんな ? '🎧 みんなと話してるよ。話してね' : '🎧 聞いてるよ。話してね'); 起こす(); setTimeout(相づちを作る, 1500); },
       function (e) { 言う('マイクが開けなかったよ（' + (e && (e.name || e.message) || e) + '）'); });
   }
-  function 閉じる() { みんな = false; 番++; 道具.声.止める(); if (器) 器.止める(false); 器 = null; 開いた = false; 中 = false; 待ち = []; 見た目(); 戻る(); }
+  function 閉じる() { みんな = false; 番++; 道具.声.止める(); if (器) 器.止める(false); 器 = null; 開いた = false; 中 = false; 待ち = []; 消音中 = false; 見た目(); 帯を描く(); 小窓に知らせる(false); 戻る(); }
+  // 小窓のアプリに橋があれば「通話中」を渡す（アプリが通知の帯を出す。橋がまだない今は何もしない）
+  function 小窓に知らせる(b) { try { if (道具.小窓 && 道具.小窓.通話中) 道具.小窓.通話中(!!b, みんな ? 'みんな' : 名(), 消音中, function (a) { if (a === 'hangup') 閉じる(); else if (a === 'mute') 消音(!消音中); }); } catch (e) { } }
   function 戻る() { var d = 今; 今 = null; 言う(''); if (d && typeof d.戻す === 'function') try { d.戻す(); } catch (e) { } }
   function 起こす() { 道具.口.呼ぶ(道具.道.声を起こす, {}, { ms: 15000 }).catch(function () { }); } // パソコンの見張りに「声を作る用意を」と伝える
 
