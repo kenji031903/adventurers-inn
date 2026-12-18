@@ -1032,3 +1032,4 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .ch-問いの札{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid #b08a52;background:#fff;color:#4a3216;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
 .ch-問いの札:active{background:#f3e3c2}
 .ch-問いのあと{flex:0 0 auto;padding:6px 10px;border:0;background:none;color:#7a5a2a;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+.会-空の様{margin-top:8px;font-size:12px;opacity:.8}
