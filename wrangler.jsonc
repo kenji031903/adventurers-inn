@@ -1,13 +1,18 @@
-// 冒険者の宿を Cloudflare Workers（静かなファイルだけ）で出す。2026-12-18 セツナ
+// 冒険者の宿を Cloudflare Workers で出す。2026-12-18 セツナ
 // name は Cloudflare で作った Worker の名前とそろえる（ちがうと組み立てが止まる）
+// 絵や頁は静かなファイルのまま。/_key だけ 宿の門（yado-gate.js）が答える（鍵は Cloudflare の秘密 YADO_KEY。ここには書かない）
 {
   "name": "yado-k7m3q9",
+  "main": "yado-gate.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "none"
+    "not_found_handling": "none",
+    "run_worker_first": ["/_key"]
   },
+  "keep_vars": true,
   "workers_dev": true,
   "preview_urls": false
 }

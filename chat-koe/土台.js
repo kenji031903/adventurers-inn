@@ -70,10 +70,23 @@
       var h = /^#鍵=(.+)$/.exec(decodeURIComponent(location.hash || ''));
       if (h) { しまう書く('鍵', h[1].trim()); history.replaceState(null, '', location.pathname + location.search); }
     } catch (e) { }
+    // 12-18 ケンジ「パソコンで宿を開けない」: 鍵がない端末は、宿の門（Cloudflare の /_key。Access を通った人にだけ答える）からもらう。
+    //   鍵の置き場は Cloudflare の秘密1つ。もらったらこの端末にしまって、1回だけ開き直す（もらう前は見本で動いている）。github.io や小窓では呼ばない
+    function 門からもらう() {
+      try {
+        if (読む().鍵 || location.protocol !== 'https:' || /github\.io$/.test(location.hostname) || typeof fetch !== 'function') return;
+        fetch('/_key', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          var k = j && typeof j.鍵 === 'string' ? j.鍵.trim() : ''; if (k.length < 16 || 読む().鍵) return;
+          しまう書く('鍵', k); しまう書く('鍵の出どころ', '宿の門');
+          try { if (!sessionStorage.getItem('門で開き直した')) { sessionStorage.setItem('門で開き直した', '1'); location.reload(); return; } } catch (e) { }
+          合図を出す('鍵が変わった', {}, '土台');
+        }).catch(function () { });
+      } catch (e) { }
+    }
     function 読む() {
       var s = 宿の設定(), 自分 = しまう読む('鍵', ''), 入 = 入れ物の鍵();
       var 鍵 = 自分 || 入 || (typeof s.鍵 === 'string' ? s.鍵 : '');
-      var 出どころ = 自分 ? 'この窓' : 入 ? '小窓アプリ' : s.鍵 ? '宿のスマホ版' : '';
+      var 出どころ = 自分 ? (しまう読む('鍵の出どころ', '') === '宿の門' ? '宿の門（Cloudflare）' : 'この窓') : 入 ? '小窓アプリ' : s.鍵 ? '宿のスマホ版' : '';
       var API = しまう読む('API', '') || 入れ物のAPI() || s.API || 既定のAPI;
       return { 鍵: 鍵, API: API, 出どころ: 出どころ };
     }
@@ -81,7 +94,10 @@
       ある: function () { return !!読む().鍵; },
       出どころ: function () { return 読む().出どころ; },
       しまう: function (k) { k = String(k || '').trim(); if (k.length < 16) return false; しまう書く('鍵', k); 合図を出す('鍵が変わった', {}, '土台'); return true; },
-      消す: function () { try { localStorage.removeItem(頭 + '鍵'); } catch (e) { } 合図を出す('鍵が変わった', {}, '土台'); 見本の印(); },
+      // Cloudflare の秘密にしまう用: 鍵を画面に出さずに写す（貼るのはケンジが Cloudflare の画面で）
+      写す: function () { var k = 読む().鍵; if (!k || !navigator.clipboard) return Promise.reject(new Error(k ? '写せない' : '鍵がない')); return navigator.clipboard.writeText(k); },
+      門からもらう: 門からもらう,
+      消す: function () { try { localStorage.removeItem(頭 + '鍵'); localStorage.removeItem(頭 + '鍵の出どころ'); } catch (e) { } 合図を出す('鍵が変わった', {}, '土台'); 見本の印(); },
       // 見本: 見本の宿が口を預けていて、鍵がないか「見本で試す」が入っているとき
       見本か: function () { return !!預かり.見本 && (しまう読む('見本', false) === true || !読む().鍵); },
       見本にする: function (b) { しまう書く('見本', !!b); 合図を出す('見本が変わった', { 見本: !!b }, '土台'); },
@@ -655,7 +671,7 @@
         見本を預ける: function (fn) { if (預け手か(名, '見本') && typeof fn === 'function') { 預かり.見本 = fn; 見本の印(); } }
       },
       鍵: {
-        ある: 鍵の口.ある, 出どころ: 鍵の口.出どころ, しまう: 鍵の口.しまう, 消す: 鍵の口.消す,
+        ある: 鍵の口.ある, 出どころ: 鍵の口.出どころ, しまう: 鍵の口.しまう, 消す: 鍵の口.消す, 写す: 鍵の口.写す,
         見本か: 鍵の口.見本か, 見本の入切: 鍵の口.見本の入切,
         見本にする: function (b) { 鍵の口.見本にする(b); 見本の印(); },
         使える: function () { return 鍵の口.ある() || 鍵の口.見本か(); }
@@ -775,6 +791,7 @@
     try { 一つ窓 = 一つ窓の名(); } catch (e) { 一つ窓 = ''; }
     if (一つ窓) document.documentElement.setAttribute('data-一つ窓', 一つ窓);
     枠を作る(root || document.body);
+    鍵の口.門からもらう();
     (帳面 || []).forEach(function (行) {
       var m = /^\s*([^:\s]+)\s*:\s*(v\d+)\s*$/.exec(String(行));
       if (!m) { 記録('帳面', new Error('行の形がちがう: ' + 行)); return; }
