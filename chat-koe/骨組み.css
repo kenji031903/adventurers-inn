@@ -1033,3 +1033,94 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .ch-問いの札:active{background:#f3e3c2}
 .ch-問いのあと{flex:0 0 auto;padding:6px 10px;border:0;background:none;color:#7a5a2a;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
 .会-空の様{margin-top:8px;font-size:12px;opacity:.8}
+/* 部品.問いのカード（版7）: 1問ずつ・全文・答えは縦・たためる */
+.部-問{border:1px solid var(--枠);border-radius:12px;background:var(--面);overflow:hidden;touch-action:pan-y;transition:opacity .2s,transform .2s}
+.部-問[data-消える]{opacity:0;transform:translateY(-8px)}
+.部-問の頭{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 12px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.部-問の印{flex:none;font-size:16px}
+.部-問の見出し{flex:1 1 auto;min-width:0;font-size:13px;font-weight:700;letter-spacing:.06em}
+.部-問[data-たたみ] .部-問の見出し{font-weight:400;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.部-問の数,.部-問の開閉{flex:none;font-size:12px;color:var(--薄い文字)}
+.部-問の中{padding:2px 12px 12px;display:flex;flex-direction:column;gap:8px;max-height:min(62vh,560px);overflow-y:auto;overscroll-behavior:contain}
+.部-問の題{font-size:16px;line-height:1.6;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
+.部-問の訳{font-size:13px;line-height:1.55;color:var(--薄い文字);white-space:pre-wrap;overflow-wrap:anywhere}
+.部-問の案たち{display:flex;flex-direction:column;gap:8px}
+.部-問の案{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--枠);border-radius:12px;background:var(--面);font:inherit;color:inherit;text-align:left;cursor:pointer}
+.部-問の字{flex:none;font-size:17px;font-weight:700;min-width:1.4em;text-align:center}
+.部-問の文{flex:1 1 auto;min-width:0;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.部-問のおすすめ{flex:none;font-size:11px;padding:1px 8px;border-radius:9px;border:1px solid currentColor}
+.部-問の下{display:flex;gap:8px;justify-content:space-between}
+.部-問の小{flex:1 1 0;min-height:40px;border:1px dashed var(--枠);border-radius:10px;background:none;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.ch-問い{margin:4px 8px 2px;padding:0;border:0;background:none;box-shadow:none}
+.ch-問い .部-問の中{max-height:42vh}
+/* 12-18 仕事道具 版3: 📅 予定（日・3日・週・月の盤、長押しで動かす）・📝 ボード（そのまま書く紙） */
+.sd-暦{position:relative}
+.sd-暦の頭{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sd-暦の月{font-weight:700;font-size:15px;margin:0 4px}
+.sd-暦の型{display:flex;gap:2px;margin-left:auto;border:1px solid var(--枠);border-radius:9px;padding:2px}
+.sd-暦の型ボ{min-height:32px;min-width:40px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:13px}
+.sd-暦の型ボ[aria-pressed=true]{background:var(--差し色,#6b4a2a);color:#fff;font-weight:700}
+.sd-暦の盤{--列:3;margin:6px 0;border:1px solid var(--枠);border-radius:10px;overflow:hidden;background:var(--面);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sd-暦の日頭,.sd-暦の終日{display:grid;grid-template-columns:38px repeat(var(--列),minmax(0,1fr));border-bottom:1px solid var(--枠)}
+.sd-暦の終日[hidden]{display:none}
+.sd-暦の角{font-size:10px;color:var(--薄い文字);display:flex;align-items:center;justify-content:center}
+.sd-暦の日の名{display:flex;flex-direction:column;align-items:center;gap:0;min-height:44px;border:0;background:transparent;color:inherit;font:inherit;padding:2px 0}
+.sd-暦の曜字{font-size:11px;opacity:.75}.sd-暦の日字{font-size:17px;font-weight:700;line-height:1.2}
+.sd-暦の日の名[data-今日] .sd-暦の日字{background:var(--差し色,#6b4a2a);color:#fff;border-radius:50%;min-width:28px}
+.sd-暦の日の名[data-曜="0"],.sd-暦の升[data-曜="0"],.sd-暦の曜[data-曜="0"]{color:#c0392b}
+.sd-暦の日の名[data-曜="6"],.sd-暦の升[data-曜="6"],.sd-暦の曜[data-曜="6"]{color:#2f6db0}
+.sd-暦の終日の箱{display:flex;flex-direction:column;gap:2px;padding:2px;border-left:1px solid var(--枠);min-width:0}
+.sd-暦の体{height:min(58vh,520px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sd-暦の盤[data-持つ] .sd-暦の体{touch-action:none}
+.sd-暦の中身{position:relative;display:grid;grid-template-columns:38px repeat(var(--列),minmax(0,1fr))}
+.sd-暦の目盛{position:relative}
+.sd-暦の時{position:absolute;right:4px;transform:translateY(-50%);font-size:10px;color:var(--薄い文字)}
+.sd-暦の列{position:relative;border-left:1px solid var(--枠);background-image:repeating-linear-gradient(to bottom,var(--枠) 0,var(--枠) 1px,transparent 1px,transparent var(--H,44px));cursor:cell}
+.sd-暦の列[data-今日]{background-color:#fff6d838}
+.sd-暦の今{position:absolute;left:0;right:0;height:2px;background:#d6452e;z-index:3;pointer-events:none}
+.sd-暦の今::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#d6452e}
+.sd-暦の予定{position:absolute;box-sizing:border-box;overflow:hidden;padding:2px 4px;border-radius:6px;border-left:4px solid var(--色);background:color-mix(in srgb,var(--色) 22%,#fff);color:#2a2116;font-size:11px;line-height:1.25;z-index:2;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sd-暦の終日の箱 .sd-暦の予定{position:relative;cursor:pointer}
+.sd-暦の予定::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize}
+.sd-暦の予定[data-持つ]{opacity:.35}
+.sd-暦の予定[data-中]{opacity:.6;border-left-style:dashed}
+.sd-暦の予定の時{display:block;font-weight:700;font-size:10px;opacity:.8}
+.sd-暦の予定の題{display:block;font-weight:700;overflow-wrap:anywhere}
+.sd-暦の予定の場{display:block;opacity:.75}
+.sd-暦の影{position:absolute;left:1px;right:2px;box-sizing:border-box;border-radius:6px;border:2px solid var(--色);background:color-mix(in srgb,var(--色) 40%,#fff);box-shadow:0 6px 16px #0005;z-index:5;padding:2px 4px;font-size:11px;font-weight:700;color:#2a2116;pointer-events:none}
+.sd-暦の月表{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.sd-暦の曜{text-align:center;font-size:11px;padding:3px 0;border-bottom:1px solid var(--枠)}
+.sd-暦の升{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:64px;padding:2px;border:0;border-right:1px solid var(--枠);border-bottom:1px solid var(--枠);background:transparent;color:inherit;font:inherit;text-align:left;min-width:0}
+.sd-暦の升[data-よそ]{opacity:.45}
+.sd-暦の升の日{font-size:12px;font-weight:700;text-align:center}
+.sd-暦の升[data-今日] .sd-暦の升の日{background:var(--差し色,#6b4a2a);color:#fff;border-radius:9px}
+.sd-暦の升の予定{display:block;font-size:10px;line-height:1.3;padding:0 2px;border-radius:3px;background:color-mix(in srgb,var(--色) 25%,#fff);color:#2a2116;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-暦の升の他{font-size:10px;opacity:.7;text-align:center}
+.sd-暦の丸たち{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.sd-暦の丸,.sd-暦の先ボ{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border:1px solid var(--枠);border-radius:16px;background:transparent;color:inherit;font:inherit;font-size:12px}
+.sd-暦の丸::before,.sd-暦の先ボ::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--色)}
+.sd-暦の丸[aria-pressed=false]{opacity:.45}.sd-暦の丸[aria-pressed=false]::before{background:transparent;border:2px solid var(--色)}
+.sd-暦の先ボ[aria-pressed=true]{font-weight:700;border-width:2px}
+.sd-暦の先{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sd-暦の手引き{font-size:11px;color:var(--薄い文字);margin-left:auto}
+.sd-暦の紙{position:absolute;left:4px;right:4px;top:46px;z-index:10;box-sizing:border-box;max-height:min(70vh,560px);overflow-y:auto;padding:12px 14px;border-radius:12px;border:1px solid var(--枠);background:var(--面);box-shadow:0 10px 30px #0006}
+.sd-暦の紙[hidden]{display:none}
+.sd-暦の紙の題{margin:0 0 8px;font-size:16px}
+.sd-暦の欄{display:flex;flex-direction:column;gap:2px;margin:0 0 8px;flex:1 1 120px;min-width:0}
+.sd-暦の欄の名{font-size:11px;color:var(--薄い文字)}
+.sd-暦の欄の口{min-height:40px;font:inherit;font-size:16px;padding:4px 10px;border:1px solid var(--枠);border-radius:var(--角,8px);background:var(--面);color:inherit;box-sizing:border-box;width:100%}
+.sd-暦の二つ{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.sd-暦の二つ[hidden]{display:none}
+.sd-暦の終日の印{display:flex;align-items:center;gap:6px;min-height:40px;margin-bottom:8px;font-size:14px}
+.sd-暦の薄い{font-size:11px;color:var(--薄い文字);margin:0 0 8px}
+.sd-ボードの紙{display:block;width:100%;box-sizing:border-box;min-height:min(56vh,480px);resize:vertical;font:inherit;font-size:16px;line-height:1.7;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+.sd-ボードの向こう{margin:6px 2px;padding:8px 10px;border:1px dashed var(--枠);border-radius:8px;font-size:13px}
+.sd-ボードの向こうの字{white-space:pre-wrap;margin:6px 0;max-height:30vh;overflow:auto}
+/* 12-18 ケンジ「文字を押すと青くなるのは冷める。長押しで青くなるのはいい（コピーしたい）」: ふつうのタップの青い光と、押したあとの青い枠だけ消す。長押しの選びは残す */
+*{-webkit-tap-highlight-color:transparent}
+:focus:not(:focus-visible){outline:none}
+button,[role=button],summary,label{-webkit-tap-highlight-color:transparent}
+button{-webkit-user-select:none;user-select:none}
+
+/* 会議 v4: セツナの動く顔（丸の中いっぱい。ポスターは静止画） */
+.会-丸{position:relative;overflow:hidden}.会-丸 .会-動き{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}

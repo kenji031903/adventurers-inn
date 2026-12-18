@@ -257,3 +257,39 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .部-見る-他{background:rgba(40,28,14,.85);color:#f6ecd2;border:1.5px solid #c8ab6c99;font-size:15px}
 /* 品（12-18）: 書くの紙は羊皮紙の色 */
 .品-書く欄{background:var(--白紙);border:1.5px solid var(--金枠);color:var(--茶字)}
+/* 問いのカード（前の宿の羊皮紙と金の枠・赤い封蝋の印） */
+.部-問{background:linear-gradient(#fffdf6,#fbf0d6);border:1.5px solid var(--金枠);box-shadow:0 3px 8px #5a3c1c33,inset 0 0 0 3px #fffdf6,inset 0 0 0 4px #c8ab6c66;color:var(--茶字)}
+.部-問の頭{background:linear-gradient(#ffffff1a,#0000002e),var(--本館-木目) center/220px,var(--木板);color:var(--生成り);text-shadow:0 1px 2px #000;border-bottom:2px solid var(--濃茶)}
+.部-問[data-たたみ] .部-問の頭{border-bottom:0}
+.部-問の印{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e25a48,#a8261c 70%);box-shadow:0 1px 2px #0008;font-size:13px}
+.部-問の数,.部-問の開閉{color:#f6e7c4cc}
+.部-問の題{color:#3b2a18;padding-top:8px}
+.部-問の訳{color:#7a5a36;border-left:3px solid #c8ab6c88;padding-left:8px}
+.部-問の案{background:linear-gradient(#fffaf0,#f3e3bf);border:1.5px solid var(--金枠);color:var(--茶字);box-shadow:0 2px 0 #8a6a3c55}
+.部-問の案:active{transform:translateY(2px);box-shadow:none;background:#f0d9a8}
+.部-問の案[data-おすすめ]{border-color:#b8862e;box-shadow:0 2px 0 #8a6a3c55,0 0 0 2px #e0b04055}
+.部-問の字{color:#a0602a}
+.部-問のおすすめ{color:#a0602a;background:#fff4d8}
+.部-問の小{border-color:#c8ab6c;color:var(--茶板);background:#fffaf080}
+/* 12-18 ケンジ「チャット欄が味気ない」: 羊皮紙の地・ろうそくの灯り・日付の帯・名前の札 */
+.ch-列{background:radial-gradient(120% 60% at 50% -10%,#ffd98a33,transparent 60%),radial-gradient(140% 100% at 50% 50%,transparent 60%,#c8a06a2e 100%),repeating-linear-gradient(0deg,transparent 0 27px,#c8ab6c14 27px 28px),linear-gradient(#fbf3df,#f3e6c8)}
+.awa{box-shadow:0 2px 5px #8a6a3c2e,inset 0 0 0 2px #fffdf6,inset 0 0 0 3px #c8ab6c40}
+.awa-名{display:inline-block;padding:0 8px;border-radius:8px;background:#f3e4c0;border:1px solid #c8ab6c99;font-size:11.5px;font-weight:700}
+.awa[data-だれ=自分]{box-shadow:0 2px 5px #8a6a3c40,inset 0 1px 0 #fff8}
+.awa[data-だれ=知らせ]{font-size:12px;text-align:center}
+.nyu-欄{background:var(--白紙);border:1.5px solid var(--金枠);border-radius:14px;color:var(--茶字);box-shadow:inset 0 1px 3px #8a6a3c33}
+/* 12-18 仕事道具 版3: 予定とボードを宿の羊皮紙に */
+.sd-暦の盤{background:#fffaf0;border:1.5px solid var(--金枠);box-shadow:0 2px 6px #00000026}
+.sd-暦の日頭,.sd-暦の終日,.sd-暦の曜{background:linear-gradient(#f6e6c4,#ecd6a8);color:var(--茶字);border-color:#d8c08c}
+.sd-暦の列,.sd-暦の升,.sd-暦の終日の箱{border-color:#e4d2a8}
+.sd-暦の列{background-image:repeating-linear-gradient(to bottom,#e4d2a8 0,#e4d2a8 1px,transparent 1px,transparent var(--H,44px))}
+.sd-暦の時,.sd-暦の角{color:#8a6a3c}
+.sd-暦の型{border-color:var(--金枠);background:#fffdf6}
+.sd-暦の型ボ{color:var(--茶字)}
+.sd-暦の型ボ[aria-pressed=true],.sd-暦の日の名[data-今日] .sd-暦の日字,.sd-暦の升[data-今日] .sd-暦の升の日{background:linear-gradient(#8a5a2b,#6b4220);color:#fff3d6}
+.sd-暦の月{color:var(--茶字)}
+.sd-暦の紙{background:#fffdf6;border:2px solid var(--金枠);color:var(--茶字)}
+.sd-暦の欄の口{background:var(--白紙);border:2px solid var(--金枠);color:var(--茶字)}
+.sd-暦の丸,.sd-暦の先ボ{border-color:var(--金枠);color:var(--茶字);background:#fffdf6}
+.sd-ボードの紙{background:#fffdf6 repeating-linear-gradient(to bottom,transparent 0,transparent calc(1.7em - 1px),#e9dcc0 calc(1.7em - 1px),#e9dcc0 1.7em);background-attachment:local;color:#3e2a1a;border:1.5px solid var(--金枠);border-radius:10px;padding:8px 14px;box-shadow:0 2px 6px #00000026}
+.sd-ボードの向こう{background:#fff6e0;border-color:#c9a25c;color:#5a3a1a}

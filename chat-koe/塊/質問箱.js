@@ -12,7 +12,7 @@
 //  ・セツナからの頼み: ドライブの マイドライブ直下「セツナからの頼み.json」を宿のサーバーが読む（道 セツナの頼み）。✓ と中止は「セツナからの頼み_宿の印.json」に足す（道 セツナの頼みに印）。
 //    サーバーの道ができるまでは、セツナの行は出ない（読めなかったら静かに飛ばす）。印は端末にためて、道ができたら送る
 //  ・速さ: 出どころごとに前回の中身を端末に置き、開いた瞬間にそれで描く。4つの出どころは同時に読み、届いた順に描き直す
-土台.塊を登録({ 名前: '質問箱', 版: 'v4', 道具: ['席', '口', '入力', 'しまう', '知らせ', '鍵', '画面', '掲示板'], 席: 'ページ', 聞く: ['質問に答える'], 出す: ['やることを話す', '質問の札'] }, function (道具) {
+土台.塊を登録({ 名前: '質問箱', 版: 'v5', 道具: ['席', '口', '入力', 'しまう', '知らせ', '鍵', '画面', '掲示板', '部品', '話'], 席: 'ページ', 聞く: ['質問に答える'], 出す: ['やることを話す', '質問の札'] }, function (道具) {
   var 箱 = 道具.席.ページ({ 名前: '質問箱', 絵: '❓', 見えた: function () { if (Date.now() - 読んだ時 > 30e3) 読む(); }, 隠れた: function () { } });
   var 蔵 = 道具.しまう;
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
@@ -85,12 +85,15 @@
       全.push({ 鍵: 'セ/' + id, 元: 'セツナ', 題: 題, 文: String(t.メモ || t.note || ''), 分: Number(t.分 || t.minutes) || 5, 期日: String(t.期日 || t.due || ''), 親: String(t.親 || t.parent || ''), 生: t });
     });
     var 今 = Date.now(), 変 = false;
+    // 版5（12-18 ケンジ「もう済んだ質問にまた答えてた」）: ほかの端末で答えて送った質問も、チャットの行に答えがあれば済みにする
+    var 送った = ''; try { 送った = 道具.話.全部().filter(function (y) { return y && y.だれ === 'けんじ' && /❓|🧪/.test(y.文 || ''); }).slice(-200).map(function (y) { return String(y.文).replace(/\s+/g, ''); }).join('\n'); } catch (e) { }
+    全.forEach(function (x) { if (送った && (x.元 === '質問' || x.元 === '試し') && !済[x.鍵] && 送った.indexOf('「' + x.題.replace(/\s+/g, '').slice(0, 30)) >= 0) { 済[x.鍵] = 今; 変 = true; } });
     全 = 全.filter(function (x) { return !済[x.鍵]; });
     全.forEach(function (x) {
       if (!触[x.鍵]) { 触[x.鍵] = 今; 変 = true; }
       if (!x.親) { var m = /^【([^】]{1,20})】\s*(.+)$/.exec(x.題); if (m) { x.親 = m[1]; x.題 = m[2]; } }
     });
-    if (変) 蔵.書く('触', 触);
+    if (変) { 蔵.書く('触', 触); 蔵.書く('済', 済); }
     var 数 = {}; 全.forEach(function (x) { if (x.親) 数[x.元 + '|' + x.親] = (数[x.元 + '|' + x.親] || 0) + 1; });
     全.forEach(function (x) { if (x.親 && x.親は組 && 数[x.元 + '|' + x.親] < 2) x.親 = ''; }); // 質問の組は2つ以上のときだけ親に
     return 全;
@@ -102,8 +105,9 @@
   // ---------------- 描く
   function 描く() {
     目標を描く();
-    var 全 = 行たち(), 今 = Date.now(), 起き = [], 寝 = [];
-    全.forEach(function (x) { (今 - (触[x.鍵] || 今) > 週 ? 寝 : 起き).push(x); });
+    var 全 = 行たち(), 今 = Date.now(), 起き = [], 寝 = [], 問い起き = [], 問い寝 = [];
+    全.forEach(function (x) { var 問 = x.元 === '質問' || x.元 === '試し', 古 = 今 - (触[x.鍵] || 今) > 週; (問 ? (古 ? 問い寝 : 問い起き) : (古 ? 寝 : 起き)).push(x); });
+    var 問い = 並べる(問い起き).concat(並べる(問い寝)); // 版5: 質問と試しは1問ずつのカード（部品.問いのカード）。列には並べない
     var 束 = [], 親表 = {}; // 親の行は、中で一番すぐ済む子の分で並ぶ
     並べる(起き).forEach(function (x) {
       if (!x.親) { 束.push({ 行: x }); return; }
@@ -112,8 +116,9 @@
       親表[k].子.push(x);
     });
     列.textContent = '';
+    if (問い.length) 問いを描く(問い);
     要('div', 'ya-見出し', 列, '今やること');
-    if (!束.length) 要('div', 'ya-空', 列, 道具.鍵.使える() ? (読み中 ? '読んでるよ…' : '今やることは、ないよ。ひと休みしよ') : '鍵がまだないよ（☰ → 🔑）');
+    if (!束.length) 要('div', 'ya-空', 列, 道具.鍵.使える() ? (読み中 ? '読んでるよ…' : (問い.length ? 'ほかに今やることは、ないよ' : '今やることは、ないよ。ひと休みしよ')) : '鍵がまだないよ（☰ → 🔑）');
     束.slice(0, 3).forEach(function (b) { 列.appendChild(束を描く(b)); });
     if (束.length > 3) {
       var あと = 要('button', 'ya-あと', 列, (あとを開く ? '▴ たたむ' : '▾ あと' + (束.length - 3) + '件')); あと.setAttribute('data-ya-あと', '');
@@ -129,22 +134,39 @@
     var 下 = 要('div', 'ya-下', 列);
     要('button', 'ya-リンク', 下, '🎯 目標100の棚').onclick = 棚を開く;
     要('button', 'ya-リンク', 下, '📜 実績（' + 実績.length + '）').onclick = 実績を見せる;
-    札を知らせる(起き);
+    札を知らせる(問い);
   }
   // 版4: 案のある質問・試しをチャットの欄の上へ（同じ中身なら出し直さない）
   var 前の札 = '', 札の針 = 0;
-  function 札を知らせる(起き) {
-    var 問い = 並べる(起き.filter(function (x) { return (x.元 === '質問' || x.元 === '試し') && x.案 && x.案.length; }));
-    var 札 = 問い.slice(0, 3).map(function (x) { return { 鍵: x.鍵, 元: x.元, 題: x.題.slice(0, 160), 案: x.案.slice(0, 6).map(function (a) { return { 字: String(a.字 || ''), 文: String(a.文 || ''), おすすめ: !!a.おすすめ }; }) }; });
+  function 見せ字(a) { return String(a.字 || '') + (a.文 ? ' ' + a.文 : ''); }
+  function 札にする(x) { return { 鍵: x.鍵, 元: x.元, 題: x.題.slice(0, 400), 文: String(x.文 || '').slice(0, 300), 案: (x.案 || []).slice(0, 6).map(function (a) { return { 字: String(a.字 || ''), 文: String(a.文 || ''), おすすめ: !!a.おすすめ }; }) }; }
+  function あとにする(x) { 触[x.鍵] = Date.now(); 書く(); 前の札 = ''; 描く(); }
+  function 問いを描く(問い) {
+    var x = 問い[0], カ = 道具.部品.問いのカード(列, {
+      札: 札にする(x), 番: 1, 数: 問い.length, たたむ: !!蔵.読む('問いをたたむ', false),
+      答える: function (i, a) { 答える(x, a, 見せ字(a), カ); },
+      あとで: 問い.length > 1 ? function () { あとにする(x); } : null,
+      書く: function () { 話題にする(x); 道具.知らせ.出す('チャットの欄の上に札を出したよ。言葉で答えてね'); },
+      たたんだ: function (b) { 蔵.書く('問いをたたむ', b); 描く(); }
+    });
+    カ.setAttribute('data-ya-行', x.鍵);
+  }
+  // 版4→5: 一番上の1問をチャットの欄の上へ（質問箱と同じ 部品.問いのカード で描く。同じ中身なら出し直さない）
+  function 札を知らせる(問い) {
+    var 札 = 問い.slice(0, 1).map(札にする);
     var 印 = JSON.stringify([札, 問い.length]);
     if (印 === 前の札) return; 前の札 = 印;
     clearTimeout(札の針); 札の針 = setTimeout(function () { 道具.掲示板.出す(道具.合図.質問の札, { 札: 札, 数: 問い.length }); }, 0);
   }
   道具.掲示板.聞く(道具.合図.質問に答える, function (d) {
     if (!d || !d.鍵) return;
-    var x = 行たち().filter(function (y) { return y.鍵 === d.鍵; })[0], a = x && x.案 && x.案[+d.番 || 0];
-    if (!x || !a) { 前の札 = ''; 描く(); return; }
-    答える(x, a, String(a.字 || '') + (a.文 ? ' ' + a.文 : ''), 列.querySelector('[data-ya-行="' + (window.CSS && CSS.escape ? CSS.escape(x.鍵) : x.鍵) + '"]'));
+    var x = 行たち().filter(function (y) { return y.鍵 === d.鍵; })[0];
+    if (!x) { 前の札 = ''; 描く(); return; }
+    if (d.あとで) return あとにする(x);
+    if (d.書く) return 話題にする(x);
+    var a = +d.番 >= 0 ? (x.案 && x.案[+d.番]) : (d.案 && d.案.字 ? { 字: String(d.案.字), 文: String(d.案.文 || '') } : null);
+    if (!a) { 前の札 = ''; 描く(); return; }
+    答える(x, a, 見せ字(a), 列.querySelector('[data-ya-行="' + (window.CSS && CSS.escape ? CSS.escape(x.鍵) : x.鍵) + '"]'));
   });
   function 束を描く(b) {
     if (b.行) return 行を描く(b.行);

@@ -1,3 +1,4 @@
+// 会議（版4: セツナの顔が動く。話している間は「話す」、ほかは「立つ」の動き。開いている間だけ再生）
 // 会議（版3: 見える名前は「円卓の間」。ケンジ「宿の会議だね。3人でさ、話せる場所」。塊の名前と合図はそのまま）
 // 会議（版2: 空のときは、愛莉の会話の写しがいつまで届いているかを出す）
 // 会議（版1）2026-12-18 セツナ（ケンジ「愛理と刹那がチャットしてるのを、二人ともの声で聞けたらいい」「俺が打ったものと刹那が打ったものの色分け」
@@ -9,27 +10,28 @@
 //      愛莉 = 宿の「声だけ」（愛莉の声）、セツナ = 宿の「声だけ」の セツナ の声（宿に無ければ端末の声を高めに）、ケンジ = 端末の声を低めに
 //  ・声は次の2行ぶんを先に頼んでおく（往復を待たない）。作った声はこの窓が開いている間だけ覚える
 //  ・✨ Duet で話す = セツナ（Claude Duet）を宿の上に開く（前のチャットの ✨ と同じ）
-土台.塊を登録({ 名前: '会議', 版: 'v3', 道具: ['席', '画面', '口', '話', 'しまう', '掲示板', '声', '小窓', '部品', '知らせ', '鍵'], 席: 'ページ', 聞く: ['話が増えた', '会議を開く'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '会議', 版: 'v4', 道具: ['席', '画面', '口', '話', 'しまう', '掲示板', '声', '小窓', '部品', '知らせ', '鍵'], 席: 'ページ', 聞く: ['話が増えた', '会議を開く'], 出す: [] }, function (道具) {
   var 部 = 道具.部品;
   var 人たち = {
     けんじ: { 名: 'ケンジ', 絵: '', 字: 'ケ', 右: true, 端末: { 高さ: 0.8, 速さ: 1.1 } },
     愛莉: { 名: '愛莉', 絵: '絵/C_愛莉.webp', 字: '愛', 宛先: '愛莉', 端末: { 高さ: 1.1, 速さ: 1.05 } },
-    セツナ: { 名: 'セツナ', 絵: '', 字: '✨', 宛先: 'セツナ', 端末: { 高さ: 1.35,速さ: 1.08 } }
+    セツナ: { 名: 'セツナ', 絵: '絵/セツナ/顔.webp', 動き: { 話す: '絵/セツナ/顔_話す.webm', 立つ: '絵/セツナ/顔_立つ.webm' }, 字: '✨', 宛先: 'セツナ', 端末: { 高さ: 1.35,速さ: 1.08 } }
   };
   function 人(だれ) { return 人たち[だれ] || (だれ === 'けんじ' ? 人たち.けんじ : 人たち.愛莉); }
   function 鍵名(だれ) { return だれ === 'けんじ' || だれ === 'セツナ' ? だれ : '愛莉'; }
 
-  var 箱 = 道具.席.ページ({ 名前: '円卓の間', 絵: '🎙', 見えた: function () { 開いて = true; 描く(); 下へ(); }, 隠れた: function () { 開いて = false; } });
+  var 箱 = 道具.席.ページ({ 名前: '円卓の間', 絵: '🎙', 見えた: function () { 開いて = true; 描く(); 下へ(); 顔を動かす(); }, 隠れた: function () { 開いて = false; 顔を動かす(); } });
   箱.classList.add('会-箱');
   var 開いて = false;
 
   // ---- 3人の顔（ビデオ通話の形）
   var 顔の列 = document.createElement('div'); 顔の列.className = '会-顔たち'; 箱.appendChild(顔の列);
-  var 顔 = {};
+  var 顔 = {}, 動く = {};
   ['けんじ', '愛莉', 'セツナ'].forEach(function (k) {
     var p = 人たち[k], d = document.createElement('div'); d.className = '会-顔'; d.setAttribute('data-だれ', k);
     var 丸 = document.createElement('div'); 丸.className = '会-丸';
     if (p.絵) { var im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.src = p.絵; 丸.appendChild(im); } else 丸.textContent = p.字;
+    if (p.動き) { var v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'none'; v.poster = p.絵; v.className = '会-動き'; 丸.appendChild(v); 動く[k] = { v: v, 動き: p.動き, 今: '' }; }
     var 名 = document.createElement('div'); 名.className = '会-顔の名'; 名.textContent = p.名;
     d.appendChild(丸); d.appendChild(名); 顔の列.appendChild(d); 顔[k] = d;
   });
@@ -155,7 +157,19 @@
     });
   }
   // 読んでいる人の顔と、その行が光る
+  // 動く顔: 開いている間だけ再生（話し中 = 話す、ほか = 立つ）。閉じたら止める
+  function 顔を動かす() {
+    Object.keys(動く).forEach(function (k) {
+      var m = 動く[k], 話し中 = 顔[k].hasAttribute('data-話し中'), 先 = 話し中 ? m.動き.話す : m.動き.立つ;
+      if (!開いて) { try { m.v.pause(); } catch (e) { } return; }
+      if (m.今 !== 先) { m.今 = 先; m.v.src = 先; }
+      try { var r = m.v.play(); if (r && r.catch) r.catch(function () { }); } catch (e) { }
+    });
+  }
   function 光る(鍵) {
+    光る中(鍵); 顔を動かす();
+  }
+  function 光る中(鍵) {
     Object.keys(顔).forEach(function (k) { 顔[k].removeAttribute('data-話し中'); });
     Object.keys(泡).forEach(function (k) { 泡[k].removeAttribute('data-読み中'); });
     if (!鍵 || !今読む) return;
