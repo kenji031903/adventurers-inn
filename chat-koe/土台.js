@@ -156,6 +156,8 @@
   }
   // 速さの記録: 宿への呼びごとに「何秒かかったか」と「前の呼びから何秒あいたか」（あくと宿が冷える）を残す
   var 速さの記録 = [], 前の呼び = 0, 温めの間ms = 90 * 1000;
+  var 門の耳なし = false;
+  function 門の耳を使う() { return !門の耳なし && !鍵の口.見本か() && location.protocol === 'https:' && !/github\.io$/.test(location.hostname) && typeof fetch === 'function'; }
   // 温め: しばらく呼んでいないとき、軽い道（引き出しを見る）を1回だけ呼んで、宿のサーバーと鍵の確かめを起こしておく。
   // 字を打ちはじめた時・画面にもどった時に土台が呼ぶ（塊は何もしなくてよい）
   function 温める(わけ) {
@@ -315,7 +317,7 @@
             仮の文 = つなぐ(仮の文, x.文);
             var 秒 = { 待ち: Math.max(0, n / ac.sampleRate - 重ね秒), 録った: n / ac.sampleRate, 用意: 用意, 往復: 往復, 宿の分: 宿の往復の目安() };
             秒.文 = '話しはじめの字が灰色になるまで約' + (秒.待ち + 秒.用意 + 秒.往復).toFixed(1) + '秒（ためる' + 秒.待ち.toFixed(1) + '・音' + 秒.録った.toFixed(1) + '秒ぶん・用意' + 秒.用意.toFixed(1) + '・送って戻る' + 秒.往復.toFixed(1)
-              + (秒.宿の分 != null ? '＝宿のサーバー' + Math.min(秒.宿の分, 秒.往復).toFixed(1) + '＋聞きとり' + Math.max(0, 秒.往復 - 秒.宿の分).toFixed(1) : '') + '）';
+              + (x.門 ? '＝門の近道（Cloudflare → 聞きとり）' : 秒.宿の分 != null ? '＝宿のサーバー' + Math.min(秒.宿の分, 秒.往復).toFixed(1) + '＋聞きとり' + Math.max(0, 秒.往復 - 秒.宿の分).toFixed(1) : '') + '）';
             try { o.仮の字(仮の文, 番, 仮の秒を出すか ? 秒 : null); } catch (e) { }
           }
           else if (/429|rate|limit|上限|多すぎ|混んで/i.test(x.わけ || '')) 仮やめ = true; // 聞きとりの上限に当たったら、この録りでは仮の字をやめる
@@ -384,7 +386,25 @@
       return new Blob([buf], { type: 'audio/wav' });
     }
     // 声の片を字にする道はここだけ（根幹/聞きとり）。ボイスメモのやり直しもここを通す
+    // 12-18 聞きとりの近道: Cloudflare の住所では、宿の門の /_listen（Groq へ直に）を先に使う。GAS を通る往復（約4秒）がなくなる。
+    //   門に GROQ_KEY がない・通れないときは、この開きの間は今の道（根幹/聞きとり）だけを使う
     function wavを字に(wav) {
+      if (門の耳を使う()) return 門で字に(wav).then(null, function () { 門の耳なし = true; return GASで字に(wav); });
+      return GASで字に(wav);
+    }
+    function 門で字に(wav) {
+      var 止め = typeof AbortController === 'function' ? new AbortController() : null, 時計 = 止め ? setTimeout(function () { 止め.abort(); }, 15000) : null, 始め = Date.now();
+      return fetch('/_listen', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'audio/wav' }, body: wav, signal: 止め ? 止め.signal : undefined }).then(function (r) {
+        clearTimeout(時計);
+        if (!/json/.test(r.headers.get('content-type') || '') || !r.ok) throw new Error('門 ' + r.status);
+        return r.json();
+      }).then(function (j) {
+        if (j && j.わけ && !j.混雑) throw new Error(String(j.わけ)); // 鍵が使えない などは今の道でもう一度
+        速さの記録.push({ 道: '聞きとり（門）', 始め: 始め, 秒: +((Date.now() - 始め) / 1000).toFixed(2), 結果: 'ok' }); if (速さの記録.length > 30) 速さの記録.shift();
+        return { 文: j && typeof j.文 === 'string' ? j.文.trim() : '', わけ: j && j.わけ || '', 門: true };
+      });
+    }
+    function GASで字に(wav) {
       return new Promise(function (ok, ng) {
         var fr = new FileReader();
         fr.onerror = function () { ng(new Error('音を読めなかった')); };

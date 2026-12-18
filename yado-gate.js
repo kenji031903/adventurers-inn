@@ -4,6 +4,9 @@
 // ・ここを通るのは /_key だけ（wrangler.jsonc の run_worker_first）。ほかの絵や頁は今までどおり静かなファイルのまま
 // ・Access が外れても漏れないよう、Access の印（JWT）を自分でも確かめる（チームの公開鍵で署名を見る・期限・発行元）
 // ・鍵は返事にだけ乗せ、どこにも残さない（no-store）
+// 12-18 版2 /_listen（聞きとりの近道）: 声の灰色の字は 宿のサーバー（GAS）を通ると往復だけで4秒かかっていた。
+//   Groq の鍵を Cloudflare の秘密 GROQ_KEY に置き、ここから直に Whisper へ。音（wav そのまま）を受けて { 文 } だけ返す。音も字も残さない。
+//   言葉表・無音の幻を捨てる決まりは 本館.gs の honkanListen0_ と同じ（写し。変えるときは両方）。GROQ_KEY がなければ 404 で、画面は今の道（GAS）へ戻る
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -32,13 +35,38 @@ async function 通った人か(req) {
   return crypto.subtle.verify('RSASSA-PKCS1-v1_5', 鍵, b64u(部[2]), new TextEncoder().encode(部[0] + '.' + 部[1]));
 }
 
+const 聞きとりの言葉 = '冒険者の宿、愛莉、ミスト、奈央、ヒナタ、けんじ、ハンズフリー、司令塔、作業係、引き出し、小窓、頼み、本館、マスコット、根幹、プラグイン、スクリプト、クエスト、目標、記憶、サムネ、日記、保管庫、宝物、トラッカー。';
+const 音の型 = { 'audio/wav': 'wav', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/x-m4a': 'm4a' };
+async function 聞きとる(req, env) {
+  if (!env.GROQ_KEY) return 返す({ わけ: 'GROQ_KEY がまだない' }, 404);
+  const 型 = String(req.headers.get('content-type') || '').split(';')[0].toLowerCase(), 拡張 = 音の型[型];
+  if (!拡張) return 返す({ わけ: '音の形がちがう' }, 415);
+  const 音 = await req.arrayBuffer();
+  if (音.byteLength > 3200000) return 返す({ わけ: '音が長すぎる' }, 413);
+  if (音.byteLength < 800) return 返す({ 文: '' }, 200);
+  const f = new FormData();
+  f.append('file', new Blob([音], { type: 型 }), 'koe.' + 拡張);
+  f.append('model', 'whisper-large-v3'); f.append('language', 'ja'); f.append('response_format', 'json'); f.append('temperature', '0'); f.append('prompt', 聞きとりの言葉);
+  let r; try { r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + String(env.GROQ_KEY).trim() }, body: f }); }
+  catch (e) { return 返す({ わけ: '聞きとりにつながらない' }, 502); }
+  if (r.status === 429) return 返す({ わけ: '混んでいる（429）', 混雑: true }, 200);
+  if (r.status === 401 || r.status === 403) return 返す({ わけ: '鍵が使えない（' + r.status + '）' }, 200);
+  if (!r.ok) return 返す({ わけ: '聞きとりのまちがい ' + r.status }, 200);
+  let j = null; try { j = await r.json(); } catch (e) { }
+  if (!j || typeof j.text !== 'string') return 返す({ わけ: '聞きとりの返事が読めない' }, 200);
+  let 文 = j.text.trim();
+  if (/^(ご視聴|ご清聴|チャンネル登録|字幕|最後までご視聴|ありがとうございました[。！!]*$)/.test(文) || /ご視聴ありがとうございました/.test(文) && 文.length < 24) 文 = '';
+  return 返す({ 文 }, 200);
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key') return env.ASSETS.fetch(req);
-    if (req.method !== 'GET') return 返す({ わけ: 'GET だけ' }, 405);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen') return env.ASSETS.fetch(req);
+    if (req.method !== (u.pathname === '/_key' ? 'GET' : 'POST')) return 返す({ わけ: u.pathname === '/_key' ? 'GET だけ' : 'POST だけ' }, 405);
     let ok = false; try { ok = await 通った人か(req); } catch (e) { return 返す({ わけ: '確かめられない' }, 503); }
     if (!ok) return 返す({ わけ: '入れない' }, 403);
+    if (u.pathname === '/_listen') return 聞きとる(req, env);
     if (!env.YADO_KEY) return 返す({ わけ: 'まだ鍵がしまわれていない' }, 404);
     return 返す({ 鍵: String(env.YADO_KEY).trim() }, 200);
   }
