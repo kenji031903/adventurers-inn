@@ -1,3 +1,4 @@
+// 窓の枠（版6: チャットを開いても窓の大きさは変えない。チャットにかかる窓だけ、入る所まで左へよける（閉じたら元の場所へ）。12-18 ケンジ「パソコンでチャットを開くと窓が半分になる」）
 // 窓の枠（版5: 窓は開くたびに画面の真ん中に出る。大きさは覚えたまま。最小化から戻すときは元の場所）
 // 窓の枠（版4: 左の札を1枚ずつ上下に引いて動かせる・場所を窓ごとに覚える・見た目は木の板にランタン）
 // 窓の枠（版3: 狭い画面でも横の大きさを変えられる・窓ごとに前回の形を覚え、初めての窓は最後に使った形で開く・窓は画面のいちばん上（見出し）までかぶってよい）
@@ -9,7 +10,7 @@
 //  ・窓で開くのは台帳で 窓: true の塊（メニューの中身）。タブのページはいつも後ろにいて、窓を開いたまま字を打てる
 //  ・窓の形（場所と大きさ）は ページごとに しまう に覚える（版3: 狭い画面でも横も変えられる。はじめは横いっぱい）
 // どのページの窓も、ここの 着せる から生まれる（横）。土台は この口があれば窓で、なければ今までどおり全画面で見せる
-土台.塊を登録({ 名前: '窓の枠', 版: 'v5', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '窓の枠', 版: 'v6', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 狭い幅 = 700, 最小幅 = 220, 最小高 = 140, 二度押しms = 320, 上の番 = 10;
   // 版4: 左の札は1枚ずつ、上下に引いて動かせる（横には動かない）。離した所を窓ごとに覚える（しまう '札-窓の名'）。
   //   少ししか動かなければ「押した」＝窓をもどす。札の見た目は今の宿の引き出しのタブ（木の板にランタン）
@@ -51,6 +52,10 @@
     b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     return b;
   }
+  // 版6: チャット（右の板）が開いたら、かかる窓だけ左へよける。大きさはそのまま
+  var よけ手 = [];
+  function 話すの幅() { return document.documentElement.hasAttribute('data-話す') ? Math.min(600, window.innerWidth - 32) : 0; }
+  if (typeof MutationObserver === 'function') new MutationObserver(function () { よけ手.forEach(function (f) { try { f(); } catch (e) { } }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-話す'] });
   function 挟む(v, 下, 上) { return Math.min(上, Math.max(下, v)); }
   function 狭いか() { return window.innerWidth < 狭い幅; }
   function 既定(狭い) { return 狭い ? { x: 0.03, y: 0.2, w: 0.94, h: 0.6 } : { x: 0.46, y: 0.04, w: 0.52, h: 0.82 }; }
@@ -88,7 +93,7 @@
     function 前へ() { 箱.style.zIndex = String(++上の番); }
     function 札を外す() { if (札) { 札.remove(); 札 = null; } }
     var 窓 = {
-      開く: function () { 札を外す(); var 戻す = 状態 === '小'; 状態 = '開き'; 箱.hidden = false; 形 = 整える(形, 親); if (!戻す) { 形.x = (1 - 形.w) / 2; 形.y = (1 - 形.h) / 2; } 置く(); 前へ(); if (o.見えた) o.見えた(); },
+      開く: function () { 札を外す(); var 戻す = 状態 === '小'; 状態 = '開き'; 箱.hidden = false; 形 = 整える(形, 親); if (!戻す) { 形.x = (1 - 形.w) / 2; 形.y = (1 - 形.h) / 2; } よけ前 = null; 置く(); よける(); 前へ(); if (o.見えた) o.見えた(); },
       閉じる: function () { if (状態 === '閉じ') return; 札を外す(); 状態 = '閉じ'; 箱.hidden = true; if (o.隠れた) o.隠れた('閉じた'); },
       最小化: function () {
         if (状態 !== '開き') return; 状態 = '小'; 箱.hidden = true;
@@ -119,11 +124,22 @@
       else 形 = 整える({ x: f.x, y: f.y, w: f.w + dx, h: f.h + dy }, 親);
       置く();
     }
-    function 引きおわり() { if (!引き) return; 引き = null; 覚える(); }
+    function 引きおわり() { if (!引き) return; 引き = null; よけ前 = null; 覚える(); }
     帯.addEventListener('pointerdown', function (ev) { 引きはじめ(ev, '動く'); });
     角.addEventListener('pointerdown', function (ev) { 引きはじめ(ev, '角'); });
     [帯, 角].forEach(function (el) { el.addEventListener('pointermove', 引き中); el.addEventListener('pointerup', 引きおわり); el.addEventListener('pointercancel', 引きおわり); });
     window.addEventListener('resize', function () { if (状態 === '開き') { 形 = 整える(形, 親); 置く(); } });
+    var よけ前 = null;
+    function よける() {
+      var C = 話すの幅();
+      if (!C) { if (よけ前 != null && 状態 === '開き' && !引き) { 形.x = よけ前; 置く(); } よけ前 = null; return; }
+      if (状態 !== '開き' || 最大) return;
+      var W = Math.max(1, 親.clientWidth), 右 = (形.x + 形.w) * W, 端 = window.innerWidth - C - 8 - 親.getBoundingClientRect().left;
+      if (右 <= 端) return;
+      if (よけ前 == null) よけ前 = 形.x;
+      形.x = Math.max(0, (端 - 形.w * W) / W); 置く();
+    }
+    よけ手.push(よける);
     箱.hidden = true;
     return Object.freeze(窓);
   }

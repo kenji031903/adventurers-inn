@@ -157,3 +157,10 @@ html[data-軽く] .mn-頭 .部-札,html[data-軽く] .mn-盤 .部-ボ,html[data-
 .nyu-荷の選びの札,.nyu-荷の品{border:1px solid #d8c08c;background:#fff6e0;color:var(--茶字)}
 .nyu-荷の品[data-日記]{border-color:#c0392b}
 .awa-荷の札{background:#ffffff40}
+/* 12-18 ケンジ: 窓の中は本館のページと同じ岩の壁（プロフィールの 壁.jpg を 420px で並べ、床の色を7割かける） */
+.土台-ページ[data-窓="枠"]{background-color:#fbf4ea;background-image:linear-gradient(#fbf4eab3,#fbf4eab3),url("絵/壁.jpg");background-size:auto,420px;background-repeat:repeat}
+html[data-軽く] .土台-ページ[data-窓="枠"]{background-image:none}
+.sd-題,.sd-日{background:var(--白紙);border:2px solid var(--金枠);border-radius:8px;color:var(--茶字)}
+.sd-行{border-bottom:1px dashed #d8c08c;color:var(--茶字)}
+.sd-箱{border:2px solid var(--木枠);background:var(--白紙);color:#3d8a4a}
+.sd-行[data-済] .sd-箱{background:#e9f3dc;border-color:#7a9a4a}

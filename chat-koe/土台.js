@@ -438,8 +438,12 @@
     画面.上 = 要素('div', '土台-浮き', root);
     警告を描く();
   }
+  var 話す = { 閉じ時計: 0 };
   function 話すを開く(b) {
     b = !!b; if (!画面.話す || 画面.話す.hidden === !b) return;
+    // ぬるっと開く（12-18 ケンジ「すっとじゃなくて、開くような動き」）: 開く時は 出る の動き、閉じる時は しまう の動きが終わってから消す
+    clearTimeout(話す.閉じ時計); 画面.話す.removeAttribute('data-閉じ中');
+    if (!b && !document.documentElement.hasAttribute('data-軽く')) { 画面.話す.setAttribute('data-閉じ中', ''); 話す.閉じ時計 = setTimeout(function () { 画面.話す.removeAttribute('data-閉じ中'); }, 340); }
     画面.話す.hidden = !b;
     if (b) document.documentElement.setAttribute('data-話す', ''); else document.documentElement.removeAttribute('data-話す');
     画面.灯.setAttribute('aria-label', b ? 'チャットを閉じる' : 'チャットを開く');
@@ -660,7 +664,8 @@
       話: {
         預ける: function (口) { if (預け手か(名, '話')) 預かり.話 = 口; },
         足す: function (だれ, 文, o) { return 預かり.話 ? 預かり.話.足す(だれ, 文, o, 名) : null; },
-        前: function (件) { return 預かり.話 ? 預かり.話.前(件) : []; },
+        前: function (件, 部屋) { return 預かり.話 ? 預かり.話.前(件, 部屋) : []; },
+        差し込む: function (新) { return 預かり.話 && 預かり.話.差し込む ? 預かり.話.差し込む(新) : 0; },
         全部: function () { return 預かり.話 ? 預かり.話.全部() : []; },
         直す: function (id, 変え) { return 預かり.話 ? 預かり.話.直す(id, 変え) : false; }
       }

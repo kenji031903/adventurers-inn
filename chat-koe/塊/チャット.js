@@ -1,3 +1,6 @@
+// 版11（12-18 ケンジ「スマホのクロードアプリで打ったチャットが、今の宿には出るのに新しい宿では出ない」）:
+//   宿と同じ 根幹/引き出しの写し（パソコンの愛莉の会話の写し。VS Code でもスマホのクロードでも同じ会話）を見て、まだない行を 開発 の話に差し込む。
+//   相談（株・副業・日常）は 根幹/引き出しの履歴（つなぎ先ごとの写し）を、その先の履歴が新しくなった時だけ読む。見る間は チャットを見ている間 10秒・ほか30秒・隠れている時は見ない
 // 版10（12-18 ケンジ「＋で写真・絵日記へ・スクショ貼りつけ。圧縮してから読む。一度読んだものは置き場へ、7日で消える」）:
 //   入力欄の ＋ の棚（荷）を受けとる。📔 絵日記行きは 写真を日記へ で直接その日の日記へ。ほかは 引き出しで話す の 荷物 で手紙と一緒に送る
 //   （宿のサーバーが 引き出しの荷物/<id>/ に置き、パソコンの見張りが 引き出しの受け取り へ。夜の一段が前の日の分を ゴミ箱 へ移し、7日で消える）。
@@ -19,7 +22,7 @@
 //  🖥 パソコン（宿の引き出しと同じ道）: 根幹/預けた手紙 で 根幹/引き出しで話す を預け、返事は 根幹/引き出しを見る を2秒ごとに見る
 //  ⚡ すぐ（宿の AI の道）: 根幹/AIに話す で チャット/話す。返事はその場で来る
 // 待っている返事は しまう に残すので、閉じて開き直しても続きから見にいく。画面に戻った瞬間にもすぐ見る
-土台.塊を登録({ 名前: 'チャット', 版: 'v10', 道具: ['席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓'], 席: 'ページ', 聞く: ['話が増えた', 'チャットへ渡す', 'みんなと話す'], 出す: ['セツナと話した', '声の会話'] }, function (道具) {
+土台.塊を登録({ 名前: 'チャット', 版: 'v11', 道具: ['席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓'], 席: 'ページ', 聞く: ['話が増えた', 'チャットへ渡す', 'みんなと話す'], 出す: ['セツナと話した', '声の会話'] }, function (道具) {
   var 箱 = 道具.席.ページ({ 名前: 'チャット', 絵: '💬', 見えた: function () { 下へ(); 見回り(); }, 隠れた: function () { } });
   var 帯 = document.createElement('div'); 帯.className = 'ch-帯'; 箱.appendChild(帯);
   // 送り先の札（版7・ケンジ 12-18「基本はもう2段でいい。パソコンだけ・すぐだけ・クリアはいらない」）:
@@ -103,7 +106,7 @@
   }
   function 描き直す() { 列.textContent = ''; 泡々 = {}; var 今の = 部屋(); 道具.話.全部().filter(function (x) { return 行の部屋(x) === 今の; }).slice(-80).forEach(描く行); 下へ(); }
   描き直す();
-  道具.掲示板.聞く(道具.合図.話が増えた, function (d) { if (!d || !d.行 || 行の部屋(d.行) !== 部屋()) return; var 近い = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120; 描く行(d.行); if (近い || d.行.だれ === 'けんじ') 下へ(); });
+  道具.掲示板.聞く(道具.合図.話が増えた, function (d) { if (d && d.まとめて) { if ((d.部屋たち || []).indexOf(部屋()) >= 0) { var 近0 = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120, 上0 = 列.scrollTop; 描き直す(); if (!近0) 列.scrollTop = 上0; } return; } if (!d || !d.行 || 行の部屋(d.行) !== 部屋()) return; var 近い = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120; 描く行(d.行); if (近い || d.行.だれ === 'けんじ') 下へ(); });
 
   // ---- 待っている返事（閉じても残す）
   var 待ち = 道具.しまう.読む('待ち', []); if (!Array.isArray(待ち)) 待ち = [];
@@ -233,6 +236,83 @@
   APIの札();
   // ボイスメモなどから「これを愛莉に」と渡されたら、このページで送る
   道具.掲示板.聞く(道具.合図.チャットへ渡す, function (d) { if (!d || !d.文) return; 道具.画面.ページを見せる('チャット'); 送る(String(d.文)); });
+  // ---- 宿の写し（版11）: パソコンの愛莉の会話を、宿と同じ道で読んで足す
+  var 写し = { 中: false, 時: 0, 印: '', 全部の時: 0, 先ms: 道具.しまう.読む('先の履歴ms', {}) || {} };
+  function 頭を外す(t) {
+    var s = String(t || ''), 前;
+    do { 前 = s; s = s.replace(/^\s*【(?:口調はふだんに戻った|この言葉の装い: [^】\n]{1,8})】[^\n]*\r?\n/, '').replace(/^\s*（(?:返事の形|この相談の話し手|すぐの返事)[^\n]*）\s*\r?\n/, ''); } while (s !== 前);
+    if (s.indexOf(自動の頭) === 0) s = '🤖 ' + s.slice(自動の頭.length).replace(/^\s+/, '');
+    return s;
+  }
+  function 並(t) { return String(t || '').replace(/^🤖\s*/, '').replace(/\s+/g, '').slice(0, 40); }
+  function もうある(部屋名, 人, 文, ms) {
+    var k = 並(文); if (!k) return true;
+    return 道具.話.全部().some(function (y) {
+      if (行の部屋(y) !== 部屋名 || (y.だれ === 'けんじ') !== (人 === 'けんじ')) return false;
+      if (Math.abs((y.時 || 0) - ms) > 36 * 36e5) return false;
+      var j = 並(y.文); return j && (j === k || j.indexOf(k) === 0 || k.indexOf(j) === 0);
+    });
+  }
+  function 裏の種(x, 文) {
+    if (x.種 && x.種 !== 'けんじの言葉' && x.種 !== '愛莉の返事') return x.種;
+    if (x.だれ === 'けんじ' && /^\s*(?:<task-notification|This session is being continued|<[A-Za-z]|\[SYSTEM NOTIFICATION|\[Cross-session|【別の装いのチャットからの報告】)/.test(文)) return 'ほかの裏の知らせ';
+    return '';
+  }
+  function 写しの行々(L, 部屋名, 名) {
+    var 見た = 道具.しまう.読む('見た写し', []); if (!Array.isArray(見た)) 見た = [];
+    var 新 = [], 最後 = 0;
+    (Array.isArray(L) ? L : []).forEach(function (x) {
+      if (!x || !x.文 || x.API === true) return;
+      if (x.札 && x.札 !== 'ふだん') return;
+      var ms = +x.時刻ms || 0, 元 = String(x.文).slice(0, 20000), 鍵 = 部屋名 + '|' + ms + '|' + x.だれ + '|' + 元.slice(0, 40);
+      最後 = Math.max(最後, +x.書いたms || ms);
+      if (見た.indexOf(鍵) >= 0) return; 見た.push(鍵);
+      var 人 = x.だれ === 'けんじ' ? 'けんじ' : 名, 文 = 頭を外す(元) || 元, 種 = 裏の種(x, 文);
+      // 待っている返事が写しで届いたら、その泡を閉じる（宿の 引き出しの待ちを写しで閉じる と同じ）
+      if (人 !== 'けんじ' && x.続き) {
+        var w = 待ち.filter(function (v) { return v.id === String(x.続き); })[0];
+        if (w) { 道具.話.直す(w.行, { だれ: 返し手(w.名), 文: 文, 状態: '', 時: Date.now() }); 待ち = 待ち.filter(function (v) { return v !== w; }); 待ちを書く(); return; }
+      }
+      if (種) { 人 = '知らせ'; 文 = '📨 ' + (x.見出し || (種 === '引き継ぎの要約' ? '会話の引き継ぎ（自動クリア）' : 種 === '作業係の知らせ' ? '作業係からの知らせ' : 'ほかの会話からの知らせ')); }
+      if (もうある(部屋名, 人, 文, ms) || 新.some(function (y) { return y.だれ === 人 && 並(y.文) === 並(文); })) return;
+      新.push({ だれ: 人, 文: 文.slice(0, 8000), 時: ms || Date.now(), 部屋: 部屋名, 写し: 鍵 });
+    });
+    if (見た.length > 600) 見た = 見た.slice(-600);
+    道具.しまう.書く('見た写し', 見た);
+    if (新.length) 道具.話.差し込む(新);
+    return 最後;
+  }
+  function 写しを見る(急ぐ) {
+    if (写し.中 && Date.now() - 写し.時 < 40e3) return;
+    if (document.hidden || !道具.鍵.使える()) return;
+    var から = +道具.しまう.読む('写しから', 0) || 0, 初め = !から;
+    if (初め) から = Date.now() - 24 * 36e5;
+    var 送 = { から: Math.max(0, から - 12e4) };
+    if (写し.印 && Date.now() - 写し.全部の時 < 15e4) 送.印 = 写し.印;
+    写し.中 = true; 写し.時 = Date.now();
+    道具.口.呼ぶ(道具.道.引き出しの写し, 送, { ms: 30000 }).then(function (r) {
+      写し.中 = false; r = r || {};
+      if (r.変わりなし) return;
+      写し.印 = typeof r.印 === 'string' ? r.印 : ''; 写し.全部の時 = Date.now();
+      APIの残りを見る(r.量);
+      var 最後 = 写しの行々(r.行, '開発', '愛莉');
+      if (初め || 最後 > から) 道具.しまう.書く('写しから', Math.max(最後, 初め ? Date.now() - 24 * 36e5 : から));
+      (Array.isArray(r.つなぎ先) ? r.つなぎ先 : []).forEach(function (t) {
+        if (!t || 相談たち.indexOf(t.名前) < 1 || t.メイン) return;
+        if (+t.履歴ms > (+写し.先ms[t.名前] || 0)) 先を読む(t.名前, +t.履歴ms);
+      });
+    }, function () { 写し.中 = false; });
+  }
+  function 先を読む(名前, 履歴ms) {
+    var 前の = +写し.先ms[名前] || 0, d = { 名前: 名前 }; if (前の) d.から = 前の - 12e4;
+    道具.口.呼ぶ(道具.道.引き出しの履歴, d, { ms: 30000 }).then(function (r) {
+      写しの行々(r && r.行, 名前, 顔々[名前].名);
+      写し.先ms[名前] = 履歴ms || Date.now(); 道具.しまう.書く('先の履歴ms', 写し.先ms);
+    }, function () { });
+  }
+  setTimeout(function () { 写しを見る(); }, 1500);
+  setInterval(function () { var 見て = 箱 && 箱.offsetParent !== null; if (Date.now() - 写し.時 > (見て ? 10e3 : 30e3)) 写しを見る(); }, 2000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { 写し.中 = false; 写しを見る(); } });
   setInterval(見回り, 2000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) 見回り(); });
   window.addEventListener('focus', 見回り);
