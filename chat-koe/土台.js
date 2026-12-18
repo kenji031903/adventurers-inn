@@ -150,7 +150,7 @@
     function 測りおわり(結果) { 測り.秒 = +((Date.now() - 測り.始め) / 1000).toFixed(2); 測り.結果 = 結果; 速さの記録.push(測り); if (速さの記録.length > 30) 速さの記録.shift(); }
     return fetch(k.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(体), redirect: 'follow', signal: 止め ? 止め.signal : undefined })
       .then(function (r) { if (!r.ok) throw new Error('サーバー ' + r.status); return r.text(); })
-      .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('口がまだ開いていない'); } if (j && j.まちがい) throw new Error(String(j.まちがい)); return j; },
+      .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('口がまだ開いていない'); } if (j && j.まちがい) throw new Error(String(j.まちがい) === '鍵がちがう' && 組 !== '根幹/引き出しを見る' ? '宿のサーバーがこの道をまだ通していない（鍵は合っていても出る）' : String(j.まちがい)); return j; },
         function (e) { if (e && e.name === 'AbortError') throw new Error('時間切れ'); var m = e && e.message; throw new Error(/^サーバー \d+$/.test(String(m)) ? m : '口につながらない'); })
       .then(function (j) { clearTimeout(時計); 測りおわり('ok'); return j; }, function (e) { clearTimeout(時計); 測りおわり(String(e && e.message || e)); throw e; });
   }
