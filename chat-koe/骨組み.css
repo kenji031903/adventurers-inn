@@ -1535,3 +1535,16 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .shk-戻す帯[hidden]{display:none}
 .shk-戻す字{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shk-戻すボ{border:0;border-radius:14px;background:#f0c060;color:#3b2a18;font:inherit;font-weight:700;padding:4px 12px;cursor:pointer}
+/* 進捗 v7: 誰の色（愛莉＝青・セツナ＝橙・ふたり＝半々） */
+.shk{--shk-愛莉:#4f6fd8;--shk-セツナ:#e08a2e}
+.shk-点{padding-left:8px;border-left:3px solid transparent;border-radius:2px}
+.shk-点[data-誰=愛莉]{border-left-color:var(--shk-愛莉)}
+.shk-点[data-誰=セツナ]{border-left-color:var(--shk-セツナ)}
+.shk-点[data-誰=ふたり]{border-left:0;padding-left:11px;background:linear-gradient(var(--shk-愛莉),var(--shk-愛莉)) 0 0/3px 50% no-repeat,linear-gradient(var(--shk-セツナ),var(--shk-セツナ)) 0 100%/3px 50% no-repeat}
+.shk-問い[data-誰=愛莉]{box-shadow:inset 4px 0 0 var(--shk-愛莉)}
+.shk-問い[data-誰=セツナ]{box-shadow:inset 4px 0 0 var(--shk-セツナ)}
+.shk-問い[data-誰=ふたり]{box-shadow:inset 4px 0 0 var(--shk-愛莉);background-image:linear-gradient(var(--shk-セツナ),var(--shk-セツナ));background-size:4px 50%;background-position:0 100%;background-repeat:no-repeat}
+.shk-顔たち{display:inline-flex;flex:0 0 auto}
+.shk-顔たち .shk-顔+.shk-顔{margin-left:-6px}
+.shk-点[data-誰=愛莉] .shk-顔{border-color:var(--shk-愛莉)}
+.shk-点[data-誰=セツナ] .shk-顔{border-color:var(--shk-セツナ)}
