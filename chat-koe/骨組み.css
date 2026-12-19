@@ -1528,3 +1528,39 @@ button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2
 .部-選びの品{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;border:1px solid transparent;border-radius:10px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .部-選びの品[aria-pressed="true"]{border-color:var(--差し色);background:var(--差し色2)}
 .部-選びの品 img,.部-選びの字{flex:0 0 36px;width:36px;height:36px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--床);font-weight:700}
+/* 帽子の会議 版1（bk-）: 円卓を囲む6つの席・机の真ん中の議題と巻物・机の上の色の札。帽子の色は変数 */
+.bk-箱{--bk-白:#e9edf2;--bk-黄:#f2c94c;--bk-黒:#3d3d46;--bk-緑:#4caf7a;--bk-赤:#e0574f;--bk-青:#4f7fd8;display:flex;flex-direction:column;min-height:0;height:100%}
+.bk-頭{display:flex;align-items:center;gap:6px;padding:6px 10px}
+.bk-題{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-部屋{position:relative;flex:0 0 auto;height:min(46vh,330px);margin:4px 8px}
+.bk-机{position:absolute;left:50%;top:50%;width:58%;height:52%;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 14px;text-align:center;border:1px solid var(--枠);background:var(--面)}
+.bk-机の題{font-weight:700;font-size:14px;line-height:1.35;max-height:3.9em;overflow:hidden}
+.bk-巻物{max-width:100%;max-height:60%;overflow:auto;padding:6px 10px;border-radius:8px;font-size:12.5px;line-height:1.45;text-align:left}
+.bk-巻物[hidden]{display:none}
+.bk-巻物の頭{font-weight:700;margin-bottom:2px}
+.bk-問い{margin-top:3px}
+.bk-席{--r-x:44%;--r-y:43%;position:absolute;left:calc(50% + cos(var(--角)) * var(--r-x));top:calc(50% + sin(var(--角)) * var(--r-y));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.bk-顔{position:relative;width:48px;height:48px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:700;border:3px solid var(--bk-色,#ccc);background:var(--面);box-shadow:0 2px 6px #0003;transition:box-shadow .3s,transform .3s}
+.bk-顔 img{width:100%;height:100%;object-fit:cover}
+.bk-帽子{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:18px;line-height:1;filter:drop-shadow(0 1px 1px #0006)}
+.bk-帽子::after{content:'';position:absolute;left:50%;bottom:3px;width:70%;height:4px;transform:translateX(-50%);border-radius:2px;background:var(--bk-色)}
+.bk-名{font-size:11px;font-weight:700;white-space:nowrap;padding:0 6px;border-radius:8px;background:var(--面);border:1px solid var(--枠)}
+.bk-席[data-色=白]{--bk-色:var(--bk-白)}.bk-席[data-色=黄]{--bk-色:var(--bk-黄)}.bk-席[data-色=黒]{--bk-色:var(--bk-黒)}.bk-席[data-色=緑]{--bk-色:var(--bk-緑)}.bk-席[data-色=赤]{--bk-色:var(--bk-赤)}.bk-席[data-色=青]{--bk-色:var(--bk-青)}
+.bk-席[data-考え中] .bk-顔{box-shadow:0 0 0 4px var(--bk-色),0 0 16px var(--bk-色);animation:bk-息 1.4s ease-in-out infinite}
+.bk-席[data-置いた] .bk-顔{transform:scale(1.04)}
+@keyframes bk-息{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.bk-席[data-考え中] .bk-顔{animation:none}}
+.bk-札たち{flex:1 1 auto;min-height:80px;overflow-y:auto;padding:4px 10px 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start}
+.bk-空{grid-column:1/-1;font-size:13px;color:var(--薄い文字);padding:8px 4px;line-height:1.5}
+.bk-札{border-radius:10px;padding:7px 9px;border:1px solid var(--枠);border-top:5px solid var(--bk-色);background:var(--面);font-size:13px;line-height:1.5;min-width:0}
+.bk-札[data-色=白]{--bk-色:var(--bk-白)}.bk-札[data-色=黄]{--bk-色:var(--bk-黄)}.bk-札[data-色=黒]{--bk-色:var(--bk-黒)}.bk-札[data-色=緑]{--bk-色:var(--bk-緑)}.bk-札[data-色=赤]{--bk-色:var(--bk-赤)}
+.bk-札[data-待ち] .bk-札の字{color:var(--薄い文字)}
+.bk-札の上{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:11.5px;font-weight:700}
+.bk-札の名{margin-left:auto;color:var(--薄い文字)}
+.bk-読む{border:0;background:none;padding:0 2px;font-size:13px;cursor:pointer}
+.bk-札の字{white-space:pre-wrap;word-break:break-word}
+.bk-下{display:flex;justify-content:flex-end;padding:0 10px}
+.bk-下 .部-ボ[hidden]{display:none}
+/* 進捗 版9: 済んだ目標の札（一覧の下にたたむ） */
+.shk-済みの札{display:block;width:100%;margin:6px 0 2px;padding:8px 10px;border:1px dashed var(--枠);border-radius:10px;background:none;font:inherit;font-size:13px;color:var(--薄い文字);text-align:left;cursor:pointer}
+.shk-行[data-状=済み]{opacity:.7}

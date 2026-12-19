@@ -1,3 +1,4 @@
+// 泡（版11: 12-19 o.個別へ があれば、顔の札のいちばん上に「💬 〇〇と2人で話す」（チャットの個別の窓へ）
 // 泡（版10: 12-19 ケンジ「止まってるセツナが目つぶってる・俺もアイコン欲しい（ダミーで、押したら画像を入れられる）・2人もどの服か選べるように」:
 //   顔を押すと 選ぶ札（部品）。愛莉は 星空ドレス／スタークウェーサー／いつもの、セツナは今の服（服が増えたら 服たち に1行）。ケンジは右に顔（ダミーは「ケ」）、押すと写真を選ぶ。選んだものはこの端末にしまう
 // 泡（版9: 12-19 ケンジ「LINEみたいにアイコンにしたい。ほぼLINEの使い勝手」: 相手の泡は左に丸い顔・上に名前・時刻は泡の外の下すみ。同じ人が続くと顔と名前は1回だけ。
@@ -10,7 +11,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v10', 道具: ['泡', '声', '部品', '掲示板', 'しまう'], 席: 'なし', 聞く: [], 出す: ['書庫で開く'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v11', 道具: ['泡', '声', '部品', '掲示板', 'しまう'], 席: 'なし', 聞く: [], 出す: ['書庫で開く'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -56,25 +57,27 @@
   };
   function 顔の服(だれ) { var a = 服たち[だれ]; if (!a) return null; var 選 = (道具.しまう.読む('顔の服', {}) || {})[だれ]; return a.filter(function (x) { return x.名 === 選; })[0] || a[0]; }
   function 自分の顔() { var u = 道具.しまう.読む('自分の顔', ''); return typeof u === 'string' && /^data:image\//.test(u) ? u : ''; }
-  function 顔を作る(だれ) {
+  function 顔を作る(だれ, 個別へ) {
     var f = 顔の服(だれ), 丸 = document.createElement('button'); 丸.type = 'button'; 丸.className = 'awa-顔'; 丸.setAttribute('data-顔', String(だれ || ''));
     var 自 = だれ === 自分, u = 自 ? 自分の顔() : f ? f.絵 : '';
     丸.setAttribute('aria-label', 自 ? '自分のアイコンを変える' : String(だれ) + 'の顔の服を選ぶ');
     if (u) { var im = document.createElement('img'); im.alt = ''; im.src = u; im.loading = 'lazy'; im.decoding = 'async'; 丸.appendChild(im); }
     else 丸.textContent = 自 ? 'ケ' : String(だれ || '?').slice(0, 1);
-    丸.onclick = function (ev) { ev.stopPropagation(); if (自) 自分の顔を選ぶ(丸); else 服を選ぶ(丸, だれ); };
+    丸.個別へ = 個別へ; 丸.onclick = function (ev) { ev.stopPropagation(); if (自) 自分の顔を選ぶ(丸); else 服を選ぶ(丸, だれ, 個別へ); };
     return 丸;
   }
   // 同じ人の顔を いま出ている全部の泡で描き直す（選んだすぐあと）
   function 顔を替える(だれ) {
     document.querySelectorAll('.awa-顔[data-顔="' + だれ + '"]').forEach(function (丸) {
       if (丸.classList.contains('awa-顔の空き')) return;
-      止める(丸); var 新 = 顔を作る(だれ); 丸.replaceWith(新);
+      止める(丸); var 新 = 顔を作る(だれ, 丸.個別へ); 丸.replaceWith(新);
     });
   }
-  function 服を選ぶ(丸, だれ) {
-    var a = 服たち[だれ]; if (!a) return; var 今 = 顔の服(だれ);
-    道具.部品.選ぶ札(丸, { 題: だれ + 'の顔の服' + (a.length < 2 ? '（服が増えたらここに並ぶよ）' : ''), 候補: a.map(function (x) { return { 名: x.名, 絵: x.絵, 今: x === 今 }; }), 選んだ: function (名) {
+  function 服を選ぶ(丸, だれ, 個別へ) {
+    var a = 服たち[だれ]; if (!a) return; var 今 = 顔の服(だれ), 二人 = '💬 ' + だれ + 'と2人で話す';
+    var 候補 = a.map(function (x) { return { 名: x.名, 絵: x.絵, 今: x === 今 }; }); if (個別へ) 候補.unshift({ 名: 二人, 字: '💬' });
+    道具.部品.選ぶ札(丸, { 題: だれ + (個別へ ? '' : 'の顔の服') + (a.length < 2 && !個別へ ? '（服が増えたらここに並ぶよ）' : ''), 候補: 候補, 選んだ: function (名) {
+      if (名 === 二人) { 個別へ(); return; }
       var m = 道具.しまう.読む('顔の服', {}) || {}; m[だれ] = 名; 道具.しまう.書く('顔の服', m); 顔を替える(だれ);
     } });
   }
@@ -130,7 +133,7 @@
     if (o.id) 泡.setAttribute('data-id', o.id);
     var 体 = 行, 並び = 行;
     if (種 === '相手') {
-      行.appendChild(続き ? (function () { var e = document.createElement('span'); e.className = 'awa-顔 awa-顔の空き'; return e; })() : 顔を作る(だれ));
+      行.appendChild(続き ? (function () { var e = document.createElement('span'); e.className = 'awa-顔 awa-顔の空き'; return e; })() : 顔を作る(だれ, o.個別へ));
       体 = document.createElement('div'); 体.className = 'awa-体'; 行.appendChild(体);
       if (!続き) { var 名 = document.createElement('div'); 名.className = 'awa-名'; 名.textContent = だれ; 体.appendChild(名); }
     }
@@ -173,5 +176,6 @@
       待ち: 待ちにする
     };
   }
-  道具.泡.預ける(Object.freeze({ 足す: 足す, 本の札: 本の札 }));
+  // 版11: 顔の絵を貸す（円卓の会議など。チャットと同じ顔・同じ服）。けんじ は自分で入れた写真（なければ空）
+  道具.泡.預ける(Object.freeze({ 足す: 足す, 本の札: 本の札, 顔の絵: function (だれ) { if (だれ === 自分) return 自分の顔(); var f = 顔の服(だれ); return f ? f.絵 : ''; } }));
 });
