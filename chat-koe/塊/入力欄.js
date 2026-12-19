@@ -1,4 +1,6 @@
-// 入力欄 版17（12-19）: 📋 送らずに写す（字があるときだけ）。声を付ける は 仮（灰色の字の置き場）を受け取れる・影の中の欄でもカーソル位置に入る
+// 入力欄 版19（12-19 頼み67 写真が送れない）: 上げる荷・大きいのを足す は 宿のサーバーの 荷の上げ口 へ「上げid 付きの欠片」（番・全部・b64）で上げ、荷は {上げid, 名前, 型, 大きさ} で返す（前の版18 はドライブへ直接 PUT する作りで、サーバーの約束と食い違っていた）。
+//   欠片は 14400字（宿の入口が 荷の上げ口 の手紙を 20000字までしか通さないため）→ 1つの荷は 約843KB まで。縮める は 800KB 以下を目指す
+// 版17（12-19）: 📋 送らずに写す（字があるときだけ）。声を付ける は 仮（灰色の字の置き場）を受け取れる・影の中の欄でもカーソル位置に入る
 // 版16（12-19）: 声を付ける(欄, ボタン) を貸す。メモ・ホワイトボードも 宿の 🎤（話しているそばから灰色の字）をここから借りる
 // 版15（12-19 ケンジ「マイクは通った。でも送れない」）: 録っている間に ➤ を押すと、録りを止めて字になるのを待ってから送る（前は欄が空のままなので何も起きなかった）。
 //   字が来なければ灰色の字で送る。どの欄も同じ（横）
@@ -25,7 +27,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v18', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v19', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -180,14 +182,14 @@
         }, function () { 読み--; 道具.知らせ.出す((f.name || 'ファイル') + ' は読めなかったよ'); 描く(); });
       });
     }
-    // 大きい荷（動画・5MB超のファイル）: ドライブへ直接。上げ終わるまで送れない（読み に数える）
+    // 大きい荷（動画・5MB超のファイル）: 宿のサーバーへ欠片で上げる（版19）。上げ終わるまで送れない（読み に数える）。今の入口は 約843KB まで
     var 上げ中 = [];
     function 大きいのを足す(f) {
-      if (f.size > 大きい上限) { 道具.知らせ.出す((f.name || 'ファイル') + ' は大きすぎるよ（1GBまで）'); return; }
+      if (f.size > 上げの上限()) { 道具.知らせ.出す((f.name || 'ファイル') + ' は大きすぎるよ（今の宿は約' + Math.floor(上げの上限() / 1000) + 'KBまで）'); return; }
       var 名 = String(f.name || 'ファイル').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 80), 札 = { 名前: 名, 割: 0 };
       上げ中.push(札); 読み++; 描く();
       Promise.all([上げる(f, 名, function (割) { 札.割 = 割; 描く(); }), /^video\//.test(f.type || '') ? 動画のこま(f) : Promise.resolve([])]).then(function (r) {
-        品々.push({ 名前: 名, 型: f.type || 'application/octet-stream', ドライブ: r[0], 大きさ: f.size, こま: r[1], 絵: r[1][0] ? 'data:image/jpeg;base64,' + r[1][0] : '', 行き先: 'いつもどおり', 撮: Number(f.lastModified) || Date.now() });
+        品々.push({ 名前: 名, 型: f.type || 'application/octet-stream', 上げid: r[0], 大きさ: f.size, こま: r[1], 絵: r[1][0] ? 'data:image/jpeg;base64,' + r[1][0] : '', 行き先: 'いつもどおり', 撮: Number(f.lastModified) || Date.now() });
       }, function (e) { 道具.知らせ.出す(名 + ' を上げられなかったよ（' + String(e && (e.わけ || e.message) || e).slice(0, 40) + '）'); }).then(function () { 上げ中.splice(上げ中.indexOf(札), 1); 読み--; 描く(); });
     }
     function 描く() {
@@ -196,7 +198,7 @@
       品々.forEach(function (x, i) {
         var c = document.createElement('div'); c.className = 'nyu-荷の品'; if (x.行き先 === '絵日記') c.setAttribute('data-日記', '1');
         if (x.絵) { var im = document.createElement('img'); im.className = 'nyu-荷の絵'; im.alt = ''; im.src = x.絵; c.appendChild(im); }
-        var n = document.createElement('span'); n.className = 'nyu-荷の名'; n.textContent = (x.行き先 === '絵日記' ? '📔 ' : (x.ドライブ ? '☁ ' : x.絵 ? '' : '📎 ')) + x.名前; c.appendChild(n);
+        var n = document.createElement('span'); n.className = 'nyu-荷の名'; n.textContent = (x.行き先 === '絵日記' ? '📔 ' : (x.上げid ? '☁ ' : x.絵 ? '' : '📎 ')) + x.名前; c.appendChild(n);
         if (x.絵 && x.b64) { var e = document.createElement('button'); e.className = 'nyu-荷の手'; e.textContent = '✏'; e.setAttribute('aria-label', x.名前 + ' に書きこむ');
           e.onclick = function () { 手直し(x).then(function (f) {
             if (!f) return; 読み++; 描く();
@@ -213,39 +215,51 @@
     function 戻す(a) { a.forEach(function (x) { if (品々.length < 荷の最多) 品々.push(x); else 道具.知らせ.出す(x.名前 + ' は入りきらなかったよ'); }); 描く(); }
     return { 選び: 選び, 並び: 並び, 品: function () { return 品々.slice(); }, 読み中: function () { return 読み > 0; }, 空に: function () { 品々 = []; 描く(); }, 戻す: 戻す };
   }
-  // 版18（12-19 頼み21）: 上げる荷(荷々): 1通に入らない写真（b64 の荷）をドライブへ直接上げ、{ドライブ: id} の荷にして返す。チャットが使う
+  // 版19（12-19 頼み67・写真が送れない）: 上げる荷(荷々): 1通に入らない写真（b64 の荷）を、宿のサーバーの 荷の上げ口 へ「上げid 付きの欠片」で上げ、{上げid, 名前, 型, 大きさ…} の荷にして返す。チャットが使う
+  //   （前の版18 はドライブの上げ口URLが返ると見込んで直接 PUT していたが、サーバーは 上げid の欠片しか受けない約束だった＝食い違い）
   function 上げる荷(荷々) {
     return Promise.all((荷々 || []).map(function (x) {
-      if (!x || x.ドライブ || !x.b64) return x;
+      if (!x || x.上げid || !x.b64) return x;
       var bin = atob(x.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       var f = new Blob([u8], { type: x.型 || 'application/octet-stream' });
-      return 上げる(f, x.名前 || '写真', function () { }).then(function (id) { return { 名前: x.名前, 型: x.型, ドライブ: id, 大きさ: f.size, 絵: x.絵 || '', 行き先: x.行き先 || 'いつもどおり', 撮: x.撮 || Date.now() }; });
+      return 上げる(f, x.名前 || '写真', function () { }).then(function (id) { return { 名前: x.名前, 型: x.型, 上げid: id, 大きさ: f.size, 絵: x.絵 || '', 行き先: x.行き先 || 'いつもどおり', 撮: x.撮 || Date.now() }; });
     }));
   }
-  // ---- ☁ ドライブへ直接（宿は上げ口を作るだけ。中身は宿を通らない）
-  var 大きい上限 = 1024 * 1024 * 1024, 切れの大きさ = 8 * 1024 * 1024, 上げの席 = 3, 上げの待ち = [], 上げの今 = 0;
+  // ---- ☁ 宿のサーバーへ欠片で上げる（根幹/荷の上げ口: {上げid,名前,型,番,全部,b64} → {受けた,全部,揃った}。番は0から・全部は80まで）
+  //   欠片の大きさ: サーバー本体は 1切れ3MB まで受けるが、宿の入口（JSONの口）は 荷の上げ口 の手紙を 20000字までしか通さない。
+  //   だから今は 1切れ = b64 14400字（生 10800 バイト）にして、手紙ぜんたいを 20000字の中に収める → 1つの荷は 80切れ = 約 843KB まで。
+  //   入口が 荷の上げ口 を大きい手紙の道に足したら 切れの字 を 4194304（生3MB）へ上げるだけでよい
+  var 切れの字 = 14400, 切れの数 = 80, 上げの席 = 3, 上げの待ち = [], 上げの今 = 0;
+  function 切れの生() { return 切れの字 / 4 * 3; }
+  function 上げの上限() { return 切れの生() * 切れの数; }
   function 席を取る() { return new Promise(function (ok) { if (上げの今 < 上げの席) { 上げの今++; ok(); } else 上げの待ち.push(ok); }); }
   function 席を返す() { var n = 上げの待ち.shift(); if (n) n(); else 上げの今--; }
-  function 上げる(f, 名, 進み) {
-    return 席を取る().then(function () {
-      return 道具.口.呼ぶ(道具.道.荷の上げ口, { 名前: 名, 型: f.type || 'application/octet-stream', 大きさ: f.size, 元: location.origin }).then(function (r) {
-        if (!r || !/^https:\/\/www\.googleapis\.com\/upload\/drive\//.test(String(r.上げ口 || ''))) throw { わけ: '宿が上げ口を返さなかった' + (r && (r.わけ || r.まちがい) ? '：' + String(r.わけ || r.まちがい).slice(0, 40) : '（宿の直し待ち）') };
-        return 切って上げる(String(r.上げ口), f, 進み);
-      });
-    }).then(function (id) { 席を返す(); return id; }, function (e) { 席を返す(); throw e; });
+  function 上げidを作る() {
+    var 字 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', a = new Uint8Array(24), s = '';
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    for (var i = 0; i < a.length; i++) s += 字.charAt(a[i] % 字.length);
+    return s;
   }
-  function 切って上げる(口, f, 進み) {
-    var 全 = f.size;
-    function 一切れ(a, 試し) {
-      var b = Math.min(全, a + 切れの大きさ);
-      return fetch(口, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + (全 ? a + '-' + (b - 1) : '*') + '/' + 全 }, body: f.slice(a, b) }).then(function (res) {
-        if (res.status === 308) { 進み(b / 全); return 一切れ(b, 0); }
-        if (res.ok) return res.json().then(function (j) { 進み(1); if (!j || !j.id) throw { わけ: '上げたあとの印がない' }; return String(j.id); });
-        if (res.status >= 500 && 試し < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (試し + 1)); }).then(function () { return 一切れ(a, 試し + 1); });
-        throw { わけ: 'ドライブが ' + res.status + ' を返した' };
-      }, function (e) { if (試し < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (試し + 1)); }).then(function () { return 一切れ(a, 試し + 1); }); throw { わけ: 'ドライブへの直送がブラウザで止められた（上げ口の Origin 待ち）' }; });
+  function 上げる(f, 名, 進み) {
+    var 生 = 切れの生(), 全 = Math.max(1, Math.ceil(f.size / 生)), id = 上げidを作る(), 型 = f.type || 'application/octet-stream';
+    if (f.size > 上げの上限()) return Promise.reject({ わけ: '宿に上げられるのは約' + Math.floor(上げの上限() / 1000) + 'KBまで' });
+    var 札 = String(名 || '写真').slice(0, 40);
+    function 一切れ(番, 試し) {
+      return b64で読む(f.slice(番 * 生, Math.min(f.size, (番 + 1) * 生))).then(function (b) {
+        return 道具.口.呼ぶ(道具.道.荷の上げ口, { 上げid: id, 名前: 札, 型: 型, 番: 番, 全部: 全, b64: b });
+      }).then(function (r) {
+        if (!r || r.わけ || r.まちがい) throw { わけ: '宿が欠片を受けなかった' + (r && (r.わけ || r.まちがい) ? '：' + String(r.わけ || r.まちがい).slice(0, 40) : '') };
+        進み((番 + 1) / 全);
+        if (番 + 1 < 全) return 一切れ(番 + 1, 0);
+        if (!r.揃った) throw { わけ: '宿で荷がそろわなかった' };
+        return id;
+      }, function (e) {
+        if (e && e.わけ) throw e;
+        if (試し < 2) return new Promise(function (ok) { setTimeout(ok, 1200 * (試し + 1)); }).then(function () { return 一切れ(番, 試し + 1); });
+        throw { わけ: '宿へ上げられなかった（' + String(e && e.message || e).slice(0, 40) + '）' };
+      });
     }
-    return 一切れ(0, 0);
+    return 席を取る().then(function () { return 一切れ(0, 0); }).then(function (r) { 席を返す(); return r; }, function (e) { 席を返す(); throw e; });
   }
   // 動画から3こま（AIが中身を見るため）。読めない端末なら こまなし
   function 動画のこま(f) {
@@ -395,6 +409,9 @@
       var 本 = 描き出す(開, 縮めの長辺, 型, 0.7).then(function (b) {
         if (b && b.size > 縮めの重さ && 型 === 'image/jpeg') return 描き出す(開, 縮めの長辺, 型, 0.6);
         return b;
+      }).then(function (b) { // 版19: 宿へ欠片で上げられる大きさ（約843KB）に収める。超えるなら長辺を縮めて質を下げる
+        if (b && b.size > 上げの上限() * 0.95 && 型 === 'image/jpeg') return 描き出す(開, 900, 型, 0.55).then(function (c) { return c && c.size < b.size ? c : b; });
+        return b;
       });
       return 本.then(function (b) {
         return 描き出す(開, 240, 'image/jpeg', 0.6).then(function (小) {
@@ -417,7 +434,7 @@
   }
   // ---- 📥 ストック（棚）。版8: 元の宿の「まとめて送る」と同じ形。中身は この塊に1つだけ（チャットも質問箱も試しも同じ引き出しに入る＝横）
   //   ためるとすぐ欄の上に「▾ 📥 ためた N通」が出る。行を押すと欄へ戻す、✕ で消す、📮 まとめて送る（N）で1通にして送る
-  var 貯めの最多 = 20, 貯めの字の上限 = 4000, 一度の荷 = 6; // 一度の荷: 宿が1通で受けとれる数（HONKAN_DRAWER_FILES）。ドライブ直送の荷は数えない
+  var 貯めの最多 = 20, 貯めの字の上限 = 4000, 一度の荷 = 6; // 一度の荷: 宿が1通で受けとれる数（HONKAN_DRAWER_FILES）。上げid の荷（宿へ欠片で上げた荷）は数えない
   var 引き = { 品: null, 描き手: [] };
   function 引きの品() {
     if (引き.品) return 引き.品;
@@ -472,7 +489,7 @@
       var 送る品 = 品.slice(); 送り中 = true;
       Promise.all(送る品.map(荷を出す)).then(function (荷々々) {
         送り中 = false;
-        var 全荷 = [].concat.apply([], 荷々々), 字の荷 = 全荷.filter(function (y) { return !y.ドライブ && y.行き先 !== '絵日記'; }).length;
+        var 全荷 = [].concat.apply([], 荷々々), 字の荷 = 全荷.filter(function (y) { return !y.上げid && y.行き先 !== '絵日記'; }).length;
         if (字の荷 > 一度の荷) { 道具.知らせ.出す('写真とファイルは1回に' + 一度の荷 + 'つまで（いま' + 字の荷 + 'つ）。行を押して欄に戻し、分けて送ってね'); return; }
         var 文 = 送る品.map(function (x, i) { var a = 荷々々[i]; return (i + 1) + '. ' + x.字 + (a.length ? '\n（📎 ' + 荷の名(a) + '）' : ''); }).join('\n\n');
         var r = typeof o.まとめて送る === 'function' ? o.まとめて送る(送る品.map(function (x) { return x.字; }), 文, 全荷) : (typeof o.送る === 'function' ? o.送る(文, 全荷) : false);

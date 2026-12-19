@@ -42,17 +42,42 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
 
     // チャットを開く・送る→受け取る
     await p.click('.土台-灯'); await p.waitForTimeout(1000);
-    見る(幅名 + ' チャットが開く（入力欄）', await p.$('.nyu-欄'));
-    await p.fill('.nyu-欄', '通しの試し: 今日の予定を教えて'); await p.click('.nyu-送'); await p.waitForTimeout(2500);
+    // （頼み67）入力欄はみんなの部屋にもあって、見えている欄が最初とは限らない。見えているものだけを使う
+    const 見え = s => p.locator(s + ':visible').first();
+    // 今の宿は 開くと「進捗」の頁が出る。話す欄は MAX（先頭の切りかえ）を押してから
+    await p.locator('.ch-先').first().click(); await p.waitForTimeout(1200);
+    見る(幅名 + ' チャットが開く（入力欄）', await 見え('.nyu-欄').count());
+    await 見え('.nyu-欄').fill('通しの試し: 今日の予定を教えて'); await 見え('.nyu-送').click(); await p.waitForTimeout(2500);
     見る(幅名 + ' 送ると自分の泡が出る', await p.$('.awa[data-だれ=自分]'));
     const 返事 = await p.$$('.awa[data-だれ="相手"]');
     見る(幅名 + ' 受け取ると相手（愛莉）の泡が出る', 返事.length >= 1, '数=' + 返事.length);
 
     // 添付: ファイルを付けると札が出る
-    const 荷 = await p.$('.nyu-荷'); 見る(幅名 + ' 添付ボタンがある', 荷);
-    const 入口 = await p.$('input[type=file]'); 見る(幅名 + ' 添付の入口（input file）がある', 入口);
-    if (入口) { await 入口.setInputFiles({ name: '試し.txt', mimeType: 'text/plain', buffer: Buffer.from('試し') }); await p.waitForTimeout(800); }
+    見る(幅名 + ' 添付ボタンがある', await 見え('.nyu-荷').count());
+    // 見えている欄と同じ枠にある input file（みんなの部屋の入力欄の input を掴まない）
+    const 入口 = await p.evaluateHandle(() => { const 欄 = [...document.querySelectorAll('.nyu-欄')].find(e => e.offsetParent !== null); for (let e = 欄; e; e = e.parentElement) { const i = e.querySelector('input[type=file]'); if (i) return i; } return null; });
+    const 入口あり = !!入口.asElement(); 見る(幅名 + ' 添付の入口（input file）がある', 入口あり);
+    if (入口あり) { await 入口.asElement().setInputFiles({ name: '試し.txt', mimeType: 'text/plain', buffer: Buffer.from('試し') }); await p.waitForTimeout(800); }
     見る(幅名 + ' 添付すると札が出る', await p.evaluate(() => /試し\.txt/.test(document.body.innerText)));
+
+    // 戻り止め 頼み67（写真が送れない）: 大きい荷（動画）を付けると、宿の 荷の上げ口 へ「上げid 付きの欠片」（番は0から・全部・b64・手紙は20000字以内）で上がり、荷の札になる。
+    //   前の版は {名前,型,大きさ,元} を送って Drive の上げ口URLを待っていた（宿はその約束を受けない）。小さな合成の動画っぽい荷だけを使う（個人の写真は使わない）
+    if (入口あり) {
+      const 欠片数 = 3, 生 = 10800;
+      await p.evaluate(() => { window.__上げ控え = []; });
+      await 入口.asElement().setInputFiles({ name: '合成.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(生 * (欠片数 - 1) + 500, 7) });
+      await p.waitForTimeout(2500);
+      const 控 = await p.evaluate(() => window.__上げ控え || []);
+      見る(幅名 + ' 戻り止め67: 大きい荷が 荷の上げ口 へ ' + 欠片数 + ' 欠片で上がる', 控.length === 欠片数, '欠片数=' + 控.length);
+      見る(幅名 + ' 戻り止め67: 欠片は 上げid（英数8〜40字）・番0から順・全部=' + 欠片数 + '・b64あり', 控.length > 0 && 控.every((c, i) => /^[A-Za-z0-9]{8,40}$/.test(c.上げid) && c.上げid === 控[0].上げid && c.番 === i && c.全部 === 欠片数 && c.b64の字 > 0), JSON.stringify(控.map(c => [c.上げid, c.番, c.全部])));
+      見る(幅名 + ' 戻り止め67: 1通の字数が宿の入口の 20000字 以内', 控.length > 0 && 控.every(c => c.字 <= 20000), JSON.stringify(控.map(c => c.字)));
+      見る(幅名 + ' 戻り止め67: 上がった荷の札（☁ 合成.mp4）が出る', await p.evaluate(() => /☁ 合成\.mp4/.test(document.body.innerText)));
+      // 大きすぎる荷（約843KB超）は上げずに断る（欠片を1つも送らない）
+      await p.evaluate(() => { window.__上げ控え = []; });
+      await 入口.asElement().setInputFiles({ name: '大きすぎ.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(900000, 7) });
+      await p.waitForTimeout(1200);
+      見る(幅名 + ' 戻り止め67: 上限を超える荷は断って欠片を送らない', (await p.evaluate(() => (window.__上げ控え || []).length)) === 0 && await p.evaluate(() => !/☁ 大きすぎ/.test(document.body.innerText)));
+    }
 
     // マイク・声で話す
     見る(幅名 + ' マイク（声で書く）と 声で話す のボタンがある', (await p.$('.nyu-マ')) && (await p.$('.nyu-会')));
