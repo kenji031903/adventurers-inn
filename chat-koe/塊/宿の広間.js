@@ -1,3 +1,4 @@
+// 宿の広間 版18 2026-12-19 セツナ（ケンジ「動き出しにスーッとスライド」「切り替えで2重」）: 歩くの動きが出てから歩きだす。新しい動きが出るまで前の動きを残して、出たら前を消す
 // 宿の広間 版17 2026-12-19 セツナ（ケンジ「モーションにしてても絵がスライドして動く。移動する時は歩くモーション、寝るとか座るも」「刹那もとりあえず実装しちゃおう」）:
 //   動く服（ポーズごとの動画）を着ている子は、歩く間は 歩く、座る間は 座る、話す間は 話す、ほかは 立つ の動く絵に切り替える（左へ行く時は裏返す）。
 //   軽さ: 画面に見えている子だけ動かす（スマホは半分の部屋）。隠れている・軽くする・秘密の部屋の間は止まった絵（今までの 一枚）。
@@ -35,7 +36,7 @@
 //  ・マスコットの子（合図「マスコットの子」）は、部屋が見えている間は部屋の子になる: 下の入口から歩いて入ってきて、
 //    合図「部屋のマスコット {いる:true}」でマスコットの塊に浮いている体を隠させる。さわるとメニュー。部屋が隠れたら返す（同じ子が2人出ない）。
 //  ・家具を押した時に何をするかは 家具の役 の塊の表（家具の id で引く）。明かりと本棚は部屋の中のことなので、ここがする。
-土台.塊を登録({ 名前: '宿の広間', 版: 'v17', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v18', 道具: ['画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -578,7 +579,14 @@
       全 += Math.sqrt((p.x - px) * (p.x - px) + (p.y - py) * (p.y - py)); px = p.x; py = p.y;
     });
     c.座 = false; c.e.removeAttribute('data-座');
-    (function 一歩(i) {
+    // 版18（ケンジ「モーションが始まる前に移動するから、スーッてスライドしてる」）: 歩くの動きが出てから足を出す（最大1.5秒待つ）
+    var 待った = false, 歩番 = c.歩番 = (c.歩番 || 0) + 1;
+    function 歩きだす() { if (待った || 歩番 !== c.歩番) return; 待った = true; c.動いたら = null; 一歩(0); }
+    if (c.組 && c.組['歩く'] && c.組['歩く'].動く && !止まるか() && 見えるか(c)) {
+      c.e.setAttribute('data-歩', ''); // 歩くの動きに替える合図（姿の動き が見る）
+      if (c.今ポ === '歩く' && c.動いた) 歩きだす(); else { c.動いたら = 歩きだす; setTimeout(歩きだす, 1500); }
+    } else 歩きだす(); // 歩く動きがない子は すぐ（今までどおり）
+    function 一歩(i) {
       if (i >= 片.length) { c.e.removeAttribute('data-歩'); if (c.hm !== 1) { c.hm = 1; 動かす(c, c.x, c.y, 0); } 次(); return; }
       var a = { x: c.x, y: c.y }, b = 片[i], 長 = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
       if (長 < 1) { 一歩(i + 1); return; }
@@ -589,11 +597,11 @@
       if (b.x < a.x - 0.5) c.e.setAttribute('data-向き', '逆'); else if (b.x > a.x + 0.5) c.e.removeAttribute('data-向き');
       動かす(c, b.x, b.y, 秒); c.x = b.x; c.y = b.y;
       待つ(c, 秒, function () { 一歩(i + 1); });
-    })(0);
+    }
   }
   // その場で止める（今いる所を読んで、そこに置き直す）
   function その場で止める(c) {
-    clearTimeout(c.時計); c.時計 = null;
+    clearTimeout(c.時計); c.時計 = null; c.歩番 = (c.歩番 || 0) + 1; c.動いたら = null;
     var 今 = 今の位置(c); if (今) { c.x = 今.x; c.y = 今.y; }
     動かす(c, c.x, c.y, 0); 重なり(c, c.y); c.e.removeAttribute('data-歩');
   }
@@ -761,11 +769,20 @@
     var g = c.組, ポ = !g || 止まるか() || c.隠 || !見えるか(c) ? '' : c.話し中 ? '話す' : c.e.hasAttribute('data-歩') ? '歩く' : c.座 ? '座る' : '立つ';
     if (ポ && !(g[ポ] && g[ポ].動く)) ポ = g['立つ'] && g['立つ'].動く ? '立つ' : '';
     if (ポ === c.今ポ) return; c.今ポ = ポ;
-    if (c.描き) { c.描き.止める(); c.描き = null; } c.動箱.textContent = ''; c.e.removeAttribute('data-動く'); clearInterval(c.見張り);
-    c.動箱.setAttribute('data-ポ', ポ);
-    if (!ポ) return;
-    c.描き = 道具.動く絵.出す(c.動箱, { 鍵: g[ポ].動く });
-    var 回数 = 0; c.見張り = setInterval(function () { var cv = c.動箱.querySelector('canvas'); if (cv && cv.style.visibility !== 'hidden') { c.e.setAttribute('data-動く', ''); clearInterval(c.見張り); } else if (++回数 > 80) clearInterval(c.見張り); }, 250);
+    // 版18（ケンジ「モーションが切り替わる時に微妙に2重になる」）: 新しい動きの絵が出るまで前の動きを残し、出た瞬間に前を消す（重ねない・すき間も空けない）
+    clearInterval(c.見張り);
+    var 前の描き = c.描き, 前の層 = c.層; c.描き = null; c.層 = null;
+    function 前を消す() { if (前の描き) { 前の描き.止める(); 前の描き = null; } if (前の層 && 前の層.parentNode) 前の層.parentNode.removeChild(前の層); 前の層 = null; }
+    if (!ポ) { 前を消す(); c.e.removeAttribute('data-動く'); c.動箱.removeAttribute('data-ポ'); c.動いた = false; return; }
+    var 層 = 作る('div', '広-動層', c.動箱); 層.setAttribute('data-ポ', ポ); c.層 = 層; c.動いた = false;
+    c.描き = 道具.動く絵.出す(層, { 鍵: g[ポ].動く });
+    var 回数 = 0, 番 = c.描き;
+    c.見張り = setInterval(function () {
+      if (c.描き !== 番) { clearInterval(c.見張り); return; }
+      var cv = 層.querySelector('canvas');
+      if (cv && cv.style.visibility !== 'hidden') { clearInterval(c.見張り); 前を消す(); c.e.setAttribute('data-動く', ''); c.動いた = true; var f = c.動いたら; c.動いたら = null; if (f) f(); }
+      else if (++回数 > 60) { clearInterval(c.見張り); 前を消す(); var f2 = c.動いたら; c.動いたら = null; if (f2) f2(); } // 6秒出なければ止まった絵で（歩くのは待たせない）
+    }, 100);
   }
   function みんなの動き() { 子表.forEach(姿の動き); }
   子表.forEach(function (c) { try { new MutationObserver(function () { 姿の動き(c); }).observe(c.e, { attributes: true, attributeFilter: ['data-歩', 'data-座', 'data-話', 'data-隠'] }); } catch (e) { } });

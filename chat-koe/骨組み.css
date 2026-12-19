@@ -26,7 +26,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .土台-知らせ{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--差し色);color:var(--差し色の上の字);padding:8px 14px;border-radius:999px;font-size:14px;z-index:30;max-width:90vw}
 .土台-知らせ[hidden]{display:none}
 /* 泡 */
-.awa{max-width:86%;margin:6px 10px;padding:8px 12px;border:1px solid var(--枠);border-radius:10px;white-space:pre-wrap;word-break:break-word;line-height:1.7;align-self:flex-start}
+.awa{max-width:86%;margin:6px 10px;padding:8px 12px;border:1px solid var(--枠);border-radius:10px;white-space:pre-wrap;word-break:break-word;line-height:1.55;align-self:flex-start}
 .awa[data-だれ=自分]{margin-left:auto;background:var(--差し色2)}
 .awa[data-だれ=知らせ]{margin:4px auto;border:0;font-size:13px;color:var(--薄い文字);text-align:center}
 .awa[data-待ち="1"] .awa-文{color:var(--薄い文字)}
@@ -34,9 +34,6 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .awa-下{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px}
 .awa-声{font-size:12px;padding:2px 8px;border:1px solid var(--枠);border-radius:6px;background:var(--面)}
 .awa-時{font-size:11px;color:var(--薄い文字)}
-/* 読み上げの追い（泡 v7）: 読んでいる1文を黄色で、読み終えた文は少し薄く（円卓の間の .会-文 と同じ色） */
-.awa-文[data-読み中] .awa-区[data-読んだ]{opacity:.62}
-.awa-文[data-読み中] .awa-区[data-今]{background-color:#ffe36e99;box-shadow:0 0 0 2px #ffe36e99;border-radius:4px;color:#2e1a0b;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .awa[data-だれ=知らせ] .awa-下{display:none}
 /* チャット */
 .ch-帯{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--枠);flex-wrap:wrap}
@@ -1057,65 +1054,6 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .ch-問い{margin:4px 8px 2px;padding:0;border:0;background:none;box-shadow:none}
 .ch-問い .部-問の中{max-height:42vh}
 /* 12-18 仕事道具 版3: 📅 予定（日・3日・週・月の盤、長押しで動かす）・📝 ボード（そのまま書く紙） */
-.sd-暦{position:relative}
-.sd-暦の頭{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.sd-暦の月{font-weight:700;font-size:15px;margin:0 4px}
-.sd-暦の型{display:flex;gap:2px;margin-left:auto;border:1px solid var(--枠);border-radius:9px;padding:2px}
-.sd-暦の型ボ{min-height:32px;min-width:40px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:13px}
-.sd-暦の型ボ[aria-pressed=true]{background:var(--差し色,#6b4a2a);color:#fff;font-weight:700}
-.sd-暦の盤{--列:3;margin:6px 0;border:1px solid var(--枠);border-radius:10px;overflow:hidden;background:var(--面);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.sd-暦の日頭,.sd-暦の終日{display:grid;grid-template-columns:38px repeat(var(--列),minmax(0,1fr));border-bottom:1px solid var(--枠)}
-.sd-暦の終日[hidden]{display:none}
-.sd-暦の角{font-size:10px;color:var(--薄い文字);display:flex;align-items:center;justify-content:center}
-.sd-暦の日の名{display:flex;flex-direction:column;align-items:center;gap:0;min-height:44px;border:0;background:transparent;color:inherit;font:inherit;padding:2px 0}
-.sd-暦の曜字{font-size:11px;opacity:.75}.sd-暦の日字{font-size:17px;font-weight:700;line-height:1.2}
-.sd-暦の日の名[data-今日] .sd-暦の日字{background:var(--差し色,#6b4a2a);color:#fff;border-radius:50%;min-width:28px}
-.sd-暦の日の名[data-曜="0"],.sd-暦の升[data-曜="0"],.sd-暦の曜[data-曜="0"]{color:#c0392b}
-.sd-暦の日の名[data-曜="6"],.sd-暦の升[data-曜="6"],.sd-暦の曜[data-曜="6"]{color:#2f6db0}
-.sd-暦の終日の箱{display:flex;flex-direction:column;gap:2px;padding:2px;border-left:1px solid var(--枠);min-width:0}
-.sd-暦の体{height:min(58vh,520px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.sd-暦の盤[data-持つ] .sd-暦の体{touch-action:none}
-.sd-暦の中身{position:relative;display:grid;grid-template-columns:38px repeat(var(--列),minmax(0,1fr))}
-.sd-暦の目盛{position:relative}
-.sd-暦の時{position:absolute;right:4px;transform:translateY(-50%);font-size:10px;color:var(--薄い文字)}
-.sd-暦の列{position:relative;border-left:1px solid var(--枠);background-image:repeating-linear-gradient(to bottom,var(--枠) 0,var(--枠) 1px,transparent 1px,transparent var(--H,44px));cursor:cell}
-.sd-暦の列[data-今日]{background-color:#fff6d838}
-.sd-暦の今{position:absolute;left:0;right:0;height:2px;background:#d6452e;z-index:3;pointer-events:none}
-.sd-暦の今::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#d6452e}
-.sd-暦の予定{position:absolute;box-sizing:border-box;overflow:hidden;padding:2px 4px;border-radius:6px;border-left:4px solid var(--色);background:color-mix(in srgb,var(--色) 22%,#fff);color:#2a2116;font-size:11px;line-height:1.25;z-index:2;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.sd-暦の終日の箱 .sd-暦の予定{position:relative;cursor:pointer}
-.sd-暦の予定::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize}
-.sd-暦の予定[data-持つ]{opacity:.35}
-.sd-暦の予定[data-中]{opacity:.6;border-left-style:dashed}
-.sd-暦の予定の時{display:block;font-weight:700;font-size:10px;opacity:.8}
-.sd-暦の予定の題{display:block;font-weight:700;overflow-wrap:anywhere}
-.sd-暦の予定の場{display:block;opacity:.75}
-.sd-暦の影{position:absolute;left:1px;right:2px;box-sizing:border-box;border-radius:6px;border:2px solid var(--色);background:color-mix(in srgb,var(--色) 40%,#fff);box-shadow:0 6px 16px #0005;z-index:5;padding:2px 4px;font-size:11px;font-weight:700;color:#2a2116;pointer-events:none}
-.sd-暦の月表{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.sd-暦の曜{text-align:center;font-size:11px;padding:3px 0;border-bottom:1px solid var(--枠)}
-.sd-暦の升{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:64px;padding:2px;border:0;border-right:1px solid var(--枠);border-bottom:1px solid var(--枠);background:transparent;color:inherit;font:inherit;text-align:left;min-width:0}
-.sd-暦の升[data-よそ]{opacity:.45}
-.sd-暦の升の日{font-size:12px;font-weight:700;text-align:center}
-.sd-暦の升[data-今日] .sd-暦の升の日{background:var(--差し色,#6b4a2a);color:#fff;border-radius:9px}
-.sd-暦の升の予定{display:block;font-size:10px;line-height:1.3;padding:0 2px;border-radius:3px;background:color-mix(in srgb,var(--色) 25%,#fff);color:#2a2116;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sd-暦の升の他{font-size:10px;opacity:.7;text-align:center}
-.sd-暦の丸たち{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
-.sd-暦の丸,.sd-暦の先ボ{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border:1px solid var(--枠);border-radius:16px;background:transparent;color:inherit;font:inherit;font-size:12px}
-.sd-暦の丸::before,.sd-暦の先ボ::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--色)}
-.sd-暦の丸[aria-pressed=false]{opacity:.45}.sd-暦の丸[aria-pressed=false]::before{background:transparent;border:2px solid var(--色)}
-.sd-暦の先ボ[aria-pressed=true]{font-weight:700;border-width:2px}
-.sd-暦の先{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.sd-暦の手引き{font-size:11px;color:var(--薄い文字);margin-left:auto}
-.sd-暦の紙{position:absolute;left:4px;right:4px;top:46px;z-index:10;box-sizing:border-box;max-height:min(70vh,560px);overflow-y:auto;padding:12px 14px;border-radius:12px;border:1px solid var(--枠);background:var(--面);box-shadow:0 10px 30px #0006}
-.sd-暦の紙[hidden]{display:none}
-.sd-暦の紙の題{margin:0 0 8px;font-size:16px}
-.sd-暦の欄{display:flex;flex-direction:column;gap:2px;margin:0 0 8px;flex:1 1 120px;min-width:0}
-.sd-暦の欄の名{font-size:11px;color:var(--薄い文字)}
-.sd-暦の欄の口{min-height:40px;font:inherit;font-size:16px;padding:4px 10px;border:1px solid var(--枠);border-radius:var(--角,8px);background:var(--面);color:inherit;box-sizing:border-box;width:100%}
-.sd-暦の二つ{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
-.sd-暦の二つ[hidden]{display:none}
-.sd-暦の終日の印{display:flex;align-items:center;gap:6px;min-height:40px;margin-bottom:8px;font-size:14px}
-.sd-暦の薄い{font-size:11px;color:var(--薄い文字);margin:0 0 8px}
 .sd-ボードの紙{display:block;width:100%;box-sizing:border-box;min-height:min(56vh,480px);resize:vertical;font:inherit;font-size:16px;line-height:1.7;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
 .sd-ボードの向こう{margin:6px 2px;padding:8px 10px;border:1px dashed var(--枠);border-radius:8px;font-size:13px}
 .sd-ボードの向こうの字{white-space:pre-wrap;margin:6px 0;max-height:30vh;overflow:auto}
@@ -1183,10 +1121,145 @@ button{-webkit-user-select:none;user-select:none}
 .会-箱>.入-欄,.会-箱>[class*=欄]{flex:0 0 auto}
 /* 宿の広間 版17: 動く服の子は 立つ・歩く・座る・話す の動きを出す（出ている間は止まった絵と映りを隠す。押せるのは今までどおり 体） */
 .広-動箱{position:absolute;pointer-events:none;transform-origin:50% 100%}
+.広-動層{position:absolute;inset:0}
 .広-動箱 .動-静止{display:none}
 .広-動箱 .動-絵{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;max-height:none;transform:translateX(-50%)}
-.広-動箱[data-ポ=座る] .動-絵{height:82%}
-.広-動箱[data-ポ=寝る] .動-絵{height:46%}
+.広-動層[data-ポ=座る] .動-絵{height:82%}
+.広-動層[data-ポ=寝る] .動-絵{height:46%}
 .広-子[data-向き=逆] .広-動箱{transform:scaleX(-1)}
 .広-子[data-動く] .広-体,.広-子[data-動く] .広-子映{opacity:0}
 .広-子[data-歩][data-動く] .広-体{animation:none}
+
+/* 📅 予定 版4（12-19 ケンジ「自然感・透明感」「上の帯をスリムに」「終日も一列に」）: 頭は1列。盤は すりガラス。日の頭の中に終日 */
+.sd-暦{position:relative;display:flex;flex-direction:column;min-height:0}
+.sd-暦の頭{display:flex;align-items:center;gap:6px;padding:2px 0 6px}
+.sd-暦の見出し{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:16px;padding:4px 6px;border-radius:8px;min-height:34px}
+.sd-暦の見出し::after{content:" ▾";font-size:11px;opacity:.6}
+.sd-暦の今日{min-height:30px;padding:0 10px;border-radius:15px;font:inherit;font-size:13px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.85}
+.sd-暦の型{display:flex;gap:2px;margin-left:auto;border-radius:10px;padding:2px}
+.sd-暦の型ボ{min-height:30px;min-width:36px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px}
+.sd-暦の型ボ[aria-pressed=true]{font-weight:700}
+.sd-暦の足す{width:34px;height:34px;border-radius:50%;border:0;font-size:20px;line-height:1;font-weight:700}
+.sd-暦の様{font-size:12px;margin:0 0 4px;opacity:.8}.sd-暦の様[hidden]{display:none}
+.sd-暦の盤{position:relative;border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .22s ease,opacity .22s ease}
+.sd-暦の盤[data-入る=右]{animation:sd-暦-右 .22s ease}.sd-暦の盤[data-入る=左]{animation:sd-暦-左 .22s ease}
+@keyframes sd-暦-右{from{transform:translateX(18px);opacity:.4}}@keyframes sd-暦-左{from{transform:translateX(-18px);opacity:.4}}
+.sd-暦の体{height:min(calc(100dvh - 190px),720px);min-height:320px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sd-暦の盤[data-持つ] .sd-暦の体{touch-action:none}
+.sd-暦の格{--列:3;--見える:3;--H:44px;--左:34px;display:grid;grid-template-columns:var(--左) repeat(var(--列),minmax(0,1fr));grid-template-rows:auto auto;position:relative}
+.sd-暦の盤[data-続く] .sd-暦の格{grid-template-columns:var(--左) repeat(var(--列),calc((100cqw - var(--左)) / var(--見える)))}
+.sd-暦の盤[data-続く] .sd-暦の体{container-type:inline-size;scroll-snap-type:x proximity;scroll-padding-left:var(--左,34px)}
+.sd-暦の盤[data-続く] .sd-暦の列{scroll-snap-align:start}
+.sd-暦の角{position:sticky;top:0;left:0;z-index:6}
+.sd-暦の日の名{position:sticky;top:0;z-index:5;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px 2px 4px;min-width:0}
+.sd-暦の日の上{display:flex;flex-direction:column;align-items:center;border:0;background:transparent;color:inherit;font:inherit;padding:0;line-height:1.15}
+.sd-暦の日の名[data-月初]::before{content:attr(data-月初);position:absolute;left:3px;top:2px;font-size:9px;opacity:.7}
+.sd-暦の曜字{font-size:10px;opacity:.75}.sd-暦の日字{font-size:16px;font-weight:700;min-width:26px;text-align:center;border-radius:13px}
+.sd-暦の終日の札,.sd-暦の終日の他{display:block;border:0;font:inherit;font-size:10px;line-height:1.35;padding:0 4px;border-radius:5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:#22311f;background:color-mix(in srgb,var(--色,#8aa) 30%,#ffffffd0);border-left:3px solid var(--色,#8aa)}
+.sd-暦の終日の他{text-align:center;border-left:0;background:#ffffff80}
+.sd-暦の目盛{position:sticky;left:0;z-index:4}
+.sd-暦の時{position:absolute;right:4px;transform:translateY(-50%);font-size:10px}
+.sd-暦の列{position:relative;background-image:repeating-linear-gradient(to bottom,var(--線,#0000001a) 0,var(--線,#0000001a) 1px,transparent 1px,transparent var(--H,44px));cursor:cell}
+.sd-暦の今{position:absolute;left:0;right:0;height:2px;background:#e0604a;z-index:3;pointer-events:none}
+.sd-暦の今::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#e0604a}
+.sd-暦の今[hidden]{display:none}
+.sd-暦の予定{position:absolute;box-sizing:border-box;overflow:hidden;padding:2px 4px;border-radius:8px;border-left:3px solid var(--色);background:color-mix(in srgb,var(--色) 24%,#ffffffd8);color:#1f2a1c;font-size:11px;line-height:1.25;cursor:pointer;box-shadow:0 1px 3px #0000001a;touch-action:pan-y}
+.sd-暦の予定::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize}
+.sd-暦の予定[data-持つ]{opacity:.35}
+.sd-暦の予定[data-中]{opacity:.6;border-left-style:dashed}
+.sd-暦の予定の時{display:block;font-weight:700;font-size:10px;opacity:.75}
+.sd-暦の予定の題{display:block;font-weight:700;overflow-wrap:anywhere}
+.sd-暦の予定の場{display:block;opacity:.75}
+.sd-暦の影{position:absolute;left:1px;right:2px;box-sizing:border-box;border-radius:8px;border:2px solid var(--色);background:color-mix(in srgb,var(--色) 40%,#fff);box-shadow:0 6px 16px #0004;z-index:5;padding:2px 4px;font-size:11px;font-weight:700;pointer-events:none}
+.sd-暦の月表{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));height:min(calc(100dvh - 190px),720px);min-height:320px;grid-template-rows:auto repeat(6,minmax(0,1fr))}
+.sd-暦の曜{text-align:center;font-size:11px;padding:4px 0}
+.sd-暦の升{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:0;overflow:hidden;padding:2px;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
+.sd-暦の升[data-よそ]{opacity:.42}
+.sd-暦の升の日{font-size:12px;font-weight:700;text-align:center;border-radius:9px;align-self:center;min-width:22px}
+.sd-暦の升の予定{display:block;font-size:10px;line-height:1.3;padding:0 2px;border-radius:4px;background:color-mix(in srgb,var(--色) 26%,#ffffffd8);color:#1f2a1c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-暦の升の他{font-size:10px;opacity:.7;text-align:center}
+/* 日（立体）: 奥へ続く札。手前が選んだ日 */
+.sd-暦の道{height:min(calc(100dvh - 190px),720px);min-height:320px;overflow-y:auto;overscroll-behavior:contain;padding:40% 12px 18px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;perspective:900px}
+.sd-暦の日札{transform-origin:50% 100%;border-radius:14px;padding:0 0 6px;cursor:pointer;will-change:transform}
+.sd-暦の日札の頭{display:flex;align-items:center;gap:10px;padding:8px 12px 6px}
+.sd-暦の日札の曜{font-size:12px;padding:2px 8px;border-radius:6px}
+.sd-暦の日札の日{font-size:18px;font-weight:700;min-width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+.sd-暦の日札の月{margin-left:auto;font-size:12px;opacity:.7}
+.sd-暦の日札の中{display:flex;flex-direction:column;gap:2px;padding:0 10px}
+.sd-暦の日札の空{font-size:12px;opacity:.55;padding:4px 4px 6px}
+.sd-暦の日札の行{display:flex;gap:10px;align-items:baseline;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:6px 6px;border-radius:8px;border-left:3px solid var(--色)}
+.sd-暦の日札の時{font-size:12px;min-width:76px;opacity:.75;font-variant-numeric:tabular-nums}
+.sd-暦の日札の題{font-size:14px;font-weight:600}
+.sd-暦の日札の行[data-中]{opacity:.6}
+/* 見出しを押すと出る 小さな暦と設定 */
+.sd-暦の選び{position:absolute;left:0;top:42px;z-index:12;width:min(360px,100%);box-sizing:border-box;padding:10px 12px;border-radius:14px;max-height:min(78vh,620px);overflow-y:auto}
+.sd-暦の選び[hidden]{display:none}
+.sd-暦の小{display:flex;flex-direction:column;gap:6px}
+.sd-暦の小の帯{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sd-暦の小の題{font-weight:700}
+.sd-暦の小の矢{min-height:32px;min-width:36px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:15px}
+.sd-暦の小の月たち{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.sd-暦の小の月{min-height:30px;border:0;border-radius:8px;font:inherit;font-size:12px;background:#ffffff70;color:inherit}
+.sd-暦の小の月[aria-pressed=true]{font-weight:700}
+.sd-暦の小の表{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.sd-暦の小の曜{text-align:center;font-size:10px;opacity:.7}
+.sd-暦の小の日{position:relative;min-height:34px;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;font-size:13px}
+.sd-暦の小の日[data-よそ]{opacity:.35}
+.sd-暦の小の日[data-予定]::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.5}
+.sd-暦の小の日[aria-pressed=true]{font-weight:700}
+.sd-暦の設{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #00000014}
+.sd-暦の設の行{display:flex;align-items:center;gap:6px;font-size:13px;min-height:34px;flex-wrap:wrap}
+.sd-暦の設の選{font:inherit;font-size:14px;min-height:32px;border-radius:8px;padding:0 6px}
+.sd-暦の丸たち{display:flex;flex-wrap:wrap;gap:6px}
+.sd-暦の丸,.sd-暦の先ボ{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:0 10px;border:1px solid #00000020;border-radius:16px;background:#ffffff60;color:inherit;font:inherit;font-size:12px}
+.sd-暦の丸::before,.sd-暦の先ボ::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--色)}
+.sd-暦の丸[aria-pressed=false]{opacity:.45}.sd-暦の丸[aria-pressed=false]::before{background:transparent;border:2px solid var(--色)}
+.sd-暦の先ボ[aria-pressed=true]{font-weight:700;border-width:2px}
+.sd-暦の先{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+/* 予定の紙 */
+.sd-暦の紙{position:absolute;left:4px;right:4px;top:42px;z-index:14;box-sizing:border-box;max-height:min(80vh,640px);overflow-y:auto;padding:10px 14px 0;border-radius:16px}
+.sd-暦の紙[hidden]{display:none}
+.sd-暦の紙の頭{display:flex;align-items:center;justify-content:space-between}
+.sd-暦の紙の題{margin:0 0 6px;font-size:16px}
+.sd-暦の紙の閉{border:0;background:transparent;color:inherit;font-size:18px;min-width:36px;min-height:36px;border-radius:50%}
+.sd-暦の紙の小題{font-weight:700;margin:6px 0}
+.sd-暦の紙の中{margin:6px 0;padding:8px;border-radius:12px;background:#ffffff70}
+.sd-暦の紙の中[hidden]{display:none}
+.sd-暦の紙の下{position:sticky;bottom:0;padding:8px 0;margin-top:4px}
+.sd-暦の欄{display:flex;flex-direction:column;gap:2px;margin:0 0 8px;flex:1 1 120px;min-width:0}
+.sd-暦の欄の名{font-size:11px;opacity:.75}
+.sd-暦の欄の口{min-height:40px;font:inherit;font-size:16px;padding:4px 10px;border-radius:10px;box-sizing:border-box;width:100%}
+.sd-暦の二つ{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.sd-暦の二つ[hidden]{display:none}
+.sd-暦の終日の印{display:flex;align-items:center;gap:6px;min-height:36px;margin-bottom:4px;font-size:14px}
+.sd-暦の行々{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;margin:0 0 8px}
+.sd-暦の行々[hidden]{display:none}
+.sd-暦の行{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;font:inherit;font-size:14px;text-align:left;color:inherit;background:#ffffff70}
+.sd-暦の行+.sd-暦の行{border-top:1px solid #00000012}
+.sd-暦の行の値{opacity:.75;font-size:13px;text-align:right}
+.sd-暦の選ぶ列{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.sd-暦の選ぶ札{min-height:34px;padding:0 12px;border-radius:17px;border:1px solid #00000020;background:#ffffff80;color:inherit;font:inherit;font-size:13px}
+.sd-暦の選ぶ札[aria-pressed=true]{font-weight:700;border-width:2px}
+.sd-暦の曜札{min-width:40px;padding:0}
+.sd-暦の繰の詳{display:flex;flex-direction:column;gap:4px}
+.sd-暦の薄い{font-size:11px;opacity:.75;margin:0 0 8px}
+/* 仕事道具 版4: 札（予定・やること・ボード）を細く。カレンダーを大きく見せる */
+[data-ページ="仕事道具"] .部-札たち{gap:6px;margin:0 0 6px}
+[data-ページ="仕事道具"] .部-札{min-height:34px;padding:0 12px;font-size:14px}
+/* 絵日記 v6（12-19）: カレンダーを広く（題と説明を消した分を使う・四角い升・月は6列で細く）・写真の ‹ › */
+.nk .nk-ミニ{margin:2px -4px 8px;padding:8px 6px}
+.nk .nk-ミニ月{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.nk .nk-ミニ月 button{min-height:36px;font-size:13px}
+.nk .nk-ミニ日{gap:4px}
+.nk .nk-ミニ日 div{font-size:12px;padding:2px 0}
+.nk .nk-ミニ日 button{min-height:0;aspect-ratio:1/1;font-size:15px;border-radius:8px}
+.nk .nk-ミニ日 button[data-書ける]{cursor:pointer;border-style:dashed}
+.nk .nk-ミニ日 button[data-書ける]:hover,.nk .nk-ミニ日 button[data-書ける]:focus-visible{border-style:solid;background:var(--nk-ある)}
+.nk .nk-ミニ日 button[data-書ける]:active{transform:scale(.97)}
+.nk-絵の枠{position:relative}
+.nk-絵の枠>.nk-絵たち{margin:6px 0}
+.nk-絵の矢{position:absolute;top:50%;z-index:2;width:30px;height:30px;margin-top:-15px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.38);color:#fff;font:700 20px/30px sans-serif;text-align:center;cursor:pointer;opacity:.75}
+.nk-絵の矢[data-向き=前]{left:6px}
+.nk-絵の矢[data-向き=次]{right:6px}
+.nk-絵の矢:hover{opacity:1;background:rgba(0,0,0,.55)}
+.nk-絵の矢:disabled{opacity:0;pointer-events:none}

@@ -1,3 +1,4 @@
+// 動く絵（版9: 家の動く服を透明つき webm に作り直したので、倉の鍵と測りの棚を替えた。星空ドレスは mp4 → webm）
 // 動く絵（版8: 地が黒の動画は ふちからつながる真っ黒だけを抜く（奈央の黒髪・黒い服が抜けていた））
 // 動く絵（版7: 中身(id) を1か所に。'gh:<名>' は宿の家（GitHub）の 絵/動く服/<名> から読む＝速い。それ以外は宿の引き出し（ドライブ）。鍵だけ渡せば 作る はいらない）
 // 動く絵（版5: 先に読む を足した。描かずに動画だけ端末にしまっておく）
@@ -8,7 +9,7 @@
 // 動画そのものは 絵の倉 に置く（2回目からは端末の中から）。ここは「抜いて描く」だけ。
 // 軽さの決まり: 描く大きさは高さ 320 まで（半分の大きさ）・1秒に15こま・見えていないときと画面が隠れたときは止める。
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
-土台.塊を登録({ 名前: '動く絵', 版: 'v8', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v9', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 高さの上 = 320, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -16,11 +17,11 @@
   function 出す(親, o) {
     o = o || {};
     var 止めた = false, v = null, c = null, 時 = 0, 番 = 0, 透明あり = null;
-    var 切り = 道具.しまう.読む('切り/' + o.鍵, null), 測り = null, 測った = 0;
+    var 切り = 道具.しまう.読む('切り2/' + o.鍵, null), 測り = null, 測った = 0;
     var 絵 = document.createElement('img'); 絵.className = '動-静止'; 絵.alt = ''; if (o.静止画) 絵.src = o.静止画; 親.appendChild(絵);
     var 作る = o.作る || (o.鍵 ? 服を読む(o.鍵) : null);
     if (!作る || 軽いか()) return { 止める: function () { 止めた = true; } };
-    道具.絵.取る('動く絵/' + o.鍵, 作る).then(function (u) {
+    道具.絵.取る(倉の鍵(o.鍵), 作る).then(function (u) {
       if (止めた || !u) return;
       v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.src = u;
       v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
@@ -53,7 +54,7 @@
         r = { x: Math.round(x0), y: Math.round(y0), w: Math.round(x1 - x0), h: Math.round(y1 - y0), W: 測り.W, H: 測り.H };
       }
       測り = null; 切り = r || { x: 0, y: 0, w: 0, h: 0, W: -1, H: -1 };
-      if (r) { 道具.しまう.書く('切り/' + o.鍵, r); 大きさ(); } else 切り = null;
+      if (r) { 道具.しまう.書く('切り2/' + o.鍵, r); 大きさ(); } else 切り = null;
       c.style.visibility = ''; 絵.hidden = true;
     }
     function 回す(t) {
@@ -72,8 +73,8 @@
       if (透明あり === true && !測り) return;
       var d; try { d = x.getImageData(0, 0, c.width, c.height); } catch (e) { return; }
       // はじめのこまで、四すみがもう透明なら（透明つきの動画）抜かない（切ったあとは四すみで見ない）
-      if (透明あり === null) { var a = d.data, w = c.width, h = c.height; 透明あり = !!切り ? (道具.しまう.読む('透明/' + o.鍵, false) === true) : (a[3] < 16 && a[(w - 1) * 4 + 3] < 16 && a[((h - 1) * w) * 4 + 3] < 16 && a[((h - 1) * w + w - 1) * 4 + 3] < 16); if (!切り) 道具.しまう.書く('透明/' + o.鍵, 透明あり); }
-      if (!透明あり) { if (!o.抜く || o.抜く === '自動') { if (!地色) 地色 = 切り ? 道具.しまう.読む('地色/' + o.鍵, null) : null; if (!地色) { 地色 = 四すみの色(d.data, c.width, c.height); 道具.しまう.書く('地色/' + o.鍵, 地色); } } 抜く(d.data, c.width, c.height, 地色 || o.抜く); x.putImageData(d, 0, 0); }
+      if (透明あり === null) { var a = d.data, w = c.width, h = c.height; 透明あり = !!切り ? (道具.しまう.読む('透明2/' + o.鍵, false) === true) : (a[3] < 16 && a[(w - 1) * 4 + 3] < 16 && a[((h - 1) * w) * 4 + 3] < 16 && a[((h - 1) * w + w - 1) * 4 + 3] < 16); if (!切り) 道具.しまう.書く('透明2/' + o.鍵, 透明あり); }
+      if (!透明あり) { if (!o.抜く || o.抜く === '自動') { if (!地色) 地色 = 切り ? 道具.しまう.読む('地色2/' + o.鍵, null) : null; if (!地色) { 地色 = 四すみの色(d.data, c.width, c.height); 道具.しまう.書く('地色2/' + o.鍵, 地色); } } 抜く(d.data, c.width, c.height, 地色 || o.抜く); x.putImageData(d, 0, 0); }
       if (測り) 測る(d, c.width, c.height);
     }
     return { 止める: function () { 止めた = true; cancelAnimationFrame(番); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); } } };
@@ -108,12 +109,17 @@
     }
   }
   // 版5: 先に読む(鍵, 作る) … 描かずに、動画だけ 絵の倉 に入れておく（試着室が次に押されそうな服を前もって読む）。倉の鍵の付け方はここだけ
-  function 先に読む(鍵, 作る) { if (!鍵) return Promise.resolve(null); if (typeof 作る !== 'function') 作る = 服を読む(鍵); return 道具.絵.取る('動く絵/' + 鍵, 作る).catch(function () { return null; }); }
+  function 先に読む(鍵, 作る) { if (!鍵) return Promise.resolve(null); if (typeof 作る !== 'function') 作る = 服を読む(鍵); return 道具.絵.取る(倉の鍵(鍵), 作る).catch(function () { return null; }); }
   // 版6（12-18 ケンジ「着せ替えたら、みんなの部屋でも変わる」）: 一枚(鍵, 作る?) … 動く服から、背景を抜いて絵のある所だけに切った止まった絵を1枚つくる。
   //   部屋の子は動画を回さず、この1枚だけを出す（軽さ）。1枚は 絵の倉 にしまうので、2回目からはすぐ。作る を渡さなければ 宿の 動く服の中身 から読む
   // 版7: 動く服の中身を読むのは、ここだけ（試着室・マスコット・部屋の子は 鍵 を渡すだけ）
   var 家の動く服 = '絵/動く服/';
+  // 版9（12-19）: 家の動く服（gh:）は透明つきの webm に作り直した（宿で色を抜かない＝軽い・黒髪も残る）。端末にしまった古い中身を使わないよう、倉の鍵を替える。
+  //   星空ドレスは mp4 → webm（着せ替えでしまった古い名でも新しい方を読む）。切り・透明・地色・一枚 も 2 の棚で測り直す
+  function 倉の鍵(鍵) { 鍵 = 新しい名(鍵); return String(鍵).indexOf('gh:') === 0 ? '動く絵/' + 鍵 + '@2' : '動く絵/' + 鍵; }
+  function 新しい名(鍵) { return /^gh:愛莉_星空ドレス_.+\.mp4$/.test(String(鍵)) ? String(鍵).replace(/\.mp4$/, '.webm') : 鍵; }
   function 服を読む(id) {
+    id = 新しい名(id);
     return function () {
       if (String(id).indexOf('gh:') === 0) return fetch(家の動く服 + encodeURIComponent(String(id).slice(3))).then(function (r) { return r.ok ? r.blob() : null; });
       return 道具.口.呼ぶ(道具.道.動く服の中身, { id: id }).then(function (r) {
@@ -126,8 +132,8 @@
   function 一枚(鍵, 作る) {
     if (!鍵 || 軽いか()) return Promise.resolve(null);
     作る = typeof 作る === 'function' ? 作る : 服を読む(鍵);
-    return 道具.絵.取る('一枚/' + 鍵, function () {
-      return 道具.絵.取る('動く絵/' + 鍵, 作る).then(function (u) {
+    return 道具.絵.取る('一枚2/' + 鍵, function () {
+      return 道具.絵.取る(倉の鍵(鍵), 作る).then(function (u) {
         if (!u) return null;
         return new Promise(function (ok) {
           var v = document.createElement('video'), 済 = false;
@@ -140,7 +146,7 @@
             var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, w, h);
             var d; try { d = x.getImageData(0, 0, w, h); } catch (e) { 終(null); return; }
             var a = d.data, 透 = a[3] < 16 && a[(w - 1) * 4 + 3] < 16 && a[((h - 1) * w) * 4 + 3] < 16;
-            if (!透) { 抜く(a, w, h, 道具.しまう.読む('地色/' + 鍵, null) || '自動'); x.putImageData(d, 0, 0); }
+            if (!透) { 抜く(a, w, h, 道具.しまう.読む('地色2/' + 鍵, null) || '自動'); x.putImageData(d, 0, 0); }
             var x0 = w, y0 = h, x1 = 0, y1 = 0;
             for (var yy = 0; yy < h; yy += 2) for (var xx = 0; xx < w; xx += 2) if (a[(yy * w + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
             if (x1 <= x0 || y1 <= y0) { 終(null); return; }

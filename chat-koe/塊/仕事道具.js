@@ -1,3 +1,4 @@
+// 仕事道具 版4（12-19 ケンジ「カレンダーの使い勝手、このまま仕上げよう」）: 📅 予定を作り直した（頭を1列・左右に払う・見出しで年月日・見る時間・続けて流す・日は立体・終日は日の頭に・複数日・繰り返し・始めと終わりが一緒に動く）。上の説明の行はなくした（帯を細く）
 // 仕事道具（版1）2026-12-18 セツナ: 宿の部屋の「🧰 仕事道具」の1行を、自分の塊に分けたもの（やることに「する」ボタンが要るようになったので。宿の部屋.js の頭の決まりのとおり）。
 // 札は3つ: 📅 予定・✅ やること・📝 ボード。予定とボードは今までどおり読むだけ（部品.読みこみ）。
 // ✅ やること（本館の カレンダー の やること と同じ道）:
@@ -9,13 +10,12 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v3', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v4', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
   var 札々 = ['📅 予定', '✅ やること', '📝 ボード'];
   var 今 = null, 読んだ = {}, 読み = {};
   var 箱 = 道具.席.ページ({ 名前: '仕事道具', 絵: '🧰', 見えた: function () { if (今) 見せる(今, false); } });
   箱.classList.add('yb');
-  部.様子(箱, '予定・やること・ホワイトボード');
   var 札 = 部.札たち(箱, 札々.map(function (x) { return { 名: x }; }), function (n) { 見せる(n, true); });
   var 中 = 部.中(箱);
   札々.forEach(function (x) {
@@ -139,15 +139,24 @@
   function わけを(e) { return String(e && (e.わけ || e.message) || e || '').slice(0, 60) || '返事が空'; }
   // ---- 📅 予定（本館の カレンダー と同じ道: 始め・月の予定・予定を入れる・予定を直す・予定を消す）
   // 形: 月の箱 { 'YYYY-MM': { 頭: 'YYYY-MM-DD'（6週の1日目）, 予定: { 暦id: { 'YYYY-MM-DD': [{題, 時, 終, 終日, 場, 並, id, 始ms}] } }, 時 } }
+  // ---- 📅 予定（版4 12-19 ケンジ「カレンダーの使い勝手、このまま仕上げよう」）
+  //   頭は1列: 「2026年12月 ▾」（押すと 年・月・日を選ぶ小さな暦と、見る時間・続けて流す・日の見せ方・見るカレンダー）・今日・日/3日/週/月・＋。
+  //   前後は盤を左右に払う（▶ はなくした）。終日の予定は日の頭の中に小さく入れて、帯を1つ減らした。
+  //   時間割は1つの巻き物（上の日の頭と左の時刻は貼りついたまま）。「続けて流す」にすると、週の先へ横にずっと流せる。
+  //   日 は 立体（奥へ続く日の札）か 時間割。予定の紙: 始めを動かすと終わりもいっしょに動く（長さはそのまま。はじめは1時間）。
+  //   複数日（同じ予定を選んだ日にも入れる）・繰り返し（毎日・毎週の曜日・毎月・毎年・〇おき・期限か回数。宿のサーバーの 予定を繰り返す で入れる）。
   function 予定を作る(面) {
     面.classList.add('sd-暦');
-    var H = 44, 曜 = ['日', '月', '火', '水', '木', '金', '土'];
+    var 曜 = ['日', '月', '火', '水', '木', '金', '土'];
     var 控え = し.読む('予定の控え', null) || {};
     var 暦 = Array.isArray(控え.暦) ? 控え.暦 : [];
     var 月々 = 控え.月 && typeof 控え.月 === 'object' ? 控え.月 : {};
     var 隠す = し.読む('予定の隠す暦', []); if (!Array.isArray(隠す)) 隠す = [];
     var 型 = し.読む('予定の型', '3日'); if (['日', '3日', '週', '月'].indexOf(型) < 0) 型 = '3日';
-    var 選 = 今日(), 読み中 = {}, 新しい = {}, 試した = {}, わけ = '', 仮 = {}, 仮足し = [], 紙の今 = null, 下ろした = false;
+    var 見る時 = し.読む('予定の見る時', { 始: 0, 終: 24 }); if (!見る時 || !(見る時.始 >= 0 && 見る時.終 <= 24 && 見る時.終 > 見る時.始)) 見る時 = { 始: 0, 終: 24 };
+    var 続く = し.読む('予定の続けて流す', false) === true;
+    var 日の形 = し.読む('予定の日の形', '立体') === '時間割' ? '時間割' : '立体';
+    var 選 = 今日(), 読み中 = {}, 新しい = {}, 試した = {}, わけ = '', 仮 = {}, 仮足し = [], 下ろした = false, H = 44;
 
     function 二(n) { return ('0' + n).slice(-2); }
     function 日の字(d) { return d.getFullYear() + '-' + 二(d.getMonth() + 1) + '-' + 二(d.getDate()); }
@@ -166,26 +175,24 @@
       月々 = 残す; し.書く('予定の控え', { 暦: 暦, 月: 月々, 時: Date.now() });
     }
 
-    // 頭: ◀ 今日 ▶ ・ 月の字 ・ 日 3日 週 月
-    var 頭 = 部.帯(面); 頭.classList.add('sd-暦の頭');
-    部.ボタン(頭, { 絵: '◀', 形: '小', 題: '前へ', 押す: function () { ずらす(-1); } });
-    部.ボタン(頭, { 字: '今日', 形: '小', 押す: function () { 選 = 今日(); 下ろした = false; 描く(); } });
-    部.ボタン(頭, { 絵: '▶', 形: '小', 題: '次へ', 押す: function () { ずらす(1); } });
-    var 月字 = 要('span', 'sd-暦の月', 頭);
+    // ---- 頭（1列）
+    var 頭 = 要('div', 'sd-暦の頭', 面);
+    var 見出し = 要('button', 'sd-暦の見出し', 頭); 見出し.type = 'button'; 見出し.setAttribute('aria-haspopup', 'dialog');
+    var 今日ボ = 要('button', 'sd-暦の今日', 頭, '今日'); 今日ボ.type = 'button';
+    今日ボ.onclick = function () { 選 = 今日(); 下ろした = false; 描く(0); };
     var 型帯 = 要('div', 'sd-暦の型', 頭), 型ボ = {};
     ['日', '3日', '週', '月'].forEach(function (t) {
       var b = 要('button', 'sd-暦の型ボ', 型帯, t); b.type = 'button';
-      b.onclick = function () { 型 = t; し.書く('予定の型', t); 下ろした = false; 描く(); };
+      b.onclick = function () { 型 = t; し.書く('予定の型', t); 下ろした = false; 描く(0); };
       型ボ[t] = b;
     });
-    var 様 = 部.様子(面, '');
+    var 足すボ = 要('button', 'sd-暦の足す', 頭, '＋'); 足すボ.type = 'button'; 足すボ.setAttribute('aria-label', '予定を足す');
+    足すボ.onclick = function () { var d = new Date(), n = Math.min(23 * 60, (d.getHours() + 1) * 60); 予定の紙(null, 選 < 今日() ? 今日() : 選, 選 === 今日() ? n : Math.max(9, 見る時.始) * 60); };
+    var 様 = 要('div', 'sd-暦の様', 面); 様.hidden = true;
     var 盤 = 要('div', 'sd-暦の盤', 面); 盤.setAttribute('data-払いなし', '');
-    var 丸帯 = 要('div', 'sd-暦の丸たち', 面);
-    var 下 = 部.帯(面);
-    部.ボタン(下, { 字: '予定を足す', 絵: '＋', 形: '小', 押す: function () { var d = new Date(), n = Math.min(23 * 60, (d.getHours() + 1) * 60); 足す紙(選 < 今日() ? 今日() : 選, 選 === 今日() ? n : 9 * 60); } });
-    部.ボタン(下, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { 新しい = {}; 試した = {}; 読む(); } });
-    要('span', 'sd-暦の手引き', 下, '空いた所を押すと足す・長押しで動かす');
+    var 選び = 要('div', 'sd-暦の選び', 面); 選び.hidden = true; 選び.setAttribute('data-払いなし', '');
     var 紙 = 要('div', 'sd-暦の紙', 面); 紙.hidden = true; 紙.setAttribute('data-払いなし', '');
+    見出し.onclick = function () { if (選び.hidden) 選びを開く(); else 選び.hidden = true; };
 
     function 並ぶ日() {
       if (型 === '日') return [選];
@@ -194,10 +201,12 @@
       for (var i = 0; i < 7; i++) a.push(足す(頭日, i));
       return a;
     }
+    function 一頁() { return 型 === '日' ? 1 : 型 === '3日' ? 3 : 7; }
+    // 前後へ（払う）: 月は月ごと、ほかは見ている日数ずつ
     function ずらす(n) {
-      if (型 === '月') { var m = 月ずらす(選.slice(0, 7), n); 選 = m + '-01'; }
-      else 選 = 足す(選, n * (型 === '日' ? 1 : 型 === '3日' ? 3 : 7));
-      描く();
+      if (型 === '月') { 選 = 月ずらす(選.slice(0, 7), n) + '-01'; }
+      else 選 = 足す(選, n * 一頁());
+      描く(n);
     }
     function 鍵(x) { return x.暦 + '|' + x.id + '|' + x.始ms; }
     function その日(k) {
@@ -208,8 +217,8 @@
         箱たち.some(function (b) {
           if (!b || !b.予定 || !b.予定[c.id] || !b.頭 || k < b.頭 || k > 足す(b.頭, 41)) return false;
           (b.予定[c.id][k] || []).forEach(function (x) {
-            var y = { 題: String(x.題 || ''), 時: x.時 || '', 終: x.終 || '', 終日: !!x.終日, 場: x.場 || '', 並: x.並 || 0, id: String(x.id || ''), 始ms: Number(x.始ms) || 0, 暦: c.id, 色: 色(c.色), 日: k };
-            if (仮[鍵(y)]) return; // 動かし中・消し中は下で入れ直す
+            var y = { 題: String(x.題 || ''), 時: x.時 || '', 終: x.終 || '', 終日: !!x.終日, 場: x.場 || '', 並: x.並 || 0, id: String(x.id || ''), 始ms: Number(x.始ms) || 0, 暦: c.id, 色: 色(c.色), 日: k, くり: !!x.くり };
+            if (仮[鍵(y)]) return;
             出.push(y);
           });
           return true;
@@ -220,7 +229,6 @@
       出.sort(function (a, b) { return (b.終日 ? 1 : 0) - (a.終日 ? 1 : 0) || 分(a.時, 0) - 分(b.時, 0) || (a.並 - b.並); });
       return 出;
     }
-    // 重なった予定は横に並べる（本館の kl帯に置く と同じ考え）
     function 並べ(並) {
       var 群 = [], 群の下 = -1, 全 = [];
       function 閉じ() { var 数 = 0; 群.forEach(function (o) { 数 = Math.max(数, o.列 + 1); }); 群.forEach(function (o) { o.数 = 数; }); 群 = []; 群の下 = -1; }
@@ -237,21 +245,38 @@
     }
 
     var 後で描く = false;
-    function 描く() {
+    // 描く(向き): 向き ±1 のときは払った向きに すっと入れ替える
+    function 描く(向き) {
       if (持ち) { 後で描く = true; return; }
       後で描く = false;
       Object.keys(型ボ).forEach(function (t) { 型ボ[t].setAttribute('aria-pressed', t === 型 ? 'true' : 'false'); });
-      var d0 = 日に(選); 月字.textContent = d0.getFullYear() + '年' + (d0.getMonth() + 1) + '月';
-      var 要る = 型 === '月' ? 欲しい月(選.slice(0, 7)) : 並ぶ日().map(function (k) { return k.slice(0, 7); });
+      var d0 = 日に(選); 見出し.textContent = d0.getFullYear() + '年' + (d0.getMonth() + 1) + '月';
+      var 日々 = 型 === '月' ? [選.slice(0, 7) + '-01'] : 続く && 型 !== '日' ? 流す日々() : 並ぶ日();
+      var 要る = {}; 日々.forEach(function (k) { 要る[k.slice(0, 7)] = 1; }); if (型 === '月') 要る[選.slice(0, 7)] = 1;
+      要る = Object.keys(要る);
       var 無い = 要る.filter(function (m) { return !月々[m]; });
-      様.textContent = わけ ? (Object.keys(月々).length ? '新しい分を読めなかったよ（' + わけ + '）。前の分を出しているよ' : '読めなかったよ（' + わけ + '）。🔄 でもう一度') : 無い.length && 読み中[無い[0]] ? '読んでいるよ…' : '';
-      var 上 = 盤.querySelector('.sd-暦の体'), 前の位置 = 上 ? 上.scrollTop : -1;
+      var 字 = わけ ? (Object.keys(月々).length ? '新しい分を読めなかったよ（' + わけ + '）。前の分を出しているよ' : '読めなかったよ（' + わけ + '）') : 無い.length && 読み中[無い[0]] ? '読んでいるよ…' : '';
+      様.textContent = 字; 様.hidden = !字;
+      var 上 = 盤.querySelector('.sd-暦の体'), 前の縦 = 上 ? 上.scrollTop : -1;
       盤.textContent = '';
-      if (型 === '月') 月を描く(); else 時を描く(前の位置);
-      丸を描く();
+      if (型 === '月') 月を描く(); else if (型 === '日' && 日の形 === '立体') 立体を描く(); else 時を描く(前の縦);
+      if (向き) { 盤.setAttribute('data-入る', 向き > 0 ? '右' : '左'); setTimeout(function () { 盤.removeAttribute('data-入る'); }, 260); }
       要る.forEach(function (m) { if (!新しい[m] && !(試した[m] && Date.now() - 試した[m] < 60000)) 読む(m); });
     }
-    function 欲しい月(m) { return [m]; }
+
+    // ---- 払う（左右）: 指で横に払うと前後へ。続けて流すの時間割は横に巻くので払わない
+    (function () {
+      var 始 = null;
+      盤.addEventListener('touchstart', function (ev) { if (ev.touches.length !== 1 || 持ち) { 始 = null; return; } var t = ev.touches[0]; 始 = { x: t.clientX, y: t.clientY, 時: Date.now() }; }, { passive: true });
+      盤.addEventListener('touchend', function (ev) {
+        if (!始 || 持ち) return; var t = ev.changedTouches[0], dx = t.clientX - 始.x, dy = t.clientY - 始.y; var s = 始; 始 = null;
+        if (続く && (型 === '3日' || 型 === '週')) return;
+        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - s.時 < 700) ずらす(dx < 0 ? 1 : -1);
+      });
+      盤.addEventListener('wheel', function (ev) { if (Math.abs(ev.deltaX) > 40 && Math.abs(ev.deltaX) > Math.abs(ev.deltaY) * 2 && !(続く && 型 !== '月' && 型 !== '日')) { ev.preventDefault(); ずらす(ev.deltaX > 0 ? 1 : -1); } }, { passive: false });
+    })();
+
+    // ---- 月
     function 月を描く() {
       盤.setAttribute('data-型', '月');
       var m = 選.slice(0, 7), 一日 = m + '-01', 頭日 = 足す(一日, -日に(一日).getDay()), 今 = 今日();
@@ -267,54 +292,117 @@
           var 並 = その日(k);
           並.slice(0, 3).forEach(function (x) { var t = 要('span', 'sd-暦の升の予定', c, x.題); t.style.setProperty('--色', x.色); });
           if (並.length > 3) 要('span', 'sd-暦の升の他', c, '+' + (並.length - 3));
-          c.onclick = function () { 選 = k; 型 = '日'; し.書く('予定の型', '日'); 下ろした = false; 描く(); };
+          c.onclick = function () { 選 = k; 型 = '日'; し.書く('予定の型', '日'); 下ろした = false; 描く(0); };
         })(足す(頭日, i));
       }
     }
+
+    // ---- 日（立体）: 選んだ日を手前に、先の日が奥へ続く札。上へ巻くと先の日へ。押すと詳しく・空いた所で足す
+    function 立体を描く() {
+      盤.setAttribute('data-型', '立体');
+      var 道 = 要('div', 'sd-暦の道', 盤), 今 = 今日();
+      for (var i = 13; i >= 0; i--) {
+        (function (k, i) {
+          var d = 日に(k), 札 = 要('div', 'sd-暦の日札', 道); 札.setAttribute('data-奥', i);
+          if (k === 今) 札.setAttribute('data-今日', '1');
+          var 頭 = 要('div', 'sd-暦の日札の頭', 札);
+          var 曜字 = 要('span', 'sd-暦の日札の曜', 頭, 曜[d.getDay()] + '曜日'); 曜字.setAttribute('data-曜', d.getDay());
+          要('span', 'sd-暦の日札の日', 頭, String(d.getDate()));
+          if (d.getDate() === 1 || i === 0) 要('span', 'sd-暦の日札の月', 頭, (d.getMonth() + 1) + '月');
+          var 並 = その日(k), 中 = 要('div', 'sd-暦の日札の中', 札);
+          if (!並.length) 要('div', 'sd-暦の日札の空', 中, '予定なし');
+          並.forEach(function (x) {
+            var 行 = 要('button', 'sd-暦の日札の行', 中); 行.type = 'button'; 行.style.setProperty('--色', x.色);
+            if (x.中) 行.setAttribute('data-中', '1');
+            要('span', 'sd-暦の日札の時', 行, x.終日 ? '一日中' : x.時 + (x.終 ? '〜' + x.終 : ''));
+            要('span', 'sd-暦の日札の題', 行, x.題 || '（題なし）');
+            行.onclick = function (ev) { ev.stopPropagation(); if (!x.中) 予定の紙(x); };
+          });
+          札.onclick = function () { 予定の紙(null, k, Math.max(9, 見る時.始) * 60); };
+        })(足す(選, i), i);
+      }
+      // 奥ほど小さく・寝かせる（巻くたびに少しだけ計る。札は14枚）
+      function 奥行き() {
+        var r = 道.getBoundingClientRect(), 下 = r.bottom;
+        [].forEach.call(道.children, function (c) {
+          var b = c.getBoundingClientRect(), 離れ = Math.max(0, 下 - b.bottom), t = Math.min(1, 離れ / Math.max(200, r.height));
+          c.style.transform = 'perspective(900px) rotateX(' + (8 + t * 30).toFixed(1) + 'deg) scale(' + (1 - t * 0.28).toFixed(3) + ')';
+          c.style.opacity = (1 - t * 0.55).toFixed(2);
+        });
+      }
+      var 待ち = 0; 道.addEventListener('scroll', function () { if (!待ち) 待ち = requestAnimationFrame(function () { 待ち = 0; 奥行き(); }); }, { passive: true });
+      道.scrollTop = 道.scrollHeight; 奥行き(); requestAnimationFrame(奥行き);
+    }
+
+    // ---- 時間割（日・3日・週）: 1つの巻き物。上の日の頭（終日も中に）と左の時刻は貼りつく
     var 体 = null, 列たち = [], 日たち = [];
-    function 時を描く(前の位置) {
-      盤.setAttribute('data-型', 型);
-      日たち = 並ぶ日(); 列たち = [];
-      var 今 = 今日(), n = 日たち.length;
-      盤.style.setProperty('--列', n);
-      var 頭行 = 要('div', 'sd-暦の日頭', 盤);
-      要('div', 'sd-暦の角', 頭行);
-      日たち.forEach(function (k) {
-        var d = 日に(k), b = 要('button', 'sd-暦の日の名', 頭行); b.type = 'button';
-        要('span', 'sd-暦の曜字', b, 曜[d.getDay()]); 要('span', 'sd-暦の日字', b, String(d.getDate()));
-        b.setAttribute('data-曜', d.getDay()); if (k === 今) b.setAttribute('data-今日', '1');
-        b.onclick = function () { 選 = k; 型 = '日'; し.書く('予定の型', '日'); 描く(); };
-      });
-      var 終日行 = 要('div', 'sd-暦の終日', 盤), 終日あり = false;
-      要('div', 'sd-暦の角', 終日行, '終日');
-      日たち.forEach(function (k) {
-        var 箱 = 要('div', 'sd-暦の終日の箱', 終日行);
-        その日(k).filter(function (x) { return x.終日; }).forEach(function (x) { 終日あり = true; 予定の札(箱, x, null); });
-      });
-      終日行.hidden = !終日あり;
+    function 流す日々() { var 頭日 = 足す(選, -(型 === '週' ? 日に(選).getDay() : 0) - 7), a = []; for (var i = 0; i < 21; i++) a.push(足す(頭日, i)); return a; }
+    function 時を描く(前の縦) {
+      盤.setAttribute('data-型', 型); 盤.toggleAttribute('data-続く', 続く && 型 !== '日');
+      日たち = 続く && 型 !== '日' ? 流す日々() : 並ぶ日(); 列たち = [];
+      var 今 = 今日(), n = 日たち.length, h0 = 見る時.始, h1 = 見る時.終;
       体 = 要('div', 'sd-暦の体', 盤);
-      var 中身 = 要('div', 'sd-暦の中身', 体); 中身.style.height = (24 * H) + 'px';
-      var 目盛 = 要('div', 'sd-暦の目盛', 中身);
-      for (var h = 1; h < 24; h++) { var t = 要('span', 'sd-暦の時', 目盛, h + ':00'); t.style.top = (h * H) + 'px'; }
-      日たち.forEach(function (k, i) {
-        var 列 = 要('div', 'sd-暦の列', 中身); 列.setAttribute('data-日', k); 列.style.setProperty('--H', H + 'px');
-        if (k === 今) { 列.setAttribute('data-今日', '1'); var 線 = 要('div', 'sd-暦の今', 列); var d = new Date(); 線.style.top = ((d.getHours() * 60 + d.getMinutes()) * H / 60) + 'px'; }
+      // 時の高さ: 見る時間が盤に収まるなら広げる（7〜24時なら1時間を大きく）
+      var 高さ = 体.clientHeight; // 見えていない（大きさが測れない）ときは 44
+      H = 高さ ? Math.max(40, Math.min(72, Math.floor((高さ - 54) / (h1 - h0)))) : 44;
+      var 格 = 要('div', 'sd-暦の格', 体);
+      格.style.setProperty('--列', n); 格.style.setProperty('--見える', 一頁()); 格.style.setProperty('--H', H + 'px');
+      要('div', 'sd-暦の角', 格);
+      日たち.forEach(function (k) {
+        var d = 日に(k), b = 要('div', 'sd-暦の日の名', 格);
+        var 上 = 要('button', 'sd-暦の日の上', b); 上.type = 'button';
+        要('span', 'sd-暦の曜字', 上, 曜[d.getDay()]); 要('span', 'sd-暦の日字', 上, String(d.getDate()));
+        b.setAttribute('data-曜', d.getDay()); if (k === 今) b.setAttribute('data-今日', '1');
+        if (d.getDate() === 1) b.setAttribute('data-月初', (d.getMonth() + 1) + '月');
+        上.onclick = function () { 選 = k; 型 = '日'; し.書く('予定の型', '日'); 下ろした = false; 描く(0); };
+        // 終日は日の頭の中に（2つまで・残りは +N）。押すと詳しく
+        var 終日 = その日(k).filter(function (x) { return x.終日; });
+        終日.slice(0, 2).forEach(function (x) {
+          var t = 要('button', 'sd-暦の終日の札', b, x.題 || '（題なし）'); t.type = 'button'; t.style.setProperty('--色', x.色);
+          t.onclick = function () { if (!x.中) 予定の紙(x); };
+        });
+        if (終日.length > 2) { var 他 = 要('button', 'sd-暦の終日の他', b, '+' + (終日.length - 2)); 他.type = 'button'; 他.onclick = function () { 選 = k; 型 = '日'; 描く(0); }; }
+      });
+      var 目盛 = 要('div', 'sd-暦の目盛', 格); 目盛.style.height = ((h1 - h0) * H) + 'px';
+      for (var h = h0 + 1; h < h1; h++) { var t = 要('span', 'sd-暦の時', 目盛, h + ':00'); t.style.top = ((h - h0) * H) + 'px'; }
+      日たち.forEach(function (k) {
+        var 列 = 要('div', 'sd-暦の列', 格); 列.setAttribute('data-日', k); 列.style.height = ((h1 - h0) * H) + 'px';
+        var d = 日に(k); 列.setAttribute('data-曜', d.getDay());
+        if (k === 今) { 列.setAttribute('data-今日', '1'); var 線 = 要('div', 'sd-暦の今', 列); 今の線(線); }
         並べ(その日(k)).forEach(function (o) {
+          var 上 = Math.max(o.上, h0 * 60), 下 = Math.min(o.下, h1 * 60);
+          if (下 <= h0 * 60) { 上 = h0 * 60; 下 = h0 * 60 + 20; } else if (上 >= h1 * 60) { 上 = h1 * 60 - 20; 下 = h1 * 60; }
           var e = 予定の札(列, o.x, o);
-          e.style.top = (o.上 * H / 60) + 'px'; e.style.height = Math.max(18, (o.下 - o.上) * H / 60 - 2) + 'px';
+          e.style.top = ((上 - h0 * 60) * H / 60) + 'px'; e.style.height = Math.max(18, (下 - 上) * H / 60 - 2) + 'px';
           e.style.left = 'calc(' + (100 * o.列 / o.数) + '% + 1px)'; e.style.width = 'calc(' + (100 / o.数) + '% - 3px)';
         });
         列.addEventListener('click', function (ev) {
           if (ev.target !== 列 || 持ち) return;
-          var r = 列.getBoundingClientRect(), m = Math.floor((ev.clientY - r.top) * 60 / H / 30) * 30;
-          足す紙(k, Math.max(0, Math.min(23 * 60 + 30, m)));
+          var r = 列.getBoundingClientRect(), m = h0 * 60 + Math.floor((ev.clientY - r.top) * 60 / H / 30) * 30;
+          予定の紙(null, k, Math.max(0, Math.min(23 * 60 + 30, m)));
         });
         列たち.push(列);
       });
-      // 最初は8時か今の少し前から見せる。読み直したときは前の位置のまま
-      if (前の位置 >= 0 && 下ろした) 体.scrollTop = 前の位置;
-      else { var 今分 = new Date().getHours() * 60; 体.scrollTop = Math.max(0, (日たち.indexOf(今) >= 0 ? Math.min(今分 - 90, 16 * 60) : 8 * 60) * H / 60); 下ろした = true; }
+      if (前の縦 >= 0 && 下ろした) 体.scrollTop = 前の縦;
+      else { var 今分 = new Date().getHours() * 60 + new Date().getMinutes(); var 見る = 日たち.indexOf(今) >= 0 ? 今分 - 90 : 8 * 60; 体.scrollTop = Math.max(0, (Math.max(h0 * 60, 見る) - h0 * 60) * H / 60); 下ろした = true; }
+      if (続く && 型 !== '日') {
+        // 選んだ日（週は週の頭）を左に。端の近くまで流したら、選 をずらして描き直す（同じ所を見たまま）
+        var 幅 = 列たち[0] ? 列たち[0].offsetWidth : 0, i0 = 日たち.indexOf(型 === '週' ? 足す(選, -日に(選).getDay()) : 選);
+        if (幅) 体.scrollLeft = i0 * 幅;
+        var 巻き待ち = 0;
+        体.addEventListener('scroll', function () {
+          clearTimeout(巻き待ち);
+          巻き待ち = setTimeout(function () {
+            if (!列たち[0]) return; var w = 列たち[0].offsetWidth; if (!w) return;
+            var i = Math.round(体.scrollLeft / w), k = 日たち[Math.max(0, Math.min(日たち.length - 1, i))];
+            if (k && k.slice(0, 7) !== 選.slice(0, 7)) 見出し.textContent = 日に(k).getFullYear() + '年' + (日に(k).getMonth() + 1) + '月';
+            if (i < 4 || i > 日たち.length - 4 - 一頁()) { 選 = 型 === '週' ? k : k; var 縦 = 体.scrollTop; 描く(0); if (体) { 体.scrollTop = 縦; } }
+            else 選 = k;
+          }, 160);
+        }, { passive: true });
+      }
     }
+    function 今の線(線) { var d = new Date(), m = d.getHours() * 60 + d.getMinutes() - 見る時.始 * 60; 線.hidden = m < 0 || m > (見る時.終 - 見る時.始) * 60; 線.style.top = (m * H / 60) + 'px'; }
     function 予定の札(親, x, o) {
       var e = 要('div', 'sd-暦の予定', 親);
       e.style.setProperty('--色', x.色);
@@ -323,8 +411,8 @@
       要('span', 'sd-暦の予定の題', e, x.題 || '（題なし）');
       if (x.場 && o) 要('span', 'sd-暦の予定の場', e, '📍 ' + x.場);
       e.setAttribute('role', 'button'); e.tabIndex = 0; e.setAttribute('aria-label', (x.終日 ? '終日' : x.時) + ' ' + x.題);
-      e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') 詳しく紙(x); });
-      if (x.終日 || !o || !x.id || x.中) { e.onclick = function () { if (!x.中) 詳しく紙(x); }; return e; }
+      e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') 予定の紙(x); });
+      if (x.終日 || !o || !x.id || x.中) { e.onclick = function () { if (!x.中) 予定の紙(x); }; return e; }
       つかめる(e, x, o);
       return e;
     }
@@ -344,9 +432,9 @@
       }
       function 動く(cx, cy) {
         var p = 持ち; if (!p) return;
-        var 中身r = 列たち[0].getBoundingClientRect(), 幅 = 中身r.width;
+        var 中身r = 列たち[0].getBoundingClientRect(), 幅 = 中身r.width, h0 = 見る時.始 * 60;
         var i = Math.max(0, Math.min(列たち.length - 1, Math.floor((cx - 中身r.left) / 幅)));
-        var 分の所 = (cy - 中身r.top) * 60 / H;
+        var 分の所 = h0 + (cy - 中身r.top) * 60 / H;
         if (p.長さ) { p.新日 = p.日; p.新上 = p.上; p.新下 = Math.max(p.上 + 15, Math.min(1440, Math.round(分の所 / 15) * 15)); }
         else {
           var 長 = p.下 - p.上, 上 = Math.round((分の所 - p.掴み) / 15) * 15;
@@ -354,20 +442,18 @@
         }
         var 列 = 列たち[日たち.indexOf(p.新日)];
         if (p.影.parentNode !== 列) 列.appendChild(p.影);
-        p.影.style.top = (p.新上 * H / 60) + 'px'; p.影.style.height = Math.max(18, (p.新下 - p.新上) * H / 60 - 2) + 'px';
+        p.影.style.top = ((p.新上 - h0) * H / 60) + 'px'; p.影.style.height = Math.max(18, (p.新下 - p.新上) * H / 60 - 2) + 'px';
         p.影の字.textContent = 時の字(p.新上) + '〜' + 時の字(p.新下) + ' ' + x.題;
-        // 端に近いと盤を流す
         var br = 体.getBoundingClientRect();
-        if (cy < br.top + 28) 体.scrollTop -= 12; else if (cy > br.bottom - 28) 体.scrollTop += 12;
+        if (cy < br.top + 60) 体.scrollTop -= 12; else if (cy > br.bottom - 28) 体.scrollTop += 12;
       }
       function 離す() {
         var p = 持ち; 持ち = null; if (!p) return;
         if (p.影.parentNode) p.影.parentNode.removeChild(p.影);
         e.removeAttribute('data-持つ'); 盤.removeAttribute('data-持つ');
-        if (p.新日 === p.日 && p.新上 === p.上 && p.新下 === p.下) { if (後で描く) 描く(); return; }
+        if (p.新日 === p.日 && p.新上 === p.上 && p.新下 === p.下) { if (後で描く) 描く(0); return; }
         動かす(x, p.新日, 時の字(p.新上), p.新下 >= 1440 ? '23:59' : 時の字(p.新下));
       }
-      // 指
       e.addEventListener('touchstart', function (ev) {
         if (ev.touches.length !== 1) return; var t = ev.touches[0]; 始 = { x: t.clientX, y: t.clientY }; 押した = true;
         待ち = setTimeout(function () { 待ち = 0; 押した = false; 始める(始.x, 始.y, true); }, 400);
@@ -380,59 +466,152 @@
       e.addEventListener('touchend', function (ev) {
         if (待ち) { clearTimeout(待ち); 待ち = 0; }
         if (持ち && 持ち.e === e) { ev.preventDefault(); 離す(); return; }
-        if (押した) { 押した = false; ev.preventDefault(); 詳しく紙(x); }
+        if (押した) { 押した = false; ev.preventDefault(); 予定の紙(x); }
       });
       e.addEventListener('touchcancel', function () { if (待ち) clearTimeout(待ち); 待ち = 0; 押した = false; if (持ち && 持ち.e === e) { var p = 持ち; p.新日 = p.日; p.新上 = p.上; p.新下 = p.下; 離す(); } });
       e.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
-      // マウス
       e.addEventListener('mousedown', function (ev) {
         if (ev.button) return; ev.preventDefault();
         var sx = ev.clientX, sy = ev.clientY, 引いた = false;
         function mv(m) { if (!引いた && Math.abs(m.clientX - sx) + Math.abs(m.clientY - sy) > 4) { 引いた = true; 始める(sx, sy, false); } if (引いた) 動く(m.clientX, m.clientY); }
-        function up() { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); if (引いた) 離す(); else 詳しく紙(x); }
+        function up() { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); if (引いた) 離す(); else 予定の紙(x); }
         document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
       });
     }
-
     function 動かす(x, 日, 始め, 終わり) {
       var q = 鍵(x), y = {};
       Object.keys(x).forEach(function (k) { y[k] = x[k]; });
       y.日 = 日; y.時 = 始め; y.終 = 終わり; y.中 = true;
-      仮[q] = y; 描く();
+      仮[q] = y; 描く(0);
       道具.口.呼ぶ(道.予定を直す, { 暦: x.暦, id: x.id, 始ms: x.始ms, 時を直す: true, 日: 日, 始め: 始め, 終わり: 終わり }, { ms: 30000 }).then(function (r) {
         if (!r || r.無 || !r.済) throw r || {};
         道具.知らせ.出す('動かしたよ: ' + x.題.slice(0, 16) + '（' + (+日.slice(5, 7)) + '/' + (+日.slice(8)) + ' ' + 始め + '）');
         return 読み直す([x.日, 日]);
       }).catch(function (e) {
         道具.知らせ.出す('動かせなかったよ（' + わけを(e) + '）。元の場所に戻したよ');
-      }).then(function () { delete 仮[q]; 描く(); });
+      }).then(function () { delete 仮[q]; 描く(0); });
     }
     function 読み直す(日々) {
       var ms = {}; 日々.forEach(function (k) { ms[k.slice(0, 7)] = 1; });
       return Promise.all(Object.keys(ms).map(function (m) { 新しい[m] = 0; return 読む(m, true); }));
     }
 
-    // ---- 紙: 足す・詳しく（直す・消す）
-    function 紙を閉じる() { 紙.hidden = true; 紙.textContent = ''; 紙の今 = null; }
+    // ---- 小さな暦（見出しを押す・複数日を選ぶ の両方がこれを使う＝横）
+    //   o: {月, 選んだ(日→bool), 押す(日), 月を押す?(月), 年も?}
+    function 小さな暦(親, o) {
+      var 月 = o.月, 箱 = 要('div', 'sd-暦の小', 親);
+      function 描() {
+        箱.textContent = '';
+        var 帯 = 要('div', 'sd-暦の小の帯', 箱);
+        var 前 = 要('button', 'sd-暦の小の矢', 帯, '‹'); 前.type = 'button'; 前.setAttribute('aria-label', '前の月'); 前.onclick = function () { 月 = 月ずらす(月, -1); 描(); };
+        var 題 = 要('span', 'sd-暦の小の題', 帯, 月.slice(0, 4) + '年' + (+月.slice(5)) + '月');
+        var 次 = 要('button', 'sd-暦の小の矢', 帯, '›'); 次.type = 'button'; 次.setAttribute('aria-label', '次の月'); 次.onclick = function () { 月 = 月ずらす(月, 1); 描(); };
+        if (o.年も) {
+          var 月並 = 要('div', 'sd-暦の小の月たち', 箱);
+          for (var i = 1; i <= 12; i++) (function (i) {
+            var m = 月.slice(0, 4) + '-' + 二(i), b = 要('button', 'sd-暦の小の月', 月並, i + '月'); b.type = 'button';
+            if (m === 月) b.setAttribute('aria-pressed', 'true');
+            b.onclick = function () { 月 = m; 描(); if (o.月を押す) o.月を押す(m); };
+          })(i);
+          var 年帯 = 要('div', 'sd-暦の小の帯', 箱);
+          var 年前 = 要('button', 'sd-暦の小の矢', 年帯, '« ' + (+月.slice(0, 4) - 1) + '年'); 年前.type = 'button'; 年前.onclick = function () { 月 = 月ずらす(月, -12); 描(); };
+          var 年次 = 要('button', 'sd-暦の小の矢', 年帯, (+月.slice(0, 4) + 1) + '年 »'); 年次.type = 'button'; 年次.onclick = function () { 月 = 月ずらす(月, 12); 描(); };
+        }
+        var 表 = 要('div', 'sd-暦の小の表', 箱), 一日 = 月 + '-01', 頭日 = 足す(一日, -日に(一日).getDay()), 今 = 今日();
+        曜.forEach(function (w, i) { var e = 要('span', 'sd-暦の小の曜', 表, w); e.setAttribute('data-曜', i); });
+        for (var j = 0; j < 42; j++) (function (k) {
+          var b = 要('button', 'sd-暦の小の日', 表, String(+k.slice(8))); b.type = 'button';
+          b.setAttribute('data-曜', 日に(k).getDay());
+          if (k.slice(0, 7) !== 月) b.setAttribute('data-よそ', '1');
+          if (k === 今) b.setAttribute('data-今日', '1');
+          if (o.選んだ && o.選んだ(k)) b.setAttribute('aria-pressed', 'true');
+          if (その日(k).length) b.setAttribute('data-予定', '1');
+          b.onclick = function () { o.押す(k); 描(); };
+        })(足す(頭日, j));
+      }
+      描(); return { 描: 描 };
+    }
+    function 選びを開く() {
+      選び.hidden = false; 選び.textContent = '';
+      小さな暦(選び, { 月: 選.slice(0, 7), 年も: true, 選んだ: function (k) { return k === 選; },
+        月を押す: function (m) { 選 = m === 今日().slice(0, 7) ? 今日() : m + '-01'; 描く(0); },
+        押す: function (k) { 選 = k; 選び.hidden = true; 下ろした = false; 描く(0); } });
+      // 見る時間・続けて流す・日の見せ方・見るカレンダー（この端末に覚える）
+      var 設 = 要('div', 'sd-暦の設', 選び);
+      var 時 = 要('label', 'sd-暦の設の行', 設); 要('span', '', 時, '⏰ 見る時間');
+      var 始 = 要('select', 'sd-暦の設の選', 時), 終 = null;
+      for (var h = 0; h <= 12; h++) { var a = 要('option', '', 始, h + '時'); a.value = h; }
+      要('span', '', 時, '〜'); 終 = 要('select', 'sd-暦の設の選', 時);
+      for (var h2 = 12; h2 <= 24; h2++) { var b = 要('option', '', 終, h2 + '時'); b.value = h2; }
+      始.value = 見る時.始; 終.value = 見る時.終;
+      function 時を決める() { var s = +始.value, e = +終.value; if (e <= s) e = Math.min(24, s + 6); 見る時 = { 始: s, 終: e }; し.書く('予定の見る時', 見る時); 下ろした = false; 描く(0); }
+      始.onchange = 時を決める; 終.onchange = 時を決める;
+      function 印(字, 今, 押す) { var l = 要('label', 'sd-暦の設の行', 設); var i = 要('input', '', l); i.type = 'checkbox'; i.checked = 今; 要('span', '', l, 字); i.onchange = function () { 押す(i.checked); }; }
+      印('↔ 3日と週は、横にずっと続けて流す', 続く, function (v) { 続く = v; し.書く('予定の続けて流す', v); 下ろした = false; 描く(0); });
+      印('🃏 日は立体（奥へ続く札）で見る', 日の形 === '立体', function (v) { 日の形 = v ? '立体' : '時間割'; し.書く('予定の日の形', 日の形); 描く(0); });
+      if (暦.length > 1) {
+        var 丸帯 = 要('div', 'sd-暦の丸たち', 設);
+        暦.forEach(function (c) {
+          var b = 要('button', 'sd-暦の丸', 丸帯, c.名 || 'カレンダー'); b.type = 'button'; b.style.setProperty('--色', 色(c.色));
+          b.setAttribute('aria-pressed', 隠す.indexOf(c.id) < 0 ? 'true' : 'false');
+          b.onclick = function () { var i = 隠す.indexOf(c.id); if (i >= 0) 隠す.splice(i, 1); else 隠す.push(c.id); し.書く('予定の隠す暦', 隠す); b.setAttribute('aria-pressed', 隠す.indexOf(c.id) < 0 ? 'true' : 'false'); 描く(0); };
+        });
+      }
+      var 下 = 部.帯(設);
+      部.ボタン(下, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { 新しい = {}; 試した = {}; 読む(); 選び.hidden = true; } });
+      部.ボタン(下, { 字: 'とじる', 絵: '✕', 形: '小', 押す: function () { 選び.hidden = true; } });
+    }
+
+    // ---- 予定の紙（足す・詳しく 同じ1枚）: x があれば その予定。なければ 日・始分 で新しく
+    function 紙を閉じる() { 紙.hidden = true; 紙.textContent = ''; }
     function 欄(親, 名, 型, 値, 印) {
       var l = 要('label', 'sd-暦の欄', 親); 要('span', 'sd-暦の欄の名', l, 名);
       var i = 要('input', 'sd-暦の欄の口', l); i.type = 型; i.value = 値 || ''; if (印) i.placeholder = 印;
       if (型 === 'text') i.maxLength = 200;
       return i;
     }
-    function 足す紙(日, 始分) {
-      紙の今 = '足す'; 紙.textContent = ''; 紙.hidden = false;
-      要('h3', 'sd-暦の紙の題', 紙, '📅 予定を足す');
-      var 題 = 欄(紙, '題', 'text', '', '例: 打ち合わせ');
+    function 行(親, 名, 値の字, 押す) {
+      var b = 要('button', 'sd-暦の行', 親); b.type = 'button'; 要('span', 'sd-暦の行の名', b, 名); var v = 要('span', 'sd-暦の行の値', b, 値の字); b.onclick = 押す; return v;
+    }
+    function 繰り返しの字(r) {
+      if (!r || !r.型) return 'なし';
+      var 間 = r.間隔 > 1 ? r.間隔 : 0, 字 = '';
+      if (r.型 === '毎日') 字 = 間 ? 間 + '日おき' : '毎日';
+      else if (r.型 === '毎週') 字 = (間 ? 間 + '週おき' : '毎週') + (r.曜日 && r.曜日.length ? '（' + r.曜日.map(function (i) { return 曜[i]; }).join('・') + '）' : '');
+      else if (r.型 === '毎月') 字 = (間 ? 間 + 'か月おき' : '毎月') + (r.日 ? '・' + r.日 + '日' : '');
+      else if (r.型 === '毎年') 字 = 間 ? 間 + '年おき' : '毎年';
+      if (r.期限) 字 += '・' + (+r.期限.slice(5, 7)) + '/' + (+r.期限.slice(8)) + 'まで'; else if (r.回数) 字 += '・' + r.回数 + '回';
+      return 字;
+    }
+    function 予定の紙(x, 日, 始分) {
+      紙.textContent = ''; 紙.hidden = false; 選び.hidden = true;
+      var 新 = !x, 書けない = !新 && (/@group\.v\.calendar\.google\.com$/.test(x.暦) || !x.id);
+      var 終日だった = !新 && x.終日;
+      var 長さ = 新 ? 60 : (x.終日 ? 60 : Math.max(15, 分(x.終, 分(x.時, 0) + 60) - 分(x.時, 0)));
+      var 複数 = [], 繰 = null;
+      var 頭 = 要('div', 'sd-暦の紙の頭', 紙);
+      要('h3', 'sd-暦の紙の題', 頭, 新 ? '📅 予定を足す' : '📅 予定');
+      var 閉 = 要('button', 'sd-暦の紙の閉', 頭, '✕'); 閉.type = 'button'; 閉.setAttribute('aria-label', 'とじる'); 閉.onclick = 紙を閉じる;
+      var 題 = 欄(紙, '題', 'text', 新 ? '' : x.題, '例: 打ち合わせ');
+      var 終日行 = 要('label', 'sd-暦の終日の印', 紙); var 終日箱 = 要('input', '', 終日行); 終日箱.type = 'checkbox'; 終日箱.checked = !!終日だった; 要('span', '', 終日行, '終日');
       var 二つ = 要('div', 'sd-暦の二つ', 紙);
-      var 日欄 = 欄(二つ, '日', 'date', 日);
-      var 終日 = 要('label', 'sd-暦の終日の印', 二つ); var 終日箱 = 要('input', '', 終日); 終日箱.type = 'checkbox'; 要('span', '', 終日, '終日');
+      var 日欄 = 欄(二つ, '日', 'date', 新 ? 日 : x.日);
       var 三つ = 要('div', 'sd-暦の二つ', 紙);
-      var 始め = 欄(三つ, '始め', 'time', 時の字(始分)), 終わり = 欄(三つ, '終わり', 'time', 時の字(Math.min(1439, 始分 + 60)));
-      終日箱.onchange = function () { 三つ.hidden = 終日箱.checked; };
-      var 場 = 欄(紙, '場所', 'text', '', 'なくてもよい');
-      var 書 = 書ける暦(), 先 = 入れ先();
-      if (書.length > 1) {
+      var 始め = 欄(三つ, '始め', 'time', 新 ? 時の字(始分) : (x.終日 ? '' : x.時));
+      var 終わり = 欄(三つ, '終わり', 'time', 新 ? 時の字(Math.min(1439, 始分 + 60)) : (x.終日 ? '' : x.終));
+      三つ.hidden = 終日箱.checked;
+      終日箱.onchange = function () { 三つ.hidden = 終日箱.checked; if (!終日箱.checked && !始め.value) { 始め.value = '09:00'; 終わり.value = 時の字(9 * 60 + 長さ); } };
+      // Google カレンダーと同じ: 始めを動かすと、終わりも同じ長さだけ動く。終わりを動かすと長さが変わる
+      始め.addEventListener('change', function () { var s = 分(始め.value, -1); if (s >= 0) 終わり.value = 時の字(Math.min(1439, s + 長さ)); });
+      終わり.addEventListener('change', function () { var s = 分(始め.value, -1), e = 分(終わり.value, -1); if (s >= 0 && e > s) 長さ = e - s; else if (s >= 0) 終わり.value = 時の字(Math.min(1439, s + 長さ)); });
+      var 場 = 欄(紙, '場所', 'text', 新 ? '' : x.場, 'なくてもよい');
+      var 行々 = 要('div', 'sd-暦の行々', 紙);
+      var 複数の値 = 行(行々, '📆 複数日', 'なし', function () { 複数日を選ぶ(); });
+      var 繰の値 = null;
+      if (新) 繰の値 = 行(行々, '🔁 繰り返し', 'なし', function () { 繰り返しを選ぶ(); });
+      else if (x.くり) 要('div', 'sd-暦の薄い', 紙, '🔁 繰り返しの予定だよ。直す・消すは、この日の分か、これからの全部かを選べるよ');
+      var 書 = 書ける暦(), 先 = 新 ? 入れ先() : x.暦;
+      if (新 && 書.length > 1) {
         var 先帯 = 要('div', 'sd-暦の先', 紙);
         書.forEach(function (c) {
           var b = 要('button', 'sd-暦の先ボ', 先帯, c.名 || 'カレンダー'); b.type = 'button'; b.style.setProperty('--色', 色(c.色));
@@ -440,85 +619,141 @@
           b.onclick = function () { 先 = c.id; し.書く('予定の入れ先', c.id); [].forEach.call(先帯.children, function (z) { z.setAttribute('aria-pressed', z === b ? 'true' : 'false'); }); };
         });
       }
-      var 帯 = 部.帯(紙);
-      部.ボタン(帯, { 字: 'カレンダーに入れる', 絵: '📅', 押す: function () {
-        var t = 題.value.trim(); if (!t) { 題.focus(); return; }
-        if (!/^\d{4}-\d\d-\d\d$/.test(日欄.value)) { 日欄.focus(); return; }
-        if (!先) { 道具.知らせ.出す('入れるカレンダーがまだ読めていないよ。🔄 のあとでもう一度'); return; }
-        var 始 = 終日箱.checked ? '' : 始め.value, 終 = 終日箱.checked ? '' : 終わり.value;
-        if (始 && 終 && 分(終, 0) <= 分(始, 0)) 終 = 時の字(Math.min(1439, 分(始, 0) + 60));
-        var c = 暦.filter(function (z) { return z.id === 先; })[0] || {};
-        var y = { 題: t, 時: 始, 終: 終, 終日: !始, 場: 場.value.trim(), 並: 0, id: '', 始ms: 0, 暦: 先, 色: 色(c.色), 日: 日欄.value, 中: true };
-        仮足し.push(y); 紙を閉じる(); 描く();
-        道具.口.呼ぶ(道.予定を入れる, { 題: t, 日: y.日, 始め: 始, 終わり: 終, 場所: y.場, 暦: 先 }, { ms: 30000 }).then(function (r) {
-          if (!r || r.無 || r.済 === false) throw r || {};
-          道具.知らせ.出す('カレンダーに入れたよ: ' + t.slice(0, 20));
-          return 読み直す([y.日]);
-        }).catch(function (e) {
-          道具.知らせ.出す('入れられなかったよ（' + わけを(e) + '）。書いたものは紙に戻したよ');
-          足す紙(y.日, 分(始, 9 * 60)); 題.value = t;
-          var 欄々 = 紙.querySelectorAll('input'); if (欄々[0]) 欄々[0].value = t;
-        }).then(function () { 仮足し = 仮足し.filter(function (z) { return z !== y; }); 描く(); });
-      } });
-      部.ボタン(帯, { 字: 'とじる', 絵: '✕', 形: '小', 押す: 紙を閉じる });
-      try { 題.focus(); } catch (z) {}
-    }
-    function 詳しく紙(x) {
-      紙の今 = '詳しく'; 紙.textContent = ''; 紙.hidden = false;
-      var 書けない = /@group\.v\.calendar\.google\.com$/.test(x.暦) || !x.id;
-      要('h3', 'sd-暦の紙の題', 紙, '📅 予定');
-      var 題 = 欄(紙, '題', 'text', x.題);
-      var 二つ = 要('div', 'sd-暦の二つ', 紙);
-      var 日欄 = 欄(二つ, '日', 'date', x.日);
-      var 三つ = 要('div', 'sd-暦の二つ', 紙);
-      var 始め = 欄(三つ, '始め', 'time', x.終日 ? '' : x.時), 終わり = 欄(三つ, '終わり', 'time', x.終日 ? '' : x.終);
-      var 場 = 欄(紙, '場所', 'text', x.場, 'なし');
-      要('div', 'sd-暦の薄い', 紙, 書けない ? 'このカレンダー（祝日など）は見るだけだよ' : '始めを空にすると終日になるよ。くり返しの予定は、この日の分だけ直す・消すよ');
-      if (書けない) [題, 日欄, 始め, 終わり, 場].forEach(function (i) { i.readOnly = true; });
-      var 帯 = 部.帯(紙);
-      if (!書けない) {
-        部.ボタン(帯, { 字: '保存', 絵: '💾', 押す: function () {
-          var d = { 暦: x.暦, id: x.id, 始ms: x.始ms }, 変 = false;
-          var t = 題.value.trim(); if (!t) { 題.focus(); return; }
-          if (t !== x.題) { d.題 = t; 変 = true; }
-          if (場.value.trim() !== x.場) { d.場所 = 場.value.trim(); 変 = true; }
-          if (日欄.value !== x.日 || 始め.value !== (x.終日 ? '' : x.時) || 終わり.value !== (x.終日 ? '' : x.終)) {
-            if (!/^\d{4}-\d\d-\d\d$/.test(日欄.value)) { 日欄.focus(); return; }
-            d.時を直す = true; d.日 = 日欄.value; d.始め = 始め.value; d.終わり = 始め.value ? 終わり.value : ''; 変 = true;
+      if (書けない) { 要('div', 'sd-暦の薄い', 紙, 'このカレンダー（祝日など）は見るだけだよ'); [題, 日欄, 始め, 終わり, 場].forEach(function (i) { i.readOnly = true; }); 終日箱.disabled = true; 行々.hidden = true; }
+      var 選ぶ面 = 要('div', 'sd-暦の紙の中', 紙); 選ぶ面.hidden = true;
+      var 帯 = 部.帯(紙); 帯.classList.add('sd-暦の紙の下');
+
+      function 複数日を選ぶ() {
+        選ぶ面.hidden = false; 選ぶ面.textContent = '';
+        要('div', 'sd-暦の紙の小題', 選ぶ面, '同じ予定を入れる日を選んでね（' + (+日欄.value.slice(5, 7)) + '/' + (+日欄.value.slice(8)) + ' のほかに）');
+        var 暦の口 = 小さな暦(選ぶ面, { 月: (日欄.value || 今日()).slice(0, 7), 選んだ: function (k) { return k === 日欄.value || 複数.indexOf(k) >= 0; },
+          押す: function (k) { if (k === 日欄.value) return; var i = 複数.indexOf(k); if (i >= 0) 複数.splice(i, 1); else 複数.push(k); 複数.sort(); 字を直す(); } });
+        var b = 部.帯(選ぶ面); 部.ボタン(b, { 字: '完了', 絵: '✓', 形: '小', 押す: function () { 選ぶ面.hidden = true; } });
+        function 字を直す() { 複数の値.textContent = 複数.length ? 複数.map(function (k) { return (+k.slice(5, 7)) + '/' + (+k.slice(8)); }).join('・') : 'なし'; }
+      }
+      function 繰り返しを選ぶ() {
+        選ぶ面.hidden = false; 選ぶ面.textContent = '';
+        var r = 繰 || { 型: '', 間隔: 1, 曜日: [日に(日欄.value || 今日()).getDay()], 日: +(日欄.value || 今日()).slice(8), 期限: '', 回数: 0 };
+        要('div', 'sd-暦の紙の小題', 選ぶ面, '🔁 繰り返し');
+        var 型列 = 要('div', 'sd-暦の選ぶ列', 選ぶ面);
+        var 詳 = 要('div', 'sd-暦の繰の詳', 選ぶ面);
+        ['なし', '毎日', '毎週', '毎月', '毎年'].forEach(function (t) {
+          var b = 要('button', 'sd-暦の選ぶ札', 型列, t); b.type = 'button'; b.setAttribute('aria-pressed', (r.型 || 'なし') === t ? 'true' : 'false');
+          b.onclick = function () { r.型 = t === 'なし' ? '' : t; [].forEach.call(型列.children, function (z) { z.setAttribute('aria-pressed', z === b ? 'true' : 'false'); }); 詳を描く(); };
+        });
+        function 詳を描く() {
+          詳.textContent = ''; if (!r.型) return;
+          var 単 = { 毎日: '日', 毎週: '週', 毎月: 'か月', 毎年: '年' }[r.型];
+          var 間 = 要('label', 'sd-暦の設の行', 詳); 要('span', '', 間, '次の間隔で繰り返す');
+          var 間選 = 要('select', 'sd-暦の設の選', 間); for (var i = 1; i <= 30; i++) { var o = 要('option', '', 間選, i === 1 ? '毎' + (単 === 'か月' ? '月' : 単) : i + 単 + 'おき'); o.value = i; }
+          間選.value = r.間隔 || 1; 間選.onchange = function () { r.間隔 = +間選.value; };
+          if (r.型 === '毎週') {
+            var 曜列 = 要('div', 'sd-暦の選ぶ列', 詳);
+            曜.forEach(function (w, i) {
+              var b = 要('button', 'sd-暦の選ぶ札 sd-暦の曜札', 曜列, w); b.type = 'button'; b.setAttribute('data-曜', i);
+              b.setAttribute('aria-pressed', r.曜日.indexOf(i) >= 0 ? 'true' : 'false');
+              b.onclick = function () { var j = r.曜日.indexOf(i); if (j >= 0 && r.曜日.length > 1) r.曜日.splice(j, 1); else if (j < 0) r.曜日.push(i); r.曜日.sort(); b.setAttribute('aria-pressed', r.曜日.indexOf(i) >= 0 ? 'true' : 'false'); };
+            });
           }
-          if (!変) { 紙を閉じる(); return; }
+          if (r.型 === '毎月') { r.日 = +(日欄.value || 今日()).slice(8); 要('div', 'sd-暦の薄い', 詳, '毎月 ' + r.日 + ' 日に入れるよ（日は上の「日」から）'); }
+          var 期 = 要('label', 'sd-暦の設の行', 詳); 要('span', '', 期, '繰り返し期限');
+          var 期欄 = 要('input', 'sd-暦の欄の口', 期); 期欄.type = 'date'; 期欄.value = r.期限 || ''; 期欄.onchange = function () { r.期限 = 期欄.value; if (r.期限) { r.回数 = 0; 回欄.value = ''; } };
+          var 回 = 要('label', 'sd-暦の設の行', 詳); 要('span', '', 回, 'または 回数');
+          var 回欄 = 要('input', 'sd-暦の欄の口', 回); 回欄.type = 'number'; 回欄.min = 1; 回欄.max = 400; 回欄.value = r.回数 || ''; 回欄.placeholder = 'なし＝ずっと';
+          回欄.onchange = function () { r.回数 = Math.max(0, Math.min(400, +回欄.value || 0)); if (r.回数) { r.期限 = ''; 期欄.value = ''; } };
+        }
+        詳を描く();
+        var b = 部.帯(選ぶ面); 部.ボタン(b, { 字: '決める', 絵: '✓', 形: '小', 押す: function () { 繰 = r.型 ? r : null; 繰の値.textContent = 繰り返しの字(繰); 選ぶ面.hidden = true; } });
+      }
+
+      function 値を集める() {
+        var t = 題.value.trim(); if (!t) { 題.focus(); return null; }
+        if (!/^\d{4}-\d\d-\d\d$/.test(日欄.value)) { 日欄.focus(); return null; }
+        var 始 = 終日箱.checked ? '' : 始め.value, 終 = 終日箱.checked ? '' : 終わり.value;
+        if (!終日箱.checked && !始) { 始め.focus(); return null; }
+        if (始 && 終 && 分(終, 0) <= 分(始, 0)) 終 = 時の字(Math.min(1439, 分(始, 0) + 長さ));
+        return { 題: t, 日: 日欄.value, 始め: 始, 終わり: 終, 場所: 場.value.trim() };
+      }
+      function 入れる(v, 日々, 暦id) {
+        var c = 暦.filter(function (z) { return z.id === 暦id; })[0] || {};
+        var ys = 日々.map(function (k) { return { 題: v.題, 時: v.始め, 終: v.終わり, 終日: !v.始め, 場: v.場所, 並: 0, id: '', 始ms: 0, 暦: 暦id, 色: 色(c.色), 日: k, 中: true }; });
+        仮足し = 仮足し.concat(ys); 描く(0);
+        // 複数日は1件ずつ入れる（同時に3件まで）
+        var 列 = 日々.slice(), 済 = 0, 失 = 0;
+        function 一つ() {
+          var k = 列.shift(); if (!k) return Promise.resolve();
+          return 道具.口.呼ぶ(道.予定を入れる, { 題: v.題, 日: k, 始め: v.始め, 終わり: v.終わり, 場所: v.場所, 暦: 暦id }, { ms: 30000 }).then(function (r) {
+            if (!r || r.無 || r.済 === false) throw r || {}; 済++;
+          }).catch(function (e) { 失++; わけ = わけを(e); }).then(一つ);
+        }
+        return Promise.all([一つ(), 一つ(), 一つ()]).then(function () {
+          道具.知らせ.出す(失 ? '入れられなかった日があったよ（' + 済 + '件入れた・' + 失 + '件だめ）' : 'カレンダーに入れたよ: ' + v.題.slice(0, 20) + (日々.length > 1 ? '（' + 日々.length + '日）' : ''));
+          わけ = ''; return 読み直す(日々);
+        }).then(function () { 仮足し = 仮足し.filter(function (z) { return ys.indexOf(z) < 0; }); 描く(0); });
+      }
+      function 繰り返しで入れる(v, r, 暦id) {
+        var c = 暦.filter(function (z) { return z.id === 暦id; })[0] || {};
+        var y = { 題: v.題, 時: v.始め, 終: v.終わり, 終日: !v.始め, 場: v.場所, 並: 0, id: '', 始ms: 0, 暦: 暦id, 色: 色(c.色), 日: v.日, 中: true };
+        仮足し.push(y); 描く(0);
+        return 道具.口.呼ぶ(道.予定を繰り返す, { 題: v.題, 日: v.日, 始め: v.始め, 終わり: v.終わり, 場所: v.場所, 暦: 暦id, 繰り返し: { 型: r.型, 間隔: r.間隔 || 1, 曜日: r.型 === '毎週' ? r.曜日 : [], 日: r.型 === '毎月' ? r.日 : 0, 期限: r.期限 || '', 回数: r.回数 || 0 } }, { ms: 30000 }).then(function (q) {
+          if (!q || q.無 || q.済 === false) throw q || {};
+          道具.知らせ.出す('繰り返しで入れたよ: ' + v.題.slice(0, 16) + '（' + 繰り返しの字(r) + '）');
+          return 読み直す([v.日, 足す(v.日, 31), 足す(v.日, 62)]);
+        }).catch(function (e) {
+          var w = わけを(e);
+          道具.知らせ.出す(/道|ない|許可|知らない|unknown/i.test(w) ? '繰り返しは、宿のサーバーの直し（愛莉）が済んだら使えるよ。1回分だけ入れておくね' : '繰り返しで入れられなかったよ（' + w + '）');
+          if (/道|ない|許可|知らない|unknown/i.test(w)) return 入れる(v, [v.日], 暦id);
+        }).then(function () { 仮足し = 仮足し.filter(function (z) { return z !== y; }); 描く(0); });
+      }
+      if (新) {
+        部.ボタン(帯, { 字: 'カレンダーに入れる', 絵: '📅', 押す: function () {
+          var v = 値を集める(); if (!v) return;
+          if (!先) { 道具.知らせ.出す('入れるカレンダーがまだ読めていないよ。🔄 のあとでもう一度'); return; }
+          紙を閉じる();
+          if (繰) 繰り返しで入れる(v, 繰, 先); else 入れる(v, [v.日].concat(複数), 先);
+        } });
+      } else if (!書けない) {
+        部.ボタン(帯, { 字: '保存', 絵: '💾', 押す: function () {
+          var v = 値を集める(); if (!v) return;
+          var d = { 暦: x.暦, id: x.id, 始ms: x.始ms }, 変 = false;
+          if (v.題 !== x.題) { d.題 = v.題; 変 = true; }
+          if (v.場所 !== x.場) { d.場所 = v.場所; 変 = true; }
+          if (v.日 !== x.日 || v.始め !== (x.終日 ? '' : x.時) || v.終わり !== (x.終日 ? '' : x.終)) { d.時を直す = true; d.日 = v.日; d.始め = v.始め; d.終わり = v.始め ? v.終わり : ''; 変 = true; }
+          紙を閉じる();
+          if (複数.length) 入れる(v, 複数, x.暦); // 複数日: ほかの日にも同じ予定を入れる
+          if (!変) return;
           var q = 鍵(x), y = {}; Object.keys(x).forEach(function (k) { y[k] = x[k]; });
           if (d.題) y.題 = d.題; if ('場所' in d) y.場 = d.場所;
           if (d.時を直す) { y.日 = d.日; y.時 = d.始め; y.終 = d.終わり; y.終日 = !d.始め; }
-          y.中 = true; 仮[q] = y; 紙を閉じる(); 描く();
+          y.中 = true; 仮[q] = y; 描く(0);
           道具.口.呼ぶ(道.予定を直す, d, { ms: 30000 }).then(function (r) {
             if (!r || r.無 || !r.済) throw r || {};
             道具.知らせ.出す('直したよ: ' + y.題.slice(0, 20));
             return 読み直す([x.日, y.日]);
-          }).catch(function (e) { 道具.知らせ.出す('直せなかったよ（' + わけを(e) + '）'); }).then(function () { delete 仮[q]; 描く(); });
+          }).catch(function (e) { 道具.知らせ.出す('直せなかったよ（' + わけを(e) + '）'); }).then(function () { delete 仮[q]; 描く(0); });
         } });
-        var 消 = 部.ボタン(帯, { 字: '消す', 絵: '🗑', 形: '小', 押す: function () {
-          if (消.getAttribute('data-確かめ') !== '1') { 消.setAttribute('data-確かめ', '1'); 消.querySelector('.部-ボの字').textContent = 'もう一度押すと消す'; return; }
+        function 消す(全部) {
           var q = 鍵(x), y = {}; Object.keys(x).forEach(function (k) { y[k] = x[k]; }); y.消す = true;
-          仮[q] = y; 紙を閉じる(); 描く();
-          道具.口.呼ぶ(道.予定を消す, { 暦: x.暦, id: x.id, 始ms: x.始ms }, { ms: 30000 }).then(function (r) {
+          仮[q] = y; 紙を閉じる(); 描く(0);
+          var d = { 暦: x.暦, id: x.id, 始ms: x.始ms }; if (全部) d.これから全部 = true;
+          道具.口.呼ぶ(道.予定を消す, d, { ms: 30000 }).then(function (r) {
             if (!r || r.無 || !r.済) throw r || {};
-            道具.知らせ.出す('消したよ: ' + x.題.slice(0, 20));
-            return 読み直す([x.日]);
-          }).catch(function (e) { 道具.知らせ.出す('消せなかったよ（' + わけを(e) + '）'); }).then(function () { delete 仮[q]; 描く(); });
+            道具.知らせ.出す((全部 ? 'これからの分も全部消したよ: ' : '消したよ: ') + x.題.slice(0, 20));
+            return 読み直す(全部 ? [x.日, 足す(x.日, 31), 足す(x.日, 62)] : [x.日]);
+          }).catch(function (e) { 道具.知らせ.出す('消せなかったよ（' + わけを(e) + '）'); }).then(function () { delete 仮[q]; 描く(0); });
+        }
+        var 消 = 部.ボタン(帯, { 字: x.くり ? 'この日だけ消す' : '消す', 絵: '🗑', 形: '小', 押す: function () {
+          if (消.getAttribute('data-確かめ') !== '1') { 消.setAttribute('data-確かめ', '1'); 消.querySelector('.部-ボの字').textContent = 'もう一度押すと消す'; return; }
+          消す(false);
         } });
+        if (x.くり) {
+          var 全消 = 部.ボタン(帯, { 字: 'これからの全部を消す', 絵: '🗑', 形: '小', 押す: function () {
+            if (全消.getAttribute('data-確かめ') !== '1') { 全消.setAttribute('data-確かめ', '1'); 全消.querySelector('.部-ボの字').textContent = 'もう一度押すと全部消す'; return; }
+            消す(true);
+          } });
+        }
       }
-      部.ボタン(帯, { 字: 'とじる', 絵: '✕', 形: '小', 押す: 紙を閉じる });
-    }
-
-    function 丸を描く() {
-      丸帯.textContent = '';
-      丸帯.hidden = 暦.length < 2;
-      暦.forEach(function (c) {
-        var b = 要('button', 'sd-暦の丸', 丸帯, c.名 || 'カレンダー'); b.type = 'button'; b.style.setProperty('--色', 色(c.色));
-        b.setAttribute('aria-pressed', 隠す.indexOf(c.id) < 0 ? 'true' : 'false');
-        b.onclick = function () { var i = 隠す.indexOf(c.id); if (i >= 0) 隠す.splice(i, 1); else 隠す.push(c.id); し.書く('予定の隠す暦', 隠す); 描く(); };
-      });
+      if (新) try { 題.focus(); } catch (z) {}
     }
 
     // ---- 読む: 控えはもう出ている。開いた月を裏で読む（1回目は 始め で暦の一覧と一緒に。同じ月は5分は読み直さない）
@@ -538,13 +773,12 @@
         if (!/^\d{4}-\d\d-\d\d$/.test(b.頭)) { var 一日 = m + '-01'; b.頭 = 足す(一日, -日に(一日).getDay()); }
         暦.forEach(function (c) { b.予定[c.id] = r.予定 && r.予定[c.id] || {}; });
         月々[m] = b; 新しい[m] = Date.now(); わけ = ''; 控えを書く();
-      }).catch(function (e) { わけ = わけを(e); }).then(function () { delete 読み中[m]; 描く(); });
+      }).catch(function (e) { わけ = わけを(e); }).then(function () { delete 読み中[m]; 描く(0); });
       読み中[m] = p;
       return p;
     }
-    // 窓が見えている間、1分ごとに「今」の線を動かす
-    setInterval(function () { if (!面.hidden && 型 !== '月' && !持ち && 紙.hidden) { var 線 = 盤.querySelector('.sd-暦の今'); if (線) { var d = new Date(); 線.style.top = ((d.getHours() * 60 + d.getMinutes()) * H / 60) + 'px'; } } }, 60000);
-    描く();
+    setInterval(function () { if (!面.hidden && 型 !== '月' && !持ち && 紙.hidden) { var 線 = 盤.querySelector('.sd-暦の今'); if (線) 今の線(線); } }, 60000);
+    描く(0);
     return { 読む: function () { 読む(); } };
   }
 
