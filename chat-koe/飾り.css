@@ -55,7 +55,6 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .vm-見出し{color:var(--茶板);border-bottom:1px dashed #c9a96e;padding-bottom:2px}
 /* できたもの */
 /* 鍵とつながり = 宿の紙の窓 */
-.kg-窓{background:#1e1208a0}
 .kg-中{background:var(--紙);border:2px solid var(--木枠);border-radius:12px;color:var(--茶枠);box-shadow:0 8px 24px #00000073}
 .kg-中 h2{margin:-14px -14px 10px;padding:10px 14px;background:var(--木板);color:var(--生成り);border-bottom:2px solid var(--濃茶);border-radius:10px 10px 0 0;font-size:16px}
 .kg-中 button{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700}
@@ -68,17 +67,8 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .nyu-棚の消{border:1.5px solid var(--金枠);background:#f3e4c0;color:var(--茶板);border-radius:10px}
 .nyu-まとめ{border:2px solid #2a170a;color:#fdf1d6;text-shadow:0 1px 2px #000;background:linear-gradient(#ffffff1f,#00000059),var(--本館-木目) center/240px,#5a3a20;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff33,inset 0 -3px 0 #00000059,0 3px 0 #2a170a}
 html[data-軽く] .nyu-まとめ{background:#5a3a20}
-.sk-帯{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}
-.sk-ボ,.sk-小{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700}
-.sk-送{background:linear-gradient(#ffffff40,#00000026),#c9902c;border-color:#5a3a10;color:#3e2614}
-.sk-様子,.sk-理由,.sk-空{color:var(--木枠)}
-.sk-札{background:var(--白紙);border:1.5px solid var(--金枠);border-radius:12px;color:var(--茶字);box-shadow:0 2px 4px #8a6a3c26}
-.sk-札[data-試し="1"]{border-color:#7a9a4a;background:linear-gradient(#f4f9e8,var(--白紙))}
-.sk-札[data-選んだ="1"]{box-shadow:0 0 0 2px #e0b040}
+.sk-小{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700}
 .sk-題{color:#a0602a}
-.sk-案{border:1.5px solid var(--金枠);border-radius:10px;background:#fffdf6;color:var(--茶字)}
-.sk-案[aria-pressed=true]{background:linear-gradient(#f9e2ae,#f0cd84);border-color:#b98a3e;color:var(--茶字);font-weight:700}
-.sk-言葉の札{background:#f3e3bf;color:var(--茶板);border-top:1.5px solid #c8ab6c}
 .土台-ページ[data-窓="枠"]{background:var(--白紙);border:0;border-radius:10px;box-shadow:0 6px 20px #2e1a0b70}
 .wk-帯{background:linear-gradient(#ffffff1a,#00000033),var(--本館-木目) center/240px,var(--木板);border-bottom:2px solid #2e1a0b;color:var(--生成り);text-shadow:0 1px 2px #000}
 .wk-題{color:var(--生成り)}
@@ -228,7 +218,7 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .ya-頭{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}
 .ya-目標{background:linear-gradient(#fff6dc,#f3e4c0);border:1.5px solid var(--金枠);color:var(--茶字);box-shadow:inset 0 1px 0 #fff8}
 .ya-目標の印{color:#a0602a;font-weight:700}
-.ya-再,.ya-棚の閉{background:#f3e4c0;border:1.5px solid var(--金枠);color:var(--茶板)}
+.ya-再{background:#f3e4c0;border:1.5px solid var(--金枠);color:var(--茶板)}
 .ya-見出し{color:#a0602a;letter-spacing:.08em}
 .ya-行,.ya-親{background:var(--白紙);border:1.5px solid var(--金枠);color:var(--茶字);box-shadow:0 2px 4px #8a6a3c26}
 .ya-子{background:#fffaf0;box-shadow:none;border-color:#c8ab6c}
@@ -342,14 +332,9 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .sd-暦のボ{color:#4f7a45;border-color:#8fb382;background:#ffffffa8}
 .yb[data-着せ=スレート] .sd-暦のボ{background:#2a323b;color:#d9e0e6;border-color:#3c4752}
 /* 小部屋の見た目（宿の木と暖かい明かり） */
-.ch-小部屋 .kb-部屋{background:#efe2c4;border:1.5px solid #b48a4a;box-shadow:0 3px 10px #0000003d,inset 0 0 0 1px #fff6}
-.kb-壁{background:linear-gradient(#f6ead0,#e8d4ad)}
-.kb-窓{background:linear-gradient(#bfe3ff,#e8f6ff);box-shadow:inset 0 0 0 2px #8a6232}
-.kb-床{background:repeating-linear-gradient(90deg,#c58f55 0 14px,#b98249 14px 15px);box-shadow:inset 0 6px 10px #0002}
 .kb-吹{background:#fffdf6;color:#5a3a1a;box-shadow:0 1px 2px #0003}
 .kb-一行{background:#3e2a1acc;color:#fff4dc}
 .kb-部屋[data-状態=つながってない]{filter:saturate(.4)}
-.ch-小部屋[data-丸] .kb-部屋{background:#f6ead0}
 /* 12-19 スレートを日以外も（ケンジ「スレートは1日の分はいいけど、それ以外が微妙。窓のデザインと合ってない」）
    日の立体と同じ板の質感（暗い石板・厚み・柔らかい影）で、3日・週・月・選び・紙もそろえる。窓の木の枠とは真鍮の細い縁でつなぐ */
 .yb[data-着せ=スレート]{box-shadow:inset 0 0 0 1px #b8925a66,inset 0 0 0 3px #1a1f24;border-radius:10px}
@@ -415,14 +400,7 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .sd-暦の日札[data-今日] .sd-暦の日札の日{background:var(--今日色)!important;color:#fff!important}
 /* 小部屋 v4 の色（進捗の上の帯） */
 .shk-部屋 .kb-部屋{background:#efe2c4;border:1.5px solid #b48a4a;box-shadow:0 3px 10px #0000002e,inset 0 0 0 1px #fff6}
-.shk-部屋 .kb-壁{background:linear-gradient(#f8eed8,#ead6ae);box-shadow:inset 0 -3px 0 #c9a46c}
-.shk-部屋 .kb-床{background:repeating-linear-gradient(90deg,#c9945a 0 22px,#bb874e 22px 23px);box-shadow:inset 0 5px 8px #0002}
-.shk-部屋 .kb-窓{background:linear-gradient(#9fd4ff,#e3f4ff);box-shadow:inset 0 0 0 3px #8a6232,0 0 14px #fff8d0aa}
-.shk-部屋 .kb-棚{background:#8a6232;box-shadow:0 2px 0 #5f4220}
-.shk-部屋 .kb-敷物{background:radial-gradient(#d98a7a,#b9675a 70%);opacity:.55}
 .shk-部屋 .kb-一行{background:#3e2a1ad9}
-.shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-壁{background:linear-gradient(#4b4a6a,#38364f)}
-.shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-窓{background:linear-gradient(#1c2550,#39407a)}
 .shk-部屋 .kb-部屋{background:#2b3f63}
 .shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-空{filter:brightness(.45) saturate(.7)}
 .shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-地{filter:brightness(.7)}
@@ -433,3 +411,6 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .awa-体>.awa-名{display:block;padding:0;margin:0 0 3px 3px;border:0;background:none;border-radius:0;font-size:12px;font-weight:600;color:#8a6a48;letter-spacing:.02em}
 .awa-行[data-名=愛莉] .awa-名{color:#4f6fd8}
 .awa-行[data-名=セツナ] .awa-名{color:#c4741e}
+.awa-行[data-名=けんじ] .awa-顔{background:linear-gradient(#eaf6ea,#c8e6c9);border-color:#6aa874;color:#2f6b3a}
+.部-選び{background:#fffaf0;border:1.5px solid #c8ab6c;box-shadow:0 6px 18px #5a3c1a40}
+.部-選びの品[aria-pressed="true"]{border-color:#c8ab6c;background:#f3e4c0}

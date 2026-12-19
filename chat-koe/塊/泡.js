@@ -1,3 +1,5 @@
+// 泡（版10: 12-19 ケンジ「止まってるセツナが目つぶってる・俺もアイコン欲しい（ダミーで、押したら画像を入れられる）・2人もどの服か選べるように」:
+//   顔を押すと 選ぶ札（部品）。愛莉は 星空ドレス／スタークウェーサー／いつもの、セツナは今の服（服が増えたら 服たち に1行）。ケンジは右に顔（ダミーは「ケ」）、押すと写真を選ぶ。選んだものはこの端末にしまう
 // 泡（版9: 12-19 ケンジ「LINEみたいにアイコンにしたい。ほぼLINEの使い勝手」: 相手の泡は左に丸い顔・上に名前・時刻は泡の外の下すみ。同じ人が続くと顔と名前は1回だけ。
 //   顔は静止画。書いている途中の泡と 🔊 で読んでいる泡だけ 短い動き（顔_話す.webm）を流す（重さ: 動くのは1度に その泡だけ・画面の外や隠れたら止める）。顔の置き場はここ1か所
 // 泡（版8: 12-19 ケンジ「添付ファイルから書庫に飛べない」: [名]() や [名](C:/…/名.txt)、ふつうの道 …/名.md も 📄 札に。.txt など 拡張子はそのまま。絵も札に）
@@ -8,7 +10,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v9', 道具: ['泡', '声', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['書庫で開く'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v10', 道具: ['泡', '声', '部品', '掲示板', 'しまう'], 席: 'なし', 聞く: [], 出す: ['書庫で開く'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -46,21 +48,62 @@
   // 版7（12-19 ケンジ「[[ ]] の表記、【】の方が見やすい」）: 文の中の [[名]]（[[段/名|別名]] も）は 【名】 で見せる。札は下に今までどおり
   function 見せ字(文) { return String(文 == null ? '' : 文).replace(/\[([^\]\n]{1,80})\]\((?!https?:)[^)\n]*\)/g, '【$1】').replace(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g, function (_, x) { x = x.trim().split(/\s*(?:\/|›)\s*/).pop().replace(/\.md$/i, ''); return '【' + x + '】'; }); }
   // 版9: 顔の表（チャットの丸い顔はここだけで決める）。動 = 話しているときだけ流す短い動き
-  var 顔の表 = {
-    愛莉: { 絵: '絵/愛莉/顔.webp', 動: '絵/愛莉/顔_話す.webm' },
-    セツナ: { 絵: '絵/セツナ/顔.webp', 動: '絵/セツナ/顔_話す.webm' },
-    ミスト: { 絵: '絵/ミスト/顔.webp' }, 奈央: { 絵: '絵/奈央/顔.webp' }, ヒナタ: { 絵: '絵/ヒナタ/顔.webp' }
+  //   版10: 服たち = 子ごとの服（最初が いつもの決まり）。服を足すときはここに1行
+  var 服たち = {
+    愛莉: [{ 名: '星空ドレス', 絵: '絵/愛莉/顔.webp', 動: '絵/愛莉/顔_話す.webm' }, { 名: 'スタークウェーサー', 絵: '絵/愛莉/顔_スタークウェーサー.webp', 動: '絵/愛莉/顔_スタークウェーサー_話す.webm' }, { 名: 'いつもの', 絵: '絵/愛莉/顔_いつもの.webp' }],
+    セツナ: [{ 名: '踊り子', 絵: '絵/セツナ/顔.webp?v=2', 動: '絵/セツナ/顔_話す.webm' }],
+    ミスト: [{ 名: 'いつもの', 絵: '絵/ミスト/顔.webp' }], 奈央: [{ 名: 'いつもの', 絵: '絵/奈央/顔.webp' }], ヒナタ: [{ 名: 'いつもの', 絵: '絵/ヒナタ/顔.webp' }]
   };
+  function 顔の服(だれ) { var a = 服たち[だれ]; if (!a) return null; var 選 = (道具.しまう.読む('顔の服', {}) || {})[だれ]; return a.filter(function (x) { return x.名 === 選; })[0] || a[0]; }
+  function 自分の顔() { var u = 道具.しまう.読む('自分の顔', ''); return typeof u === 'string' && /^data:image\//.test(u) ? u : ''; }
   function 顔を作る(だれ) {
-    var f = 顔の表[だれ], 丸 = document.createElement('span'); 丸.className = 'awa-顔'; 丸.setAttribute('aria-hidden', 'true');
-    if (f) { var im = document.createElement('img'); im.alt = ''; im.src = f.絵; im.loading = 'lazy'; im.decoding = 'async'; 丸.appendChild(im); }
-    else 丸.textContent = String(だれ || '?').slice(0, 1);
+    var f = 顔の服(だれ), 丸 = document.createElement('button'); 丸.type = 'button'; 丸.className = 'awa-顔'; 丸.setAttribute('data-顔', String(だれ || ''));
+    var 自 = だれ === 自分, u = 自 ? 自分の顔() : f ? f.絵 : '';
+    丸.setAttribute('aria-label', 自 ? '自分のアイコンを変える' : String(だれ) + 'の顔の服を選ぶ');
+    if (u) { var im = document.createElement('img'); im.alt = ''; im.src = u; im.loading = 'lazy'; im.decoding = 'async'; 丸.appendChild(im); }
+    else 丸.textContent = 自 ? 'ケ' : String(だれ || '?').slice(0, 1);
+    丸.onclick = function (ev) { ev.stopPropagation(); if (自) 自分の顔を選ぶ(丸); else 服を選ぶ(丸, だれ); };
     return 丸;
+  }
+  // 同じ人の顔を いま出ている全部の泡で描き直す（選んだすぐあと）
+  function 顔を替える(だれ) {
+    document.querySelectorAll('.awa-顔[data-顔="' + だれ + '"]').forEach(function (丸) {
+      if (丸.classList.contains('awa-顔の空き')) return;
+      止める(丸); var 新 = 顔を作る(だれ); 丸.replaceWith(新);
+    });
+  }
+  function 服を選ぶ(丸, だれ) {
+    var a = 服たち[だれ]; if (!a) return; var 今 = 顔の服(だれ);
+    道具.部品.選ぶ札(丸, { 題: だれ + 'の顔の服' + (a.length < 2 ? '（服が増えたらここに並ぶよ）' : ''), 候補: a.map(function (x) { return { 名: x.名, 絵: x.絵, 今: x === 今 }; }), 選んだ: function (名) {
+      var m = 道具.しまう.読む('顔の服', {}) || {}; m[だれ] = 名; 道具.しまう.書く('顔の服', m); 顔を替える(だれ);
+    } });
+  }
+  function 自分の顔を選ぶ(丸) {
+    var 候補 = [{ 名: '写真を選ぶ', 字: '📷' }]; if (自分の顔()) 候補.push({ 名: 'ダミーに戻す', 字: 'ケ' });
+    道具.部品.選ぶ札(丸, { 題: 'ケンジのアイコン', 候補: 候補, 選んだ: function (名) {
+      if (名 === 'ダミーに戻す') { 道具.しまう.書く('自分の顔', ''); 顔を替える(自分); return; }
+      var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+      f.onchange = function () { var x = f.files && f.files[0]; if (!x) return; 丸めて縮める(x).then(function (u) { if (u) { 道具.しまう.書く('自分の顔', u); 顔を替える(自分); } }); };
+      f.click();
+    } });
+  }
+  // 選んだ写真を 真ん中で正方形に切って 160px に（この端末にしまう。重さは数十KB）
+  function 丸めて縮める(file) {
+    return new Promise(function (ok) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var s = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 160;
+        try { c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 160, 160); } catch (e) { URL.revokeObjectURL(url); return ok(''); }
+        URL.revokeObjectURL(url); var u = ''; try { u = c.toDataURL('image/webp', 0.85); if (!/^data:image\/webp/.test(u)) u = c.toDataURL('image/jpeg', 0.85); } catch (e) { } ok(u);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); ok(''); };
+      im.src = url;
+    });
   }
   // 動きは1度に1つの泡だけ（重さを抑える）。止めると静止画に戻る
   var 動いてる = null, 動き止め = 0;
   function 動かす(行, だれ, ms) {
-    var f = 顔の表[だれ]; if (!f || !f.動 || document.hidden) return;
+    var f = 顔の服(だれ); if (!f || !f.動 || document.hidden) return;
     var 丸 = 行.querySelector('.awa-顔'); if (!丸) return;
     if (動いてる && 動いてる !== 丸) 止める(動いてる);
     clearTimeout(動き止め); if (ms) 動き止め = setTimeout(function () { 止める(丸); }, ms);
@@ -78,7 +121,7 @@
     var 行 = document.createElement('div'); 行.className = 'awa-行';
     行.setAttribute('data-だれ', 種); 行.setAttribute('data-名', String(だれ || ''));
     var 前 = 列.lastElementChild, 今ms = o.時 || Date.now();
-    var 続き = 種 === '相手' && 前 && 前.classList && 前.classList.contains('awa-行') && 前.getAttribute('data-名') === String(だれ) && Math.abs(今ms - (+前.getAttribute('data-ms') || 0)) < 10 * 60e3;
+    var 続き = 種 !== '知らせ' && 前 && 前.classList && 前.classList.contains('awa-行') && 前.getAttribute('data-名') === String(だれ) && Math.abs(今ms - (+前.getAttribute('data-ms') || 0)) < 10 * 60e3;
     行.setAttribute('data-ms', String(今ms)); if (続き) 行.setAttribute('data-続き', '1');
     var 泡 = document.createElement('div');
     泡.className = 'awa';
@@ -92,6 +135,7 @@
       if (!続き) { var 名 = document.createElement('div'); 名.className = 'awa-名'; 名.textContent = だれ; 体.appendChild(名); }
     }
     if (種 !== '知らせ') { 並び = document.createElement('div'); 並び.className = 'awa-並び'; 体.appendChild(並び); }
+    if (種 === '自分') 行.appendChild(続き ? (function () { var e = document.createElement('span'); e.className = 'awa-顔 awa-顔の空き'; e.setAttribute('data-顔', 自分); return e; })() : 顔を作る(自分)); // 版10: ケンジの顔は右
     並び.appendChild(泡);
     if (Array.isArray(o.荷) && o.荷.length) {
       var 荷 = document.createElement('div'); 荷.className = 'awa-荷'; var 見る絵 = [];
