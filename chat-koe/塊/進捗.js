@@ -1,3 +1,7 @@
+// 進捗 版6（12-19 ケンジ「いつまでも終わった者が残ってる。返答は即反映にできない？」）:
+//   ・答え（中止も）を押した瞬間にカードは消える。下に「戻す」の帯が6秒だけ出る
+//   ・その塊の答えは、最後に押してから8秒たつと自動で1通にまとめて開発の愛莉へ（続けて押せば1通にまとまる）。待たずに 📮 今すぐ送る もできる
+//   ・送った答えは宿の門の「答えの帳」（Cloudflare）に記す。どの端末でもすぐに片付け済みとして隠す（宿のサーバーを待たない）。同じ鍵は1回だけ
 // 進捗 版5（12-19 ケンジ「声の試しが入ってる書庫のリンクを置いて欲しい。概要の下だと溜まるから、質問の中に」）:
 //   質問の中に 書庫の札（📄 本・🖼 絵・🔊 音・📁 棚）。答えたら質問と一緒に消えるので溜まらない。
 //   札の元: 質問の 書庫: ['資料室/宿/〇〇.wav', {名, 段}] があればそれ。なければ 文と理由の中の「資料室/…」の道を拾う。
@@ -19,7 +23,7 @@
 //     ③ 今の 宿の道 お願い事・引き出しの質問 から作った行（①が来るまでのつなぎ）。
 //   質問に答えると 合図「質問に答える」で質問箱の 答える（📥ストックへ・1か所）。
 // 版2: Duet のタスクの形・頼みの中で答える。版1: 一覧と小部屋の数
-土台.塊を登録({ 名前: '進捗', 版: 'v5', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '掲示板', '小部屋', '鍵'], 席: 'ページ', 聞く: [], 出す: ['進捗の数', '質問に答える', 'やることを話す', '答えを送る', '書庫で開く'] }, function (道具) {
+土台.塊を登録({ 名前: '進捗', 版: 'v6', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '掲示板', '小部屋', '鍵'], 席: 'ページ', 聞く: [], 出す: ['進捗の数', '質問に答える', 'やることを話す', '答えを送る', '書庫で開く'] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 源 = 蔵.読む('源', null) || { 行: [], 願: [], 問: [], セ: [] }, 開いた目標 = '', 開いた塊 = {}, ほかを開く = false, 読んだ時 = 0, 針 = 0, まちがい = '';
   var 答えた = 蔵.読む('答えた', {}) || {}, 下書き = 蔵.読む('下書き', {}) || {};
@@ -119,9 +123,12 @@
       道.進捗の行 ? 安全(道具.口.呼ぶ(道.進捗の行, {}, o)) : Promise.resolve(null),
       安全(道具.口.呼ぶ(道.お願い事, {}, o)),
       道.引き出しの質問 ? 安全(道具.口.呼ぶ(道.引き出しの質問, {}, o)) : Promise.resolve(null),
+      Promise.resolve().then(function () { return 道具.口.門の帳({ 読む: true }); }).then(function (r) {
+        (r && Array.isArray(r.答え) ? r.答え : []).forEach(function (x) { if (x && x[0] && !答えた[x[0]]) 答えた[x[0]] = +x[2] || Date.now(); }); 蔵.書く('答えた', 答えた);
+      }, function () { }),
       Promise.resolve().then(function () { return fetch('進捗/セツナ.json', { cache: 'no-store' }); }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (rs) {
-      var 行 = rs[0] || {}, 願 = rs[1] || {}, 問 = rs[2] || {}, セ = rs[3];
+      var 行 = rs[0] || {}, 願 = rs[1] || {}, 問 = rs[2] || {}, セ = rs[4];
       if (Array.isArray(行.行)) 源.行 = 行.行;
       if (Array.isArray(願.札)) 源.願 = 願.札;
       if (Array.isArray(問.質問)) 源.問 = 問.質問;
@@ -214,8 +221,10 @@
   var 音の形 = /\.(wav|mp3|m4a|ogg|aac)$/i, 絵の形 = /\.(png|jpe?g|webp|gif)$/i, 音の控え = {};
   function 道を分ける(t) {
     var a = 文(t).replace(/\\/g, '/').split(/\s*(?:\/|›|>)\s*/).filter(Boolean);
-    while (a.length && /^(AIクエスト\d*|資料室|マイドライブ|My Drive)$/i.test(a[0])) a.shift();
+    var 作 = false;
+    while (a.length && /^(obsidian|AIクエスト\d*|資料室|作品箱|マイドライブ|My Drive)$/i.test(a[0])) { if (a[0] === '作品箱') 作 = true; a.shift(); }
     if (!a.length) return null;
+    if (作) { var 末0 = a[a.length - 1], 棚0 = !/\.[A-Za-z0-9]{2,5}$/.test(末0); return { 作品箱: true, 棚: 棚0, 名: 末0, 段: 棚0 ? a : a.slice(0, -1) }; }
     var 末 = a[a.length - 1];
     if (/\.[A-Za-z0-9]{2,5}$/.test(末)) return { 名: 末, 段: a.slice(0, -1) };
     return { 棚: true, 名: 末, 段: a };
@@ -237,6 +246,7 @@
       var 音 = 音の形.test(x.名), 絵 = 絵の形.test(x.名);
       var b = 要('button', 'shk-書庫札', 並, (x.棚 ? '📁 ' : 音 ? '🔊 ' : 絵 ? '🖼 ' : '📄 ') + x.名.replace(/\.md$/i, '')); b.type = 'button';
       b.title = '書庫: ' + (x.段 || []).concat(x.棚 ? [] : [x.名]).join(' › ');
+      if (x.作品箱) { b.title = '作品箱: ' + x.段.concat(x.棚 ? [] : [x.名]).join(' › '); b.onclick = function () { 道具.知らせ.出す('🖼 作品箱／' + x.段.concat(x.棚 ? [] : [x.名]).join('／') + ' にあるよ（宿から作品箱を開く道は愛莉の直し待ち）'); }; return; }
       if (音 && x.段 && x.段.length && 道.書庫の絵) b.onclick = function () { 鳴らす(b, x); };
       else b.onclick = function () { 道具.掲示板.出す(道具.合図.書庫で開く, x.棚 ? { 名: x.名, 段: x.段, 棚: true } : (x.段 && x.段.length ? { 名: x.名, 段: x.段 } : { 名: x.名 })); };
     });
@@ -264,18 +274,40 @@
   }
   // 版4: ケンジの番を塊ごとに。答えは下書き → 塊ごとに 📮 まとめて送る（1通）
   function 番を描く(紙, g) {
-    要('div', 'shk-小見出し shk-番の見出し', 紙, 'ケンジの番・' + g.番.length);
+    var 残 = g.番.filter(function (y) { return !下書き[鍵の質問(y.問)]; });
+    要('div', 'shk-小見出し shk-番の見出し', 紙, 'ケンジの番・' + 残.length);
     var 組 = {}, 順 = [];
     g.番.forEach(function (y) { if (!組[y.塊]) { 組[y.塊] = []; 順.push(y.塊); } 組[y.塊].push(y); });
     順.forEach(function (k) {
-      var 列 = 組[k], 枠 = 要('div', 'shk-番の塊', 紙);
-      if (順.length > 1 || k !== 'そのほか') 要('div', 'shk-番の塊名', 枠, k + '・' + 列.length);
-      列.forEach(function (y) { 問いのカード(枠, y); });
-      var 済 = 列.filter(function (y) { return 下書き[鍵の質問(y.問)]; });
-      var b = 要('button', 'shk-まとめ', 枠, '📮 ' + k + 'の答えをまとめて送る（' + 済.length + '/' + 列.length + '）'); b.type = 'button';
-      b.disabled = !済.length;
-      b.onclick = function () { まとめて送る(g, k, 済); };
+      var 列 = 組[k], 待 = 列.filter(function (y) { return 下書き[鍵の質問(y.問)]; }), 今の = 列.filter(function (y) { return !下書き[鍵の質問(y.問)]; });
+      var 枠 = 要('div', 'shk-番の塊', 紙);
+      if (順.length > 1 || k !== 'そのほか') 要('div', 'shk-番の塊名', 枠, k + '・' + 今の.length);
+      今の.forEach(function (y) { 問いのカード(枠, y); });
+      if (待.length) {
+        var 行 = 要('div', 'shk-送り待ち', 枠);
+        要('span', 'shk-送り待ちの字', 行, '📮 ' + 待.length + '件の答えを、このあと愛莉にまとめて送るよ');
+        var b = 要('button', 'shk-小ボ', 行, '今すぐ送る'); b.type = 'button';
+        b.onclick = function () { 送る(g.名, k); };
+      }
     });
+  }
+  // 版6: 塊ごとの自動送り（最後の答えから8秒）
+  var 予約 = {};
+  function 予約する(目標, 塊) { var n = 目標 + '/' + 塊; clearTimeout(予約[n]); 予約[n] = setTimeout(function () { delete 予約[n]; 送る(目標, 塊); }, 8000); }
+  function 送る(目標, 塊) {
+    clearTimeout(予約[目標 + '/' + 塊]); delete 予約[目標 + '/' + 塊];
+    var g = まとめる().filter(function (x) { return x.名 === 目標; })[0]; if (!g) return;
+    まとめて送る(g, 塊, g.番.filter(function (y) { return y.塊 === 塊 && 下書き[鍵の質問(y.問)]; }));
+  }
+  // 版6: 押した直後の「戻す」帯（6秒）
+  var 戻し帯 = null, 戻し針 = 0;
+  function 戻せる(k, 字, 目標, 塊) {
+    if (!戻し帯) { 戻し帯 = 要('div', 'shk-戻す帯', 箱); }
+    戻し帯.textContent = ''; 戻し帯.hidden = false;
+    要('span', 'shk-戻す字', 戻し帯, '✏️ ' + 短く(字, 30));
+    var b = 要('button', 'shk-戻すボ', 戻し帯, '戻す'); b.type = 'button';
+    b.onclick = function () { delete 下書き[k]; 蔵.書く('下書き', 下書き); 戻し帯.hidden = true; clearTimeout(戻し針); var 残る = まとめる().some(function (g) { return g.名 === 目標 && g.番.some(function (y) { return y.塊 === 塊 && 下書き[鍵の質問(y.問)]; }); }); if (!残る) { clearTimeout(予約[目標 + '/' + 塊]); delete 予約[目標 + '/' + 塊]; } 描く(); };
+    clearTimeout(戻し針); 戻し針 = setTimeout(function () { 戻し帯.hidden = true; }, 6000);
   }
   function 見出し(q) { return (試しか(q) ? '🧪 ' : '❓ ') + 文(q.組 || '') + (q.Q ? ' ' + q.Q : ''); }
   function まとめて送る(g, k, 列) {
@@ -286,7 +318,9 @@
     }).join('\n');
     道具.掲示板.出す(道具.合図.答えを送る, { 文: 字, 件: 列.length });
     var 今 = Date.now();
-    列.forEach(function (y) { var k2 = 鍵の質問(y.問); 道具.掲示板.出す(道具.合図.質問に答える, { 鍵: k2, 送った: true, 生: y.問 }); 答えた[k2] = 今; delete 下書き[k2]; });
+    var 記す = [];
+    列.forEach(function (y) { var k2 = 鍵の質問(y.問); 道具.掲示板.出す(道具.合図.質問に答える, { 鍵: k2, 送った: true, 生: y.問 }); 答えた[k2] = 今; 記す.push({ 鍵: k2, 答: 短く(下書き[k2].字, 120) }); delete 下書き[k2]; });
+    try { 道具.口.門の帳({ 記す: 記す }).catch(function () { }); } catch (e) { } // 版6: 門の答えの帳（ほかの端末でもすぐ隠れる）
     蔵.書く('答えた', 答えた); 蔵.書く('下書き', 下書き);
     道具.知らせ.出す('📮 ' + k + 'の答え ' + 列.length + '件を愛莉に送ったよ');
     描く();
@@ -297,7 +331,7 @@
     // 版5（12-19 ケンジ「質問カードの上の薄グレーはいらない。質問文の下の理由もなくてもいい」）: 元の引用は出さない。理由は「わけ」を押した時だけ
     var 上 = 要('div', 'shk-問いの上', c); 顔の絵(上, y.誰); 要('div', 'shk-問いの文', 上, (試 ? '🧪 ' : '') + 文(q.文));
     札たちを描く(c, q); // 版5: 下書きの間も聞き直せる
-    function 置く(字, 番) { 下書き[k] = { 字: 字, 番: 番, 時: Date.now() }; 蔵.書く('下書き', 下書き); 描く(); }
+    function 置く(字, 番) { 下書き[k] = { 字: 字, 番: 番, 時: Date.now() }; 蔵.書く('下書き', 下書き); 予約する(y.目標, y.塊); 戻せる(k, 字, y.目標, y.塊); 描く(); }
     if (下) {
       var 答 = 要('div', 'shk-下書き', c); 要('span', 'shk-下書きの字', 答, '✏️ ' + 下.字);
       var 直 = 要('button', 'shk-小ボ', 答, '直す'); 直.type = 'button';

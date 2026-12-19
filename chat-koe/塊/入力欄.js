@@ -229,7 +229,7 @@
   function 上げる(f, 名, 進み) {
     return 席を取る().then(function () {
       return 道具.口.呼ぶ(道具.道.荷の上げ口, { 名前: 名, 型: f.type || 'application/octet-stream', 大きさ: f.size, 元: location.origin }).then(function (r) {
-        if (!r || !/^https:\/\/www\.googleapis\.com\/upload\/drive\//.test(String(r.上げ口 || ''))) throw { わけ: (r && r.わけ) || '宿の直し（ドライブ直送）待ち' };
+        if (!r || !/^https:\/\/www\.googleapis\.com\/upload\/drive\//.test(String(r.上げ口 || ''))) throw { わけ: '宿が上げ口を返さなかった' + (r && (r.わけ || r.まちがい) ? '：' + String(r.わけ || r.まちがい).slice(0, 40) : '（宿の直し待ち）') };
         return 切って上げる(String(r.上げ口), f, 進み);
       });
     }).then(function (id) { 席を返す(); return id; }, function (e) { 席を返す(); throw e; });
@@ -243,7 +243,7 @@
         if (res.ok) return res.json().then(function (j) { 進み(1); if (!j || !j.id) throw { わけ: '上げたあとの印がない' }; return String(j.id); });
         if (res.status >= 500 && 試し < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (試し + 1)); }).then(function () { return 一切れ(a, 試し + 1); });
         throw { わけ: 'ドライブが ' + res.status + ' を返した' };
-      }, function (e) { if (試し < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (試し + 1)); }).then(function () { return 一切れ(a, 試し + 1); }); throw e; });
+      }, function (e) { if (試し < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (試し + 1)); }).then(function () { return 一切れ(a, 試し + 1); }); throw { わけ: 'ドライブへの直送がブラウザで止められた（上げ口の Origin 待ち）' }; });
     }
     return 一切れ(0, 0);
   }

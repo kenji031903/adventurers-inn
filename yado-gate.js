@@ -105,7 +105,17 @@ export class YadoKura extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS shina (k TEXT PRIMARY KEY, katamari TEXT, body BLOB, t INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS kotae (k TEXT PRIMARY KEY, kotae TEXT, t INTEGER)');
   }
+  // 12-19 答えの帳: 進捗で答えた・中止にした質問の鍵（同じ鍵は1回だけ＝先の答えを残す）。30日・2000件まで
+  kotaeru(列) {
+    const 今 = Date.now();
+    for (const x of 列) this.sql.exec('INSERT OR IGNORE INTO kotae (k, kotae, t) VALUES (?, ?, ?)', x.k, x.a, 今);
+    this.sql.exec('DELETE FROM kotae WHERE t < ?', 今 - 30 * 864e5);
+    const n = this.sql.exec('SELECT COUNT(*) AS n FROM kotae').one().n;
+    if (n > 2000) this.sql.exec('DELETE FROM kotae WHERE k IN (SELECT k FROM kotae ORDER BY t ASC LIMIT ?)', n - 2000);
+  }
+  kotae_list() { return this.sql.exec('SELECT k, kotae, t FROM kotae ORDER BY t DESC LIMIT 2000').toArray().map(r => [r.k, r.kotae, r.t]); }
   toru(k) { const r = this.sql.exec('SELECT body, t FROM shina WHERE k = ?', k).toArray()[0]; return r ? { body: r.body, t: r.t } : null; }
   oku(k, katamari, body) {
     this.sql.exec('INSERT OR REPLACE INTO shina (k, katamari, body, t) VALUES (?, ?, ?, ?)', k, katamari, body, Date.now());
@@ -162,6 +172,19 @@ async function 先へ(req, env, ctx) {
   if (r.番号 !== 200) return 返す({ わけ: '宿 ' + r.番号 }, 502);
   return 返事(r.中, 'miss', 0);
 }
+// 12-19 答えの帳（/_kotae）: {記す:[{鍵,答}]} → {済} ／ {読む:true} → {答え:[[鍵,答,時]…]}。宿（GAS）は呼ばない
+async function 答えの帳(req, env) {
+  if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
+  let d = null; try { d = JSON.parse(await req.text()); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
+  const 主 = 倉(env);
+  if (d && Array.isArray(d.記す)) {
+    const 列 = d.記す.slice(0, 50).filter(x => x && typeof x.鍵 === 'string' && x.鍵.length <= 300).map(x => ({ k: x.鍵, a: String(x.答 == null ? '' : x.答).slice(0, 200) }));
+    if (列.length) await 主.kotaeru(列);
+    return 返す({ 済: true, 数: 列.length }, 200);
+  }
+  if (d && d.読む) return 返す({ 答え: await 主.kotae_list() }, 200);
+  return 返す({ わけ: '何をするかがない' }, 400);
+}
 async function 温める(env) {
   if (!env.YADO_KEY || !env.KURA) return;
   const 時 = (new Date().getUTCHours() + 9) % 24; if (時 >= 2 && 時 < 6) return;
@@ -177,12 +200,13 @@ export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([本館を起こす(env).catch(() => { }), 温める(env).catch(() => { })])); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki') return env.ASSETS.fetch(req);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae') return env.ASSETS.fetch(req);
     if (req.method !== (u.pathname === '/_key' ? 'GET' : 'POST')) return 返す({ わけ: u.pathname === '/_key' ? 'GET だけ' : 'POST だけ' }, 405);
     let ok = false; try { ok = await 通った人か(req); } catch (e) { return 返す({ わけ: '確かめられない' }, 503); }
     if (!ok) return 返す({ わけ: '入れない' }, 403);
     if (u.pathname === '/_listen') return 聞きとる(req, env);
     if (u.pathname === '/_saki') return 先へ(req, env, ctx);
+    if (u.pathname === '/_kotae') return 答えの帳(req, env);
     if (!env.YADO_KEY) return 返す({ わけ: 'まだ鍵がしまわれていない' }, 404);
     return 返す({ 鍵: String(env.YADO_KEY).trim() }, 200);
   }

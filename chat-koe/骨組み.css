@@ -1528,3 +1528,10 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .sk-音{display:block;width:100%;margin:12px 0}
 .shk-わけ{display:inline-block;border:0;background:none;color:var(--薄い文字);font:inherit;font-size:12px;padding:0 2px;margin:2px 0;cursor:pointer}
 .shk-理由[hidden]{display:none}
+/* 進捗 v6: 答えたらすぐ消える・戻す帯・送り待ちの1行 */
+.shk-送り待ち{display:flex;align-items:center;gap:8px;margin:2px 2px 0;font-size:12.5px;color:var(--薄い文字)}
+.shk-送り待ちの字{flex:1 1 auto;min-width:0}
+.shk-戻す帯{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:#2a1c10e6;color:#fff4dc;font-size:13px;box-shadow:0 4px 12px #0004}
+.shk-戻す帯[hidden]{display:none}
+.shk-戻す字{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shk-戻すボ{border:0;border-radius:14px;background:#f0c060;color:#3b2a18;font:inherit;font-weight:700;padding:4px 12px;cursor:pointer}
