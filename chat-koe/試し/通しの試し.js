@@ -107,6 +107,12 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
     // 小窓の橋
     見る(幅名 + ' 小窓の橋が読み込まれている', await p.evaluate(() => window.土台 && window.土台.様子().塊.some(b => b.名前 === '小窓の橋')));
 
+    // 戻り止め 頼み94: 配線のまちがいが0（帳面と荷札の版・進捗の 済 の宣言）・📲 小窓を入れる が ⚙ 宿のこと とマスコットのメニューにある（ブラウザのとき）
+    const 配 = await p.evaluate(() => window.土台.様子().まちがい.map(m => JSON.stringify(m)).slice(0, 5));
+    見る(幅名 + ' 戻り止め94: 配線のまちがいが0', 配.length === 0, 配.join(' | '));
+    const 窓ボタン = await p.evaluate(() => { const 札 = [...document.querySelectorAll('.土台-メニューの品')].some(e => /小窓を入れる/.test(e.textContent)); const 段 = [...document.querySelectorAll('[data-段="宿のこと"] button')].some(e => /小窓を入れる/.test(e.textContent)); return { 札, 段 }; });
+    見る(幅名 + ' 戻り止め94: 小窓を入れる がメニューの品と設定の宿のことにある', 窓ボタン.札 || 窓ボタン.段, JSON.stringify(窓ボタン));
+
     // 戻り止め 頼み12-3: 愛莉の泡の字
     const 見た目 = await p.evaluate(() => { const e = document.querySelector('.awa[data-だれ="相手"] .awa-文'); const cs = getComputedStyle(e.parentNode); return { 字: cs.fontSize, 行: parseFloat(cs.lineHeight) / parseFloat(cs.fontSize) }; });
     見る(幅名 + ' 戻り止め12-3: 愛莉の泡の字が16px以上・行間1.6以上', parseFloat(見た目.字) >= 16 && 見た目.行 >= 1.6, JSON.stringify(見た目));
