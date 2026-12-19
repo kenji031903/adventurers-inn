@@ -7,6 +7,13 @@
 // 12-18 版2 /_listen（聞きとりの近道）: 声の灰色の字は 宿のサーバー（GAS）を通ると往復だけで4秒かかっていた。
 //   Groq の鍵を Cloudflare の秘密 GROQ_KEY に置き、ここから直に Whisper へ。音（wav そのまま）を受けて { 文 } だけ返す。音も字も残さない。
 //   言葉表・無音の幻を捨てる決まりは 本館.gs の honkanListen0_ と同じ（写し。変えるときは両方）。GROQ_KEY がなければ 404 で、画面は今の道（GAS）へ戻る
+// 12-19 版4 宿の倉（ケンジ「Cloudflare に渡して早くなるものは全部」）: 宿の道（GAS）を 門 が代わりに呼ぶ /_saki。
+//   ・鍵は 門 が YADO_KEY から足す（画面は鍵を送らない）。
+//   ・読むだけの道（質問箱・愛莉の様子・書庫・絵日記・予定・やること…）は 門 の倉（Durable Object・SQLite）に写しを置き、
+//     次からは写しをすぐ返して、裏で宿に聞き直す（Duet と同じ「出しながら新しくする」）。書く道を通ったら、その塊の写しは捨てる。
+//   ・5分ごとの時計で、質問箱・様子・作戦・書庫の一覧・絵日記の目録 の写しを先に新しくしておく（開いた時にもう手元にある）。
+//   ・倉は Cloudflare の中だけ（中身はケンジの宿の返事と同じ。外へは出さない）。1つ 1.9MB を超える返事は写さない
+import { DurableObject } from 'cloudflare:workers';
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -62,29 +69,120 @@ async function 聞きとる(req, env) {
 // 12-18 版3 本館を起こす（愛莉「5分ごとの見張り」・ケンジOK）: 宿のサーバー（GAS）は しばらく誰も呼ばないと寝て、次の1回が遅い。
 //   Cloudflare の時計（wrangler.jsonc の crons）で5分ごとに いちばん軽い道（根幹/引き出しを見る・ids なし）を1回だけ呼んで起こしておく。
 //   GAS 側の権限（時計の許可）は増やさない。口の URL はここに書かない: HONKAN_URL があればそれ、なければ 土台.js の既定の口を読む。夜中（2〜6時）は休む
-async function 本館を起こす(env) {
-  if (!env.YADO_KEY) return;
-  const 時 = (new Date().getUTCHours() + 9) % 24; if (時 >= 2 && 時 < 6) return;
+async function 本館の口(env) {
   let 口 = String(env.HONKAN_URL || '').trim();
   if (!口) {
     const r = await env.ASSETS.fetch(new Request('https://yado.invalid' + encodeURI('/chat-koe/土台.js')));
     const m = /既定のAPI = '(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)'/.exec(r.ok ? await r.text() : '');
     口 = m ? m[1] : '';
   }
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(口)) return;
+  return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(口) ? 口 : '';
+}
+async function 本館を起こす(env) {
+  if (!env.YADO_KEY) return;
+  const 時 = (new Date().getUTCHours() + 9) % 24; if (時 >= 2 && 時 < 6) return;
+  const 口 = await 本館の口(env); if (!口) return;
   await fetch(口, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow',
     body: JSON.stringify({ 鍵: String(env.YADO_KEY).trim(), 塊: '根幹', すること: '引き出しを見る', データ: { ids: [] }, id: null }) }).then(r => r.text(), () => '');
 }
 
+// ---------------- 宿の倉（版4）
+// 写す道: 組 → 写しを「まだ新しい」とみなす秒（それより古ければ 返したあと裏で聞き直す。若ければ聞き直さない）
+const 写す道 = {
+  '根幹/引き出しの質問': 20, '根幹/愛莉の様子': 15, 'チャット/タスクを見る': 20, '受け渡し箱/一覧': 15,
+  '朝の作戦会議/今日': 120, '知識の書庫/一覧': 300, '知識の書庫/木の中': 300, '知識の書庫/木を読む': 600, '知識の書庫/木の絵': 86400, '知識の書庫/読む': 600,
+  '予定とやること/暦の一覧': 300, 'カレンダー/始め': 30, 'カレンダー/月の予定': 30, 'カレンダー/やることの一覧': 20,
+  '株の見張り/様子': 60, '絵日記/目録': 60, '絵日記/1日': 60, '絵日記/写真': 86400 * 7,
+  '郵便箱/様子': 60, 'クエストの掲示板/読む': 300, 'お願い事/読む': 300, 'みんなの仲/読む': 300, 'プロフィール/みんな': 3600,
+  '副業の管理画面/読む': 120, '巻物/読む': 300, '頼みの番号表/読む': 300, '部屋と階/好感度': 120
+};
+// 先に新しくしておく道（5分ごとの時計）。データはいつも空
+const 温める道 = ['根幹/引き出しの質問', '根幹/愛莉の様子', '朝の作戦会議/今日', '知識の書庫/一覧', '絵日記/目録', 'カレンダー/やることの一覧'];
+// 書いても写しを捨てない塊（ここを通る読み書きが多く、捨てると写しが役に立たない。AI の道もここ）
+const 捨てない塊 = { 根幹: 1, チャット: 1, ハンズフリー: 1 };
+
+export class YadoKura extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS shina (k TEXT PRIMARY KEY, katamari TEXT, body BLOB, t INTEGER)');
+  }
+  toru(k) { const r = this.sql.exec('SELECT body, t FROM shina WHERE k = ?', k).toArray()[0]; return r ? { body: r.body, t: r.t } : null; }
+  oku(k, katamari, body) {
+    this.sql.exec('INSERT OR REPLACE INTO shina (k, katamari, body, t) VALUES (?, ?, ?, ?)', k, katamari, body, Date.now());
+    const n = this.sql.exec('SELECT COUNT(*) AS n FROM shina').one().n;
+    if (n > 4000) this.sql.exec('DELETE FROM shina WHERE k IN (SELECT k FROM shina ORDER BY t ASC LIMIT ?)', n - 3500);
+  }
+  sutete(katamari) { this.sql.exec('DELETE FROM shina WHERE katamari = ?', katamari); }
+}
+function 倉(env) { return env.KURA.get(env.KURA.idFromName('宿の倉')); }
+async function 印(文) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(文))); return Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join(''); }
+function 空か(体) { const t = String(体 || '').trim(); return !t || t === 'null' || t === '{}'; }
+// 宿（GAS）を呼ぶ。データは画面から来た JSON の文字のまま入れる（大きな写真でも読み直さない）
+async function 宿を呼ぶ(env, 口, 塊, する, データ文, AI) {
+  const 鍵 = JSON.stringify(String(env.YADO_KEY).trim()), d = 空か(データ文) ? (データ文 && データ文.trim() === '{}' ? '{}' : 'null') : データ文;
+  const 体 = AI ? '{"鍵":' + 鍵 + ',"塊":"根幹","すること":"AIに話す","データ":{"塊":' + JSON.stringify(塊) + ',"すること":' + JSON.stringify(する) + ',"データ":' + d + '},"id":null}'
+               : '{"鍵":' + 鍵 + ',"塊":' + JSON.stringify(塊) + ',"すること":' + JSON.stringify(する) + ',"データ":' + d + ',"id":null}';
+  const r = await fetch(口, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: 体 });
+  if (!r.ok) return { 番号: r.status, 中: null };
+  return { 番号: 200, 中: await r.arrayBuffer() };
+}
+function 写せるか(中) {
+  if (!中 || 中.byteLength < 2 || 中.byteLength > 1900000) return false;
+  const 頭 = new TextDecoder().decode(new Uint8Array(中, 0, Math.min(中.byteLength, 400)));
+  return 頭.charAt(0) === '{' && !/"まちがい"\s*:/.test(頭) && !/"わけ"\s*:\s*"(?:時間切れ|混んで)/.test(頭);
+}
+function 返事(中, 様, 古さ) {
+  return new Response(中, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-kura': 様, 'x-kura-age': String(古さ || 0) } });
+}
+async function 先へ(req, env, ctx) {
+  if (!env.YADO_KEY) return 返す({ わけ: 'まだ鍵がしまわれていない' }, 404);
+  const u = new URL(req.url), 塊 = String(u.searchParams.get('塊') || ''), する = String(u.searchParams.get('する') || ''), AI = u.searchParams.get('AI') === '1', 新 = u.searchParams.get('新') === '1';
+  if (!塊 || !する || 塊.length > 40 || する.length > 40) return 返す({ わけ: '道がない' }, 400);
+  const 口 = await 本館の口(env); if (!口) return 返す({ わけ: '宿の口がわからない' }, 503);
+  const データ文 = await req.text(), 組 = 塊 + '/' + する, 若さ = AI ? null : 写す道[組];
+  if (若さ == null || !env.KURA) {
+    const r = await 宿を呼ぶ(env, 口, 塊, する, データ文, AI);
+    if (r.番号 !== 200) return 返す({ わけ: '宿 ' + r.番号 }, 502);
+    if (env.KURA && !AI && !捨てない塊[塊]) ctx.waitUntil(倉(env).sutete(塊).catch(() => { }));
+    return 返事(r.中, 'pass', 0);
+  }
+  const k = 組 + '|' + (空か(データ文) ? '-' : await 印(データ文)), 倉の主 = 倉(env);
+  async function 聞き直す() {
+    const r = await 宿を呼ぶ(env, 口, 塊, する, データ文, false);
+    if (r.番号 === 200 && 写せるか(r.中)) await 倉の主.oku(k, 塊, r.中);
+    return r;
+  }
+  let 写し = null; if (!新) { try { 写し = await 倉の主.toru(k); } catch (e) { } }
+  if (写し) {
+    const 古さ = Math.round((Date.now() - 写し.t) / 1000);
+    if (古さ > 若さ) ctx.waitUntil(聞き直す().catch(() => { }));
+    return 返事(写し.body, 'hit', 古さ);
+  }
+  const r = await 聞き直す();
+  if (r.番号 !== 200) return 返す({ わけ: '宿 ' + r.番号 }, 502);
+  return 返事(r.中, 'miss', 0);
+}
+async function 温める(env) {
+  if (!env.YADO_KEY || !env.KURA) return;
+  const 時 = (new Date().getUTCHours() + 9) % 24; if (時 >= 2 && 時 < 6) return;
+  const 口 = await 本館の口(env); if (!口) return;
+  const 倉の主 = 倉(env);
+  await Promise.all(温める道.map(async 組 => {
+    const [塊, する] = 組.split('/');
+    try { const r = await 宿を呼ぶ(env, 口, 塊, する, '{}', false); if (r.番号 === 200 && 写せるか(r.中)) await 倉の主.oku(組 + '|-', 塊, r.中); } catch (e) { }
+  }));
+}
+
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(本館を起こす(env).catch(() => { })); },
-  async fetch(req, env) {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([本館を起こす(env).catch(() => { }), 温める(env).catch(() => { })])); },
+  async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key' && u.pathname !== '/_listen') return env.ASSETS.fetch(req);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki') return env.ASSETS.fetch(req);
     if (req.method !== (u.pathname === '/_key' ? 'GET' : 'POST')) return 返す({ わけ: u.pathname === '/_key' ? 'GET だけ' : 'POST だけ' }, 405);
     let ok = false; try { ok = await 通った人か(req); } catch (e) { return 返す({ わけ: '確かめられない' }, 503); }
     if (!ok) return 返す({ わけ: '入れない' }, 403);
     if (u.pathname === '/_listen') return 聞きとる(req, env);
+    if (u.pathname === '/_saki') return 先へ(req, env, ctx);
     if (!env.YADO_KEY) return 返す({ わけ: 'まだ鍵がしまわれていない' }, 404);
     return 返す({ 鍵: String(env.YADO_KEY).trim() }, 200);
   }

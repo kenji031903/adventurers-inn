@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v22'; // v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v23'; // v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   // 12-19（ケンジ「スマホのキーボードが出たらマイクボタン隠れちゃう」）: キーボードの高さを --鍵盤 に入れる。
   //   ブラウザによってはキーボードが画面に重なるだけで、下に置いた入力欄とボタンが隠れる。見えている高さ（visualViewport）から測って、話す板と窓をその上で終わらせる
@@ -162,11 +162,27 @@
     if (止め) 時計 = setTimeout(function () { 止め.abort(); }, ms);
     var 測り = { 道: o.道名 || 組, 始め: Date.now(), 間: 前の呼び ? Date.now() - 前の呼び : null }; 前の呼び = Date.now();
     function 測りおわり(結果) { 測り.秒 = +((Date.now() - 測り.始め) / 1000).toFixed(2); 測り.結果 = 結果; 速さの記録.push(測り); if (速さの記録.length > 30) 速さの記録.shift(); }
-    return fetch(k.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(体), redirect: 'follow', signal: 止め ? 止め.signal : undefined })
+    // 版23（12-19 ケンジ「Cloudflare に渡して早くなるものは全部」）: 宿の門の倉を通す（門が鍵を足して宿を呼ぶ。読む道は写しをすぐ返して裏で新しくする）。
+    //   門にまだ倉が無い（404/405）時は、今までどおり宿へ直に（1回わかったら この窓の間は直に）
+    var 倉で = 倉を使う(k);
+    var 出す = 倉で
+      ? fetch('/_saki?塊=' + encodeURIComponent(塊名) + '&する=' + encodeURIComponent(すること) + (o.AI ? '&AI=1' : '') + (o.新しく ? '&新=1' : ''),
+          { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(データ == null ? null : データ), signal: 止め ? 止め.signal : undefined })
+          .then(function (r) {
+            if (r.status === 404 || r.status === 405) { 倉なし = true; 測り.倉 = 'なし'; return fetch(k.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(体), redirect: 'follow', signal: 止め ? 止め.signal : undefined }); }
+            測り.倉 = r.headers.get('x-kura') || ''; return r;
+          })
+      : fetch(k.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(体), redirect: 'follow', signal: 止め ? 止め.signal : undefined });
+    return 出す
       .then(function (r) { if (!r.ok) throw new Error('サーバー ' + r.status); return r.text(); })
       .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('口がまだ開いていない'); } if (j && j.まちがい) throw new Error(String(j.まちがい) === '鍵がちがう' && 組 !== '根幹/引き出しを見る' ? '宿のサーバーがこの道をまだ通していない（鍵は合っていても出る）' : String(j.まちがい)); return j; },
         function (e) { if (e && e.name === 'AbortError') throw new Error('時間切れ'); var m = e && e.message; throw new Error(/^サーバー \d+$/.test(String(m)) ? m : '口につながらない'); })
       .then(function (j) { clearTimeout(時計); 測りおわり('ok'); return j; }, function (e) { clearTimeout(時計); 測りおわり(String(e && e.message || e)); throw e; });
+  }
+  var 倉なし = false;
+  function 倉を使う(k) {
+    return !倉なし && !鍵の口.見本か() && location.protocol === 'https:' && !/github\.io$/.test(location.hostname) && typeof fetch === 'function'
+      && k.API === 既定のAPI && しまう読む('鍵の出どころ', '') === '宿の門';
   }
   // 速さの記録: 宿への呼びごとに「何秒かかったか」と「前の呼びから何秒あいたか」（あくと宿が冷える）を残す
   var 速さの記録 = [], 前の呼び = 0, 温めの間ms = 90 * 1000;
