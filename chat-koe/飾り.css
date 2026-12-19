@@ -341,3 +341,12 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .yb[data-着せ=スレート] .sd-行{background:#2a323b;border-color:#3c4752;color:#d9e0e6}
 .sd-暦のボ{color:#4f7a45;border-color:#8fb382;background:#ffffffa8}
 .yb[data-着せ=スレート] .sd-暦のボ{background:#2a323b;color:#d9e0e6;border-color:#3c4752}
+/* 小部屋の見た目（宿の木と暖かい明かり） */
+.ch-小部屋 .kb-部屋{background:#efe2c4;border:1.5px solid #b48a4a;box-shadow:0 3px 10px #0000003d,inset 0 0 0 1px #fff6}
+.kb-壁{background:linear-gradient(#f6ead0,#e8d4ad)}
+.kb-窓{background:linear-gradient(#bfe3ff,#e8f6ff);box-shadow:inset 0 0 0 2px #8a6232}
+.kb-床{background:repeating-linear-gradient(90deg,#c58f55 0 14px,#b98249 14px 15px);box-shadow:inset 0 6px 10px #0002}
+.kb-吹{background:#fffdf6;color:#5a3a1a;box-shadow:0 1px 2px #0003}
+.kb-一行{background:#3e2a1acc;color:#fff4dc}
+.kb-部屋[data-状態=つながってない]{filter:saturate(.4)}
+.ch-小部屋[data-丸] .kb-部屋{background:#f6ead0}

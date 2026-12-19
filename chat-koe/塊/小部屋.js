@@ -1,0 +1,66 @@
+// 小部屋（版1 12-19 ケンジ「チャットの中に、小さいマスコットが動いてたり休憩してたりの状態が見れる小さな窓」「どうぶつの森みたいな」「愛莉とせつながいるといいかな」）
+//   チャットのすみに浮く小さな部屋。愛莉とセツナが住んでいて、愛莉の様子で家具と動きが変わる。列は増やさない（チャットの上に重ねる）。
+//   様子の元は2つ:
+//    ① 宿の道 愛莉の様子（愛莉の Claude Code のフックが置く {状態, 一行, 時}。サーバーにまだ無い間は聞かない）＝ 愛莉への頼み34
+//    ② チャットの返事待ち（チャットが 様子('愛莉', '作業中', '返事を考え中') を言う）
+//   状態: 作業中（机でパソコン）・けんじ待ち（前に出て手をふる・？）・休憩中（ソファでお茶）・おやすみ（ソファで寝る）・つながってない（灰色）
+//   セツナはいつも気ままに歩いたり座ったり（愛莉が休憩中ならとなりに座る）。動きは CSS だけ（動画は使わない＝軽い）。押すと小さく丸める
+//   絵は今は立ち絵を小さく使う。ちびの絵ができたら 絵 の2行を替えるだけ
+土台.塊を登録({ 名前: '小部屋', 版: 'v1', 道具: ['小部屋', '口', '鍵', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+  var 蔵 = 道具.しまう;
+  var 絵 = { 愛莉: '絵/愛莉_ちび.webp', セツナ: '絵/セツナ/立ち.webp' };
+  var 字 = { 作業中: '作業中', けんじ待ち: 'ケンジ待ち', 休憩中: '休憩中', おやすみ: 'おやすみ', つながってない: 'つながってない' };
+  var 席 = null, 部屋 = null, 一行 = null, 様 = { 状態: '休憩中', 一行: '', 元: '' }, 手元 = { 状態: '', 一行: '' }, 宿の = null;
+  var 聞く針 = 0, 道がない = false, しくじり = 0;
+  function 要(t, c, 親, s) { var e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; if (親) 親.appendChild(e); return e; }
+
+  function 作る() {
+    部屋 = 要('div', 'kb-部屋', 席); 部屋.setAttribute('role', 'button'); 部屋.setAttribute('tabindex', '0');
+    要('div', 'kb-壁', 部屋); 要('div', 'kb-窓', 部屋); 要('div', 'kb-床', 部屋);
+    要('div', 'kb-家具 kb-机', 部屋, '💻'); 要('div', 'kb-家具 kb-ソファ', 部屋, '🛋️'); 要('div', 'kb-家具 kb-木', 部屋, '🪴'); 要('div', 'kb-家具 kb-灯', 部屋, '💡');
+    ['愛莉', 'セツナ'].forEach(function (n) {
+      var c = 要('div', 'kb-子', 部屋); c.setAttribute('data-だれ', n);
+      var im = 要('img', 'kb-絵', c); im.alt = n; im.decoding = 'async'; im.draggable = false; im.src = 絵[n];
+      要('span', 'kb-吹', c);
+    });
+    一行 = 要('div', 'kb-一行', 部屋);
+    部屋.onclick = function () { var 丸 = !席.hasAttribute('data-丸'); 席.toggleAttribute('data-丸', 丸); 蔵.書く('丸める', 丸); };
+    部屋.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); 部屋.onclick(); } };
+    if (蔵.読む('丸める', false)) 席.setAttribute('data-丸', '');
+    描く();
+  }
+  // 宿の様子（①）があればそれ、なければチャットの返事待ち（②）
+  function 決める() {
+    var 宿 = 宿の && 宿の.状態 ? 宿の : null;
+    if (宿 && 宿.状態 === '作業中' && 宿.時 && Date.now() - 宿.時 > 30 * 60000) 宿 = { 状態: 'つながってない', 一行: 'パソコンとつながってないかも' };
+    if (手元.状態 && (!宿 || 宿.状態 === '休憩中' || 宿.状態 === 'おやすみ')) 様 = { 状態: 手元.状態, 一行: 手元.一行, 元: 'チャット' };
+    else if (宿) 様 = { 状態: 字[宿.状態] ? 宿.状態 : '作業中', 一行: String(宿.一行 || '').slice(0, 40), 元: '宿' };
+    else 様 = { 状態: '休憩中', 一行: '', 元: '' };
+  }
+  function 描く() {
+    if (!部屋) return; 決める();
+    部屋.setAttribute('data-状態', 様.状態);
+    部屋.setAttribute('aria-label', '愛莉の様子: ' + 字[様.状態] + (様.一行 ? '・' + 様.一行 : '') + '（押すと小さく）');
+    一行.textContent = 字[様.状態] + (様.一行 ? '・' + 様.一行 : '');
+    var 吹 = { 作業中: '…', けんじ待ち: '？', 休憩中: '☕', おやすみ: '💤', つながってない: '' };
+    部屋.querySelector('[data-だれ="愛莉"] .kb-吹').textContent = 吹[様.状態] || '';
+  }
+  // ① 宿に聞く（チャットが見えている間だけ。道が無いと分かったら聞かない）
+  function 聞く() {
+    clearTimeout(聞く針);
+    if (道がない || !席 || !席.isConnected || document.hidden || !道具.鍵.使える() || !道具.道.愛莉の様子) return;
+    var 箱 = 席.closest('[data-ページ]'); if (箱 && 箱.hidden) { 聞く針 = setTimeout(聞く, 20000); return; }
+    道具.口.呼ぶ(道具.道.愛莉の様子, {}, { ms: 15000 }).then(function (r) {
+      if (r && r.状態) { 宿の = { 状態: String(r.状態), 一行: String(r.一行 || ''), 時: +r.時 || 0 }; 描く(); }
+      else if (r && (r.無 || r.済 === false)) 道がない = true;
+      しくじり = 0;
+    }, function (e) { しくじり++; if (e && /無い|ない|unknown|404/i.test(String(e.message || e))) 道がない = true; }).then(function () { if (!道がない) 聞く針 = setTimeout(聞く, しくじり >= 3 ? 300000 : 20000); }); // 3回続けてだめなら5分に1回
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) 聞く(); });
+
+  道具.小部屋.預ける({
+    置く: function (箱) { if (!箱 || 席 === 箱) return; 席 = 箱; 席.classList.add('kb'); 作る(); setTimeout(聞く, 1500); },
+    // 様子(だれ, 状態, 一行): チャットの返事待ちから。状態 '' で手元の様子をやめる
+    様子: function (だれ, 状態, 一行字) { if (だれ !== '愛莉') return; 手元 = { 状態: 字[状態] ? 状態 : '', 一行: String(一行字 || '').slice(0, 40) }; 描く(); }
+  });
+});

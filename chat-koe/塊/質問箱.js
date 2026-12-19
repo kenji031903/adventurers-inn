@@ -1,3 +1,4 @@
+// 質問箱 版7（12-19 ケンジ「愛莉が質問に入れたって言うんだけど、映らない」）: 聞き直された同じ文の質問を前の済みで隠さない・宿から何件来たか/わけを出す・答え済みを ↩ で戻せる
 // 質問箱 版6（12-19 ケンジ「中止する」）: 答えずに閉じる。ストックで愛莉に「中止」と届く
 // 版4（12-18 ケンジ「質問が来たら入力欄の上にボタン。押してもすぐは送らず溜めて、言葉も足して1回で送る」）:
 //   案のある質問と試しを 合図 質問の札 でチャットへ知らせる。チャットで押すと 合図 質問に答える が来て、ここの 答える（1か所）で📥ストックへ。どちらで答えても両方から消える
@@ -13,7 +14,7 @@
 //  ・セツナからの頼み: ドライブの マイドライブ直下「セツナからの頼み.json」を宿のサーバーが読む（道 セツナの頼み）。✓ と中止は「セツナからの頼み_宿の印.json」に足す（道 セツナの頼みに印）。
 //    サーバーの道ができるまでは、セツナの行は出ない（読めなかったら静かに飛ばす）。印は端末にためて、道ができたら送る
 //  ・速さ: 出どころごとに前回の中身を端末に置き、開いた瞬間にそれで描く。4つの出どころは同時に読み、届いた順に描き直す
-土台.塊を登録({ 名前: '質問箱', 版: 'v6', 道具: ['席', '口', '入力', 'しまう', '知らせ', '鍵', '画面', '掲示板', '部品', '話'], 席: 'ページ', 聞く: ['質問に答える'], 出す: ['やることを話す', '質問の札'] }, function (道具) {
+土台.塊を登録({ 名前: '質問箱', 版: 'v7', 道具: ['席', '口', '入力', 'しまう', '知らせ', '鍵', '画面', '掲示板', '部品', '話'], 席: 'ページ', 聞く: ['質問に答える'], 出す: ['やることを話す', '質問の札'] }, function (道具) {
   var 箱 = 道具.席.ページ({ 名前: '質問箱', 絵: '❓', 見えた: function () { if (Date.now() - 読んだ時 > 30e3) 読む(); }, 隠れた: function () { } });
   var 蔵 = 道具.しまう;
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
@@ -38,11 +39,11 @@
   var 週 = 7 * 864e5;
 
   // ---------------- 出どころ（4つを同時に読む）
-  var 読んだ時 = 0, 読み中 = 0;
+  var 読んだ時 = 0, 読み中 = 0, 質問の便り = null, 済も見る = false; // 版7: 宿から質問が何件来たか・わけ（出ないときに見せる）
   function 小さな印(t) { var h = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function 試しか(q) { var 案 = Array.isArray(q.案) ? q.案 : []; return q.種類 === '試し' || /^試し・/.test(String(q.組 || '')) || (案.length === 2 && /⭕/.test(案[0].字 || '') && /❌/.test(案[1].字 || '')); }
   var 読み方 = {
-    質問: [function () { return 道具.道.引き出しの質問; }, function (r) { return Array.isArray(r.質問) ? r.質問.filter(function (q) { return q && q.文; }) : []; }],
+    質問: [function () { return 道具.道.引き出しの質問; }, function (r) { 質問の便り = { 時: Date.now(), 数: Array.isArray(r.質問) ? r.質問.length : -1, わけ: String(r.帳面のわけ || r.わけ || '') }; return Array.isArray(r.質問) ? r.質問.filter(function (q) { return q && q.文; }) : []; }],
     愛莉から: [function () { return 道具.道.クエスト; }, function (r) { return Array.isArray(r.todos) ? r.todos.filter(function (t) { return typeof t === 'string' && t.trim(); }).slice(0, 50) : []; }],
     俺のタスク: [function () { return 道具.道.やることの一覧; }, function (r) { return Array.isArray(r.やること) ? r.やること.slice(0, 80) : []; }],
     セツナ: [function () { return 道具.道.セツナの頼み; }, function (r) { return { 頼み: Array.isArray(r.頼み) ? r.頼み : (Array.isArray(r.tasks) ? r.tasks : []), 印: Array.isArray(r.印) ? r.印 : [] }; }]
@@ -56,7 +57,7 @@
         var v = m[1](r || {}); 源[名] = v; 蔵.書く('源', 源);
         if (名 === '質問') 試しを知らせる(v);
         if (名 === 'セツナ') 印を送る();
-      }, function () { }).then(function () { 読み中--; if (!読み中) 様子.textContent = ''; 描く(); });
+      }, function (e) { if (名 === '質問') 質問の便り = { 時: Date.now(), 数: -1, わけ: '宿から質問を受け取れなかった（' + String(e && (e.message || e) || '').slice(0, 80) + '）' }; }).then(function () { 読み中--; if (!読み中) 様子.textContent = ''; 描く(); });
     });
   }
   var 見た試し = 蔵.読む('見た試し', []); if (!Array.isArray(見た試し)) 見た試し = [];
@@ -87,8 +88,16 @@
     });
     var 今 = Date.now(), 変 = false;
     // 版5（12-18 ケンジ「もう済んだ質問にまた答えてた」）: ほかの端末で答えて送った質問も、チャットの行に答えがあれば済みにする
-    var 送った = ''; try { 送った = 道具.話.全部().filter(function (y) { return y && y.だれ === 'けんじ' && /❓|🧪/.test(y.文 || ''); }).slice(-200).map(function (y) { return String(y.文).replace(/\s+/g, ''); }).join('\n'); } catch (e) { }
-    全.forEach(function (x) { if (送った && (x.元 === '質問' || x.元 === '試し') && !済[x.鍵] && 送った.indexOf('「' + x.題.replace(/\s+/g, '').slice(0, 30)) >= 0) { 済[x.鍵] = 今; 変 = true; } });
+    // 版7（12-19 ケンジ「愛莉が質問に入れたって言うんだけど、映らない」）: 同じ文の質問を聞き直されたら、前の「済み」で隠さない
+    //   ・宿が質問に 時（入れた時）を付けていて、それが済みより新しければ出し直す
+    //   ・チャットの答えで済みにするのは、その質問をはじめて見た後に送った答えだけ
+    全.forEach(function (x) { var 入れた = +((x.生 && (x.生.時 || x.生.at || x.生.作った)) ? new Date(x.生.時 || x.生.at || x.生.作った).getTime() : 0) || 0; if (済[x.鍵] && 入れた && 入れた > 済[x.鍵]) { delete 済[x.鍵]; 触[x.鍵] = 今; 変 = true; } });
+    var 送った行 = []; try { 送った行 = 道具.話.全部().filter(function (y) { return y && y.だれ === 'けんじ' && /❓|🧪/.test(y.文 || ''); }).slice(-200); } catch (e) { }
+    全.forEach(function (x) {
+      if (!送った行.length || !(x.元 === '質問' || x.元 === '試し') || 済[x.鍵]) return;
+      var 見た = 触[x.鍵] || 今, 頭 = '「' + x.題.replace(/\s+/g, '').slice(0, 30);
+      if (送った行.some(function (y) { return (+y.時 || 0) >= 見た - 60000 && String(y.文).replace(/\s+/g, '').indexOf(頭) >= 0; })) { 済[x.鍵] = 今; 変 = true; }
+    });
     全 = 全.filter(function (x) { return !済[x.鍵]; });
     全.forEach(function (x) {
       if (!触[x.鍵]) { 触[x.鍵] = 今; 変 = true; }
@@ -130,6 +139,21 @@
       var 寝b = 要('button', 'ya-寝かせ', 列, '💤 寝かせ箱（' + 寝.length + '）' + (寝かせを開く ? ' ▴' : ' ▾')); 寝b.setAttribute('data-ya-寝かせ', '');
       寝b.onclick = function () { 寝かせを開く = !寝かせを開く; 描く(); };
       if (寝かせを開く) 並べる(寝).forEach(function (x) { var r = 行を描く(x); r.setAttribute('data-寝', ''); 列.appendChild(r); });
+    }
+    // 版7: 質問が1つも出ていないときは、宿から何件来たか・わけを1行で。答え済みで隠したものは ↩ で見て戻せる
+    var 隠れ = (源.質問 || []).filter(function (q) { return 済[鍵の質問(q)]; });
+    if (!問い.length && 質問の便り && 道具.鍵.使える()) {
+      var b = 質問の便り, 字 = b.数 < 0 ? b.わけ || '宿から質問を受け取れなかった' : '宿から質問 ' + b.数 + ' 件' + (隠れ.length ? '（答え済み ' + 隠れ.length + '）' : '') + (b.わけ ? '・' + b.わけ : '');
+      要('div', 'ya-便り', 列, '📮 ' + 字 + '・' + new Date(b.時).toTimeString().slice(0, 5));
+    }
+    if (隠れ.length) {
+      var 済b = 要('button', 'ya-寝かせ', 列, '↩ 答え済みの質問（' + 隠れ.length + '）' + (済も見る ? ' ▴' : ' ▾')); 済b.setAttribute('data-ya-済み', '');
+      済b.onclick = function () { 済も見る = !済も見る; 描く(); };
+      if (済も見る) 隠れ.slice(-20).reverse().forEach(function (q) {
+        var k = 鍵の質問(q), r2 = 要('div', 'ya-行 ya-済み行', 列), 上2 = 要('div', 'ya-上', r2);
+        要('span', 'ya-題', 上2, String(q.文).slice(0, 120));
+        要('button', 'ya-案', r2, '↩ 質問箱に戻す').onclick = function () { delete 済[k]; 触[k] = Date.now(); 書く(); 前の札 = ''; 描く(); };
+      });
     }
     if (様子.textContent) 列.appendChild(様子);
     var 下 = 要('div', 'ya-下', 列);

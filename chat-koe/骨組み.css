@@ -1273,3 +1273,42 @@ button{-webkit-user-select:none;user-select:none}
 .sd-暦の道{position:relative;z-index:1}
 .sd-暦のボ{font-size:16px}
 .sd-暦のボ{width:34px;height:34px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;font-size:16px;line-height:1;padding:0;opacity:.85;flex:0 0 auto}
+/* 小部屋 v1（12-19）: チャットの列の右上に重ねる小さな部屋。高さ0の席なので行は増えない */
+.ch-小部屋{position:relative;height:0;z-index:6;pointer-events:none}
+.ch-小部屋 .kb-部屋{position:absolute;top:6px;right:8px;width:132px;height:92px;border-radius:12px;overflow:hidden;pointer-events:auto;cursor:pointer;perspective:300px;transition:width .25s,height .25s,border-radius .25s,opacity .25s;-webkit-tap-highlight-color:transparent}
+.kb-壁{position:absolute;inset:0 0 38% 0}
+.kb-窓{position:absolute;left:10px;top:8px;width:30px;height:22px;border-radius:3px}
+.kb-床{position:absolute;left:-10%;right:-10%;bottom:-20%;height:66%;transform:rotateX(55deg);transform-origin:50% 100%}
+.kb-家具{position:absolute;font-size:18px;line-height:1;transition:opacity .3s}
+.kb-机{right:12px;top:34px}
+.kb-ソファ{left:8px;bottom:14px;font-size:22px}
+.kb-木{right:4px;bottom:16px;font-size:16px}
+.kb-灯{left:50%;top:2px;font-size:11px;opacity:.8}
+.kb-子{position:absolute;bottom:10px;width:26px;height:44px;transition:left 1.2s ease,bottom 1.2s ease,transform .3s}
+.kb-絵{position:absolute;left:50%;bottom:0;height:100%;width:auto;transform:translateX(-50%);pointer-events:none;-webkit-user-drag:none}
+.kb-吹{position:absolute;left:60%;top:-10px;font-size:11px;line-height:1;padding:1px 3px;border-radius:6px;white-space:nowrap}
+.kb-吹:empty{display:none}
+.kb-一行{position:absolute;left:0;right:0;bottom:0;padding:1px 6px;font-size:9.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 愛莉の居場所（状態ごと） */
+.kb-子[data-だれ=愛莉]{left:84px;bottom:30px}
+.kb-部屋[data-状態=作業中] .kb-子[data-だれ=愛莉]{left:88px;bottom:30px;animation:kb-打つ .5s ease-in-out infinite alternate}
+.kb-部屋[data-状態=けんじ待ち] .kb-子[data-だれ=愛莉]{left:54px;bottom:8px;animation:kb-跳ねる .9s ease-in-out infinite}
+.kb-部屋[data-状態=休憩中] .kb-子[data-だれ=愛莉],.kb-部屋[data-状態=おやすみ] .kb-子[data-だれ=愛莉]{left:12px;bottom:16px;animation:kb-ゆれる 3s ease-in-out infinite}
+.kb-部屋[data-状態=おやすみ] .kb-子[data-だれ=愛莉] .kb-絵{transform:translateX(-50%) rotate(-78deg);transform-origin:50% 80%}
+.kb-部屋[data-状態=つながってない] .kb-子[data-だれ=愛莉]{filter:grayscale(1);opacity:.6}
+.kb-部屋:not([data-状態=作業中]) .kb-机{opacity:.55}
+/* セツナは気ままに歩く（愛莉が休憩ならとなりに座る） */
+.kb-子[data-だれ=セツナ]{left:40px;bottom:12px;animation:kb-歩く 14s ease-in-out infinite}
+.kb-部屋[data-状態=休憩中] .kb-子[data-だれ=セツナ],.kb-部屋[data-状態=おやすみ] .kb-子[data-だれ=セツナ]{animation:kb-ゆれる 3.4s ease-in-out infinite;left:34px;bottom:15px}
+@keyframes kb-打つ{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}
+@keyframes kb-跳ねる{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+@keyframes kb-ゆれる{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes kb-歩く{0%{transform:translateX(0)}30%{transform:translateX(44px)}38%{transform:translateX(44px) scaleX(-1)}68%{transform:translateX(0) scaleX(-1)}76%,100%{transform:translateX(0)}}
+/* 押すと丸める（愛莉の顔だけ） */
+.ch-小部屋[data-丸] .kb-部屋{width:36px;height:36px;border-radius:50%}
+.ch-小部屋[data-丸] .kb-家具,.ch-小部屋[data-丸] .kb-一行,.ch-小部屋[data-丸] .kb-子[data-だれ=セツナ],.ch-小部屋[data-丸] .kb-窓{display:none}
+.ch-小部屋[data-丸] .kb-子[data-だれ=愛莉]{left:5px!important;bottom:-34px!important;width:26px;height:70px;animation:none!important}
+.ch-小部屋[data-丸] .kb-子[data-だれ=愛莉] .kb-吹{display:none}
+@media (prefers-reduced-motion:reduce){.kb-子{animation:none!important}}
+.ya-便り{margin:6px 4px;font-size:12px;opacity:.75}
+.ya-済み行{opacity:.8}
