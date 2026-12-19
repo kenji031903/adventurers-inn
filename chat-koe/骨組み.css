@@ -1384,3 +1384,7 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .kb-丸め{position:absolute;top:3px;right:3px;z-index:3;width:20px;height:20px;padding:0;border:0;border-radius:10px;background:#0003;color:#fff;font-size:14px;line-height:18px;cursor:pointer}
 .ch-小部屋[data-丸] .kb-丸め{display:none}
 .ch-小部屋[data-丸] .kb-数{top:-4px;left:auto;right:-4px}
+
+/* 12-19 仕事道具 v8（ケンジ「スクロールバーが2本。カレンダーは縦スクロールせず固定。何時から何時を出すかで大きさが変わる」）:
+   日・3日・週は 盤の中で縦に巻かない（高さ = 見る時間 × 1時間の高さ）。横に流れる所だけ横に巻く。窓の巻きは1本 */
+.sd-暦の体{height:auto!important;min-height:0!important;max-height:none!important;overflow-x:auto;overflow-y:hidden}

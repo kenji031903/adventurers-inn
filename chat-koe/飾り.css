@@ -386,7 +386,7 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .yb[data-着せ=スレート] .sd-箱{background:#1a1f24;border-color:#56626d}
 
 /* 12-19 🌿 自然を磨く（ケンジ「自然っぽい感じ」）: 生成り紙の盤・木の窓に合う生成りと若草・角に葉の影。絵は使わない（軽い・くっきり） */
-.yb[data-着せ=自然]{background:radial-gradient(120% 70% at 0% 0%,#e9f3dc 0%,#ffffff00 55%),radial-gradient(110% 70% at 100% 100%,#f3ead6 0%,#ffffff00 60%);border-radius:10px}
+.yb[data-着せ=自然]{background:radial-gradient(120% 70% at 0% 0%,#e9f3dc 0%,#ffffff00 55%),radial-gradient(110% 70% at 100% 100%,#f3ead6 0%,#ffffff00 60%),#faf6ea;border-radius:10px} /* 12-19: 下地を足した（やることの裏に広間が透けていた） */
 .yb[data-着せ=自然] .sd-暦の盤{background:linear-gradient(160deg,#fffdf6f2,#f6f1e2ee);border:1px solid #e4d7b8;box-shadow:0 6px 18px #5a4a2a22,inset 0 1px 0 #fff;--線:#8a7a5a1c}
 .yb[data-着せ=自然] .sd-暦の盤::before{content:"";position:absolute;right:-18px;top:-22px;width:90px;height:90px;pointer-events:none;z-index:7;opacity:.28;background:radial-gradient(ellipse 22px 9px at 40% 50%,#5f9a55 98%,#0000) 0 0/45px 30px,radial-gradient(ellipse 18px 7px at 55% 50%,#7fb36e 98%,#0000) 20px 22px/45px 30px;transform:rotate(-28deg)}
 .yb[data-着せ=自然] .sd-暦の角,.yb[data-着せ=自然] .sd-暦の日の名,.yb[data-着せ=自然] .sd-暦の曜{background:#fbf7ebf0;border-bottom:1px solid #d9c9a3}
