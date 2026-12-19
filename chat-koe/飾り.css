@@ -350,3 +350,51 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .kb-一行{background:#3e2a1acc;color:#fff4dc}
 .kb-部屋[data-状態=つながってない]{filter:saturate(.4)}
 .ch-小部屋[data-丸] .kb-部屋{background:#f6ead0}
+/* 12-19 スレートを日以外も（ケンジ「スレートは1日の分はいいけど、それ以外が微妙。窓のデザインと合ってない」）
+   日の立体と同じ板の質感（暗い石板・厚み・柔らかい影）で、3日・週・月・選び・紙もそろえる。窓の木の枠とは真鍮の細い縁でつなぐ */
+.yb[data-着せ=スレート]{box-shadow:inset 0 0 0 1px #b8925a66,inset 0 0 0 3px #1a1f24;border-radius:10px}
+.yb[data-着せ=スレート] .sd-暦の型{background:#20262c;border:1px solid #3c4752;-webkit-backdrop-filter:none;backdrop-filter:none}
+.yb[data-着せ=スレート] .sd-暦の型ボ{background:transparent;border:0;color:#aeb8c1}
+.yb[data-着せ=スレート] .sd-暦の盤{background:linear-gradient(#262d34,#1d2328);border:1px solid #39434d;box-shadow:0 10px 26px #0008,inset 0 1px 0 #ffffff12;-webkit-backdrop-filter:none;backdrop-filter:none;--線:#ffffff12}
+.yb[data-着せ=スレート] .sd-暦の体{background:none}
+.yb[data-着せ=スレート] .sd-暦の角,.yb[data-着せ=スレート] .sd-暦の日の名,.yb[data-着せ=スレート] .sd-暦の曜{background:#2a323a;border-bottom:1px solid #00000066;box-shadow:0 2px 0 #1a1f24;-webkit-backdrop-filter:none;backdrop-filter:none}
+.yb[data-着せ=スレート] .sd-暦の目盛{background:#232a31}
+.yb[data-着せ=スレート] .sd-暦の時{color:#7f8c97}
+.yb[data-着せ=スレート] .sd-暦の列{border-left:1px solid #ffffff0d}
+.yb[data-着せ=スレート] .sd-暦の列[data-曜="0"],.yb[data-着せ=スレート] .sd-暦の列[data-曜="6"]{background-color:#ffffff06}
+.yb[data-着せ=スレート] .sd-暦の列[data-今日]{background-color:#e2724b12}
+.yb[data-着せ=スレート] .sd-暦の日字{color:#f1f4f6}
+.yb[data-着せ=スレート] .sd-暦の曜字{color:#aeb8c1}
+.yb[data-着せ=スレート] .sd-暦の日の名[data-今日] .sd-暦の日字,.yb[data-着せ=スレート] .sd-暦の升[data-今日] .sd-暦の升の日,.yb[data-着せ=スレート] .sd-暦の小の日[data-今日]{background:#2f373f;color:#f08a5d;box-shadow:inset 0 0 0 1px #56626d}
+.yb[data-着せ=スレート] .sd-暦の日の名[data-曜="0"] .sd-暦の曜字,.yb[data-着せ=スレート] .sd-暦の曜[data-曜="0"],.yb[data-着せ=スレート] .sd-暦の升[data-曜="0"] .sd-暦の升の日,.yb[data-着せ=スレート] .sd-暦の小の日[data-曜="0"]{color:#f08a5d}
+.yb[data-着せ=スレート] .sd-暦の日の名[data-曜="6"] .sd-暦の曜字,.yb[data-着せ=スレート] .sd-暦の曜[data-曜="6"],.yb[data-着せ=スレート] .sd-暦の升[data-曜="6"] .sd-暦の升の日,.yb[data-着せ=スレート] .sd-暦の小の日[data-曜="6"]{color:#8fb8e8}
+.yb[data-着せ=スレート] .sd-暦の予定{background:linear-gradient(#46525d,#39434d)!important;color:#e9eef2!important;border-left:3px solid var(--色,#e2724b);box-shadow:0 3px 0 #262d34,0 6px 10px #0007;border-radius:5px}
+.yb[data-着せ=スレート] .sd-暦の予定の時,.yb[data-着せ=スレート] .sd-暦の予定の場{color:#aeb8c1;opacity:1}
+.yb[data-着せ=スレート] .sd-暦の終日の札{background:#39434d!important;color:#e9eef2!important;border-left:3px solid var(--色,#e2724b)}
+.yb[data-着せ=スレート] .sd-暦の終日の他{background:#2f373f;color:#aeb8c1}
+.yb[data-着せ=スレート] .sd-暦の今{background:#f08a5d}
+.yb[data-着せ=スレート] .sd-暦の今::before{background:#f08a5d}
+.yb[data-着せ=スレート] .sd-暦の升{border-right:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d;background:#ffffff03}
+.yb[data-着せ=スレート] .sd-暦の升の予定{background:#39434d!important;color:#e9eef2!important;box-shadow:0 2px 0 #262d34}
+.yb[data-着せ=スレート] .sd-暦の升の他{color:#aeb8c1}
+.yb[data-着せ=スレート] .sd-暦の選び,.yb[data-着せ=スレート] .sd-暦の紙{background:linear-gradient(#2c343c,#22292f);border:1px solid #3c4752;box-shadow:0 14px 32px #000a;color:#d9e0e6}
+.yb[data-着せ=スレート] .sd-暦の選び input,.yb[data-着せ=スレート] .sd-暦の選び select,.yb[data-着せ=スレート] .sd-暦の紙 input,.yb[data-着せ=スレート] .sd-暦の紙 select,.yb[data-着せ=スレート] .sd-暦の紙 textarea{background:#1a1f24;color:#e9eef2;border:1px solid #3c4752}
+.yb[data-着せ=スレート] .sd-暦の小の日,.yb[data-着せ=スレート] .sd-暦の小の月{background:#2a323a;color:#d9e0e6;border-color:#3c4752}
+.yb[data-着せ=スレート] .sd-暦の小の月[aria-pressed=true]{background:#e2724b;color:#fff}
+.yb[data-着せ=スレート] .sd-や .部-帯,.yb[data-着せ=スレート] .sd-や input{background:#22292f;color:#d9e0e6;border-color:#3c4752}
+.yb[data-着せ=スレート] .部-見出し{color:#aeb8c1}
+.yb[data-着せ=スレート] .sd-箱{background:#1a1f24;border-color:#56626d}
+
+/* 12-19 🌿 自然を磨く（ケンジ「自然っぽい感じ」）: 生成り紙の盤・木の窓に合う生成りと若草・角に葉の影。絵は使わない（軽い・くっきり） */
+.yb[data-着せ=自然]{background:radial-gradient(120% 70% at 0% 0%,#e9f3dc 0%,#ffffff00 55%),radial-gradient(110% 70% at 100% 100%,#f3ead6 0%,#ffffff00 60%);border-radius:10px}
+.yb[data-着せ=自然] .sd-暦の盤{background:linear-gradient(160deg,#fffdf6f2,#f6f1e2ee);border:1px solid #e4d7b8;box-shadow:0 6px 18px #5a4a2a22,inset 0 1px 0 #fff;--線:#8a7a5a1c}
+.yb[data-着せ=自然] .sd-暦の盤::before{content:"";position:absolute;right:-18px;top:-22px;width:90px;height:90px;pointer-events:none;z-index:7;opacity:.28;background:radial-gradient(ellipse 22px 9px at 40% 50%,#5f9a55 98%,#0000) 0 0/45px 30px,radial-gradient(ellipse 18px 7px at 55% 50%,#7fb36e 98%,#0000) 20px 22px/45px 30px;transform:rotate(-28deg)}
+.yb[data-着せ=自然] .sd-暦の角,.yb[data-着せ=自然] .sd-暦の日の名,.yb[data-着せ=自然] .sd-暦の曜{background:#fbf7ebf0;border-bottom:1px solid #d9c9a3}
+.yb[data-着せ=自然] .sd-暦の目盛{background:#fbf7ebe8}
+.yb[data-着せ=自然] .sd-暦の時{color:#8a7a5a}
+.yb[data-着せ=自然] .sd-暦の列{border-left:1px solid #8a7a5a14}
+.yb[data-着せ=自然] .sd-暦の列[data-今日]{background-color:#fff3c870}
+.yb[data-着せ=自然] .sd-暦の予定{border-radius:10px;box-shadow:0 2px 5px #5a4a2a22}
+.yb[data-着せ=自然] .sd-暦の日札{background:linear-gradient(#fffdf6,#f6f1e2);border:1px solid #e4d7b8;box-shadow:0 8px 20px #5a4a2a26}
+.yb[data-着せ=自然] .sd-暦の日札の曜,.yb[data-着せ=自然] .sd-暦の日札の日{background:#eef3e2;color:#46603c}
+.yb[data-着せ=自然] .sd-暦の選び,.yb[data-着せ=自然] .sd-暦の紙{background:linear-gradient(#fffdf6,#f8f2e2);border:1px solid #e4d7b8}
