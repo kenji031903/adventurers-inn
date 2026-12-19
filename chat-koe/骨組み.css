@@ -1548,3 +1548,11 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .shk-顔たち .shk-顔+.shk-顔{margin-left:-6px}
 .shk-点[data-誰=愛莉] .shk-顔{border-color:var(--shk-愛莉)}
 .shk-点[data-誰=セツナ] .shk-顔{border-color:var(--shk-セツナ)}
+/* チャット 版29: みんなの部屋の宛先の札（欄の上・1列） */
+.ch-宛先{display:flex;align-items:center;gap:6px;padding:3px 10px 0;font-size:12px}
+.ch-宛先[hidden]{display:none}
+.ch-宛先の札{border:1px solid currentColor;border-radius:999px;padding:1px 9px;background:transparent;color:inherit;opacity:.55;font:inherit;cursor:pointer}
+.ch-宛先の札[aria-pressed="true"]{opacity:1;font-weight:600}
+.ch-宛先の札[data-誰="愛莉"][aria-pressed="true"]{background:#4f6fd8;border-color:#4f6fd8;color:#fff}
+.ch-宛先の札[data-誰="セツナ"][aria-pressed="true"]{background:#e08a2e;border-color:#e08a2e;color:#fff}
+.ch-宛先のわけ{opacity:.6;font-size:11px}
