@@ -10,6 +10,9 @@
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /*.mp3
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/*.apk
+  Content-Type: application/vnd.android.package-archive
+  Cache-Control: no-store
 /*.json
   Cache-Control: no-store
 /*
