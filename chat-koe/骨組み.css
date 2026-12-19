@@ -429,7 +429,7 @@ html[data-軽く] .as-紙{box-shadow:none;background:var(--面)}
 .広-しぐさ{position:absolute;left:0;transform:translateX(-50%);font-size:36px;line-height:1;white-space:nowrap}
 
 /* ひとこと（画面の座標で出す。部屋の倍に関係なく読める大きさ） */
-.広-吹{position:absolute;z-index:2;max-width:min(240px,calc(100% - 16px));padding:6px 10px;border-radius:12px;background:rgba(255,248,236,.96);color:#3a2410;font-size:13px;line-height:1.45;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
+.広-吹{position:absolute;z-index:2;max-width:min(180px,calc(100% - 16px));padding:6px 10px;border-radius:12px;background:rgba(255,248,236,.96);color:#3a2410;font-size:13px;line-height:1.45;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
 .広-吹 b{display:block;font-size:11px;color:#8a5a2b}
 .広-吹[hidden]{display:none}
 
@@ -1325,7 +1325,7 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .dm-玉[hidden]{display:none!important}
 .dm-玉[data-録る="1"]{opacity:1;background:#c0392b;border-color:#7a1f16;animation:dm-脈 1.2s ease-in-out infinite}
 @keyframes dm-脈{50%{box-shadow:0 0 0 5px #c0392b44}}
-.dm-吹.土台-仮{position:fixed;z-index:2147483000;max-width:240px;padding:4px 8px;border-radius:8px;background:var(--面);border:1px solid var(--枠);font-size:13px;color:var(--薄い文字);box-shadow:0 2px 6px #0003;pointer-events:none;max-height:4.4em;overflow:hidden;line-height:1.4}
+.dm-吹.土台-仮{position:fixed;z-index:2147483000;max-width:180px;padding:4px 8px;border-radius:8px;background:var(--面);border:1px solid var(--枠);font-size:13px;color:var(--薄い文字);box-shadow:0 2px 6px #0003;pointer-events:none;max-height:4.4em;overflow:hidden;line-height:1.4}
 .dm-吹[hidden]{display:none!important}
 /* 入力欄 v17: 📋 送らずに写す（字があるときだけ・控えめ） */
 .nyu-写{width:30px;height:30px;padding:0;border:0;background:transparent;font-size:15px;opacity:.6;margin-left:auto}
@@ -1498,3 +1498,33 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 @media (prefers-reduced-motion:reduce){.shk-部屋 .kb-体{animation:none!important}.shk-部屋 .kb-子{transition:none}}
 .shk-部屋 .kb-絵{transform:translateX(-50%)!important}
 .shk-部屋 .kb-子[data-左] .kb-絵{transform:translateX(-50%) scaleX(-1)!important}
+/* 小部屋 v5（12-19）: 広間の絵を使い回した部屋・窓の空が流れる・2人は動く服 */
+.shk-部屋 .kb-壁,.shk-部屋 .kb-床,.shk-部屋 .kb-窓,.shk-部屋 .kb-棚,.shk-部屋 .kb-敷物{display:none}
+.shk-部屋 .kb-部屋{height:auto!important;aspect-ratio:4/1;min-height:100px;max-height:160px}
+.shk-部屋 .kb-空{position:absolute;left:0;top:0;height:36%;width:calc(100% + 180px);background:url("絵/広間/kb_空.webp") 0 0/180px 100% repeat-x;animation:kb5-流れる 40s linear infinite;will-change:transform}
+.shk-部屋 .kb-地{position:absolute;inset:0;background:url("絵/広間/kb_部屋.webp") center bottom/cover no-repeat}
+.shk-部屋 .kb-机{left:auto;right:21%;bottom:33%;font-size:15px;z-index:1;filter:drop-shadow(0 1px 1px #0005)}
+.shk-部屋 .kb-部屋:not([data-状態=作業中]) .kb-机{opacity:0}
+.shk-部屋 .kb-子{width:54px;height:72px;margin-left:-27px;transition-timing-function:linear}
+.shk-部屋 .kb-向き{position:absolute;inset:0}
+.shk-部屋 .kb-子[data-左] .kb-向き{transform:scaleX(-1)}
+.shk-部屋 .kb-子[data-左] .kb-絵{transform:translateX(-50%)!important}
+.shk-部屋 .kb-動箱,.shk-部屋 .kb-動層{position:absolute;inset:0;pointer-events:none}
+.shk-部屋 .kb-動層 .動-静止{display:none}
+.shk-部屋 .kb-動層 .動-絵{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;max-height:none;transform:translateX(-50%)}
+.shk-部屋 .kb-動層[data-ポ=座る] .動-絵{height:84%}
+.shk-部屋 .kb-動層[data-ポ=寝る] .動-絵{height:60%}
+.shk-部屋 .kb-子[data-動く] .kb-絵{visibility:hidden}
+.shk-部屋 .kb-子[data-動く] .kb-体{animation:none!important;transform:none!important}
+.shk-部屋 .kb-子[data-動く][data-動き=手をふる] .kb-体{animation:kb4-跳ねる .9s ease-in-out infinite!important}
+.shk-部屋 .kb-一行{background:#2a1c10cc;color:#fff4dc}
+@keyframes kb5-流れる{from{transform:translateX(0)}to{transform:translateX(-180px)}}
+@media (prefers-reduced-motion:reduce){.shk-部屋 .kb-空{animation:none}}
+/* 進捗 v5: 質問の中の書庫の札 */
+.shk-札列{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.shk-書庫札{min-height:32px;padding:3px 12px;border-radius:16px;border:1px solid var(--枠);background:var(--面);color:var(--shk-作業);font:inherit;font-size:13px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shk-書庫札[data-鳴る]{border-color:var(--shk-入力);color:var(--shk-入力);font-weight:700}
+.shk-書庫札[data-読む]{opacity:.7}
+.sk-音{display:block;width:100%;margin:12px 0}
+.shk-わけ{display:inline-block;border:0;background:none;color:var(--薄い文字);font:inherit;font-size:12px;padding:0 2px;margin:2px 0;cursor:pointer}
+.shk-理由[hidden]{display:none}

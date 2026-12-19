@@ -1,3 +1,7 @@
+// 進捗 版5（12-19 ケンジ「声の試しが入ってる書庫のリンクを置いて欲しい。概要の下だと溜まるから、質問の中に」）:
+//   質問の中に 書庫の札（📄 本・🖼 絵・🔊 音・📁 棚）。答えたら質問と一緒に消えるので溜まらない。
+//   札の元: 質問の 書庫: ['資料室/宿/〇〇.wav', {名, 段}] があればそれ。なければ 文と理由の中の「資料室/…」の道を拾う。
+//   🔊 はその場で鳴らす（宿の道 書庫の絵 で音を読む・1度読んだら端末の今だけ覚える）。ほかは 書庫で開く（📁 は棚を開く）
 // 進捗 版4（12-19 ケンジ「スクロールできない」「タブは他と同じ大きさで一番右」「質問は塊ごとにまとめて送る。チャットには出さない」「言葉で答えても質問が残る」）:
 //   ・作業部屋はいつも上に見えたまま、下の 巻（.shk-巻）だけが巻く（スマホもPCも）
 //   ・答えはすぐには送らず「下書き」（この端末にしまう）。ケンジの番は塊ごとにまとまり、塊ごとに 📮 まとめて送る（1通で 開発の愛莉へ・合図 答えを送る）。
@@ -15,7 +19,7 @@
 //     ③ 今の 宿の道 お願い事・引き出しの質問 から作った行（①が来るまでのつなぎ）。
 //   質問に答えると 合図「質問に答える」で質問箱の 答える（📥ストックへ・1か所）。
 // 版2: Duet のタスクの形・頼みの中で答える。版1: 一覧と小部屋の数
-土台.塊を登録({ 名前: '進捗', 版: 'v4', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '掲示板', '小部屋', '鍵'], 席: 'ページ', 聞く: [], 出す: ['進捗の数', '質問に答える', 'やることを話す', '答えを送る'] }, function (道具) {
+土台.塊を登録({ 名前: '進捗', 版: 'v5', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '掲示板', '小部屋', '鍵'], 席: 'ページ', 聞く: [], 出す: ['進捗の数', '質問に答える', 'やることを話す', '答えを送る', '書庫で開く'] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 源 = 蔵.読む('源', null) || { 行: [], 願: [], 問: [], セ: [] }, 開いた目標 = '', 開いた塊 = {}, ほかを開く = false, 読んだ時 = 0, 針 = 0, まちがい = '';
   var 答えた = 蔵.読む('答えた', {}) || {}, 下書き = 蔵.読む('下書き', {}) || {};
@@ -206,6 +210,58 @@
       要('span', 'shk-品の名', c, 短く(typeof a === 'string' ? a : a.名, 40));
     });
   }
+  // ---- 版5: 質問の中の書庫の札
+  var 音の形 = /\.(wav|mp3|m4a|ogg|aac)$/i, 絵の形 = /\.(png|jpe?g|webp|gif)$/i, 音の控え = {};
+  function 道を分ける(t) {
+    var a = 文(t).replace(/\\/g, '/').split(/\s*(?:\/|›|>)\s*/).filter(Boolean);
+    while (a.length && /^(AIクエスト\d*|資料室|マイドライブ|My Drive)$/i.test(a[0])) a.shift();
+    if (!a.length) return null;
+    var 末 = a[a.length - 1];
+    if (/\.[A-Za-z0-9]{2,5}$/.test(末)) return { 名: 末, 段: a.slice(0, -1) };
+    return { 棚: true, 名: 末, 段: a };
+  }
+  function 書庫の札(q) {
+    var 出 = [], 見た = {};
+    function 足(x) { if (!x || !x.名) return; var k = (x.段 || []).join('/') + '/' + x.名 + (x.棚 ? '/' : ''); if (見た[k]) return; 見た[k] = 1; 出.push(x); }
+    (Array.isArray(q.書庫) ? q.書庫 : q.書庫 ? [q.書庫] : []).forEach(function (v) {
+      if (typeof v === 'string') 足(道を分ける(v));
+      else if (v && v.名) 足({ 名: 文(v.名), 段: Array.isArray(v.段) ? v.段.map(文) : (道を分ける(v.段 || '') || {}).段 || [], 棚: !!v.棚 });
+    });
+    if (!出.length) 文(q.文 + ' ' + (q.理由 || '')).replace(/(?:AIクエスト\d\s*\/\s*)?資料室\s*\/\s*[^\s「」()（）、。<＜]+/g, function (x) { 足(道を分ける(x.replace(/[\/]+$/, ''))); return ''; });
+    return 出.slice(0, 8);
+  }
+  function 札たちを描く(c, q) {
+    var 列 = 書庫の札(q); if (!列.length) return;
+    var 並 = 要('div', 'shk-札列', c);
+    列.forEach(function (x) {
+      var 音 = 音の形.test(x.名), 絵 = 絵の形.test(x.名);
+      var b = 要('button', 'shk-書庫札', 並, (x.棚 ? '📁 ' : 音 ? '🔊 ' : 絵 ? '🖼 ' : '📄 ') + x.名.replace(/\.md$/i, '')); b.type = 'button';
+      b.title = '書庫: ' + (x.段 || []).concat(x.棚 ? [] : [x.名]).join(' › ');
+      if (音 && x.段 && x.段.length && 道.書庫の絵) b.onclick = function () { 鳴らす(b, x); };
+      else b.onclick = function () { 道具.掲示板.出す(道具.合図.書庫で開く, x.棚 ? { 名: x.名, 段: x.段, 棚: true } : (x.段 && x.段.length ? { 名: x.名, 段: x.段 } : { 名: x.名 })); };
+    });
+  }
+  var 今の音 = null;
+  function 鳴らす(b, x) {
+    var k = x.段.join('/') + '/' + x.名;
+    if (今の音 && 今の音.k === k && !今の音.a.paused) { 今の音.a.pause(); b.removeAttribute('data-鳴る'); return; }
+    if (今の音) { try { 今の音.a.pause(); } catch (e) { } if (今の音.b) 今の音.b.removeAttribute('data-鳴る'); }
+    var 元字 = b.textContent; b.setAttribute('data-読む', ''); b.textContent = '⏳ ' + x.名;
+    var p = 音の控え[k] ? Promise.resolve(音の控え[k]) : 道具.口.呼ぶ(道.書庫の絵, { 根: 'v:資料室', 道: x.段.concat([x.名]) }, { ms: 90000 }).then(function (r) {
+      if (!r || !r.b64) throw new Error(文(r && (r.わけ || r.まちがい)) || '音を読めなかった');
+      return (音の控え[k] = 'data:' + (r.型 && /^audio\//.test(r.型) ? r.型 : 'audio/' + x.名.split('.').pop().toLowerCase().replace('m4a', 'mp4').replace('mp3', 'mpeg')) + ';base64,' + r.b64);
+    });
+    p.then(function (u) {
+      b.removeAttribute('data-読む'); b.textContent = 元字;
+      var a = new Audio(u); 今の音 = { k: k, a: a, b: b }; b.setAttribute('data-鳴る', '');
+      a.onended = function () { b.removeAttribute('data-鳴る'); };
+      var 再 = a.play(); if (再 && 再.catch) 再.catch(function () { b.removeAttribute('data-鳴る'); });
+    }, function (e) {
+      b.removeAttribute('data-読む'); b.textContent = 元字;
+      道具.知らせ.出す('🔊 ' + x.名 + ' を鳴らせなかった（' + 短く(e && (e.わけ || e.message) || e, 40) + '）。書庫で開くね');
+      道具.掲示板.出す(道具.合図.書庫で開く, { 名: x.名, 段: x.段 });
+    });
+  }
   // 版4: ケンジの番を塊ごとに。答えは下書き → 塊ごとに 📮 まとめて送る（1通）
   function 番を描く(紙, g) {
     要('div', 'shk-小見出し shk-番の見出し', 紙, 'ケンジの番・' + g.番.length);
@@ -238,8 +294,9 @@
   function 問いのカード(親, y) {
     var q = y.問, k = 鍵の質問(q), 試 = 試しか(q), c = 要('div', 'shk-問い', 親), 下 = 下書き[k];
     if (下) c.setAttribute('data-下書き', '');
-    if (y.元) 要('div', 'shk-元', c, '「' + 短く(y.元, 70) + '」' + (y.頼み ? ' #' + y.頼み : ''));
+    // 版5（12-19 ケンジ「質問カードの上の薄グレーはいらない。質問文の下の理由もなくてもいい」）: 元の引用は出さない。理由は「わけ」を押した時だけ
     var 上 = 要('div', 'shk-問いの上', c); 顔の絵(上, y.誰); 要('div', 'shk-問いの文', 上, (試 ? '🧪 ' : '') + 文(q.文));
+    札たちを描く(c, q); // 版5: 下書きの間も聞き直せる
     function 置く(字, 番) { 下書き[k] = { 字: 字, 番: 番, 時: Date.now() }; 蔵.書く('下書き', 下書き); 描く(); }
     if (下) {
       var 答 = 要('div', 'shk-下書き', c); 要('span', 'shk-下書きの字', 答, '✏️ ' + 下.字);
@@ -247,7 +304,11 @@
       直.onclick = function () { delete 下書き[k]; 蔵.書く('下書き', 下書き); 描く(); };
       return;
     }
-    if (q.理由) 要('div', 'shk-薄い', c, 短く(q.理由, 200));
+    if (q.理由) {
+      var わけ = 要('button', 'shk-わけ', c, 'わけ ▸'); わけ.type = 'button';
+      var 理 = 要('div', 'shk-薄い shk-理由', c, 短く(q.理由, 300)); 理.hidden = true;
+      わけ.onclick = function () { 理.hidden = !理.hidden; わけ.textContent = 理.hidden ? 'わけ ▸' : 'わけ ▾'; };
+    }
     var 案 = 試 ? [{ 字: '⭕', 文: 'できた' }, { 字: '❌', 文: 'まだ' }] : (Array.isArray(q.案) ? q.案 : []);
     var 並 = 要('div', 'shk-案たち', c);
     案.slice(0, 6).forEach(function (a, i) {

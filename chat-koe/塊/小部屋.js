@@ -1,3 +1,7 @@
+// 小部屋 版5（12-19 ケンジ「もう少しキャラが滑らかに動いて、背景はきゃんばとかで描く感じ。既にある部屋で何とかなるなら使いまわしてもいい」）:
+//   背景は広間の絵を使い回して1枚にした（絵/広間/kb_部屋.webp：広間の殻・本棚・ソファ・灯・机・鉢・敷物。窓の向こうは kb_空.webp がゆっくり流れる）。
+//   2人は広間と同じ動く服（セツナ・愛莉の星空ドレスの 立つ/歩く/座る/寝る）。歩く絵が出てから動き出す（スーッと滑らない）。
+//   動画の入れ替えは広間と同じ: 新しい絵が出るまで前を残し、出た瞬間に前を消す（二重にもすき間にもならない）。動画が無い時はこれまでの絵と CSS の動き
 // 小部屋 版4（12-19 ケンジ「上のとこはもうちょい動いてると嬉しい・クオリティも上げたい・キャラは大きく・飛び出してるとこは直して」）:
 //   進捗の帯の中で、2人が気ままに歩く（行き先へ歩いて、着いたら座る・打つ・のび・手をふる）。位置は % なので帯の幅に合う。はみ出しは CSS で切る。
 //   動きは CSS だけ（次の行き先を数秒ごとに決めるだけ。帯が見えない時は止まる）
@@ -11,7 +15,7 @@
 //   状態: 作業中（机でパソコン）・けんじ待ち（前に出て手をふる・？）・休憩中（ソファでお茶）・おやすみ（ソファで寝る）・つながってない（灰色）
 //   セツナはいつも気ままに歩いたり座ったり（愛莉が休憩中ならとなりに座る）。動きは CSS だけ（動画は使わない＝軽い）。押すと小さく丸める
 //   絵は今は立ち絵を小さく使う。ちびの絵ができたら 絵 の2行を替えるだけ
-土台.塊を登録({ 名前: '小部屋', 版: 'v4', 道具: ['小部屋', '口', '鍵', 'しまう', '画面', '掲示板'], 席: 'なし', 聞く: ['進捗の数'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小部屋', 版: 'v5', 道具: ['小部屋', '口', '鍵', 'しまう', '画面', '掲示板', '動く絵'], 席: 'なし', 聞く: ['進捗の数'], 出す: [] }, function (道具) {
   var 蔵 = 道具.しまう;
   var 絵 = { 愛莉: '絵/愛莉_ちび.webp', セツナ: '絵/セツナ/立ち.webp' };
   var 字 = { 作業中: '作業中', けんじ待ち: 'ケンジ待ち', 休憩中: '休憩中', おやすみ: 'おやすみ', つながってない: 'つながってない' };
@@ -21,11 +25,12 @@
 
   function 作る() {
     部屋 = 要('div', 'kb-部屋', 席); 部屋.setAttribute('role', 'button'); 部屋.setAttribute('tabindex', '0');
-    要('div', 'kb-壁', 部屋); 要('div', 'kb-窓', 部屋); 要('div', 'kb-棚', 部屋); 要('div', 'kb-床', 部屋); 要('div', 'kb-敷物', 部屋);
-    要('div', 'kb-家具 kb-机', 部屋, '💻'); 要('div', 'kb-家具 kb-ソファ', 部屋, '🛋️'); 要('div', 'kb-家具 kb-木', 部屋, '🪴'); 要('div', 'kb-家具 kb-灯', 部屋, '💡');
+    要('div', 'kb-空', 部屋); 要('div', 'kb-地', 部屋); // 版5: 窓の向こうの空（流れる）と、広間の絵の部屋
+    要('div', 'kb-家具 kb-机', 部屋, '💻');
     ['愛莉', 'セツナ'].forEach(function (n) {
       var c = 要('div', 'kb-子', 部屋); c.setAttribute('data-だれ', n);
-      var 体 = 要('div', 'kb-体', c), im = 要('img', 'kb-絵', 体); im.alt = n; im.decoding = 'async'; im.draggable = false; im.src = 絵[n];
+      var 体 = 要('div', 'kb-体', c), 向 = 要('div', 'kb-向き', 体), im = 要('img', 'kb-絵', 向); im.alt = n; im.decoding = 'async'; im.draggable = false; im.src = 絵[n];
+      c.動箱 = 要('div', 'kb-動箱', 向); c.古い = [];
       要('span', 'kb-吹', c);
     });
     一行 = 要('div', 'kb-一行', 部屋);
@@ -43,16 +48,38 @@
     描く(); 動かす();
   }
   // ---- 版4: 気ままに歩く。居場所は帯の幅の %（左から）
-  var 場 = { ソファ: 13, 窓: 12, 棚: 30, 前: 46, 机: 74, 木: 88 }, 動く針 = 0, 前の状態 = '';
+  var 場 = { ソファ: 15, 窓: 40, 棚: 12, 前: 50, 机: 74, 木: 92 }, 動く針 = 0, 前の状態 = '';
   function 子(n) { return 部屋 && 部屋.querySelector('[data-だれ="' + n + '"]'); }
+  // 動く服（広間と同じ）。ポーズ: 歩く・座る・寝る、それ以外は 立つ
+  var 服 = { セツナ: 'gh:セツナ_', 愛莉: 'gh:愛莉_星空ドレス_' };
+  function ポーズに(動き) { return 動き === '歩く' || 動き === '座る' || 動き === '寝る' ? 動き : '立つ'; }
+  function 着せる(c, n, ポ, 出たら) {
+    if (c.今ポ === ポ) { if (出たら) 出たら(); return; }
+    c.今ポ = ポ; clearInterval(c.見張り);
+    if (c.層) c.古い.push([c.描き, c.層]);
+    function 前を消す() { c.古い.forEach(function (q) { try { if (q[0]) q[0].止める(); } catch (e) { } if (q[1] && q[1].parentNode) q[1].parentNode.removeChild(q[1]); }); c.古い = []; }
+    var 層 = 要('div', 'kb-動層', c.動箱); 層.setAttribute('data-ポ', ポ); c.層 = 層;
+    var 描き = null; try { 描き = 道具.動く絵.出す(層, { 鍵: 服[n] + ポ + '.webm' }); } catch (e) { }
+    c.描き = 描き; var 回 = 0;
+    c.見張り = setInterval(function () {
+      if (c.層 !== 層) { clearInterval(c.見張り); return; }
+      var cv = 層.querySelector('canvas');
+      if (cv && cv.style.visibility !== 'hidden') { clearInterval(c.見張り); 前を消す(); c.setAttribute('data-動く', ''); if (出たら) 出たら(); }
+      else if (++回 > 12) { clearInterval(c.見張り); if (出たら) 出たら(); } // 1.2秒で出なければ待たずに動く（前の絵のまま）
+    }, 100);
+  }
   function 行く(n, x, 着いたら, 床) {
     var c = 子(n); if (!c) return 0;
     var 今 = parseFloat(c.style.left); if (isNaN(今)) 今 = n === '愛莉' ? 場.机 : 場.前;
-    var 秒 = Math.max(0.4, Math.abs(x - 今) * 0.07);
-    c.toggleAttribute('data-左', x < 今 - 0.5);
-    c.style.transitionDuration = 秒 + 's'; c.style.left = x + '%'; c.style.bottom = (床 == null ? 12 : 床) + '%';
-    c.setAttribute('data-動き', Math.abs(x - 今) < 1 ? (着いたら || '立つ') : '歩く');
-    clearTimeout(c.着く); c.着く = setTimeout(function () { c.setAttribute('data-動き', 着いたら || '立つ'); }, 秒 * 1000);
+    var 遠さ = Math.abs(x - 今), 秒 = Math.max(0.6, 遠さ * 0.11), 着 = 着いたら || '立つ';
+    clearTimeout(c.着く);
+    if (遠さ < 1) { c.setAttribute('data-動き', 着); 着せる(c, n, ポーズに(着)); return 0; }
+    c.toggleAttribute('data-左', x < 今);
+    c.setAttribute('data-動き', '歩く');
+    着せる(c, n, '歩く', function () { // 歩く絵が出てから動き出す（スーッと滑らない）
+      c.style.transitionDuration = 秒 + 's'; c.style.left = x + '%'; c.style.bottom = (床 == null ? 10 : 床) + '%';
+      c.着く = setTimeout(function () { c.setAttribute('data-動き', 着); 着せる(c, n, ポーズに(着)); }, 秒 * 1000);
+    });
     return 秒;
   }
   function くじ(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -60,10 +87,10 @@
   function 一手() {
     var s = 様.状態, 変わった = s !== 前の状態; 前の状態 = s;
     // 愛莉: 様子に合わせる
-    if (s === '作業中') { if (変わった || Math.random() < 0.8) 行く('愛莉', 場.机 - 4, '打つ'); else 行く('愛莉', くじ([場.棚, 場.窓 + 6]), 'のび'); }
+    if (s === '作業中') { if (変わった || Math.random() < 0.75) 行く('愛莉', 場.机 - 7, '座る', 18); else 行く('愛莉', くじ([場.棚 + 8, 場.窓]), 'のび'); }
     else if (s === 'けんじ待ち') 行く('愛莉', 場.前, '手をふる');
     else if (s === 'おやすみ') 行く('愛莉', 場.ソファ, '寝る', 16);
-    else if (s === 'つながってない') 行く('愛莉', 場.机 - 4, '立つ');
+    else if (s === 'つながってない') 行く('愛莉', 場.机 - 7, '立つ');
     else if (Math.random() < 0.45) 行く('愛莉', 場.ソファ + 2, '座る', 14); else 行く('愛莉', 間(18, 70), くじ(['立つ', 'のび']));
     // セツナ: 気まま（愛莉が休むならとなりに座ることも）
     var r = Math.random();
@@ -76,7 +103,7 @@
     clearTimeout(動く針);
     var 見える = 部屋 && 部屋.isConnected && !document.hidden && !席.closest('[hidden]');
     if (見える) 一手();
-    動く針 = setTimeout(動かす, 見える ? 間(3500, 7000) : 4000);
+    動く針 = setTimeout(動かす, 見える ? 間(5000, 9000) : 4000);
   }
   // 宿の様子（①）があればそれ、なければチャットの返事待ち（②）
   function 決める() {

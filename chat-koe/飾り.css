@@ -423,3 +423,6 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .shk-部屋 .kb-一行{background:#3e2a1ad9}
 .shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-壁{background:linear-gradient(#4b4a6a,#38364f)}
 .shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-窓{background:linear-gradient(#1c2550,#39407a)}
+.shk-部屋 .kb-部屋{background:#2b3f63}
+.shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-空{filter:brightness(.45) saturate(.7)}
+.shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-地{filter:brightness(.7)}
