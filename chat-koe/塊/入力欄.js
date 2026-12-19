@@ -25,7 +25,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v17', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v18', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -213,6 +213,15 @@
     function 戻す(a) { a.forEach(function (x) { if (品々.length < 荷の最多) 品々.push(x); else 道具.知らせ.出す(x.名前 + ' は入りきらなかったよ'); }); 描く(); }
     return { 選び: 選び, 並び: 並び, 品: function () { return 品々.slice(); }, 読み中: function () { return 読み > 0; }, 空に: function () { 品々 = []; 描く(); }, 戻す: 戻す };
   }
+  // 版18（12-19 頼み21）: 上げる荷(荷々): 1通に入らない写真（b64 の荷）をドライブへ直接上げ、{ドライブ: id} の荷にして返す。チャットが使う
+  function 上げる荷(荷々) {
+    return Promise.all((荷々 || []).map(function (x) {
+      if (!x || x.ドライブ || !x.b64) return x;
+      var bin = atob(x.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var f = new Blob([u8], { type: x.型 || 'application/octet-stream' });
+      return 上げる(f, x.名前 || '写真', function () { }).then(function (id) { return { 名前: x.名前, 型: x.型, ドライブ: id, 大きさ: f.size, 絵: x.絵 || '', 行き先: x.行き先 || 'いつもどおり', 撮: x.撮 || Date.now() }; });
+    }));
+  }
   // ---- ☁ ドライブへ直接（宿は上げ口を作るだけ。中身は宿を通らない）
   var 大きい上限 = 1024 * 1024 * 1024, 切れの大きさ = 8 * 1024 * 1024, 上げの席 = 3, 上げの待ち = [], 上げの今 = 0;
   function 席を取る() { return new Promise(function (ok) { if (上げの今 < 上げの席) { 上げの今++; ok(); } else 上げの待ち.push(ok); }); }
@@ -314,7 +323,14 @@
     return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { var u = String(r.result || ''); ok(u.slice(u.indexOf(',') + 1)); }; r.onerror = function () { ng(r.error); }; r.readAsDataURL(blob); });
   }
   function 絵を開く(f) {
-    if (typeof createImageBitmap === 'function') return createImageBitmap(f).then(function (b) { return { 絵: b, w: b.width, h: b.height, 閉じる: function () { try { b.close(); } catch (e) { } } }; });
+    // 版18（頼み21・愛莉の本館の直しと同じ考え）: 大きすぎて丸ごと開けない写真は、縮めながら開く → だめなら img で開く
+    function 包む(b) { return { 絵: b, w: b.width, h: b.height, 閉じる: function () { try { b.close(); } catch (e) { } } }; }
+    if (typeof createImageBitmap === 'function') return createImageBitmap(f).then(包む, function () {
+      return createImageBitmap(f, { resizeWidth: 縮めの長辺, resizeQuality: 'medium' }).then(包む, function () { return imgで開く(f); });
+    });
+    return imgで開く(f);
+  }
+  function imgで開く(f) {
     return new Promise(function (ok, ng) { var u = URL.createObjectURL(f), im = new Image(); im.onload = function () { ok({ 絵: im, w: im.naturalWidth, h: im.naturalHeight, 閉じる: function () { URL.revokeObjectURL(u); } }); }; im.onerror = function () { URL.revokeObjectURL(u); ng(new Error('絵として開けない')); }; im.src = u; });
   }
   function 描き出す(開, 長辺, 型, 画質) {
@@ -522,5 +538,5 @@
     見た目();
     return { 押す: 押す, 止める: function () { 止める(false); }, 録ってるか: function () { return !!今; } };
   }
-  道具.入力.預ける(Object.freeze({ 版: 'v16', 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
+  道具.入力.預ける(Object.freeze({ 版: 'v16', 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 上げる荷: 上げる荷, 貯めの数: function () { return 引きの品().length; } }));
 });

@@ -1445,3 +1445,56 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 /* 窓の枠 v11: 帯をつかんで動かす */
 .wk-帯{cursor:move;touch-action:none}
 .wk-帯 .wk-ボ{cursor:pointer}
+/* 進捗 v4（12-19）: 部屋は上に残し、下の巻だけが巻く。タブは MAX・API・セツナ と同じ大きさで一番右 */
+.shk{min-height:0;height:100%;overflow:hidden;padding:0}
+.shk-部屋{flex:0 0 auto}
+.shk-巻{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 0 22px}
+.土台-札たち>.shk-札.土台-札の席{grid-column:auto;order:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;height:46px;padding:2px 4px;line-height:1.1;min-width:0}
+.shk-札の絵{font-size:15px}.shk-札の名{font-size:13px;font-weight:700}
+.shk-札 .shk-札の数{position:absolute;top:2px;right:3px;margin:0}
+.shk-番の塊{border:1px dashed var(--枠);border-radius:14px;padding:8px 8px 10px;margin:0 0 10px}
+.shk-番の塊名{font-size:13px;font-weight:700;margin:0 2px 6px}
+.shk-まとめ{display:block;width:100%;min-height:40px;border:0;border-radius:20px;background:var(--shk-入力);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.shk-まとめ:disabled{opacity:.45;cursor:default}
+.shk-問い[data-下書き]{border-style:dashed;opacity:.92}
+.shk-下書き{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13.5px}
+.shk-下書きの字{flex:1 1 auto;min-width:0;font-weight:700;color:var(--shk-入力);word-break:break-word}
+/* 小部屋 v4（進捗の上の帯）: 枠はそのまま、絵は大きく・はみ出さない・気ままに歩く */
+.shk-部屋 .kb-部屋{overflow:hidden;perspective:none;contain:paint;cursor:default}
+.shk-部屋 .kb-壁{inset:0 0 34% 0}
+.shk-部屋 .kb-床{left:0;right:0;bottom:0;height:34%;transform:none}
+.shk-部屋 .kb-窓{left:6%;top:12px;width:52px;height:36px;border-radius:5px}
+.shk-部屋 .kb-窓::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:#8a6232}
+.shk-部屋 .kb-棚{position:absolute;left:24%;top:16px;width:54px;height:10px;border-radius:2px}
+.shk-部屋 .kb-棚::before{content:"📚🏺";position:absolute;left:4px;bottom:8px;font-size:15px;line-height:1}
+.shk-部屋 .kb-敷物{position:absolute;left:30%;right:30%;bottom:6%;height:20%;border-radius:50%}
+.shk-部屋 .kb-家具{font-size:30px;z-index:1}
+.shk-部屋 .kb-机{left:auto;right:16%;top:auto;bottom:24%}
+.shk-部屋 .kb-ソファ{left:4%;bottom:8%;font-size:36px}
+.shk-部屋 .kb-木{right:2%;left:auto;bottom:20%;font-size:30px}
+.shk-部屋 .kb-灯{left:50%;top:0;font-size:16px}
+.shk-部屋 .kb-子{bottom:12%;width:44px;height:78px;margin-left:-22px;z-index:2;transition-property:left,bottom;transition-timing-function:linear;transition-duration:2s;animation:none!important}
+.shk-部屋 .kb-子[data-だれ=セツナ]{z-index:3}
+.shk-部屋 .kb-体{position:absolute;inset:0;transform-origin:50% 100%}
+.shk-部屋 .kb-絵{filter:drop-shadow(0 2px 2px #0004)}
+.shk-部屋 .kb-子[data-左] .kb-絵{transform:translateX(-50%) scaleX(-1)}
+.shk-部屋 .kb-子::after{content:"";position:absolute;left:50%;bottom:-3px;width:34px;height:7px;transform:translateX(-50%);border-radius:50%;background:#0003;z-index:-1}
+.shk-部屋 .kb-子[data-動き=歩く] .kb-体{animation:kb4-歩く .42s ease-in-out infinite}
+.shk-部屋 .kb-子[data-動き=打つ] .kb-体{animation:kb4-打つ .38s ease-in-out infinite alternate}
+.shk-部屋 .kb-子[data-動き=座る] .kb-体{transform:translateY(7px) scaleY(.9)}
+.shk-部屋 .kb-子[data-動き=寝る] .kb-体{transform:translateY(16px) rotate(-78deg)}
+.shk-部屋 .kb-子[data-動き=手をふる] .kb-体{animation:kb4-跳ねる .9s ease-in-out infinite}
+.shk-部屋 .kb-子[data-動き=のび] .kb-体{animation:kb4-のび 1.4s ease-in-out 1}
+.shk-部屋 .kb-子[data-動き=ゆれる] .kb-体{animation:kb4-ゆれる 1.6s ease-in-out infinite}
+.shk-部屋 .kb-子[data-動き=立つ] .kb-体{animation:kb4-息 3.2s ease-in-out infinite}
+.shk-部屋 .kb-吹{left:62%;top:-4px;font-size:14px;padding:2px 5px}
+.shk-部屋 .kb-一行{left:8px;right:auto;bottom:6px;max-width:70%;padding:2px 10px;border-radius:12px;font-size:12px;z-index:4}
+@keyframes kb4-歩く{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes kb4-打つ{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+@keyframes kb4-跳ねる{0%,100%{transform:translateY(0)}35%{transform:translateY(-10px)}}
+@keyframes kb4-のび{0%,100%{transform:scaleY(1)}40%{transform:scaleY(1.08) translateY(-3px)}}
+@keyframes kb4-ゆれる{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes kb4-息{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.015)}}
+@media (prefers-reduced-motion:reduce){.shk-部屋 .kb-体{animation:none!important}.shk-部屋 .kb-子{transition:none}}
+.shk-部屋 .kb-絵{transform:translateX(-50%)!important}
+.shk-部屋 .kb-子[data-左] .kb-絵{transform:translateX(-50%) scaleX(-1)!important}

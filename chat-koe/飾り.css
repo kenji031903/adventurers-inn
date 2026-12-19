@@ -413,3 +413,13 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .sd-暦の日札[data-今日] .sd-暦の日札の頭::after{content:"今日";margin-left:auto;padding:2px 10px;border-radius:999px;background:var(--今日色);color:#fff;font-size:12px;font-weight:700;letter-spacing:.1em}
 .sd-暦の日札[data-今日] .sd-暦の日札の月{margin-left:8px}
 .sd-暦の日札[data-今日] .sd-暦の日札の日{background:var(--今日色)!important;color:#fff!important}
+/* 小部屋 v4 の色（進捗の上の帯） */
+.shk-部屋 .kb-部屋{background:#efe2c4;border:1.5px solid #b48a4a;box-shadow:0 3px 10px #0000002e,inset 0 0 0 1px #fff6}
+.shk-部屋 .kb-壁{background:linear-gradient(#f8eed8,#ead6ae);box-shadow:inset 0 -3px 0 #c9a46c}
+.shk-部屋 .kb-床{background:repeating-linear-gradient(90deg,#c9945a 0 22px,#bb874e 22px 23px);box-shadow:inset 0 5px 8px #0002}
+.shk-部屋 .kb-窓{background:linear-gradient(#9fd4ff,#e3f4ff);box-shadow:inset 0 0 0 3px #8a6232,0 0 14px #fff8d0aa}
+.shk-部屋 .kb-棚{background:#8a6232;box-shadow:0 2px 0 #5f4220}
+.shk-部屋 .kb-敷物{background:radial-gradient(#d98a7a,#b9675a 70%);opacity:.55}
+.shk-部屋 .kb-一行{background:#3e2a1ad9}
+.shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-壁{background:linear-gradient(#4b4a6a,#38364f)}
+.shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-窓{background:linear-gradient(#1c2550,#39407a)}
