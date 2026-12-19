@@ -1332,3 +1332,55 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .nyu-写:hover,.nyu-写:focus-visible{opacity:1}
 .nyu-写[hidden]{display:none!important}
 .nyu-写:not([hidden])+.nyu-送{margin-left:0}
+/* 進捗（12-19）: Duet のタスクの画面と同じ形。段の頭・数の丸・1行のカード・✓✱○ の手順 */
+.shk{display:flex;flex-direction:column;min-height:100%;padding:0 0 18px}
+.shk-頭{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.shk-頭字{font-size:18px;font-weight:700;flex:1 1 auto;min-width:0}
+.shk-様{font-size:11px;color:var(--薄い文字);white-space:nowrap}
+.shk-戻[hidden]{display:none!important}
+.shk-愛莉{margin:0 12px 6px;padding:7px 10px;border-radius:10px;background:var(--面);border:1px solid var(--枠);font-size:13px}
+.shk-愛莉[hidden]{display:none}
+.shk-地{padding:0 10px}
+.shk-段の頭{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--文字);font:inherit;font-size:13px;font-weight:700;padding:12px 4px 6px;text-align:left;cursor:default;opacity:1}
+.shk-段の頭:not([disabled]){cursor:pointer}
+.shk-数{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--枠);color:var(--文字);font-size:12px;line-height:20px;text-align:center;font-weight:700}
+.shk-数-印{background:#d9433a;color:#fff}
+.shk-たたみ{margin-left:auto;color:var(--薄い文字)}
+.shk-列{display:flex;flex-direction:column;gap:6px}
+.shk-行{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;border:1px solid var(--枠);border-radius:14px;background:var(--面);color:var(--文字);font:inherit;padding:10px 10px 10px 12px;cursor:pointer}
+.shk-行:active{transform:scale(.99)}
+.shk-印{flex:0 0 18px;font-size:14px;line-height:20px;text-align:center;color:var(--薄い文字)}
+.shk-行[data-状=あなたの番] .shk-印{color:#d9433a}
+.shk-行[data-状=作業中] .shk-印{color:var(--差し色);animation:shk-まわる 3s linear infinite}
+.shk-行[data-状=済み] .shk-印,.shk-行[data-状=やめた] .shk-印{color:#3a9a5b}
+@keyframes shk-まわる{to{transform:rotate(360deg)}}
+.shk-体{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.shk-題{font-size:14px;font-weight:600;line-height:1.35;word-break:break-word}
+.shk-行[data-状=済み] .shk-題{color:var(--薄い文字);font-weight:400}
+.shk-下{font-size:11.5px;color:var(--薄い文字)}
+.shk-一行{font-size:12.5px;color:var(--文字);opacity:.85;line-height:1.4}
+.shk-手{display:flex;flex-direction:column;gap:1px;margin-top:3px}
+.shk-手の行{font-size:12.5px;line-height:1.45;color:var(--薄い文字)}
+.shk-手の行[data-印="✱"]{color:var(--文字);font-weight:600}
+.shk-手の行[data-印="✓"]{opacity:.75}
+.shk-矢{flex:0 0 auto;color:var(--薄い文字);font-size:18px;line-height:20px}
+.shk-紙{padding:4px 4px 12px}
+.shk-紙の題{margin:2px 0 8px;font-size:17px;line-height:1.4}
+.shk-札たち{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.shk-札{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--枠);background:var(--面)}
+.shk-小見出し{margin:14px 0 6px;font-size:12px;font-weight:700;color:var(--薄い文字)}
+.shk-手-全部 .shk-手の行{font-size:14px;padding:3px 0}
+.shk-文{font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.shk-薄い{color:var(--薄い文字);font-size:12px}
+.shk-問い{border:1px solid var(--枠);border-radius:12px;padding:8px 10px;margin:0 0 6px;background:var(--面)}
+.shk-問いの文{font-size:13.5px;line-height:1.5;margin:0 0 4px}
+.shk-案{font-size:12.5px;color:var(--薄い文字);padding:1px 0}
+.shk-履歴{display:flex;flex-direction:column;gap:4px}
+.shk-履歴の行{display:flex;gap:8px;font-size:13px;line-height:1.45}
+.shk-時{flex:0 0 auto;color:var(--薄い文字);font-size:12px;min-width:34px}
+/* 小部屋 v2: 押すと進捗・右上の – で丸める・あなたの番の赤い数 */
+.kb-数{position:absolute;top:4px;left:4px;z-index:3;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d9433a;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 1px 3px #0005}
+.kb-数[hidden]{display:none}
+.kb-丸め{position:absolute;top:3px;right:3px;z-index:3;width:20px;height:20px;padding:0;border:0;border-radius:10px;background:#0003;color:#fff;font-size:14px;line-height:18px;cursor:pointer}
+.ch-小部屋[data-丸] .kb-丸め{display:none}
+.ch-小部屋[data-丸] .kb-数{top:-4px;left:auto;right:-4px}
