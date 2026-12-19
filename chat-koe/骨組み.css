@@ -1312,3 +1312,11 @@ button{-webkit-user-select:none;user-select:none}
 @media (prefers-reduced-motion:reduce){.kb-子{animation:none!important}}
 .ya-便り{margin:6px 4px;font-size:12px;opacity:.75}
 .ya-済み行{opacity:.8}
+/* 12-19 キーボードが重なるブラウザでも、話す板・窓・入力欄の下のボタン列がキーボードの上に出るように（--鍵盤 は 土台 が visualViewport から入れる） */
+html[data-鍵盤] .土台-話す{bottom:var(--鍵盤,0px)}
+html[data-鍵盤] .土台-窓置き{bottom:var(--鍵盤,0px)}
+html[data-鍵盤] body{height:calc(100dvh - var(--鍵盤,0px))}
+/* 入力欄は伸びても 帯（🎤・送る）は欄の下に見えたまま: 欄は 最大の高さで止めて中を巻く */
+.nyu-欄{overflow-y:auto}
+html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
+.nyu-帯{flex:0 0 auto}

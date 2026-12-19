@@ -112,12 +112,12 @@
     マ.onclick = function () {
       if (マの今) { マを止める(false); return; }
       道具.マイク.借りる({
-        いつも録る: true, 最長ms: 85000,
+        いつも録る: true, 最長ms: 85000, 区切りms: 9000, // 12-19: 9秒を過ぎた次の息つぎで区切って、話している間に前の片を字にしておく（止めた後は最後の片だけ待つ）
         仮の字: function (文, 番, 秒) { 仮を見せる(文, 秒); },
         送りはじめ: function () { 字待ち++; 見た目(); },
         字になった: function (文, わけ) {
           字待ち = Math.max(0, 字待ち - 1); 仮を見せる('');
-          if (文) { 欄.value += (欄.value && !/\s$/.test(欄.value) ? ' ' : '') + 文; 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); }
+          if (文) { 欄.value += (/[A-Za-z0-9]$/.test(欄.value) && /^[A-Za-z0-9]/.test(文) ? ' ' : '') + 文; 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); }
           else if (わけ && !送り待ち) 道具.知らせ.出す('字にできなかったよ（' + わけ + '）');
           見た目();
           if (送り待ち && !字待ち && !マの今) 待ちを送る();
@@ -489,7 +489,7 @@
     function 入れる(文) {
       if (!文 || !欄.isConnected) return;
       var v = 欄.value, 位 = typeof 欄.selectionStart === 'number' && document.activeElement === 欄 ? 欄.selectionStart : v.length;
-      var 前 = v.slice(0, 位), 間 = 前 && !/\s$/.test(前) ? ' ' : '';
+      var 前 = v.slice(0, 位), 間 = /[A-Za-z0-9]$/.test(前) && /^[A-Za-z0-9]/.test(文) ? ' ' : ''; // 日本語どうしは空けない
       欄.value = 前 + 間 + 文 + v.slice(位);
       try { var k = (前 + 間 + 文).length; 欄.setSelectionRange(k, k); } catch (e) { }
       try { 欄.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { }
@@ -499,7 +499,7 @@
     function 押す() {
       if (今) { 止める(false); return; }
       道具.マイク.借りる({
-        いつも録る: true, 最長ms: 85000,
+        いつも録る: true, 最長ms: 85000, 区切りms: 9000, // 12-19: 9秒を過ぎた次の息つぎで区切って、話している間に前の片を字にしておく（止めた後は最後の片だけ待つ）
         仮の字: function (文) { 仮を見せる(文); },
         送りはじめ: function () { 待ち++; 見た目(); },
         字になった: function (文, わけ) { 待ち = Math.max(0, 待ち - 1); 仮を見せる(''); if (文) 入れる(文); else if (わけ) 道具.知らせ.出す('字にできなかったよ（' + わけ + '）'); 見た目(); },
