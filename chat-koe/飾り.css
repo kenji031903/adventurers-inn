@@ -315,3 +315,9 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .sd-暦の紙の下{background:linear-gradient(#f3f8ee00,#f3f8eef5 30%)}
 .sd-暦の欄の口,.sd-暦の設の選{background:#ffffffd8;border:1px solid #b9d2ad;color:#2c3a26}
 .sd-暦の欄の名{color:#5d7653}
+/* 12-19 ボードの便箋の線を字の行にそろえる（字の高さも線の間も 28px・上の余白の分だけ線を下げる） */
+.sd-ボードの紙{font-size:16px;line-height:28px;padding:8px 14px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,#e9dcc0 27px,#e9dcc0 28px);background-position:0 8px}
+.sd-ボードの下 .sd-ボードのマ{margin-right:auto}
+.sd-板 .土台-欄の仮,.品-書く .土台-欄の仮{margin:4px 2px 0;padding:4px 10px;font-size:14px}
+.部-ボ[data-録る="1"]{background:var(--赤,#c0392b);border-color:#6e1a12;box-shadow:0 0 10px #ff6a4a99;color:#fff}
+.部-問の小[data-中止]{opacity:.8}
