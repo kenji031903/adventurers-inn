@@ -105,7 +105,7 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
     const 元の文 = await 本.evaluate(e => e.textContent);
     const 文の数 = (元の文.match(/[^。！？!?\n]+[。！？!?]*\n*|\n+/g) || []).length;
     見る(幅名 + ' 戻り止め12-4: 試す泡が2文以上', 文の数 >= 2, '文の数=' + 文の数);
-    await p.click('.awa[data-だれ="相手"] .awa-声'); await p.waitForTimeout(400);
+    await p.click('.awa-行[data-だれ="相手"] .awa-声'); await p.waitForTimeout(400);
     await p.evaluate(() => { const u = window.__声.今; if (u) u.onboundary({ charIndex: 0 }); });
     const 状1 = await p.evaluate(() => { const l = [...document.querySelectorAll('.awa-区')]; return { 数: l.length, 今: l.findIndex(e => e.hasAttribute('data-今')), 読んだ: l.filter(e => e.hasAttribute('data-読んだ')).length, 読み中: !!document.querySelector('.awa-文[data-読み中]') }; });
     見る(幅名 + ' 戻り止め12-4: 読みはじめは1文目が data-今', 状1.数 === 文の数 && 状1.今 === 0 && 状1.読んだ === 0 && 状1.読み中, JSON.stringify(状1));
