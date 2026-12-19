@@ -1320,3 +1320,15 @@ html[data-鍵盤] body{height:calc(100dvh - var(--鍵盤,0px))}
 .nyu-欄{overflow-y:auto}
 html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .nyu-帯{flex:0 0 auto}
+/* どこでもマイク（12-19）: 触れた欄の右下にだけ出る小さな 🎤。録っている間は光る */
+.dm-玉{position:fixed;z-index:2147483000;width:26px;height:26px;padding:0;border-radius:13px;border:1px solid var(--枠);background:var(--面);opacity:.72;font-size:14px;line-height:24px;text-align:center;box-shadow:0 1px 3px #0003}
+.dm-玉[hidden]{display:none!important}
+.dm-玉[data-録る="1"]{opacity:1;background:#c0392b;border-color:#7a1f16;animation:dm-脈 1.2s ease-in-out infinite}
+@keyframes dm-脈{50%{box-shadow:0 0 0 5px #c0392b44}}
+.dm-吹.土台-仮{position:fixed;z-index:2147483000;max-width:240px;padding:4px 8px;border-radius:8px;background:var(--面);border:1px solid var(--枠);font-size:13px;color:var(--薄い文字);box-shadow:0 2px 6px #0003;pointer-events:none;max-height:4.4em;overflow:hidden;line-height:1.4}
+.dm-吹[hidden]{display:none!important}
+/* 入力欄 v17: 📋 送らずに写す（字があるときだけ・控えめ） */
+.nyu-写{width:30px;height:30px;padding:0;border:0;background:transparent;font-size:15px;opacity:.6;margin-left:auto}
+.nyu-写:hover,.nyu-写:focus-visible{opacity:1}
+.nyu-写[hidden]{display:none!important}
+.nyu-写:not([hidden])+.nyu-送{margin-left:0}

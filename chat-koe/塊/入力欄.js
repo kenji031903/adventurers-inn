@@ -1,4 +1,5 @@
-// 入力欄 版16（12-19）: 声を付ける(欄, ボタン) を貸す。メモ・ホワイトボードも 宿の 🎤（話しているそばから灰色の字）をここから借りる
+// 入力欄 版17（12-19）: 📋 送らずに写す（字があるときだけ）。声を付ける は 仮（灰色の字の置き場）を受け取れる・影の中の欄でもカーソル位置に入る
+// 版16（12-19）: 声を付ける(欄, ボタン) を貸す。メモ・ホワイトボードも 宿の 🎤（話しているそばから灰色の字）をここから借りる
 // 版15（12-19 ケンジ「マイクは通った。でも送れない」）: 録っている間に ➤ を押すと、録りを止めて字になるのを待ってから送る（前は欄が空のままなので何も起きなかった）。
 //   字が来なければ灰色の字で送る。どの欄も同じ（横）
 // 版14（12-18 ケンジ「押してもすぐは送らず溜めて、言葉も足して1回で送る」）: 📮 まとめて送る は、欄に書きかけの字（と付けた写真）も最後の1通として一緒に送る
@@ -24,7 +25,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v16', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v17', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -33,7 +34,9 @@
     var マ = document.createElement('button'); マ.className = 'nyu-マ'; マ.textContent = '🎤'; マ.setAttribute('aria-label', '声で書く');
     var 状 = document.createElement('span'); 状.className = 'nyu-状';
     var 送 = document.createElement('button'); 送.className = 'nyu-送'; 送.textContent = '➤'; 送.setAttribute('aria-label', '送る');
-    帯.appendChild(マ); 帯.appendChild(状); 帯.appendChild(送);
+    // 版17（12-19 ケンジ「外で使う時は小窓のチャットで字にしてコピペ」）: 欄に字がある間だけ ➤ の左に小さな 📋。押すと送らずに写す
+    var 写 = document.createElement('button'); 写.className = 'nyu-写'; 写.textContent = '📋'; 写.setAttribute('aria-label', '送らずに写す'); 写.title = '送らずに写す'; 写.hidden = true;
+    帯.appendChild(マ); 帯.appendChild(状); 帯.appendChild(写); 帯.appendChild(送);
     var 会 = null, 会場 = null, 会中 = false;
     if (typeof o.会話 === 'function') {
       会 = document.createElement('button'); 会.className = 'nyu-会'; 会.textContent = '●'; 会.setAttribute('aria-label', '声で話す');
@@ -65,8 +68,17 @@
     if (荷) { 枠.insertBefore(荷.選び, 欄); 枠.insertBefore(荷.並び, 欄); }
     var 下書きの鍵 = '下書き-' + String(o.名前 || 'ふつう');
     欄.value = 道具.しまう.読む(下書きの鍵, '') || '';
-    function 高さ() { 欄.style.height = 'auto'; 欄.style.height = Math.min(欄.scrollHeight, Math.round(window.innerHeight * 0.4)) + 'px'; }
-    欄.addEventListener('input', function () { 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); });
+    function 高さ() { 欄.style.height = 'auto'; 欄.style.height = Math.min(欄.scrollHeight, Math.round(window.innerHeight * 0.4)) + 'px';  写を見せる(); }
+    function 写を見せる() { 写.hidden = !欄.value.trim(); }
+    欄.addEventListener('input', function () { 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); 写を見せる(); });
+    写を見せる();
+    写.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // 押してもキーボードを閉じない
+    写.onclick = function () {
+      var v = 欄.value.trim(); if (!v) return;
+      function できた() { 写.textContent = '✓'; setTimeout(function () { 写.textContent = '📋'; }, 1200); 道具.知らせ.出す('📋 写したよ。貼りたいところで長押し→貼り付け'); }
+      function 古い道() { try { var t = document.createElement('textarea'); t.value = v; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(t); t.select(); var ok = document.execCommand('copy'); document.body.removeChild(t); if (ok) できた(); else 道具.知らせ.出す('写せなかった。欄を長押しして全選択→コピーしてね'); } catch (e) { 道具.知らせ.出す('写せなかった。欄を長押しして全選択→コピーしてね'); } }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(できた, 古い道); else 古い道();
+    };
     // スマホは Enter で改行、パソコンは Ctrl+Enter で送る
     欄.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && !ev.isComposing) { ev.preventDefault(); 送る(); } });
     var 送り待ち = 0;
@@ -481,14 +493,14 @@
   //   o.入った(欄) 字が入ったあと（しまう・保存など）。欄の input も鳴らす
   function 声を付ける(欄, ボ, o) {
     o = o || {}; var 今 = null, 待ち = 0;
-    var 仮 = document.createElement('div'); 仮.className = '土台-仮 土台-欄の仮'; 仮.hidden = true;
-    if (欄.parentNode) 欄.parentNode.insertBefore(仮, 欄.nextSibling);
+    var 仮 = o.仮 || document.createElement('div'); // o.仮: 灰色の字を出す場所を借り手が持ってくるとき（どこでもマイクの吹き出し）
+    if (!o.仮) { 仮.className = '土台-仮 土台-欄の仮'; 仮.hidden = true; if (欄.parentNode) 欄.parentNode.insertBefore(仮, 欄.nextSibling); }
     ボ.setAttribute('aria-label', '声で書く');
     function 見た目() { ボ.setAttribute('data-光る', 今 ? '1' : '0'); ボ.setAttribute('data-録る', 今 ? '1' : ''); if (今) ボ.title = 'とめる'; else ボ.title = 待ち ? '字にしてるよ…' : '声で書く'; }
     function 仮を見せる(t) { 仮.textContent = t || ''; 仮.hidden = !t; }
     function 入れる(文) {
       if (!文 || !欄.isConnected) return;
-      var v = 欄.value, 位 = typeof 欄.selectionStart === 'number' && document.activeElement === 欄 ? 欄.selectionStart : v.length;
+      var 根 = 欄.getRootNode ? 欄.getRootNode() : document, v = 欄.value, 位 = typeof 欄.selectionStart === 'number' && (document.activeElement === 欄 || 根.activeElement === 欄) ? 欄.selectionStart : v.length;
       var 前 = v.slice(0, 位), 間 = /[A-Za-z0-9]$/.test(前) && /^[A-Za-z0-9]/.test(文) ? ' ' : ''; // 日本語どうしは空けない
       欄.value = 前 + 間 + 文 + v.slice(位);
       try { var k = (前 + 間 + 文).length; 欄.setSelectionRange(k, k); } catch (e) { }
