@@ -544,6 +544,9 @@ html, body { margin: 0; height: 100%; background: var(--本館-床); color: var(
 .本館-MAXの項 { min-height: 40px; padding: 0 10px; font: inherit; font-size: 14px; font-weight: 700; text-align: left; color: var(--本館-元-茶の枠色, #5a4128); border: 1.5px solid var(--本館-元-直-d9c9a8, #d9c9a8); border-radius: 6px; background: var(--本館-元-直-f3e3bf, #f3e3bf); cursor: pointer; touch-action: manipulation; }
 .本館-MAXの項[aria-current="true"] { background: var(--本館-元-紙の地色, #fffaf0); color: var(--本館-元-直-3b2a18, #3b2a18); box-shadow: inset 0 0 0 2px var(--本館-元-直-e0b040, #e0b040); }
 .本館-引き出しの窓札 .本館-窓札の今 { font-size: 10px; font-weight: 400; line-height: 1; opacity: .8; }
+.本館-引き出しの窓札 .本館-窓札の字, .本館-引き出しの窓札 .本館-窓札の今 { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.本館-つなぎ先 .本館-つなぎ札 { max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.本館-引き出しの頭の上, .本館-つなぎ先 { min-width: 0; max-width: 100%; }
 .本館-引き出しの前 { order: -1; flex-shrink: 0; width: 264px; max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; min-height: var(--本館-小ボタン); padding: 6px 16px; border: 1.5px solid var(--本館-元-金の枠色, #c8ab6c); border-radius: 999px; background: var(--本館-元-直-fbf1da, #fbf1da); color: var(--本館-元-茶の板色, #6e4a24); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .本館-引き出しの前[hidden] { display: none; }
 .本館-引き出しの前[aria-disabled="true"] { opacity: .5; cursor: default; }  
