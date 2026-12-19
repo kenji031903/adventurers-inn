@@ -405,13 +405,9 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-空{filter:brightness(.45) saturate(.7)}
 .shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-地{filter:brightness(.7)}
 /* 泡 版9: LINE のような丸い顔と名前の色（形は 骨組み.css） */
-.awa-顔{background:linear-gradient(#fff8e6,#f0dcae);border:1.5px solid #c8ab6c;box-shadow:0 1px 3px #8a6a3c33;color:#7a5a30;font-weight:700;font-size:16px}
-.awa-行[data-名=愛莉] .awa-顔{background:linear-gradient(#e8eeff,#c9d6f6);border-color:#7f95d8}
-.awa-行[data-名=セツナ] .awa-顔{background:linear-gradient(#fff1e0,#f6d6ae);border-color:#e0a25a}
 .awa-体>.awa-名{display:block;padding:0;margin:0 0 3px 3px;border:0;background:none;border-radius:0;font-size:12px;font-weight:600;color:#8a6a48;letter-spacing:.02em}
 .awa-行[data-名=愛莉] .awa-名{color:#4f6fd8}
 .awa-行[data-名=セツナ] .awa-名{color:#c4741e}
-.awa-行[data-名=けんじ] .awa-顔{background:linear-gradient(#eaf6ea,#c8e6c9);border-color:#6aa874;color:#2f6b3a}
 .部-選び{background:#fffaf0;border:1.5px solid #c8ab6c;box-shadow:0 6px 18px #5a3c1a40}
 .部-選びの品[aria-pressed="true"]{border-color:#c8ab6c;background:#f3e4c0}
 /* 帽子の会議: 宿の木の円卓と羊皮紙の巻物 */
@@ -420,3 +416,7 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .bk-巻物{background:linear-gradient(#fff6de,#f1dfb2);color:#3b2a18;text-shadow:none;border:1px solid #c8ab6c;box-shadow:0 2px 6px #0005}
 .bk-名{background:#2a1a0e;color:#ffe9c4;border-color:#c8ab6c99}
 .bk-札{background:#fffaf0;border-color:#c8ab6c99;color:#3b2a18}
+.顔の丸{background:linear-gradient(#fff8e6,#f0dcae);border-color:#c8ab6c;color:#7a5a30}
+.顔の丸[data-名=愛莉]{background:linear-gradient(#e8eeff,#c9d6f6);border-color:#7f95d8}
+.顔の丸[data-名=セツナ]{background:linear-gradient(#fff1e0,#f6d6ae);border-color:#e0a25a}
+.顔の丸[data-名=けんじ]{background:linear-gradient(#eaf6ea,#c8e6c9);border-color:#6aa874;color:#2f6b3a}

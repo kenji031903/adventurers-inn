@@ -1567,3 +1567,8 @@ button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2
 /* 進捗 版9: 済んだ目標の札（一覧の下にたたむ） */
 .shk-済みの札{display:block;width:100%;margin:6px 0 2px;padding:8px 10px;border:1px dashed var(--枠);border-radius:10px;background:none;font:inherit;font-size:13px;color:var(--薄い文字);text-align:left;cursor:pointer}
 .shk-行[data-状=済み]{opacity:.7}
+/* 泡 版13: 丸い顔の部品（顔の丸）。大きさは --顔の大きさ。チャット・進捗・円卓の会議が同じ形を借りる */
+.顔の丸{flex:0 0 var(--顔の大きさ,40px);width:var(--顔の大きさ,40px);height:var(--顔の大きさ,40px);border-radius:50%;overflow:hidden;position:relative;display:inline-grid;place-items:center;border:1px solid var(--枠);background:var(--面);font-weight:700;font-size:calc(var(--顔の大きさ,40px) * .42);line-height:1;vertical-align:middle}
+.顔の丸 img,.顔の丸 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shk-顔.顔の丸 img{transform:none}
+.bk-顔 .顔の丸{border:0;width:100%;height:100%;flex:none}
