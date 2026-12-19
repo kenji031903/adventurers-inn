@@ -426,3 +426,10 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .shk-部屋 .kb-部屋{background:#2b3f63}
 .shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-空{filter:brightness(.45) saturate(.7)}
 .shk-部屋 .kb-部屋[data-状態=おやすみ] .kb-地{filter:brightness(.7)}
+/* 泡 版9: LINE のような丸い顔と名前の色（形は 骨組み.css） */
+.awa-顔{background:linear-gradient(#fff8e6,#f0dcae);border:1.5px solid #c8ab6c;box-shadow:0 1px 3px #8a6a3c33;color:#7a5a30;font-weight:700;font-size:16px}
+.awa-行[data-名=愛莉] .awa-顔{background:linear-gradient(#e8eeff,#c9d6f6);border-color:#7f95d8}
+.awa-行[data-名=セツナ] .awa-顔{background:linear-gradient(#fff1e0,#f6d6ae);border-color:#e0a25a}
+.awa-体>.awa-名{display:block;padding:0;margin:0 0 3px 3px;border:0;background:none;border-radius:0;font-size:12px;font-weight:600;color:#8a6a48;letter-spacing:.02em}
+.awa-行[data-名=愛莉] .awa-名{color:#4f6fd8}
+.awa-行[data-名=セツナ] .awa-名{color:#c4741e}

@@ -1556,3 +1556,34 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .ch-宛先の札[data-誰="愛莉"][aria-pressed="true"]{background:#4f6fd8;border-color:#4f6fd8;color:#fff}
 .ch-宛先の札[data-誰="セツナ"][aria-pressed="true"]{background:#e08a2e;border-color:#e08a2e;color:#fff}
 .ch-宛先のわけ{opacity:.6;font-size:11px}
+/* 泡 版9（12-19 ケンジ「LINEみたいにアイコン」）: 相手は左に丸い顔・名前は泡の上・時刻と🔊は泡の外の下すみ。同じ人が続くと顔と名前は1回 */
+.awa-顔{flex:0 0 40px;width:40px;height:40px;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;border:1px solid var(--枠);font-weight:700}
+.awa-体>.awa-名{display:block;margin:0 0 3px 3px;font-size:12px}
+.awa-行{display:flex;align-items:flex-start;gap:8px;margin:8px 10px 0;min-width:0}
+.awa-行[data-続き]{margin-top:3px}
+.awa-行[data-だれ=自分]{justify-content:flex-end}
+.awa-行[data-だれ=知らせ]{justify-content:center;margin-top:4px}
+.awa-行 .awa{margin:0;max-width:100%;min-width:0}
+.awa-行[data-だれ=知らせ]>.awa{max-width:90%}
+.awa-顔 img,.awa-顔 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.awa-顔 video{opacity:0;transition:opacity .15s}
+.awa-顔[data-動く] video{opacity:1}
+.awa-顔[data-動く] img{opacity:0}
+.awa-顔の空き{visibility:hidden;height:1px;border:0;box-shadow:none}
+.awa-体{flex:0 1 auto;min-width:0;max-width:calc(100% - 48px);display:flex;flex-direction:column;align-items:flex-start}
+.awa-並び{display:flex;align-items:flex-end;gap:5px;max-width:100%;min-width:0}
+.awa-行[data-だれ=自分] .awa-並び{flex-direction:row-reverse;max-width:86%}
+.awa-並び>.awa{max-width:calc(100% - 40px)}
+.awa-行[data-だれ=相手] .awa{border-radius:4px 16px 16px 16px}
+.awa-行[data-だれ=相手][data-続き] .awa{border-radius:16px}
+.awa-行[data-だれ=自分] .awa{border-radius:16px 4px 16px 16px}
+.awa-並び>.awa-下{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;margin:0 0 1px}
+.awa-行[data-だれ=自分] .awa-並び>.awa-下{align-items:flex-end}
+.awa-並び .awa-声{width:26px;height:26px;padding:0;border-radius:50%;font-size:13px;line-height:1;display:grid;place-items:center}
+.awa-並び .awa-時{font-size:10.5px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.awa-顔 video{display:none}.awa-顔[data-動く] img{opacity:1}}
+/* 進捗 版8: ケンジの行と問い（緑） */
+.shk{--shk-ケンジ:#3a9a5c}
+.shk-点[data-誰=ケンジ]{border-left-color:var(--shk-ケンジ)}
+.shk-問い[data-誰=ケンジ]{box-shadow:inset 4px 0 0 var(--shk-ケンジ)}
+.shk-点[data-誰=ケンジ] .shk-顔{border-color:var(--shk-ケンジ)}
