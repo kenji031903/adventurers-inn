@@ -1332,52 +1332,73 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .nyu-写:hover,.nyu-写:focus-visible{opacity:1}
 .nyu-写[hidden]{display:none!important}
 .nyu-写:not([hidden])+.nyu-送{margin-left:0}
-/* 進捗（12-19）: Duet のタスクの画面と同じ形。段の頭・数の丸・1行のカード・✓✱○ の手順 */
-.shk{display:flex;flex-direction:column;min-height:100%;padding:0 0 18px}
+/* 進捗 v2（12-19）: Duet のタスクの画面と同じ形。一覧（輪・題・何分前・状態の札・一行・作品の小さな絵）→ 開くと 概要・質問・作品と素材・タイムライン */
+.shk{display:flex;flex-direction:column;min-height:100%;padding:0 0 22px;--shk-作業:#4a90e2;--shk-入力:#e8952e;--shk-見る:#3aa05b;--shk-止:#c0574b}
 .shk-頭{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
 .shk-頭字{font-size:18px;font-weight:700;flex:1 1 auto;min-width:0}
 .shk-様{font-size:11px;color:var(--薄い文字);white-space:nowrap}
-.shk-戻[hidden]{display:none!important}
-.shk-愛莉{margin:0 12px 6px;padding:7px 10px;border-radius:10px;background:var(--面);border:1px solid var(--枠);font-size:13px}
-.shk-愛莉[hidden]{display:none}
+.shk-戻[hidden],.shk-愛莉[hidden],.shk-便り[hidden]{display:none!important}
+.shk-愛莉,.shk-便り{margin:0 12px 6px;padding:7px 10px;border-radius:10px;background:var(--面);border:1px solid var(--枠);font-size:13px}
+.shk-便り{border-style:dashed;color:var(--薄い文字);font-size:12px}
 .shk-地{padding:0 10px}
-.shk-段の頭{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--文字);font:inherit;font-size:13px;font-weight:700;padding:12px 4px 6px;text-align:left;cursor:default;opacity:1}
-.shk-段の頭:not([disabled]){cursor:pointer}
-.shk-数{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--枠);color:var(--文字);font-size:12px;line-height:20px;text-align:center;font-weight:700}
-.shk-数-印{background:#d9433a;color:#fff}
-.shk-たたみ{margin-left:auto;color:var(--薄い文字)}
-.shk-列{display:flex;flex-direction:column;gap:6px}
-.shk-行{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;border:1px solid var(--枠);border-radius:14px;background:var(--面);color:var(--文字);font:inherit;padding:10px 10px 10px 12px;cursor:pointer}
-.shk-行:active{transform:scale(.99)}
-.shk-印{flex:0 0 18px;font-size:14px;line-height:20px;text-align:center;color:var(--薄い文字)}
-.shk-行[data-状=あなたの番] .shk-印{color:#d9433a}
-.shk-行[data-状=作業中] .shk-印{color:var(--差し色);animation:shk-まわる 3s linear infinite}
-.shk-行[data-状=済み] .shk-印,.shk-行[data-状=やめた] .shk-印{color:#3a9a5b}
+.shk-段の頭{display:block;width:100%;border:0;background:none;color:var(--薄い文字);font:inherit;font-size:12px;font-weight:700;padding:14px 4px 6px;text-align:left}
+.shk-段の頭[data-印]{color:var(--shk-入力)}
+.shk-たたむ{cursor:pointer}
+.shk-列{display:flex;flex-direction:column;gap:2px}
+.shk-行{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;border:0;border-radius:12px;background:transparent;color:var(--文字);font:inherit;padding:10px 8px;cursor:pointer}
+.shk-行:hover,.shk-行:focus-visible{background:var(--面)}
+.shk-輪{flex:0 0 16px;width:16px;height:16px;margin-top:2px;border-radius:50%;border:2px solid var(--shk-作業);box-sizing:border-box}
+.shk-行[data-状=作業中] .shk-輪{border-color:var(--shk-作業) transparent var(--shk-作業) var(--shk-作業);animation:shk-まわる 1.6s linear infinite}
+.shk-行[data-状=入力が必要] .shk-輪{border-color:var(--shk-入力)}
+.shk-行[data-状=レビュー準備完了] .shk-輪{border-color:var(--shk-見る)}
+.shk-行[data-状=止まってる] .shk-輪{border-color:var(--shk-止);border-style:dashed}
+.shk-行[data-状=済み] .shk-輪,.shk-行[data-状=やめた] .shk-輪{border-color:var(--薄い文字);background:var(--薄い文字)}
 @keyframes shk-まわる{to{transform:rotate(360deg)}}
-.shk-体{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
-.shk-題{font-size:14px;font-weight:600;line-height:1.35;word-break:break-word}
-.shk-行[data-状=済み] .shk-題{color:var(--薄い文字);font-weight:400}
-.shk-下{font-size:11.5px;color:var(--薄い文字)}
-.shk-一行{font-size:12.5px;color:var(--文字);opacity:.85;line-height:1.4}
-.shk-手{display:flex;flex-direction:column;gap:1px;margin-top:3px}
-.shk-手の行{font-size:12.5px;line-height:1.45;color:var(--薄い文字)}
-.shk-手の行[data-印="✱"]{color:var(--文字);font-weight:600}
-.shk-手の行[data-印="✓"]{opacity:.75}
-.shk-矢{flex:0 0 auto;color:var(--薄い文字);font-size:18px;line-height:20px}
-.shk-紙{padding:4px 4px 12px}
-.shk-紙の題{margin:2px 0 8px;font-size:17px;line-height:1.4}
-.shk-札たち{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
-.shk-札{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid var(--枠);background:var(--面)}
-.shk-小見出し{margin:14px 0 6px;font-size:12px;font-weight:700;color:var(--薄い文字)}
-.shk-手-全部 .shk-手の行{font-size:14px;padding:3px 0}
-.shk-文{font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
-.shk-薄い{color:var(--薄い文字);font-size:12px}
-.shk-問い{border:1px solid var(--枠);border-radius:12px;padding:8px 10px;margin:0 0 6px;background:var(--面)}
-.shk-問いの文{font-size:13.5px;line-height:1.5;margin:0 0 4px}
-.shk-案{font-size:12.5px;color:var(--薄い文字);padding:1px 0}
-.shk-履歴{display:flex;flex-direction:column;gap:4px}
-.shk-履歴の行{display:flex;gap:8px;font-size:13px;line-height:1.45}
-.shk-時{flex:0 0 auto;color:var(--薄い文字);font-size:12px;min-width:34px}
+.shk-体{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.shk-上{display:flex;align-items:baseline;gap:8px}
+.shk-題{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:700;line-height:1.35;word-break:break-word}
+.shk-前{flex:0 0 auto;font-size:11.5px;color:var(--薄い文字)}
+.shk-下{font-size:12.5px;line-height:1.45;color:var(--薄い文字);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.shk-状{font-weight:700;color:var(--shk-作業)}
+[data-状=入力が必要] .shk-状,.shk-状[data-状=入力が必要]{color:var(--shk-入力)}
+[data-状=レビュー準備完了] .shk-状,.shk-状[data-状=レビュー準備完了]{color:var(--shk-見る)}
+[data-状=止まってる] .shk-状,.shk-状[data-状=止まってる]{color:var(--shk-止)}
+[data-状=済み] .shk-状,[data-状=やめた] .shk-状,.shk-状[data-状=済み]{color:var(--薄い文字)}
+.shk-小絵{display:block;width:150px;max-width:60%;margin-top:6px;border-radius:10px;overflow:hidden;border:1px solid var(--枠);background:#fff;aspect-ratio:16/10}
+.shk-小絵 img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.shk-紙{padding:2px 6px 14px}
+.shk-紙の題{margin:0 0 8px;font-size:19px;line-height:1.4}
+.shk-概要{font-size:14px;line-height:1.65;margin:0 0 8px;word-break:break-word}
+.shk-状の行{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;font-size:12.5px;margin:0 0 6px}
+.shk-薄い{color:var(--薄い文字);font-size:12.5px}
+.shk-話す{margin-left:8px;border:0;background:none;color:var(--shk-作業);font:inherit;font-size:12.5px;padding:2px 4px;cursor:pointer}
+.shk-小見出し{margin:18px 0 8px;font-size:12px;font-weight:700;color:var(--薄い文字)}
+.shk-品たち{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.shk-品{flex:0 0 150px;display:flex;flex-direction:column;gap:5px;color:var(--文字);text-decoration:none}
+.shk-品の絵{display:flex;align-items:center;justify-content:center;width:150px;height:96px;border-radius:12px;overflow:hidden;border:1px solid var(--枠);background:var(--面);font-size:30px}
+.shk-品の絵 img{width:100%;height:100%;object-fit:cover;object-position:top;cursor:zoom-in}
+.shk-品の名{font-size:12px;line-height:1.3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.shk-線{position:relative;display:flex;flex-direction:column;gap:12px;padding-left:2px}
+.shk-点{position:relative;display:flex;gap:10px;align-items:flex-start}
+.shk-点:not(:last-child)::before{content:"";position:absolute;left:9px;top:22px;bottom:-12px;width:2px;background:var(--枠)}
+.shk-点の印{flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:var(--薄い文字);color:#fff;font-size:12px;line-height:20px;text-align:center;font-weight:700}
+.shk-点[data-印="✱"] .shk-点の印{background:none;border:2px solid var(--shk-作業);border-right-color:transparent;box-sizing:border-box;animation:shk-まわる 1.6s linear infinite}
+.shk-点[data-印="○"] .shk-点の印{background:none;border:2px solid var(--枠);box-sizing:border-box}
+.shk-点の体{display:flex;flex-direction:column;gap:1px;min-width:0}
+.shk-点の文{font-size:13.5px;line-height:1.5;word-break:break-word}
+.shk-点[data-印="✱"] .shk-点の文{font-weight:700}
+.shk-点の時{font-size:11px;color:var(--薄い文字)}
+.shk-問い{border:1px solid var(--shk-入力);border-radius:14px;padding:10px 12px;margin:0 0 8px;background:var(--面)}
+.shk-問いの文{font-size:14px;line-height:1.55;margin:0 0 6px;word-break:break-word}
+.shk-案たち{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.shk-案{min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid var(--枠);background:var(--面);color:var(--文字);font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.shk-おすすめ{border-color:var(--shk-入力);font-weight:700}
+.shk-書く{display:flex;gap:6px;margin-top:6px}
+.shk-書く欄{flex:1 1 auto;min-width:0;min-height:36px;padding:4px 10px;border-radius:18px;border:1px solid var(--枠);background:var(--面);color:var(--文字);font:inherit;font-size:14px}
+.shk-書く送{flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:0;background:var(--shk-入力);color:#fff;font-size:15px;cursor:pointer}
+.shk-問いの下{display:flex;justify-content:flex-end;margin-top:4px}
+.shk-小ボ{border:0;background:none;color:var(--薄い文字);font:inherit;font-size:12px;padding:2px 4px;cursor:pointer}
+.shk-答えた{font-size:13px;color:var(--shk-見る);padding:4px 0}
 /* 小部屋 v2: 押すと進捗・右上の – で丸める・あなたの番の赤い数 */
 .kb-数{position:absolute;top:4px;left:4px;z-index:3;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d9433a;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 1px 3px #0005}
 .kb-数[hidden]{display:none}
@@ -1388,3 +1409,39 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 /* 12-19 仕事道具 v8（ケンジ「スクロールバーが2本。カレンダーは縦スクロールせず固定。何時から何時を出すかで大きさが変わる」）:
    日・3日・週は 盤の中で縦に巻かない（高さ = 見る時間 × 1時間の高さ）。横に流れる所だけ横に巻く。窓の巻きは1本 */
 .sd-暦の体{height:auto!important;min-height:0!important;max-height:none!important;overflow-x:auto;overflow-y:hidden}
+.ch-量[data-古い]{opacity:.6}
+.ch-量の前{font-size:10.5px;color:var(--薄い文字);white-space:nowrap;align-self:center}
+
+/* 進捗 v3（12-19）: タブの札の数・上の帯の作業部屋・目標の1枚（ケンジの番→塊の折りたたみ→頼みの元の一言とタイムライン） */
+.shk-札{position:relative}
+.shk-札の数{display:inline-block;margin-left:4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#d9433a;color:#fff;font-size:10.5px;font-weight:700;line-height:16px;text-align:center;vertical-align:middle}
+.shk-札の数[hidden]{display:none}
+.shk-部屋{position:relative;margin:8px 10px 2px}
+.shk-部屋[hidden]{display:none}
+.shk-部屋 .kb-部屋{position:relative!important;top:auto!important;right:auto!important;width:100%!important;height:112px!important;border-radius:14px}
+.shk-部屋 .kb-丸め,.shk-部屋 .kb-数{display:none!important}
+.shk-部屋 .kb-一行{font-size:12px}
+.shk-番の見出し{color:var(--shk-入力)}
+.shk-問いの上{display:flex;gap:8px;align-items:flex-start}
+.shk-元{font-size:12.5px;color:var(--薄い文字);margin:0 0 6px;line-height:1.45;word-break:break-word}
+.shk-塊{border-top:1px solid var(--枠);margin-top:6px}
+.shk-塊の頭{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--文字);font:inherit;font-size:14px;font-weight:700;padding:10px 2px;text-align:left;cursor:pointer}
+.shk-塊[data-動く] .shk-塊の名::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--shk-作業);vertical-align:middle}
+.shk-塊の矢{flex:0 0 14px;color:var(--薄い文字);font-size:12px}
+.shk-塊の名{flex:1 1 auto;min-width:0}
+.shk-頼み{padding:0 0 10px 22px}
+.shk-ほか{display:block;width:100%;border:0;border-top:1px solid var(--枠);background:none;color:var(--薄い文字);font:inherit;font-size:13px;padding:10px 2px;text-align:left;cursor:pointer;margin-top:6px}
+.shk-顔{flex:0 0 20px;width:20px;height:20px;border-radius:50%;overflow:hidden;background:var(--面);border:1px solid var(--枠);display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:var(--薄い文字)}
+.shk-顔 img{width:100%;height:auto;object-fit:cover;object-position:top;transform:scale(1.6);transform-origin:50% 8%}
+.shk-線{gap:7px}
+.shk-点{align-items:center}
+.shk-点:not(:last-child)::before{display:none}
+.shk-点の印{flex:0 0 20px;width:20px;height:20px;background:none!important;border:0!important;color:inherit;font-size:14px;line-height:20px;animation:none!important}
+.shk-点[data-印="⏳"] .shk-点の文{font-weight:700}
+.shk-点[data-印="❓"] .shk-点の文{color:var(--shk-入力);font-weight:700}
+.shk-点[data-印="✅"] .shk-点の文{opacity:.85}
+.shk-点の体{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}
+
+/* 窓の枠 v11: 帯をつかんで動かす */
+.wk-帯{cursor:move;touch-action:none}
+.wk-帯 .wk-ボ{cursor:pointer}

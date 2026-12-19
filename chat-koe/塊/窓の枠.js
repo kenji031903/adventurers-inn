@@ -1,3 +1,4 @@
+// 窓の枠 版11（12-19 ケンジ「上のバーは動かす挙動にしよう。Windows と同じで。左上の十字は消しちゃって」）: 上の帯を引くと窓が動く（ボタンの上は除く・2回押しで最大）。✣ は無し。大きさは4つの角とへり
 // 窓の枠 版10（12-18 ケンジ「前の宿みたいに、上を持って伸ばすと伸びる・左の小さい十字を押して持つと動く・前はもっと幅が広かった」）:
 //   v243 の 窓の枠 と同じ: 上の帯を引くと上へ伸びる（2回押しで最大／元）、左の ✣ を引くと窓が動く。はじめの形も v243 と同じ（スマホは横いっぱい、パソコンは真ん中に6割）
 // 窓の枠 版9（12-18 ケンジ「チャットと窓がどうしても被る」）: チャットを開いている間に開く窓は、チャットの左の空いた所の真ん中に出る。チャットの幅を変えたら、かかる窓はよけ直す。幅は 道具.画面.話すの幅 から読む
@@ -15,7 +16,7 @@
 //  ・窓で開くのは台帳で 窓: true の塊（メニューの中身）。タブのページはいつも後ろにいて、窓を開いたまま字を打てる
 //  ・窓の形（場所と大きさ）は ページごとに しまう に覚える（版3: 狭い画面でも横も変えられる。はじめは横いっぱい）
 // どのページの窓も、ここの 着せる から生まれる（横）。土台は この口があれば窓で、なければ今までどおり全画面で見せる
-土台.塊を登録({ 名前: '窓の枠', 版: 'v10', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '窓の枠', 版: 'v11', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 狭い幅 = 700, 最小幅 = 220, 最小高 = 140, 二度押しms = 320, 上の番 = 10;
   // 版4: 左の札は1枚ずつ、上下に引いて動かせる（横には動かない）。離した所を窓ごとに覚える（しまう '札-窓の名'）。
   //   少ししか動かなければ「押した」＝窓をもどす。札の見た目は今の宿の引き出しのタブ（木の板にランタン）
@@ -81,7 +82,7 @@
     var 大 = document.createElement('button'); 大.className = 'wk-ボ'; 大.textContent = '□'; 大.setAttribute('aria-label', '最大化');
     var 閉 = document.createElement('button'); 閉.className = 'wk-ボ wk-閉'; 閉.textContent = '✕'; 閉.setAttribute('aria-label', '閉じる');
     var 十字 = document.createElement('button'); 十字.type = 'button'; 十字.className = 'wk-動かす'; 十字.textContent = '✣'; 十字.setAttribute('aria-label', '窓を動かす');
-    帯.appendChild(十字); 帯.appendChild(題); 帯.appendChild(小); 帯.appendChild(大); 帯.appendChild(閉);
+    帯.appendChild(題); 帯.appendChild(小); 帯.appendChild(大); 帯.appendChild(閉); // 版11: ✣ は帯に出さない（帯そのものが つかむ所）
     箱.insertBefore(帯, 箱.firstChild);
     var 角 = document.createElement('div'); 角.className = 'wk-角'; 角.setAttribute('aria-hidden', 'true'); 箱.appendChild(角);
     // 版8: Windows と同じく、右・下・左のへりと左下の角でも大きさを変えられる（へりは見えない 10px のつかみ。上のへりは帯＝動かす）
@@ -119,7 +120,8 @@
     function 引きはじめ(ev, 種) {
       if (ev.button > 0 || 最大 && 種 !== '帯') return;
       if (種 === '帯' && ev.target.closest('.wk-ボ, .wk-動かす')) return;
-      if (種 === '帯') { var 今 = Date.now(); if (今 - 前の押し < 二度押しms) { 前の押し = 0; 最大 = !最大; 置く(); return; } 前の押し = 今; if (最大) return; 種 = '上'; }
+      // 版11（12-19 ケンジ「上のバーは動かす挙動に。Windows と同じ。左上の十字は消す」）: 帯を引くと窓が動く。2回押すと最大／元
+      if (種 === '帯') { var 今 = Date.now(); if (今 - 前の押し < 二度押しms) { 前の押し = 0; 最大 = !最大; 置く(); return; } 前の押し = 今; if (最大) return; 種 = '動く'; }
       ev.preventDefault();
       引き = { 種: 種, x: ev.clientX, y: ev.clientY, 形: { x: 形.x, y: 形.y, w: 形.w, h: 形.h }, W: 親.clientWidth, H: 親.clientHeight };
       try { ev.target.setPointerCapture(ev.pointerId); } catch (e) { }
