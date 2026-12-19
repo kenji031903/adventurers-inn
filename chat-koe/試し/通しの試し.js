@@ -63,20 +63,33 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
     // 戻り止め 頼み67（写真が送れない）: 大きい荷（動画）を付けると、宿の 荷の上げ口 へ「上げid 付きの欠片」（番は0から・全部・b64・手紙は20000字以内）で上がり、荷の札になる。
     //   前の版は {名前,型,大きさ,元} を送って Drive の上げ口URLを待っていた（宿はその約束を受けない）。小さな合成の動画っぽい荷だけを使う（個人の写真は使わない）
     if (入口あり) {
-      const 欠片数 = 3, 生 = 10800;
+      const 欠片数 = 2, 生 = 3145728;
       await p.evaluate(() => { window.__上げ控え = []; });
       await 入口.asElement().setInputFiles({ name: '合成.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(生 * (欠片数 - 1) + 500, 7) });
       await p.waitForTimeout(2500);
       const 控 = await p.evaluate(() => window.__上げ控え || []);
       見る(幅名 + ' 戻り止め67: 大きい荷が 荷の上げ口 へ ' + 欠片数 + ' 欠片で上がる', 控.length === 欠片数, '欠片数=' + 控.length);
       見る(幅名 + ' 戻り止め67: 欠片は 上げid（英数8〜40字）・番0から順・全部=' + 欠片数 + '・b64あり', 控.length > 0 && 控.every((c, i) => /^[A-Za-z0-9]{8,40}$/.test(c.上げid) && c.上げid === 控[0].上げid && c.番 === i && c.全部 === 欠片数 && c.b64の字 > 0), JSON.stringify(控.map(c => [c.上げid, c.番, c.全部])));
-      見る(幅名 + ' 戻り止め67: 1通の字数が宿の入口の 20000字 以内', 控.length > 0 && 控.every(c => c.字 <= 20000), JSON.stringify(控.map(c => c.字)));
+      見る(幅名 + ' 戻り止め67: 1通の字数が宿の入口が通す 4200000字 以内', 控.length > 0 && 控.every(c => c.字 <= 4200000), JSON.stringify(控.map(c => c.字)));
       見る(幅名 + ' 戻り止め67: 上がった荷の札（☁ 合成.mp4）が出る', await p.evaluate(() => /☁ 合成\.mp4/.test(document.body.innerText)));
-      // 大きすぎる荷（約843KB超）は上げずに断る（欠片を1つも送らない）
+      // 大きすぎる荷（約251MB超: 3MB×80切れ）は上げずに断る（欠片を1つも送らない）
       await p.evaluate(() => { window.__上げ控え = []; });
-      await 入口.asElement().setInputFiles({ name: '大きすぎ.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(900000, 7) });
+      await 入口.asElement().setInputFiles((() => { const f = path.join(require('os').tmpdir(), '大きすぎ試し.mp4'); fs.writeFileSync(f, Buffer.alloc(253e6, 7)); return f; })() );
       await p.waitForTimeout(1200);
       見る(幅名 + ' 戻り止め67: 上限を超える荷は断って欠片を送らない', (await p.evaluate(() => (window.__上げ控え || []).length)) === 0 && await p.evaluate(() => !/☁ 大きすぎ/.test(document.body.innerText)));
+    }
+
+    // 戻り止め 頼み76（写真の画質）: 大きめの写真（3000x1500）は長辺2560で上がる（以前は1280・画質0.7で潰れていた）
+    if (入口あり) {
+      const 大写真 = await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 3000; c.height = 1500; const g = c.getContext('2d'); for (let i = 0; i < 60; i++) { g.fillStyle = 'hsl(' + (i * 37 % 360) + ',70%,55%)'; g.fillRect(i * 50, (i % 5) * 300, 80, 300); } const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); const u = new Uint8Array(await b.arrayBuffer()); let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(t); });
+      await p.evaluate(() => { window.__上げ控え = []; });
+      await 入口.asElement().setInputFiles({ name: '大写真.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(大写真, 'base64') });
+      await p.waitForTimeout(1500);
+      await p.click('.nyu-送'); await p.waitForTimeout(3500);
+      const 控76 = await p.evaluate(() => (window.__上げ控え || []).filter(c => c.b64));
+      let 長辺 = 0;
+      if (控76.length) { 長辺 = await p.evaluate(async (b) => { const im = new Image(); im.src = 'data:image/jpeg;base64,' + b; await im.decode(); return Math.max(im.naturalWidth, im.naturalHeight); }, 控76.map(c => c.b64).join('')); }
+      見る(幅名 + ' 戻り止め76: 大きめの写真は長辺2000以上で上がる（潰さない）', 長辺 >= 2000, '長辺=' + 長辺 + ' 欠片=' + 控76.length);
     }
 
     // マイク・声で話す
