@@ -1263,3 +1263,13 @@ button{-webkit-user-select:none;user-select:none}
 .nk-絵の矢[data-向き=次]{right:6px}
 .nk-絵の矢:hover{opacity:1;background:rgba(0,0,0,.55)}
 .nk-絵の矢:disabled{opacity:0;pointer-events:none}
+/* 仕事道具 v6（12-19）: 1枚にしたので [hidden] を必ず効かせる・立体の横の年と月 */
+.yb .yb-面[hidden],.sd-暦[hidden]{display:none!important}
+.yb .yb-面[data-面="やること"]{margin-top:10px}
+.sd-暦の盤[data-型=立体]{position:relative}
+.sd-暦の横{position:absolute;top:30%;z-index:0;pointer-events:none;font-weight:800;letter-spacing:.08em;font-size:26px;opacity:.18;white-space:nowrap}
+.sd-暦の横年{right:2px;transform:rotate(90deg);transform-origin:100% 0}
+.sd-暦の横月{left:2px;transform:rotate(-90deg) translateX(-100%);transform-origin:0 0}
+.sd-暦の道{position:relative;z-index:1}
+.sd-暦のボ{font-size:16px}
+.sd-暦のボ{width:34px;height:34px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;font-size:16px;line-height:1;padding:0;opacity:.85;flex:0 0 auto}

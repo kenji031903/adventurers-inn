@@ -1,3 +1,4 @@
+// 版6（12-19 ケンジ）: 札（タブ）をやめて カレンダー＋下にやること の1枚に・📝 で ボード・日の立体は上下にずっと続く・🎨 着せ替え スレート
 // 版5（12-19 ケンジ）: 📝 ボードに 🎤（話しているそばから灰色の字）・便箋の線を字の行に合わせた（px でそろえる）
 // 仕事道具 版4（12-19 ケンジ「カレンダーの使い勝手、このまま仕上げよう」）: 📅 予定を作り直した（頭を1列・左右に払う・見出しで年月日・見る時間・続けて流す・日は立体・終日は日の頭に・複数日・繰り返し・始めと終わりが一緒に動く）。上の説明の行はなくした（帯を細く）
 // 仕事道具（版1）2026-12-18 セツナ: 宿の部屋の「🧰 仕事道具」の1行を、自分の塊に分けたもの（やることに「する」ボタンが要るようになったので。宿の部屋.js の頭の決まりのとおり）。
@@ -11,24 +12,27 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v5', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v6', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
+  // 版6（12-19 ケンジ「タスクは下に表示してくれたんだね。使い易いからそのまま。タブも消してカレンダーに統合」「ホワイトボードは出ないまま」）:
+  //   札（タブ）はやめて、1枚に カレンダー → その下に やること。📝 ボードは カレンダーの頭の 📝 から開く（ボードの下の帯の 📅 で戻る）
   var 札々 = ['📅 予定', '✅ やること', '📝 ボード'];
-  var 今 = null, 読んだ = {}, 読み = {};
-  var 箱 = 道具.席.ページ({ 名前: '仕事道具', 絵: '🧰', 見えた: function () { if (今) 見せる(今, false); } });
+  var 今 = null, 読んだ = {}, 読み = {}, ボードを見る = false;
+  var 箱 = 道具.席.ページ({ 名前: '仕事道具', 絵: '🧰', 見えた: function () { 面を見せる(ボードを見る); } });
   箱.classList.add('yb');
-  var 札 = 部.札たち(箱, 札々.map(function (x) { return { 名: x }; }), function (n) { 見せる(n, true); });
+  箱.setAttribute('data-着せ', し.読む('予定の着せ替え', '自然') === 'スレート' ? 'スレート' : '自然');
   var 中 = 部.中(箱);
   札々.forEach(function (x) {
-    var 面 = 要('div', 'yb-面', 中); 面.hidden = true;
+    var 面 = 要('div', 'yb-面', 中); 面.hidden = true; 面.setAttribute('data-面', x.split(' ')[1]);
     読み[x] = { 面: 面, 読: x === '📅 予定' ? 予定を作る(面) : x === '✅ やること' ? やることを作る(面) : ボードを作る(面) };
   });
-  function 見せる(n, 押した) {
-    今 = n; Object.keys(読み).forEach(function (k) { 読み[k].面.hidden = k !== n; });
-    var 間 = n === '✅ やること' ? 300000 : 60000;
-    if (読み[n].読.見えた) 読み[n].読.見えた();
-    if (!読んだ[n] || Date.now() - 読んだ[n] > 間) { 読んだ[n] = Date.now(); 読み[n].読.読む(); }
+  function 読ませる(n) { var 間 = n === '✅ やること' ? 300000 : 60000; if (読み[n].読.見えた) 読み[n].読.見えた(); if (!読んだ[n] || Date.now() - 読んだ[n] > 間) { 読んだ[n] = Date.now(); 読み[n].読.読む(); } }
+  function 面を見せる(ボード) {
+    ボードを見る = !!ボード; 今 = ボードを見る ? '📝 ボード' : '📅 予定';
+    読み['📅 予定'].面.hidden = ボードを見る; 読み['✅ やること'].面.hidden = ボードを見る; 読み['📝 ボード'].面.hidden = !ボードを見る;
+    if (ボードを見る) 読ませる('📝 ボード'); else { 読ませる('📅 予定'); 読ませる('✅ やること'); }
   }
+  function 着せ替える(名) { 箱.setAttribute('data-着せ', 名); し.書く('予定の着せ替え', 名); }
 
   // ---- ✅ やること
   function やることを作る(面) {
@@ -187,6 +191,8 @@
       b.onclick = function () { 型 = t; し.書く('予定の型', t); 下ろした = false; 描く(0); };
       型ボ[t] = b;
     });
+    var ボのボ = 要('button', 'sd-暦のボ', 頭, '📝'); ボのボ.type = 'button'; ボのボ.setAttribute('aria-label', 'ホワイトボードを開く'); ボのボ.title = 'ホワイトボード';
+    ボのボ.onclick = function () { 面を見せる(true); };
     var 足すボ = 要('button', 'sd-暦の足す', 頭, '＋'); 足すボ.type = 'button'; 足すボ.setAttribute('aria-label', '予定を足す');
     足すボ.onclick = function () { var d = new Date(), n = Math.min(23 * 60, (d.getHours() + 1) * 60); 予定の紙(null, 選 < 今日() ? 今日() : 選, 選 === 今日() ? n : Math.max(9, 見る時.始) * 60); };
     var 様 = 要('div', 'sd-暦の様', 面); 様.hidden = true;
@@ -299,40 +305,64 @@
     }
 
     // ---- 日（立体）: 選んだ日を手前に、先の日が奥へ続く札。上へ巻くと先の日へ。押すと詳しく・空いた所で足す
+    // 版6（12-19 ケンジ「日の表示かっこいい！延々と見れるようにしたい」）: 上へ巻くと先の日、下へ巻くと前の日がずっと足される。
+    //   読み直しで描き直しても、見ていた日の札の位置にもどす（錨）。横には今見ている年と月を大きく
+    var 立 = { 選: '', 先: 20, 後: 7, 錨: null };
     function 立体を描く() {
       盤.setAttribute('data-型', '立体');
+      if (立.選 !== 選) { 立.選 = 選; 立.先 = 20; 立.後 = 7; 立.錨 = null; }
       var 道 = 要('div', 'sd-暦の道', 盤), 今 = 今日();
-      for (var i = 13; i >= 0; i--) {
-        (function (k, i) {
-          var d = 日に(k), 札 = 要('div', 'sd-暦の日札', 道); 札.setAttribute('data-奥', i);
-          if (k === 今) 札.setAttribute('data-今日', '1');
-          var 頭 = 要('div', 'sd-暦の日札の頭', 札);
-          var 曜字 = 要('span', 'sd-暦の日札の曜', 頭, 曜[d.getDay()] + '曜日'); 曜字.setAttribute('data-曜', d.getDay());
-          要('span', 'sd-暦の日札の日', 頭, String(d.getDate()));
-          if (d.getDate() === 1 || i === 0) 要('span', 'sd-暦の日札の月', 頭, (d.getMonth() + 1) + '月');
-          var 並 = その日(k), 中 = 要('div', 'sd-暦の日札の中', 札);
-          if (!並.length) 要('div', 'sd-暦の日札の空', 中, '予定なし');
-          並.forEach(function (x) {
-            var 行 = 要('button', 'sd-暦の日札の行', 中); 行.type = 'button'; 行.style.setProperty('--色', x.色);
-            if (x.中) 行.setAttribute('data-中', '1');
-            要('span', 'sd-暦の日札の時', 行, x.終日 ? '一日中' : x.時 + (x.終 ? '〜' + x.終 : ''));
-            要('span', 'sd-暦の日札の題', 行, x.題 || '（題なし）');
-            行.onclick = function (ev) { ev.stopPropagation(); if (!x.中) 予定の紙(x); };
-          });
-          札.onclick = function () { 予定の紙(null, k, Math.max(9, 見る時.始) * 60); };
-        })(足す(選, i), i);
+      var 横年 = 要('div', 'sd-暦の横 sd-暦の横年', 盤), 横月 = 要('div', 'sd-暦の横 sd-暦の横月', 盤);
+      function 札を作る(k) {
+        var d = 日に(k), 札 = 要('div', 'sd-暦の日札', null); 札.setAttribute('data-日', k);
+        if (k === 今) 札.setAttribute('data-今日', '1');
+        if (k === 選) 札.setAttribute('data-選', '1');
+        var 頭 = 要('div', 'sd-暦の日札の頭', 札);
+        var 曜字 = 要('span', 'sd-暦の日札の曜', 頭, 曜[d.getDay()] + '曜日'); 曜字.setAttribute('data-曜', d.getDay());
+        要('span', 'sd-暦の日札の日', 頭, String(d.getDate()));
+        if (d.getDate() === 1 || k === 選) 要('span', 'sd-暦の日札の月', 頭, (d.getMonth() + 1) + '月');
+        var 並 = その日(k), 中 = 要('div', 'sd-暦の日札の中', 札);
+        if (!並.length) 要('div', 'sd-暦の日札の空', 中, '予定なし');
+        並.forEach(function (x) {
+          var 行 = 要('button', 'sd-暦の日札の行', 中); 行.type = 'button'; 行.style.setProperty('--色', x.色);
+          if (x.中) 行.setAttribute('data-中', '1');
+          要('span', 'sd-暦の日札の時', 行, x.終日 ? '一日中' : x.時 + (x.終 ? '〜' + x.終 : ''));
+          要('span', 'sd-暦の日札の題', 行, x.題 || '（題なし）');
+          行.onclick = function (ev) { ev.stopPropagation(); if (!x.中) 予定の紙(x); };
+        });
+        札.onclick = function () { 予定の紙(null, k, Math.max(9, 見る時.始) * 60); };
+        return 札;
       }
-      // 奥ほど小さく・寝かせる（巻くたびに少しだけ計る。札は14枚）
+      for (var i = 立.先; i >= -立.後; i--) 道.appendChild(札を作る(足す(選, i)));
+      function 月を読ませる(日々) { var m = {}; 日々.forEach(function (k) { m[k.slice(0, 7)] = 1; }); Object.keys(m).forEach(function (x) { if (!月々[x] && !読み中[x] && !(試した[x] && Date.now() - 試した[x] < 60000)) 読む(x); }); }
+      function 先を足す(n) { // 上（先の日）に n 日。巻きの位置は動かさない
+        var 前の高さ = 道.scrollHeight, 一番上 = 道.firstChild, 日々 = [];
+        for (var i = 立.先 + n; i > 立.先; i--) { var k = 足す(選, i); 日々.push(k); 道.insertBefore(札を作る(k), 一番上); }
+        立.先 += n; 道.scrollTop += 道.scrollHeight - 前の高さ; 月を読ませる(日々);
+      }
+      function 後を足す(n) { var 日々 = []; for (var i = 1; i <= n; i++) { var k = 足す(選, -(立.後 + i)); 日々.push(k); 道.appendChild(札を作る(k)); } 立.後 += n; 月を読ませる(日々); }
+      function 見ている札() { var y = 道.scrollTop + 道.clientHeight * 0.75, c = 道.lastChild; for (var e = 道.firstChild; e; e = e.nextSibling) if (e.offsetTop + e.offsetHeight >= y) { c = e; break; } return c; }
+      // 奥ほど小さく・寝かせる（巻くたびに、見えている札だけ計る）
       function 奥行き() {
         var r = 道.getBoundingClientRect(), 下 = r.bottom;
         [].forEach.call(道.children, function (c) {
-          var b = c.getBoundingClientRect(), 離れ = Math.max(0, 下 - b.bottom), t = Math.min(1, 離れ / Math.max(200, r.height));
+          var b = c.getBoundingClientRect(); if (b.bottom < r.top - 200 || b.top > r.bottom + 200) return;
+          var 離れ = Math.max(0, 下 - b.bottom), t = Math.min(1, 離れ / Math.max(200, r.height));
           c.style.transform = 'perspective(900px) rotateX(' + (8 + t * 30).toFixed(1) + 'deg) scale(' + (1 - t * 0.28).toFixed(3) + ')';
           c.style.opacity = (1 - t * 0.55).toFixed(2);
         });
+        var 見 = 見ている札(); if (見) { var d = 日に(見.getAttribute('data-日')); 横年.textContent = String(d.getFullYear()); 横月.textContent = (d.getMonth() + 1) + '月'; 立.錨 = { 日: 見.getAttribute('data-日'), ずれ: 道.scrollTop - 見.offsetTop }; }
       }
-      var 待ち = 0; 道.addEventListener('scroll', function () { if (!待ち) 待ち = requestAnimationFrame(function () { 待ち = 0; 奥行き(); }); }, { passive: true });
-      道.scrollTop = 道.scrollHeight; 奥行き(); requestAnimationFrame(奥行き);
+      function 端を見る() {
+        if (道.scrollTop < 400 && 立.先 < 730) 先を足す(14);
+        if (道.scrollHeight - 道.scrollTop - 道.clientHeight < 400 && 立.後 < 730) 後を足す(14);
+      }
+      var 待ち = 0; 道.addEventListener('scroll', function () { if (!待ち) 待ち = requestAnimationFrame(function () { 待ち = 0; 端を見る(); 奥行き(); }); }, { passive: true });
+      var 錨 = 立.錨 && 道.querySelector('[data-日="' + 立.錨.日 + '"]');
+      if (錨) 道.scrollTop = 錨.offsetTop + 立.錨.ずれ;
+      else { var 選札 = 道.querySelector('[data-選]'); 道.scrollTop = 選札 ? 選札.offsetTop + 選札.offsetHeight - 道.clientHeight + 16 : 道.scrollHeight; }
+      奥行き(); requestAnimationFrame(奥行き);
+      月を読ませる([足す(選, 立.先), 足す(選, -立.後)]);
     }
 
     // ---- 時間割（日・3日・週）: 1つの巻き物。上の日の頭（終日も中に）と左の時刻は貼りつく
@@ -550,6 +580,10 @@
       function 印(字, 今, 押す) { var l = 要('label', 'sd-暦の設の行', 設); var i = 要('input', '', l); i.type = 'checkbox'; i.checked = 今; 要('span', '', l, 字); i.onchange = function () { 押す(i.checked); }; }
       印('↔ 3日と週は、横にずっと続けて流す', 続く, function (v) { 続く = v; し.書く('予定の続けて流す', v); 下ろした = false; 描く(0); });
       印('🃏 日は立体（奥へ続く札）で見る', 日の形 === '立体', function (v) { 日の形 = v ? '立体' : '時間割'; し.書く('予定の日の形', 日の形); 描く(0); });
+      // 版6（12-19 ケンジ「デザインも着せ替え作ってみて。こんな感じの質感とシンプルさ」）: 🎨 着せ替え（自然／スレート）
+      var 着 = 要('label', 'sd-暦の設の行', 設); 要('span', '', 着, '🎨 着せ替え');
+      var 着選 = 要('select', 'sd-暦の設の選', 着); [['自然', '🌿 自然（明るい・すけ感）'], ['スレート', '🌑 スレート（暗い板・立体）']].forEach(function (x) { var o = 要('option', '', 着選, x[1]); o.value = x[0]; });
+      着選.value = 箱.getAttribute('data-着せ') || '自然'; 着選.onchange = function () { 着せ替える(着選.value); };
       if (暦.length > 1) {
         var 丸帯 = 要('div', 'sd-暦の丸たち', 設);
         暦.forEach(function (c) {
@@ -793,6 +827,7 @@
     var 下 = 部.帯(面); 下.classList.add('sd-ボードの下');
     // 版5（12-19 ケンジ「ホワイトボードにも宿のマイク」）: 下の帯の左に 🎤（入力欄の 声を付ける を借りる。字が入ると input が鳴って いつもどおり1.5秒でしまう）
     var 声 = null, マ = 部.ボタン(下, { 絵: '🎤', 形: '丸', 題: '声で書く', 押す: function () { if (!声) 声 = 道具.入力.声を付ける(紙, マ); 声.押す(); } }); マ.classList.add('sd-ボードのマ');
+    部.ボタン(下, { 絵: '📅', 形: '丸', 題: 'カレンダーにもどる', 押す: function () { 面を見せる(false); } }).classList.add('sd-ボードの戻');
     var 時字 = 要('span', 'sd-ボードの時', 下);
     var リ = 要('a', 'sd-ボードの道', 下, '📄 ドキュメントで開く'); リ.target = '_blank'; リ.rel = 'noopener'; リ.hidden = true;
     部.ボタン(下, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { 読む(true); } });
@@ -859,6 +894,5 @@
     return { 読む: function () { 読む(); }, 見えた: function () { if (書きかけか() && !動き) 予約する(300); } };
   }
 
-  今 = 札々[0];
-  札.選ぶ(今);
+  面を見せる(false); // 前と同じく、始めにカレンダーとやることを出しておく
 });
