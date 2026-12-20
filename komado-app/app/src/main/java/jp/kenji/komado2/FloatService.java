@@ -162,6 +162,17 @@ public final class FloatService extends Service {
         } catch (Exception ignored) { }
     }
 
+    /** ログインの途中の古い画面（ダッシュボードのログインなど）が残っていたら、宿の入口から始め直す。
+     *  門の入口（cloudflareaccess.com、メールの数字を入れる画面）はそのまま（数字を見に行って戻ってきたときに消さない） */
+    private long lastStartAt;
+    void restartIfStale() {
+        if (pageReady || web == null) return;
+        String u = web.getUrl(); if (u == null) return;
+        String h = Uri.parse(u).getHost(); if (h == null) return;
+        boolean outside = !h.equals(login.host) && !h.endsWith("cloudflareaccess.com");
+        if (outside && SystemClock.uptimeMillis() - lastStartAt > 120000) { Log.i(TAG, "KOMADO_RESTART stale " + h); web.loadUrl(BuildConfig.INN_URL); }
+    }
+
     void refreshNote() {
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         try { getSystemService(NotificationManager.class).notify(1, note(pi)); } catch (Exception ignored) { }
@@ -191,7 +202,7 @@ public final class FloatService extends Service {
                 openOutside(u.toString()); closePanel(); return true;
             }
             @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
-                loadFailed = false; trail(url, "");
+                loadFailed = false; trail(url, ""); lastStartAt = SystemClock.uptimeMillis();
                 // ログインの途中（宿の外のページ）に出たら、宿の側の印を「よそから戻ってきても送る」形に付け直す。
                 // Access は戻ってきたときに宿の側の印（CF_AppSession）を見て本人か確かめるが、
                 // アプリの WebView はよそから戻る道でその印を送らないことがあり、ログインが何度もやり直しになる（v1.4 の実機）
@@ -380,6 +391,7 @@ public final class FloatService extends Service {
     void openPanel(String what) {
         if (fullMode) return;
         ensureMicFg();
+        restartIfStale();
         if (loadFailed) { say("小窓", "宿につながらないみたい。つなぎ直してるね"); main.removeCallbacks(retryLoad); retryMs = 4000; retryLoad.run(); return; }
         if (!pageReady) { pendingOpen = what; showPanelNow(); return; } // まだ温め中: 先に窓を出し、宿が読めたら開く
         openAskedAt = SystemClock.uptimeMillis();
@@ -439,6 +451,7 @@ public final class FloatService extends Service {
 
     void enterFull(ViewGroup host, android.content.Context activity) {
         fullMode = true; panelOpen = false;
+        restartIfStale();
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(false);
         webBox.removeView(web);
