@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# エミュレータの中で小窓を試す。結果は out/ に置く。
+set -x
+O=out; P=jp.kenji.komado2
+adb install -r -g $O/komado2-debug-mihon.apk
+adb shell appops set $P SYSTEM_ALERT_WINDOW allow
+adb shell pm grant $P android.permission.RECORD_AUDIO
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+adb logcat -c
+adb shell am start -W -n $P/.MainActivity
+sleep 12
+adb exec-out screencap -p > $O/1_全画面.png
+adb shell input keyevent KEYCODE_HOME
+sleep 25   # 宿を温める
+adb exec-out screencap -p > $O/2_浮いている.png
+L=$(adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}')
+M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')
+echo "灯 $L / マスコット $M" > $O/座標.txt
+for i in 1 2 3; do
+  adb shell screenrecord --time-limit 4 /sdcard/open$i.mp4 &
+  R=$!; sleep 1
+  adb shell input tap $L
+  sleep 3; adb exec-out screencap -p > $O/3_話す_$i.png
+  wait $R; adb pull /sdcard/open$i.mp4 $O/開く_$i.mp4
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  adb exec-out screencap -p > $O/4_閉じた_$i.png
+done
+if [ -n "$M" ]; then adb shell input tap $M; sleep 3; adb exec-out screencap -p > $O/5_メニュー.png; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+adb logcat -d > $O/logcat.txt
+grep -E 'KOMADO_|AndroidRuntime|FATAL|chromium.*(Uncaught|Error)' $O/logcat.txt > $O/要点.txt
+true

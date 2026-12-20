@@ -1,0 +1,424 @@
+package jp.kenji.komado2;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.content.MutableContextWrapper;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+
+/**
+ * 新しい小窓の心臓（12-20 セツナ）。窓は3枚だけ:
+ *  ① ランタン（右はし・上下に引ける・押すとチャット） ② マスコット（どこへでも引ける・押すとメニュー・長押しで小窓の設定）
+ *  ③ 宿の重ね窓（新しい宿をまるごと。起動したときに裏で読みこんで温めておき、押したら「見せる」だけ。作り直さない＝速い・ちらつかない）
+ * 宿の中で開いたもの（チャット・メニュー・窓）が全部閉じたら、宿が close() を呼ぶので、③ を見えなく・触れなくする。
+ * 宿をまるごと開いた画面（MainActivity）が前にいる間は、同じ WebView をそちらへ移し、浮くもの①②は隠す。
+ */
+public final class FloatService extends Service {
+    static final String TAG = "KOMADO";
+    static volatile FloatService self;
+
+    final Handler main = new Handler(Looper.getMainLooper());
+    Prefs prefs;
+    private WindowManager wm;
+    private float dp;
+
+    private FrameLayout webBox; // ③ の入れ物
+    WebView web;
+    private WindowManager.LayoutParams webLp;
+    private LanternView lantern;
+    private WindowManager.LayoutParams lanternLp;
+    private MascotView mascot;
+    private WindowManager.LayoutParams mascotLp;
+    private TextView bubble;
+    private WindowManager.LayoutParams bubbleLp;
+
+    private boolean panelOpen, fullMode, pageReady;
+    private long createdAt, openAskedAt;
+    private String pendingOpen; private float pendingY = -1;
+    private ValueCallback<Uri[]> fileCb;
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        self = this;
+        createdAt = SystemClock.uptimeMillis();
+        prefs = new Prefs(this);
+        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        dp = getResources().getDisplayMetrics().density;
+        goForeground(false);
+        buildWeb();
+        buildLantern();
+        buildMascot();
+        web.loadUrl(BuildConfig.INN_URL);
+    }
+
+    @Override public int onStartCommand(Intent i, int flags, int startId) {
+        if (i != null && i.getBooleanExtra("fromUi", false)) goForeground(true);
+        if (i != null && i.hasExtra("open")) openPanel(i.getStringExtra("open"));
+        return START_STICKY;
+    }
+
+    @Override public void onDestroy() {
+        self = null;
+        for (View v : new View[]{webBox, lantern, mascot, bubble}) { try { if (v != null && v.isAttachedToWindow()) wm.removeView(v); } catch (Exception ignored) { } }
+        if (web != null) web.destroy();
+        super.onDestroy();
+    }
+
+    // ---------- 前面のお知らせ（Android の決まり。押すと宿をまるごと開く）
+    private void goForeground(boolean fromUi) {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("float", "小窓", NotificationManager.IMPORTANCE_MIN));
+        PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        Notification n = new Notification.Builder(this, "float").setSmallIcon(android.R.drawable.star_on)
+                .setContentTitle("小窓").setContentText("ランタンとマスコットが浮いています").setContentIntent(pi).setOngoing(true).build();
+        int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
+        boolean mic = fromUi && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        try { startForeground(1, n, mic ? type | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : type); }
+        catch (Exception e) { try { startForeground(1, n, type); } catch (Exception e2) { Log.w(TAG, "前面にできない", e2); } }
+    }
+
+    // ---------- ③ 宿の重ね窓
+    @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
+    private void buildWeb() {
+        web = new WebView(new MutableContextWrapper(getApplicationContext()));
+        web.setBackgroundColor(Color.TRANSPARENT);
+        WebSettings ws = web.getSettings();
+        ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setDatabaseEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        ws.setUserAgentString(ws.getUserAgentString() + " YadoKomado/2");
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        web.addJavascriptInterface(new Bridge(this), "YadoKomado");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl(); String h = u.getHost() == null ? "" : u.getHost();
+                if (insideHost(h)) return false; // 宿と Cloudflare の入口（ログイン）は中で
+                openOutside(u.toString()); closePanel(); return true;
+            }
+            @Override public void onPageFinished(WebView v, String url) {
+                if (!url.startsWith(BuildConfig.INN_URL) && !pageReady) return;
+                pageReady = true;
+                Log.i(TAG, "KOMADO_READY_MS " + (SystemClock.uptimeMillis() - createdAt) + " " + url);
+                applyMode();
+                if (pendingOpen != null) { String p = pendingOpen; pendingOpen = null; openPanel(p); }
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest r) {
+                boolean audio = false; for (String s : r.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(s)) audio = true;
+                if (audio && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                else { r.deny(); if (audio) new Bridge(FloatService.this).askMic(); }
+            }
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(FloatService.this, PickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                i.putExtra("multi", p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                String[] t = p.getAcceptTypes(); if (t != null && t.length > 0 && t[0] != null && !t[0].isEmpty()) i.putExtra("types", t);
+                startActivity(i);
+                return true;
+            }
+        });
+        webBox = new FrameLayout(this) {
+            @Override public boolean dispatchKeyEvent(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP && panelOpen && !fullMode) { backPressed(); return true; }
+                return super.dispatchKeyEvent(e);
+            }
+        };
+        webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        webLp = overlayLp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        webLp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+        setPanelFlags(false);
+        wm.addView(webBox, webLp);
+        // 窓の大きさ（状態バー・下のボタンを除いた所）が分かったら、ランタンをその高さの割合の所へ置き直す
+        webBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot && lantern != null) { moveLanternTo(prefs.lanternY()); lantern.post(this::logPositions); } });
+    }
+
+    static boolean insideHost(String h) {
+        String inn = Uri.parse(BuildConfig.INN_URL).getHost();
+        return h.equals(inn) || h.endsWith(".cloudflareaccess.com") || h.equals("cloudflareaccess.com");
+    }
+
+    private WindowManager.LayoutParams overlayLp(int w, int h) {
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        return lp;
+    }
+
+    /** 見せる＝触れて・字を打てる。隠す＝透明で触れない（中身は温めたまま） */
+    private void setPanelFlags(boolean shown) {
+        if (shown) { webLp.flags = 0; webLp.alpha = 1f; }
+        else { webLp.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; webLp.alpha = 0f; }
+    }
+
+    // ---------- ① ランタン
+    @SuppressLint("ClickableViewAccessibility")
+    private void buildLantern() {
+        lantern = new LanternView(this);
+        lanternLp = overlayLp(px(32), px(60));
+        lanternLp.gravity = Gravity.TOP | Gravity.END;
+        lanternLp.y = lanternTop(prefs.lanternY());
+        lantern.setOnTouchListener(new View.OnTouchListener() {
+            float sy; int y0; boolean moved;
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: sy = e.getRawY(); y0 = lanternLp.y; moved = false; lantern.setPressedLook(true); return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float d = e.getRawY() - sy;
+                        if (!moved && Math.abs(d) < px(8)) return true;
+                        moved = true; lanternLp.y = clamp(y0 + Math.round(d), areaH() * 8 / 100 - px(30), areaH() * 92 / 100 - px(30));
+                        wm.updateViewLayout(lantern, lanternLp); return true;
+                    case MotionEvent.ACTION_UP:
+                        lantern.setPressedLook(false);
+                        if (moved) prefs.lanternY((lanternLp.y + px(30)) / (float) areaH());
+                        else openPanel("話す");
+                        return true;
+                    case MotionEvent.ACTION_CANCEL: lantern.setPressedLook(false); return true;
+                }
+                return false;
+            }
+        });
+        wm.addView(lantern, lanternLp);
+        lantern.post(this::logPositions);
+    }
+
+    // ---------- ② マスコット
+    @SuppressLint("ClickableViewAccessibility")
+    private void buildMascot() {
+        mascot = new MascotView(this);
+        mascotLp = overlayLp(ViewGroup.LayoutParams.WRAP_CONTENT, mascotH());
+        mascotLp.x = prefs.mascotX(px(12));
+        mascotLp.y = prefs.mascotY(areaH() * 62 / 100);
+        mascot.setOnTouchListener(new View.OnTouchListener() {
+            float sx, sy; int x0, y0; boolean moved, longDone; final Runnable longPress = () -> { longDone = true; openPanel("設定"); };
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        sx = e.getRawX(); sy = e.getRawY(); x0 = mascotLp.x; y0 = mascotLp.y; moved = false; longDone = false;
+                        main.postDelayed(longPress, 650); return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float dx = e.getRawX() - sx, dy = e.getRawY() - sy;
+                        if (!moved && Math.hypot(dx, dy) < px(10)) return true;
+                        if (!moved) { moved = true; main.removeCallbacks(longPress); }
+                        mascotLp.x = clamp(x0 + Math.round(dx), 0, Math.max(0, areaW() - mascot.getWidth()));
+                        mascotLp.y = clamp(y0 + Math.round(dy), 0, Math.max(0, areaH() - mascot.getHeight()));
+                        wm.updateViewLayout(mascot, mascotLp); return true;
+                    case MotionEvent.ACTION_UP:
+                        main.removeCallbacks(longPress);
+                        if (moved) prefs.mascotXY(mascotLp.x, mascotLp.y);
+                        else if (!longDone) openPanel("メニュー");
+                        return true;
+                    case MotionEvent.ACTION_CANCEL: main.removeCallbacks(longPress); return true;
+                }
+                return false;
+            }
+        });
+        mascot.setBitmapAndStart(cachedMascot());
+        mascot.setVisibility(prefs.mascotShown() ? View.VISIBLE : View.GONE);
+        wm.addView(mascot, mascotLp);
+        refreshMascotImage();
+    }
+
+    private int mascotH() { return px((int) Math.round(104 * prefs.mascotScale())); }
+
+    private File mascotFile(String who) { return new File(getFilesDir(), "mascot_" + Integer.toHexString(who.hashCode()) + ".webp"); }
+
+    private Bitmap cachedMascot() {
+        File f = mascotFile(prefs.mascot());
+        return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
+    }
+
+    /** 宿の 絵/<子>_ちび.webp を、宿にサインインした同じ鍵（クッキー）で取ってきて、端末にしまう */
+    private void refreshMascotImage() {
+        final String who = prefs.mascot();
+        new Thread(() -> {
+            try {
+                String base = BuildConfig.INN_URL;
+                URL u = new URL(base + "絵/" + URLEncoder.encode(who + "_ちび", "UTF-8").replace("+", "%20") + ".webp");
+                HttpURLConnection c = (HttpURLConnection) u.openConnection();
+                String ck = CookieManager.getInstance().getCookie(base); if (ck != null) c.setRequestProperty("Cookie", ck);
+                c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setInstanceFollowRedirects(false);
+                if (c.getResponseCode() != 200 || c.getContentType() == null || !c.getContentType().startsWith("image/")) return;
+                File tmp = new File(getFilesDir(), "mascot.tmp");
+                try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) { byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n); }
+                Bitmap bm = BitmapFactory.decodeFile(tmp.getPath()); if (bm == null) return;
+                File f = mascotFile(who); //noinspection ResultOfMethodCallIgnored
+                tmp.renameTo(f);
+                main.post(() -> { if (who.equals(prefs.mascot())) mascot.setBitmapAndStart(bm); });
+            } catch (Exception e) { Log.i(TAG, "マスコットの絵はしまってある方を使う: " + e); }
+        }).start();
+    }
+
+    void settingChanged(String k) {
+        if ("mascot".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }
+        if ("mascotScale".equals(k)) { mascotLp.height = mascotH(); if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
+        if ("mascotShown".equals(k)) showFloats(!panelOpen && !fullMode);
+    }
+
+    // ---------- 開く・閉じる
+    void openPanel(String what) {
+        if (fullMode) return;
+        if (!pageReady) { pendingOpen = what; showPanelNow(); return; } // まだ温め中: 先に窓を出し、宿が読めたら開く
+        openAskedAt = SystemClock.uptimeMillis();
+        float y = prefs.lanternY();
+        String js;
+        if ("設定".equals(what)) js = "(window.__ykSettei?(__ykSettei(),'ok'):'none')";
+        else js = "(window.__ykOpen?(__ykOpen(" + jsStr(what) + "," + y + "),'ok'):'none')";
+        web.evaluateJavascript(js, r -> {
+            // 宿が開いた絵を描き終えた瞬間に窓を見せる（その前に見せると、閉じた姿が一瞬見える＝ちらつき）
+            web.postVisualStateCallback(openAskedAt, new WebView.VisualStateCallback() {
+                @Override public void onComplete(long id) {
+                    showPanelNow();
+                    Log.i(TAG, "KOMADO_OPEN_MS " + (SystemClock.uptimeMillis() - openAskedAt) + " what=" + what + " js=" + r);
+                }
+            });
+        });
+    }
+
+    private void showPanelNow() {
+        if (panelOpen || fullMode) return;
+        panelOpen = true;
+        setPanelFlags(true); wm.updateViewLayout(webBox, webLp);
+        showFloats(false);
+        webBox.requestFocus();
+    }
+
+    void closePanel() {
+        if (!panelOpen || fullMode) return;
+        panelOpen = false;
+        setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
+        showFloats(true);
+    }
+
+    private void backPressed() {
+        web.evaluateJavascript("(window.__ykBack?(__ykBack(),'ok'):'none')", r -> { if (!"\"ok\"".equals(r)) closePanel(); else main.postDelayed(this::closePanel, 900); });
+    }
+
+    void moveLanternTo(float y) {
+        prefs.lanternY(y); lanternLp.y = lanternTop(prefs.lanternY());
+        if (lantern.isAttachedToWindow()) wm.updateViewLayout(lantern, lanternLp);
+    }
+
+    private void showFloats(boolean b) {
+        lantern.setVisibility(b ? View.VISIBLE : View.GONE);
+        mascot.setVisibility(b && prefs.mascotShown() ? View.VISIBLE : View.GONE);
+        mascot.pauseBreath(!b);
+        if (!b && bubble != null) bubble.setVisibility(View.GONE);
+    }
+
+    private final Runnable unhide = () -> showFloats(!panelOpen && !fullMode);
+    void hideFloatsFor(int ms) { showFloats(false); main.removeCallbacks(unhide); main.postDelayed(unhide, Math.max(1000, Math.min(30000, ms))); }
+
+    // ---------- 宿をまるごと（MainActivity が前にいる間）。同じ WebView を移すので、開き直しがない
+    boolean isFullMode() { return fullMode; }
+
+    void enterFull(ViewGroup host, android.content.Context activity) {
+        fullMode = true; panelOpen = false;
+        setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
+        showFloats(false);
+        webBox.removeView(web);
+        ((MutableContextWrapper) web.getContext()).setBaseContext(activity);
+        host.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        applyMode();
+    }
+
+    void leaveFull(ViewGroup host) {
+        if (!fullMode) return;
+        fullMode = false;
+        host.removeView(web);
+        ((MutableContextWrapper) web.getContext()).setBaseContext(getApplicationContext());
+        webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        applyMode();
+        showFloats(true);
+    }
+
+    /** 宿に今の姿を伝える（小窓の重ね窓＝透明な宿／まるごと＝いつもの宿） */
+    private void applyMode() {
+        web.evaluateJavascript("(function(){var r=document.documentElement;" + (fullMode ? "r.removeAttribute('data-小窓');" : "if(window.__ykOpen)r.setAttribute('data-小窓','');") + "})()", null);
+    }
+
+    // ---------- 吹き出し（宿の 道具.小窓.吹き出し）
+    void say(String who, String text) {
+        if (text == null || text.isEmpty() || panelOpen || fullMode) return;
+        if (bubble == null) {
+            bubble = new TextView(this);
+            bubble.setTextColor(0xFF4A3520); bubble.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            bubble.setBackgroundColor(0xF2FFFAF0); bubble.setPadding(px(10), px(6), px(10), px(6)); bubble.setMaxWidth(px(220));
+            bubbleLp = overlayLp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bubbleLp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+            wm.addView(bubble, bubbleLp);
+        }
+        bubble.setText(text.length() > 80 ? text.substring(0, 80) + "…" : text);
+        bubbleLp.x = mascotLp.x; bubbleLp.y = Math.max(0, mascotLp.y - px(44));
+        wm.updateViewLayout(bubble, bubbleLp);
+        bubble.setVisibility(View.VISIBLE);
+        main.removeCallbacks(hideBubble); main.postDelayed(hideBubble, 6000);
+    }
+    private final Runnable hideBubble = () -> { if (bubble != null) bubble.setVisibility(View.GONE); };
+
+    // ---------- 添付（宿の 📎）: 選ぶ画面は Activity でしか出せないので PickActivity に頼む
+    void filesPicked(Uri[] uris) { if (fileCb != null) { fileCb.onReceiveValue(uris); fileCb = null; } }
+
+    void openOutside(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Log.w(TAG, "開けない: " + url); }
+    }
+
+    // ---------- 小さな道具
+    private int px(int d) { return Math.round(d * dp); }
+    private static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
+    private int areaH() { int h = webBox != null ? webBox.getHeight() : 0; return h > 0 ? h : getResources().getDisplayMetrics().heightPixels; }
+    private int areaW() { int w = webBox != null ? webBox.getWidth() : 0; return w > 0 ? w : getResources().getDisplayMetrics().widthPixels; }
+    private int lanternTop(float y) { return Math.round(y * areaH()) - px(30); }
+    private static String jsStr(String s) { return org.json.JSONObject.quote(s == null ? "" : s); }
+
+    /** 試し（エミュレータ）が押す場所を知るための1行 */
+    private void logPositions() {
+        int[] a = new int[2]; lantern.getLocationOnScreen(a);
+        Log.i(TAG, "KOMADO_LANTERN " + (a[0] + lantern.getWidth() / 2) + " " + (a[1] + lantern.getHeight() / 2));
+        mascot.post(() -> { int[] b = new int[2]; mascot.getLocationOnScreen(b); Log.i(TAG, "KOMADO_MASCOT " + (b[0] + mascot.getWidth() / 2) + " " + (b[1] + mascot.getHeight() / 2)); });
+    }
+}

@@ -1,0 +1,108 @@
+package jp.kenji.komado2;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+
+/**
+ * 小窓のアイコンを押した画面。許可がそろっていれば、浮いている宿と同じ WebView をこちらへ移して、宿をまるごと出す（開き直さない）。
+ * 許可がまだのときだけ、許可を出す画面（重ねて表示・マイク・お知らせ）。
+ */
+public final class MainActivity extends Activity {
+    static final String EXTRA_ASK = "askMic";
+    private FrameLayout host;
+    private LinearLayout setup;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().setStatusBarColor(Color.parseColor("#2e1a0b"));
+        host = new FrameLayout(this);
+        host.setBackgroundColor(Color.parseColor("#2e1a0b"));
+        setContentView(host);
+        askRuntime(getIntent().getBooleanExtra(EXTRA_ASK, false));
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (i.getBooleanExtra(EXTRA_ASK, false)) askRuntime(true); }
+
+    /** マイクとお知らせの許可は、ふつうの画面からしか出せない（重ねて表示の窓からは出ない＝昔の頼み17の原因） */
+    private void askRuntime(boolean force) {
+        ArrayList<String> need = new ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.RECORD_AUDIO);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (!need.isEmpty() && (force || !getSharedPreferences("komado", MODE_PRIVATE).getBoolean("asked", false))) {
+            getSharedPreferences("komado", MODE_PRIVATE).edit().putBoolean("asked", true).apply();
+            requestPermissions(need.toArray(new String[0]), 1);
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) {
+        // マイクを許したら、浮く側の前面の種類にマイクを足す（画面が前にいる今だけ足せる）
+        if (Settings.canDrawOverlays(this)) startForegroundService(new Intent(this, FloatService.class).putExtra("fromUi", true));
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (!Settings.canDrawOverlays(this)) { showSetup(); return; }
+        if (setup != null) { host.removeView(setup); setup = null; }
+        startForegroundService(new Intent(this, FloatService.class).putExtra("fromUi", true));
+        attachWhenReady(0);
+        hideBars();
+    }
+
+    private void attachWhenReady(int tries) {
+        FloatService s = FloatService.self;
+        if (s != null && s.web != null) { if (!s.isFullMode()) s.enterFull(host, this); return; }
+        if (tries < 50) host.postDelayed(() -> { if (stillShown()) attachWhenReady(tries + 1); }, 40);
+    }
+
+    private boolean stillShown() { return !isFinishing() && hasWindowFocus() || getWindow().getDecorView().isShown(); }
+
+    @Override protected void onPause() {
+        FloatService s = FloatService.self;
+        if (s != null) s.leaveFull(host);
+        super.onPause();
+    }
+
+    @Override public void onBackPressed() {
+        FloatService s = FloatService.self;
+        if (s != null && s.isFullMode() && s.web != null && s.web.canGoBack()) { s.web.goBack(); return; }
+        moveTaskToBack(true); // 閉じずに後ろへ（次に開くときも温まったまま）
+    }
+
+    private void hideBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) { c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }
+        }
+    }
+
+    private void showSetup() {
+        if (setup != null) return;
+        setup = new LinearLayout(this);
+        setup.setOrientation(LinearLayout.VERTICAL); setup.setGravity(Gravity.CENTER); setup.setPadding(64, 64, 64, 64);
+        TextView t = new TextView(this);
+        t.setText("🏮 小窓\n\nほかのアプリの上に、ランタンとマスコットを浮かべるための許可がいるよ。\n下のボタンから「ほかのアプリの上に重ねて表示」を オン にして、戻ってきてね。");
+        t.setTextColor(Color.parseColor("#f6e7c4")); t.setTextSize(17); t.setGravity(Gravity.CENTER);
+        Button go = new Button(this); go.setText("重ねて表示を許可する");
+        go.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
+        setup.addView(t); setup.addView(go);
+        host.addView(setup, new FrameLayout.LayoutParams(-1, -1));
+        setup.setVisibility(View.VISIBLE);
+    }
+}

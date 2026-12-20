@@ -1,0 +1,47 @@
+package jp.kenji.komado2;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONObject;
+
+/** 小窓の覚え（端末の中だけ）。宿の ⚙ 設定の「小窓」の段が getSetting/setSetting で読み書きする値も、ここに JSON で置く */
+final class Prefs {
+    private final SharedPreferences sp;
+
+    Prefs(Context c) { sp = c.getSharedPreferences("komado", Context.MODE_PRIVATE); }
+
+    float lanternY() { return sp.getFloat("lanternY", 0.44f); }
+    void lanternY(float y) { sp.edit().putFloat("lanternY", Math.max(0.08f, Math.min(0.92f, y))).apply(); }
+
+    int mascotX(int def) { return sp.getInt("mascotX", def); }
+    int mascotY(int def) { return sp.getInt("mascotY", def); }
+    void mascotXY(int x, int y) { sp.edit().putInt("mascotX", x).putInt("mascotY", y).apply(); }
+
+    synchronized JSONObject all() {
+        try { return new JSONObject(sp.getString("settings", "{}")); } catch (Exception e) { return new JSONObject(); }
+    }
+
+    /** 値は JSON の文字（宿が JSON.stringify して渡す）。null なら消す */
+    synchronized void put(String k, String json) {
+        JSONObject o = all();
+        try {
+            if (json == null) o.remove(k);
+            else o.put(k, new org.json.JSONTokener(json).nextValue());
+        } catch (Exception e) {
+            try { o.put(k, json); } catch (Exception ignored) { }
+        }
+        sp.edit().putString("settings", o.toString()).apply();
+    }
+
+    synchronized String getJson(String k) {
+        Object v = all().opt(k);
+        if (v == null) return null;
+        if (v instanceof String) return JSONObject.quote((String) v);
+        return String.valueOf(v);
+    }
+
+    String mascot() { return all().optString("mascot", "愛莉"); }
+    double mascotScale() { double s = all().optDouble("mascotScale", 1.0); return Double.isNaN(s) ? 1.0 : Math.max(0.5, Math.min(5, s)); }
+    boolean mascotShown() { return all().optBoolean("mascotShown", true); }
+}

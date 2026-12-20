@@ -1,3 +1,4 @@
+// 小窓の橋（版9 12-20 セツナ: 新しい小窓 v1。橋に komadoMode があるときは重ね窓の中の透明な宿。__ykOpen で開き、全部閉じたら close と lanternAt でアプリへ返す）
 // 小窓の橋（版8: マイクの許可。一時隠れる(ms)=hideOverlay・マイクの許可=micAllowed・マイクを頼む=askMic。まだない橋では何もしない（愛莉への頼み 31）)
 // 小窓の橋（版7: ブラウザの幕でも流せるよう 前の動画・動画の位置・動画ID を出す）
 // 小窓の橋（版6: スクリーンのテレビ。v243 の 1階案17 と同じ橋 tvAvailable/tvOpen/tvMove/tvClose。アプリは __ykTv(種,値)・__ykTvResume(url) を呼ぶ。見ていた動画と秒をここで覚え、次は続きから）
@@ -5,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v8', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v9', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -102,4 +103,38 @@
   }
   // 小窓の浮かぶ愛莉を長押しすると、小窓は宿の __ykSettei() を呼ぶ（橋の一覧）。新しい宿では ⚙ 設定の「小窓」の段を開く
   if (橋()) window.__ykSettei = function () { 道具.設定.開く('小窓'); };
+
+  // 版9: 新しい小窓（jp.kenji.komado2）の重ね窓。部屋・上の帯・浮く子は出さず（小窓が自分で描く）、ランタン・チャット・メニュー・窓だけを透明な宿で出す。
+  //   アプリはランタンを押すと __ykOpen('話す', y)、マスコットを押すと __ykOpen('メニュー')。チャット・メニュー・窓が全部閉じたら close と lanternAt(y) を呼ぶ
+  if (橋() && 呼ぶ('komadoMode') === true) {
+    var 根 = document.documentElement; 根.setAttribute('data-小窓', '');
+    var 灯 = function () { return document.querySelector('.土台-灯'); };
+    var 開いている = function () {
+      if (根.hasAttribute('data-話す')) return true;
+      var m = document.querySelector('.土台-メニュー'); if (m && !m.hidden) return true;
+      return !!document.querySelector('[data-窓]:not([hidden])');
+    };
+    var 閉じ待ち = 0, 開けた時 = 0;
+    var 見張る = function () {
+      clearTimeout(閉じ待ち);
+      閉じ待ち = setTimeout(function () {
+        if (Date.now() - 開けた時 < 300) { 見張る(); return; }
+        if (開いている()) return;
+        var l = 灯(), y = null; if (l) { var r = l.getBoundingClientRect(); y = (r.top + r.height / 2) / Math.max(1, innerHeight); }
+        呼ぶ('close'); if (y != null && isFinite(y)) 呼ぶ('lanternAt', [String(y)]);
+      }, 360);
+    };
+    new MutationObserver(見張る).observe(根, { attributes: true, attributeFilter: ['data-話す'] });
+    new MutationObserver(見張る).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+    window.__ykOpen = function (何, y) {
+      開けた時 = Date.now();
+      var l = 灯(); if (l && y != null && isFinite(+y)) { var v = Math.min(0.92, Math.max(0.08, +y)); l.style.top = 'calc(' + (v * 100).toFixed(2) + '% - 30px)'; }
+      if (何 === 'メニュー') 道具.画面.メニューを開く(true);
+      else if (!何 || 何 === '話す') 道具.画面.話すを開く(true);
+      else 道具.画面.ページを見せる(String(何));
+      return true;
+    };
+    // 戻るボタン: 開いているもの（メニュー・チャット・窓）を全部閉じる → 見張りが close を呼ぶ
+    window.__ykBack = function () { 道具.画面.ホームへ(); return true; };
+  }
 });

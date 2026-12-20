@@ -1,0 +1,56 @@
+package jp.kenji.komado2;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
+
+/** 宿の 塊/小窓の橋.js が触る橋（window.YadoKomado）。名前は 小窓の橋 v9 の一覧と同じ。ここに無い名前は宿が「無い」として扱う */
+final class Bridge {
+    private final FloatService s;
+
+    Bridge(FloatService s) { this.s = s; }
+
+    private void ui(Runnable r) { s.main.post(r); }
+
+    @JavascriptInterface public boolean komadoMode() { return !s.isFullMode(); }
+    @JavascriptInterface public String getSetting(String k) { return s.prefs.getJson(k); }
+    @JavascriptInterface public String getSettings() { return s.prefs.all().toString(); }
+    @JavascriptInterface public boolean setSetting(String k, String json) { s.prefs.put(k, json); ui(() -> s.settingChanged(k)); return true; }
+    @JavascriptInterface public boolean close() { ui(s::closePanel); return true; }
+    @JavascriptInterface public boolean lanternAt(String y) { try { float v = Float.parseFloat(y); ui(() -> s.moveLanternTo(v)); } catch (Exception ignored) { } return true; }
+    @JavascriptInterface public boolean hideOverlay(int ms) { ui(() -> s.hideFloatsFor(ms)); return true; }
+    @JavascriptInterface public boolean micAllowed() { return s.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
+    @JavascriptInterface public boolean askMic() { ui(() -> s.startActivity(new Intent(s, MainActivity.class).putExtra(MainActivity.EXTRA_ASK, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))); return true; }
+    @JavascriptInterface public boolean say(String who, String text) { ui(() -> s.say(who, text)); return true; }
+    @JavascriptInterface public boolean openSettings() {
+        ui(() -> s.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + s.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+        return true;
+    }
+    @JavascriptInterface public boolean openChrome(String url) {
+        if (url == null || !url.startsWith("https://")) return false;
+        ui(() -> {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setPackage("com.android.chrome");
+            try { s.startActivity(i); } catch (Exception e) { s.openOutside(url); }
+            s.closePanel();
+        });
+        return true;
+    }
+    @JavascriptInterface public boolean openOutside(String url) { ui(() -> { s.openOutside(url); s.closePanel(); }); return true; }
+    @JavascriptInterface public String findApp(String q) { return "[]"; }
+    @JavascriptInterface public boolean copy(String t) {
+        ui(() -> ((ClipboardManager) s.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("宿", t)));
+        return true;
+    }
+    @JavascriptInterface public String modeNow() { String m = s.prefs.all().optString("mode", ""); return m; }
+    @JavascriptInterface public boolean mode(String v) { s.prefs.put("mode", org.json.JSONObject.quote(v == null ? "" : v)); return true; }
+    // まだ無いもの（昔の小窓にあった通知・テレビ・通話の帯）。宿は「無い」と受け取って、ブラウザと同じ動きをする
+    @JavascriptInterface public String notiList() { return "[]"; }
+    @JavascriptInterface public boolean notiAllowed() { return false; }
+    @JavascriptInterface public boolean tvAvailable() { return false; }
+    @JavascriptInterface public boolean callState(boolean on, String who, boolean muted) { return true; }
+}

@@ -1579,3 +1579,7 @@ button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2
 .shk-段の体{display:flex;flex-wrap:wrap;gap:0 8px;min-width:0;word-break:break-word}
 .shk-段[data-印="✱"] .shk-段の名{font-weight:700}
 .shk-段の足{font-size:12px}
+
+/* 12-20 新しい小窓 v1（小窓の橋 v9）: 小窓の重ね窓の中の宿は透明。部屋・上の帯・浮く子は出さない（小窓が自分で描く） */
+html[data-小窓],html[data-小窓] body{background:transparent!important;background-image:none!important}
+html[data-小窓] .土台-背景,html[data-小窓] .土台-上,html[data-小窓] .ma-子{display:none!important}

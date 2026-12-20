@@ -1,0 +1,20 @@
+// 新しい小窓 v1（12-20 セツナ）。ライブラリは使わない（Android の標準だけ）。署名はここではしない（CI は debug、配る版はセツナの鍵で後から）
+plugins { id 'com.android.application' }
+android {
+    namespace 'jp.kenji.komado2'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'jp.kenji.komado2'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        // 宿の住所（CI の試しは GitHub Pages の見本の宿に替える）
+        buildConfigField 'String', 'INN_URL', "\"${project.findProperty('innUrl') ?: 'https://yado-k7m3q9.kenji031903.workers.dev/chat-koe/'}\""
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        release { minifyEnabled false }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
