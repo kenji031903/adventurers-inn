@@ -191,6 +191,8 @@ public final class FloatService extends Service {
     void dodgeMenu(float topPx, float bottomPx) {
         if (!panelOpen || fullMode || !"メニュー".equals(panelKind)) return;
         int t = Math.round(topPx * dp), b = Math.round(bottomPx * dp), h = mascot.getHeight() > 0 ? mascot.getHeight() : mascotLp.height;
+        Log.i(TAG, "KOMADO_MENU rect " + t + "-" + b + " mascot y=" + mascotLp.y + " h=" + h);
+        if (b - t < px(40)) return; // まだ出ている途中
         int y = dodgeFromY != Integer.MIN_VALUE ? dodgeFromY : mascotLp.y;
         if (y + h <= t || y >= b) return; // 重なっていない
         if (dodgeFromY == Integer.MIN_VALUE) dodgeFromY = mascotLp.y;
@@ -205,6 +207,7 @@ public final class FloatService extends Service {
 
     void setPanelKind(String k) {
         panelKind = k == null ? "" : k;
+        Log.i(TAG, "KOMADO_KIND " + panelKind);
         if (!"メニュー".equals(panelKind)) undodge();
         if (panelOpen && !fullMode) mascot.setVisibility("メニュー".equals(panelKind) && prefs.mascotShown() ? View.VISIBLE : View.GONE);
     }

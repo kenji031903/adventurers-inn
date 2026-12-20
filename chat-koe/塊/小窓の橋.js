@@ -125,7 +125,10 @@
       var 他 = 根.hasAttribute('data-話す') || !!document.querySelector('[data-窓]:not([hidden])');
       var k = メニュー && !他 ? 'メニュー' : '他';
       if (k !== 前の種類) { 前の種類 = k; 呼ぶ('panelKind', [k]); }
-      if (k === 'メニュー') requestAnimationFrame(function () { var r = m.getBoundingClientRect(); 呼ぶ('menuRect', [String(r.top), String(r.bottom)]); }); // マスコットがメニューの後ろに隠れないように
+      if (k === 'メニュー') { // マスコットがメニューの後ろに隠れないように（出る動きが終わってから測る）
+        var 測る = function () { if (m.hidden) return; var r = m.getBoundingClientRect(); 呼ぶ('menuRect', [String(r.top), String(r.bottom)]); };
+        requestAnimationFrame(測る); setTimeout(測る, 450);
+      }
     };
     var 見張る = function () {
       種類を知らせる();
