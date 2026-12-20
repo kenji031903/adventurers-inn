@@ -186,8 +186,26 @@ public final class FloatService extends Service {
 
     /** 宿がメニューだけを出している間は、マスコットを出したまま（メニューを持っている形）。ほかを開いたら消す */
     private String panelKind = "";
+    /** メニューの間だけ、マスコットをメニューの上か下へよける（閉じたら元の場所へ） */
+    private int dodgeFromY = Integer.MIN_VALUE;
+    void dodgeMenu(float topPx, float bottomPx) {
+        if (!panelOpen || fullMode || !"メニュー".equals(panelKind)) return;
+        int t = Math.round(topPx * dp), b = Math.round(bottomPx * dp), h = mascot.getHeight() > 0 ? mascot.getHeight() : mascotLp.height;
+        int y = dodgeFromY != Integer.MIN_VALUE ? dodgeFromY : mascotLp.y;
+        if (y + h <= t || y >= b) return; // 重なっていない
+        if (dodgeFromY == Integer.MIN_VALUE) dodgeFromY = mascotLp.y;
+        mascotLp.y = t - h - px(2) >= 0 ? t - h - px(2) : Math.min(areaH() - h, b + px(2));
+        wm.updateViewLayout(mascot, mascotLp);
+    }
+    private void undodge() {
+        if (dodgeFromY == Integer.MIN_VALUE) return;
+        mascotLp.y = dodgeFromY; dodgeFromY = Integer.MIN_VALUE;
+        if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp);
+    }
+
     void setPanelKind(String k) {
         panelKind = k == null ? "" : k;
+        if (!"メニュー".equals(panelKind)) undodge();
         if (panelOpen && !fullMode) mascot.setVisibility("メニュー".equals(panelKind) && prefs.mascotShown() ? View.VISIBLE : View.GONE);
     }
 
@@ -446,6 +464,7 @@ public final class FloatService extends Service {
     void closePanel() {
         if (!panelOpen || fullMode) return;
         panelOpen = false;
+        undodge();
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(true);
         lantern.post(this::logPositions);

@@ -125,6 +125,7 @@
       var 他 = 根.hasAttribute('data-話す') || !!document.querySelector('[data-窓]:not([hidden])');
       var k = メニュー && !他 ? 'メニュー' : '他';
       if (k !== 前の種類) { 前の種類 = k; 呼ぶ('panelKind', [k]); }
+      if (k === 'メニュー') requestAnimationFrame(function () { var r = m.getBoundingClientRect(); 呼ぶ('menuRect', [String(r.top), String(r.bottom)]); }); // マスコットがメニューの後ろに隠れないように
     };
     var 見張る = function () {
       種類を知らせる();
