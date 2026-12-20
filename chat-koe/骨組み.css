@@ -1583,3 +1583,10 @@ button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2
 /* 12-20 新しい小窓 v1（小窓の橋 v9）: 小窓の重ね窓の中の宿は透明。部屋・上の帯・浮く子は出さない（小窓が自分で描く） */
 html[data-小窓],html[data-小窓] body{background:transparent!important;background-image:none!important}
 html[data-小窓] .土台-背景,html[data-小窓] .土台-上,html[data-小窓] .ma-子{display:none!important}
+
+/* 12-21 小窓（新しい小窓 v1.7）: 重ね窓が画面のいちばん上から始まるので、上の帯（時計・電池）の高さ --小窓-上 をアプリがくれる。
+   env(safe-area-inset-top) の代わりにそれで下げる（ケンジ「赤丸のとこも板のデザインに」＝チャットの板が上まで届く） */
+html[data-小窓] .土台-話す頭{padding-top:calc(var(--小窓-上,0px) + 6px)}
+html[data-小窓] .土台-窓置き{top:max(40px,calc(var(--小窓-上,0px) + 12px))}
+html[data-小窓] .部-見る-閉,html[data-小窓] .部-見る-他{top:calc(var(--小窓-上,0px) + 10px)}
+html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}

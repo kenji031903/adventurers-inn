@@ -22,6 +22,8 @@ final class Bridge {
     @JavascriptInterface public String getSettings() { return s.prefs.all().toString(); }
     @JavascriptInterface public boolean setSetting(String k, String json) { s.prefs.put(k, json); ui(() -> s.settingChanged(k)); return true; }
     @JavascriptInterface public boolean close() { ui(s::closePanel); return true; }
+    /** 宿が今出しているもの（メニューだけ＝'メニュー'、ほか＝'他'）。メニューの間はマスコットを出したままにする */
+    @JavascriptInterface public boolean panelKind(String k) { ui(() -> s.setPanelKind(k)); return true; }
     @JavascriptInterface public boolean lanternAt(String y) { try { float v = Float.parseFloat(y); ui(() -> s.moveLanternTo(v)); } catch (Exception ignored) { } return true; }
     @JavascriptInterface public boolean hideOverlay(int ms) { ui(() -> s.hideFloatsFor(ms)); return true; }
     @JavascriptInterface public boolean micAllowed() { return s.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }

@@ -69,9 +69,24 @@ public final class MainActivity extends Activity {
     /** 前の小窓（試作・いつもの）が入っていると、マスコットが2人浮く。消すかを1つずつ聞く（消すのは Android の確かめ画面で、ケンジが押す） */
     private static final String[][] OLD = { {"jp.kenji.komadonew", "試作の小窓（v0.4）"}, {"jp.kenji.yadokomado", "前の小窓（v3.89）"} };
     private boolean asking;
+    /** 決まった2つに加えて、ホーム画面に出ているアプリのうち名前に「小窓」が入ったほかのもの（前の版の小窓） */
+    private java.util.List<String[]> olds() {
+        java.util.List<String[]> l = new java.util.ArrayList<>(java.util.Arrays.asList(OLD));
+        try {
+            Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(i, 0)) {
+                String pkg = r.activityInfo.packageName; if (pkg.equals(getPackageName())) continue;
+                String name = String.valueOf(r.loadLabel(getPackageManager()));
+                boolean known = false; for (String[] o : l) if (o[0].equals(pkg)) known = true;
+                if (!known && name.contains("小窓")) l.add(new String[]{pkg, "「" + name + "」（" + pkg + "）"});
+            }
+        } catch (Exception ignored) { }
+        return l;
+    }
+
     private void askRemoveOld() {
         if (asking) return;
-        for (String[] o : OLD) {
+        for (String[] o : olds()) {
             try { getPackageManager().getPackageInfo(o[0], 0); } catch (PackageManager.NameNotFoundException e) { continue; }
             asking = true;
             new android.app.AlertDialog.Builder(this)

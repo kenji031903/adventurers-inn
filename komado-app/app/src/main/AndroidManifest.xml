@@ -14,6 +14,8 @@
     <queries>
         <package android:name="jp.kenji.komadonew" />
         <package android:name="jp.kenji.yadokomado" />
+        <!-- 名前に「小窓」が入ったほかのアプリ（前の版の小窓）を見つけるため -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>
 
     <application

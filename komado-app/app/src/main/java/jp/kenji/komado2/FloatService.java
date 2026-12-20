@@ -173,6 +173,24 @@ public final class FloatService extends Service {
         if (outside && SystemClock.uptimeMillis() - lastStartAt > 120000) { Log.i(TAG, "KOMADO_RESTART stale " + h); web.loadUrl(BuildConfig.INN_URL); }
     }
 
+    /** 上の帯（時計・電池）の高さ（宿の px） */
+    private float statusTopDp() {
+        int t = 0;
+        try {
+            android.view.WindowInsets wi = webBox.getRootWindowInsets();
+            if (wi != null) t = Build.VERSION.SDK_INT >= 30 ? wi.getInsets(android.view.WindowInsets.Type.statusBars()).top : wi.getSystemWindowInsetTop();
+        } catch (Exception ignored) { }
+        if (t <= 0) { int id = getResources().getIdentifier("status_bar_height", "dimen", "android"); if (id > 0) t = getResources().getDimensionPixelSize(id); }
+        return Math.round(t / dp * 10f) / 10f;
+    }
+
+    /** 宿がメニューだけを出している間は、マスコットを出したまま（メニューを持っている形）。ほかを開いたら消す */
+    private String panelKind = "";
+    void setPanelKind(String k) {
+        panelKind = k == null ? "" : k;
+        if (panelOpen && !fullMode) mascot.setVisibility("メニュー".equals(panelKind) && prefs.mascotShown() ? View.VISIBLE : View.GONE);
+    }
+
     void refreshNote() {
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         try { getSystemService(NotificationManager.class).notify(1, note(pi)); } catch (Exception ignored) { }
@@ -274,13 +292,18 @@ public final class FloatService extends Service {
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
+        // 画面のいちばん上（時計や電池の帯の下）から使う。宿の板が上の空きまで届くように（ケンジ「赤丸のとこも板に」）
+        lp.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        if (Build.VERSION.SDK_INT >= 30) { lp.setFitInsetsTypes(android.view.WindowInsets.Type.navigationBars()); lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; }
+        else if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         return lp;
     }
 
     /** 見せる＝触れて・字を打てる。隠す＝透明で触れない（中身は温めたまま） */
     private void setPanelFlags(boolean shown) {
-        if (shown) { webLp.flags = 0; webLp.alpha = 1f; }
-        else { webLp.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; webLp.alpha = 0f; }
+        int base = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        if (shown) { webLp.flags = base; webLp.alpha = 1f; }
+        else { webLp.flags = base | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; webLp.alpha = 0f; }
     }
 
     // ---------- ① ランタン
@@ -338,7 +361,7 @@ public final class FloatService extends Service {
                     case MotionEvent.ACTION_UP:
                         main.removeCallbacks(longPress);
                         if (moved) prefs.mascotXY(mascotLp.x, mascotLp.y);
-                        else if (!longDone) openPanel("メニュー");
+                        else if (!longDone) { if (panelOpen && "メニュー".equals(panelKind)) backPressed(); else openPanel("メニュー"); } // メニューの間にもう一度押すと閉じる
                         return true;
                     case MotionEvent.ACTION_CANCEL: main.removeCallbacks(longPress); return true;
                 }
@@ -393,6 +416,7 @@ public final class FloatService extends Service {
         ensureMicFg();
         restartIfStale();
         if (loadFailed) { say("小窓", "宿につながらないみたい。つなぎ直してるね"); main.removeCallbacks(retryLoad); retryMs = 4000; retryLoad.run(); return; }
+        panelKind = "メニュー".equals(what) ? "メニュー" : "他";
         if (!pageReady) { pendingOpen = what; showPanelNow(); return; } // まだ温め中: 先に窓を出し、宿が読めたら開く
         openAskedAt = SystemClock.uptimeMillis();
         float y = prefs.lanternY();
@@ -414,6 +438,7 @@ public final class FloatService extends Service {
         if (panelOpen || fullMode) return;
         panelOpen = true;
         showFloats(false); // 灯とマスコットを先に消す（同じ絵の中で窓が出る）
+        if ("メニュー".equals(panelKind) && prefs.mascotShown()) mascot.setVisibility(View.VISIBLE); // メニューのときはマスコットはそのまま
         setPanelFlags(true); wm.updateViewLayout(webBox, webLp);
         webBox.requestFocus();
     }
@@ -472,7 +497,8 @@ public final class FloatService extends Service {
 
     /** 宿に今の姿を伝える（小窓の重ね窓＝透明な宿／まるごと＝いつもの宿） */
     private void applyMode() {
-        web.evaluateJavascript("(function(){var r=document.documentElement;if(!r)return;" + (fullMode ? "r.removeAttribute('data-小窓');" : "if(window.__ykOpen)r.setAttribute('data-小窓','');") + "})()", null);
+        float top = statusTopDp();
+        web.evaluateJavascript("(function(){var r=document.documentElement;if(!r)return;r.style.setProperty('--小窓-上','" + top + "px');" + (fullMode ? "r.removeAttribute('data-小窓');" : "if(window.__ykOpen)r.setAttribute('data-小窓','');") + "})()", null);
         if (!fullMode && pageReady && !warmed) main.postDelayed(this::warm, 1500);
     }
 
