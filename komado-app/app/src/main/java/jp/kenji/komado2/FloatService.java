@@ -188,7 +188,9 @@ public final class FloatService extends Service {
     private String panelKind = "";
     /** メニューの間だけ、マスコットをメニューの上か下へよける（閉じたら元の場所へ） */
     private int dodgeFromY = Integer.MIN_VALUE;
+    private float menuTop = -1, menuBottom = -1; // 宿が最後に知らせたメニューの上と下（窓を見せる前に届くこともある）
     void dodgeMenu(float topPx, float bottomPx) {
+        menuTop = topPx; menuBottom = bottomPx;
         if (!panelOpen || fullMode || !"メニュー".equals(panelKind)) return;
         int t = Math.round(topPx * dp), b = Math.round(bottomPx * dp), h = mascot.getHeight() > 0 ? mascot.getHeight() : mascotLp.height;
         Log.i(TAG, "KOMADO_MENU rect " + t + "-" + b + " mascot y=" + mascotLp.y + " h=" + h);
@@ -479,7 +481,7 @@ public final class FloatService extends Service {
         if (panelOpen || fullMode) return;
         panelOpen = true;
         showFloats(false); // 灯とマスコットを先に消す（同じ絵の中で窓が出る）
-        if ("メニュー".equals(panelKind) && prefs.mascotShown()) mascot.setVisibility(View.VISIBLE); // メニューのときはマスコットはそのまま
+        if ("メニュー".equals(panelKind) && prefs.mascotShown()) { mascot.setVisibility(View.VISIBLE); if (menuBottom > menuTop) dodgeMenu(menuTop, menuBottom); } // メニューのときはマスコットはそのまま（メニューの後ろならよける）
         setPanelFlags(true); wm.updateViewLayout(webBox, webLp);
         webBox.requestFocus();
     }
@@ -487,7 +489,7 @@ public final class FloatService extends Service {
     void closePanel() {
         if (!panelOpen || fullMode) return;
         panelOpen = false;
-        undodge();
+        undodge(); menuTop = menuBottom = -1;
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(true);
         lantern.post(this::logPositions);
