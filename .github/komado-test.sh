@@ -11,7 +11,9 @@ adb shell am start -W -n $P/.MainActivity
 sleep 12
 adb exec-out screencap -p > $O/1_全画面.png
 adb shell input keyevent KEYCODE_HOME
-sleep 25   # 宿を温める
+# 宿が読めて、見えないまま温め終わるのを待つ（最大 90 秒）
+for t in $(seq 1 45); do adb logcat -d | grep -q KOMADO_WARM && break; sleep 2; done
+sleep 4
 adb exec-out screencap -p > $O/2_浮いている.png
 L=$(adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}')
 M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')

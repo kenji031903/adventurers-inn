@@ -73,7 +73,8 @@ public final class FloatService extends Service {
     private TextView bubble;
     private WindowManager.LayoutParams bubbleLp;
 
-    private boolean panelOpen, fullMode, pageReady;
+    private boolean panelOpen, fullMode, pageReady, loadFailed;
+    private int retryMs = 4000;
     private long createdAt, openAskedAt;
     private String pendingOpen; private float pendingY = -1;
     private ValueCallback<Uri[]> fileCb;
@@ -138,9 +139,19 @@ public final class FloatService extends Service {
                 if (insideHost(h)) return false; // 宿と Cloudflare の入口（ログイン）は中で
                 openOutside(u.toString()); closePanel(); return true;
             }
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) { loadFailed = false; }
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                if (!r.isForMainFrame()) return;
+                // 宿につながらない（電波・DNS）: 失敗の画面は見せず、少しずつ間をあけて読み直す
+                loadFailed = true; pageReady = false;
+                Log.i(TAG, "KOMADO_LOAD_ERR " + e.getErrorCode() + " " + e.getDescription());
+                if (panelOpen) closePanel();
+                main.removeCallbacks(retryLoad); main.postDelayed(retryLoad, retryMs); retryMs = Math.min(60000, retryMs * 2);
+            }
             @Override public void onPageFinished(WebView v, String url) {
+                if (loadFailed) return;
                 if (!url.startsWith(BuildConfig.INN_URL) && !pageReady) return;
-                pageReady = true;
+                pageReady = true; retryMs = 4000;
                 Log.i(TAG, "KOMADO_READY_MS " + (SystemClock.uptimeMillis() - createdAt) + " " + url);
                 applyMode();
                 if (pendingOpen != null) { String p = pendingOpen; pendingOpen = null; openPanel(p); }
@@ -302,6 +313,7 @@ public final class FloatService extends Service {
     // ---------- 開く・閉じる
     void openPanel(String what) {
         if (fullMode) return;
+        if (loadFailed) { say("小窓", "宿につながらないみたい。つなぎ直してるね"); main.removeCallbacks(retryLoad); retryMs = 4000; retryLoad.run(); return; }
         if (!pageReady) { pendingOpen = what; showPanelNow(); return; } // まだ温め中: 先に窓を出し、宿が読めたら開く
         openAskedAt = SystemClock.uptimeMillis();
         float y = prefs.lanternY();
@@ -383,6 +395,8 @@ public final class FloatService extends Service {
         web.evaluateJavascript("(function(){var r=document.documentElement;" + (fullMode ? "r.removeAttribute('data-小窓');" : "if(window.__ykOpen)r.setAttribute('data-小窓','');") + "})()", null);
         if (!fullMode && pageReady && !warmed) main.postDelayed(this::warm, 1500);
     }
+
+    private final Runnable retryLoad = () -> { if (loadFailed) web.loadUrl(BuildConfig.INN_URL); };
 
     /** 見えないまま一度チャットを開いて閉じておく（1回目に開くときも、もう絵ができている） */
     private boolean warmed;
