@@ -196,7 +196,10 @@ public final class FloatService extends Service {
 
     static boolean insideHost(String h) {
         String inn = Uri.parse(BuildConfig.INN_URL).getHost();
-        return h.equals(inn) || h.endsWith(".cloudflareaccess.com") || h.equals("cloudflareaccess.com");
+        // 宿・Cloudflare Access の入口・Cloudflare のアカウントのログイン（dash.cloudflare.com）は、アプリの中で開く。
+        // 外のブラウザでログインすると、入った印（クッキー）がブラウザの方に付いて、小窓は入れないまま（v1.0 の不具合）
+        return h.equals(inn) || h.equals("cloudflareaccess.com") || h.endsWith(".cloudflareaccess.com")
+            || h.equals("cloudflare.com") || h.endsWith(".cloudflare.com");
     }
 
     private WindowManager.LayoutParams overlayLp(int w, int h) {
