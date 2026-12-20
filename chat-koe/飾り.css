@@ -420,3 +420,8 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .顔の丸[data-名=愛莉]{background:linear-gradient(#e8eeff,#c9d6f6);border-color:#7f95d8}
 .顔の丸[data-名=セツナ]{background:linear-gradient(#fff1e0,#f6d6ae);border-color:#e0a25a}
 .顔の丸[data-名=けんじ]{background:linear-gradient(#eaf6ea,#c8e6c9);border-color:#6aa874;color:#2f6b3a}
+/* 進捗 v15: 手順の色 */
+.shk-段[data-印="✓"] .shk-段の印{color:var(--shk-作業,#4f6fd8)}
+.shk-段[data-印="✓"] .shk-段の名,.shk-段の足{color:var(--薄い文字)}
+.shk-段[data-印="✱"] .shk-段の印{color:var(--shk-入力,#e08a2e)}
+.shk-段[data-印="○"] .shk-段の印{color:var(--薄い文字)}

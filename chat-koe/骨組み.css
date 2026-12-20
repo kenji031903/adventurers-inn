@@ -1572,3 +1572,10 @@ button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2
 .顔の丸 img,.顔の丸 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .shk-顔.顔の丸 img{transform:none}
 .bk-顔 .顔の丸{border:0;width:100%;height:100%;flex:none}
+/* 進捗 v15: 手順のチェックリスト（形だけ。色は 飾り.css） */
+.shk-段たち{list-style:none;margin:2px 0 8px;padding:0;display:flex;flex-direction:column;gap:3px}
+.shk-段{display:flex;gap:8px;align-items:baseline;font-size:13.5px;line-height:1.5}
+.shk-段の印{flex:0 0 16px;text-align:center;font-size:12px}
+.shk-段の体{display:flex;flex-wrap:wrap;gap:0 8px;min-width:0;word-break:break-word}
+.shk-段[data-印="✱"] .shk-段の名{font-weight:700}
+.shk-段の足{font-size:12px}
