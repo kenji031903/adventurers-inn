@@ -107,14 +107,14 @@ public final class FloatService extends Service {
 
     /** 試し用（debug の版だけ）: 本物の Access が無いエミュレータで、「閉じても印が戻る」を確かめるための偽の印を一度だけ置く */
     private void testCookieOnce() {
-        if (login.current() != null) return;
+        
         android.content.SharedPreferences t = getSharedPreferences("komado_test", MODE_PRIVATE);
         if (t.getBoolean("done", false)) return;
         String pay = android.util.Base64.encodeToString(("{\"exp\":" + (LoginKeep.now() + 86400L * 300) + "}").getBytes(), android.util.Base64.URL_SAFE | android.util.Base64.NO_PADDING | android.util.Base64.NO_WRAP);
         String jwt = "eyJhbGciOiJub25lIn0." + pay + ".x";
         Uri u = Uri.parse(BuildConfig.INN_URL);
-        CookieManager.getInstance().setCookie(u.getScheme() + "://" + u.getHost() + "/", LoginKeep.NAME + "=" + jwt + "; Path=/; Secure; HttpOnly", ok -> {
-            t.edit().putBoolean("done", true).apply(); login.save(); Log.i(TAG, "KOMADO_COOKIE test-set (session cookie)");
+        CookieManager.getInstance().setCookie(u.getScheme() + "://" + u.getHost() + "/", "TEST_LOGIN=" + jwt + "; Path=/; Secure; HttpOnly", ok -> {
+            t.edit().putBoolean("done", true).apply(); login.save(); refreshNote(); Log.i(TAG, "KOMADO_COOKIE test-set (session cookie)");
         });
     }
 
@@ -185,10 +185,11 @@ public final class FloatService extends Service {
                 main.removeCallbacks(retryLoad); main.postDelayed(retryLoad, retryMs); retryMs = Math.min(60000, retryMs * 2);
             }
             @Override public void onPageFinished(WebView v, String url) {
+                CookieManager.getInstance().flush(); // ログインの途中の印（Cloudflare 側）も、すぐ書かせる
+                if (login != null && url != null && login.host.equals(Uri.parse(url).getHost())) { login.save(); refreshNote(); }
                 if (loadFailed) return;
                 if (!url.startsWith(BuildConfig.INN_URL) && !pageReady) return;
                 pageReady = true; retryMs = 4000;
-                login.save(); refreshNote();
                 if (BuildConfig.DEBUG) testCookieOnce();
                 Log.i(TAG, "KOMADO_READY_MS " + (SystemClock.uptimeMillis() - createdAt) + " " + url);
                 applyMode();
