@@ -92,8 +92,10 @@ public final class FloatService extends Service {
         buildWeb();
         buildLantern();
         buildMascot();
-        web.loadUrl(BuildConfig.INN_URL);
+        login = new LoginKeep(this);
+        login.restoreThen(() -> web.loadUrl(BuildConfig.INN_URL)); // 閉じても、ログインの印を戻してから宿を開く
     }
+    private LoginKeep login;
 
     @Override public int onStartCommand(Intent i, int flags, int startId) {
         if (i != null && i.getBooleanExtra("fromUi", false)) goForeground(true);
@@ -101,7 +103,23 @@ public final class FloatService extends Service {
         return START_STICKY;
     }
 
+    @Override public void onTaskRemoved(Intent i) { CookieManager.getInstance().flush(); super.onTaskRemoved(i); }
+
+    /** 試し用（debug の版だけ）: 本物の Access が無いエミュレータで、「閉じても印が戻る」を確かめるための偽の印を一度だけ置く */
+    private void testCookieOnce() {
+        if (login.current() != null) return;
+        android.content.SharedPreferences t = getSharedPreferences("komado_test", MODE_PRIVATE);
+        if (t.getBoolean("done", false)) return;
+        String pay = android.util.Base64.encodeToString(("{\"exp\":" + (LoginKeep.now() + 86400L * 300) + "}").getBytes(), android.util.Base64.URL_SAFE | android.util.Base64.NO_PADDING | android.util.Base64.NO_WRAP);
+        String jwt = "eyJhbGciOiJub25lIn0." + pay + ".x";
+        Uri u = Uri.parse(BuildConfig.INN_URL);
+        CookieManager.getInstance().setCookie(u.getScheme() + "://" + u.getHost() + "/", LoginKeep.NAME + "=" + jwt + "; Path=/; Secure; HttpOnly", ok -> {
+            t.edit().putBoolean("done", true).apply(); login.save(); Log.i(TAG, "KOMADO_COOKIE test-set (session cookie)");
+        });
+    }
+
     @Override public void onDestroy() {
+        CookieManager.getInstance().flush();
         self = null;
         for (View v : new View[]{webBox, lantern, mascot, bubble}) { try { if (v != null && v.isAttachedToWindow()) wm.removeView(v); } catch (Exception ignored) { } }
         if (web != null) web.destroy();
@@ -158,6 +176,8 @@ public final class FloatService extends Service {
                 if (loadFailed) return;
                 if (!url.startsWith(BuildConfig.INN_URL) && !pageReady) return;
                 pageReady = true; retryMs = 4000;
+                login.save();
+                if (BuildConfig.DEBUG) testCookieOnce();
                 Log.i(TAG, "KOMADO_READY_MS " + (SystemClock.uptimeMillis() - createdAt) + " " + url);
                 applyMode();
                 if (pendingOpen != null) { String p = pendingOpen; pendingOpen = null; openPanel(p); }
