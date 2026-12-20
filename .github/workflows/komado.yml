@@ -4,7 +4,7 @@ name: 小窓を組み立てる
 on:
   push:
     branches: [main]
-    paths: ['komado-app/**', '.github/workflows/komado.yml']
+    paths: ['komado-app/**', '.github/workflows/komado.yml', '.github/komado-test.sh']
   workflow_dispatch:
 permissions:
   contents: write
