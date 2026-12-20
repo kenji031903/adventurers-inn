@@ -234,6 +234,25 @@ public final class FloatService extends Service {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(this), "YadoKomado");
+        // 宿の「📲 小窓を入れる」などのダウンロード: WebView は自分では落とせないので、Android のダウンロードに渡す。
+        // 宿は門（Access）の内側なので、入った印（クッキー）も一緒に渡す。終わるとお知らせが出て、押すと入れられる
+        web.setDownloadListener((url, ua, cd, mime, len) -> {
+            try {
+                String name = android.webkit.URLUtil.guessFileName(url, cd, mime);
+                if (name.endsWith(".apk")) mime = "application/vnd.android.package-archive";
+                android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(Uri.parse(url));
+                String ck = CookieManager.getInstance().getCookie(url); if (ck != null) r.addRequestHeader("Cookie", ck);
+                r.addRequestHeader("User-Agent", ua);
+                if (mime != null) r.setMimeType(mime);
+                r.setTitle(name);
+                r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                r.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
+                getSystemService(android.app.DownloadManager.class).enqueue(r);
+                Log.i(TAG, "KOMADO_DOWNLOAD " + name);
+                if (panelOpen) closePanel();
+                say("小窓", name + " を落としているよ。終わったらお知らせを押して入れてね");
+            } catch (Exception e) { Log.w(TAG, "落とせない", e); openOutside(url); }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl(); String h = u.getHost() == null ? "" : u.getHost();
