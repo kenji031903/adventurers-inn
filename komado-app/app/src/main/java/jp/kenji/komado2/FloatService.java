@@ -192,6 +192,7 @@ public final class FloatService extends Service {
         if (!panelOpen || fullMode || !"メニュー".equals(panelKind)) return;
         int t = Math.round(topPx * dp), b = Math.round(bottomPx * dp), h = mascot.getHeight() > 0 ? mascot.getHeight() : mascotLp.height;
         Log.i(TAG, "KOMADO_MENU rect " + t + "-" + b + " mascot y=" + mascotLp.y + " h=" + h);
+        if (b <= t) { undodge(); return; } // メニューが閉じた
         if (b - t < px(40)) return; // まだ出ている途中
         int y = dodgeFromY != Integer.MIN_VALUE ? dodgeFromY : mascotLp.y;
         if (y + h <= t || y >= b) return; // 重なっていない
@@ -456,7 +457,7 @@ public final class FloatService extends Service {
         ensureMicFg();
         restartIfStale();
         if (loadFailed) { say("小窓", "宿につながらないみたい。つなぎ直してるね"); main.removeCallbacks(retryLoad); retryMs = 4000; retryLoad.run(); return; }
-        panelKind = "メニュー".equals(what) ? "メニュー" : "他";
+        panelKind = "話す".equals(what) ? "他" : "メニュー"; // チャットの間だけマスコットを隠す（宿と同じ）。メニューや窓の間は出したまま
         if (!pageReady) { pendingOpen = what; showPanelNow(); return; } // まだ温め中: 先に窓を出し、宿が読めたら開く
         openAskedAt = SystemClock.uptimeMillis();
         float y = prefs.lanternY();
@@ -503,6 +504,7 @@ public final class FloatService extends Service {
     }
 
     private void showFloats(boolean b) {
+        if (fullMode) b = false; // 宿をまるごと出している間は、浮いている灯とマスコットは出さない（宿の中にいるので2人になる）
         lantern.setVisibility(b ? View.VISIBLE : View.GONE);
         mascot.setVisibility(b && prefs.mascotShown() ? View.VISIBLE : View.GONE);
         mascot.pauseBreath(!b);

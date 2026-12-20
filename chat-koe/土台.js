@@ -705,7 +705,7 @@
     return 品;
   }
   function メニューに置く(塊名, o) { return 品を足す(塊名, o, o.押す).札; }
-  var ホームの品 = { 鍵: '土台/ホーム', 名前: 'ホーム', 絵: '🏠', 分類: '道具', 押す: 品の押し('土台', function () { ホームへ(); }) };
+  var ホームの品 = { 鍵: '土台/ホーム', 名前: 'ホーム', 絵: '🏠', 分類: '道具', 押す: 品の押し('土台', function () { if (window.__ykHome && window.__ykHome()) return; ホームへ(); }) }; // 小窓の中では、まるごとの宿を開く
   function 品のうつし() { return [ホームの品].concat(メニューの品々).map(function (p) { return Object.freeze({ 鍵: p.鍵, 名前: p.名前, 絵: p.絵, 分類: p.分類, 押す: p.押す }); }); }
   function メニューを描く(開けた) { if (!預かり.メニュー) return; try { 画面.メニュー.setAttribute('data-板', '1'); 預かり.メニュー.描く(画面.メニュー, 品のうつし(), !!開けた); } catch (e) { 記録('メニュー', e, 'メニュー'); } }
   function メニューを開く(b) {

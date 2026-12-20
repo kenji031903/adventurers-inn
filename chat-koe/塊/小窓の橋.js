@@ -1,4 +1,4 @@
-// 小窓の橋（版11 12-21 セツナ: メニューだけの間は小窓に知らせる（マスコットを出したまま）。版10 12-20: 全画面で読みこんでも小窓の仕組みが入る。版9: 新しい小窓 v1。橋に komadoMode があるときは重ね窓の中の透明な宿。__ykOpen で開き、全部閉じたら close と lanternAt でアプリへ返す）
+// 小窓の橋（版12 12-21 セツナ: ホームでまるごとの宿へ・マスコットはチャットの間だけ隠す。版11: メニューだけの間は小窓に知らせる（マスコットを出したまま）。版10 12-20: 全画面で読みこんでも小窓の仕組みが入る。版9: 新しい小窓 v1。橋に komadoMode があるときは重ね窓の中の透明な宿。__ykOpen で開き、全部閉じたら close と lanternAt でアプリへ返す）
 // 小窓の橋（版8: マイクの許可。一時隠れる(ms)=hideOverlay・マイクの許可=micAllowed・マイクを頼む=askMic。まだない橋では何もしない（愛莉への頼み 31）)
 // 小窓の橋（版7: ブラウザの幕でも流せるよう 前の動画・動画の位置・動画ID を出す）
 // 小窓の橋（版6: スクリーンのテレビ。v243 の 1階案17 と同じ橋 tvAvailable/tvOpen/tvMove/tvClose。アプリは __ykTv(種,値)・__ykTvResume(url) を呼ぶ。見ていた動画と秒をここで覚え、次は続きから）
@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v11', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v12', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -118,17 +118,18 @@
     };
     var 閉じ待ち = 0, 開けた時 = 0, 置いた高さ = null, 温め中 = false, 温め時計 = 0;
     // 今出しているもの: メニューだけのときは 'メニュー'（小窓はマスコットを出したままにする）、ほかは '他'
-    var 前の種類 = '';
+    var 前の種類 = '', 前のメニュー = false;
     var 種類を知らせる = function () {
       if (!根.hasAttribute('data-小窓')) return;
       var m = document.querySelector('.土台-メニュー'), メニュー = !!(m && !m.hidden);
-      var 他 = 根.hasAttribute('data-話す') || !!document.querySelector('[data-窓]:not([hidden])');
-      var k = メニュー && !他 ? 'メニュー' : '他';
+      // チャットの間だけマスコットを隠す（宿の中と同じ）。メニューや窓の間は出したまま（ケンジ「メニューから押すと一瞬マスコットが消える」）
+      var k = 根.hasAttribute('data-話す') ? '他' : 'メニュー';
       if (k !== 前の種類) { 前の種類 = k; 呼ぶ('panelKind', [k]); }
-      if (k === 'メニュー') { // マスコットがメニューの後ろに隠れないように（出る動きが終わってから測る）
+      if (メニュー) { // マスコットがメニューの後ろに隠れないように（出る動きが終わってから測る）
         var 測る = function () { if (m.hidden) return; var r = m.getBoundingClientRect(); 呼ぶ('menuRect', [String(r.top), String(r.bottom)]); };
         requestAnimationFrame(測る); setTimeout(測る, 450);
-      }
+      } else if (前のメニュー) 呼ぶ('menuRect', ['-1', '-1']); // メニューが閉じたら、よけたマスコットを戻す
+      前のメニュー = メニュー;
     };
     var 見張る = function () {
       種類を知らせる();
@@ -163,6 +164,8 @@
       温め時計 = setTimeout(function () { 道具.画面.ホームへ(); 温め時計 = setTimeout(function () { 温め中 = false; }, 900); }, 1500);
       return true;
     };
+    // 小窓のメニューの「ホーム」: 重ね窓を閉じて、小窓のアプリで宿をまるごと開く（ケンジ「ホーム押しても宿に飛ばない」）
+    window.__ykHome = function () { if (!根.hasAttribute('data-小窓') || typeof 橋().openFull !== 'function') return false; 道具.画面.ホームへ(); 呼ぶ('openFull'); return true; };
     // 戻るボタン: 開いているもの（メニュー・チャット・窓）を全部閉じる → 見張りが close を呼ぶ
     window.__ykBack = function () { 道具.画面.ホームへ(); return true; };
   }

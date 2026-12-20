@@ -22,6 +22,8 @@ final class Bridge {
     @JavascriptInterface public String getSettings() { return s.prefs.all().toString(); }
     @JavascriptInterface public boolean setSetting(String k, String json) { s.prefs.put(k, json); ui(() -> s.settingChanged(k)); return true; }
     @JavascriptInterface public boolean close() { ui(s::closePanel); return true; }
+    /** 宿をまるごと開く（小窓のメニューの「ホーム」）。重ね窓を閉じて、小窓のアプリの画面を前に出す */
+    @JavascriptInterface public boolean openFull() { ui(() -> { s.closePanel(); s.startActivity(new Intent(s, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }); return true; }
     /** 宿が今出しているもの（メニューだけ＝'メニュー'、ほか＝'他'）。メニューの間はマスコットを出したままにする */
     @JavascriptInterface public boolean panelKind(String k) { ui(() -> s.setPanelKind(k)); return true; }
     /** メニューの上と下（宿の px）。マスコットがメニューの後ろに隠れるときは、メニューの上か下へよける */
