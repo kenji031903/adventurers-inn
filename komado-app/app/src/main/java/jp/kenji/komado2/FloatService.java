@@ -89,9 +89,9 @@ public final class FloatService extends Service {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         dp = getResources().getDisplayMetrics().density;
         goForeground(false);
+        buildMascot(); // マスコットを先に置く＝宿の窓の下になる。メニューを開いたとき、マスコットはメニューの後ろから見える（ボタンをふさがない）
         buildWeb();
         buildLantern();
-        buildMascot();
         login = new LoginKeep(this);
         login.restoreThen(() -> { refreshNote(); web.loadUrl(BuildConfig.INN_URL); }); // 閉じても、ログインの印を戻してから宿を開く
     }
