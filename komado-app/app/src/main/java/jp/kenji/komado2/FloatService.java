@@ -93,7 +93,7 @@ public final class FloatService extends Service {
         buildLantern();
         buildMascot();
         login = new LoginKeep(this);
-        login.restoreThen(() -> web.loadUrl(BuildConfig.INN_URL)); // 閉じても、ログインの印を戻してから宿を開く
+        login.restoreThen(() -> { refreshNote(); web.loadUrl(BuildConfig.INN_URL); }); // 閉じても、ログインの印を戻してから宿を開く
     }
     private LoginKeep login;
 
@@ -131,14 +131,26 @@ public final class FloatService extends Service {
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("float", "小窓", NotificationManager.IMPORTANCE_MIN));
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(this, "float").setSmallIcon(android.R.drawable.star_on)
-                .setContentTitle("小窓").setContentText("ランタンとマスコットが浮いています").setContentIntent(pi).setOngoing(true).build();
+        Notification n = note(pi);
         int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         boolean mic = fromUi && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         try { startForeground(1, n, mic ? type | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : type); micFg = mic; }
         catch (Exception e) { micFg = false; try { startForeground(1, n, type); } catch (Exception e2) { Log.w(TAG, "前面にできない", e2); } }
     }
     private boolean micFg;
+
+    /** お知らせの中身。ログインの印があるかも書く（うまくいかないとき、ケンジがお知らせを見れば分かる） */
+    private Notification note(PendingIntent pi) {
+        String st = login == null ? "" : login.status();
+        return new Notification.Builder(this, "float").setSmallIcon(android.R.drawable.star_on)
+                .setContentTitle("小窓 " + BuildConfig.VERSION_NAME).setContentText(st.isEmpty() ? "ランタンとマスコットが浮いています" : st)
+                .setStyle(new Notification.BigTextStyle().bigText("ランタンとマスコットが浮いています\n" + st))
+                .setContentIntent(pi).setOngoing(true).build();
+    }
+    void refreshNote() {
+        PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        try { getSystemService(NotificationManager.class).notify(1, note(pi)); } catch (Exception ignored) { }
+    }
     /** 再起動のあとなどでマイクの印がないとき、ケンジが窓を開いた（触った）今のうちに付け直す */
     private void ensureMicFg() {
         if (micFg || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
@@ -176,7 +188,7 @@ public final class FloatService extends Service {
                 if (loadFailed) return;
                 if (!url.startsWith(BuildConfig.INN_URL) && !pageReady) return;
                 pageReady = true; retryMs = 4000;
-                login.save();
+                login.save(); refreshNote();
                 if (BuildConfig.DEBUG) testCookieOnce();
                 Log.i(TAG, "KOMADO_READY_MS " + (SystemClock.uptimeMillis() - createdAt) + " " + url);
                 applyMode();

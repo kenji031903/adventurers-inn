@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- 前の小窓が入っているかを見るため（マスコットが2人になる） -->
+    <queries>
+        <package android:name="jp.kenji.komadonew" />
+        <package android:name="jp.kenji.yadokomado" />
+    </queries>
 
     <application
         android:label="@string/app_name"

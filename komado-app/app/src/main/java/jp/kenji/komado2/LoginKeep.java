@@ -65,6 +65,13 @@ final class LoginKeep {
         });
     }
 
+    /** お知らせに出す一行: 今の印・しまった印 */
+    String status() {
+        long exp = sp.getLong("exp", 0);
+        String kept = exp > now() ? "しまった印 あり（" + new java.text.SimpleDateFormat("yyyy/M/d", java.util.Locale.JAPAN).format(new java.util.Date(exp * 1000)) + " まで）" : "しまった印 なし";
+        return "ログイン " + (current() != null ? "あり" : "なし") + "・" + kept;
+    }
+
     /** 期限切れ・ログアウトのときに忘れる */
     void forget() { sp.edit().clear().apply(); }
 

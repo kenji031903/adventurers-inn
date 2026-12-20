@@ -63,6 +63,26 @@ public final class MainActivity extends Activity {
         startForegroundService(new Intent(this, FloatService.class).putExtra("fromUi", true));
         attachWhenReady(0);
         hideBars();
+        askRemoveOld();
+    }
+
+    /** 前の小窓（試作・いつもの）が入っていると、マスコットが2人浮く。消すかを1つずつ聞く（消すのは Android の確かめ画面で、ケンジが押す） */
+    private static final String[][] OLD = { {"jp.kenji.komadonew", "試作の小窓（v0.4）"}, {"jp.kenji.yadokomado", "前の小窓（v3.89）"} };
+    private boolean asking;
+    private void askRemoveOld() {
+        if (asking) return;
+        for (String[] o : OLD) {
+            try { getPackageManager().getPackageInfo(o[0], 0); } catch (PackageManager.NameNotFoundException e) { continue; }
+            asking = true;
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("前の小窓が入っています")
+                .setMessage(o[1] + " が入っていて、マスコットが2人になったり、前の小窓のログイン画面が出たりします。消しますか？\n（「消す」を押すと Android の確かめが出るので「OK」）")
+                .setPositiveButton("消す", (d, w) -> { asking = false; startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + o[0]))); })
+                .setNegativeButton("あとで", (d, w) -> asking = false)
+                .setOnCancelListener(d -> asking = false)
+                .show();
+            return;
+        }
     }
 
     private void attachWhenReady(int tries) {

@@ -3,6 +3,7 @@
 set -x
 O=out; P=jp.kenji.komado2
 adb install -r -g $O/komado2-debug-mihon.apk
+adb install -r koe-no-mado/shin-komado-v0.4.apk || true   # 前の試作が入っているときに「消しますか」が出るか
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell pm grant $P android.permission.RECORD_AUDIO
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
@@ -10,6 +11,7 @@ adb logcat -c
 adb shell am start -W -n $P/.MainActivity
 sleep 12
 adb exec-out screencap -p > $O/1_全画面.png
+adb shell dumpsys notification --noredact | grep -E 'android.title|android.text|android.bigText' | grep -i -A2 '小窓' > $O/お知らせ.txt
 adb shell input keyevent KEYCODE_HOME
 # 宿が読めて、見えないまま温め終わるのを待つ（最大 90 秒）
 for t in $(seq 1 45); do adb logcat -d | grep -q KOMADO_WARM && break; sleep 2; done
@@ -33,6 +35,7 @@ M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')
 if [ -n "$M" ]; then adb shell input tap $M; sleep 3; adb exec-out screencap -p > $O/5_メニュー.png; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
 adb logcat -d > $O/logcat.txt
 # 閉じても（プロセスが消えても）ログインの印が残るか
+adb shell dumpsys notification --noredact | grep -E 'android.title|android.text|android.bigText' | grep -i -A2 '小窓' >> $O/お知らせ.txt
 adb logcat -d | grep KOMADO_COOKIE > $O/ログインの試し.txt
 echo "--- force-stop して開き直す ---" >> $O/ログインの試し.txt
 adb shell am force-stop $P; sleep 2; adb logcat -c
