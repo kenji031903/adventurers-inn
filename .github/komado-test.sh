@@ -32,7 +32,12 @@ for i in 1 2 3; do
   adb exec-out screencap -p > $O/4_閉じた_$i.png
 done
 M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')
-if [ -n "$M" ]; then adb shell input tap $M; sleep 3; adb exec-out screencap -p > $O/5_メニュー.png; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+if [ -n "$M" ]; then adb shell input tap $M; sleep 3; adb exec-out screencap -p > $O/5_メニュー.png
+  adb shell input tap 165 1545; sleep 5   # メニューの「🏠 ホーム」→ まるごとの宿が前に出るか
+  adb exec-out screencap -p > $O/6_ホーム.png
+  adb shell dumpsys activity activities | grep -m2 -E 'topResumedActivity|mResumedActivity' > $O/6_ホームの前.txt
+  adb shell input keyevent KEYCODE_HOME; sleep 3
+  adb exec-out screencap -p > $O/7_戻った.png; fi
 adb logcat -d > $O/logcat.txt
 # 閉じても（プロセスが消えても）ログインの印が残るか
 adb shell dumpsys notification --noredact | grep -E 'android.title|android.text|android.bigText' | grep -i -A2 '小窓' >> $O/お知らせ.txt
