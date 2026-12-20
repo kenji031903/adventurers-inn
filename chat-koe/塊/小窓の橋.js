@@ -116,26 +116,37 @@
       var m = document.querySelector('.土台-メニュー'); if (m && !m.hidden) return true;
       return !!document.querySelector('[data-窓]:not([hidden])');
     };
-    var 閉じ待ち = 0, 開けた時 = 0;
+    var 閉じ待ち = 0, 開けた時 = 0, 置いた高さ = null, 温め中 = false, 温め時計 = 0;
     var 見張る = function () {
       clearTimeout(閉じ待ち);
       if (!根.hasAttribute('data-小窓')) return;
       閉じ待ち = setTimeout(function () {
-        if (!根.hasAttribute('data-小窓')) return;
+        if (!根.hasAttribute('data-小窓') || 温め中) return;
         if (Date.now() - 開けた時 < 300) { 見張る(); return; }
         if (開いている()) return;
         var l = 灯(), y = null; if (l) { var r = l.getBoundingClientRect(); y = (r.top + r.height / 2) / Math.max(1, innerHeight); }
-        呼ぶ('close'); if (y != null && isFinite(y)) 呼ぶ('lanternAt', [String(y)]);
+        呼ぶ('close');
+        // 宿の中で灯を動かしたときだけ、アプリの灯もそこへ（動かしていないのに返すと、少しずつずれていく）
+        if (y != null && isFinite(y) && (置いた高さ == null || Math.abs(y - 置いた高さ) * innerHeight > 24)) 呼ぶ('lanternAt', [String(y)]);
       }, 360);
     };
     new MutationObserver(見張る).observe(根, { attributes: true, attributeFilter: ['data-話す'] });
     new MutationObserver(見張る).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
     window.__ykOpen = function (何, y) {
       開けた時 = Date.now();
+      if (温め中) { clearTimeout(温め時計); 温め中 = false; 道具.画面.ホームへ(); } // 温めの途中で開かれたら、温めはやめる
       var l = 灯(); if (l && y != null && isFinite(+y)) { var v = Math.min(0.92, Math.max(0.08, +y)); l.style.top = 'calc(' + (v * 100).toFixed(2) + '% - 30px)'; }
+      置いた高さ = null; if (l) { var r0 = l.getBoundingClientRect(); 置いた高さ = (r0.top + r0.height / 2) / Math.max(1, innerHeight); }
       if (何 === 'メニュー') 道具.画面.メニューを開く(true);
       else if (!何 || 何 === '話す') 道具.画面.話すを開く(true);
       else 道具.画面.ページを見せる(String(何));
+      return true;
+    };
+    // 温め: 宿を読みこんだあと、見えないまま一度チャットを開いて閉じる。1回目に開くときも速くなる
+    window.__ykWarm = function () {
+      if (!根.hasAttribute('data-小窓') || 根.hasAttribute('data-話す')) return false;
+      温め中 = true; 道具.画面.話すを開く(true);
+      温め時計 = setTimeout(function () { 道具.画面.ホームへ(); 温め時計 = setTimeout(function () { 温め中 = false; }, 900); }, 1500);
       return true;
     };
     // 戻るボタン: 開いているもの（メニュー・チャット・窓）を全部閉じる → 見張りが close を呼ぶ

@@ -322,8 +322,8 @@ public final class FloatService extends Service {
     private void showPanelNow() {
         if (panelOpen || fullMode) return;
         panelOpen = true;
+        showFloats(false); // 灯とマスコットを先に消す（同じ絵の中で窓が出る）
         setPanelFlags(true); wm.updateViewLayout(webBox, webLp);
-        showFloats(false);
         webBox.requestFocus();
     }
 
@@ -332,6 +332,7 @@ public final class FloatService extends Service {
         panelOpen = false;
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(true);
+        lantern.post(this::logPositions);
     }
 
     private void backPressed() {
@@ -341,6 +342,7 @@ public final class FloatService extends Service {
     void moveLanternTo(float y) {
         prefs.lanternY(y); lanternLp.y = lanternTop(prefs.lanternY());
         if (lantern.isAttachedToWindow()) wm.updateViewLayout(lantern, lanternLp);
+        lantern.post(this::logPositions);
     }
 
     private void showFloats(boolean b) {
@@ -379,6 +381,14 @@ public final class FloatService extends Service {
     /** 宿に今の姿を伝える（小窓の重ね窓＝透明な宿／まるごと＝いつもの宿） */
     private void applyMode() {
         web.evaluateJavascript("(function(){var r=document.documentElement;" + (fullMode ? "r.removeAttribute('data-小窓');" : "if(window.__ykOpen)r.setAttribute('data-小窓','');") + "})()", null);
+        if (!fullMode && pageReady && !warmed) main.postDelayed(this::warm, 1500);
+    }
+
+    /** 見えないまま一度チャットを開いて閉じておく（1回目に開くときも、もう絵ができている） */
+    private boolean warmed;
+    private void warm() {
+        if (warmed || fullMode || panelOpen || !pageReady) return;
+        web.evaluateJavascript("(window.__ykWarm?__ykWarm():false)", r -> { if ("true".equals(r)) { warmed = true; Log.i(TAG, "KOMADO_WARM"); } });
     }
 
     // ---------- 吹き出し（宿の 道具.小窓.吹き出し）

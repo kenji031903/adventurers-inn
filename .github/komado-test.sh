@@ -16,7 +16,9 @@ adb exec-out screencap -p > $O/2_浮いている.png
 L=$(adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}')
 M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')
 echo "灯 $L / マスコット $M" > $O/座標.txt
+灯() { adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}'; }
 for i in 1 2 3; do
+  L=$(灯); echo "$i 回目 灯 $L" >> $O/座標.txt
   adb shell screenrecord --time-limit 4 /sdcard/open$i.mp4 &
   R=$!; sleep 1
   adb shell input tap $L
@@ -25,7 +27,8 @@ for i in 1 2 3; do
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb exec-out screencap -p > $O/4_閉じた_$i.png
 done
+M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')
 if [ -n "$M" ]; then adb shell input tap $M; sleep 3; adb exec-out screencap -p > $O/5_メニュー.png; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
 adb logcat -d > $O/logcat.txt
-grep -E 'KOMADO_|AndroidRuntime|FATAL|chromium.*(Uncaught|Error)' $O/logcat.txt > $O/要点.txt
+grep -E 'KOMADO_|AndroidRuntime: |AndroidRuntime|FATAL|chromium.*(Uncaught|Error)' $O/logcat.txt > $O/要点.txt
 true
