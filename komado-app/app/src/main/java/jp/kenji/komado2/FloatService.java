@@ -144,9 +144,24 @@ public final class FloatService extends Service {
         String st = login == null ? "" : login.status();
         return new Notification.Builder(this, "float").setSmallIcon(android.R.drawable.star_on)
                 .setContentTitle("小窓 " + BuildConfig.VERSION_NAME).setContentText(st.isEmpty() ? "ランタンとマスコットが浮いています" : st)
-                .setStyle(new Notification.BigTextStyle().bigText("ランタンとマスコットが浮いています\n" + st))
+                .setStyle(new Notification.BigTextStyle().bigText("ランタンとマスコットが浮いています\n" + st + (trail.length() > 0 ? "\n通った道:\n" + trail : "")))
                 .setContentIntent(pi).setOngoing(true).build();
     }
+    /** 通った道（ページの場所だけ。? から後ろは書かない＝印や数字は残さない）。うまくいかないとき、お知らせを見れば分かる */
+    private final StringBuilder trail = new StringBuilder();
+    private void trail(String url, String extra) {
+        try {
+            Uri u = Uri.parse(url); String path = u.getPath() == null ? "" : u.getPath();
+            if (path.length() > 28) path = path.substring(0, 28) + "…";
+            String line = new java.text.SimpleDateFormat("H:mm:ss", java.util.Locale.JAPAN).format(new java.util.Date()) + " " + u.getHost() + path + extra;
+            trail.append(line).append('\n');
+            String[] ls = trail.toString().split("\n");
+            if (ls.length > 8) { trail.setLength(0); for (int i = ls.length - 8; i < ls.length; i++) trail.append(ls[i]).append('\n'); }
+            Log.i(TAG, "KOMADO_NAV " + line);
+            refreshNote();
+        } catch (Exception ignored) { }
+    }
+
     void refreshNote() {
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         try { getSystemService(NotificationManager.class).notify(1, note(pi)); } catch (Exception ignored) { }
@@ -175,7 +190,16 @@ public final class FloatService extends Service {
                 if (insideHost(h)) return false; // 宿と Cloudflare の入口（ログイン）は中で
                 openOutside(u.toString()); closePanel(); return true;
             }
-            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) { loadFailed = false; }
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
+                loadFailed = false; trail(url, "");
+                // ログインの途中（宿の外のページ）に出たら、宿の側の印を「よそから戻ってきても送る」形に付け直す。
+                // Access は戻ってきたときに宿の側の印（CF_AppSession）を見て本人か確かめるが、
+                // アプリの WebView はよそから戻る道でその印を送らないことがあり、ログインが何度もやり直しになる（v1.4 の実機）
+                if (login != null && url != null && !login.host.equals(Uri.parse(url).getHost())) login.relaxForReturn();
+            }
+            @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, android.webkit.WebResourceResponse e) {
+                if (r.isForMainFrame()) trail(r.getUrl().toString(), " ×" + e.getStatusCode());
+            }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
                 if (!r.isForMainFrame()) return;
                 // 宿につながらない（電波・DNS）: 失敗の画面は見せず、少しずつ間をあけて読み直す

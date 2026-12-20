@@ -7,8 +7,8 @@ android {
         applicationId 'jp.kenji.komado2'
         minSdk 26
         targetSdk 35
-        versionCode 5
-        versionName '1.4'
+        versionCode 6
+        versionName '1.5'
         // 宿の住所（CI の試しは GitHub Pages の見本の宿に替える）
         buildConfigField 'String', 'INN_URL', "\"${project.findProperty('innUrl') ?: 'https://yado-k7m3q9.kenji031903.workers.dev/chat-koe/'}\""
     }

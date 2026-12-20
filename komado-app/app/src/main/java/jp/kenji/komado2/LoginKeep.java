@@ -72,6 +72,12 @@ final class LoginKeep {
         }
     }
 
+    /** ログインの途中: 宿の側の印を SameSite=None で付け直す（よそから戻る道でも送られるように）。中身は変えない */
+    void relaxForReturn() {
+        for (String[] c : current())
+            CookieManager.getInstance().setCookie(origin, c[0] + "=" + c[1] + "; Path=/; Secure; SameSite=None");
+    }
+
     /** お知らせに出す一行（名前だけ。中身は出さない） */
     String status() {
         List<String[]> cur = current(), kept = parse(sp.getString("all", null));
