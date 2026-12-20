@@ -117,8 +117,14 @@ public final class FloatService extends Service {
                 .setContentTitle("小窓").setContentText("ランタンとマスコットが浮いています").setContentIntent(pi).setOngoing(true).build();
         int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         boolean mic = fromUi && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        try { startForeground(1, n, mic ? type | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : type); }
-        catch (Exception e) { try { startForeground(1, n, type); } catch (Exception e2) { Log.w(TAG, "前面にできない", e2); } }
+        try { startForeground(1, n, mic ? type | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : type); micFg = mic; }
+        catch (Exception e) { micFg = false; try { startForeground(1, n, type); } catch (Exception e2) { Log.w(TAG, "前面にできない", e2); } }
+    }
+    private boolean micFg;
+    /** 再起動のあとなどでマイクの印がないとき、ケンジが窓を開いた（触った）今のうちに付け直す */
+    private void ensureMicFg() {
+        if (micFg || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
+        goForeground(true);
     }
 
     // ---------- ③ 宿の重ね窓
@@ -313,6 +319,7 @@ public final class FloatService extends Service {
     // ---------- 開く・閉じる
     void openPanel(String what) {
         if (fullMode) return;
+        ensureMicFg();
         if (loadFailed) { say("小窓", "宿につながらないみたい。つなぎ直してるね"); main.removeCallbacks(retryLoad); retryMs = 4000; retryLoad.run(); return; }
         if (!pageReady) { pendingOpen = what; showPanelNow(); return; } // まだ温め中: 先に窓を出し、宿が読めたら開く
         openAskedAt = SystemClock.uptimeMillis();
@@ -392,7 +399,7 @@ public final class FloatService extends Service {
 
     /** 宿に今の姿を伝える（小窓の重ね窓＝透明な宿／まるごと＝いつもの宿） */
     private void applyMode() {
-        web.evaluateJavascript("(function(){var r=document.documentElement;" + (fullMode ? "r.removeAttribute('data-小窓');" : "if(window.__ykOpen)r.setAttribute('data-小窓','');") + "})()", null);
+        web.evaluateJavascript("(function(){var r=document.documentElement;if(!r)return;" + (fullMode ? "r.removeAttribute('data-小窓');" : "if(window.__ykOpen)r.setAttribute('data-小窓','');") + "})()", null);
         if (!fullMode && pageReady && !warmed) main.postDelayed(this::warm, 1500);
     }
 

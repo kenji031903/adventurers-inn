@@ -32,5 +32,8 @@ done
 M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')
 if [ -n "$M" ]; then adb shell input tap $M; sleep 3; adb exec-out screencap -p > $O/5_メニュー.png; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
 adb logcat -d > $O/logcat.txt
+# ケンジに渡す署名ずみの版が入るか（試し用と鍵がちがうので、いったん消してから）
+S=$(ls koe-no-mado/komado2-v*.apk 2>/dev/null | tail -1)
+if [ -n "$S" ]; then adb uninstall $P; adb install "$S" > $O/署名の試し.txt 2>&1; echo "$S" >> $O/署名の試し.txt; adb shell dumpsys package $P | grep -E 'versionName|signatures' >> $O/署名の試し.txt; fi
 grep -E 'KOMADO_|AndroidRuntime: |AndroidRuntime|FATAL|chromium.*(Uncaught|Error)' $O/logcat.txt > $O/要点.txt
 true
