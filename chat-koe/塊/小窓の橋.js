@@ -1,4 +1,4 @@
-// 小窓の橋（版9 12-20 セツナ: 新しい小窓 v1。橋に komadoMode があるときは重ね窓の中の透明な宿。__ykOpen で開き、全部閉じたら close と lanternAt でアプリへ返す）
+// 小窓の橋（版10 12-20 セツナ: 全画面で読みこんでも小窓の仕組みが入る。版9: 新しい小窓 v1。橋に komadoMode があるときは重ね窓の中の透明な宿。__ykOpen で開き、全部閉じたら close と lanternAt でアプリへ返す）
 // 小窓の橋（版8: マイクの許可。一時隠れる(ms)=hideOverlay・マイクの許可=micAllowed・マイクを頼む=askMic。まだない橋では何もしない（愛莉への頼み 31）)
 // 小窓の橋（版7: ブラウザの幕でも流せるよう 前の動画・動画の位置・動画ID を出す）
 // 小窓の橋（版6: スクリーンのテレビ。v243 の 1階案17 と同じ橋 tvAvailable/tvOpen/tvMove/tvClose。アプリは __ykTv(種,値)・__ykTvResume(url) を呼ぶ。見ていた動画と秒をここで覚え、次は続きから）
@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v9', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v10', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -106,8 +106,10 @@
 
   // 版9: 新しい小窓（jp.kenji.komado2）の重ね窓。部屋・上の帯・浮く子は出さず（小窓が自分で描く）、ランタン・チャット・メニュー・窓だけを透明な宿で出す。
   //   アプリはランタンを押すと __ykOpen('話す', y)、マスコットを押すと __ykOpen('メニュー')。チャット・メニュー・窓が全部閉じたら close と lanternAt(y) を呼ぶ
-  if (橋() && 呼ぶ('komadoMode') === true) {
-    var 根 = document.documentElement; 根.setAttribute('data-小窓', '');
+  // 新しい小窓は宿を全画面のまま読みこむこともある。だから仕組みはいつも入れておき、
+  // 透かす・閉じたら返すは data-小窓 が付いている間だけ（付け外しはアプリが行う）
+  if (橋() && typeof 橋().komadoMode === 'function') {
+    var 根 = document.documentElement; if (呼ぶ('komadoMode') === true) 根.setAttribute('data-小窓', '');
     var 灯 = function () { return document.querySelector('.土台-灯'); };
     var 開いている = function () {
       if (根.hasAttribute('data-話す')) return true;
@@ -117,7 +119,9 @@
     var 閉じ待ち = 0, 開けた時 = 0;
     var 見張る = function () {
       clearTimeout(閉じ待ち);
+      if (!根.hasAttribute('data-小窓')) return;
       閉じ待ち = setTimeout(function () {
+        if (!根.hasAttribute('data-小窓')) return;
         if (Date.now() - 開けた時 < 300) { 見張る(); return; }
         if (開いている()) return;
         var l = 灯(), y = null; if (l) { var r = l.getBoundingClientRect(); y = (r.top + r.height / 2) / Math.max(1, innerHeight); }
