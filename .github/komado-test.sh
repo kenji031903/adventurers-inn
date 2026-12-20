@@ -40,7 +40,9 @@ adb shell am start -W -n $P/.MainActivity; sleep 15
 adb logcat -d | grep KOMADO_COOKIE >> $O/ログインの試し.txt
 echo "--- WebView の印を消してから開き直す（しまった印から戻るか） ---" >> $O/ログインの試し.txt
 adb shell am force-stop $P; sleep 2; adb logcat -c
-adb shell run-as $P sh -c 'rm -f app_webview/Default/Cookies app_webview/Default/Cookies-journal; ls app_webview/Default' >> $O/ログインの試し.txt 2>&1
+adb shell "run-as $P find . -name 'Cookies*'" >> $O/ログインの試し.txt 2>&1
+for f in $(adb shell "run-as $P find . -name 'Cookies*'" | tr -d '\r'); do adb shell "run-as $P rm -f $f"; done
+echo "消したあと:" >> $O/ログインの試し.txt; adb shell "run-as $P find . -name 'Cookies*'" >> $O/ログインの試し.txt 2>&1
 adb shell am start -W -n $P/.MainActivity; sleep 15
 adb logcat -d | grep -E 'KOMADO_COOKIE|KOMADO_READY' >> $O/ログインの試し.txt
 echo "--- もう一度 ---" >> $O/ログインの試し.txt
