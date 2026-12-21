@@ -1595,3 +1595,4 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 
 /* 12-21 チャット v34: LINE みたいな「既読」（返事が来るまで子の泡は出さない）。ケンジの泡（右）の下に小さく */
 .ch-既読{align-self:flex-end;margin:-4px 66px 6px 0;font-size:11px;line-height:1.2;color:var(--薄い字,#8a7a62);opacity:.85;letter-spacing:.05em}
+.sk-検索の欄{display:block;width:100%;box-sizing:border-box;height:44px;font-size:16px;padding:0 12px;margin:4px 0 8px;border:1px solid var(--枠);border-radius:10px;background:var(--面);color:inherit}

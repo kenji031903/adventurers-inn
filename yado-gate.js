@@ -123,6 +123,9 @@ export class YadoKura extends DurableObject {
     if (n > 4000) this.sql.exec('DELETE FROM shina WHERE k IN (SELECT k FROM shina ORDER BY t ASC LIMIT ?)', n - 3500);
   }
   sutete(katamari) { this.sql.exec('DELETE FROM shina WHERE katamari = ?', katamari); }
+  // 12-21 書庫の索引: 'tsukuri'（作っている途中）と 'deki'（出来た索引）を1行ずつ JSON で置く
+  sakuin_yomu(k) { this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); const r = this.sql.exec('SELECT v, t FROM sakuin WHERE k = ?', k).toArray()[0]; return r ? { v: r.v, t: r.t } : null; }
+  sakuin_oku(k, v) { this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); this.sql.exec('INSERT OR REPLACE INTO sakuin (k, v, t) VALUES (?, ?, ?)', k, v, Date.now()); }
 }
 function 倉(env) { return env.KURA.get(env.KURA.idFromName('宿の倉')); }
 async function 印(文) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(文))); return Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join(''); }
@@ -183,6 +186,7 @@ async function 答えの帳(req, env) {
     return 返す({ 済: true, 数: 列.length }, 200);
   }
   if (d && d.読む) return 返す({ 答え: await 主.kotae_list() }, 200);
+  if (d && d.索引) { const x = await 主.sakuin_yomu('deki'); return new Response(x ? x.v : '{"本":[]}', { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }); }
   return 返す({ わけ: '何をするかがない' }, 400);
 }
 async function 温める(env) {
@@ -196,8 +200,49 @@ async function 温める(env) {
   }));
 }
 
+// 12-21 書庫の索引（ケンジ「書庫の検索を早くしたい」）: 書庫の検索は棚を1つずつ宿（GAS）に聞いて回るので遅かった。
+//   5分ごとの時計で、資料室（根 v:資料室）と作品箱（根 w:now）の棚を少しずつ（1回 16 棚まで・4つずつ）宿の 木の中 で読み、
+//   全部の紙と棚の名前を1つの索引にする。読み終えたら 出来 に置き、30分たったら また頭から作り直す。画面は索引から一瞬で探す。
+//   Cloudflare の1回の呼び出しの数に収まるように少しずつ。宿の側（GAS）は変えない
+const 索引の根 = [['資料室', 'v:資料室'], ['作品箱', 'w:now']];
+async function 索引を進める(env) {
+  if (!env.YADO_KEY || !env.KURA) return;
+  const 時 = (new Date().getUTCHours() + 9) % 24; if (時 >= 2 && 時 < 6) return;
+  const 口 = await 本館の口(env); if (!口) return;
+  const 主 = 倉(env);
+  let 作 = null; try { const x = await 主.sakuin_yomu('tsukuri'); 作 = x ? JSON.parse(x.v) : null; } catch (e) { 作 = null; }
+  if (!作 || !Array.isArray(作.待ち)) {
+    const 出 = await 主.sakuin_yomu('deki');
+    if (出 && Date.now() - 出.t < 30 * 60e3) return;
+    作 = { 始: Date.now(), 待ち: 索引の根.map(r => [r[0], []]), 本: [], 棚数: 0 };
+  }
+  let 残り = 16;
+  async function 一つ() {
+    while (残り > 0 && 作.待ち.length) {
+      残り--;
+      const [印, 段] = 作.待ち.shift(), 根 = (索引の根.find(r => r[0] === 印) || [])[1];
+      if (!根 || 段.length > 12) continue;
+      let j = null;
+      try { const r = await 宿を呼ぶ(env, 口, '知識の書庫', '木の中', JSON.stringify({ 根, 道: 段 }), false); if (r.番号 === 200) j = JSON.parse(new TextDecoder().decode(r.中)); } catch (e) { j = null; }
+      if (!j || !Array.isArray(j.中)) { if (!作.やり直し) 作.やり直し = 0; if (作.やり直し++ < 20) 作.待ち.push([印, 段]); continue; }
+      作.棚数++;
+      for (const x of j.中) {
+        const 名 = String(x && x.名 || ''); if (!名) continue;
+        const 種 = x.種 === '棚' ? '棚' : x.種 === '本' ? '本' : '紙';
+        if (作.本.length < 40000) 作.本.push([印, 段.join('/'), 名, 種, String(x.更新 || '').slice(0, 16)]);
+        if (種 === '棚') 作.待ち.push([印, 段.concat([名])]);
+      }
+    }
+  }
+  await Promise.all([一つ(), 一つ(), 一つ(), 一つ()]);
+  if (!作.待ち.length) {
+    await 主.sakuin_oku('deki', JSON.stringify({ 時: Date.now(), 棚数: 作.棚数, 本: 作.本 }));
+    await 主.sakuin_oku('tsukuri', 'null');
+  } else await 主.sakuin_oku('tsukuri', JSON.stringify(作));
+}
+
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([本館を起こす(env).catch(() => { }), 温める(env).catch(() => { })])); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([本館を起こす(env).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { })])); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae') return env.ASSETS.fetch(req);
