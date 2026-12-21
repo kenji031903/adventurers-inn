@@ -786,6 +786,8 @@ html,body{overflow-x:clip}
 .土台-話す{z-index:2000}
 html[data-話す] .土台-灯{z-index:2003}
 .土台-灯{z-index:2001}
+/* 12-21 ケンジ「パソコンでマスコットメニューがチャットに隠れる」: メニューはチャットの板より上、ランタンより下 */
+.土台-メニュー{z-index:2002}
 /* 12-18 ケンジ「タブ2段は場所だけ取る」: チャットの 💬MAX/🔑API/✨セツナ を上のタブの席に入れて1段に。質問箱は右のタブ。様子（起きてる・返事待ち）は右上に小さく浮かべる */
 .土台-札の席{grid-column:span 3;display:flex;gap:4px;min-width:0}
 .土台-札の席 .ch-先{flex:1 1 0;min-width:0;max-width:none;height:46px}
@@ -1590,3 +1592,6 @@ html[data-小窓] .土台-話す頭{padding-top:calc(var(--小窓-上,0px) + 6px
 html[data-小窓] .土台-窓置き{top:max(40px,calc(var(--小窓-上,0px) + 12px))}
 html[data-小窓] .部-見る-閉,html[data-小窓] .部-見る-他{top:calc(var(--小窓-上,0px) + 10px)}
 html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
+
+/* 12-21 チャット v34: LINE みたいな「既読」（返事が来るまで子の泡は出さない）。ケンジの泡（右）の下に小さく */
+.ch-既読{align-self:flex-end;margin:-4px 66px 6px 0;font-size:11px;line-height:1.2;color:var(--薄い字,#8a7a62);opacity:.85;letter-spacing:.05em}

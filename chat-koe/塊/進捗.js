@@ -35,7 +35,7 @@
 //     ③ 今の 宿の道 お願い事・引き出しの質問 から作った行（①が来るまでのつなぎ）。
 //   質問に答えると 合図「質問に答える」で質問箱の 答える（📥ストックへ・1か所）。
 // 版2: Duet のタスクの形・頼みの中で答える。版1: 一覧と小部屋の数
-土台.塊を登録({ 名前: '進捗', 版: 'v15', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '掲示板', '小部屋', '鍵', '泡', '小窓'], 席: 'ページ', 聞く: [], 出す: ['進捗の数', '質問に答える', 'やることを話す', '答えを送る', '書庫で開く'] }, function (道具) {
+土台.塊を登録({ 名前: '進捗', 版: 'v16', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '掲示板', '小部屋', '鍵', '泡', '小窓'], 席: 'ページ', 聞く: [], 出す: ['進捗の数', '質問に答える', 'やることを話す', '答えを送る', '書庫で開く'] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 源 = 蔵.読む('源', null) || { 行: [], 願: [], 問: [], セ: [] }, 開いた目標 = '', 開いた塊 = {}, ほかを開く = false, 読んだ時 = 0, 針 = 0, まちがい = '';
   var 答えた = 蔵.読む('答えた', {}) || {}, 下書き = 蔵.読む('下書き', {}) || {};
@@ -155,7 +155,7 @@
       if (願.__まちがい) わけ.push('頼みの帳面を読めなかった（' + 短く(願.__まちがい, 50) + '）');
       まちがい = わけ.join('・');
       蔵.書く('源', 源); 読んだ時 = Date.now(); 様.textContent = new Date().toTimeString().slice(0, 5);
-      描く();
+      if (打っている()) 描き待ち = true; else 描く(); // 打っている間は作り直さない（離れたら描く）
     });
   }
   function 回す() { clearTimeout(針); 針 = setTimeout(function () { if (!箱.closest('[hidden]') && !document.hidden) 読む(); else 回す(); }, 30000); }
@@ -169,7 +169,16 @@
   }
   function 一つの顔(親, 誰) { var s = 道具.泡.顔の丸(文(誰), { 大きさ: 22, 組: 'shk-顔' }); 親.appendChild(s); return s; } // 版10: 丸い顔は 泡 の部品（チャットと同じ顔・見切れない）
 
+  // 版16（12-21 ケンジ「入力欄に打ってるとき勝手に閉じて、中身もカラになる」）: 30秒ごとの読み直しで一覧を作り直していたので、
+  //   打っている欄も作り直されて字とキーボードが消えていた。打ちかけの字は 書きかけ にしまって作り直しても戻す。打っている間は作り直しを待つ
+  var 書きかけ = {}, 描き待ち = false;
+  function 打っている() { var a = document.activeElement; return !!(a && a.classList && a.classList.contains('shk-書く欄') && 地.contains(a)); }
   function 描く() {
+    var 今の欄 = 打っている() ? document.activeElement.getAttribute('data-鍵') : null;
+    描くだけ();
+    if (今の欄 != null) { var e = Array.prototype.find.call(地.querySelectorAll('.shk-書く欄'), function (x) { return x.getAttribute('data-鍵') === 今の欄; }); if (e) { try { e.focus({ preventScroll: true }); e.setSelectionRange(e.value.length, e.value.length); } catch (er) { } } }
+  }
+  function 描くだけ() {
     地.textContent = ''; var 列 = まとめる();
     var 番の数 = 列.reduce(function (n, g) { return n + g.番.length; }, 0);
     道具.掲示板.出す(道具.合図.進捗の数, { あなたの番: 番の数, 作業中: 列.filter(function (g) { return g.状 === '作業中'; }).length });
@@ -421,13 +430,16 @@
     });
     // 言葉で答える: form の送信で受ける（スマホの改行キー＝送信。keydown の Enter はスマホで来ないことがある）
     var 書 = 要('form', 'shk-書く', c), 欄 = 要('input', 'shk-書く欄', 書); 欄.type = 'text'; 欄.placeholder = '言葉で答える'; 欄.setAttribute('aria-label', 'この質問に言葉で答える'); 欄.setAttribute('enterkeyhint', 'done'); 欄.autocomplete = 'off';
+    欄.setAttribute('data-鍵', k); 欄.value = 書きかけ[k] || '';
+    欄.addEventListener('input', function () { if (欄.value) 書きかけ[k] = 欄.value; else delete 書きかけ[k]; });
     var 送 = 要('button', 'shk-書く送', 書, '✓'); 送.type = 'submit'; 送.setAttribute('aria-label', 'この答えにする');
     送.addEventListener('mousedown', function (e) { e.preventDefault(); }); // 押してもキーボードが閉じず、場所がずれない
-    書.onsubmit = function (e) { e.preventDefault(); var v = 欄.value.trim(); if (!v) { 欄.focus(); return; } try { 欄.blur(); } catch (er) { } 置く(v, -1); };
+    書.onsubmit = function (e) { e.preventDefault(); var v = 欄.value.trim(); if (!v) { 欄.focus(); return; } try { 欄.blur(); } catch (er) { } delete 書きかけ[k]; 置く(v, -1); };
     var 下段 = 要('div', 'shk-問いの下', c);
     var 中 = 要('button', 'shk-小ボ', 下段, '🚫 中止'); 中.type = 'button'; 中.onclick = function () { 置く('🚫 中止（もう要らない。この問いは閉じてね）', -2); };
   }
 
+  地.addEventListener('focusout', function () { if (!描き待ち) return; setTimeout(function () { if (描き待ち && !打っている()) { 描き待ち = false; 描く(); } }, 300); });
   描く();
   setTimeout(function () { 読む(); }, 4000);
   setInterval(function () { if (!document.hidden && (!読んだ時 || Date.now() - 読んだ時 > 300000)) 読む(); }, 60000);
