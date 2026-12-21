@@ -69,6 +69,14 @@ echo "--- もう一度 ---" >> $O/ログインの試し.txt
 adb shell am force-stop $P; sleep 2; adb logcat -c
 adb shell am start -W -n $P/.MainActivity; sleep 15
 adb logcat -d | grep KOMADO_COOKIE >> $O/ログインの試し.txt
+# 12-21 動く子: 設定に 愛莉_星空ドレス_ を入れて開き直し、浮いているマスコットを何枚か写す
+adb shell am force-stop $P; sleep 2; adb logcat -c
+printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n<string name="settings">{&quot;mascotMotion&quot;:&quot;愛莉_星空ドレス_&quot;}</string>\n</map>\n' > /tmp/komado.xml
+adb push /tmp/komado.xml /data/local/tmp/komado.xml
+adb shell "run-as $P sh -c 'mkdir -p shared_prefs; cat /data/local/tmp/komado.xml > shared_prefs/komado.xml'"
+adb shell am start -W -n $P/.MainActivity; sleep 10; adb shell input keyevent KEYCODE_HOME
+for k in 1 2 3 4 5 6; do sleep 7; adb exec-out screencap -p > $O/10_動く子_$k.png; done
+adb logcat -d | grep -iE 'KOMADO|chromium.*(mascot|webm|Uncaught)' | tail -40 > $O/動く子.txt
 # ケンジに渡す署名ずみの版が入るか（試し用と鍵がちがうので、いったん消してから）
 S=$(ls koe-no-mado/komado2-v*.apk 2>/dev/null | tail -1)
 if [ -n "$S" ]; then adb uninstall $P; adb install "$S" > $O/署名の試し.txt 2>&1; echo "$S" >> $O/署名の試し.txt; adb shell dumpsys package $P | grep -E 'versionName|signatures' >> $O/署名の試し.txt; fi

@@ -41,6 +41,8 @@ final class Prefs {
         return String.valueOf(v);
     }
 
+    /** 動く子: "愛莉_星空ドレス_" のような 絵/動く服 の名の頭。空なら止まった絵 */
+    String mascotMotion() { String k = all().optString("mascotMotion", ""); return k.matches("[^/\\\\?#%]{1,40}_") ? k : ""; }
     String mascot() { return all().optString("mascot", "愛莉"); }
     double mascotScale() { double s = all().optDouble("mascotScale", 1.0); return Double.isNaN(s) ? 1.0 : Math.max(0.5, Math.min(5, s)); }
     boolean mascotShown() { return all().optBoolean("mascotShown", true); }

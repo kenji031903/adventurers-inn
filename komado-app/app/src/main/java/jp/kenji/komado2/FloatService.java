@@ -396,6 +396,7 @@ public final class FloatService extends Service {
             @Override public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        stopWalk();
                         sx = e.getRawX(); sy = e.getRawY(); x0 = mascotLp.x; y0 = mascotLp.y; moved = false; longDone = false;
                         main.postDelayed(longPress, 650); return true;
                     case MotionEvent.ACTION_MOVE:
@@ -408,7 +409,7 @@ public final class FloatService extends Service {
                     case MotionEvent.ACTION_UP:
                         main.removeCallbacks(longPress);
                         if (moved) prefs.mascotXY(mascotLp.x, mascotLp.y);
-                        else if (!longDone) { if (panelOpen && "メニュー".equals(panelKind)) backPressed(); else openPanel("メニュー"); } // メニューの間にもう一度押すと閉じる
+                        else if (!longDone) { mascot.wake(); if (panelOpen && "メニュー".equals(panelKind)) backPressed(); else openPanel("メニュー"); } // メニューの間にもう一度押すと閉じる
                         return true;
                     case MotionEvent.ACTION_CANCEL: main.removeCallbacks(longPress); return true;
                 }
@@ -419,7 +420,49 @@ public final class FloatService extends Service {
         mascot.setVisibility(prefs.mascotShown() ? View.VISIBLE : View.GONE);
         wm.addView(mascot, mascotLp);
         refreshMascotImage();
+        applyMotion();
     }
+
+    // ---------- 動く子（12-21）: 宿の 絵/動く服 の透明な動画を小さく流す。ときどき歩く（窓ごと横に動く）・寝る
+    static final String MOTION_BASE = "https://kenji031903.github.io/adventurers-inn/chat-koe/%E7%B5%B5/%E5%8B%95%E3%81%8F%E6%9C%8D/";
+    private android.animation.ValueAnimator walker;
+    private void applyMotion() {
+        String k = prefs.mascotMotion();
+        if (!k.isEmpty()) { mascotLp.width = Math.round(mascotLp.height * 0.6f); if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
+        else { mascotLp.width = ViewGroup.LayoutParams.WRAP_CONTENT; if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
+        mascot.setMotion(k, MOTION_BASE, new MascotView.Host() {
+            @Override public int walk(int ms) {
+                int w = mascotLp.width > 0 ? mascotLp.width : px(60), W = areaW(), x = mascotLp.x;
+                int dir = x + w / 2 < W / 2 ? 1 : -1; if (Math.random() < 0.3) dir = -dir;
+                if (x <= px(8)) dir = 1; if (x + w >= W - px(8)) dir = -1;
+                final int d = dir; main.post(() -> startWalk(d, ms));
+                return dir;
+            }
+            @Override public void aspect(float r) {
+                if (mascot.isAttachedToWindow() && mascotLp.height > 0) {
+                    int w = Math.round(mascotLp.height * Math.max(0.4f, Math.min(1.8f, r))), old = mascotLp.width > 0 ? mascotLp.width : w;
+                    mascotLp.x = clamp(mascotLp.x + (old - w) / 2, 0, Math.max(0, areaW() - w));
+                    mascotLp.width = w; wm.updateViewLayout(mascot, mascotLp);
+                }
+            }
+        });
+    }
+    private void startWalk(int dir, int ms) {
+        stopWalk();
+        if (panelOpen || fullMode || mascot.getVisibility() != View.VISIBLE || dodgeFromY != Integer.MIN_VALUE) return;
+        final int x0 = mascotLp.x, w = mascotLp.width > 0 ? mascotLp.width : mascot.getWidth();
+        final float dist = px(28) * ms / 1000f * dir;
+        walker = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        walker.setDuration(Math.max(500, ms)); walker.setInterpolator(new android.view.animation.LinearInterpolator());
+        walker.addUpdateListener(a -> {
+            if (!mascot.isAttachedToWindow()) return;
+            int nx = clamp(x0 + Math.round(dist * (float) a.getAnimatedValue()), 0, Math.max(0, areaW() - w));
+            if (nx != mascotLp.x) { mascotLp.x = nx; wm.updateViewLayout(mascot, mascotLp); }
+        });
+        walker.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator a) { prefs.mascotXY(mascotLp.x, mascotLp.y); } });
+        walker.start();
+    }
+    private void stopWalk() { if (walker != null) { walker.cancel(); walker = null; } }
 
     private int mascotH() { return px((int) Math.round(104 * prefs.mascotScale())); }
 
@@ -453,7 +496,8 @@ public final class FloatService extends Service {
 
     void settingChanged(String k) {
         if ("mascot".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }
-        if ("mascotScale".equals(k)) { mascotLp.height = mascotH(); if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
+        if ("mascotScale".equals(k)) { mascotLp.height = mascotH(); if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); if (mascot.hasMotion()) applyMotion(); }
+        if ("mascotMotion".equals(k)) applyMotion();
         if ("mascotShown".equals(k)) showFloats(!panelOpen && !fullMode);
     }
 
@@ -514,6 +558,7 @@ public final class FloatService extends Service {
         lantern.setVisibility(b ? View.VISIBLE : View.GONE);
         mascot.setVisibility(b && prefs.mascotShown() ? View.VISIBLE : View.GONE);
         mascot.pauseBreath(!b);
+        if (!b) stopWalk();
         if (!b && bubble != null) bubble.setVisibility(View.GONE);
         for (View v : tabViews) v.setVisibility(b ? View.VISIBLE : View.GONE);
     }
