@@ -1596,3 +1596,9 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 /* 12-21 チャット v34: LINE みたいな「既読」（返事が来るまで子の泡は出さない）。ケンジの泡（右）の下に小さく */
 .ch-既読{align-self:flex-end;margin:-4px 66px 6px 0;font-size:11px;line-height:1.2;color:var(--薄い字,#8a7a62);opacity:.85;letter-spacing:.05em}
 .sk-検索の欄{display:block;width:100%;box-sizing:border-box;height:44px;font-size:16px;padding:0 12px;margin:4px 0 8px;border:1px solid var(--枠);border-radius:10px;background:var(--面);color:inherit}
+/* 12-21 ケンジ「キーボードが出ていても下の帯を見えるように・なるべく一列・アイコンだけ」: ボードの下の帯は紙の下に貼りつく1列 */
+.sd-ボードの下{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;gap:8px;justify-content:flex-start;background:var(--面);padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));margin-top:6px}
+.sd-ボードの下 .部-ボ{flex:none}
+.sd-ボードの下 .部-ボ[data-戻す="1"]{outline:2px solid var(--差し色,#c9902f)}
+.sd-ボードの時{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;opacity:.8}
+.sd-ボードの紙{min-height:min(40dvh,480px)}

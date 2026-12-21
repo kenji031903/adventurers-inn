@@ -313,6 +313,9 @@ public final class FloatService extends Service {
                 if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP && panelOpen && !fullMode) { backPressed(); return true; }
                 return super.dispatchKeyEvent(e);
             }
+            // 12-21: 字の長押し（コピー・貼り付け）の帯は、浮いている窓では自分で出す
+            @Override public android.view.ActionMode startActionModeForChild(View child, android.view.ActionMode.Callback cb, int type) { return SelectBar.start(this, child, cb); }
+            @Override public android.view.ActionMode startActionModeForChild(View child, android.view.ActionMode.Callback cb) { return SelectBar.start(this, child, cb); }
         };
         webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         webLp = overlayLp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);

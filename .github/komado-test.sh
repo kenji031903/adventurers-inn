@@ -31,6 +31,11 @@ for i in 1 2 3; do
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb exec-out screencap -p > $O/4_閉じた_$i.png
 done
+# 12-21 字の長押し（コピーの帯）: チャットを開いて、あちこち長押しして写す
+L=$(lant); adb shell input tap $L; sleep 3
+n=0; for xy in "540 700" "540 1000" "540 1300" "300 1600" "540 1900"; do n=$((n+1)); adb shell input swipe $xy $xy 900; sleep 2; adb exec-out screencap -p > $O/8_長押し_$n.png; done
+adb logcat -d | grep KOMADO_SELECT > $O/長押しの試し.txt
+adb shell input keyevent KEYCODE_BACK; sleep 2
 M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')
 if [ -n "$M" ]; then adb shell input tap $M; sleep 3; adb exec-out screencap -p > $O/5_メニュー.png
   adb shell input tap 165 1545; sleep 5   # メニューの「🏠 ホーム」→ まるごとの宿が前に出るか
