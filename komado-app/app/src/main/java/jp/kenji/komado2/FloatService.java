@@ -439,7 +439,7 @@ public final class FloatService extends Service {
                 final int d = dir; main.post(() -> startWalk(d, ms));
                 return dir;
             }
-            @Override public void failed() { Log.i(TAG, "KOMADO_MOTION failed " + k); say("小窓", "動く子の動画が読めなかったよ。止まった絵で出してるね"); }
+            @Override public void failed(String why) { Log.i(TAG, "KOMADO_MOTION failed " + k + " " + why); say("小窓", "動く子が出せなかったよ（" + why + "）。止まった絵で出してるね"); }
             @Override public void ready() { Log.i(TAG, "KOMADO_MOTION ready " + k); }
             @Override public void aspect(float r) {
                 if (mascot.isAttachedToWindow() && mascotLp.height > 0) {
@@ -470,19 +470,21 @@ public final class FloatService extends Service {
     private int mascotH() { return px((int) Math.round(104 * prefs.mascotScale())); }
 
     private File mascotFile(String who) { return new File(getFilesDir(), "mascot_" + Integer.toHexString(who.hashCode()) + ".webp"); }
+    /** 今の絵の名: 着替えた服の絵があればそれ、なければ その子の ちび */
+    private String mascotPath() { String img = prefs.mascotImage(); return img.isEmpty() ? "絵/" + prefs.mascot() + "_ちび.webp" : img; }
 
     private Bitmap cachedMascot() {
-        File f = mascotFile(prefs.mascot());
+        File f = mascotFile(mascotPath());
         return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
     }
 
     /** 宿の 絵/<子>_ちび.webp を、宿にサインインした同じ鍵（クッキー）で取ってきて、端末にしまう */
     private void refreshMascotImage() {
-        final String who = prefs.mascot();
+        final String who = mascotPath();
         new Thread(() -> {
             try {
-                String base = BuildConfig.INN_URL;
-                URL u = new URL(base + "絵/" + URLEncoder.encode(who + "_ちび", "UTF-8").replace("+", "%20") + ".webp");
+                String base = BuildConfig.INN_URL, file = who.substring(who.indexOf('/') + 1);
+                URL u = new URL(base + "絵/" + URLEncoder.encode(file, "UTF-8").replace("+", "%20"));
                 HttpURLConnection c = (HttpURLConnection) u.openConnection();
                 String ck = CookieManager.getInstance().getCookie(base); if (ck != null) c.setRequestProperty("Cookie", ck);
                 c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setInstanceFollowRedirects(false);
@@ -492,13 +494,21 @@ public final class FloatService extends Service {
                 Bitmap bm = BitmapFactory.decodeFile(tmp.getPath()); if (bm == null) return;
                 File f = mascotFile(who); //noinspection ResultOfMethodCallIgnored
                 tmp.renameTo(f);
-                main.post(() -> { if (who.equals(prefs.mascot())) mascot.setBitmapAndStart(bm); });
+                main.post(() -> { if (who.equals(mascotPath())) mascot.setBitmapAndStart(bm); });
             } catch (Exception e) { Log.i(TAG, "マスコットの絵はしまってある方を使う: " + e); }
         }).start();
     }
 
+    /** 12-21 ケンジ「マスコットの出し入れをジェスチャーに登録するボタン」: 出す・隠すを入れかえる（ToggleActivity・クイック設定のタイルから） */
+    void toggleMascot() {
+        boolean now = !prefs.mascotShown();
+        prefs.put("mascotShown", now ? "true" : "false");
+        settingChanged("mascotShown");
+        Log.i(TAG, "KOMADO_TOGGLE " + now);
+    }
+
     void settingChanged(String k) {
-        if ("mascot".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }
+        if ("mascot".equals(k) || "mascotImage".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }
         if ("mascotScale".equals(k)) { mascotLp.height = mascotH(); if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); if (mascot.hasMotion()) applyMotion(); }
         if ("mascotMotion".equals(k)) applyMotion();
         if ("mascotShown".equals(k)) showFloats(!panelOpen && !fullMode);

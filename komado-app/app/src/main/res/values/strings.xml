@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">小窓</string>
+    <string name="toggle_label">マスコット出し入れ</string>
+    <string name="toggle_short">出し入れ</string>
+    <string name="tile_label">マスコット</string>
 </resources>

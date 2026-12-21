@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 12-21 小窓のアイコンを長押しすると出る近道。ジェスチャーのアプリでも「ショートカット」として選べる -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="toggle_mascot" android:enabled="true"
+        android:icon="@drawable/mascot_airi"
+        android:shortcutShortLabel="@string/toggle_short"
+        android:shortcutLongLabel="@string/toggle_label">
+        <intent android:action="jp.kenji.komado2.TOGGLE_MASCOT"
+            android:targetPackage="jp.kenji.komado2"
+            android:targetClass="jp.kenji.komado2.ToggleActivity" />
+    </shortcut>
+</shortcuts>

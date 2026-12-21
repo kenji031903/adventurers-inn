@@ -9,7 +9,11 @@ body[data-向き="-1"] video{transform:scaleX(-1)}</style></head><body>
 //  6〜14秒ごとに次の動き。昼は 歩く4・立つ3・座る2・話す1・寝る1（寝るは8〜14秒）。夜（22〜7時）は寝る多め。同じ動きは続けない。
 var q = new URLSearchParams(window.__q || location.search), 頭 = q.get('k') || '', 置き場 = q.get('b') || '';
 var 動き = ['立つ', '歩く', '座る', '話す', '寝る'], 今 = '', 止め = false, 時計 = 0, 前 = null, 寝起き = false;
-var 箱 = [document.getElementById('a'), document.getElementById('b')], 表 = 0, 使える = {};
+var 箱 = [document.getElementById('a'), document.getElementById('b')], 表 = 0, 使える = {}, 出た = false, わけ = '';
+// 12-21 v2.3: 出せないときは わけ を小窓に返す（吹き出しで出る）。20秒たっても1つも出ないときも
+var 誤り = { 1: '読みこみを止められた', 2: '動画を取りに行けない（電波）', 3: 'この端末で動画をほどけない', 4: 'この端末で読めない形の動画' };
+function 出せない(w) { if (出た) return; try { KomadoMascot.failed(w || わけ || 'わけ不明'); } catch (e) { } }
+setTimeout(function () { if (!出た) 出せない(わけ || '20秒たっても動画が読めない'); }, 20000);
 function 道(m) { return 置き場 + encodeURIComponent(頭 + m + '.webm'); }
 function 重さ(m) {
   var h = new Date().getHours(), 夜 = h >= 22 || h < 7;
@@ -27,17 +31,18 @@ function 見せる(m, 次へ) {
     v.onloadeddata = null; v.play().catch(function () { });
     箱[表].classList.remove('今'); v.classList.add('今'); var 古 = 箱[表]; 表 = 1 - 表;
     setTimeout(function () { 古.pause(); }, 300);
+    出た = true;
     try { KomadoMascot.aspect(String(v.videoWidth / Math.max(1, v.videoHeight))); KomadoMascot.ready(); } catch (e) { }
     今 = m; 次へ && 次へ(true);
   };
-  v.onerror = function () { 使える[m] = false; 次へ && 次へ(false); };
+  v.onerror = function () { わけ = 誤り[v.error && v.error.code] || '動画のまちがい'; 使える[m] = false; 次へ && 次へ(false); };
   v.src = 道(m); v.load();
 }
 function 次() {
   clearTimeout(時計); if (止め) return;
   var m = 選ぶ();
   見せる(m, function (ok) {
-    if (!ok) { if (!Object.keys(使える).some(function (k) { return 使える[k] !== false; }) && !今) { try { KomadoMascot.failed(); } catch (e) { } return; } 時計 = setTimeout(次, 500); return; }
+    if (!ok) { if (!Object.keys(使える).some(function (k) { return 使える[k] !== false; }) && !今) { 出せない(わけ); return; } 時計 = setTimeout(次, 500); return; }
     var 長さ = m === '寝る' ? 8000 + Math.random() * 6000 : 6000 + Math.random() * 8000;
     if (m === '寝る' && (new Date().getHours() >= 22 || new Date().getHours() < 7)) 長さ = 16000 + Math.random() * 14000;
     if (m === '歩く') { var 向き = 1; try { 向き = KomadoMascot.walk(Math.round(長さ)); } catch (e) { } window.__face(向き); }

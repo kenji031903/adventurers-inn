@@ -34,7 +34,34 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- 12-21 マスコットの出し入れ（見えない画面。開くと入れかえてすぐ閉じる）。ジェスチャーのアプリから「アプリ」「ショートカット」どちらでも呼べる -->
+        <activity android:name=".ToggleActivity" android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true"
+            android:label="@string/toggle_label" android:icon="@drawable/mascot_airi">
+            <intent-filter>
+                <action android:name="jp.kenji.komado2.TOGGLE_MASCOT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity-alias android:name=".ToggleLauncher" android:targetActivity=".ToggleActivity" android:exported="true"
+            android:label="@string/toggle_label" android:icon="@drawable/mascot_airi">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 12-21 クイック設定のタイル「マスコット」 -->
+        <service android:name=".MascotTile" android:exported="true"
+            android:label="@string/tile_label" android:icon="@drawable/lantern"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
 
         <activity android:name=".PickActivity" android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="false" />

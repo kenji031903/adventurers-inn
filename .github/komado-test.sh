@@ -83,6 +83,17 @@ cdp "String(window.YadoKomado&&YadoKomado.setSetting('mascotMotion', JSON.string
 for k in 1 2 3; do sleep 6; adb exec-out screencap -p > $O/13_選んだ動く子_$k.png; done
 adb logcat -d | grep -E 'KOMADO_MOTION|KOMADO_FULL' >> $O/実行の試し.txt
 cdp "String(window.YadoKomado&&YadoKomado.setSetting('mascotMotion', JSON.stringify('')))"
+# 12-21 v2.3: 着替えの絵・出せないときの吹き出し・出し入れの近道
+adb logcat -c
+F=$(ls chat-koe/絵 | grep '^試着_愛莉_' | head -1)
+cdp "String(YadoKomado.setSetting('mascotImage', JSON.stringify('絵/$F')))"; sleep 6; adb exec-out screencap -p > $O/14_着替えの絵.png
+cdp "String(YadoKomado.setSetting('mascotImage', JSON.stringify('')))"
+cdp "String(YadoKomado.setSetting('mascotMotion', JSON.stringify('ないこ_')))"; sleep 25; adb exec-out screencap -p > $O/15_出せない吹き出し.png
+cdp "String(YadoKomado.setSetting('mascotMotion', JSON.stringify('')))"
+adb shell am start -n $P/.ToggleActivity; sleep 3; adb exec-out screencap -p > $O/16_隠した.png
+adb shell am start -n $P/.ToggleActivity; sleep 3; adb exec-out screencap -p > $O/17_出した.png
+adb shell cmd shortcut get-shortcuts --user 0 $P 2>/dev/null | head -5 >> $O/実行の試し.txt
+adb logcat -d | grep -E 'KOMADO_(TOGGLE|MOTION)' >> $O/実行の試し.txt
 # 12-21 動く子: 設定に 愛莉_星空ドレス_ を入れて開き直し、浮いているマスコットを何枚か写す
 adb shell am force-stop $P; sleep 2; adb logcat -c
 printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n<string name="settings">{&quot;mascotMotion&quot;:&quot;愛莉_星空ドレス_&quot;}</string>\n</map>\n' > /tmp/komado.xml

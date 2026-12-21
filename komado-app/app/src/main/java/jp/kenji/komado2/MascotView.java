@@ -24,7 +24,7 @@ import android.widget.ImageView;
  *   さわった指は いつもこの枠が受ける（ドラッグ・タップ・長押しは今までどおり）。動画が出るまでは止まった絵を見せておく
  */
 final class MascotView extends FrameLayout {
-    interface Host { int walk(int ms); void aspect(float r); void ready(); void failed(); }
+    interface Host { int walk(int ms); void aspect(float r); void ready(); void failed(String why); }
 
     private final ImageView still;
     private WebView motion;
@@ -76,7 +76,7 @@ final class MascotView extends FrameLayout {
             @android.webkit.JavascriptInterface public int walk(int ms) { return host.walk(ms); }
             @android.webkit.JavascriptInterface public void aspect(String r) { try { float v = Float.parseFloat(r); post(() -> host.aspect(v)); } catch (Exception ignored) { } }
             @android.webkit.JavascriptInterface public void ready() { post(() -> { still.setVisibility(View.INVISIBLE); if (!readyOnce) { readyOnce = true; host.ready(); } }); }
-            @android.webkit.JavascriptInterface public void failed() { post(() -> { still.setVisibility(View.VISIBLE); host.failed(); }); }
+            @android.webkit.JavascriptInterface public void failed(String why) { final String w = why == null ? "" : why.length() > 40 ? why.substring(0, 40) : why; post(() -> { still.setVisibility(View.VISIBLE); host.failed(w); }); }
         }, "KomadoMascot");
         // 12-21 隠れている間に作った頁は、読み終わる前に止めない（止めると動画の読みこみも止まって、ずっと止まった絵のままになる）。読み終わってから止める
         pageDone = false;
