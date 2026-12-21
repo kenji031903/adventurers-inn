@@ -356,10 +356,14 @@
           (function 一回() {
             道具.口.呼ぶ(道具.道.声を受け取る, { id: id, from: 次, 待つ: 6 }, { ms: 20000 }).then(function (v) {
               v = v || {};
+              var ちがう = false;
               (v.文 || []).slice().sort(function (a, b) { return a.n - b.n; }).forEach(function (x) {
-                if (!x || x.n <= 次) return; 次 = x.n;
+                if (!x || x.n <= 次 || ちがう) return; 次 = x.n;
+                // 12-21: 宿のサーバーは声だけの宛先を 愛莉・ミスト・奈央・ヒナタ にしか通さず、セツナは愛莉の声になっていた。ちがう子の声なら鳴らさず端末の声で
+                if (x.who && x.who !== だれ && !鳴った) { ちがう = true; return; }
                 if (x.mp3) { if (!鳴った) 道具.しまう.書く(無しの鍵, { 回: 0, 時: 0 }); 鳴った = true; 道具.声.足す(x.mp3); }
               });
+              if (ちがう) { 端末で(); return おしまい(); }
               if (v.済み && 次 >= (v.合計 || 0) && (鳴った || v.合計 > 0)) return おしまい();
               if (!鳴った && (v.失敗 || Date.now() - 始め > 20000)) { 来なかった(); return おしまい(); }
               if (Date.now() - 始め > 90000) return おしまい();
