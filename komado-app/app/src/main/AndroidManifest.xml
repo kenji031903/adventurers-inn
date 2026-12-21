@@ -18,6 +18,8 @@
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
         <!-- 12-21 端末の声（TextToSpeech）のエンジンを見つけるため -->
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <!-- 12-21 v2.5 音声認識（ボイスメモが混んだ時のスマホの文字起こし） -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
 
     <application

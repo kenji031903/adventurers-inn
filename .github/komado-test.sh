@@ -95,7 +95,11 @@ adb shell am start -n $P/.ToggleActivity; sleep 3; adb exec-out screencap -p > $
 adb shell cmd shortcut get-shortcuts --user 0 $P 2>/dev/null | head -5 >> $O/実行の試し.txt
 cdp "(window.__ykSpoke=function(t){window.__話した=t;},String(YadoKomado.speak('こんにちは、小窓の声だよ',1.1,1.05,'t1')))"; sleep 8
 cdp "String(window.__話した||'まだ')"
-adb logcat -d | grep -E 'KOMADO_(TOGGLE|MOTION|TTS)' >> $O/実行の試し.txt
+# 12-21 v2.5 音声認識: listenStart があり、始めて止められる（エミュレータに認識が無ければ __ykListenEnd でわけが返る）
+cdp "(window.__ykListenEnd=function(w){window.__聞き終わり=w;},window.__ykHeard=function(t){window.__聞いた=t;},typeof YadoKomado.listenStart+':'+String(YadoKomado.listenStart('ja-JP')))"; sleep 5
+cdp "String(window.__聞き終わり||'まだ聞いている')+' / '+String(window.__聞いた||'')"
+cdp "String(YadoKomado.listenStop())"
+adb logcat -d | grep -E 'KOMADO_(TOGGLE|MOTION|TTS|LISTEN|HEARD)' >> $O/実行の試し.txt
 # 12-21 動く子: 設定に 愛莉_星空ドレス_ を入れて開き直し、浮いているマスコットを何枚か写す
 adb shell am force-stop $P; sleep 2; adb logcat -c
 printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n<string name="settings">{&quot;mascotMotion&quot;:&quot;愛莉_星空ドレス_&quot;}</string>\n</map>\n' > /tmp/komado.xml

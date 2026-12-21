@@ -1,3 +1,4 @@
+// 受け口 版5 2026-12-21 セツナ（ケンジ「宿で音が出ない」）: 開いた時の曲が Chrome に断られたら、次にどこかを押した時に鳴らし直す
 // 受け口 版4 2026-12-19: 🎯 目標100（100の目標リスト）を後で読むに足した（ケンジ「マスコットメニューに。古い宿からそのまま」）
 // 受け口 版3 2026-12-19 セツナ（ケンジ「デザイン帳も前の宿から塊ごと」）: 端末の蔵 を持つ形に（Cache Storage「宿の蔵/<名>」）。デザイン帳の絵は2回目から端末の中から
 // 受け口 版2 2026-12-19 セツナ（ケンジ「株とかもいい感じに。ページはそれの通りに。？ボタンで教えてくれる」）: 📈 株の見張り（株のシミュレーター）を後で読むに足した。
@@ -192,6 +193,12 @@
     if (回 <= 1) { a.volume = 先; if (終わり) 終わり(); return; }
     曲.針 = setInterval(function () { i++; a.volume = Math.max(0, Math.min(1, 元 + (先 - 元) * i / 回)); if (i >= 回) { clearInterval(曲.針); if (終わり) 終わり(); } }, 50);
   }
+  // 12-21（ケンジ「宿で音が出ない」）: Chrome は人が押すまで曲を鳴らせない。開いた時の play が断られたら、次にどこかを押した時に鳴らし直す
+  var 待ちの曲 = null;
+  function 押したら鳴らす(a) { 待ちの曲 = a; }
+  function 待ちを鳴らす() { var a = 待ちの曲; if (!a || !a.getAttribute('data-曲')) return; 待ちの曲 = null; try { var p = a.play(); if (p && p.catch) p.catch(function () { 待ちの曲 = a; }); } catch (e) { } }
+  document.addEventListener('pointerdown', 待ちを鳴らす, true);
+  document.addEventListener('keydown', 待ちを鳴らす, true);
   var BGMの口 = Object.freeze({
     流す: function (場所, o) {
       o = o || {}; var 先 = Math.max(0, Math.min(1, o.音量 == null ? 0.35 : +o.音量));
@@ -199,7 +206,7 @@
         if (!曲.a) { 曲.a = new Audio(); 曲.a.preload = 'auto'; }
         var a = 曲.a; a.loop = o.くりかえす !== false;
         if (a.getAttribute('data-曲') !== String(場所)) { a.setAttribute('data-曲', String(場所)); a.src = String(場所); a.volume = 0; }
-        var p = a.play(); if (p && p.catch) p.catch(function () { });
+        var p = a.play(); if (p && p.catch) p.catch(function () { 押したら鳴らす(a); });
         音を寄せる(a, 先, o.秒 || 1.2);
       } catch (e) { }
     },
@@ -359,7 +366,7 @@
       },
       // モード: 新しい宿には装い（シークレット・名前を伏せる…）がまだないので、いつも ふだん。声はまだつないでいないので 止める
       モード: { 今: function () { return 'ふだん'; }, 止める: function (項目) { return 項目 === '声'; }, よそ行き: function () { return false; }, 名前: function () { return ['ふだん']; } },
-      しまう: { 読む: function (k, d) { return 新.しまう ? 新.しまう.読む(String(k), d) : d; }, 書く: function (k, v) { if (新.しまう) 新.しまう.書く(String(k), v); } },
+      しまう: { 読む: function (k, d) { return 新.しまう ? 新.しまう.読む(String(k), d) : d; }, 書く: function (k, v) { if (新.しまう) 新.しまう.書く(String(k), v); }, 共に読む: function (k, d) { return 新.しまう && 新.しまう.共に読む ? 新.しまう.共に読む(String(k), d) : d; }, 共に書く: function (k, v) { if (新.しまう && 新.しまう.共に書く) 新.しまう.共に書く(String(k), v); } },
       知らせ: { 出す: function (文) { if (新.知らせ) 新.知らせ.出す(String(文)); }, 未読を足す: function () { } },
       掲示板: {
         聞く: function (合図, fn) {

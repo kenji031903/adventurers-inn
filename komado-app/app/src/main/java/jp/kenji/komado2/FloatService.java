@@ -149,8 +149,60 @@ public final class FloatService extends Service {
     void stopSpeak() { ttsWait.clear(); if (tts != null) try { tts.stop(); } catch (Exception ignored) { } }
     private void spoke(String tag) { if (web != null) web.evaluateJavascript("window.__ykSpoke&&__ykSpoke(" + jsStr(tag == null ? "" : tag) + ")", null); }
 
+    // v2.5（12-21 ケンジ「ボイスメモが 混んでいる でよく字にできない。スマホの文字起こしへ」）: Android の音声認識。
+    //   宿が listenStart で始め、listenStop で止める。字は window.__ykHeard(字, 決まりか)、終わりは __ykListenEnd(わけ)。
+    //   1回の認識は黙ると切れるので、止められるまで すぐ始め直す（音は残らず字だけ）
+    private android.speech.SpeechRecognizer rec; private boolean listening; private String recLang = "ja-JP"; private int recFails;
+    void listenStart(String lang) {
+        if (lang != null && !lang.isEmpty()) recLang = lang;
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) { listenEnd("この端末に音声認識がないよ"); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { listenEnd("マイクの許可がないよ"); return; }
+        listening = true; recFails = 0; recOnce();
+        Log.i(TAG, "KOMADO_LISTEN start");
+    }
+    private void recOnce() {
+        if (!listening) return;
+        try { if (rec != null) rec.destroy(); } catch (Exception ignored) { }
+        rec = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+        rec.setRecognitionListener(new android.speech.RecognitionListener() {
+            @Override public void onReadyForSpeech(android.os.Bundle b) { }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float v) { }
+            @Override public void onBufferReceived(byte[] b) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onEvent(int t, android.os.Bundle b) { }
+            @Override public void onPartialResults(android.os.Bundle b) { heard(b, false); }
+            @Override public void onResults(android.os.Bundle b) { recFails = 0; heard(b, true); again(); }
+            @Override public void onError(int e) {
+                if (!listening) return;
+                if (e == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { listenEnd("マイクの許可がないよ"); return; }
+                if (e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { again(); return; }
+                if (++recFails > 5) { listenEnd("音声認識がうまく動かない（" + e + "）"); return; }
+                main.postDelayed(FloatService.this::recOnce, 600);
+            }
+        });
+        Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, recLang);
+        it.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        it.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        it.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
+        it.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
+        try { rec.startListening(it); } catch (Exception ex) { listenEnd("音声認識を始められなかった"); }
+    }
+    private void again() { if (listening) main.postDelayed(this::recOnce, 150); }
+    private void heard(android.os.Bundle b, boolean fin) {
+        java.util.ArrayList<String> l = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+        if (l == null || l.isEmpty() || l.get(0) == null || l.get(0).trim().isEmpty() || web == null) return;
+        if (fin) Log.i(TAG, "KOMADO_HEARD " + l.get(0).length());
+        web.evaluateJavascript("window.__ykHeard&&__ykHeard(" + jsStr(l.get(0)) + "," + fin + ")", null);
+    }
+    void listenStop() { listening = false; try { if (rec != null) { rec.cancel(); rec.destroy(); } } catch (Exception ignored) { } rec = null; }
+    private void listenEnd(String why) { boolean was = listening; listenStop(); if (web != null) web.evaluateJavascript("window.__ykListenEnd&&__ykListenEnd(" + jsStr(why) + ")", null); Log.i(TAG, "KOMADO_LISTEN end " + why + " " + was); }
+
     @Override public void onDestroy() {
         if (tts != null) try { tts.shutdown(); } catch (Exception ignored) { }
+        listenStop();
         CookieManager.getInstance().flush();
         self = null;
         for (View v : new View[]{webBox, lantern, mascot, bubble}) { try { if (v != null && v.isAttachedToWindow()) wm.removeView(v); } catch (Exception ignored) { } }

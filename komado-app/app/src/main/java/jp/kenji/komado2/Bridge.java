@@ -38,6 +38,9 @@ final class Bridge {
     /** 12-21 端末の声で読む（WebView には speechSynthesis が無いため）。読み終えたら window.__ykSpoke(tag) */
     @JavascriptInterface public boolean speak(String text, float pitch, float rate, String tag) { ui(() -> s.speak(text, pitch, rate, tag)); return true; }
     @JavascriptInterface public boolean stopSpeak() { ui(s::stopSpeak); return true; }
+    /** 12-21 v2.5 Android の音声認識（ボイスメモが混んだ時のスマホの文字起こし）。字は window.__ykHeard(字, 決まりか)、終わりは __ykListenEnd(わけ) */
+    @JavascriptInterface public boolean listenStart(String lang) { ui(() -> s.listenStart(lang)); return true; }
+    @JavascriptInterface public boolean listenStop() { ui(s::listenStop); return true; }
     @JavascriptInterface public boolean openSettings() {
         ui(() -> s.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + s.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
         return true;

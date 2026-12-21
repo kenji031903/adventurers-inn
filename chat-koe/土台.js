@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v30'; // v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v32'; // v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   // 12-19（ケンジ「スマホのキーボードが出たらマイクボタン隠れちゃう」）: キーボードの高さを --鍵盤 に入れる。
   //   ブラウザによってはキーボードが画面に重なるだけで、下に置いた入力欄とボタンが隠れる。見えている高さ（visualViewport）から測って、話す板と窓をその上で終わらせる
@@ -523,8 +523,37 @@
       許可: マイクの許可, 直し方: マイクの直し方,
       秒を出すか: function (b) { if (b !== undefined) { 仮の秒を出すか = !!b; しまう書く('灰色の字の秒', 仮の秒を出すか); } return 仮の秒を出すか; },
       字にする: wavを字に,
+      // v32（12-21 ケンジ「ボイスメモが 混んでいる でよく字にできない」）: スマホの文字起こし。小窓は Android の音声認識（橋の listenStart）、
+      //   Chrome は Web Speech（Google の聞きとり）。サーバーを通さないので混まない。録った音は残らない（字だけ）。止めるまで続け、黙って切れたら すぐ聞き直す
+      端末で聞ける: 端末の耳,
+      端末で聞く: function (持ち主, o) {
+        o = o || {}; var 種 = 端末の耳(); if (!種) return Promise.reject(new Error('この入口には スマホの文字起こしがないみたい'));
+        if (今) { var 前 = 今; 今 = null; try { 前.器.止める(false); } catch (e) { } if (前.o.取られた) try { 前.o.取られた(); } catch (e) { } }
+        var 止めた = false, 私 = null;
+        function 字(t, 決まり) { t = String(t || '').trim(); if (!t) return; try { if (決まり) { if (o.字になった) o.字になった(t); } else if (o.仮の字) o.仮の字(t); } catch (e) { } }
+        function おわり(わけ) { if (止めた) return; 止めた = true; if (今 === 私) 今 = null; if (o.おわり) try { o.おわり(String(わけ || '')); } catch (e) { } }
+        var 器;
+        if (種 === '小窓') {
+          var b = window.YadoKomado;
+          window.__ykHeard = function (t, 決まり) { if (!止めた) 字(t, !!決まり); };
+          window.__ykListenEnd = function (わけ) { おわり(わけ || '止まった'); };
+          try { b.listenStart('ja-JP'); } catch (e) { return Promise.reject(e); }
+          器 = { 止める: function () { 止めた = true; try { b.listenStop(); } catch (e) { } } };
+        } else {
+          var SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = new SR(), 回 = 0;
+          r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true;
+          r.onresult = function (e) { for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i]; 字(x[0] && x[0].transcript, x.isFinal); } };
+          r.onerror = function (e) { var w = e && e.error || ''; if (/not-allowed|service-not-allowed|audio-capture|network|language-not-supported/.test(w)) おわり(w); };
+          r.onend = function () { if (止めた) return; if (++回 > 400) return おわり('長すぎた'); setTimeout(function () { if (!止めた) try { r.start(); } catch (e) { おわり(String(e && e.message || e)); } }, 250); };
+          try { r.start(); } catch (e) { return Promise.reject(e); }
+          器 = { 止める: function () { 止めた = true; try { r.stop(); } catch (e) { } } };
+        }
+        私 = { 持ち主: 持ち主, 器: 器, o: o }; 今 = 私;
+        return Promise.resolve({ 止める: function () { if (今 === 私) 今 = null; 器.止める(); }, 種: 種 });
+      },
       _休む: function (b) { 休み = !!b; }
     };
+    function 端末の耳() { var b = window.YadoKomado; if (b && typeof b.listenStart === 'function') return '小窓'; if (window.SpeechRecognition || window.webkitSpeechRecognition) return 'ブラウザ'; return ''; }
   })();
 
   // ---------------- 画面と席（上の帯にページの札、☰ にメニュー）
@@ -853,7 +882,7 @@
         聞く: function (合図, fn) { if ((荷.聞く || []).indexOf(合図) < 0) throw new Error('荷札の「聞く」にない合図: ' + 合図); (聞き手[合図] = 聞き手[合図] || []).push({ 塊: 名, fn: fn }); },
         出す: function (合図, データ) { if ((荷.出す || []).indexOf(合図) < 0) throw new Error('荷札の「出す」にない合図: ' + 合図); 合図を出す(合図, データ, 名); }
       },
-      マイク: { 借りる: function (o) { return マイクの口.借りる(名, o); }, 持ち主: マイクの口.持ち主, 許可: マイクの口.許可, 直し方: マイクの口.直し方, 字にする: マイクの口.字にする, 秒を出すか: マイクの口.秒を出すか },
+      マイク: { 借りる: function (o) { return マイクの口.借りる(名, o); }, 持ち主: マイクの口.持ち主, 許可: マイクの口.許可, 直し方: マイクの口.直し方, 字にする: マイクの口.字にする, 秒を出すか: マイクの口.秒を出すか, 端末で聞ける: マイクの口.端末で聞ける, 端末で聞く: function (o) { return マイクの口.端末で聞く(名, o); } },
       声: 声の口,
       知らせ: { 出す: 知らせを出す },
       // 横の預け場所: 入力欄・泡・話の帳は、その塊だけが預け、ほかは借りる
@@ -989,6 +1018,17 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) 温める('もどった'); });
     document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) 温める('打ちはじめ'); });
     document.addEventListener('input', function () { 温める('打っている'); }, true);
+    // v31（12-21 ケンジ「宿で音が出ない」）: Chrome は人が押すまで音を鳴らせない（あとで来た返事の読み上げも黙る）。
+    //   どこかを押した時に1回、音の場（AudioContext）を起こし、端末の声を空で読んで鍵を外す。小窓（Android の声）は要らない
+    var 音を起こした = false;
+    function 音を起こす() {
+      try { 声の口.温める(); } catch (e) { }
+      if (音を起こした) return; 音を起こした = true;
+      var b = window.YadoKomado; if (b && typeof b.speak === 'function') return;
+      try { if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) { }
+    }
+    document.addEventListener('pointerdown', 音を起こす, true);
+    document.addEventListener('keydown', 音を起こす, true);
   }
   function 様子() { return { 版: 版, 開いた: 開いた, 塊: 動いている.slice(), まちがい: まちがい.slice(), マイク: マイクの口.持ち主(), 鍵: 鍵の口.ある() ? 鍵の口.出どころ() : 'なし', 見本: 鍵の口.見本か(), 飾り: 飾りの口.掛かっているか(), 速さ: 速さの記録.slice(-10) }; }
 
