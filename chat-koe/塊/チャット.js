@@ -772,6 +772,15 @@
       if (新.length) { 道具.話.差し込む(新); 道具.知らせ.出す('🔔 ' + 新[新.length - 1].だれ + 'からお知らせ（' + 新.length + '件）。みんなの部屋に置いたよ'); }
     }, function () { 知らせの中 = false; });
   }
+  // 1221-2330 の宿が 愛莉 として入れたセツナの知らせ（文の頭が【セツナ】）を、セツナの行に直す（12-21 ケンジ「お知らせの口は愛莉の方で出た」）
+  setTimeout(function () {
+    道具.話.全部().forEach(function (y) {
+      var m = y && y.だれ === '愛莉' && /^🔔 【(セツナ|ミスト|奈央|ヒナタ)】\s*/.exec(String(y.文 || ''));
+      if (!m) return;
+      読んだ行[y.id] = 1; // 直しで読み上げない
+      道具.話.直す(y.id, { だれ: m[1], 文: '🔔 ' + String(y.文).slice(m[0].length), 宛先: [m[1]] });
+    });
+  }, 1500);
   setTimeout(お知らせを見る, 4000);
   setInterval(お知らせを見る, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { 知らせの時 = 0; お知らせを見る(); } });
