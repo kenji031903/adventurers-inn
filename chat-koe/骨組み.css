@@ -1607,3 +1607,6 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 .土台-印[data-切れ]{cursor:pointer;background:#fff3cd;color:#5b3a00;border-color:#d4a93a;font-size:12px}
 .ch-先[data-先="セツナ"]{position:relative}
 .ch-呼ぶ{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;background:var(--面);border:1px solid var(--差し色,#c8ab6c);box-shadow:0 1px 4px #0004;cursor:pointer}
+
+/* 泡 v16: 本文のリンク（押すと新しいタブ） */
+.awa-文 a.awa-リンク{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all;cursor:pointer}

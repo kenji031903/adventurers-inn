@@ -1,3 +1,4 @@
+// 泡（版16: 12-22 ケンジ「宿のチャットのリンクが踏めない」: 泡の本文の http/https は押せるリンク（新しいタブ・noopener）。字を置く(本, 文) の1か所で作り、読み上げの追いのあとも戻す）
 // 泡（版12: 12-20 頼み12-3/12-4 の戻し。1219-1010 の直しで消えていた 読み上げの追い（読んでいる文を泡の中で光らせる）を、LINE風の泡（🔊 は泡の外）に合わせて戻した）
 // 泡（版14: 12-20 続けて話しても 泡ごとに顔と名前（前は最初の1回だけ）
 // 泡（版13: 12-20 ケンジ「丸い窓の形のアイコン、同じ部品にできない？なるべく部品として」: 丸い顔は 顔の丸(だれ, {大きさ}) の1か所で作る。
@@ -15,7 +16,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v15', 道具: ['泡', '声', '部品', '掲示板', 'しまう'], 席: 'なし', 聞く: [], 出す: ['書庫で開く'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v16', 道具: ['泡', '声', '部品', '掲示板', 'しまう'], 席: 'なし', 聞く: [], 出す: ['書庫で開く'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -133,13 +134,29 @@
   }
   function 止める(丸) { if (!丸) return; var v = 丸.querySelector('video'); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); v.remove(); } 丸.removeAttribute('data-動く'); if (動いてる === 丸) 動いてる = null; }
   document.addEventListener('visibilitychange', function () { if (document.hidden && 動いてる) 止める(動いてる); });
+  // 版16: 本文を字として置く（innerHTML は使わない）。http/https は <a> にして新しいタブで開く。末尾の 。、）」』】 などはリンクに含めない
+  var リンクの形 = /\[([^\]\n]{1,80})\]\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s<>"'「」『』（）【】、。，．！？]+/g;
+  function 字を置く(本, 文) {
+    if (!本) return; var t = String(文 == null ? '' : 文); 本.textContent = ''; 本._元の字 = t;
+    var 前 = 0, m; リンクの形.lastIndex = 0;
+    while ((m = リンクの形.exec(t))) {
+      var 名 = m[1], u = 名 ? m[2] : m[0].replace(/[.,;:!?)\]}'"]+$/, ''), 長さ = 名 ? m[0].length : u.length; // [名](URL) は名を見せる
+      if (!u || /^https?:\/\/$/.test(u)) continue;
+      if (m.index > 前) 本.appendChild(document.createTextNode(t.slice(前, m.index)));
+      var a = document.createElement('a'); a.className = 'awa-リンク'; a.href = u; a.textContent = 名 || u; if (名) a.title = u;
+      a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.addEventListener('click', function (e) { e.stopPropagation(); var k = window.YadoKomado; if (k && typeof k.openOutside === 'function' && this.host !== location.host) { e.preventDefault(); try { k.openOutside(this.href); } catch (x) { location.href = this.href; } } }); // 小窓ではスマホのブラウザで開く
+      本.appendChild(a); 前 = m.index + 長さ; リンクの形.lastIndex = 前;
+    }
+    if (前 < t.length) 本.appendChild(document.createTextNode(t.slice(前)));
+  }
   // 版7: 読み上げの追い（12-19 頼み12-4「声がどこを読んでいるか、吹き出しの中で目で追いたい」）。
   //   読みはじめたら、その泡の文を「。！？」と改行で .awa-区 に分け、今読んでいる1文に data-今、読み終えた文に data-読んだ を付ける（色は 骨組み.css）。
   //   進みの元は 声の口の 鳴りを聞く（円卓の間 = 会議.js と同じ）: 宿の声 = 1片が鳴りはじめるごとに次の文 / 端末の声 = 区切り（字の位置）。
   //   区切りが来ない端末は、長さで割った時間で進める（見積もり）。読み終えたら元の1つの文に戻す（泡の textContent は変わらない）
   function 文に分ける(t) { var a = String(t || '').match(/[^。！？!?\n]+[。！？!?]*\n*|\n+/g); return a && a.length ? a : [String(t || '')]; }
   var 追い = null, 聞き外し = null, 終い針 = 0;
-  function 追いを畳む(本) { if (!本) return; 本.removeAttribute('data-読み中'); if (本.querySelector('.awa-区')) 本.textContent = 本.textContent; }
+  function 追いを畳む(本) { if (!本) return; 本.removeAttribute('data-読み中'); if (本.querySelector('.awa-区')) 字を置く(本, 本._元の字 != null ? 本._元の字 : 本.textContent); }
   function 追いをやめる() {
     clearTimeout(終い針);
     if (追い) { clearTimeout(追い.針); 追いを畳む(追い.本); }
@@ -167,8 +184,9 @@
     if (!状.本 || !状.本.isConnected) {
       var t = typeof 状.対象 === 'function' ? 状.対象() : 状.対象, 本 = t && t.nodeType ? t : 本を探す(t);
       if (!本) return; // 泡がまだ描かれていない: 次の1片で、また探す
-      状.本 = 本; var 元 = 本.textContent; 本.textContent = ''; 状.文々 = []; 状.頭 = []; 状.字数 = 0;
-      文に分ける(元).forEach(function (x) { var s = document.createElement('span'); s.className = 'awa-区'; s.textContent = x; 本.appendChild(s); 状.文々.push(s); 状.頭.push(状.字数); 状.字数 += x.length; });
+      状.本 = 本; var 元 = 本.textContent, 元の字 = 本._元の字; 本.textContent = ''; 状.文々 = []; 状.頭 = []; 状.字数 = 0;
+      文に分ける(元).forEach(function (x) { var s = document.createElement('span'); s.className = 'awa-区'; 字を置く(s, x); 本.appendChild(s); 状.文々.push(s); 状.頭.push(状.字数); 状.字数 += x.length; });
+      本._元の字 = 元の字;
     }
     if (!状.文々.length || !状.本.contains(状.文々[0])) return; // 文を変えられた
     if (!状.済み待ち) { 状.済み待ち = true; 道具.声.済んだら(function () { 状.済み待ち = false; if (追い !== 状) return; clearTimeout(状.針); 消灯(状); 終い針 = setTimeout(function () { if (追い === 状) 追いをやめる(); }, 5000); }); }
@@ -216,7 +234,7 @@
       });
       泡.appendChild(荷);
     }
-    var 本 = document.createElement('div'); 本.className = 'awa-文'; 本.textContent = 見せ字(文); 泡.appendChild(本); if (!文 && o.荷 && o.荷.length) 本.hidden = true;
+    var 本 = document.createElement('div'); 本.className = 'awa-文'; 字を置く(本, 見せ字(文)); 泡.appendChild(本); if (!文 && o.荷 && o.荷.length) 本.hidden = true;
     var 札列 = だれ !== '知らせ' ? 本の札(泡, 文) : null;
     // 版9: 時刻と 🔊 は泡の外（LINE のように泡の横の下すみ）
     var 下 = document.createElement('div'); 下.className = 'awa-下';
@@ -236,7 +254,7 @@
       el: 行,
       // 版7（12-19 ケンジ「スマホだと見えるのに、パソコンだと札が出ない」）: あとから字が届いた泡（考え中→返事・流れてくる返事）でも札を作り直す
       文を変える: function (t) {
-        本.textContent = 見せ字(t); if (t) 本.hidden = false;
+        字を置く(本, 見せ字(t)); if (t) 本.hidden = false;
         if (だれ === '知らせ') return;
         if (札列 && 札列.parentNode) 札列.parentNode.removeChild(札列);
         札列 = 本の札(泡, t); if (札列 && 下.parentNode === 泡) 泡.insertBefore(札列, 下);
@@ -245,5 +263,5 @@
     };
   }
   // 版11: 顔の絵を貸す（円卓の会議など。チャットと同じ顔・同じ服）。けんじ は自分で入れた写真（なければ空）
-  道具.泡.預ける(Object.freeze({ 足す: 足す, 本の札: 本の札, 読み上げを追う: 読み上げを追う, 追いをやめる: 追いをやめる, 顔の丸: 顔の丸, 顔の絵: function (だれ) { if (だれ === 自分) return 自分の顔(); var f = 顔の服(だれ); return f ? f.絵 : ''; } }));
+  道具.泡.預ける(Object.freeze({ 字を置く: 字を置く, 足す: 足す, 本の札: 本の札, 読み上げを追う: 読み上げを追う, 追いをやめる: 追いをやめる, 顔の丸: 顔の丸, 顔の絵: function (だれ) { if (だれ === 自分) return 自分の顔(); var f = 顔の服(だれ); return f ? f.絵 : ''; } }));
 });
