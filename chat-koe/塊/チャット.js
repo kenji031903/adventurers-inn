@@ -341,7 +341,7 @@
     PCの声で読む(だれ, t);
   }
   // 返事の声は、まずパソコンの声（愛莉は大日椛・セツナは黄金笑。宿の「声だけ」で作る）。9秒たっても来なければ この端末の声。
-  //   2回続けて来なければ30分は すぐ端末の声（パソコンが寝ている間 毎回待たせない。12-21 6時間→30分: パソコン側が直ったらすぐ戻るように）
+  //   （12-21 9秒→20秒: パソコンの声は作るのに10秒ほどかかっていた）2回続けて来なければ30分は すぐ端末の声（パソコンが寝ている間 毎回待たせない。12-21 6時間→30分: パソコン側が直ったらすぐ戻るように）
   var 読みの列 = Promise.resolve();
   function 声id() { var d = new Date(Date.now() + 9 * 3600e3), z = function (n) { return ('0' + n).slice(-2); }; return d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + '-' + z(d.getUTCHours()) + z(d.getUTCMinutes()) + z(d.getUTCSeconds()) + '-' + Math.random().toString(36).slice(2, 6).replace(/[^a-z0-9]/g, 'x').padEnd(4, 'x'); }
   function PCの声で読む(だれ, t) {
@@ -361,7 +361,7 @@
                 if (x.mp3) { if (!鳴った) 道具.しまう.書く(無しの鍵, { 回: 0, 時: 0 }); 鳴った = true; 道具.声.足す(x.mp3); }
               });
               if (v.済み && 次 >= (v.合計 || 0) && (鳴った || v.合計 > 0)) return おしまい();
-              if (!鳴った && (v.失敗 || Date.now() - 始め > 9000)) { 来なかった(); return おしまい(); }
+              if (!鳴った && (v.失敗 || Date.now() - 始め > 20000)) { 来なかった(); return おしまい(); }
               if (Date.now() - 始め > 90000) return おしまい();
               setTimeout(一回, v.待った ? 0 : 700);
             }, function () { if (!鳴った) 来なかった(); おしまい(); });
