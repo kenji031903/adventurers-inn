@@ -51,7 +51,7 @@ final class MascotView extends FrameLayout {
             breath.setDuration(1900); breath.setRepeatCount(ValueAnimator.INFINITE); breath.setRepeatMode(ValueAnimator.REVERSE);
             breath.setInterpolator(new AccelerateDecelerateInterpolator());
         }
-        post(() -> { still.setPivotX(still.getWidth() / 2f); still.setPivotY(still.getHeight()); if (!breath.isStarted() && motion == null) breath.start(); });
+        post(() -> { if (getHeight() > 0) still.setMaxWidth(Math.round(getHeight() * 1.1f)); still.setPivotX(still.getWidth() / 2f); still.setPivotY(still.getHeight()); if (!breath.isStarted() && motion == null) breath.start(); });
     }
 
     boolean hasMotion() { return motion != null; }

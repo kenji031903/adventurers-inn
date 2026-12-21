@@ -12,7 +12,8 @@ var 動き = ['立つ', '歩く', '座る', '話す', '寝る'], 今 = '', 止�
 var 箱 = [document.getElementById('a'), document.getElementById('b')], 表 = 0, 使える = {}, 出た = false, わけ = '';
 // 12-21 v2.3: 出せないときは わけ を小窓に返す（吹き出しで出る）。20秒たっても1つも出ないときも
 var 誤り = { 1: '読みこみを止められた', 2: '動画を取りに行けない（電波）', 3: 'この端末で動画をほどけない', 4: 'この端末で読めない形の動画' };
-function 出せない(w) { if (出た) return; try { KomadoMascot.failed(w || わけ || 'わけ不明'); } catch (e) { } }
+var 言った = false;
+function 出せない(w) { if (出た || 言った) return; 言った = true; try { KomadoMascot.failed(w || わけ || 'わけ不明'); } catch (e) { } }
 setTimeout(function () { if (!出た) 出せない(わけ || '20秒たっても動画が読めない'); }, 20000);
 function 道(m) { return 置き場 + encodeURIComponent(頭 + m + '.webm'); }
 function 重さ(m) {
@@ -35,7 +36,12 @@ function 見せる(m, 次へ) {
     try { KomadoMascot.aspect(String(v.videoWidth / Math.max(1, v.videoHeight))); KomadoMascot.ready(); } catch (e) { }
     今 = m; 次へ && 次へ(true);
   };
-  v.onerror = function () { わけ = 誤り[v.error && v.error.code] || '動画のまちがい'; 使える[m] = false; 次へ && 次へ(false); };
+  v.onerror = function () {
+    var 番 = v.error && v.error.code, 道の = 道(m);
+    // 見つからない（404）も「読めない形」と出るので、取りに行けるかを確かめてから わけ を決める
+    fetch(道の, { method: 'HEAD', cache: 'no-store' }).then(function (r) { わけ = r.ok ? (誤り[番] || '動画のまちがい') : '動画が見つからない（' + r.status + '）'; }, function () { わけ = '動画を取りに行けない（電波）'; })
+      .then(function () { 使える[m] = false; 次へ && 次へ(false); });
+  };
   v.src = 道(m); v.load();
 }
 function 次() {
