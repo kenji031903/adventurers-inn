@@ -542,7 +542,7 @@
         } else {
           var SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = new SR(), 回 = 0;
           r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true;
-          r.onresult = function (e) { for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i]; 字(x[0] && x[0].transcript, x.isFinal); } };
+          r.onresult = function (e) { if (止めた) return; for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i]; 字(x[0] && x[0].transcript, x.isFinal); } };
           r.onerror = function (e) { var w = e && e.error || ''; if (/not-allowed|service-not-allowed|audio-capture|network|language-not-supported/.test(w)) おわり(w); };
           r.onend = function () { if (止めた) return; if (++回 > 400) return おわり('長すぎた'); setTimeout(function () { if (!止めた) try { r.start(); } catch (e) { おわり(String(e && e.message || e)); } }, 250); };
           try { r.start(); } catch (e) { return Promise.reject(e); }

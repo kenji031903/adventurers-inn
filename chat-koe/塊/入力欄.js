@@ -31,7 +31,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v22', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v23', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -129,8 +129,24 @@
     var マの今 = null, 字待ち = 0; // 送り待ち は上（送る の前）
     function 見た目() { マ.setAttribute('data-光る', マの今 ? '1' : '0'); マ.textContent = マの今 ? '■' : '🎤'; 状.textContent = マの今 ? '🔴 録ってるよ' : 字待ち ? '字にしてるよ…' : ''; }
     function マを止める(送らず) { var m = マの今; マの今 = null; if (m) m.止める(!送らず); 見た目(); }
+    // 版23（12-21 ケンジ「チャットのマイクが最初の数秒しか聞き取らない。Gboard の音声入力を使っている」）: 6秒ごとの片と3秒ごとの灰色の字で
+    //   字にするサーバーを何度も呼び、すぐ「混んでいる」になって2つめ以降の片が落ちていた。スマホの文字起こし（小窓は Android・Chrome は Google の聞きとり。
+    //   Gboard と同じ仕組み）があればそちらで聞く。黙っても止まらず、■ を押すまで聞き続ける。ないときだけ 今までの録って字にする道
+    function 端末で書く() {
+      var 決まった = '';
+      return 道具.マイク.端末で聞く({
+        字になった: function (文) { 仮を見せる(''); 欄.value += (/[A-Za-z0-9]$/.test(欄.value) && /^[A-Za-z0-9]/.test(文) ? ' ' : '') + 文; 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); 決まった = 文; },
+        仮の字: function (文) { 仮を見せる(文); },
+        おわり: function (わけ) { var 残り = 仮.textContent; if (残り) { 欄.value += 残り; 高さ(); } 仮を見せる(''); マの今 = null; 見た目(); if (わけ && !/止め/.test(わけ)) 道具.知らせ.出す('🎤 聞きとりが止まったよ（' + わけ + '）'); },
+        取られた: function () { マの今 = null; 見た目(); }
+      }).then(function (k) {
+        マの今 = { 止める: function () { var 残り = 仮.textContent; k.止める(); if (残り) { 欄.value += 残り; 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); 仮の最後 = ''; } 仮を見せる(''); } };
+        見た目();
+      });
+    }
     マ.onclick = function () {
       if (マの今) { マを止める(false); return; }
+      if (道具.マイク.端末で聞ける && 道具.マイク.端末で聞ける()) { 端末で書く().catch(function (e) { 道具.知らせ.出す('🎤 スマホの文字起こしが開けなかったよ（' + (e && (e.message || e.name) || e) + '）'); }); return; }
       道具.マイク.借りる({
         いつも録る: true, 最長ms: 85000, 区切りms: 6000, // 12-19: 9秒を過ぎた次の息つぎで区切って、話している間に前の片を字にしておく（止めた後は最後の片だけ待つ）
         仮の字: function (文, 番, 秒) { 仮を見せる(文, 秒); },
@@ -163,12 +179,27 @@
       b.onclick = function () { 選び.hidden = true; 行き = x[2]; if (x[1]) 取り.setAttribute('accept', x[1]); else 取り.removeAttribute('accept'); 取り.click(); };
       選び.appendChild(b);
     });
+    // 版23（12-21 ケンジ「小窓から画像を貼れない」）: 小窓では「📋 コピーした画像を貼る」も出す（アプリがクリップボードの画像を読んで渡す）
+    function 小窓の画像を貼る() {
+      var x = 道具.小窓.貼る画像 ? 道具.小窓.貼る画像() : null;
+      if (!x || !x.b64) { 道具.知らせ.出す(x && x.わけ ? '📋 ' + x.わけ : '📋 コピーした画像が見つからなかったよ。画像を長押し→コピー してから押してね'); return false; }
+      try {
+        var t = atob(x.b64), a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i);
+        足す([new File([a], x.名前, { type: x.型, lastModified: Date.now() })], 'いつもどおり'); return true;
+      } catch (e) { 道具.知らせ.出す('📋 画像を読めなかったよ'); return false; }
+    }
+    if (道具.小窓.画像を貼れる && 道具.小窓.画像を貼れる()) {
+      var 貼り札 = document.createElement('button'); 貼り札.className = 'nyu-荷の選びの札'; 貼り札.textContent = '📋 コピーした画像を貼る';
+      貼り札.onclick = function () { 選び.hidden = true; 小窓の画像を貼る(); };
+      選び.appendChild(貼り札);
+    }
     足.onclick = function () { 選び.hidden = !選び.hidden; };
     // 版7: ほかの所を触ったら棚をしまう（＋を押すまでは出ない。12-18 ケンジ）
     document.addEventListener('pointerdown', function (ev) { if (!選び.hidden && !選び.contains(ev.target) && ev.target !== 足) 選び.hidden = true; }, true);
     取り.addEventListener('change', function () { 足す(Array.prototype.slice.call(取り.files || []), 行き); 取り.value = ''; });
     欄.addEventListener('paste', function (ev) {
-      var fs = 貼った品(ev && ev.clipboardData); if (!fs.length) return;
+      var fs = 貼った品(ev && ev.clipboardData);
+      if (!fs.length) { var 字 = ev && ev.clipboardData ? ev.clipboardData.getData('text') : ''; if (!字 && 道具.小窓.画像を貼れる && 道具.小窓.画像を貼れる()) { ev.preventDefault(); 小窓の画像を貼る(); } return; }
       ev.preventDefault(); 足す(fs, 'いつもどおり');
     });
     枠.addEventListener('dragover', function (ev) { if (ev.dataTransfer) ev.preventDefault(); });

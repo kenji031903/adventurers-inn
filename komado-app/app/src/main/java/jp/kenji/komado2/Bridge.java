@@ -41,6 +41,30 @@ final class Bridge {
     /** 12-21 v2.5 Android の音声認識（ボイスメモが混んだ時のスマホの文字起こし）。字は window.__ykHeard(字, 決まりか)、終わりは __ykListenEnd(わけ) */
     @JavascriptInterface public boolean listenStart(String lang) { ui(() -> s.listenStart(lang)); return true; }
     @JavascriptInterface public boolean listenStop() { ui(s::listenStop); return true; }
+    /** 12-21 v2.6 コピーした画像を読む（浮いている窓の WebView は貼りつけで画像を渡さないため）。{"type","b64","name"} か {"わけ"} */
+    @JavascriptInterface public String clipImage() {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) s.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            android.content.ClipData c = cm == null ? null : cm.getPrimaryClip();
+            if (c == null || c.getItemCount() == 0) return "{\"わけ\":\"コピーした物が見つからなかったよ（読めないことがあるので、小窓の窓を一度さわってからもう一度押してね）\"}";
+            for (int i = 0; i < c.getItemCount(); i++) {
+                android.net.Uri u = c.getItemAt(i).getUri(); if (u == null) continue;
+                String t = s.getContentResolver().getType(u);
+                if (t == null || !t.startsWith("image/")) continue;
+                try (java.io.InputStream in = s.getContentResolver().openInputStream(u)) {
+                    if (in == null) continue;
+                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[65536]; int n, all = 0;
+                    while ((n = in.read(b)) > 0) { all += n; if (all > 20 * 1024 * 1024) return "{\"わけ\":\"画像が大きすぎるよ（20MBまで）\"}"; o.write(b, 0, n); }
+                    org.json.JSONObject j = new org.json.JSONObject();
+                    j.put("type", t); j.put("name", "コピーした画像" + (t.contains("png") ? ".png" : t.contains("webp") ? ".webp" : ".jpg"));
+                    j.put("b64", android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP));
+                    android.util.Log.i("KOMADO", "KOMADO_CLIP image " + all);
+                    return j.toString();
+                }
+            }
+            return "{\"わけ\":\"コピーした物に画像がなかったよ。画像を長押しして「画像をコピー」してから押してね\"}";
+        } catch (Exception e) { return "{\"わけ\":\"画像を読めなかったよ\"}"; }
+    }
     @JavascriptInterface public boolean openSettings() {
         ui(() -> s.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + s.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
         return true;

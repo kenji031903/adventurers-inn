@@ -99,6 +99,8 @@ cdp "String(window.__話した||'まだ')"
 cdp "(window.__ykListenEnd=function(w){window.__聞き終わり=w;},window.__ykHeard=function(t){window.__聞いた=t;},typeof YadoKomado.listenStart+':'+String(YadoKomado.listenStart('ja-JP')))"; sleep 5
 cdp "String(window.__聞き終わり||'まだ聞いている')+' / '+String(window.__聞いた||'')"
 cdp "String(YadoKomado.listenStop())"
+# 12-21 v2.6 コピーした画像: clipImage がある（クリップボードが空なら わけ が返る）
+cdp "(typeof YadoKomado.clipImage)+':'+String(YadoKomado.clipImage()).slice(0,80)"
 adb logcat -d | grep -E 'KOMADO_(TOGGLE|MOTION|TTS|LISTEN|HEARD)' >> $O/実行の試し.txt
 # 12-21 動く子: 設定に 愛莉_星空ドレス_ を入れて開き直し、浮いているマスコットを何枚か写す
 adb shell am force-stop $P; sleep 2; adb logcat -c

@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v16', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板'], 席: 'なし', 聞く: ['着替えた'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v17', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板'], 席: 'なし', 聞く: ['着替えた'], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -26,6 +26,9 @@
       if (橋() && 呼ぶ('openOutside', [url]) !== undefined) return 'アプリ';
       return タブで(url) ? 'タブ' : '';
     },
+    // 版17（12-21 ケンジ「小窓から画像を貼れない」）: 浮いている窓の WebView は、コピーした画像を貼りつけで渡してくれない。小窓 v2.6 の clipImage で読む
+    画像を貼れる: function () { var b = 橋(); return !!(b && typeof b.clipImage === 'function'); },
+    貼る画像: function () { var t = 呼ぶ('clipImage'); if (!t) return null; try { var j = JSON.parse(t); return j && j.b64 ? { 型: String(j.type || 'image/png'), b64: String(j.b64), 名前: String(j.name || 'コピーした画像') } : (j && j.わけ ? { わけ: String(j.わけ) } : null); } catch (e) { return null; } },
     小窓の設定: function () { return 呼ぶ('openSettings') !== undefined; },
     モード: function (v) { return v === undefined ? 呼ぶ('modeNow') : 呼ぶ('mode', [String(v)]); },
     写す: function (t) {
