@@ -341,14 +341,14 @@
     PCの声で読む(だれ, t);
   }
   // 返事の声は、まずパソコンの声（愛莉は大日椛・セツナは黄金笑。宿の「声だけ」で作る）。9秒たっても来なければ この端末の声。
-  //   2回続けて来なければ6時間は すぐ端末の声（パソコンが寝ている間 毎回待たせない）
+  //   2回続けて来なければ30分は すぐ端末の声（パソコンが寝ている間 毎回待たせない。12-21 6時間→30分: パソコン側が直ったらすぐ戻るように）
   var 読みの列 = Promise.resolve();
   function 声id() { var d = new Date(Date.now() + 9 * 3600e3), z = function (n) { return ('0' + n).slice(-2); }; return d.getUTCFullYear() + z(d.getUTCMonth() + 1) + z(d.getUTCDate()) + '-' + z(d.getUTCHours()) + z(d.getUTCMinutes()) + z(d.getUTCSeconds()) + '-' + Math.random().toString(36).slice(2, 6).replace(/[^a-z0-9]/g, 'x').padEnd(4, 'x'); }
   function PCの声で読む(だれ, t) {
     読みの列 = 読みの列.then(function () {
       var 端 = 読む声[だれ], 無しの鍵 = '読みの声なし/' + だれ, 無し = 道具.しまう.読む(無しの鍵, { 回: 0, 時: 0 }) || { 回: 0, 時: 0 };
       function 端末で() { try { 道具.声.読む(t, 端); } catch (e) { } }
-      if (道具.鍵.見本か() || !道具.道.声だけ || (無し.回 >= 2 && Date.now() - 無し.時 < 6 * 3600e3)) { 端末で(); return; }
+      if (道具.鍵.見本か() || !道具.道.声だけ || (無し.回 >= 2 && Date.now() - 無し.時 < 30 * 60e3)) { 端末で(); return; }
       var id = 声id(), 始め = Date.now(), 鳴った = false, 次 = 0;
       function 来なかった() { 道具.しまう.書く(無しの鍵, { 回: (無し.回 || 0) + 1, 時: Date.now() }); 端末で(); }
       return 道具.口.呼ぶ(道具.道.声だけ, { id: id, 欄: 'みんな', 種類: '声だけ', 本文: t.slice(0, 600), 宛先: だれ, 送り方: 'チャット' }, { ms: 15000 }).then(function () {
