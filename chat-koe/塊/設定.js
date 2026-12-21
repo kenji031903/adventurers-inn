@@ -9,7 +9,7 @@
 // 縦: 窓と段の切りかえ（札）を作るのはこの塊だけ。横: 中身はそれぞれの塊が 道具.設定.置く({名前, 絵, 見えた}) でもらった段に描く。
 //   着せ替え・マスコット・鍵とつながり・小窓（BGM・声・マスコットの数…）が、ここに並ぶ。
 // 道具.設定.開く('着せ替え') で、その段を出して開く（メニューの 👗 や、小窓の愛莉の長押しから）。
-土台.塊を登録({ 名前: '設定', 版: 'v7', 道具: ['席', '画面', '部品', '設定', 'しまう', '知らせ', 'マイク'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '設定', 版: 'v8', 道具: ['席', '画面', '部品', '設定', 'しまう', '知らせ', 'マイク', '小窓'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 段たち = [], 今 = '', 札 = null, 見えている = false;
   var 箱 = 道具.席.ページ({ 名前: '設定', 絵: '⚙', 見えた: function () { 見えている = true; 宿のことを置く(); 札を作る(); 選ぶ(今 || (段たち[0] && 段たち[0].名)); }, 隠れた: function () { 見えている = false; } });
   var 帯置き = 部.要('div', 'st-帯', 箱), 中 = 部.中(箱);
@@ -32,8 +32,11 @@
   function 小窓を入れる() {
     fetch('../koe-no-mado/latest.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('札が読めない'); return r.json(); }).then(function (j) {
       if (!j || !/^[\w.\-]+\.apk$/.test(String(j.apk || ''))) throw new Error('札の中身がおかしい');
-      var a = document.createElement('a'); a.href = '../koe-no-mado/' + j.apk; a.download = j.apk; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
-      道具.知らせ.出す('小窓 ' + (j.version || '') + ' を落としているよ。落ちたら開いて「インストール」を押してね' + (小窓の中か() ? '（落ちないときは Chrome で宿を開いて同じボタン）' : ''));
+      // 版8（12-21 ケンジ「小窓が落とせるときと落とせないときがある」）: 小窓の中の画面（WebView）はファイルを落とせない。小窓の中では Chrome で開いて落とす
+      var 住所 = new URL('../koe-no-mado/' + j.apk, location.href).href;
+      if (小窓の中か()) { 道具.小窓.外で開く(住所); 道具.知らせ.出す('Chrome で小窓 ' + (j.version || '') + ' を落とすね。落ちたら開いて「更新」を押してね'); return; }
+      var a = document.createElement('a'); a.href = 住所; a.download = j.apk; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+      道具.知らせ.出す('小窓 ' + (j.version || '') + ' を落としているよ。落ちたら開いて「インストール」を押してね');
     }).catch(function (e) { 道具.知らせ.出す('小窓を取りに行けなかったよ（' + String(e && e.message || e) + '）'); });
   }
   var 入れる名 = 小窓の中か() ? '新しい小窓を入れる' : '小窓を入れる';
