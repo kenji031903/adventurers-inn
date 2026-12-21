@@ -1604,3 +1604,4 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 .sd-ボードの紙{min-height:min(40dvh,480px)}
 .土台-声のやり直し{display:block;margin:6px 0;width:auto}
 .awa-返信{border:0;background:none;padding:0 4px;font-size:13px;opacity:.55;cursor:pointer}.awa-返信:hover{opacity:1}.nyu-話題[data-種="返信"]{border-left:3px solid var(--枠)}
+.土台-印[data-切れ]{cursor:pointer;background:#fff3cd;color:#5b3a00;border-color:#d4a93a;font-size:12px}
