@@ -14,7 +14,7 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v9', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v10', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
   // 版6（12-19 ケンジ「タスクは下に表示してくれたんだね。使い易いからそのまま。タブも消してカレンダーに統合」「ホワイトボードは出ないまま」）:
   //   札（タブ）はやめて、1枚に カレンダー → その下に やること。📝 ボードは カレンダーの頭の 📝 から開く（ボードの下の帯の 📅 で戻る）
@@ -155,6 +155,10 @@
   function 予定を作る(面) {
     面.classList.add('sd-暦');
     var 曜 = ['日', '月', '火', '水', '木', '金', '土'];
+    // 版10（12-21 ケンジ「カレンダーは週の始まりを選べるようにして。今は月にしたい」）: 週の頭（0=日曜・1=月曜）。はじめは月曜
+    var 週頭 = し.読む('予定の週の頭', 1) === 0 ? 0 : 1;
+    function 曜順() { return 週頭 ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6]; }
+    function 週の頭(k) { return 足す(k, -((日に(k).getDay() - 週頭 + 7) % 7)); }
     var 控え = し.読む('予定の控え', null) || {};
     var 暦 = Array.isArray(控え.暦) ? 控え.暦 : [];
     var 月々 = 控え.月 && typeof 控え.月 === 'object' ? 控え.月 : {};
@@ -206,7 +210,7 @@
     function 並ぶ日() {
       if (型 === '日') return [選];
       if (型 === '3日') return [選, 足す(選, 1), 足す(選, 2)];
-      var 頭日 = 足す(選, -日に(選).getDay()), a = [];
+      var 頭日 = 週の頭(選), a = [];
       for (var i = 0; i < 7; i++) a.push(足す(頭日, i));
       return a;
     }
@@ -261,7 +265,7 @@
       Object.keys(型ボ).forEach(function (t) { 型ボ[t].setAttribute('aria-pressed', t === 型 ? 'true' : 'false'); });
       var d0 = 日に(選); 見出し.textContent = d0.getFullYear() + '年' + (d0.getMonth() + 1) + '月';
       var 日々 = 型 === '月' ? [選.slice(0, 7) + '-01'] : 続く && 型 !== '日' ? 流す日々() : 並ぶ日();
-      var 要る = {}; 日々.forEach(function (k) { 要る[k.slice(0, 7)] = 1; }); if (型 === '月') 要る[選.slice(0, 7)] = 1;
+      var 要る = {}; 日々.forEach(function (k) { 要る[k.slice(0, 7)] = 1; }); if (型 === '月') { 要る[選.slice(0, 7)] = 1; if (週頭) { var 月頭 = 週の頭(選.slice(0, 7) + '-01'); 要る[月頭.slice(0, 7)] = 1; 要る[足す(月頭, 41).slice(0, 7)] = 1; } }
       要る = Object.keys(要る);
       var 無い = 要る.filter(function (m) { return !月々[m]; });
       var 字 = わけ ? (Object.keys(月々).length ? '新しい分を読めなかったよ（' + わけ + '）。前の分を出しているよ' : '読めなかったよ（' + わけ + '）') : 無い.length && 読み中[無い[0]] ? '読んでいるよ…' : '';
@@ -288,9 +292,9 @@
     // ---- 月
     function 月を描く() {
       盤.setAttribute('data-型', '月');
-      var m = 選.slice(0, 7), 一日 = m + '-01', 頭日 = 足す(一日, -日に(一日).getDay()), 今 = 今日();
+      var m = 選.slice(0, 7), 一日 = m + '-01', 頭日 = 週の頭(一日), 今 = 今日();
       var 表 = 要('div', 'sd-暦の月表', 盤);
-      曜.forEach(function (w, i) { var e = 要('div', 'sd-暦の曜', 表, w); e.setAttribute('data-曜', i); });
+      曜順().forEach(function (i) { var w = 曜[i]; var e = 要('div', 'sd-暦の曜', 表, w); e.setAttribute('data-曜', i); });
       for (var i = 0; i < 42; i++) {
         (function (k) {
           var c = 要('button', 'sd-暦の升', 表); c.type = 'button';
@@ -369,7 +373,7 @@
 
     // ---- 時間割（日・3日・週）: 1つの巻き物。上の日の頭（終日も中に）と左の時刻は貼りつく
     var 体 = null, 列たち = [], 日たち = [];
-    function 流す日々() { var 頭日 = 足す(選, -(型 === '週' ? 日に(選).getDay() : 0) - 7), a = []; for (var i = 0; i < 21; i++) a.push(足す(頭日, i)); return a; }
+    function 流す日々() { var 頭日 = 足す(型 === '週' ? 週の頭(選) : 選, -7), a = []; for (var i = 0; i < 21; i++) a.push(足す(頭日, i)); return a; }
     function 時を描く(前の縦) {
       盤.setAttribute('data-型', 型); 盤.toggleAttribute('data-続く', 続く && 型 !== '日');
       日たち = 続く && 型 !== '日' ? 流す日々() : 並ぶ日(); 列たち = [];
@@ -420,7 +424,7 @@
       else { var 今分 = new Date().getHours() * 60 + new Date().getMinutes(); var 見る = 日たち.indexOf(今) >= 0 ? 今分 - 90 : 8 * 60; 体.scrollTop = Math.max(0, (Math.max(h0 * 60, 見る) - h0 * 60) * H / 60); 下ろした = true; }
       if (続く && 型 !== '日') {
         // 選んだ日（週は週の頭）を左に。端の近くまで流したら、選 をずらして描き直す（同じ所を見たまま）
-        var 幅 = 列たち[0] ? 列たち[0].offsetWidth : 0, i0 = 日たち.indexOf(型 === '週' ? 足す(選, -日に(選).getDay()) : 選);
+        var 幅 = 列たち[0] ? 列たち[0].offsetWidth : 0, i0 = 日たち.indexOf(型 === '週' ? 週の頭(選) : 選);
         if (幅) 体.scrollLeft = i0 * 幅;
         var 巻き待ち = 0;
         体.addEventListener('scroll', function () {
@@ -550,8 +554,8 @@
           var 年前 = 要('button', 'sd-暦の小の矢', 年帯, '« ' + (+月.slice(0, 4) - 1) + '年'); 年前.type = 'button'; 年前.onclick = function () { 月 = 月ずらす(月, -12); 描(); };
           var 年次 = 要('button', 'sd-暦の小の矢', 年帯, (+月.slice(0, 4) + 1) + '年 »'); 年次.type = 'button'; 年次.onclick = function () { 月 = 月ずらす(月, 12); 描(); };
         }
-        var 表 = 要('div', 'sd-暦の小の表', 箱), 一日 = 月 + '-01', 頭日 = 足す(一日, -日に(一日).getDay()), 今 = 今日();
-        曜.forEach(function (w, i) { var e = 要('span', 'sd-暦の小の曜', 表, w); e.setAttribute('data-曜', i); });
+        var 表 = 要('div', 'sd-暦の小の表', 箱), 一日 = 月 + '-01', 頭日 = 週の頭(一日), 今 = 今日();
+        曜順().forEach(function (i) { var w = 曜[i]; var e = 要('span', 'sd-暦の小の曜', 表, w); e.setAttribute('data-曜', i); });
         for (var j = 0; j < 42; j++) (function (k) {
           var b = 要('button', 'sd-暦の小の日', 表, String(+k.slice(8))); b.type = 'button';
           b.setAttribute('data-曜', 日に(k).getDay());
@@ -581,6 +585,9 @@
       始.onchange = 時を決める; 終.onchange = 時を決める;
       function 印(字, 今, 押す) { var l = 要('label', 'sd-暦の設の行', 設); var i = 要('input', '', l); i.type = 'checkbox'; i.checked = 今; 要('span', '', l, 字); i.onchange = function () { 押す(i.checked); }; }
       印('↔ 3日と週は、横にずっと続けて流す', 続く, function (v) { 続く = v; し.書く('予定の続けて流す', v); 下ろした = false; 描く(0); });
+      var 週行 = 要('label', 'sd-暦の設の行', 設); 要('span', '', 週行, '📅 週の始まり');
+      var 週選 = 要('select', 'sd-暦の設の選', 週行); [[1, '月曜'], [0, '日曜']].forEach(function (x) { var o = 要('option', '', 週選, x[1]); o.value = x[0]; });
+      週選.value = 週頭; 週選.onchange = function () { 週頭 = +週選.value; し.書く('予定の週の頭', 週頭); 下ろした = false; 描く(0); };
       印('🃏 日は立体（奥へ続く札）で見る', 日の形 === '立体', function (v) { 日の形 = v ? '立体' : '時間割'; し.書く('予定の日の形', 日の形); 描く(0); });
       // 版6（12-19 ケンジ「デザインも着せ替え作ってみて。こんな感じの質感とシンプルさ」）: 🎨 着せ替え（自然／スレート）
       var 着 = 要('label', 'sd-暦の設の行', 設); 要('span', '', 着, '🎨 着せ替え');
