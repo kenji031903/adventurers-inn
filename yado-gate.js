@@ -39,7 +39,10 @@ async function 通った人か(req) {
   if (頭.alg !== 'RS256' || 中.iss !== チーム || !(中.exp * 1000 > Date.now())) return false;
   const jwk = (await 鍵たち()).find(k => k.kid === 頭.kid); if (!jwk) return false;
   const 鍵 = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  return crypto.subtle.verify('RSASSA-PKCS1-v1_5', 鍵, b64u(部[2]), new TextEncoder().encode(部[0] + '.' + 部[1]));
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', 鍵, b64u(部[2]), new TextEncoder().encode(部[0] + '.' + 部[1]));
+  if (!ok) return false;
+  // 12-21 呼び鈴: Access の「サービストークン」（人ではない合鍵）の印は email を持たず common_name を持つ。人か合鍵かを返す
+  return 中.email ? '人' : (中.common_name ? '合鍵' : false);
 }
 
 const 聞きとりの言葉 = '冒険者の宿、愛莉、ミスト、奈央、ヒナタ、けんじ、ハンズフリー、司令塔、作業係、引き出し、小窓、頼み、本館、マスコット、根幹、プラグイン、スクリプト、クエスト、目標、記憶、サムネ、日記、保管庫、宝物、トラッカー。';
@@ -123,6 +126,10 @@ export class YadoKura extends DurableObject {
     if (n > 4000) this.sql.exec('DELETE FROM shina WHERE k IN (SELECT k FROM shina ORDER BY t ASC LIMIT ?)', n - 3500);
   }
   sutete(katamari) { this.sql.exec('DELETE FROM shina WHERE katamari = ?', katamari); }
+  // 12-21 呼び鈴: 宿のチャットがセツナへ出した手紙の id。返事が来たら消す。16時間で消す
+  suzu_oku(id) { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu (id TEXT PRIMARY KEY, t INTEGER)'); this.sql.exec('INSERT OR IGNORE INTO suzu (id, t) VALUES (?, ?)', id, Date.now()); }
+  suzu_list() { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu (id TEXT PRIMARY KEY, t INTEGER)'); this.sql.exec('DELETE FROM suzu WHERE t < ?', Date.now() - 16 * 3600e3); return this.sql.exec('SELECT id, t FROM suzu ORDER BY t ASC LIMIT 30').toArray().map(r => [r.id, r.t]); }
+  suzu_kesu(ids) { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu (id TEXT PRIMARY KEY, t INTEGER)'); for (const id of ids) this.sql.exec('DELETE FROM suzu WHERE id = ?', id); }
   // 12-21 書庫の索引: 'tsukuri'（作っている途中）と 'deki'（出来た索引）を1行ずつ JSON で置く
   sakuin_yomu(k) { this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); const r = this.sql.exec('SELECT v, t FROM sakuin WHERE k = ?', k).toArray()[0]; return r ? { v: r.v, t: r.t } : null; }
   sakuin_oku(k, v) { this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); this.sql.exec('INSERT OR REPLACE INTO sakuin (k, v, t) VALUES (?, ?, ?)', k, v, Date.now()); }
@@ -185,9 +192,35 @@ async function 答えの帳(req, env) {
     if (列.length) await 主.kotaeru(列);
     return 返す({ 済: true, 数: 列.length }, 200);
   }
+  if (d && typeof d.鈴 === 'string') { if (!手紙のid.test(d.鈴)) return 返す({ わけ: 'id の形がちがう' }, 400); await 主.suzu_oku(d.鈴); 鈴の前.t = 0; return 返す({ 済: true }, 200); }
   if (d && d.読む) return 返す({ 答え: await 主.kotae_list() }, 200);
   if (d && d.索引) { const x = await 主.sakuin_yomu('deki'); return new Response(x ? x.v : '{"本":[]}', { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }); }
   return 返す({ わけ: '何をするかがない' }, 400);
+}
+// 12-21 呼び鈴（/_suzu・GET）: まだ返事のないセツナ宛ての手紙の 件数と id だけを返す（本文は返さない）。
+//   見張り係（クラウドの別セッション）が Access のサービストークンで30秒おきに聞く。手紙がない間は宿（GAS）を呼ばない。
+//   返事があるかは 宿の 引き出しを見る（id + '.セツナ'）で確かめ、来ていたら帳から消す。続けて聞かれても 20秒は前の確かめを使う
+const 手紙のid = /^[0-9A-Za-z_-]{6,40}$/; // 宿の id（20261221-111636-36um）か、画面の印（p…）
+let 鈴の前 = { t: 0, 体: null };
+async function 呼び鈴(env) {
+  if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
+  if (鈴の前.体 && Date.now() - 鈴の前.t < 20e3) return 返す(鈴の前.体, 200);
+  const 主 = 倉(env), 列 = await 主.suzu_list();
+  let 残り = 列;
+  if (列.length && env.YADO_KEY) {
+    const 口 = await 本館の口(env);
+    if (口) {
+      try {
+        const r = await 宿を呼ぶ(env, 口, '根幹', '引き出しを見る', JSON.stringify({ ids: 列.map(x => x[0] + '.セツナ') }), false);
+        const j = r.番号 === 200 ? JSON.parse(new TextDecoder().decode(r.中)) : null, 来た = (j && j.返事) || {};
+        const 済 = 列.filter(x => { const y = 来た[x[0] + '.セツナ']; return y && (y.済み || y.状態 === '済み' || y.本文); }).map(x => x[0]);
+        if (済.length) { await 主.suzu_kesu(済); 残り = 列.filter(x => 済.indexOf(x[0]) < 0); }
+      } catch (e) { }
+    }
+  }
+  const 体 = { 件数: 残り.length, ids: 残り.map(x => x[0]), 出した時: 残り.map(x => x[1]), 時: Date.now() };
+  鈴の前 = { t: Date.now(), 体 };
+  return 返す(体, 200);
 }
 async function 温める(env) {
   if (!env.YADO_KEY || !env.KURA) return;
@@ -245,10 +278,14 @@ export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([本館を起こす(env).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { })])); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae') return env.ASSETS.fetch(req);
-    if (req.method !== (u.pathname === '/_key' ? 'GET' : 'POST')) return 返す({ わけ: u.pathname === '/_key' ? 'GET だけ' : 'POST だけ' }, 405);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu') return env.ASSETS.fetch(req);
+    const 読む道 = u.pathname === '/_key' || u.pathname === '/_suzu';
+    if (req.method !== (読む道 ? 'GET' : 'POST')) return 返す({ わけ: 読む道 ? 'GET だけ' : 'POST だけ' }, 405);
     let ok = false; try { ok = await 通った人か(req); } catch (e) { return 返す({ わけ: '確かめられない' }, 503); }
     if (!ok) return 返す({ わけ: '入れない' }, 403);
+    // 合鍵（サービストークン）は 呼び鈴 だけ。鍵・声・宿の道・答えの帳 には入れない
+    if (ok === '合鍵' && u.pathname !== '/_suzu') return 返す({ わけ: '合鍵はここに入れない' }, 403);
+    if (u.pathname === '/_suzu') return 呼び鈴(env);
     if (u.pathname === '/_listen') return 聞きとる(req, env);
     if (u.pathname === '/_saki') return 先へ(req, env, ctx);
     if (u.pathname === '/_kotae') return 答えの帳(req, env);
