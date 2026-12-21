@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v29'; // v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v30'; // v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   // 12-19（ケンジ「スマホのキーボードが出たらマイクボタン隠れちゃう」）: キーボードの高さを --鍵盤 に入れる。
   //   ブラウザによってはキーボードが画面に重なるだけで、下に置いた入力欄とボタンが隠れる。見えている高さ（visualViewport）から測って、話す板と窓をその上で終わらせる
@@ -219,6 +219,18 @@
     var 鳴り聞き = [];
     function 鳴りはじめを言う(秒, x) { 鳴り聞き.forEach(function (f) { try { f({ 秒: +秒 || 0, 種類: x && x.字だけ ? '端末' : '宿' }); } catch (e) { } }); }
     function 区切りを言う(i, 全) { 鳴り聞き.forEach(function (f) { try { f({ 区切り: +i || 0, 全: +全 || 0 }); } catch (e) { } }); }
+    // 12-21 小窓（Android の WebView）には speechSynthesis が無く、スマホの声が無音だった。小窓の橋に speak があれば そちら（Android の声）で読む
+    var 端末の番 = 0, 端末の時計 = null;
+    function 小窓の声() { var b = window.YadoKomado; return b && typeof b.speak === 'function' ? b : null; }
+    function 小窓で読む(文, 高さ, 速さ, おわり) {
+      var b = 小窓の声(), 印 = String(++端末の番), 済 = false;
+      function 済む() { if (済) return; 済 = true; clearTimeout(端末の時計); if (window.__ykSpoke === 受け) window.__ykSpoke = null; おわり(); }
+      var 受け = function (t) { if (String(t) === 印) 済む(); };
+      window.__ykSpoke = 受け;
+      clearTimeout(端末の時計); 端末の時計 = setTimeout(済む, 3000 + String(文).length * 260); // 終わりの知らせが来ない時の守り
+      try { b.speak(String(文), 高さ || 1, 速さ || 1.05, 印); } catch (e) { 済む(); }
+    }
+    function 端末を止める() { try { speechSynthesis.cancel(); } catch (e) { } var b = 小窓の声(); if (b && typeof b.stopSpeak === 'function') try { b.stopSpeak(); } catch (e) { } }
     function 次() {
       var a = 場();
       if (!a || !列.length) { 鳴り中 = false; clearTimeout(起こし); 起こし = setTimeout(function () { if (!鳴り中) { マイクの口._休む(false); 合図を出す('声が鳴りおわり', {}, '土台'); 終わったら.splice(0).forEach(function (f) { try { f(); } catch (e) { } }); } }, 800); return; }
@@ -227,6 +239,7 @@
       var x = 列.shift();
       if (x.字だけ) { // スマホの声で読む（パソコンの声が来ないときの代わり）。v21: 高さ・速さ（会議でセツナとケンジを分ける）
         今の種類 = '字';
+        if (小窓の声()) { 小窓で読む(x.字だけ, x.高さ, x.速さ, 次); 鳴りはじめを言う(x.字だけ.length / 7.5 / (x.速さ || 1.05), x); return; }
         try { var u = new SpeechSynthesisUtterance(x.字だけ); u.lang = 'ja-JP'; u.rate = x.速さ || 1.05; if (x.高さ) u.pitch = x.高さ; u.onend = 次; u.onerror = 次; u.onboundary = function (ev) { 区切りを言う(ev && ev.charIndex, x.字だけ.length); }; speechSynthesis.speak(u); 鳴りはじめを言う(x.字だけ.length / 7.5 / (x.速さ || 1.05), x); } catch (e) { 次(); }
         return;
       }
@@ -242,7 +255,7 @@
       if (!鳴り中 && !列.length) return false;
       列 = []; clearTimeout(起こし);
       var s = 今の音; 今の音 = null; if (s) { s.onended = null; try { s.stop(); } catch (e) { } }
-      try { speechSynthesis.cancel(); } catch (e) { }
+      clearTimeout(端末の時計); window.__ykSpoke = null; 端末を止める();
       鳴り中 = false; 今の種類 = ''; マイクの口._休む(false);
       合図を出す('声が鳴りおわり', { さえぎり: true }, '土台');
       終わったら.splice(0).forEach(function (f) { try { f(); } catch (e) { } });
@@ -274,6 +287,7 @@
         else { try { var b = atob(x.b64), u8 = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); a.decodeAudioData(u8.buffer, function (buf) { x.buf = buf; 鳴らす(buf); }, 済む); } catch (e) { 済む(); } }
         return true;
       }
+      if (小窓の声()) { try { 小窓の声().speak(String(文 || 'うん'), 1.1, 1.15, 'aizuchi'); } catch (e) { } return true; } // 相づちは短いので 終わりは2.5秒の守りにまかせる
       if (!window.speechSynthesis) { 済む(); return false; }
       try { var u = new SpeechSynthesisUtterance(文 || 'うん'); u.lang = 'ja-JP'; u.rate = 1.15; u.volume = 0.8; u.onend = 済む; u.onerror = 済む; speechSynthesis.speak(u); }
       catch (e) { 済む(); return false; }
@@ -284,7 +298,7 @@
       足す: function (b64) { if (!b64) return; 列.push({ b64: String(b64) }); if (!鳴り中) 次(); },
       読む: function (文, o) { if (!文) return; o = o || {}; 列.push({ 字だけ: String(文), 高さ: +o.高さ || 0, 速さ: +o.速さ || 0 }); if (!鳴り中) 次(); },
       鳴っているか: function () { return 鳴り中; },
-      止める: function () { 列 = []; try { speechSynthesis.cancel(); } catch (e) { } },
+      止める: function () { 列 = []; clearTimeout(端末の時計); window.__ykSpoke = null; 端末を止める(); },
       さえぎる: さえぎる,
       相づち: 相づち,
       相づちを置く: 相づちを置く,

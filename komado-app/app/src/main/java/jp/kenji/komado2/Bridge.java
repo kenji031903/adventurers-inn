@@ -35,6 +35,9 @@ final class Bridge {
     @JavascriptInterface public boolean micAllowed() { return s.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
     @JavascriptInterface public boolean askMic() { ui(() -> s.startActivity(new Intent(s, MainActivity.class).putExtra(MainActivity.EXTRA_ASK, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))); return true; }
     @JavascriptInterface public boolean say(String who, String text) { ui(() -> s.say(who, text)); return true; }
+    /** 12-21 端末の声で読む（WebView には speechSynthesis が無いため）。読み終えたら window.__ykSpoke(tag) */
+    @JavascriptInterface public boolean speak(String text, float pitch, float rate, String tag) { ui(() -> s.speak(text, pitch, rate, tag)); return true; }
+    @JavascriptInterface public boolean stopSpeak() { ui(s::stopSpeak); return true; }
     @JavascriptInterface public boolean openSettings() {
         ui(() -> s.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + s.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
         return true;

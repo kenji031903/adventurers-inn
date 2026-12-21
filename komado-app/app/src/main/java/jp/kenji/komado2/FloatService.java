@@ -118,7 +118,39 @@ public final class FloatService extends Service {
         });
     }
 
+    // ---------- 12-21 端末の声（ケンジ「赤丸の声ボタンで声が鳴らない」）: Android の WebView には speechSynthesis が無いので、
+    //   宿の「スマホの声で読む」は小窓では無音だった。宿は YadoKomado.speak で ここ（Android の TextToSpeech）に読ませる。読み終えたら __ykSpoke(印)
+    private android.speech.tts.TextToSpeech tts; private boolean ttsReady;
+    private final java.util.ArrayList<String[]> ttsWait = new java.util.ArrayList<>();
+    void speak(String text, float pitch, float rate, String tag) {
+        if (text == null || text.isEmpty()) { spoke(tag); return; }
+        if (tts == null) {
+            tts = new android.speech.tts.TextToSpeech(this, st -> main.post(() -> {
+                ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS;
+                if (ttsReady) { try { tts.setLanguage(java.util.Locale.JAPAN); } catch (Exception ignored) { } }
+                Log.i(TAG, "KOMADO_TTS ready " + ttsReady);
+                for (String[] w : new java.util.ArrayList<>(ttsWait)) { if (ttsReady) speakNow(w[0], Float.parseFloat(w[1]), Float.parseFloat(w[2]), w[3]); else spoke(w[3]); }
+                ttsWait.clear();
+            }));
+            tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                @Override public void onStart(String id) { }
+                @Override public void onDone(String id) { main.post(() -> spoke(id)); }
+                @Override public void onError(String id) { main.post(() -> spoke(id)); }
+            });
+        }
+        if (!ttsReady) { ttsWait.add(new String[]{text, String.valueOf(pitch), String.valueOf(rate), tag}); return; }
+        speakNow(text, pitch, rate, tag);
+    }
+    private void speakNow(String text, float pitch, float rate, String tag) {
+        tts.setPitch(pitch > 0 ? Math.max(0.5f, Math.min(2f, pitch)) : 1f);
+        tts.setSpeechRate(rate > 0 ? Math.max(0.5f, Math.min(2f, rate)) : 1f);
+        if (tts.speak(text.length() > 3900 ? text.substring(0, 3900) : text, android.speech.tts.TextToSpeech.QUEUE_ADD, null, tag) != android.speech.tts.TextToSpeech.SUCCESS) spoke(tag);
+    }
+    void stopSpeak() { ttsWait.clear(); if (tts != null) try { tts.stop(); } catch (Exception ignored) { } }
+    private void spoke(String tag) { if (web != null) web.evaluateJavascript("window.__ykSpoke&&__ykSpoke(" + jsStr(tag == null ? "" : tag) + ")", null); }
+
     @Override public void onDestroy() {
+        if (tts != null) try { tts.shutdown(); } catch (Exception ignored) { }
         CookieManager.getInstance().flush();
         self = null;
         for (View v : new View[]{webBox, lantern, mascot, bubble}) { try { if (v != null && v.isAttachedToWindow()) wm.removeView(v); } catch (Exception ignored) { } }

@@ -16,6 +16,8 @@
         <package android:name="jp.kenji.yadokomado" />
         <!-- 名前に「小窓」が入ったほかのアプリ（前の版の小窓）を見つけるため -->
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <!-- 12-21 端末の声（TextToSpeech）のエンジンを見つけるため -->
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
 
     <application
