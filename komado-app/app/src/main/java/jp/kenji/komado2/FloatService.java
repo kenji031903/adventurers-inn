@@ -122,6 +122,7 @@ public final class FloatService extends Service {
         CookieManager.getInstance().flush();
         self = null;
         for (View v : new View[]{webBox, lantern, mascot, bubble}) { try { if (v != null && v.isAttachedToWindow()) wm.removeView(v); } catch (Exception ignored) { } }
+        for (View v : tabViews) { try { wm.removeView(v); } catch (Exception ignored) { } }
         if (web != null) web.destroy();
         super.onDestroy();
     }
@@ -514,6 +515,38 @@ public final class FloatService extends Service {
         mascot.setVisibility(b && prefs.mascotShown() ? View.VISIBLE : View.GONE);
         mascot.pauseBreath(!b);
         if (!b && bubble != null) bubble.setVisibility(View.GONE);
+        for (View v : tabViews) v.setVisibility(b ? View.VISIBLE : View.GONE);
+    }
+
+    // ---------- 最小化した窓の札（12-21 ケンジ「仕事道具とかの最小化の札、マスコットメニューを閉じると消える。ランタンと同じく常に出して」）
+    private final java.util.ArrayList<View> tabViews = new java.util.ArrayList<>();
+    private String tabsJson = "[]";
+    void setTabs(String json) {
+        if (json == null) json = "[]";
+        if (json.equals(tabsJson) && tabViews.size() > 0) return;
+        tabsJson = json;
+        for (View v : tabViews) { try { wm.removeView(v); } catch (Exception ignored) { } }
+        tabViews.clear();
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(json);
+            for (int i = 0; i < a.length() && i < 8; i++) {
+                org.json.JSONObject o = a.getJSONObject(i);
+                final String name = o.optString("名", ""); if (name.isEmpty()) continue;
+                android.widget.TextView t = new android.widget.TextView(this);
+                t.setText(o.optString("絵", "🗔")); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18); t.setGravity(Gravity.CENTER);
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(Color.parseColor("#6B4423")); bg.setStroke(px(2), Color.parseColor("#D4A93A"));
+                float r = px(14); bg.setCornerRadii(new float[]{0, 0, r, r, r, r, 0, 0});
+                t.setBackground(bg); t.setElevation(px(4)); t.setContentDescription(name + "を開く");
+                WindowManager.LayoutParams lp = overlayLp(px(32), px(56));
+                double y = o.optDouble("y", 0.4); if (Double.isNaN(y)) y = 0.4;
+                lp.y = clamp((int) Math.round(y * areaH()) - px(28), px(8), areaH() - px(64));
+                t.setOnClickListener(v -> openPanel("札:" + name));
+                t.setVisibility(lantern != null && lantern.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
+                wm.addView(t, lp); tabViews.add(t);
+            }
+            Log.i(TAG, "KOMADO_TABS " + tabViews.size());
+        } catch (Exception e) { Log.w(TAG, "KOMADO_TABS bad " + e); }
     }
 
     private final Runnable unhide = () -> showFloats(!panelOpen && !fullMode);

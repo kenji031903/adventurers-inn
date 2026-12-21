@@ -28,6 +28,8 @@ final class Bridge {
     @JavascriptInterface public boolean panelKind(String k) { ui(() -> s.setPanelKind(k)); return true; }
     /** メニューの上と下（宿の px）。マスコットがメニューの後ろに隠れるときは、メニューの上か下へよける */
     @JavascriptInterface public boolean menuRect(String top, String bottom) { try { float t = Float.parseFloat(top), b = Float.parseFloat(bottom); ui(() -> s.dodgeMenu(t, b)); } catch (Exception ignored) { } return true; }
+    /** 12-21 最小化した窓の札の一覧（JSON [{名,絵,y}]）。小窓が閉じている間も、ランタンと同じく画面の左はしに出しておく */
+    @JavascriptInterface public boolean tabs(String json) { ui(() -> s.setTabs(json)); return true; }
     @JavascriptInterface public boolean lanternAt(String y) { try { float v = Float.parseFloat(y); ui(() -> s.moveLanternTo(v)); } catch (Exception ignored) { } return true; }
     @JavascriptInterface public boolean hideOverlay(int ms) { ui(() -> s.hideFloatsFor(ms)); return true; }
     @JavascriptInterface public boolean micAllowed() { return s.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }

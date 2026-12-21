@@ -425,3 +425,7 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .shk-段[data-印="✓"] .shk-段の名,.shk-段の足{color:var(--薄い文字)}
 .shk-段[data-印="✱"] .shk-段の印{color:var(--shk-入力,#e08a2e)}
 .shk-段[data-印="○"] .shk-段の印{color:var(--薄い文字)}
+/* 12-21 ケンジ「罫線と文字が合わない」: 線の間を字の行の高さ（1lh）から取る。字の大きさが端末の設定で変わっても、線は行にそろう */
+@supports (height:1lh){
+  .sd-ボードの紙{padding-top:8px;background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#e9dcc0 calc(100% - 1px));background-size:100% 1lh;background-repeat:repeat;background-position:0 8px;background-attachment:local}
+}

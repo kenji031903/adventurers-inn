@@ -1,4 +1,4 @@
-// 小窓の橋（版12 12-21 セツナ: ホームでまるごとの宿へ・マスコットはチャットの間だけ隠す。版11: メニューだけの間は小窓に知らせる（マスコットを出したまま）。版10 12-20: 全画面で読みこんでも小窓の仕組みが入る。版9: 新しい小窓 v1。橋に komadoMode があるときは重ね窓の中の透明な宿。__ykOpen で開き、全部閉じたら close と lanternAt でアプリへ返す）
+// 小窓の橋（版13 12-21 最小化した窓の札を小窓へ。版12 12-21 セツナ: ホームでまるごとの宿へ・マスコットはチャットの間だけ隠す。版11: メニューだけの間は小窓に知らせる（マスコットを出したまま）。版10 12-20: 全画面で読みこんでも小窓の仕組みが入る。版9: 新しい小窓 v1。橋に komadoMode があるときは重ね窓の中の透明な宿。__ykOpen で開き、全部閉じたら close と lanternAt でアプリへ返す）
 // 小窓の橋（版8: マイクの許可。一時隠れる(ms)=hideOverlay・マイクの許可=micAllowed・マイクを頼む=askMic。まだない橋では何もしない（愛莉への頼み 31）)
 // 小窓の橋（版7: ブラウザの幕でも流せるよう 前の動画・動画の位置・動画ID を出す）
 // 小窓の橋（版6: スクリーンのテレビ。v243 の 1階案17 と同じ橋 tvAvailable/tvOpen/tvMove/tvClose。アプリは __ykTv(種,値)・__ykTvResume(url) を呼ぶ。見ていた動画と秒をここで覚え、次は続きから）
@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v12', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v13', 道具: ['小窓', '画面', '部品', '設定', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -145,6 +145,18 @@
         if (y != null && isFinite(y) && (置いた高さ == null || Math.abs(y - 置いた高さ) * innerHeight > 24)) 呼ぶ('lanternAt', [String(y)]);
       }, 360);
     };
+    // 版13（12-21 ケンジ「最小化した窓の札、メニューを閉じると消える。ランタンと同じく常に出して」）: 左の札の一覧を小窓に渡す。小窓が閉じている間は小窓が自分で描く
+    var 札を探す = function (名) { var a = document.querySelectorAll('.wk-左の札'); for (var i = 0; i < a.length; i++) if (a[i].title === 名) return a[i]; return null; };
+    var 前の札 = '', 札の時計 = 0;
+    var 札を知らせる = function () {
+      clearTimeout(札の時計);
+      札の時計 = setTimeout(function () {
+        var 列 = Array.prototype.map.call(document.querySelectorAll('.wk-左の札'), function (b) { var e = b.querySelector('.wk-札の絵'); return { 名: b.title, 絵: e ? e.textContent : '🗔', y: +b.getAttribute('data-y') || 0.4 }; });
+        var j = JSON.stringify(列); if (j === 前の札) return; 前の札 = j; 呼ぶ('tabs', [j]);
+      }, 120);
+    };
+    new MutationObserver(札を知らせる).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-y'] });
+    札を知らせる();
     new MutationObserver(見張る).observe(根, { attributes: true, attributeFilter: ['data-話す'] });
     new MutationObserver(見張る).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
     window.__ykOpen = function (何, y) {
@@ -152,6 +164,7 @@
       if (温め中) { clearTimeout(温め時計); 温め中 = false; 道具.画面.ホームへ(); } // 温めの途中で開かれたら、温めはやめる
       var l = 灯(); if (l && y != null && isFinite(+y)) { var v = Math.min(0.92, Math.max(0.08, +y)); l.style.top = 'calc(' + (v * 100).toFixed(2) + '% - 30px)'; }
       置いた高さ = null; if (l) { var r0 = l.getBoundingClientRect(); 置いた高さ = (r0.top + r0.height / 2) / Math.max(1, innerHeight); }
+      if (typeof 何 === 'string' && 何.indexOf('札:') === 0) { var 札 = 札を探す(何.slice(2)); if (札) 札.click(); else 道具.画面.メニューを開く(true); return true; }
       if (何 === 'メニュー') 道具.画面.メニューを開く(true);
       else if (!何 || 何 === '話す') 道具.画面.話すを開く(true);
       else 道具.画面.ページを見せる(String(何));
