@@ -69,6 +69,20 @@ echo "--- もう一度 ---" >> $O/ログインの試し.txt
 adb shell am force-stop $P; sleep 2; adb logcat -c
 adb shell am start -W -n $P/.MainActivity; sleep 15
 adb logcat -d | grep KOMADO_COOKIE >> $O/ログインの試し.txt
+# 12-21 v2.2: 宿の ⚙ 設定 から動く子を選んだのと同じ道（YadoKomado.setSetting）を、開いたままの小窓で試す。
+#   ① メニューを出したまま アイコンで まるごとの宿へ → メニューが閉じているか ② 設定で動く子を選ぶ → 閉じたあと動くか
+cdp() { PID=$(adb shell pidof $P | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null; node .github/cdp.js 9222 chat-koe "$1" >> $O/実行の試し.txt; }
+M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')
+if [ -n "$M" ]; then adb shell input tap $M; sleep 3; adb exec-out screencap -p > $O/11_メニュー.png
+  adb shell am start -W -n $P/.MainActivity; sleep 4; adb exec-out screencap -p > $O/12_アイコンで宿.png
+  cdp "(function(){var m=document.querySelector('.土台-メニュー');return 'メニュー '+(m&&!m.hidden&&getComputedStyle(m).display!=='none'?'開いたまま':'閉じた')})()"
+  adb shell input keyevent KEYCODE_HOME; sleep 3; fi
+adb logcat -d | grep -E 'KOMADO_FULL' >> $O/実行の試し.txt
+adb logcat -c
+cdp "String(window.YadoKomado&&YadoKomado.setSetting('mascotMotion', JSON.stringify('奈央_メイド服_')))"
+for k in 1 2 3; do sleep 6; adb exec-out screencap -p > $O/13_選んだ動く子_$k.png; done
+adb logcat -d | grep -E 'KOMADO_MOTION|KOMADO_FULL' >> $O/実行の試し.txt
+cdp "String(window.YadoKomado&&YadoKomado.setSetting('mascotMotion', JSON.stringify('')))"
 # 12-21 動く子: 設定に 愛莉_星空ドレス_ を入れて開き直し、浮いているマスコットを何枚か写す
 adb shell am force-stop $P; sleep 2; adb logcat -c
 printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n<string name="settings">{&quot;mascotMotion&quot;:&quot;愛莉_星空ドレス_&quot;}</string>\n</map>\n' > /tmp/komado.xml

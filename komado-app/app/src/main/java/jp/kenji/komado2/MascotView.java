@@ -24,13 +24,13 @@ import android.widget.ImageView;
  *   さわった指は いつもこの枠が受ける（ドラッグ・タップ・長押しは今までどおり）。動画が出るまでは止まった絵を見せておく
  */
 final class MascotView extends FrameLayout {
-    interface Host { int walk(int ms); void aspect(float r); }
+    interface Host { int walk(int ms); void aspect(float r); void ready(); void failed(); }
 
     private final ImageView still;
     private WebView motion;
     private ObjectAnimator breath;
     private String motionKey = "";
-    private boolean paused;
+    private boolean paused, readyOnce, pageDone;
 
     MascotView(Context c) {
         super(c);
@@ -66,6 +66,7 @@ final class MascotView extends FrameLayout {
         still.setVisibility(View.VISIBLE);
         if (key.isEmpty()) { if (breath != null && !breath.isStarted()) breath.start(); return; }
         if (breath != null) breath.pause();
+        readyOnce = false;
         WebView w = new WebView(new MutableContextWrapper(getContext().getApplicationContext()));
         w.setBackgroundColor(Color.TRANSPARENT);
         w.setVerticalScrollBarEnabled(false); w.setHorizontalScrollBarEnabled(false);
@@ -74,9 +75,14 @@ final class MascotView extends FrameLayout {
         w.addJavascriptInterface(new Object() {
             @android.webkit.JavascriptInterface public int walk(int ms) { return host.walk(ms); }
             @android.webkit.JavascriptInterface public void aspect(String r) { try { float v = Float.parseFloat(r); post(() -> host.aspect(v)); } catch (Exception ignored) { } }
-            @android.webkit.JavascriptInterface public void ready() { post(() -> still.setVisibility(View.INVISIBLE)); }
-            @android.webkit.JavascriptInterface public void failed() { post(() -> still.setVisibility(View.VISIBLE)); }
+            @android.webkit.JavascriptInterface public void ready() { post(() -> { still.setVisibility(View.INVISIBLE); if (!readyOnce) { readyOnce = true; host.ready(); } }); }
+            @android.webkit.JavascriptInterface public void failed() { post(() -> { still.setVisibility(View.VISIBLE); host.failed(); }); }
         }, "KomadoMascot");
+        // 12-21 隠れている間に作った頁は、読み終わる前に止めない（止めると動画の読みこみも止まって、ずっと止まった絵のままになる）。読み終わってから止める
+        pageDone = false;
+        w.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) { if (v != motion) return; pageDone = true; if (paused) pauseBreath(true); }
+        });
         addView(w, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         motion = w;
         String q = "?k=" + android.net.Uri.encode(key) + "&b=" + android.net.Uri.encode(base);
@@ -89,13 +95,12 @@ final class MascotView extends FrameLayout {
         html = html.replace("<head>", "<head><script>window.__q=" + org.json.JSONObject.quote(q) + ";</script>");
         // 動画は公開の写し（GitHub の宿）から。頁もそこに置いた形にする（file:// は使わない）
         w.loadDataWithBaseURL("https://kenji031903.github.io/adventurers-inn/komado/", html, "text/html", "utf-8", null);
-        if (paused) pauseBreath(true);
     }
 
     /** 見えない間は止める（電池）。動く子のときは動画も止める */
     void pauseBreath(boolean p) {
         paused = p;
-        if (motion != null) { motion.evaluateJavascript(p ? "window.__pause&&__pause()" : "window.__resume&&__resume()", null); if (p) motion.onPause(); else motion.onResume(); return; }
+        if (motion != null) { if (!pageDone) return; motion.evaluateJavascript(p ? "window.__pause&&__pause()" : "window.__resume&&__resume()", null); if (p) motion.onPause(); else motion.onResume(); return; }
         if (breath == null) return; if (p) breath.pause(); else breath.resume();
     }
 

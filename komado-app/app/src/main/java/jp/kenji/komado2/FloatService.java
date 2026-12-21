@@ -427,7 +427,8 @@ public final class FloatService extends Service {
     static final String MOTION_BASE = "https://kenji031903.github.io/adventurers-inn/chat-koe/%E7%B5%B5/%E5%8B%95%E3%81%8F%E6%9C%8D/";
     private android.animation.ValueAnimator walker;
     private void applyMotion() {
-        String k = prefs.mascotMotion();
+        final String k = prefs.mascotMotion();
+        Log.i(TAG, "KOMADO_MOTION set " + (k.isEmpty() ? "-" : k));
         if (!k.isEmpty()) { mascotLp.width = Math.round(mascotLp.height * 0.6f); if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
         else { mascotLp.width = ViewGroup.LayoutParams.WRAP_CONTENT; if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
         mascot.setMotion(k, MOTION_BASE, new MascotView.Host() {
@@ -438,6 +439,8 @@ public final class FloatService extends Service {
                 final int d = dir; main.post(() -> startWalk(d, ms));
                 return dir;
             }
+            @Override public void failed() { Log.i(TAG, "KOMADO_MOTION failed " + k); say("小窓", "動く子の動画が読めなかったよ。止まった絵で出してるね"); }
+            @Override public void ready() { Log.i(TAG, "KOMADO_MOTION ready " + k); }
             @Override public void aspect(float r) {
                 if (mascot.isAttachedToWindow() && mascotLp.height > 0) {
                     int w = Math.round(mascotLp.height * Math.max(0.4f, Math.min(1.8f, r))), old = mascotLp.width > 0 ? mascotLp.width : w;
@@ -601,6 +604,10 @@ public final class FloatService extends Service {
     boolean isFullMode() { return fullMode; }
 
     void enterFull(ViewGroup host, android.content.Context activity) {
+        // 12-21 ケンジ「宿にアイコンで行ったとき、小窓のメニューが閉じずに重なる」: 小窓でメニューを出したまま まるごとへ移るときは、先にメニューを閉じる
+        //   （チャットや窓を開いていたときは、そのまま続きを見せる）
+        boolean menuWasOpen = panelOpen && "メニュー".equals(panelKind);
+        if (menuWasOpen) { web.evaluateJavascript("(window.__ykBack?(__ykBack(),'ok'):'none')", null); Log.i(TAG, "KOMADO_FULL closed menu"); }
         fullMode = true; panelOpen = false;
         restartIfStale();
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
