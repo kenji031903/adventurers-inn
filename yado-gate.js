@@ -130,6 +130,17 @@ export class YadoKura extends DurableObject {
   suzu_oku(id) { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu (id TEXT PRIMARY KEY, t INTEGER)'); this.sql.exec('INSERT OR IGNORE INTO suzu (id, t) VALUES (?, ?)', id, Date.now()); }
   suzu_list() { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu (id TEXT PRIMARY KEY, t INTEGER)'); this.sql.exec('DELETE FROM suzu WHERE t < ?', Date.now() - 16 * 3600e3); return this.sql.exec('SELECT id, t FROM suzu ORDER BY t ASC LIMIT 30').toArray().map(r => [r.id, r.t]); }
   suzu_kesu(ids) { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu (id TEXT PRIMARY KEY, t INTEGER)'); for (const id of ids) this.sql.exec('DELETE FROM suzu WHERE id = ?', id); }
+  // 12-21 セツナの帳（ケンジ「セツナの返事が宿に出ないときがある」）: 手紙と返事を門にも置き、どの入口（小窓・Chrome・パソコン）の宿でも同じものを出す。7日・300件まで
+  suzu_log_init() { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu_log (id TEXT PRIMARY KEY, bun TEXT, henji TEXT, t INTEGER, ht INTEGER)'); }
+  suzu_log_oku(id, bun) {
+    this.suzu_log_init();
+    this.sql.exec('INSERT OR IGNORE INTO suzu_log (id, bun, henji, t, ht) VALUES (?, ?, ?, ?, ?)', id, bun, '', Date.now(), 0);
+    this.sql.exec('DELETE FROM suzu_log WHERE t < ?', Date.now() - 7 * 864e5);
+    const n = this.sql.exec('SELECT COUNT(*) AS n FROM suzu_log').one().n;
+    if (n > 300) this.sql.exec('DELETE FROM suzu_log WHERE id IN (SELECT id FROM suzu_log ORDER BY t ASC LIMIT ?)', n - 300);
+  }
+  suzu_log_henji(id, henji) { this.suzu_log_init(); this.sql.exec("UPDATE suzu_log SET henji = ?, ht = ? WHERE id = ? AND (henji IS NULL OR henji = '')", henji, Date.now(), id); }
+  suzu_log_yomu(kara) { this.suzu_log_init(); return this.sql.exec('SELECT id, bun, henji, t, ht FROM suzu_log WHERE t > ? OR ht > ? ORDER BY t ASC LIMIT 60', kara, kara).toArray().map(r => ({ id: r.id, 文: r.bun, 返事: r.henji || '', 時: r.t, 返時: r.ht || 0 })); }
   // 12-21 書庫の索引: 'tsukuri'（作っている途中）と 'deki'（出来た索引）を1行ずつ JSON で置く
   sakuin_yomu(k) { this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); const r = this.sql.exec('SELECT v, t FROM sakuin WHERE k = ?', k).toArray()[0]; return r ? { v: r.v, t: r.t } : null; }
   sakuin_oku(k, v) { this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); this.sql.exec('INSERT OR REPLACE INTO sakuin (k, v, t) VALUES (?, ?, ?)', k, v, Date.now()); }
@@ -192,7 +203,13 @@ async function 答えの帳(req, env) {
     if (列.length) await 主.kotaeru(列);
     return 返す({ 済: true, 数: 列.length }, 200);
   }
-  if (d && typeof d.鈴 === 'string') { if (!手紙のid.test(d.鈴)) return 返す({ わけ: 'id の形がちがう' }, 400); await 主.suzu_oku(d.鈴); 鈴の前.t = 0; return 返す({ 済: true }, 200); }
+  if (d && typeof d.鈴 === 'string') {
+    if (!手紙のid.test(d.鈴)) return 返す({ わけ: 'id の形がちがう' }, 400);
+    await 主.suzu_oku(d.鈴); await 主.suzu_log_oku(d.鈴, String(d.文 || '').slice(0, 1200)); 鈴の前.t = 0;
+    return 返す({ 済: true }, 200);
+  }
+  // セツナの帳を読む: { 鈴の帳: true, から: ms } → { 帳: [{ id, 文, 返事, 時, 返時 }] }（から より後に出した手紙か、来た返事）
+  if (d && d.鈴の帳) { await 鈴を確かめる(env, true); return 返す({ 帳: await 主.suzu_log_yomu(Math.max(0, +d.から || 0)) }, 200); }
   if (d && d.読む) return 返す({ 答え: await 主.kotae_list() }, 200);
   if (d && d.索引) { const x = await 主.sakuin_yomu('deki'); return new Response(x ? x.v : '{"本":[]}', { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }); }
   return 返す({ わけ: '何をするかがない' }, 400);
@@ -204,22 +221,29 @@ const 手紙のid = /^[0-9A-Za-z_-]{6,40}$/; // 宿の id（20261221-111636-36um
 // セツナの返事の id（チャット v39 と同じ決まり）: 本館は「8桁-6桁-英数4字」の id しか読まないので、最後の4字を「s + 前の3字」にする
 function セツナの返事のid(id) { const m = /^(\d{8}-\d{6}-)([a-z0-9]{4})$/.exec(id); return m ? m[1] + 's' + m[2].slice(0, 3) : ''; }
 let 鈴の前 = { t: 0, 体: null };
+// まだ返事のない手紙を 宿（本館の 引き出しを見る）で確かめ、来ていた返事は セツナの帳 にも書いて、待ちから消す。残りを返す
+let 確かめた時 = 0;
+async function 鈴を確かめる(env, 間引く) {
+  const 主 = 倉(env), 列 = await 主.suzu_list();
+  if (!列.length || !env.YADO_KEY || (間引く && Date.now() - 確かめた時 < 20e3)) return 列;
+  確かめた時 = Date.now();
+  const 口 = await 本館の口(env); if (!口) return 列;
+  try {
+    const r = await 宿を呼ぶ(env, 口, '根幹', '引き出しを見る', JSON.stringify({ ids: 列.map(x => セツナの返事のid(x[0])).filter(Boolean) }), false);
+    const j = r.番号 === 200 ? JSON.parse(new TextDecoder().decode(r.中)) : null, 来た = (j && j.返事) || {};
+    const 済 = [];
+    for (const x of 列) {
+      const y = 来た[セツナの返事のid(x[0])]; if (!(y && (y.済み || y.状態 === '済み' || y.本文))) continue;
+      済.push(x[0]); if (y.本文) await 主.suzu_log_henji(x[0], String(y.本文).slice(0, 8000));
+    }
+    if (済.length) { await 主.suzu_kesu(済); return 列.filter(x => 済.indexOf(x[0]) < 0); }
+  } catch (e) { }
+  return 列;
+}
 async function 呼び鈴(env) {
   if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
   if (鈴の前.体 && Date.now() - 鈴の前.t < 20e3) return 返す(鈴の前.体, 200);
-  const 主 = 倉(env), 列 = await 主.suzu_list();
-  let 残り = 列;
-  if (列.length && env.YADO_KEY) {
-    const 口 = await 本館の口(env);
-    if (口) {
-      try {
-        const r = await 宿を呼ぶ(env, 口, '根幹', '引き出しを見る', JSON.stringify({ ids: 列.map(x => セツナの返事のid(x[0])).filter(Boolean) }), false);
-        const j = r.番号 === 200 ? JSON.parse(new TextDecoder().decode(r.中)) : null, 来た = (j && j.返事) || {};
-        const 済 = 列.filter(x => { const y = 来た[セツナの返事のid(x[0])]; return y && (y.済み || y.状態 === '済み' || y.本文); }).map(x => x[0]);
-        if (済.length) { await 主.suzu_kesu(済); 残り = 列.filter(x => 済.indexOf(x[0]) < 0); }
-      } catch (e) { }
-    }
-  }
+  const 残り = await 鈴を確かめる(env, false);
   const 体 = { 件数: 残り.length, ids: 残り.map(x => x[0]), 返事のid: 残り.map(x => セツナの返事のid(x[0])), 出した時: 残り.map(x => x[1]), 時: Date.now() };
   鈴の前 = { t: Date.now(), 体 };
   return 返す(体, 200);
@@ -277,7 +301,7 @@ async function 索引を進める(env) {
 }
 
 export default {
-  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([本館を起こす(env).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { })])); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([本館を起こす(env).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { }), (env.KURA ? 鈴を確かめる(env, false) : Promise.resolve()).catch(() => { })])); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu') return env.ASSETS.fetch(req);
