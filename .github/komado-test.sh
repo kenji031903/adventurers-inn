@@ -39,7 +39,7 @@ adb shell input tap 220 352; sleep 3; adb exec-out screencap -p > $O/9_MAX.png
 for Y in 2270 2220 2160; do adb shell input tap 450 $Y; sleep 1; done
 adb shell input text "hello%sworld%stest"; sleep 1; adb exec-out screencap -p > $O/9_打った.png
 
-for Y in 1450 1400 1350 1300 1250 2115 2100 2130; do adb shell input swipe 420 $Y 200 $Y 1000; sleep 2; adb logcat -d | grep -q 'KOMADO_SELECT start' && break; done
+for Y in 1450 1400 1350 1300 1250 2115 2100 2130; do adb shell input swipe 420 $Y 420 $Y 1000; sleep 2; adb logcat -d | grep -q 'KOMADO_SELECT start' && break; done
 adb exec-out screencap -p > $O/9_字の長押し.png
 adb logcat -d | grep KOMADO_SELECT > $O/長押しの試し.txt.2; cat $O/長押しの試し.txt.2 >> $O/長押しの試し.txt
 adb shell input keyevent KEYCODE_BACK; sleep 2
