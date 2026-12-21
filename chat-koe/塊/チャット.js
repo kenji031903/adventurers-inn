@@ -762,8 +762,11 @@
       l.slice().sort(function (a, b) { return (+a.時刻ms || 0) - (+b.時刻ms || 0); }).forEach(function (x) {
         if (!x || !x.id || !x.文 || 見た.indexOf(String(x.id)) >= 0) return;
         見た.push(String(x.id)); 最後 = Math.max(最後, +x.時刻ms || 0);
-        var だれ = 子たち.indexOf(String(x.だれ)) >= 0 ? String(x.だれ) : '愛莉';
-        新.push({ だれ: だれ, 文: '🔔 ' + String(x.文).slice(0, 2000), 時: +x.時刻ms || Date.now(), 部屋: 'みんな', 宛先: [だれ] });
+        // だれ: 宿のサーバーは 愛莉・ミスト・奈央・ヒナタ しか通さない（ほかは 愛莉 になる）。セツナの知らせは 文 の頭の【セツナ】で見分ける
+        var 文 = String(x.文), 頭 = /^【(セツナ|愛莉|ミスト|奈央|ヒナタ)】\s*/.exec(文);
+        var だれ = 頭 ? 頭[1] : 子たち.indexOf(String(x.だれ)) >= 0 ? String(x.だれ) : '愛莉';
+        if (頭) 文 = 文.slice(頭[0].length);
+        新.push({ だれ: だれ, 文: '🔔 ' + 文.slice(0, 2000), 時: +x.時刻ms || Date.now(), 部屋: 'みんな', 宛先: [だれ] });
       });
       道具.しまう.書く('お知らせの見た', 見た.slice(-200)); 道具.しまう.書く('お知らせから', 最後);
       if (新.length) { 道具.話.差し込む(新); 道具.知らせ.出す('🔔 ' + 新[新.length - 1].だれ + 'からお知らせ（' + 新.length + '件）。みんなの部屋に置いたよ'); }

@@ -195,7 +195,8 @@
   }
   // 12-21（ケンジ「宿で音が出ない」）: Chrome は人が押すまで曲を鳴らせない。開いた時の play が断られたら、次にどこかを押した時に鳴らし直す
   var 待ちの曲 = null;
-  function 押したら鳴らす(a) { 待ちの曲 = a; }
+  var 断られ聞き = [], 断られた = false;
+  function 押したら鳴らす(a) { 待ちの曲 = a; if (!断られた) { 断られた = true; 断られ聞き.forEach(function (f) { try { f(); } catch (e) { } }); } }
   function 待ちを鳴らす() { var a = 待ちの曲; if (!a || !a.getAttribute('data-曲')) return; 待ちの曲 = null; try { var p = a.play(); if (p && p.catch) p.catch(function () { 待ちの曲 = a; }); } catch (e) { } }
   document.addEventListener('pointerdown', 待ちを鳴らす, true);
   document.addEventListener('keydown', 待ちを鳴らす, true);
@@ -211,7 +212,8 @@
       } catch (e) { }
     },
     止める: function (秒) { var a = 曲.a; if (!a) return; 音を寄せる(a, 0, 秒 || 0.4, function () { try { a.pause(); } catch (e) { } a.removeAttribute('data-曲'); }); },
-    音量: function (v, 秒) { if (曲.a && !曲.a.paused) 音を寄せる(曲.a, Math.max(0, Math.min(1, +v || 0)), 秒 || 0.4); }
+    音量: function (v, 秒) { if (曲.a && !曲.a.paused) 音を寄せる(曲.a, Math.max(0, Math.min(1, +v || 0)), 秒 || 0.4); },
+    断られたら: function (f) { if (typeof f === 'function') { 断られ聞き.push(f); if (断られた && 待ちの曲) f(); } }
   });
   // 画面が隠れたら曲も休む（スマホの裏で鳴り続けない）
   document.addEventListener('visibilitychange', function () { var a = 曲.a; if (!a || !a.getAttribute('data-曲')) return; try { if (document.hidden) a.pause(); else { var p = a.play(); if (p && p.catch) p.catch(function () { }); } } catch (e) { } });
