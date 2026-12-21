@@ -28,7 +28,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v20', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v21', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -64,9 +64,11 @@
     var 話題 = '', 話題札 = document.createElement('div'); 話題札.className = 'nyu-話題'; 話題札.hidden = true; 枠.insertBefore(話題札, 欄);
     var 話題の字 = document.createElement('span'); 話題札.appendChild(話題の字);
     var 話題の消 = document.createElement('button'); 話題の消.textContent = '×'; 話題の消.setAttribute('aria-label', '話題の札を外す'); 話題札.appendChild(話題の消);
-    function 話題を付ける(t) { 話題 = String(t || '').slice(0, 80); 話題の字.textContent = 話題; 話題札.hidden = !話題; }
+    // 版21（12-21 ケンジ「メッセージにリプライ送れるように」）: 種 '返信' は「＞ だれ「…」」を頭に付けて送る
+    var 話題の種 = '';
+    function 話題を付ける(t, 種) { 話題 = String(t || '').slice(0, 80); 話題の種 = 話題 ? (種 || '') : ''; 話題の字.textContent = (話題の種 === '返信' ? '↩ ' : '') + 話題; 話題札.hidden = !話題; 話題札.setAttribute('data-種', 話題の種); }
     話題の消.onclick = function () { 話題を付ける(''); 欄.focus(); };
-    function 頭(v) { return 話題 && v ? '【' + 話題 + ' の話】\n' + v : v; }
+    function 頭(v) { return 話題 && v ? (話題の種 === '返信' ? '＞ ' + 話題 + '\n' : '【' + 話題 + ' の話】\n') + v : v; }
     if (貯) 枠.insertBefore(貯.棚, 欄);
     if (荷) { 枠.insertBefore(荷.選び, 欄); 枠.insertBefore(荷.並び, 欄); }
     var 下書きの鍵 = '下書き-' + String(o.名前 || 'ふつう');
@@ -142,7 +144,7 @@
       }).then(function (m) { マの今 = m; 見た目(); }, function (e) { 道具.知らせ.出す('マイクが開けなかったよ（' + (e && (e.name || e.message) || e) + '）'); });
     };
     高さ(); 見た目();
-    return { 欄: 欄, 送る: 送る, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { マを止める(true); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); } };
+    return { 欄: 欄, 送る: 送る, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { マを止める(true); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); } };
   }
   // ---- ＋ 荷物（写真・スクショ・ファイル）。中身はこの端末のメモリだけに置き、送ったら手放す（話の帳には名前しか残さない）
   var 荷の最多 = 6, 荷の重さ = 5 * 1024 * 1024, 縮めの長辺 = 2560, 縮めの重さ = 2.5e6;
@@ -171,8 +173,9 @@
     function 足す(fs, 先) {
       fs.forEach(function (f) {
         if (品々.length + 読み >= 荷の最多) { 道具.知らせ.出す('1回に' + 荷の最多 + 'つまでだよ'); return; }
-        if (先 === '絵日記' && !/^image\//.test(f.type || '')) { 道具.知らせ.出す('絵日記へは写真だけだよ'); return; }
-        if (先 !== '絵日記' && (/^video\//.test(f.type || '') || (!/^image\//.test(f.type || '') && f.size > 荷の重さ))) { 大きいのを足す(f); return; }
+        // 版21（12-21 ケンジ「5MB以上のPNGが送れなかった」）: 型が空の絵（小窓の選び・貼りつけで型が付かないことがある）も、名前で絵と見て縮める
+        if (先 === '絵日記' && !絵の品か(f)) { 道具.知らせ.出す('絵日記へは写真だけだよ'); return; }
+        if (先 !== '絵日記' && (/^video\//.test(f.type || '') || (!絵の品か(f) && f.size > 荷の重さ))) { 大きいのを足す(f); return; }
         読み++; 描く();
         縮める(f, 先).then(function (x) {
           読み--;
@@ -392,6 +395,7 @@
   }
   // 絵日記の名前: 撮った時の日と、日_時分秒（今の宿の 想い出の名 と同じ）
   function 日記の名(ms) { var d = new Date(ms > 0 ? ms : Date.now()), z = function (n) { return (n < 10 ? '0' : '') + n; }, 日 = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); return { 日: 日, 名: 日 + '_' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) }; }
+  function 絵の品か(f) { return /^image\//.test(f.type || '') || (!f.type && /\.(png|jpe?g|webp|gif|heic|heif|avif|bmp)$/i.test(f.name || '')); }
   function 縮める(f, 先) {
     if (先 === '絵日記') return 撮った時(f).then(function (ms) {
       return 縮めるだけ(f, 先).then(function (x) { if (x) { var n = 日記の名(ms); x.撮 = ms; x.日 = n.日; x.想い出の名 = n.名; } return x; });
@@ -400,7 +404,7 @@
   }
   function 縮めるだけ(f, 先) {
     var 名 = String(f.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 60);
-    var 絵か = /^image\/(jpeg|png|webp|heic|heif|avif|bmp)$/.test(f.type || '');
+    var 絵か = /^image\/(jpeg|png|webp|heic|heif|avif|bmp)$/.test(f.type || '') || (!f.type && /\.(png|jpe?g|webp|heic|heif|avif|bmp)$/i.test(f.name || ''));
     if (!絵か) {
       if (先 === '絵日記') return Promise.resolve(null);
       return b64で読む(f).then(function (b) { return { 名前: 名 || 'ファイル', 型: f.type || 'application/octet-stream', b64: b, 行き先: 'いつもどおり', 撮: Number(f.lastModified) || 0 }; });
