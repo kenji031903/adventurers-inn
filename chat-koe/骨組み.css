@@ -1605,3 +1605,5 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 .土台-声のやり直し{display:block;margin:6px 0;width:auto}
 .awa-返信{border:0;background:none;padding:0 4px;font-size:13px;opacity:.55;cursor:pointer}.awa-返信:hover{opacity:1}.nyu-話題[data-種="返信"]{border-left:3px solid var(--枠)}
 .土台-印[data-切れ]{cursor:pointer;background:#fff3cd;color:#5b3a00;border-color:#d4a93a;font-size:12px}
+.ch-先[data-先="セツナ"]{position:relative}
+.ch-呼ぶ{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;background:var(--面);border:1px solid var(--差し色,#c8ab6c);box-shadow:0 1px 4px #0004;cursor:pointer}
