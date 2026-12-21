@@ -35,14 +35,12 @@ done
 L=$(lant); adb shell input tap $L; sleep 3
 n=0; for xy in "540 700" "540 1000" "540 1300" "300 1600" "540 1900"; do n=$((n+1)); adb shell input swipe $xy $xy 900; sleep 2; adb exec-out screencap -p > $O/8_長押し_$n.png; done
 # 入力欄に字を入れて、その字を長押し（MAX の札 → 入力欄を ui の木から探す）
-adb shell input tap 220 352; sleep 3
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml $O/ui.xml >/dev/null 2>&1
-B=$(grep -o 'class="android.widget.EditText"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' $O/ui.xml | tail -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]*' | tr '\n' ' ')
-echo "入力欄 $B" >> $O/長押しの試し.txt
-if [ -n "$B" ]; then set -- $B; X=$(( ($1+$3)/2 )); Y=$(( ($2+$4)/2 )); XL=$(( $1 + 60 ))
-  adb shell input tap $X $Y; sleep 1; adb shell input text "hello%sworld%stest"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
-  adb shell input swipe $XL $Y $XL $Y 1000; sleep 2; adb exec-out screencap -p > $O/9_字の長押し.png
-  adb shell input swipe $XL $Y $XL $Y 1000; sleep 2; adb exec-out screencap -p > $O/9_字の長押し2.png; fi
+adb shell input tap 220 352; sleep 3; adb exec-out screencap -p > $O/9_MAX.png
+for Y in 2270 2220 2160; do adb shell input tap 450 $Y; sleep 1; done
+adb shell input text "hello%sworld%stest"; sleep 1; adb exec-out screencap -p > $O/9_打った.png
+adb shell input keyevent KEYCODE_BACK; sleep 1
+for Y in 2270 2220 2160; do adb shell input swipe 200 $Y 200 $Y 1000; sleep 2; adb logcat -d | grep -q 'KOMADO_SELECT start' && break; done
+adb exec-out screencap -p > $O/9_字の長押し.png
 adb logcat -d | grep KOMADO_SELECT > $O/長押しの試し.txt.2; cat $O/長押しの試し.txt.2 >> $O/長押しの試し.txt
 adb shell input keyevent KEYCODE_BACK; sleep 2
 M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}')
