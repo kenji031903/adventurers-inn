@@ -201,6 +201,8 @@ async function 答えの帳(req, env) {
 //   見張り係（クラウドの別セッション）が Access のサービストークンで30秒おきに聞く。手紙がない間は宿（GAS）を呼ばない。
 //   返事があるかは 宿の 引き出しを見る（id + '.セツナ'）で確かめ、来ていたら帳から消す。続けて聞かれても 20秒は前の確かめを使う
 const 手紙のid = /^[0-9A-Za-z_-]{6,40}$/; // 宿の id（20261221-111636-36um）か、画面の印（p…）
+// セツナの返事の id（チャット v39 と同じ決まり）: 本館は「8桁-6桁-英数4字」の id しか読まないので、最後の4字を「s + 前の3字」にする
+function セツナの返事のid(id) { const m = /^(\d{8}-\d{6}-)([a-z0-9]{4})$/.exec(id); return m ? m[1] + 's' + m[2].slice(0, 3) : ''; }
 let 鈴の前 = { t: 0, 体: null };
 async function 呼び鈴(env) {
   if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
@@ -211,14 +213,14 @@ async function 呼び鈴(env) {
     const 口 = await 本館の口(env);
     if (口) {
       try {
-        const r = await 宿を呼ぶ(env, 口, '根幹', '引き出しを見る', JSON.stringify({ ids: 列.map(x => x[0] + '.セツナ') }), false);
+        const r = await 宿を呼ぶ(env, 口, '根幹', '引き出しを見る', JSON.stringify({ ids: 列.map(x => セツナの返事のid(x[0])).filter(Boolean) }), false);
         const j = r.番号 === 200 ? JSON.parse(new TextDecoder().decode(r.中)) : null, 来た = (j && j.返事) || {};
-        const 済 = 列.filter(x => { const y = 来た[x[0] + '.セツナ']; return y && (y.済み || y.状態 === '済み' || y.本文); }).map(x => x[0]);
+        const 済 = 列.filter(x => { const y = 来た[セツナの返事のid(x[0])]; return y && (y.済み || y.状態 === '済み' || y.本文); }).map(x => x[0]);
         if (済.length) { await 主.suzu_kesu(済); 残り = 列.filter(x => 済.indexOf(x[0]) < 0); }
       } catch (e) { }
     }
   }
-  const 体 = { 件数: 残り.length, ids: 残り.map(x => x[0]), 出した時: 残り.map(x => x[1]), 時: Date.now() };
+  const 体 = { 件数: 残り.length, ids: 残り.map(x => x[0]), 返事のid: 残り.map(x => セツナの返事のid(x[0])), 出した時: 残り.map(x => x[1]), 時: Date.now() };
   鈴の前 = { t: Date.now(), 体 };
   return 返す(体, 200);
 }
