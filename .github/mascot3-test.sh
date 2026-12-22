@@ -26,7 +26,7 @@ say "== 写真を選ぶ ($1)"
 top() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.]+' | tail -1; }
 state() { say "$1: 前の画面 $(top) / $(cdp chat-koe "(function(){var t=document.querySelector('[data-試し=\"字\"]');return '書きかけ='+(t&&t.value)+' 送り='+scrollY+' 選んだ='+(window.__選||'-')})()") / $(adb logcat -d | grep -E 'KOMADO_PICK' | tail -3 | sed 's/.*KOMADO_PICK//' | tr '\n' ' ')"; }
 pick() { cdp chat-koe "(function(){window.__選='';var i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.onchange=function(){window.__選=i.files.length+'枚';i.files[0].arrayBuffer().then(function(b){window.__選+=' すぐ読めた'+b.byteLength},function(e){window.__選+=' すぐ読めない'+e.name});setTimeout(function(){[].forEach.call(i.files,function(f){f.arrayBuffer().then(function(b){window.__選+=' 4秒後も読めた'+b.byteLength},function(e){window.__選+=' 4秒後は読めない'+e.name})})},4000)};document.body.appendChild(i);i.click();return '選ぶを押した'})()" >> $T; sleep 4; }
-L=$(adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}'); [ $1 = 前 ] || adb shell input tap $L; sleep 3   # 前の版は板が上にかぶって押せないので、板を閉じたまま選ぶ
+adb shell wm user-rotation lock 0; sleep 4; L=$(adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}'); if [ $1 != 前 ]; then for k in 1 2 3; do adb logcat -c; adb shell input tap $L; sleep 3; adb logcat -d | grep -q KOMADO_OPEN_MS && break; sleep 2; done; say "板: $(adb logcat -d | grep KOMADO_OPEN_MS | tail -1 | sed 's/.*KOMADO_OPEN_MS//')"; fi   # 前の版は板が上にかぶって押せないので、板を閉じたまま選ぶ
 say "$(cdp chat-koe "(function(){var t=[].slice.call(document.querySelectorAll('textarea')).filter(function(e){return !e.closest('[data-窓]')})[0];if(!t)return '欄なし';t.setAttribute('data-試し','字');t.value='書きかけのことば';t.dispatchEvent(new Event('input',{bubbles:true}));return '欄あり'})()")"; shot 選$1_0_開いている
 pick; shot 選$1_1_選ぶ画面; state 選んでいる間; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 選$1_2_やめた; state やめた
 pick; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml $D/選ぶ画面.xml; XY=$(node -e "
@@ -34,7 +34,7 @@ const s=require('fs').readFileSync('$D/選ぶ画面.xml','utf8');const m=[...s.m
 node -e "
 const s=require('fs').readFileSync('$D/選ぶ画面.xml','utf8');[...s.matchAll(/<node[^>]*>/g)].map(x=>x[0]).filter(x=>/content-desc=\"(Photo|Screenshot|Image|Media|Video)[^\"]*taken/i.test(x)).slice(0,6).forEach(x=>{const m=/bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"/.exec(x);console.log(Math.round((+m[1]+ +m[3])/2),Math.round((+m[2]+ +m[4])/2))})" > /tmp/xy; say "押す写真 $(wc -l < /tmp/xy) 枚"; while read a b; do adb shell input tap $a $b < /dev/null; sleep 0.4; done < /tmp/xy; [ -s /tmp/xy ] || adb shell input tap $XY; sleep 2; shot 選$1_3_押した; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml $D/選ぶ画面2.xml; XY=$(node -e "
 const s=require('fs').readFileSync('$D/選ぶ画面2.xml','utf8');const m=[...s.matchAll(/<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"/g)].find(x=>/^(Add|Add \(1\)|SELECT|Select|Open|Done)/.test(x[1]));if(m)console.log(Math.round((+m[2]+ +m[4])/2),Math.round((+m[3]+ +m[5])/2))"); [ -n "$XY" ] && adb shell input tap $XY; sleep 8; shot 選$1_4_選んだ; state 選んだ
-pick; adb shell input keyevent KEYCODE_HOME; sleep 2; shot 選$1_5_戻らずホーム; state 戻らずホーム; L=$(adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}'); adb shell input tap $L; sleep 3; shot 選$1_6_灯で戻った; state 灯で戻った
+pick; adb shell input keyevent KEYCODE_HOME; sleep 2; shot 選$1_5_戻らずホーム; state 戻らずホーム; adb shell input tap $L; sleep 3; shot 選$1_6_灯で戻った; state 灯で戻った
 }
 SZ=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SZ%x*}; H=${SZ#*x}; say "画面 $W x $H 細かさ $(adb shell wm density)"
 
@@ -69,7 +69,7 @@ adb shell wm set-ignore-orientation-request true; adb shell settings put system 
 yoko() { pose 寝る; sleep 1.5; rec 横$1_1_寝る; adb shell input tap $(center); sleep 1; shot 横$1_2_開いた; sleep 2; rec 横$1_3_メニュー; pose 寝る; sleep 1.5; rec 横$1_4_メニュー中に寝る; adb shell input keyevent KEYCODE_BACK; sleep 1.5; rec 横$1_5_閉じた; }
 yoko 右; pose 立つ; sleep 1; adb shell input swipe $(center) 60 500 500; sleep 1; yoko 左; pose 立つ; sleep 1; adb shell input swipe $(center) $((H/2)) 500 500; sleep 1; yoko 中
 adb shell input tap $(center); sleep 3; adb shell settings put system user_rotation 0; sleep 4; rec 横_メニューのまま縦に; adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell wm set-ignore-orientation-request false; sleep 1; rec 縦に戻した
+adb shell wm set-ignore-orientation-request false; adb shell wm user-rotation lock 0; sleep 2; rec 縦に戻した
 
 say "== 2本の指"; adb root; sleep 4; adb wait-for-device; adb reverse tcp:8788 tcp:8788; sleep 1
 EV=$(adb shell getevent -pl | tr -d '\r' | awk '/add device/{d=$NF} /name:/{if($0 ~ /virtio_input_multi_touch_1"/){print d; exit}}'); MX=$(adb shell getevent -pl $EV | tr -d '\r' | grep ABS_MT_POSITION_X | sed 's/.*max \([0-9]*\).*/\1/'); MY=$(adb shell getevent -pl $EV | tr -d '\r' | grep ABS_MT_POSITION_Y | sed 's/.*max \([0-9]*\).*/\1/'); say "指の口 $EV $MX $MY"
