@@ -1821,3 +1821,6 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 .zd-札の済{margin-top:6px;font-weight:700}
 .zd-札のわけ{margin-top:6px;color:#a3341f}
 .zd-札[data-状="やめた"]{opacity:.65}
+/* 12-22 夜: 様子の札（🍃 雑談・返事待ち・写真を届けている…）は宛先の列の右はしに（上の帯のセツナの札に重ねない） */
+.ch-様子.ch-様子の下{position:static;margin-left:auto;align-self:center;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:8px;background:#fffaf0d9;pointer-events:none;z-index:auto}
+.ch-様子.ch-様子の下:empty{display:none}
