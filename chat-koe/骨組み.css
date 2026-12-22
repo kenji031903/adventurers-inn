@@ -1628,3 +1628,4 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 @media (pointer:fine){.sd-暦の体::-webkit-scrollbar,.sd-暦の道::-webkit-scrollbar,.sd-暦の月表::-webkit-scrollbar{width:12px;height:12px}.sd-暦の体::-webkit-scrollbar-thumb,.sd-暦の道::-webkit-scrollbar-thumb,.sd-暦の月表::-webkit-scrollbar-thumb{background:#00000038;border-radius:6px;border:2px solid transparent;background-clip:padding-box}}
 @media (max-width:420px){.sd-暦の矢{min-width:28px;min-height:30px;font-size:19px}.sd-暦の頭{gap:3px}}
 .sd-暦の毎の日{font:inherit;font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid #0003;min-height:32px;background:#fff;color:#2e1a0b}
+.sd-暦の頭{flex-wrap:wrap;row-gap:4px}.sd-暦の見出し,.sd-暦の今日,.sd-暦の型ボ{white-space:nowrap;flex:0 0 auto}
