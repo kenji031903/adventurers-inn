@@ -104,7 +104,7 @@
     var もうある質問 = {}; 行.forEach(function (y) { if (y.問) もうある質問[鍵の質問(y.問)] = 1; });
     つなぎの行((源.行 || []).length > 0).forEach(function (r) { var y = そろえる(r, 'つなぎ'); if (!y) return; if (y.問 && もうある質問[鍵の質問(y.問)]) return; if (y.問) もうある質問[鍵の質問(y.問)] = 1; 行.push(y); });
     // 答えた質問は ✅ に（「答えた」）
-    行.forEach(function (y) { if (y.問 && 答えた[鍵の質問(y.問)]) { y.印 = '✅'; y.文 = 'ケンジが答えた: ' + 短く(y.問.文, 60); y.時 = 答えた[鍵の質問(y.問)]; y.問 = null; } });
+    行.forEach(function (y) { if (y.問 && 答えた[鍵の質問(y.問)]) { y.印 = '✅'; y.文 = 'けんじが答えた: ' + 短く(y.問.文, 60); y.時 = 答えた[鍵の質問(y.問)]; y.問 = null; } });
     return 行;
   }
   // 目標 → 塊 → 頼み にまとめる
@@ -119,7 +119,7 @@
       if (y.段 && (!頼.段時 || (y.時 || 0) >= 頼.段時)) { 頼.段 = y.段; 頼.段時 = y.時 || 1; } // 版15: いちばん新しい手順
       if (y.印 === '❓' && y.問) g.番.push(y);
       if (y.時 >= k.最後) k.最後 = y.時;
-      if (y.時 >= g.最後) { g.最後 = y.時; g.一行 = (y.印 === '❓' ? 'ケンジ待ち: ' : '') + y.文; }
+      if (y.時 >= g.最後) { g.最後 = y.時; g.一行 = (y.印 === '❓' ? 'けんじ待ち: ' : '') + y.文; }
       var 今動く = y.印 === '⏳' || y.印 === '❓' || y.印 === '🧪'; // 版9: 新しさでは数えない（済んだ行は動いていない）
       if (今動く) { k.動く = true; g.動く = true; }
       if (y.印 === '⛔') { g.止まり = true; k.動く = true; }
@@ -129,9 +129,9 @@
     //   消えたわけ: 行は愛莉の頼みの帳面からだけ来て、済んだ頼みは2日で消え、済んだ目標も1日で隠していた。質問に答える（中止も）と ❓ が ✅ になり、ほかに動く頼みがない目標はそこで 済み → 1日後に消えていた
     いつもの目標.forEach(function (n) { if (!目[n]) 目[n] = { 名: n, 塊: {}, 番: [], 最後: 0, 一行: '', 作品: null, 動く: false, 止まり: false }; });
     var 列 = Object.keys(目).map(function (n) { return 目[n]; });
-    列.forEach(function (g) { g.状 = g.番.length ? 'ケンジの番' : g.動く ? '作業中' : g.止まり ? '止まってる' : いつもの目標.indexOf(g.名) >= 0 ? '静か' : '済み'; if (g.状 === '静か' && !g.一行) g.一行 = 'いま動いている頼みはないよ'; });
+    列.forEach(function (g) { g.状 = g.番.length ? 'けんじの番' : g.動く ? '作業中' : g.止まり ? '止まってる' : いつもの目標.indexOf(g.名) >= 0 ? '静か' : '済み'; if (g.状 === '静か' && !g.一行) g.一行 = 'いま動いている頼みはないよ'; });
     列 = 列.filter(function (g) { return g.状 !== '済み' || Date.now() - g.最後 < 864e5; }); // 済んで1日たったら出さない（いつもの目標は 静か で残る）
-    var 順 = { ケンジの番: 0, 作業中: 1, 止まってる: 2, 静か: 3, 済み: 4 };
+    var 順 = { けんじの番: 0, 作業中: 1, 止まってる: 2, 静か: 3, 済み: 4 };
     列.sort(function (a, b) { return 順[a.状] - 順[b.状] || b.最後 - a.最後; });
     return 列;
   }
@@ -172,8 +172,8 @@
   function 回す() { clearTimeout(針); 針 = setTimeout(function () { if (!箱.closest('[hidden]') && !document.hidden) 読む(); else 回す(); }, 30000); }
 
   // 版7: 誰の色。2人なら「ふたり」（線は半々・顔は2つ）
-  function 誰たち(誰) { return 文(誰).split(/\s*(?:・|\+|＋|、|,|と)\s*/).filter(Boolean).map(function (n) { return /^(?:けんじ|ケンジ|健司|あなた|ユーザー|user|自分|ご主人(?:様)?)$/i.test(n) ? 'ケンジ' : n; }).slice(0, 2); }
-  function 色の名(誰) { var a = 誰たち(誰); if (a.length > 1 && a.indexOf('愛莉') >= 0 && a.indexOf('セツナ') >= 0) return 'ふたり'; return a[0] === 'セツナ' ? 'セツナ' : a[0] === '愛莉' ? '愛莉' : a[0] === 'ケンジ' ? 'ケンジ' : 'ほか'; }
+  function 誰たち(誰) { return 文(誰).split(/\s*(?:・|\+|＋|、|,|と)\s*/).filter(Boolean).map(function (n) { return /^(?:けんじ|ケンジ|健司|あなた|ユーザー|user|自分|ご主人(?:様)?)$/i.test(n) ? 'けんじ' : n; }).slice(0, 2); }
+  function 色の名(誰) { var a = 誰たち(誰); if (a.length > 1 && a.indexOf('愛莉') >= 0 && a.indexOf('セツナ') >= 0) return 'ふたり'; return a[0] === 'セツナ' ? 'セツナ' : a[0] === '愛莉' ? '愛莉' : a[0] === 'けんじ' ? 'けんじ' : 'ほか'; }
   function 顔の絵(親, 誰) {
     var a = 誰たち(誰); if (a.length > 1) { var w = 要('span', 'shk-顔たち', 親); a.forEach(function (n) { 一つの顔(w, n); }); return w; }
     return 一つの顔(親, a[0] || 文(誰));
@@ -364,7 +364,7 @@
   // 版4: ケンジの番を塊ごとに。答えは下書き → 塊ごとに 📮 まとめて送る（1通）
   function 番を描く(紙, g) {
     var 残 = g.番.filter(function (y) { return !下書き[鍵の質問(y.問)]; });
-    要('div', 'shk-小見出し shk-番の見出し', 紙, 'ケンジの番・' + 残.length);
+    要('div', 'shk-小見出し shk-番の見出し', 紙, 'けんじの番・' + 残.length);
     var 組 = {}, 順 = [];
     g.番.forEach(function (y) { if (!組[y.塊]) { 組[y.塊] = []; 順.push(y.塊); } 組[y.塊].push(y); });
     順.forEach(function (k) {

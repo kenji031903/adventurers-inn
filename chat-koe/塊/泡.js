@@ -1,3 +1,4 @@
+// 泡 版23（12-22 けんじ「愛莉とのやりとりで、もうしないで・今度からこうして、をルールに」）: 返事の中の【約束の候補: …】を 📜 約束に入れる の札に（押すと 約束 の塊が一覧に足す）
 // 泡 版20（12-22 ケンジ「動画は変えないで。立ち絵も元の肌の色でもいいかなぁ」）: セツナの丸い顔と話す動きを 元の色 に（動く姿とそろう）。3番は 顔の服えらび の「3番の褐色」で戻せる
 // 泡 版18（12-22 ケンジ「刹那の立ち絵は3だね」）: セツナの丸い顔と話す動きを 褐色（宿の絵柄より）に。前の顔は 顔の服えらび の「前の色」で戻せる（名を替えたので、前の「踊り子」を選んでいた端末も新しい顔になる）
 // 泡 版17（12-22 愛莉のお願い・ケンジ経由「コードの枠に 📋 コピー」）: 返事の中の ``` で囲んだ所は枠にして、枠ごとに 📋 コピー（小窓では橋の 写す、ブラウザはクリップボード）。押すと「写したよ」
@@ -19,7 +20,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v22', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v23', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -43,13 +44,21 @@
     return 出.slice(0, 6);
   }
   // 版6: 書庫への札（📄）を作るのはここ1か所。チャットの泡も、円卓の間の吹き出しも、これを借りる（中身は載せず、押すと書庫のその本へ）
+  // 版23（12-22 けんじ「もうしないで、今度からこうして、をルールとして」）: 返事の中の【約束の候補: …】を 📜 札にする。押すと 約束 の一覧に入る（3つまで）
+  function 約束の候補(文) { var 出 = [], m, re = /【約束の候補[:：]\s*([^】\n]{2,200})】/g; while ((m = re.exec(String(文 || ''))) && 出.length < 3) if (出.indexOf(m[1].trim()) < 0) 出.push(m[1].trim()); return 出; }
   function 本の札(親, 文) {
-    var 本たち = 本を拾う(文); if (!本たち.length) return null;
+    var 本たち = 本を拾う(文), 候補 = 約束の候補(文); if (!本たち.length && !候補.length) return null;
     var 札列 = document.createElement('div'); 札列.className = 'awa-本たち';
     本たち.forEach(function (x) {
       var c = document.createElement('button'); c.type = 'button'; c.className = 'awa-本';
       c.textContent = '📄 ' + x.名.replace(/\.md$/i, ''); c.setAttribute('aria-label', '書庫で開く: ' + c.textContent.slice(3));
       c.onclick = function (ev) { ev.stopPropagation(); 道具.掲示板.出す('書庫で開く', x); };
+      札列.appendChild(c);
+    });
+    候補.forEach(function (文) {
+      var c = document.createElement('button'); c.type = 'button'; c.className = 'awa-本 awa-約束'; c.setAttribute('data-約束の候補', 文);
+      c.textContent = '📜 約束に入れる'; c.title = 文; c.setAttribute('aria-label', '約束に入れる: ' + 文);
+      c.onclick = function (ev) { ev.stopPropagation(); if (c.disabled) return; c.disabled = true; c.textContent = '📜 入れたよ'; 道具.掲示板.出す('約束に入れる', { 文: 文 }); };
       札列.appendChild(c);
     });
     親.appendChild(札列); return 札列;
@@ -75,7 +84,7 @@
     var 自 = だれ === 自分, u = 自 ? 自分の顔() : f ? f.絵 : '';
     if (u) { var im = document.createElement('img'); im.alt = ''; im.src = u; im.loading = 'lazy'; im.decoding = 'async'; 丸.appendChild(im); }
     else 丸.textContent = 自 ? 'ケ' : だれ.slice(0, 1) || '?';
-    丸.title = 自 ? 'ケンジ' : だれ;
+    丸.title = 自 ? 'けんじ' : だれ;
     return 丸;
   }
   function 顔を作る(だれ, 個別へ) {
@@ -102,7 +111,7 @@
   }
   function 自分の顔を選ぶ(丸) {
     var 候補 = [{ 名: '写真を選ぶ', 字: '📷' }]; if (自分の顔()) 候補.push({ 名: 'ダミーに戻す', 字: 'ケ' });
-    道具.部品.選ぶ札(丸, { 題: 'ケンジのアイコン', 候補: 候補, 選んだ: function (名) {
+    道具.部品.選ぶ札(丸, { 題: 'けんじのアイコン', 候補: 候補, 選んだ: function (名) {
       if (名 === 'ダミーに戻す') { 道具.しまう.書く('自分の顔', ''); 顔を替える(自分); return; }
       var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
       f.onchange = function () { var x = f.files && f.files[0]; if (!x) return; 丸めて縮める(x).then(function (u) { if (u) { 道具.しまう.書く('自分の顔', u); 顔を替える(自分); } }); };
