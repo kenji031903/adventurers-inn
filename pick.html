@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>pick</title>
+<input id=i type=file accept="image/*" multiple style="font-size:40px;margin-top:300px"><pre id=o></pre>
+<script>
+window.R=null; let t0=0; const sl=ms=>new Promise(r=>setTimeout(r,ms));
+const rd=f=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result.byteLength);r.onerror=()=>ng(r.error);r.readAsArrayBuffer(f)});
+const tr=async p=>{try{return await p}catch(e){return 'x:'+(e&&e.name||e)}};
+async function shrink(f){const b=await createImageBitmap(f);const c=document.createElement('canvas');c.width=1280;c.height=960;c.getContext('2d').drawImage(b,0,0,1280,960);b.close();return new Promise(ok=>c.toBlob(x=>ok(x.size),'image/webp',.7))}
+i.onchange=async()=>{const fs=[...i.files];const a=performance.now(),R={mode:window.MODE,n:fs.length,name:fs[0].name,type:fs[0].type,size:fs[0].size,changeAt:Date.now()};const T=()=>Math.round(performance.now()-a);
+ if(window.MODE==='watch'){R.watch=[];for(let k=0;k<30;k++){const s=[];for(const f of [fs[0],fs[fs.length-1]])s.push(await tr(rd(f.slice(0,16))));R.watch.push([T(),...s]);await sl(300)}}
+ if(window.MODE==='old'){R.r=[];for(const f of fs){R.r.push([await tr(shrink(f)),T()])}}
+ if(window.MODE==='new'){const cp=[];let q=fs.slice();const go=async()=>{while(q.length){const f=q.shift(),k=fs.indexOf(f);cp[k]=await tr(new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(new File([r.result],f.name,{type:f.type}));r.onerror=()=>ng(r.error);r.readAsArrayBuffer(f)}))}};await Promise.all([go(),go()]);R.read=T();R.r=[];for(const f of cp)R.r.push([typeof f==='string'?f:await tr(shrink(f)),T()])}
+ window.R=R};
+</script>
