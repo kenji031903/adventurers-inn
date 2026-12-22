@@ -167,9 +167,11 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 
 /* ---- 部品（部品の塊が作るものは全部 部-*。ページごとに別の形を作らない） ---- */
 .部-ボ{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:6px 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);box-shadow:var(--光)}
+.部-ボの字{min-width:0;word-break:keep-all;overflow-wrap:break-word} /* 言葉の途中で割らない。幅が足りない時はボタンのほうが次の行へ回る */
+.部-ボ{max-width:100%}
 .部-ボ[data-形=小]{min-height:32px;padding:4px 8px;font-size:13px}
 .部-ボ[data-形=大]{min-height:52px;font-size:18px;width:100%}
-.部-ボ[data-形=丸]{width:44px;height:44px;padding:0;border-radius:50%}
+.部-ボ[data-形=丸]{flex:none;width:44px;height:44px;padding:0;border-radius:50%}
 .部-ボ[data-形=送る]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
 .部-ボ[data-形=戻る]{border-radius:999px}
 .部-ボ[data-形=危]{color:var(--危ない);border-color:var(--危ない)}
@@ -191,6 +193,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .部-カードの題{margin:0 0 6px;font-size:14px}
 .部-カードの文,.部-文{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 .部-タイルたち{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.部-タイル,.部-問の小{word-break:auto-phrase} /* 名前は言葉の切れ目で折る */
 .部-タイル{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:84px;padding:6px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font-size:12px}
 .部-タイル[aria-current=true]{outline:3px solid var(--差し色)}
 .部-タイルの絵{font-size:28px;line-height:1}
@@ -1894,3 +1897,23 @@ html[data-軽く] .土台-左幕,html[data-軽く][data-左] .土台-話す .土
 /* 12-22 夜: 様子の札（🍃 雑談・返事待ち・写真を届けている…）は宛先の列の右はしに（上の帯のセツナの札に重ねない） */
 .ch-様子.ch-様子の下{position:static;margin-left:auto;align-self:center;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:8px;background:#fffaf0d9;pointer-events:none;z-index:auto}
 .ch-様子.ch-様子の下:empty{display:none}
+
+/* 荷物: 多すぎる時に、その場で減らしてもらう板（nm-） */
+.nm-幕{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;background:#000a;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.nm-紙{display:flex;flex-direction:column;gap:6px;width:min(640px,100%);max-height:100%;padding:12px;border:2px solid var(--濃い枠);border-radius:12px;background:var(--面);color:var(--文字)}
+.nm-題{font-size:16px;font-weight:700;line-height:1.5;word-break:auto-phrase}
+.nm-数{font-size:15px;font-weight:700}
+.nm-数[data-多い="1"]{color:var(--危ない)}
+.nm-訳{font-size:12px;color:var(--薄い文字)}
+.nm-並び{flex:1 1 auto;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));grid-auto-rows:max-content;gap:6px;align-content:start}
+.nm-品::before{content:'';display:block;padding-top:100%} /* 正方形（格子の中の aspect-ratio は、数が多いと行がつぶれて重なる） */
+.nm-品{position:relative;min-width:0;padding:0;overflow:hidden;border:2px solid var(--枠);border-radius:8px;background:var(--差し色2);color:inherit;font:inherit}
+.nm-絵{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm-絵[hidden]{display:none}
+.nm-名{position:absolute;inset:0;padding:4px;font-size:10px;overflow-wrap:anywhere}
+.nm-絵:not([hidden])+.nm-名{display:none}
+.nm-品[aria-pressed=false]{border-style:dashed}
+.nm-品[aria-pressed=false] .nm-絵,.nm-品[aria-pressed=false] .nm-名{opacity:.25}
+.nm-品[aria-pressed=false]::after{content:'はずす';position:absolute;inset:auto 0 0;padding:2px;background:#b3261e;color:#fff;font-size:11px;text-align:center}
+.nm-下{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.nm-下 [hidden]{display:none}
