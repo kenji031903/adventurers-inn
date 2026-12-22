@@ -18,6 +18,7 @@ import { LINEの帳 } from './yado-line.js'; // 12-22 選んだ人の LINE（/_l
 import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（/_shirabe）
 import { 日々の口で } from './yado-hibi.js'; // 12-22 毎日使う道具は 前の宿を通さず 新しい口へ（住所が入るまでは何も変わらない）
 import { 絵の口, 絵の帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
+import { 発信の口, 発信の帳, 発信の時計 } from './yado-hasshin.js'; // 12-23 X とインスタの発信（/_hasshin と 5分ごとの時計）。中身は yado-hasshin.js だけが知っている
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -264,6 +265,7 @@ export class YadoKura extends DurableObject {
   }
   line(d) { this.種('LINE'); return LINEの帳(this.sql, d, this.LINEの覚え || (this.LINEの覚え = {})); } // 12-22 'LINEの倉'（宿の倉とは別の部屋）だけで使う
   e(d) { this.種('絵'); return 絵の帳(this.sql, d, this.絵の覚え || (this.絵の覚え = {})); } // 12-22 '絵の倉'（宿の倉とは別の部屋）だけで使う
+  hasshin(d) { this.種('発信'); return 発信の帳(this.sql, d, this.発信の覚え || (this.発信の覚え = {})); } // 12-23 '発信の倉'（宿の倉とは別の部屋）だけで使う
   // 12-22 夜 門の AI のお金の守り: 日ごとの回数と週ごとの額（本館と同じ上限）
   ai(d) {
     this.種('AI');
@@ -364,6 +366,8 @@ function 同じ中身(a, b) {
 }
 function 倉(env) { return env.KURA.get(env.KURA.idFromName('宿の倉')); }
 function 絵の倉(env) { return env.KURA.get(env.KURA.idFromName('絵の倉')); }
+const 発信の回 = '2-57/5 * * * *'; // wrangler.jsonc の crons の2つ目と同じ字にする
+function 発信の倉(env) { return env.KURA.get(env.KURA.idFromName('発信の倉')); }
 function LINEの倉(env) { return env.KURA.get(env.KURA.idFromName('LINEの倉')); }
 async function 印(文) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(文))); return Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join(''); }
 function 空か(体) { const t = String(体 || '').trim(); return !t || t === 'null' || t === '{}'; }
@@ -666,10 +670,11 @@ async function 索引を進める(env) {
 
 export default {
   // 12-22 夜: 倉がある時は 温める が 根幹 の道を呼ぶので、本館を起こす は重ねない（宿を呼ぶ数を減らす）。終わったら数を倉へ
-  async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([(env.KURA ? Promise.resolve() : 本館を起こす(env)).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { }), (env.KURA ? 鈴を確かめる(env, false) : Promise.resolve()).catch(() => { })]).then(() => 呼びを送る(env, ctx, true))); },
+  // 12-23 発信は別の時計（*/5 の回は 宿を呼ぶ数が多く、1回に呼べる数の上限に近いので分ける）
+  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) ctx.waitUntil(発信の時計(env, 発信の倉(env), から => 倉(env).hanashi_yomu(から)).catch(() => { })); return; } ctx.waitUntil(Promise.all([(env.KURA ? Promise.resolve() : 本館を起こす(env)).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { }), (env.KURA ? 鈴を確かめる(env, false) : Promise.resolve()).catch(() => { })]).then(() => 呼びを送る(env, ctx, true))); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_e' && u.pathname !== '/_tegami') return env.ASSETS.fetch(req);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_e' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami') return env.ASSETS.fetch(req);
     const 読む道 = u.pathname === '/_key' || u.pathname === '/_suzu';
     if (req.method !== (読む道 ? 'GET' : 'POST')) return 返す({ わけ: 読む道 ? 'GET だけ' : 'POST だけ' }, 405);
     let ok = false; try { ok = await 通った人か(req); } catch (e) { return 返す({ わけ: '確かめられない' }, 503); }
@@ -701,6 +706,12 @@ export default {
       const 文 = await req.text(); if (文.length > 1600000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
       try { return 返す(await 絵の口(d, env, 絵の倉(env)), 200); } catch (e) { return 返す({ わけ: '門で止まった（絵: ' + String(e && e.message || e).slice(0, 80) + '）', 門: true }, 502); }
+    }
+    if (u.pathname === '/_hasshin') { // 12-23 X とインスタの発信。人だけ（合鍵は上で止まる）
+      if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
+      const 文 = await req.text(); if (文.length > 7500000) return 返す({ わけ: '大きすぎる' }, 413);
+      let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
+      try { return 返す(await 発信の口(d, env, 発信の倉(env), から => 倉(env).hanashi_yomu(から)), 200); } catch (e) { return 返す({ わけ: '門で止まった（発信: ' + String(e && e.message || e).slice(0, 100) + '）', 門: true }, 502); }
     }
     if (u.pathname === '/_line') { // 12-22 選んだ人の LINE。人（Access を通った本人）だけ。合鍵は上で止まる
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);

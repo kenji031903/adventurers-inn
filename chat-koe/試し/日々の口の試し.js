@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), http = req
 const 根 = path.resolve(__dirname, '..', '..'); let 失 = 0; const 見る = (名, ok, 補) => { if (!ok) 失++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : '  ← ' + (補 || ''))); };
 (async () => {
   // 門をそのまま動かす（Cloudflare だけの物は つくり物に）
-  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'mon-')); ['yado-gate', 'yado-line', 'yado-shirabe', 'yado-e', 'yado-hibi'].forEach(n => {
+  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'mon-')); ['yado-gate', 'yado-line', 'yado-shirabe', 'yado-e', 'yado-hibi', 'yado-hasshin'].forEach(n => {
     let s = fs.readFileSync(path.join(根, n + '.js'), 'utf8').replace(/from '\.\/(yado-[a-z]+)\.js'/g, "from './$1.mjs'").replace(/import \{ DurableObject \} from 'cloudflare:workers';/, 'class DurableObject { constructor(c, e) { this.ctx = c; this.env = e; } }');
     if (n === 'yado-gate') { const 前 = s; s = s.replace('async function 通った人か(req) {', "async function 通った人か(req) { return '人';"); if (s === 前) throw new Error('門の形が変わった'); } fs.writeFileSync(path.join(仮, n + '.mjs'), s); });
   const 門 = (await import(pathToFileURL(path.join(仮, 'yado-gate.mjs')))).default, 日々 = await import(pathToFileURL(path.join(仮, 'yado-hibi.mjs')));
