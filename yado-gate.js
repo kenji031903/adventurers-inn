@@ -283,7 +283,9 @@ export class YadoKura extends DurableObject {
   //   人（宿の画面）: 出す・見る・下げる・様子。合鍵（パソコンの見張り）: まだ・受けた・返事。手紙1通で倉に書くのは約3行（出す・受けた・返事）
   tegami(d, 誰) {
     this.種('手紙'); const 今 = Date.now();
-    if (!this.手紙の表) { this.sql.exec('CREATE TABLE IF NOT EXISTS tegami (id TEXT PRIMARY KEY, body TEXT, t INTEGER, jo TEXT, henji TEXT, ht INTEGER, n INTEGER)'); this.手紙の表 = true; }
+    // 見張りがいる印（見張りの時）は 倉の手元の覚えだけで、SQL には書かない（まだ を10秒ごとに聞かれても書きこみは0）。
+    //   まだ の読みが全部の手紙をなめないように、jo に索引を付ける（読む行は まだの手紙の数だけ。索引の書きこみは手紙1通に数行）
+    if (!this.手紙の表) { this.sql.exec('CREATE TABLE IF NOT EXISTS tegami (id TEXT PRIMARY KEY, body TEXT, t INTEGER, jo TEXT, henji TEXT, ht INTEGER, n INTEGER)'); this.sql.exec('CREATE INDEX IF NOT EXISTS tegami_jo ON tegami (jo, t)'); this.手紙の表 = true; }
     this.時々('tegami', () => this.sql.exec('DELETE FROM tegami WHERE t < ?', 今 - 7 * 864e5), 3600e3);
     const 形 = id => typeof id === 'string' && /^[0-9A-Za-z-]{8,64}$/.test(id);
     if (誰 === '人') {
