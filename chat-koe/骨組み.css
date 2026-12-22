@@ -1776,3 +1776,32 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 .li-手順{margin:0;padding-left:1.4em;font-size:14px;line-height:1.7}
 .li-選ぶ行{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #0001}
 .li-選ぶ体{flex:1;min-width:0;display:flex;flex-direction:column}.li-選ぶ体 b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li-選ぶ体 small{font-size:12px;color:#5f775f}
+
+/* チャット v53（12-22）: 一覧から開く ほかの塊の面（🍵 雑談の部屋・🎩 円卓の会議）。中は 右（話）の代わりに出る */
+.ch-duet>.ch-外面{display:none;position:relative;flex:1 1 auto;min-width:0;min-height:0;flex-direction:column;background:var(--面)}
+.ch-duet[data-外]>.ch-右{display:none}
+.ch-duet[data-外="雑談"]>.zd-面,.ch-duet[data-外="円卓"]>.et-面{display:flex}
+.ch-外頭{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--枠)}
+.ch-外の名{font-size:16px}
+.ch-外の顔{display:inline-grid;place-items:center;background:#7a9a5a;font-size:20px}
+.ch-外の顔[data-外の顔="円卓"]{background:#7a4f2c}
+.zd-顔たち{flex:1;min-width:0;display:flex;justify-content:space-around;gap:2px}
+.zd-顔{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.zd-顔 .顔の丸{--顔の大きさ:32px}
+.zd-顔の名{font-size:10.5px;line-height:1.1}
+.zd-面>.zd-列{flex:1;min-height:0}
+.zd-空{margin:auto;padding:16px 20px;max-width:340px;text-align:center;line-height:1.6;color:var(--薄い文字,#8a6f50)}
+.zd-空 p{margin:6px 0 0;font-size:13.5px}
+.zd-様{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px;font-size:13px;line-height:1.5;background:#fff3d6;color:#5a3d06}
+.zd-様[hidden]{display:none}
+.zd-もう一度{flex:0 0 auto;min-height:36px;padding:0 12px;border:1px solid #c8ab6c;border-radius:10px;background:#fff;color:#5a3d06;font:inherit;font-weight:700;cursor:pointer}
+.awa-円卓{font-size:12px}
+.awa-並び>.awa-下{min-width:36px} /* 横の時刻が細いと、短い言葉まで1字だけ折り返していた */
+.awa-押し組{display:inline-flex;gap:0;align-items:center}
+.bk-頁:not([hidden]){display:flex;flex-direction:column;min-height:0;height:100%}
+.bk-頁>.bk-箱,.et-面>.bk-箱{flex:1 1 auto;height:auto;min-height:0}
+.bk-部屋{flex:0 1 auto;min-height:200px;margin-top:16px}
+.bk-札たち{flex:1 1 0;min-height:80px}
+@media (min-height:760px){.bk-部屋{min-height:230px}.bk-札たち{min-height:128px}}
+.bk-箱>.nyu,.bk-下,.bk-頭{flex-shrink:0}
+@media (max-height:640px){.bk-部屋{min-height:166px;margin-top:12px}.bk-札たち{min-height:44px}.bk-空{font-size:12px;padding:2px 4px}.et-面>.ch-外頭{padding:3px 8px}.bk-頭{padding:3px 10px}}
