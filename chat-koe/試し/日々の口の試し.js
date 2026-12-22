@@ -18,7 +18,13 @@ const 根 = path.resolve(__dirname, '..', '..'); let 失 = 0; const 見る = (�
   const env = { YADO_KEY: 'かぎ', HONKAN_URL: 前口, HIBI_URL: 'http://localhost:' + 新鯖.address().port + '/', HIBI_試し: 1 }, ctx = { waitUntil() { } };
   const 呼ぶ = async (塊, する, d, e) => { const r = await 門.fetch(new Request('https://yado.invalid/_saki?塊=' + encodeURIComponent(塊) + '&する=' + encodeURIComponent(する), { method: 'POST', body: JSON.stringify(d || {}) }), e || env, ctx); return { 番: r.status, j: await r.json() }; };
   let r = await 呼ぶ('絵日記', '目録', {}, Object.assign({}, env, { HIBI_URL: '' })); 見る('住所が空なら 今までどおり前の道', r.j.どこ === '前' && r.j.鍵 && !記.新.length);
-  r = await 呼ぶ('絵日記', '1日', { 日: '2026-12-22' }); 見る('絵日記は新しい口へ・データと鍵が渡る', r.j.どこ === '新' && r.j.鍵 && r.j.データ.日 === '2026-12-22', JSON.stringify(r));
+  r = await 呼ぶ('絵日記', '目録', {}, Object.assign({}, env, { HIBI_止め: 1 })); 見る('戻す印があれば 住所があっても前の道', r.j.どこ === '前' && !記.新.length);
+  見る('本物の住所の形を受け、ほかの所は受けない', 日々.日々の住所({ HIBI_URL: ' https://script.google.com/macros/s/AKfycb_-abc123/exec\n' }) && ['http://script.google.com/macros/s/a/exec', 'https://example.com/macros/s/a/exec', 'https://script.google.com/macros/s/a/dev'].every(u => !日々.日々の住所({ HIBI_URL: u })));
+  // 倉（Cloudflare の記録の箱）が1日の枠切れで止まっている日も、新しい口は通る
+  const 止まった倉 = { idFromName: () => 1, get: () => new Proxy({}, { get: (t, k) => k === 'then' ? undefined : async () => { throw new Error('Exceeded allowed rows written in Durable Objects free tier.'); } }) }, 枠切れ = Object.assign({}, env, { KURA: 止まった倉 }), 待 = [], ctx2 = { waitUntil(p) { 待.push(p); } };
+  for (const x of [['絵日記', '目録', 0], ['受け渡し箱', '一覧', 0], ['受け渡し箱', '置く', 1], ['絵日記', 'しまう', 1], ['カレンダー', '始め', 0]]) { const q = await 門.fetch(new Request('https://yado.invalid/_saki?塊=' + encodeURIComponent(x[0]) + '&する=' + encodeURIComponent(x[1]), { method: 'POST', body: '{"a":1}' }), 枠切れ, ctx2), j = await q.json(); 見る('倉が止まっていても新しい口は通る: ' + x[0] + '/' + x[1], q.status === 200 && j.どこ === '新', q.status + JSON.stringify(j)); }
+  見る('倉が止まっていても、後ろで投げた物が残らない', (await Promise.allSettled(待)).every(x => x.status === 'fulfilled'));
+  記.新 = []; r = await 呼ぶ('絵日記', '1日', { 日: '2026-12-22' }); 見る('絵日記は新しい口へ・データと鍵が渡る', r.j.どこ === '新' && r.j.鍵 && r.j.データ.日 === '2026-12-22', JSON.stringify(r));
   for (const x of [['チャット', '話す'], ['根幹', '預けた手紙'], ['根幹', '引き出しを見る'], ['根幹', '引き出しの写し'], ['知識の書庫', 'constructor'], ['郵便箱', '様子']]) { r = await 呼ぶ(x[0], x[1]); 見る('表にない道は前の道: ' + x.join('/'), r.j.どこ === '前'); }
   for (const y of ['切れる', '500', '変', 'ログイン', '道がない', '鍵']) {
     様 = 'よい'; await 呼ぶ('絵日記', '目録'); 様 = y; 記.前 = []; 記.新 = [];

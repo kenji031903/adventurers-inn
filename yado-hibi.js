@@ -1,11 +1,12 @@
 // 宿の日々の口（2026-12-22 セツナ・ケンジ「昔の宿から離れる」）: 毎日使う道具の読み書きを、前の宿のサーバー（JSONの口 → 本館）を通さず、
 //   小さな新しい GAS（hibi-no-kuchi/）へ 門から直に渡す。前の道は UrlFetch で2段（1日2万回の枠を食い、使い切ると宿ぜんぶが止まる）、ここは1段で枠を食わない。
-//   ・住所（既定の口）が空の間は 何も変わらない（今までどおり前の道）。住所を入れると、下の表の道だけが新しい口へ行く
+//   ・住所は Cloudflare の秘密の値 HIBI_URL に置く（この倉庫は公開なので、ここには書かない）。無い間は 何も変わらない（今までどおり前の道）。あると、下の表の道だけが新しい口へ行く
+//   ・戻し方: 下の 前の道へ戻す を true にして出す（ケンジの手は要らない）。または Cloudflare で HIBI_URL を消す。データは同じ場所なので、戻しても何も失わない
 //   ・データは前と同じドライブの同じ場所。どちらの道で読み書きしても 同じ1つの物（引っ越しも二重の置き場もない）
 //   ・新しい口が止まったら: 読む道は 前の道で読み直す。書く道は「まだ何もしていない」とはっきり分かる時だけ前の道へ回す
 //     （届いたか分からない時に回すと、同じ予定や写真が2つ入るため。わけを返して、画面の送り箱に任せる）
-//   ・住所は秘密ではない（鍵が合わないと何も返さない。鍵は Cloudflare の YADO_KEY から門が足す）
-const 既定の口 = ''; // 例 'https://script.google.com/macros/s/…/exec'。愛莉が出したら、ここへ入れて出す（env.HIBI_URL があればそちら）
+//   ・住所を知られても、鍵が合わないと何も返さない（鍵は Cloudflare の YADO_KEY から門が足す）
+const 前の道へ戻す = false; // 新しい口で困ったら true にして出す
 // 0 = 読む・1 = 書く。hibi-no-kuchi/頭.gs の HIBI_道 と同じ（試し/日々の口の試し.js がそろっているか見る）
 export const 日々の道 = {
   '絵日記': { '目録': 0, '1日': 0, '写真': 0, 'サムネ': 0, '探す': 0, 'ひな形': 0, '写真を日記へ': 1, 'しまう': 1, '日を動かす': 1, '一度に置く': 1, '写真を消す': 1, '目録づくり': 1, '近くを見る': 1 },
@@ -25,9 +26,9 @@ export const 日々の道 = {
 };
 // 口は出来ているが、チャットの部屋が決めるまで前の道のまま にしておく道（回す時は ここから消すだけ）
 const まだ回さない = { '根幹/引き出しの知らせ': 1, '根幹/引き出しの写し': 1, '根幹/引き出しの履歴': 1, '根幹/荷の上げ口': 1 };
-const 住所の形 = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/, 読む待ち = 25000;
+const 住所の形 = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/, 読む待ち = する => する === '探す' ? 55000 : 25000; // 日記をさがす道は前の道に無いので、回さず長めに待つ
 let 休み = 0, 続けて = 0; export const 日々の数 = { 新: 0, 戻した: 0, わけ: '', 時: 0 };
-export function 日々の住所(env) { const u = String((env && env.HIBI_URL) || 既定の口).trim(); return 住所の形.test(u) || (env && env.HIBI_試し && /^http:\/\/localhost:/.test(u)) ? u : ''; }
+export function 日々の住所(env) { if (前の道へ戻す || (env && env.HIBI_止め)) return ''; const u = String((env && env.HIBI_URL) || '').trim(); return 住所の形.test(u) || (env && env.HIBI_試し && /^http:\/\/localhost:/.test(u)) ? u : ''; }
 export function 日々の口か(env, 塊, する) { const t = Object.prototype.hasOwnProperty.call(日々の道, 塊) ? 日々の道[塊] : null; return !!(t && Object.prototype.hasOwnProperty.call(t, する) && !まだ回さない[塊 + '/' + する] && 日々の住所(env)); }
 function だめ(わけ) { 日々の数.戻した++; 日々の数.わけ = わけ; 日々の数.時 = Date.now(); if (++続けて >= 3) 休み = Date.now() + 120e3; return null; }
 // 返すのは { 番号: 200, 中 } か、前の道へ回す時は null
@@ -35,7 +36,7 @@ export async function 日々の口で(env, 塊, する, 体) {
   if (!日々の口か(env, 塊, する)) return null;
   const 書く = 日々の道[塊][する] === 1; if (Date.now() < 休み) return null; // 3回続けて止まったら 2分は前の道だけ（書く道も、まだ何も送っていないので回してよい）
   const 分からない = わけ => { だめ(わけ); return 書く ? { 番号: 200, 中: new TextEncoder().encode(JSON.stringify({ まちがい: '口につながらない（届いたか分からない・' + わけ + '）' })).buffer } : null; };
-  let r, 中; try { r = await fetch(日々の住所(env), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: 体, signal: 書く ? undefined : AbortSignal.timeout(読む待ち) }); 中 = await r.arrayBuffer(); } catch (e) { return 分からない('つながらない'); }
+  let r, 中; try { r = await fetch(日々の住所(env), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: 体, signal: 書く ? undefined : AbortSignal.timeout(読む待ち(する)) }); 中 = await r.arrayBuffer(); } catch (e) { return 分からない('つながらない'); }
   const 頭 = new TextDecoder().decode(new Uint8Array(中, 0, Math.min(中.byteLength, 300)));
   // 口まで届いていない（許しがまだ・口が無い・ログインの頁）: 書く道も安全に回せる
   if (r.status === 401 || r.status === 403 || r.status === 404 || /^https:\/\/accounts\.google\.com\//.test(r.url || '')) return だめ('口が開いていない（' + r.status + '）');
