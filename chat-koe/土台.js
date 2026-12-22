@@ -906,6 +906,7 @@
   // v40: 並び（Duet の形か前の形か）。?並び=前 / ?並び=duet はこの窓だけ。決めは しまう '並び'
   var 並び = (function () { var m = /[?&]並び=(前|duet)/.exec(decodeURIComponent(location.search || '')); var v = m ? m[1] : しまう読む('並び', '前'); return v === '前' ? '前' : 'duet'; })();
   document.documentElement.setAttribute('data-並び', 並び);
+  var 棒の名 = { 知識の書庫: '書庫' };
   var タブで開く塊 = 並び === 'duet' ? ['知識の書庫'] : []; // Duet の形では 書庫 も窓でなくタブ（メニューの品からも同じタブが開く）
   var 話す幅 = 並び === 'duet' ? { 広い: 900, 細い: 360, 既定: 820, 最大: 1200, 割: 0.8 } : { 広い: 900, 細い: 340, 既定: 440, 最大: 600, 割: 0.6 };
   var 幅の鍵 = 並び === 'duet' ? '話す幅2' : '話す幅';
@@ -956,7 +957,7 @@
     // 12-18 ケンジ「タブが2段は場所だけ取る」: ページが自分の札（o.札 = 要素）を持ってくれば、その札がタブの席に入る（チャットの MAX/API/セツナ）。押すとそのページへ
     var 札 = 窓で ? 品.札 : (o.札 && o.札.nodeType === 1 ? 画面.帯.appendChild(o.札) : 要素('button', '土台-札', 画面.帯, o.絵 + ' ' + (o.見出し || o.名前)));
     if (!窓で && o.札 && o.札.nodeType === 1) { 札.classList.add('土台-札の席'); 札.setAttribute('data-ページ札', o.名前); }
-    if (!窓で) { 札.setAttribute('data-ページ名', o.名前); if (!(o.札 && o.札.nodeType === 1)) { 札.textContent = ''; 要素('b', '土台-札の絵', 札, o.絵 || '・'); 要素('span', '土台-札の名', 札, o.見出し || o.名前); } }
+    if (!窓で) { 札.setAttribute('data-ページ名', o.名前); if (!(o.札 && o.札.nodeType === 1)) { 札.textContent = ''; 要素('b', '土台-札の絵', 札, o.絵 || '・'); 要素('span', '土台-札の名', 札, (並び === 'duet' && 棒の名[o.名前]) || o.見出し || o.名前); } }
     var 箱 = 要素('section', '土台-ページ', 窓で ? 画面.窓置き : 画面.中); 箱.hidden = true; 箱.setAttribute('data-ページ', o.名前);
     画面.ページ[o.名前] = { 名: o.名前, 見出し: o.見出し || o.名前, 絵: o.絵, 札: 札, 箱: 箱, 見えた: o.見えた, 隠れた: o.隠れた, 塊: 塊名, 窓で: 窓で };
     if (!窓で) 札.onclick = function () { if (Date.now() - メニューを開いた時 < 450) return; ページを見せる(o.名前); };
