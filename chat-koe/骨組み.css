@@ -1715,40 +1715,28 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
   html[data-並び=duet] .土台-札たち>.土台-札[aria-current=page]::before{top:20%;bottom:20%;left:-6px;right:auto;width:3px;height:auto}
   html[data-並び=duet] .土台-話す .土台-中{grid-column:2;grid-row:2;min-width:0}
 }
-/* 土台 v60 左のメニュー: タブと 左の品 は同じ1本の棒。広い時はいつも左。狭い時は下の棒（タブだけ）が、☰ か右への払いで 左に出る（部屋の一覧も重なる） */
-.土台-左の品,.土台-左ボ{display:none}
-.土台-左幕{position:absolute;inset:0;z-index:30;background:#1a0f0680;animation:左幕 .2s ease-out}
-.土台-左幕[hidden]{display:none}
-@keyframes 左幕{from{opacity:0}to{opacity:1}}
-@keyframes 左出る{from{transform:translateX(-340px)}to{transform:none}}
-@keyframes 左しまう{from{transform:none}to{transform:translateX(-340px)}}
+/* 土台 v63 左のメニュー: 左の品（いっしょに書く・ホワイトボード・メモ）は、広い時は左の棒のタブの下。狭い時は チャットの一覧の左の細い棒（下の棒のタブは出したまま） */
+.土台-左の品,.土台-左棒{display:none}
 .土台-左の品{order:10;flex:0 0 auto;width:62px;min-height:60px;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0;border:0;border-radius:10px;background:transparent;color:#f3e2c2;text-shadow:0 1px 2px #0008;font:inherit;font-size:10.5px;font-weight:700;line-height:1.2;text-align:center;position:relative;cursor:pointer}
 .土台-左の品 .土台-札の名{max-width:62px;word-break:keep-all;overflow-wrap:break-word}
 .土台-左の品 .土台-札の絵{font-size:21px;margin:0;font-weight:400}
 .土台-左の品:active{background:#ffffff26}
-.土台-左の品の頭{margin-top:7px}
-.土台-左の品の頭::before{content:"";position:absolute;top:-7px;left:6px;right:6px;height:1px;background:#f3e2c255}
 @media (hover:hover){.土台-左の品:hover{background:#ffffff14}}
 @media (min-width:900px){
   html[data-並び=duet] .土台-左の品{display:flex}
   html[data-並び=duet] .土台-話す .土台-札たち{overflow-y:auto;overflow-x:hidden}
+  .土台-左の品の頭{margin-top:7px}
+  .土台-左の品の頭::before{content:"";position:absolute;top:-7px;left:6px;right:6px;height:1px;background:#f3e2c255}
 }
 @media (max-width:899.98px){
-  html[data-並び=duet] .土台-左ボ{display:block;flex:0 0 auto;width:44px;height:44px;margin-left:-4px;padding:0;border:2px solid var(--濃茶,#3b2412);border-radius:10px;background:#ffffff1f;color:inherit;font-size:20px;line-height:1}
-  html[data-並び=duet] .土台-話す頭{position:relative;z-index:32}
-  html[data-並び=duet] .土台-話す題{flex:0 0 auto;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  html[data-並び=duet] .土台-話す頭 .土台-版{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  html[data-並び=duet] .土台-話す閉{flex:0 0 auto}
-  html[data-左] .土台-話す .土台-中{margin-bottom:var(--棒の高さ,60px)}
-  html[data-左] .土台-話す .土台-札たち{position:absolute;left:0;top:var(--左の上,0px);bottom:0;z-index:31;width:76px;box-sizing:border-box;flex-direction:column;justify-content:flex-start;gap:6px;padding:10px 6px calc(10px + env(safe-area-inset-bottom));border-top:0;border-right:2px solid var(--濃茶,#3b2412);overflow-y:auto;overflow-x:hidden;animation:左出る .22s cubic-bezier(.16,.84,.3,1)}
-  html[data-左] .土台-札たち>.土台-札,html[data-左] .土台-札たち>.shk-札.土台-札の席{flex:0 0 auto;width:62px;height:60px}
-  html[data-左] .土台-札たち>.土台-札[aria-current=page]::before{top:20%;bottom:20%;left:-6px;right:auto;width:3px;height:auto}
-  html[data-左] .土台-左の品{display:flex}
-  html[data-左] .ch-duet:not([data-広い])>.ch-部屋一覧{display:flex;position:absolute;left:76px;top:0;bottom:calc(-1 * var(--棒の高さ,60px));z-index:31;width:min(280px,calc(100% - 76px - 34px));box-shadow:6px 0 18px #0005;animation:左出る .22s cubic-bezier(.16,.84,.3,1)}
-  html[data-左="閉"] .土台-左幕{opacity:0;transition:opacity .17s}
-  html[data-左="閉"] .土台-話す .土台-札たち,html[data-左="閉"] .ch-duet:not([data-広い])>.ch-部屋一覧{animation:左しまう .18s ease-in forwards}
+  html[data-据え] .土台-話す{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  html[data-据え] .土台-話す[hidden]:not([data-閉じ中]){display:none}
+  html[data-据え] .土台-話す頭,html[data-据え] .土台-話す .土台-札たち{grid-column:1 / -1}
+  html[data-据え] .土台-話す .土台-中{grid-column:2;grid-row:2;min-width:0}
+  html[data-据え] .土台-話す .土台-札たち{grid-row:3}
+  html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;box-sizing:border-box;border-right:2px solid var(--濃茶,#3b2412);background:var(--木の面,#6b4a2b);overflow-y:auto;overflow-x:hidden}
+  .土台-左棒>.土台-左の品{display:flex}
 }
-html[data-軽く] .土台-左幕,html[data-軽く][data-左] .土台-話す .土台-札たち,html[data-軽く][data-左] .ch-部屋一覧{animation:none!important}
 /* チャット v48: 部屋の一覧 → 話（広い時は横に並べる） */
 .ch-duet:not([hidden]){display:flex!important;flex-direction:row!important;height:100%;min-height:0}
 .ch-duet>.ch-部屋一覧{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--面)}
