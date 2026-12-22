@@ -109,21 +109,36 @@ export class YadoKura extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS shina (k TEXT PRIMARY KEY, katamari TEXT, body BLOB, t INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS kotae (k TEXT PRIMARY KEY, kotae TEXT, t INTEGER)');
+    // 12-22 倉の読み取りを減らす（ケンジ「サーバー500」: 無料の1日の上限に当たっていた見立て）: t に索引・数えて片づけるのは1時間に1回だけ・変わっていなければ読まない
+    this.sql.exec('CREATE INDEX IF NOT EXISTS shina_t ON shina (t)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS kotae_t ON kotae (t)');
+    this.片 = {}; this.最後 = {};
   }
+  時々(名, fn) { const 今 = Date.now(); if (今 - (this.片[名] || 0) < 3600e3) return; this.片[名] = 今; try { fn(); } catch (e) { } }
   // 12-19 答えの帳: 進捗で答えた・中止にした質問の鍵（同じ鍵は1回だけ＝先の答えを残す）。30日・2000件まで
   kotaeru(列) {
     const 今 = Date.now();
     for (const x of 列) this.sql.exec('INSERT OR IGNORE INTO kotae (k, kotae, t) VALUES (?, ?, ?)', x.k, x.a, 今);
-    this.sql.exec('DELETE FROM kotae WHERE t < ?', 今 - 30 * 864e5);
-    const n = this.sql.exec('SELECT COUNT(*) AS n FROM kotae').one().n;
-    if (n > 2000) this.sql.exec('DELETE FROM kotae WHERE k IN (SELECT k FROM kotae ORDER BY t ASC LIMIT ?)', n - 2000);
+    this.最後.kotae = 今;
+    this.時々('kotae', () => {
+      this.sql.exec('DELETE FROM kotae WHERE t < ?', 今 - 30 * 864e5);
+      const n = this.sql.exec('SELECT COUNT(*) AS n FROM kotae').one().n;
+      if (n > 2000) this.sql.exec('DELETE FROM kotae WHERE k IN (SELECT k FROM kotae ORDER BY t ASC LIMIT ?)', n - 2000);
+    });
   }
-  kotae_list() { return this.sql.exec('SELECT k, kotae, t FROM kotae ORDER BY t DESC LIMIT 2000').toArray().map(r => [r.k, r.kotae, r.t]); }
+  // から（前に受けた時）より後の分だけ。から が無ければ全部（はじめの1回）
+  kotae_list(kara) {
+    kara = +kara || 0;
+    if (kara && this.最後.kotae && kara >= this.最後.kotae) return [];
+    return this.sql.exec('SELECT k, kotae, t FROM kotae WHERE t > ? ORDER BY t DESC LIMIT 2000', kara).toArray().map(r => [r.k, r.kotae, r.t]);
+  }
   toru(k) { const r = this.sql.exec('SELECT body, t FROM shina WHERE k = ?', k).toArray()[0]; return r ? { body: r.body, t: r.t } : null; }
   oku(k, katamari, body) {
     this.sql.exec('INSERT OR REPLACE INTO shina (k, katamari, body, t) VALUES (?, ?, ?, ?)', k, katamari, body, Date.now());
-    const n = this.sql.exec('SELECT COUNT(*) AS n FROM shina').one().n;
-    if (n > 4000) this.sql.exec('DELETE FROM shina WHERE k IN (SELECT k FROM shina ORDER BY t ASC LIMIT ?)', n - 3500);
+    this.時々('shina', () => {
+      const n = this.sql.exec('SELECT COUNT(*) AS n FROM shina').one().n;
+      if (n > 4000) this.sql.exec('DELETE FROM shina WHERE k IN (SELECT k FROM shina ORDER BY t ASC LIMIT ?)', n - 3500);
+    });
   }
   sutete(katamari) { this.sql.exec('DELETE FROM shina WHERE katamari = ?', katamari); }
   // 12-21 呼び鈴: 宿のチャットがセツナへ出した手紙の id。返事が来たら消す。16時間で消す
@@ -134,17 +149,15 @@ export class YadoKura extends DurableObject {
   suzu_log_init() { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu_log (id TEXT PRIMARY KEY, bun TEXT, henji TEXT, t INTEGER, ht INTEGER)'); }
   suzu_log_oku(id, bun) {
     this.suzu_log_init();
-    this.sql.exec('INSERT OR IGNORE INTO suzu_log (id, bun, henji, t, ht) VALUES (?, ?, ?, ?, ?)', id, bun, '', Date.now(), 0);
-    this.sql.exec('DELETE FROM suzu_log WHERE t < ?', Date.now() - 7 * 864e5);
-    const n = this.sql.exec('SELECT COUNT(*) AS n FROM suzu_log').one().n;
-    if (n > 300) this.sql.exec('DELETE FROM suzu_log WHERE id IN (SELECT id FROM suzu_log ORDER BY t ASC LIMIT ?)', n - 300);
+    this.sql.exec('INSERT OR IGNORE INTO suzu_log (id, bun, henji, t, ht) VALUES (?, ?, ?, ?, ?)', id, bun, '', Date.now(), 0); this.最後.suzu_log = Date.now();
+    this.時々('suzu_log', () => { this.sql.exec('DELETE FROM suzu_log WHERE t < ?', Date.now() - 7 * 864e5); const n = this.sql.exec('SELECT COUNT(*) AS n FROM suzu_log').one().n; if (n > 300) this.sql.exec('DELETE FROM suzu_log WHERE id IN (SELECT id FROM suzu_log ORDER BY t ASC LIMIT ?)', n - 300); });
   }
-  suzu_log_henji(id, henji) { this.suzu_log_init(); this.sql.exec("UPDATE suzu_log SET henji = ?, ht = ? WHERE id = ? AND (henji IS NULL OR henji = '')", henji, Date.now(), id); }
-  suzu_log_yomu(kara) { this.suzu_log_init(); return this.sql.exec('SELECT id, bun, henji, t, ht FROM suzu_log WHERE t > ? OR ht > ? ORDER BY t ASC LIMIT 60', kara, kara).toArray().map(r => ({ id: r.id, 文: r.bun, 返事: r.henji || '', 時: r.t, 返時: r.ht || 0 })); }
+  suzu_log_henji(id, henji) { this.suzu_log_init(); this.sql.exec("UPDATE suzu_log SET henji = ?, ht = ? WHERE id = ? AND (henji IS NULL OR henji = '')", henji, Date.now(), id); this.最後.suzu_log = Date.now(); }
+  suzu_log_yomu(kara) { this.suzu_log_init(); if (kara && this.最後.suzu_log && kara >= this.最後.suzu_log) return []; return this.sql.exec('SELECT id, bun, henji, t, ht FROM suzu_log WHERE t > ? OR ht > ? ORDER BY t ASC LIMIT 60', kara, kara).toArray().map(r => ({ id: r.id, 文: r.bun, 返事: r.henji || '', 時: r.t, 返時: r.ht || 0 })); }
   // 12-21 書庫の索引: 'tsukuri'（作っている途中）と 'deki'（出来た索引）を1行ずつ JSON で置く
   // 12-22 話の帳の正本（/_kotae {話}）: どの入口（小窓・パソコン・スマホのブラウザ）も ここを読み書きし、端末の中は控えだけ。
   //   行は id ごとに1つ（t = 門が受けた時）。新しい 更 の方を残す。60日・3000行まで
-  hanashi_init() { this.sql.exec('CREATE TABLE IF NOT EXISTS hanashi (id TEXT PRIMARY KEY, kou INTEGER, body TEXT, t INTEGER)'); }
+  hanashi_init() { if (this.話の表) return; this.sql.exec('CREATE TABLE IF NOT EXISTS hanashi (id TEXT PRIMARY KEY, kou INTEGER, body TEXT, t INTEGER)'); this.sql.exec('CREATE INDEX IF NOT EXISTS hanashi_t ON hanashi (t)'); this.話の表 = true; }
   hanashi_oku(列) {
     this.hanashi_init(); const 今 = Date.now();
     for (const x of 列) {
@@ -152,11 +165,18 @@ export class YadoKura extends DurableObject {
       if (r && r.kou > x.kou) continue;
       this.sql.exec('INSERT OR REPLACE INTO hanashi (id, kou, body, t) VALUES (?, ?, ?, ?)', x.id, x.kou, x.body, 今);
     }
-    this.sql.exec('DELETE FROM hanashi WHERE t < ?', 今 - 60 * 864e5);
-    const n = this.sql.exec('SELECT COUNT(*) AS n FROM hanashi').one().n;
-    if (n > 3000) this.sql.exec('DELETE FROM hanashi WHERE id IN (SELECT id FROM hanashi ORDER BY kou ASC LIMIT ?)', n - 3000);
+    this.最後.hanashi = 今;
+    this.時々('hanashi', () => {
+      this.sql.exec('DELETE FROM hanashi WHERE t < ?', 今 - 60 * 864e5);
+      const n = this.sql.exec('SELECT COUNT(*) AS n FROM hanashi').one().n;
+      if (n > 3000) this.sql.exec('DELETE FROM hanashi WHERE id IN (SELECT id FROM hanashi ORDER BY t ASC LIMIT ?)', n - 3000);
+    });
   }
-  hanashi_yomu(kara) { this.hanashi_init(); return this.sql.exec('SELECT body FROM hanashi WHERE t > ? ORDER BY t ASC LIMIT 800', kara).toArray().map(r => r.body); }
+  hanashi_yomu(kara) {
+    this.hanashi_init(); kara = +kara || 0;
+    if (kara && this.最後.hanashi && kara >= this.最後.hanashi) return []; // 前に受けた後に何も書かれていない: 読まない
+    return this.sql.exec('SELECT body FROM hanashi WHERE t > ? ORDER BY t ASC LIMIT 800', kara).toArray().map(r => r.body);
+  }
   // 12-22 入口をまたぐ値（/_kotae {共}）: 使用量のメーターなど。時 が新しい方だけ残す
   tomo_oku(k, v, 時) {
     this.sql.exec('CREATE TABLE IF NOT EXISTS tomo (k TEXT PRIMARY KEY, v TEXT, jikan INTEGER, t INTEGER)');
@@ -179,7 +199,7 @@ async function 宿を呼ぶ(env, 口, 塊, する, データ文, AI) {
   const 鍵 = JSON.stringify(String(env.YADO_KEY).trim()), d = 空か(データ文) ? (データ文 && データ文.trim() === '{}' ? '{}' : 'null') : データ文;
   const 体 = AI ? '{"鍵":' + 鍵 + ',"塊":"根幹","すること":"AIに話す","データ":{"塊":' + JSON.stringify(塊) + ',"すること":' + JSON.stringify(する) + ',"データ":' + d + '},"id":null}'
                : '{"鍵":' + 鍵 + ',"塊":' + JSON.stringify(塊) + ',"すること":' + JSON.stringify(する) + ',"データ":' + d + ',"id":null}';
-  const r = await fetch(口, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: 体 });
+  let r; try { r = await fetch(口, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: 体 }); } catch (e) { throw new Error('宿（GAS）へつながらない: ' + String(e && e.message || e).slice(0, 80)); }
   if (!r.ok) return { 番号: r.status, 中: null };
   return { 番号: 200, 中: await r.arrayBuffer() };
 }
@@ -206,7 +226,7 @@ async function 先へ(req, env, ctx) {
   const k = 組 + '|' + (空か(データ文) ? '-' : await 印(データ文)), 倉の主 = 倉(env);
   async function 聞き直す() {
     const r = await 宿を呼ぶ(env, 口, 塊, する, データ文, false);
-    if (r.番号 === 200 && 写せるか(r.中)) await 倉の主.oku(k, 塊, r.中);
+    if (r.番号 === 200 && 写せるか(r.中)) { try { await 倉の主.oku(k, 塊, r.中); } catch (e) { } } // 写しを置けなくても返事は返す
     return r;
   }
   let 写し = null; if (!新) { try { 写し = await 倉の主.toru(k); } catch (e) { } }
@@ -254,7 +274,7 @@ async function 答えの帳(req, env) {
     for (const k of Object.keys(生)) { try { 値[k] = { 値: JSON.parse(生[k].値), 時: 生[k].時 }; } catch (e) { } }
     return 返す({ 値 }, 200);
   }
-  if (d && d.読む) return 返す({ 答え: await 主.kotae_list() }, 200);
+  if (d && d.読む) return 返す({ 答え: await 主.kotae_list(+d.から || 0), 今: Date.now() }, 200);
   if (d && d.索引) { const x = await 主.sakuin_yomu('deki'); return new Response(x ? x.v : '{"本":[]}', { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }); }
   return 返す({ わけ: '何をするかがない' }, 400);
 }
@@ -287,7 +307,7 @@ async function 鈴を確かめる(env, 間引く) {
 async function 呼び鈴(env) {
   if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
   if (鈴の前.体 && Date.now() - 鈴の前.t < 20e3) return 返す(鈴の前.体, 200);
-  const 残り = await 鈴を確かめる(env, false);
+  let 残り; try { 残り = await 鈴を確かめる(env, false); } catch (e) { return 返す({ わけ: '門で止まった（倉: ' + String(e && e.message || e).slice(0, 120) + '）', 件数: 0, ids: [] }, 503); }
   const 体 = { 件数: 残り.length, ids: 残り.map(x => x[0]), 返事のid: 残り.map(x => セツナの返事のid(x[0])), 出した時: 残り.map(x => x[1]), 時: Date.now() };
   鈴の前 = { t: Date.now(), 体 };
   return 返す(体, 200);
@@ -357,8 +377,9 @@ export default {
     if (ok === '合鍵' && u.pathname !== '/_suzu') return 返す({ わけ: '合鍵はここに入れない' }, 403);
     if (u.pathname === '/_suzu') return 呼び鈴(env);
     if (u.pathname === '/_listen') return 聞きとる(req, env);
-    if (u.pathname === '/_saki') return 先へ(req, env, ctx);
-    if (u.pathname === '/_kotae') return 答えの帳(req, env);
+    // 12-22 ケンジ「進捗で質問が読めない。サーバー500」: 門の中で投げた（宿へつながらない・倉が止まった など）ときも 500 にせず、どこで止まったかを返す
+    if (u.pathname === '/_saki') { try { return await 先へ(req, env, ctx); } catch (e) { return 返す({ わけ: '門で止まった（宿の道: ' + String(e && e.message || e).slice(0, 120) + '）', 門: true }, 502); } }
+    if (u.pathname === '/_kotae') { try { return await 答えの帳(req, env); } catch (e) { return 返す({ わけ: '門で止まった（倉: ' + String(e && e.message || e).slice(0, 120) + '）', 門: true }, 502); } }
     if (!env.YADO_KEY) return 返す({ わけ: 'まだ鍵がしまわれていない' }, 404);
     return 返す({ 鍵: String(env.YADO_KEY).trim() }, 200);
   }

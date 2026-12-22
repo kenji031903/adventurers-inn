@@ -62,7 +62,7 @@
     });
   }
   // 見ている間は20秒ごと・戻ってきたらすぐ。隠れている間は呼ばない
-  setInterval(function () { if (!document.hidden) 合わせる(); }, 20000);
+  setInterval(function () { if (!document.hidden) 合わせる(); }, 45000); // 12-22 門の倉の読み取りを減らす（20秒→45秒。変わっていなければ門は読まない）
   document.addEventListener('visibilitychange', function () { if (!document.hidden) 予約(300); });
   予約(800);
 

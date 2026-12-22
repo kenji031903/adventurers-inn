@@ -248,7 +248,7 @@
       }).then(function () { 中 = false; }, function (e) { 中 = false; if (/門がない/.test(String(e && e.message))) 休み = Date.now() + 864e5; else 休み = Date.now() + 30000; });
     }
     setTimeout(合わせる, 1200);
-    setInterval(function () { if (!document.hidden) 合わせる(); }, 60000);
+    setInterval(function () { if (!document.hidden) 合わせる(); }, 180000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) 合わせる(); });
     return {
       読む: function (塊, k, d) {
