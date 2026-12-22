@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v32'; // v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v33'; // v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   // 12-19（ケンジ「スマホのキーボードが出たらマイクボタン隠れちゃう」）: キーボードの高さを --鍵盤 に入れる。
   //   ブラウザによってはキーボードが画面に重なるだけで、下に置いた入力欄とボタンが隠れる。見えている高さ（visualViewport）から測って、話す板と窓をその上で終わらせる
@@ -71,6 +71,21 @@
 
   // ---------------- しまう（この端末の中だけ）
   var 頭 = 'チャットと声/';
+  // v33: どの入口で開いているか。門（Cloudflare）だけが 話の帳・使用量・鍵 を入口をまたいで合わせられる
+  var 門の入口 = 'https://yado-k7m3q9.kenji031903.workers.dev/chat-koe/';
+  function 入口の名() {
+    if (window.YadoKomado) return '・小窓';
+    if (/github\.io$/.test(location.hostname)) return '・古い入口';
+    if (/workers\.dev$/.test(location.hostname)) return '・門';
+    return '・' + location.hostname;
+  }
+  function 古い入口なら案内() {
+    if (!/github\.io$/.test(location.hostname) || window.YadoKomado) return;
+    var b = document.createElement('a'); b.className = '土台-古い入口'; b.href = 門の入口 + location.search + location.hash;
+    b.textContent = '⚠ ここは古い入口（GitHub）だよ。履歴や数がスマホと合わないので、押して 宿の門（Cloudflare）の宿を開いてね。開いたらブックマークし直してね';
+    b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;display:block;padding:10px 12px;border-radius:10px;background:#7a2b12;color:#fff4e0;font:14px/1.5 sans-serif;text-decoration:none;box-shadow:0 4px 14px #0008';
+    document.body.appendChild(b);
+  }
   function しまう読む(k, 既定) { try { var v = localStorage.getItem(頭 + k); return v == null ? 既定 : JSON.parse(v); } catch (e) { return 既定; } }
   function しまう書く(k, v) { try { localStorage.setItem(頭 + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 
@@ -568,7 +583,8 @@
     画面.印.onclick = function () { if (!画面.印.hasAttribute('data-切れ')) return; if (navigator.onLine === false) return; location.reload(); };
     window.addEventListener('online', function () { 鍵の口.門からもらう(); 見本の印(); });
     window.addEventListener('offline', function () { 見本の印(); });
-    if (window.宿の版) 要素('span', '土台-版', 上の行, '版 ' + window.宿の版);
+    if (window.宿の版) 要素('span', '土台-版', 上の行, '版 ' + window.宿の版 + 入口の名());
+    古い入口なら案内();
     画面.警告 = 要素('button', '土台-警告', 上の行); 画面.警告.hidden = true;
     画面.警告.onclick = function () { alert('配線のまちがい\n\n' + まちがい.map(function (m) { return '・' + (m.塊 ? '[' + m.塊 + '] ' : '') + m.どこ + ': ' + m.わけ; }).join('\n')); };
     var 三 = 要素('button', '土台-三', 上の行, '☰'); 三.setAttribute('aria-label', 'メニュー');
@@ -576,7 +592,7 @@
     画面.話す = 要素('div', '土台-話す', root); 画面.話す.hidden = true;
     var 話す頭 = 要素('div', '土台-話す頭', 画面.話す);
     要素('div', '土台-話す題', 話す頭, '💬 愛莉');
-    if (window.宿の版) 要素('span', '土台-版', 話す頭, '版 ' + window.宿の版); // 経験の帳 L-142: 見えている版で、直ったかを確かめる
+    if (window.宿の版) 要素('span', '土台-版', 話す頭, '版 ' + window.宿の版 + 入口の名()); // 経験の帳 L-142: 見えている版で、直ったかを確かめる
     var 閉 = 要素('button', '土台-話す閉', 話す頭, '✕'); 閉.setAttribute('aria-label', '閉じる'); 閉.onclick = function () { 話すを開く(false); };
     画面.帯 = 要素('nav', '土台-札たち', 画面.話す);
     // 12-18 ケンジ「チャット引っ込めて、窓とどうしても被る」: 広い画面では、チャットの板の左のへりを引いて幅を変えられる（端末に覚える）。

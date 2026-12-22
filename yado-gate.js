@@ -142,6 +142,32 @@ export class YadoKura extends DurableObject {
   suzu_log_henji(id, henji) { this.suzu_log_init(); this.sql.exec("UPDATE suzu_log SET henji = ?, ht = ? WHERE id = ? AND (henji IS NULL OR henji = '')", henji, Date.now(), id); }
   suzu_log_yomu(kara) { this.suzu_log_init(); return this.sql.exec('SELECT id, bun, henji, t, ht FROM suzu_log WHERE t > ? OR ht > ? ORDER BY t ASC LIMIT 60', kara, kara).toArray().map(r => ({ id: r.id, 文: r.bun, 返事: r.henji || '', 時: r.t, 返時: r.ht || 0 })); }
   // 12-21 書庫の索引: 'tsukuri'（作っている途中）と 'deki'（出来た索引）を1行ずつ JSON で置く
+  // 12-22 話の帳の正本（/_kotae {話}）: どの入口（小窓・パソコン・スマホのブラウザ）も ここを読み書きし、端末の中は控えだけ。
+  //   行は id ごとに1つ（t = 門が受けた時）。新しい 更 の方を残す。60日・3000行まで
+  hanashi_init() { this.sql.exec('CREATE TABLE IF NOT EXISTS hanashi (id TEXT PRIMARY KEY, kou INTEGER, body TEXT, t INTEGER)'); }
+  hanashi_oku(列) {
+    this.hanashi_init(); const 今 = Date.now();
+    for (const x of 列) {
+      const r = this.sql.exec('SELECT kou FROM hanashi WHERE id = ?', x.id).toArray()[0];
+      if (r && r.kou > x.kou) continue;
+      this.sql.exec('INSERT OR REPLACE INTO hanashi (id, kou, body, t) VALUES (?, ?, ?, ?)', x.id, x.kou, x.body, 今);
+    }
+    this.sql.exec('DELETE FROM hanashi WHERE t < ?', 今 - 60 * 864e5);
+    const n = this.sql.exec('SELECT COUNT(*) AS n FROM hanashi').one().n;
+    if (n > 3000) this.sql.exec('DELETE FROM hanashi WHERE id IN (SELECT id FROM hanashi ORDER BY kou ASC LIMIT ?)', n - 3000);
+  }
+  hanashi_yomu(kara) { this.hanashi_init(); return this.sql.exec('SELECT body FROM hanashi WHERE t > ? ORDER BY t ASC LIMIT 800', kara).toArray().map(r => r.body); }
+  // 12-22 入口をまたぐ値（/_kotae {共}）: 使用量のメーターなど。時 が新しい方だけ残す
+  tomo_oku(k, v, 時) {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS tomo (k TEXT PRIMARY KEY, v TEXT, jikan INTEGER, t INTEGER)');
+    const r = this.sql.exec('SELECT jikan FROM tomo WHERE k = ?', k).toArray()[0];
+    if (r && r.jikan > 時) return false;
+    this.sql.exec('INSERT OR REPLACE INTO tomo (k, v, jikan, t) VALUES (?, ?, ?, ?)', k, v, 時, Date.now()); return true;
+  }
+  tomo_yomu(ks) {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS tomo (k TEXT PRIMARY KEY, v TEXT, jikan INTEGER, t INTEGER)');
+    const o = {}; for (const k of ks) { const r = this.sql.exec('SELECT v, jikan FROM tomo WHERE k = ?', k).toArray()[0]; if (r) o[k] = { 値: r.v, 時: r.jikan }; } return o;
+  }
   sakuin_yomu(k) { this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); const r = this.sql.exec('SELECT v, t FROM sakuin WHERE k = ?', k).toArray()[0]; return r ? { v: r.v, t: r.t } : null; }
   sakuin_oku(k, v) { this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); this.sql.exec('INSERT OR REPLACE INTO sakuin (k, v, t) VALUES (?, ?, ?)', k, v, Date.now()); }
 }
@@ -210,6 +236,24 @@ async function 答えの帳(req, env) {
   }
   // セツナの帳を読む: { 鈴の帳: true, から: ms } → { 帳: [{ id, 文, 返事, 時, 返時 }] }（から より後に出した手紙か、来た返事）
   if (d && d.鈴の帳) { await 鈴を確かめる(env, true); return 返す({ 帳: await 主.suzu_log_yomu(Math.max(0, +d.から || 0)) }, 200); }
+  // 話の帳: { 話: { 出す: [行], から: ms } } → { 行々: [行], 今 }。から は前に受けた 今（門の時計）
+  if (d && d.話 && typeof d.話 === 'object') {
+    const 出す = (Array.isArray(d.話.出す) ? d.話.出す : []).slice(0, 300).filter(x => x && typeof x.id === 'string' && 手紙のid.test(x.id)).map(x => {
+      const body = JSON.stringify(x); return body.length <= 40000 ? { id: x.id, kou: Math.max(+x.更 || 0, +x.時 || 0), body } : null;
+    }).filter(Boolean);
+    if (出す.length) await 主.hanashi_oku(出す);
+    const 今 = Date.now(), 行々 = (await 主.hanashi_yomu(Math.max(0, +d.話.から || 0))).map(b => { try { return JSON.parse(b); } catch (e) { return null; } }).filter(Boolean);
+    return 返す({ 行々, 今, 受けた: 出す.length }, 200);
+  }
+  // 入口をまたぐ値: { 共: { 書く: { 鍵: {値, 時} }, 読む: [鍵] } } → { 値: { 鍵: {値, 時} } }
+  if (d && d.共 && typeof d.共 === 'object') {
+    const 書く = d.共.書く && typeof d.共.書く === 'object' ? d.共.書く : {};
+    for (const k of Object.keys(書く).slice(0, 20)) { const x = 書く[k]; if (k.length > 80 || !x) continue; const v = JSON.stringify(x.値 === undefined ? null : x.値); if (v.length <= 50000) await 主.tomo_oku(k, v, +x.時 || Date.now()); }
+    const 読む = (Array.isArray(d.共.読む) ? d.共.読む : []).slice(0, 20).map(String).filter(k => k.length <= 80);
+    const 生 = await 主.tomo_yomu(読む), 値 = {};
+    for (const k of Object.keys(生)) { try { 値[k] = { 値: JSON.parse(生[k].値), 時: 生[k].時 }; } catch (e) { } }
+    return 返す({ 値 }, 200);
+  }
   if (d && d.読む) return 返す({ 答え: await 主.kotae_list() }, 200);
   if (d && d.索引) { const x = await 主.sakuin_yomu('deki'); return new Response(x ? x.v : '{"本":[]}', { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }); }
   return 返す({ わけ: '何をするかがない' }, 400);
