@@ -6,7 +6,7 @@ concurrency: { group: pick, cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 1 }
@@ -18,12 +18,11 @@ jobs:
         with: { gradle-version: '8.14.3' }
       - name: 組み立て（今の形・直しの案）
         run: |
-          mkdir -p out; pip install pillow >/dev/null 2>&1 || pip install --break-system-packages pillow
-          python3 -I .github/pick-photos.py
+          mkdir -p out; pip3 install pillow || pip3 install --break-system-packages pillow
+          python3 .github/pick-photos.py
           cd komado-app
           gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/pick.html && cp app/build/outputs/apk/debug/*.apk ../A.apk
-          python3 ../.github/pick-patch.py
-          gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/pick.html && cp app/build/outputs/apk/debug/*.apk ../B.apk
+          for v in B C; do git checkout -q -- . ; python3 ../.github/pick-patch.py $v; gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/pick.html && cp app/build/outputs/apk/debug/*.apk ../$v.apk; done
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm

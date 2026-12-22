@@ -35,12 +35,12 @@ def pick(want):
         sh('adb shell input swipe 540 1700 540 900 700'); time.sleep(1.2)
     shot('選んだ'); x=nodes(ui()); b=[g for g in x if re.match(r'(Add|Done|Select|追加|OPEN|Open)',g.get('text','') or '')]; log('  tapped',len(done),'button',[g['text'] for g in b])
     if b: tap(b[-1]['c'])
-for apk in 'AB':
+for apk in 'ABC':
     sh(f'adb uninstall {P}'); log('==',apk,sh(f'adb install -r -g {apk}.apk',200).strip())
     sh(f'adb shell appops set {P} SYSTEM_ALERT_WINDOW allow'); sh(f'adb shell am start -W -n {P}/.MainActivity'); time.sleep(12); shot('開いた'); log('  url',cdp('location.href'))
     for full in ([1,0]):
       if not full: sh('adb shell input keyevent KEYCODE_HOME'); time.sleep(4)
-      for mode,want in [('watch',1),('old',1),('watch',50),('old',50),('new',50)]:
+      for mode,want in [('watch',1),('old',1),('watch',50),('old',50),('new',50)] if apk=='A' else [('watch',50),('old',50)]:
         if not full and not (mode in('old','new') and want==50): continue
         sh('adb logcat -c'); cdp(f'window.R=null;window.MODE="{mode}";1'); cdp('i.value="";i.click();1'); pick(want); t=time.time(); r='null'
         while time.time()-t<150:
