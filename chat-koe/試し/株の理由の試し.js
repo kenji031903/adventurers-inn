@@ -2,6 +2,7 @@
 // ・yado-kabu.js と yado-shirabe.js は本物をそのまま動かす。にせ物は 開示の口と Groq の返事だけ（外へは1つも出ない）。倉は node の SQLite
 const fs = require('fs'), os = require('os'), path = require('path'), { DatabaseSync } = require('node:sqlite'), { pathToFileURL } = require('url');
 const 根 = path.resolve(__dirname, '..', '..'); let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 600))); };
+const 本物の口 = globalThis.fetch;
 (async () => {
   const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); for (const n of ['yado-kabu.js', 'yado-shirabe.js']) fs.copyFileSync(path.join(根, n), path.join(仮, n));
   const m = await import(pathToFileURL(path.join(仮, 'yado-kabu.js')));
@@ -62,6 +63,9 @@ const 根 = path.resolve(__dirname, '..', '..'); let 落ち = 0; const 見る = 
     r = await 聞({ 見る: 見々, 名 }); 見る('門: /_kabu が答える', r.s === 200 && r.j.答え['2026-12-11|1111'].公.length === 1, r);
     見る('門: 株の倉だけに書く', !!倉々['株の倉'] && 倉々['株の倉'].数.種.株 >= 2, 倉々['株の倉'] && 倉々['株の倉'].数);
     検 = 答('なし'); await 門.default.scheduled({ cron: '2-57/5 * * * *' }, env2, ctx); await Promise.allSettled(待); r = await 聞({ 見る: 見々, 名 }); 見る('門: 時計の2つ目の回で 1件探す', r.j.答え['2026-12-23|2222'].探 && Object.keys(r.j.待ち).length === 2, r.j);
+    r = await 聞({ 外の値: true }); 見る('門: 外の値は、口の住所が無い・まだ古い間は 道がない（前の宿は呼ばない）', r.s === 200 && r.j.道がない === true, r);
+    { const http = require('http'); let 来 = null; const s = await new Promise(ok => { const x = http.createServer((q, a) => { let 文 = ''; q.on('data', c => 文 += c).on('end', () => { 来 = JSON.parse(文); a.end(JSON.stringify({ 日々: { '2026-12-22': { ANT: { 値: 137.85, 率: -7.17 } } } })); }); }).listen(0, () => ok(x)); }), 元 = globalThis.fetch; globalThis.fetch = 本物の口; env2.HIBI_URL = 'http://localhost:' + s.address().port + '/'; env2.HIBI_試し = 1;
+      r = await 聞({ 外の値: true }); 見る('門: 外の値が 日々の口から届く・持ち株は何も送らない', r.j.日々['2026-12-22'].ANT.値 === 137.85 && 来.塊 === '外の株' && 来.すること === '値' && 来.鍵 === 'x' && JSON.stringify(来.データ) === '{}', [r, 来]); globalThis.fetch = 元; delete env2.HIBI_URL; s.close(); }
     だれ = '合鍵'; r = await 聞({ 見る: 見々 }); 見る('門: 合鍵は入れない', r.s === 403, r); だれ = '人'; r = await 聞(null, { method: 'GET', body: undefined }); 見る('門: GET は断る', r.s === 405, r);
   }
   Date.now = 本; console.log(落ち ? '❌ 落ちた ' + 落ち : '✅ 全部通った'); process.exit(落ち ? 1 : 0);

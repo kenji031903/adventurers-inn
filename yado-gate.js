@@ -793,7 +793,10 @@ export default {
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 120000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
-      try { return 返す(await 株の口(d, env, 株の倉(env)), 200); } catch (e) { return 返す({ わけ: '門で止まった（株の知らせ: ' + String(e && e.message || e).slice(0, 80) + '）', 門: true }, 502); }
+      try {
+        if (d && d.外の値) { const h = await 日々の口で(env, '外の株', '値', JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊: '外の株', すること: '値', データ: {} })); return 返す(h ? JSON.parse(new TextDecoder().decode(h.中)) : { 道がない: true }, 200); } // アメリカの株のドルの値。日々の口（hibi-3 から）にだけある道。まだ無い間は 道がない → 画面は「準備中」
+        return 返す(await 株の口(d, env, 株の倉(env)), 200);
+      } catch (e) { return 返す({ わけ: '門で止まった（株の知らせ: ' + String(e && e.message || e).slice(0, 80) + '）', 門: true }, 502); }
     }
     if (u.pathname === '/_himitsu') { // 12-23 秘密の部屋の倉。人だけ（合鍵は上で止まる）
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);

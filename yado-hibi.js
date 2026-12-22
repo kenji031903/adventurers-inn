@@ -23,6 +23,7 @@ export const 日々の道 = {
   '個室': { '宝箱': 0, '愛莉の気持ち': 0, '動画の一覧': 0, '動画を読む': 0, '動画の題': 1, '動画の並び': 1 },
   'セツナの頼み': { '読む': 0, '印': 1 },
   'いっしょに書く': { 'ドキュメントにする': 1 },
+  '外の株': { '値': 0 },
   '根幹': { '進捗の行': 0, '引き出しの質問': 0, '引き出しの知らせ': 0, '引き出しの写し': 0, '引き出しの履歴': 0, '荷の上げ口': 1 }
 };
 // 口は出来ているが、チャットの部屋が決めるまで前の道のまま にしておく道（回す時は ここから消すだけ）
@@ -34,7 +35,7 @@ export function 日々の住所(env) { if (前の道へ戻す || (env && env.HIB
 export function 日々の口か(env, 塊, する) { const t = Object.prototype.hasOwnProperty.call(日々の道, 塊) ? 日々の道[塊] : null; return !!(t && Object.prototype.hasOwnProperty.call(t, する) && !まだ回さない[塊 + '/' + する] && 日々の住所(env)); }
 function だめ(わけ, 塊) { 日々の数.戻した++; 日々の数.わけ = わけ; 日々の数.時 = Date.now(); if (塊) { 続けて[塊] = (続けて[塊] || 0) + 1; if (続けて[塊] >= 3) 休み[塊] = Date.now() + 30e3; } return null; }
 // 新しい口だけにある道（前の宿には無い）。口が古い・止まっている時も 前の宿へは回さず「道がない」と返す（画面は べつの書き出し方をする）
-const 前に無い = { 'いっしょに書く': 1 };
+const 前に無い = { 'いっしょに書く': 1, '外の株': 1 };
 export async function 日々の口で(env, 塊, する, 体) { const r = await 新しい口で(env, 塊, する, 体); return r || !Object.prototype.hasOwnProperty.call(前に無い, 塊) ? r : { 番号: 200, 中: new TextEncoder().encode('{"道がない":true,"無":true,"わけ":"この口にはまだない道"}').buffer }; }
 // 返すのは { 番号: 200, 中 } か、前の道へ回す時は null
 async function 新しい口で(env, 塊, する, 体) {
