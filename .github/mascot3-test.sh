@@ -17,8 +17,8 @@ start() { adb install -r -g "$1"; adb shell appops set $P SYSTEM_ALERT_WINDOW al
   adb shell am start -W -n $P/.MainActivity; for t in $(seq 1 40); do adb logcat -d | grep -q KOMADO_READY_MS && break; sleep 1; done; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 5; }
 kid() { put mascot "'$1'"; put mascotMotion "'$2'"; for t in $(seq 1 30); do adb logcat -d | grep -q "KOMADO_MOTION ready $2" && break; sleep 1; done; sleep 1; }
 # 本物のスマホは動画の読みこみに時間がかかる。さわって立つ動画が出るのを 0.7秒おくらせて、メニューが先に開く順にする
-slow() { pose 寝る; sleep 1.5; cdp '!chat-koe' "(function(){window.__wake=function(){setTimeout(function(){clearTimeout(時計);見せる('立つ',function(){})},700)};return '立つのを遅らせた'})()" >> $T
-  shot 遅_$1_1_寝る; if [ $1 = 前 ]; then C=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}'); else C=$(center); fi
+slow() { cdp chat-koe "window.__ykOpen&&1" >/dev/null; pose 寝る; sleep 1.5; cdp '!chat-koe' "(function(){window.__wake=function(){setTimeout(function(){clearTimeout(時計);見せる('立つ',function(){})},700)};return '立つのを遅らせた'})()" >> $T
+  shot 遅_$1_1_寝る; if [[ $1 = 前* ]]; then C=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}'); else C=$(center); fi
   adb shell input tap $C; sleep 0.8; shot 遅_$1_2_開いた; sleep 2; shot 遅_$1_3_メニュー; adb shell input keyevent KEYCODE_BACK; sleep 2.5; shot 遅_$1_4_閉じた; }
 picktest() {
 say "== 写真を選ぶ ($1)"
@@ -43,7 +43,7 @@ if [ -s out/前の版.apk ]; then # ---------- 前の版: 同じこわれ方が�
   put mascotScale 1.75; kid セツナ セツナ_; pose 寝る; sleep 2; shot 前_1_寝る
   M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}'); say "マスコット $M"
   adb shell input tap $M; sleep 3; shot 前_2_メニュー; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 前_3_閉じた
-  slow 前
+  adb shell input keyevent KEYCODE_BACK; sleep 1; slow 前; adb shell input keyevent KEYCODE_BACK; sleep 2; slow 前二
   picktest 前
   adb uninstall $P
 fi
@@ -63,10 +63,13 @@ for x in ${MINNA:-セツナ:セツナ_:寝る 愛莉:愛莉_星空ドレス_:寝
     sleep 1; adb shell input tap $(center); sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 1.5; rec ${m}${side}_6_もう一度
   done
 done
-kid セツナ セツナ_; slow 今
-say "== 横向き"; adb shell am start -a android.settings.SETTINGS; sleep 3; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
-pose 寝る; sleep 1.5; rec 横_1_寝る; adb shell input tap $(center); sleep 3; rec 横_2_メニュー; adb shell input keyevent KEYCODE_BACK; sleep 1.5; rec 横_3_閉じた
-adb shell settings put system user_rotation 0; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 2; rec 縦に戻した
+kid セツナ セツナ_; slow 今; slow 今二
+say "== 横向き"   # 設定アプリは重ね窓を隠すので使わない。ホームごと横にする
+adb shell wm set-ignore-orientation-request true; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 5
+yoko() { pose 寝る; sleep 1.5; rec 横$1_1_寝る; adb shell input tap $(center); sleep 1; shot 横$1_2_開いた; sleep 2; rec 横$1_3_メニュー; pose 寝る; sleep 1.5; rec 横$1_4_メニュー中に寝る; adb shell input keyevent KEYCODE_BACK; sleep 1.5; rec 横$1_5_閉じた; }
+yoko 右; pose 立つ; sleep 1; adb shell input swipe $(center) 60 500 500; sleep 1; yoko 左; pose 立つ; sleep 1; adb shell input swipe $(center) $((H/2)) 500 500; sleep 1; yoko 中
+adb shell input tap $(center); sleep 3; adb shell settings put system user_rotation 0; sleep 4; rec 横_メニューのまま縦に; adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell wm set-ignore-orientation-request false; sleep 1; rec 縦に戻した
 
 say "== 2本の指"; adb root; sleep 4; adb wait-for-device; adb reverse tcp:8788 tcp:8788; sleep 1
 EV=$(adb shell getevent -pl | tr -d '\r' | awk '/add device/{d=$NF} /name:/{if($0 ~ /virtio_input_multi_touch_1"/){print d; exit}}'); MX=$(adb shell getevent -pl $EV | tr -d '\r' | grep ABS_MT_POSITION_X | sed 's/.*max \([0-9]*\).*/\1/'); MY=$(adb shell getevent -pl $EV | tr -d '\r' | grep ABS_MT_POSITION_Y | sed 's/.*max \([0-9]*\).*/\1/'); say "指の口 $EV $MX $MY"
@@ -76,7 +79,7 @@ put mascotScale 1; pose 立つ; sleep 1; C=$(center); adb shell input swipe $C $
 adb logcat -c; put mascotScale 1.01; sleep 1; read cx cy <<< $(two)
 pinch "$cx,$cy>$cx,$((cy-120))" "$((cx+150)),$((cy+150))>$((cx+300)),$((cy+420))"; rec 指_1_広げた; say "$(adb logcat -d | grep -E 'KOMADO_(PINCH|KIND|OPEN)')"
 read cx cy <<< $(two); pinch "$cx,$cy>$((cx+90)),$((cy+90))" "$((cx+260)),$((cy+260))>$((cx+110)),$((cy+110))"; rec 指_2_つまんだ; say "$(adb logcat -d | grep -E 'KOMADO_(PINCH|KIND|OPEN)' | tail -3)"
-for k in 1 2 3; do read cx cy <<< $(two); pinch "$cx,$cy>$cx,$((cy-10))" "$((cx+40)),$((cy+60))>$((cx+400)),$((cy+800))"; done; rec 指_3_上限; pose 寝る; sleep 1.5; rec 指_4_上限で寝る; adb shell input tap $(center); sleep 3; rec 指_5_上限でメニュー; adb shell input keyevent KEYCODE_BACK; sleep 2; pose 立つ; sleep 1
+for k in 1 2 3; do read cx cy <<< $(two); pinch "$cx,$cy>$cx,$((cy-10))" "$((cx+40)),$((cy+60))>$((cx+400)),$((cy+800))"; done; rec 指_3_上限; pose 寝る; sleep 1.5; rec 指_4_上限で寝る; adb shell input tap $(center); sleep 3; rec 指_5_上限でメニュー; pose 寝る; sleep 1.5; rec 指_5b_上限でメニュー中に寝る; adb shell input keyevent KEYCODE_BACK; sleep 2; rec 指_5c_閉じて元の大きさ; pose 立つ; sleep 1
 for k in 1 2 3 4; do read cx cy <<< $(two); pinch "$cx,$cy>$cx,$cy" "$((cx+500)),$((cy-500))>$((cx+40)),$((cy-40))"; done; rec 指_6_下限; say "$(adb logcat -d | grep KOMADO_PINCH | tail -8)"
 B=$(at); adb shell input swipe $(center) $((W/3)) $((H/3)) 500; sleep 1; say "下限で引いた: $B → $(at)"; adb logcat -c; adb shell input tap $(center); sleep 3; say "下限で押した: $(adb logcat -d | grep KOMADO_KIND | tail -1)"; adb shell input keyevent KEYCODE_BACK; sleep 2
 read cx cy <<< $(two); pinch "$cx,$cy>$cx,$((cy-20))" "$((cx+60)),$((cy+60))>$((cx+240)),$((cy+240))"; S=$(cdp chat-koe "YadoKomado.getSetting('mascotScale')"); adb install -r -g out/komado2-debug-mihon.apk; adb shell am start -W -n $P/.MainActivity; sleep 12; adb shell input keyevent KEYCODE_HOME; sleep 3; say "上書きの前 $S → 後 $(cdp chat-koe "YadoKomado.getSetting('mascotScale')") 枠 $(fit)"

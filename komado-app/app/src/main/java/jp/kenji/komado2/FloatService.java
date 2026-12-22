@@ -275,25 +275,45 @@ public final class FloatService extends Service {
     /** 宿がメニューだけを出している間は、マスコットを出したまま（メニューを持っている形）。ほかを開いたら消す */
     private String panelKind = "";
     /** メニューの間だけ、マスコットをメニューの上か下へよける（閉じたら元の場所へ） */
-    private int dodgeFromY = Integer.MIN_VALUE;
+    private int dodgeFromY = Integer.MIN_VALUE; private float dodgeFromCx;
     private float menuTop = -1, menuBottom = -1; // 宿が最後に知らせたメニューの上と下（窓を見せる前に届くこともある）
     void dodgeMenu(float topPx, float bottomPx) {
         menuTop = topPx; menuBottom = bottomPx;
         if (!panelOpen || fullMode || !"メニュー".equals(panelKind)) return;
-        int t = Math.round(topPx * dp), b = Math.round(bottomPx * dp), h = mascotLp.height;
-        Log.i(TAG, "KOMADO_MENU rect " + t + "-" + b + " mascot y=" + mascotLp.y + " h=" + h);
+        int t = Math.round(topPx * dp), b = Math.round(bottomPx * dp);
+        Log.i(TAG, "KOMADO_MENU rect " + t + "-" + b + " mascot y=" + mascotLp.y + " h=" + mascotLp.height);
         if (b <= t) { undodge(); return; } // メニューが閉じた
         if (b - t < px(40)) return; // まだ出ている途中
-        int y = dodgeFromY != Integer.MIN_VALUE ? dodgeFromY : mascotLp.y;
-        if (y + h <= t || y >= b) return; // 重なっていない
-        if (dodgeFromY == Integer.MIN_VALUE) dodgeFromY = mascotLp.y;
-        mascotLp.y = t - h - px(2) >= 0 ? t - h - px(2) : Math.min(areaH() - h, b + px(2));
-        wm.updateViewLayout(mascot, mascotLp);
+        boolean was = dodgeFromY != Integer.MIN_VALUE;
+        placeForMenu(t, b);
+        if (was || dodgeFromY != Integer.MIN_VALUE) fitMascot();
+    }
+    /** メニューに隠れない所を決める（lp を書くだけ。出すのは fitMascot）。順: そのまま → 上 → 下 → 横（横向きのスマホ）→ 空いている所に入る大きさまで その間だけ縮める */
+    private void placeForMenu(int t, int b) {
+        home();
+        int H = mascotLp.height, gap = px(2), up = t - gap, down = areaH() - b - gap;
+        float ratio = Math.max(0.6f, Math.min(2.1f, mascotRatio));
+        int menuW = Math.min(areaW() - px(16), px(400)), side = (areaW() - menuW) / 2 - gap; // メニューの板は画面の真ん中で、幅は画面か 400dp まで（宿の 骨組み.css）
+        int w = Math.min(areaW(), Math.round(H * ratio)), x = clamp(Math.round(mascotCx - w / 2f), 0, Math.max(0, areaW() - w));
+        boolean apartV = mascotLp.y + H <= t || mascotLp.y >= b, apartH = x + w <= side || x >= areaW() - side;
+        if (apartV || apartH) return;
+        dodgeFromY = mascotLp.y; dodgeFromCx = mascotCx;
+        if (H <= up) { mascotLp.y = up - H; return; }
+        if (H <= down) { mascotLp.y = b + gap; return; }
+        int hv = Math.max(up, down), hs = Math.min(areaH(), Math.round(side / ratio)); // 上か下に入る高さ・横に入る高さ
+        int h = Math.min(H, Math.max(px(56), Math.max(hv, hs)));
+        mascotLp.height = h;
+        if (hs > hv) { mascotCx = mascotCx < areaW() / 2f ? side / 2f : areaW() - side / 2f; mascotLp.y = clamp(dodgeFromY + H - h, 0, Math.max(0, areaH() - h)); }
+        else mascotLp.y = up >= down ? Math.max(0, up - h) : areaH() - h;
+    }
+    /** よける前の場所と大きさ（lp を書くだけ） */
+    private void home() {
+        if (dodgeFromY != Integer.MIN_VALUE) { mascotLp.y = dodgeFromY; mascotCx = dodgeFromCx; dodgeFromY = Integer.MIN_VALUE; mascotLp.height = mascotH(); }
+        else if (mascotLp.height != mascotH()) { int bottom = mascotLp.y + mascotLp.height; mascotLp.height = mascotH(); mascotLp.y = clamp(bottom - mascotLp.height, 0, Math.max(0, areaH() - mascotLp.height)); } // 縮んでいる間に自分で動かした時
     }
     private void undodge() {
-        if (dodgeFromY == Integer.MIN_VALUE) return;
-        mascotLp.y = dodgeFromY; dodgeFromY = Integer.MIN_VALUE;
-        if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp);
+        if (dodgeFromY == Integer.MIN_VALUE && mascotLp.height == mascotH()) return;
+        home(); fitMascot();
     }
 
     void setPanelKind(String k) {
@@ -415,7 +435,8 @@ public final class FloatService extends Service {
         wm.addView(webBox, webLp);
         // 窓の大きさ（状態バー・下のボタンを除いた所）が分かったら、ランタンをその高さの割合の所へ置き直す
         webBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot && lantern != null) { moveLanternTo(prefs.lanternY()); lantern.post(this::logPositions); }
-            if (r - l != or - ol && mascot != null) mascot.post(() -> { mascotLp.height = mascotH(); mascotLp.y = prefs.mascotY(mascotLp.y); mascotCx = prefs.mascotX(mascotLp.x) + standW() / 2f; fitMascot(); }); // スマホを横に・縦にした時
+            if (r - l != or - ol && mascot != null) mascot.post(() -> { dodgeFromY = Integer.MIN_VALUE; mascotLp.height = mascotH(); mascotLp.y = prefs.mascotY(mascotLp.y); mascotCx = prefs.mascotX(mascotLp.x) + standW() / 2f; fitMascot();
+                if (panelOpen) web.postDelayed(() -> { if (panelOpen) web.evaluateJavascript("(function(){var m=document.querySelector('.土台-メニュー');if(!m||m.hidden)return '';var r=m.getBoundingClientRect();return r.top+' '+r.bottom})()", at -> { try { String[] q = at.replace("\"", "").split(" "); dodgeMenu(Float.parseFloat(q[0]), Float.parseFloat(q[1])); } catch (Exception ignored) { } }); }, 400); }); // スマホを横に・縦にした時（メニューが出ていれば、新しい場所を聞いてよけ直す）
         });
     }
 
@@ -542,7 +563,10 @@ public final class FloatService extends Service {
     private double effScale() { return Math.max(SCALE_MIN, Math.min(scaleCap(), prefs.mascotScale())); }
     private int mascotH(double scale) { return Math.round((float) (px(104) * scale)); }
     private int standW() { return Math.round(mascotLp.height * 0.6f); }
-    private void saveMascotXY() { prefs.mascotXY(Math.round(mascotCx - standW() / 2f), dodgeFromY != Integer.MIN_VALUE ? dodgeFromY : mascotLp.y); }
+    private void saveMascotXY() {
+        boolean d = dodgeFromY != Integer.MIN_VALUE; int full = mascotH(); // 縮んでいる間に動かしても、足もとの場所で覚える
+        prefs.mascotXY(Math.round((d ? dodgeFromCx : mascotCx) - full * 0.3f), d ? dodgeFromY : Math.max(0, mascotLp.y + mascotLp.height - full));
+    }
     private void fitMascot() {
         if (mascot == null) return;
         boolean moving = !prefs.mascotMotion().isEmpty();
@@ -561,7 +585,7 @@ public final class FloatService extends Service {
         mascotLp.height = mascotH(scale); mascotLp.y = bottom - mascotLp.height; fitMascot();
     }
     private double pinchScale; private boolean pinchWait;
-    private void pinchStart() { pinchScale = effScale(); if (dodgeFromY != Integer.MIN_VALUE) { mascotLp.y = dodgeFromY; dodgeFromY = Integer.MIN_VALUE; } }
+    private void pinchStart() { pinchScale = effScale(); home(); }
     private void pinchTo(double s) {
         pinchScale = Math.max(SCALE_MIN, Math.min(scaleCap(), s));
         if (pinchWait) return; pinchWait = true; // 1こまに1回だけ
@@ -598,7 +622,7 @@ public final class FloatService extends Service {
             @Override public void failed(String why) { Log.i(TAG, "KOMADO_MOTION failed " + k + " " + why); say("小窓", "動く子が出せなかったよ（" + why + "）。止まった絵で出してるね"); }
             @Override public void ready() { Log.i(TAG, "KOMADO_MOTION ready " + k); }
             @Override public void aspect(float r) {
-                if (r > 0.1f && r < 10f) { mascotRatio = r; fitMascot(); }
+                if (r > 0.1f && r < 10f) { mascotRatio = r; if (panelOpen && !fullMode && "メニュー".equals(panelKind) && menuBottom - menuTop >= 40) placeForMenu(Math.round(menuTop * dp), Math.round(menuBottom * dp)); fitMascot(); }
             }
         });
     }

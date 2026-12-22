@@ -28,8 +28,10 @@ jobs:
           gradle --no-daemon assembleRelease
           gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line
           mkdir -p ../out && cp app/build/outputs/apk/release/*.apk ../out/komado2-release-unsigned.apk && cp app/build/outputs/apk/debug/*.apk ../out/komado2-debug-mihon.apk
-      - name: 前の版の試し用（くらべるため。komado-build 枝に置いてある分）
-        run: git fetch -q --depth 1 origin komado-build && git show FETCH_HEAD:komado2-debug-mihon.apk > out/前の版.apk && git show FETCH_HEAD:元.txt || true
+      - name: 前の版の試し用（くらべるため。けんじのスマホに入っている v2.9 の元から組む）
+        run: |
+          git fetch -q --depth 1 origin dd06d10d6b3c3748c5f539a3fca46d96d5f50bad
+          git worktree add -f ../mae dd06d10d6b3c3748c5f539a3fca46d96d5f50bad && cd ../mae/komado-app && gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line && cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/前の版.apk"
       - name: KVM を使えるようにする
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
