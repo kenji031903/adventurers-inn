@@ -16,6 +16,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { LINEの帳 } from './yado-line.js'; // 12-22 選んだ人の LINE（/_line）。中身は yado-line.js だけが知っている
 import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（/_shirabe）
+import { 日々の口で } from './yado-hibi.js'; // 12-22 毎日使う道具は 前の宿を通さず 新しい口へ（住所が入るまでは何も変わらない）
 import { 絵の口, 絵の帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
@@ -359,10 +360,11 @@ function 呼びを送る(env, ctx, 急ぐ) {
   ctx.waitUntil(倉(env).yobi_tasu(束).catch(() => { }));
 }
 async function 宿を呼ぶ(env, 口, 塊, する, データ文, AI) {
-  呼びを数える(AI ? 'AI/' + 塊 : 塊 + '/' + する);
   const 鍵 = JSON.stringify(String(env.YADO_KEY).trim()), d = 空か(データ文) ? (データ文 && データ文.trim() === '{}' ? '{}' : 'null') : データ文;
   const 体 = AI ? '{"鍵":' + 鍵 + ',"塊":"根幹","すること":"AIに話す","データ":{"塊":' + JSON.stringify(塊) + ',"すること":' + JSON.stringify(する) + ',"データ":' + d + '},"id":null}'
                : '{"鍵":' + 鍵 + ',"塊":' + JSON.stringify(塊) + ',"すること":' + JSON.stringify(する) + ',"データ":' + d + ',"id":null}';
+  if (!AI) { const h = await 日々の口で(env, 塊, する, 体); if (h) { const k = '日々/' + 塊; 呼んだ.種[k] = (呼んだ.種[k] || 0) + 1; return h; } } // 前の宿を呼んだ数（計）には入れない
+  呼びを数える(AI ? 'AI/' + 塊 : 塊 + '/' + する);
   let r; try { r = await fetch(口, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: 体 }); } catch (e) { throw new Error('宿（GAS）へつながらない: ' + String(e && e.message || e).slice(0, 80)); }
   if (!r.ok) return { 番号: r.status, 中: null };
   return { 番号: 200, 中: await r.arrayBuffer() };
