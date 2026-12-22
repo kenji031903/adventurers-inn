@@ -1,0 +1,148 @@
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|切]（組を書くとその組だけ）
+// ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
+// ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
+// ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
+// ・切: 電波なし・門が止まった・送り直し・本人確認が切れた の見え方
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
+const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json' };
+let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)).slice(0, 600))); }
+const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], 終 = 子たち[子たち.length - 1], 幅々 = [['スマホ', 390, 800], ['パソコン', 1280, 800]];
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  function 門を作る() { return { 共: {}, 帳: new Map(), 時計: Date.now(), すぐ: [], 預: [], 門手紙: [], 無い絵: [], 止: '', 返し: null, 回: {} }; }
+  async function 端末(門, 幅, 高, 前仕込み) {
+    const ctx = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block' });
+    if (前仕込み) await ctx.addInitScript(前仕込み);
+    await ctx.route(/.*/, async r => {
+      const q = r.request(), u = new URL(q.url()); if (u.hostname !== 'yado.test') return r.abort();
+      const 体 = q.postData() || '', 道 = decodeURIComponent(u.pathname);
+      if (道.startsWith('/_')) {
+        門.回[道] = (門.回[道] || 0) + 1;
+        if (門.止 === '電波') return r.abort('internetdisconnected');
+        if (門.止 === '502') return r.fulfill({ status: 502, json: { わけ: '門で止まった（倉: 書きこみの上限）' } });
+        if (門.止 === '本人') return r.fulfill({ status: 302, headers: { location: 'https://access.test/login' }, body: '' });
+        if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
+        if (道 === '/_kotae') {
+          const d = JSON.parse(体 || '{}');
+          if (d.話) { const から = +d.話.から || 0; (d.話.出す || []).forEach(x => 門.帳.set(x.id, { x, t: ++門.時計 })); return r.fulfill({ json: { 行々: [...門.帳.values()].filter(v => v.t > から).map(v => v.x), 今: 門.時計 } }); }
+          if (d.共) { Object.entries(d.共.書く || {}).forEach(([k, v]) => { if (!門.共[k] || v.時 >= 門.共[k].時) 門.共[k] = v; }); const 値 = {}; (d.共.読む || []).forEach(k => { if (門.共[k]) 値[k] = 門.共[k]; }); return r.fulfill({ json: { 値 } }); }
+          return r.fulfill({ json: { 値: {}, 答え: [], 帳: [] } });
+        }
+        if (道 === '/_saki') {
+          const 組 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {};
+          if (組 === 'チャット/話す') { 門.すぐ.push(d); return r.fulfill({ json: { 文: 門.返し ? 門.返し(d) : '試しの返事だよ。', だれ: d.子 || '愛莉' } }); }
+          if (/預けた手紙$/.test(組)) { 門.預.push(d.データ || d); if (門.手紙だめ > 0) { 門.手紙だめ--; return r.fulfill({ status: 502, json: { わけ: '宿 429' } }); } return r.fulfill({ json: { 受けた: true, 答え: { id: '20261222-120000-ab' + String(10 + 門.預.length) } } }); }
+          return r.fulfill({ status: 502, json: { わけ: '試し' } });
+        }
+        return r.fulfill({ status: 404, json: { わけ: '試し' } });
+      }
+      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html';
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { 門.無い絵.push(道); return r.fulfill({ status: 404, body: '' }); }
+      return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+    });
+    const 開く = async () => { const p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(3000); return p; };
+    return { ctx, 開く };
+  }
+  const 写す = async (p, 名) => { if (先) await p.screenshot({ path: path.join(先, 名 + '.png') }); };
+  const 浮く姿 = p => p.evaluate(() => { const e = document.querySelector('.ma-子'), 静 = e.querySelector('.動-静止') || e.querySelector('img'); const 層 = document.querySelector('.広-子[data-役]'); return { 隠: e.hasAttribute('data-部屋'), 絵: decodeURIComponent((静 && 静.src) || '').split('/chat-koe/')[1], 動: !!e.querySelector('canvas'), 部屋の子: 層 ? 層.getAttribute('data-だれ') : '', 部屋の服: !!(層 && (層.querySelector('.広-動層 canvas') || !/f17_c_/.test(層.querySelector('.広-体').src))) }; });
+  const 子を選ぶ = async (p, n) => p.evaluate(n => { const s = [...document.querySelectorAll('[data-段="マスコット"] button')].find(e => e.textContent.trim() === n); if (!s) return false; s.click(); return true; }, n);
+  const 着せる = (p, 子, 服) => p.evaluate(async ([子, 服]) => { const 待 = ms => new Promise(f => setTimeout(f, ms)), 箱 = [...document.querySelectorAll('.fi')][0]; if (!箱) return '試着室がない'; const 押 = 字 => { const e = [...箱.querySelectorAll('button')].find(e => e.textContent.replace(/^\S*\s?(?=この服)/, '').trim() === 字 || e.textContent.trim() === 字); if (!e) return false; e.click(); return true; }; if (!押(子)) return '子がない'; await 待(150); if (!押(服)) return '服がない'; await 待(150); return [...箱.querySelectorAll('button')].filter(e => /この服を着せる/.test(e.textContent)).map(e => e.click()).length ? '' : '着せるがない'; }, [子, 服]);
+
+  if (!組 || 組 === '子') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    const 門 = 門を作る(), 一 = await 端末(門, w, h); let p = await 一.開く();
+    見る(幅名 + ' 読みこみでまちがいなし', !p.誤.length, p.誤);
+    const 服々 = { 愛莉: '星空ドレス', ミスト: 'アオザイ', 奈央: 'メイド服' };
+    for (const n of 子たち) {
+      const 押せた = await 子を選ぶ(p, n); 見る(幅名 + ' ' + n + ' を ⚙ で選べる', 押せた); if (!押せた) continue;
+      if (服々[n]) { const w2 = await 着せる(p, n, 服々[n]); 見る(幅名 + ' ' + n + ' に ' + 服々[n] + ' を着せられる', !w2, w2); }
+      await p.waitForTimeout(2300); await p.close(); p = await 一.開く(); await p.waitForTimeout(3500);
+      const 姿 = await 浮く姿(p);
+      見る(幅名 + ' 閉じて開いても ' + n + ' のまま', 姿.部屋の子 === n, 姿);
+      見る(幅名 + ' ' + n + ' の服も動きも そのまま', 服々[n] || n === 'セツナ' ? 姿.動 && 姿.部屋の服 : 姿.絵 === '絵/' + n + '_ちび.webp', 姿);
+      await 写す(p, '子_' + 幅名 + '_' + n);
+    }
+    // 別の端末
+    const 二 = await 端末(門, w === 390 ? 1280 : 390, 800), q = await 二.開く(); await q.waitForTimeout(3000);
+    const 姿 = await 浮く姿(q); 見る(幅名 + ' → 別の端末でも 同じ子', 姿.部屋の子 === 終, 姿);
+    const 部屋の服 = await q.evaluate(() => [...document.querySelectorAll('.広-子')].map(e => [e.getAttribute('data-だれ'), !!e.querySelector('.広-動層 canvas') || !/f17_c_/.test(e.querySelector('.広-体').src)]));
+    見る(幅名 + ' → 別の端末の部屋の子も 着せた服', ['愛莉', '奈央', 'ミスト'].every(n => 部屋の服.some(x => x[0] === n && x[1])), 部屋の服);
+    // 浮いている時（部屋が隠れている）: さわるとメニュー、いつもの服にも戻せる
+    await 子を選ぶ(q, '愛莉'); await 着せる(q, '愛莉', 'いつもの'); await q.waitForTimeout(500); const 戻 = await 浮く姿(q); 見る(幅名 + ' いつもの服に戻せる', !戻.動 && /愛莉/.test(戻.絵), 戻);
+    見る(幅名 + ' 無い絵を取りに行っていない', !門.無い絵.length, [...new Set(門.無い絵)]); 見る(幅名 + ' 最後までまちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤));
+    await 一.ctx.close(); await 二.ctx.close();
+  }
+  // ---------- 1対1
+  const チャットへ = async p => { await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(700); await p.evaluate(() => { const f = [...document.querySelectorAll('.土台-札')].find(e => /チャット/.test(e.textContent)); if (f) f.click(); }); await p.waitForTimeout(400); };
+  const 部屋へ = async (p, 名) => { await p.evaluate(() => { const m = [...document.querySelectorAll('.ch-頭の戻る')].find(e => e.offsetParent); if (m) m.click(); }); await p.waitForTimeout(200); const ok = await p.evaluate(n => { const e = document.querySelector('.ch-部屋の行[data-部屋="' + n + '"]'); if (e) e.click(); return !!e; }, 名); await p.waitForTimeout(500); return ok; };
+  const 話す = async (p, t, 待) => { await p.locator('.nyu-欄:visible').first().fill(t); await p.locator('.nyu-送:visible').first().click(); await p.waitForTimeout(待 || 1200); };
+  const 泡 = p => p.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.offsetParent !== null).map(e => (e.getAttribute('data-だれ') === '自分' ? 'けんじ' : e.getAttribute('data-名') || '?') + ':' + ((e.querySelector('.awa-文') || e).textContent || '').trim()));
+  const 札 = p => p.evaluate(() => [...document.querySelectorAll('.ch-既読')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()));
+  const 口調 = { 愛莉: ['看板娘', 'えへへ、おつかれさま〜♪'], ミスト: ['女騎士', 'むっ、無事に戻ったか。上出来だ'], 奈央: ['メイド', 'おかえりなさい。お茶をいれますね'], ヒナタ: ['情報屋', 'おっ、おつかれさん。ええ日やったか'] };
+  if (!組 || 組 === '話') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    const 門 = 門を作る(), 一 = await 端末(門, w, h); let p = await 一.開く(); await チャットへ(p);
+    門.返し = d => 口調[d.子] ? 口調[d.子][1] : '？';
+    for (const n of Object.keys(口調)) {
+      見る(幅名 + ' ' + n + ' の部屋が開く', await 部屋へ(p, n));
+      await 話す(p, 'ただいま、' + n);
+      const d = 門.すぐ[門.すぐ.length - 1] || {}, 頭 = String(d.本文 || '');
+      見る(幅名 + ' ' + n + ' の口調の決まりが渡る（ほかの子のは入らない）', d.子 === n && 頭.includes('話し手は ' + n) && Object.keys(口調).every(m => m === n || !頭.includes('話し手は ' + m)), 頭.slice(0, 200));
+      const L = await 泡(p); 見る(幅名 + ' ' + n + ' の名前で返事が出る', L[L.length - 1] === n + ':' + 口調[n][1], L);
+      await 話す(p, 'そうだね'); const 前 = (門.すぐ[門.すぐ.length - 1] || {}).前 || [];
+      見る(幅名 + ' ' + n + ' に前の話が渡る', 前.some(x => x.文 === 'ただいま、' + n) && 前.some(x => x.だれ === n && x.文 === 口調[n][1]), 前);
+      見る(幅名 + ' ' + n + ' の部屋に ほかの子の話が出ない', (await 泡(p)).every(x => x.startsWith('けんじ:') || x.startsWith(n + ':')) && !(await 泡(p)).some(x => Object.keys(口調).some(m => m !== n && x.includes('ただいま、' + m))), await 泡(p));
+      await 写す(p, '話_' + 幅名 + '_' + n);
+    }
+    // 仕事の話は すぐの返事 + パソコンへの手紙。口調の決まりは手紙にも
+    for (const n of ['ミスト', '奈央', '愛莉']) { 門.預.length = 0; await 部屋へ(p, n); await 話す(p, '明日の予定を教えて', 1500); const m = 門.預[0] || {}; 見る(幅名 + ' ' + n + ' の仕事の話は手紙が1通・口調つき・前の話つき', 門.預.length === 1 && String(m.本文).includes('話し手は ' + n) && (m.前 || []).some(x => x.文 === 'ただいま、' + n), 門.預.map(x => [String(x.本文).slice(0, 160), x.前])); }
+    await p.waitForTimeout(2500); await p.close(); p = await 一.開く(); await チャットへ(p);
+    for (const n of Object.keys(口調)) { await 部屋へ(p, n); const L = await 泡(p); 見る(幅名 + ' 閉じて開いても ' + n + ' との話が残る', L.includes('けんじ:ただいま、' + n) && L.includes(n + ':' + 口調[n][1]), L); }
+    const 二 = await 端末(門, w === 390 ? 1280 : 390, 800), q = await 二.開く(); await チャットへ(q); await q.waitForTimeout(1500);
+    for (const n of ['奈央', 'ヒナタ']) { await 部屋へ(q, n); const L = await 泡(q); 見る(幅名 + ' → 別の端末にも ' + n + ' との話', L.includes('けんじ:ただいま、' + n) && L.includes(n + ':' + 口調[n][1]), L); await 話す(q, 'つづきね'); 見る(幅名 + ' → 別の端末でも ' + n + ' は前の話を覚えている', ((門.すぐ[門.すぐ.length - 1] || {}).前 || []).some(x => x.文 === 'ただいま、' + n), (門.すぐ[門.すぐ.length - 1] || {}).前); }
+    見る(幅名 + ' 話: 最後までまちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close(); await 二.ctx.close();
+  }
+  // ---------- つながらない時
+  if (!組 || 組 === '切') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) for (const [止, 名] of [['電波', '電波なし'], ['502', '門が止まった'], ['本人', '本人確認が切れた']]) {
+    const 門 = 門を作る(), 一 = await 端末(門, w, h); const p = await 一.開く(), 頭 = 幅名 + ' ' + 名 + ': '; await チャットへ(p); 門.返し = d => 口調[d.子][1];
+    await 部屋へ(p, '奈央'); await 話す(p, 'ただいま、奈央');
+    門.止 = 止; await 話す(p, 'ねむいなあ', 5200); await 写す(p, '切_' + 幅名 + '_' + 名 + '_雑談');
+    let L = await 泡(p); 見る(頭 + '前の話は消えない', L.includes('けんじ:ただいま、奈央') && L.includes('けんじ:ねむいなあ'), L);
+    見る(頭 + '雑談: 預かって送り直すと言う', (await 札(p)).some(x => /預かり中/.test(x)) && !/undefined|\[object|届かなかった/.test(L.join()), [L.slice(2), await 札(p)]);
+    if (止 === '本人') 見る(頭 + '入り直しの帯が出る', await p.evaluate(() => !!document.querySelector('.土台-本人確認')));
+    await 話す(p, '明日の予定を教えて', 9500); L = await 泡(p); await 写す(p, '切_' + 幅名 + '_' + 名 + '_仕事'); 見る(頭 + '仕事の話も預かる', (await 札(p)).filter(x => /預かり中/.test(x)).length === 2, [L.slice(-3), await 札(p)]);
+    await p.close(); 門.預.length = 0; const q = await 一.開く(); 見る(頭 + 'その間に開き直しても 宿が出る', await q.evaluate(() => !!document.querySelector('.土台-灯') && document.querySelectorAll('.広-子').length >= 4)); await チャットへ(q); await 部屋へ(q, '奈央'); L = await 泡(q); 見る(頭 + '開き直しても 前の話と預かりが見える', L.includes('けんじ:ただいま、奈央') && L.includes('けんじ:ねむいなあ'), L);
+    門.止 = ''; await q.waitForTimeout(2000); await q.evaluate(() => window.dispatchEvent(new Event('online'))); await q.waitForTimeout(16000);
+    const 印 = 門.預.map(x => x.重ね印); 見る(頭 + 'もどったら 2通とも1回ずつ届く', 印.length === 2 && new Set(印).size === 2, 門.預.map(x => [x.重ね印, String(x.本文).slice(-20)]));
+    L = await 札(q); await 写す(q, '切_' + 幅名 + '_' + 名 + '_もどった'); 見る(頭 + 'もどったら 預かり中の札が残らない', L.length && !L.some(x => /預かり中/.test(x)), L); 見る(頭 + 'まちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close();
+  }
+  // 雑談・円卓・お絵かき の つながらない時（わけが出て、言葉が残る。動きっぱなしにならない）
+  if (!組 || 組 === '外') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) for (const [止, 名] of [['電波', '電波なし'], ['502', '門が止まった'], ['本人', '本人確認が切れた']]) {
+    const 門 = 門を作る(), 一 = await 端末(門, w, h), p = await 一.開く(), 頭 = 幅名 + ' ' + 名 + ': '; await チャットへ(p); 門.止 = 止;
+    const 見え字 = q => p.evaluate(q => [...document.querySelectorAll(q)].filter(e => e.offsetParent !== null).map(e => e.innerText).join('\n'), q);
+    const 全字 = () => p.evaluate(() => document.querySelector('.土台-話す').innerText);
+    await 部屋へ(p, '雑談'); await 話す(p, 'さむいね', 9000); let t = await 見え字('.zd-面'); await 写す(p, '外_' + 幅名 + '_' + 名 + '_雑談'); 見る(頭 + '雑談: 言葉が残って もう一度 が出る', /さむいね/.test(t) && /もう一度/.test(t), t);
+    await 部屋へ(p, '円卓'); await 話す(p, '宿の名前を決めたい', 12000);
+    const 欄 = () => p.evaluate(() => { const e = [...document.querySelectorAll('.nyu-欄')].find(e => e.offsetParent); return e ? e.value : ''; });
+    await 写す(p, '外_' + 幅名 + '_' + 名 + '_円卓'); 見る(頭 + '円卓: 会議を閉じて 議題を欄にもどす', await 欄() === '宿の名前を決めたい' && !/会議中/.test(await 全字()), [await 欄(), (await 全字()).slice(0, 300)]);
+    if (止 === '電波') { // もどったら もう一度。まとめだけ落ちた時は 赤の番にもどる
+      門.止 = ''; 門.返し = () => 'いいと思うよ。'; await p.locator('.nyu-送:visible').first().click(); await p.waitForTimeout(2500); 門.止 = '502'; const 飛 = () => p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(e => e.offsetParent && /赤はとばす/.test(e.textContent)); if (b) b.click(); return !!b; });
+      await 飛(); await p.waitForTimeout(4500); 門.止 = ''; 門.返し = () => 'おすすめ: ひだまり亭\n質問: いつから？'; const もう = await 飛(); await p.waitForTimeout(2000); 見る(頭 + '円卓: まとめが落ちても もう一度まとめられる', もう && /ひだまり亭/.test(await 全字()), [もう, (await 全字()).slice(0, 700), 門.すぐ.slice(-2).map(d => d.本文.slice(-60))]);
+    }
+    見る(頭 + 'まちがいなし', !p.誤.length, p.誤); await 一.ctx.close();
+  }
+  // 小窓アプリの橋（にせ）: 浮かぶ子を替えると 姿も替わる・着せた服は子ごとに覚える
+  if (!組 || 組 === '窓') {
+    const 門 = 門を作る(), 小 = await 端末(門, 390, 800, () => { const 値 = JSON.parse(localStorage.getItem('__komado') || '{}'); window.__値 = 値; window.YadoKomado = { getSetting: k => k in 値 ? 値[k] : null, getSettings: () => '{' + Object.keys(値).map(k => JSON.stringify(k) + ':' + 値[k]).join(',') + '}', setSetting: (k, j) => { 値[k] = j; localStorage.setItem('__komado', JSON.stringify(値)); return true; } }; });
+    const p = await 小.開く(), 値 = async q => { const v = await (q || p).evaluate(() => __値); return [v.mascot, v.mascotMotion].map(x => x ? JSON.parse(x) : ''); };
+    const 押す = 字 => p.evaluate(async 字 => { const e = [...document.querySelectorAll('[data-段="小窓"] button')].find(e => e.textContent.trim() === 字); if (!e) return false; e.click(); await new Promise(f => setTimeout(f, 100)); return true; }, 字);
+    await p.evaluate(() => window.__ykSettei()); await p.waitForTimeout(600);
+    見る('小窓 動く子を選べる', await 押す('愛莉・スタークウェーサー') && (await 値()).join() === '愛莉,愛莉_スタークウェーサー_', await 値());
+    const はじめ = { ミスト: 'ミスト_アオザイ_', 奈央: '奈央_メイド服_', ヒナタ: '', セツナ: 'セツナ_' }; for (const n of Object.keys(はじめ)) { await 押す(n); 見る('小窓 ' + n + ' に替えると 前の子の動きが残らない', (await 値()).join() === n + ',' + はじめ[n], await 値()); }
+    await 押す('愛莉'); 見る('小窓 愛莉にもどすと 選んだ服のまま', (await 値()).join() === '愛莉,愛莉_スタークウェーサー_', await 値());
+    await 着せる(p, '奈央', 'メイド服'); 見る('小窓 ほかの子に着せても 浮かぶ子は替わらない', (await 値()).join() === '愛莉,愛莉_スタークウェーサー_', await 値());
+    await p.evaluate(() => window.__ykSettei()); await p.waitForTimeout(300); await 押す('奈央'); 見る('小窓 奈央に替えると 着せたメイド服で出る', (await 値()).join() === '奈央,奈央_メイド服_', await 値());
+    await p.close(); const q = await 小.開く(); 見る('小窓 閉じて開いても 同じ子・同じ服', (await 値(q)).join() === '奈央,奈央_メイド服_', await 値(q)); 見る('小窓 まちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤));
+    await 小.ctx.close();
+  }
+  console.log(落ち ? '❌ 落ちた ' + 落ち + ' 件' : '✅ ぜんぶ通った'); await b.close(); process.exit(落ち ? 1 : 0);
+})().catch(e => { console.error('まちがい', String(e).slice(0, 900)); process.exit(1); });

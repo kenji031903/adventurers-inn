@@ -232,8 +232,8 @@
       });
     }
     // 開いた時: 前の窓で送り残した分があれば続きから
-    setTimeout(function () { 全部().then(function (列) { var n = 列.filter(function (x) { return x.状 === '待ち' && !組の手[x.組]; }).length; if (n) { 知らせを出す('📤 前に送り残した ' + n + ' 件を続けて送るね'); 回す(); } else if (列.length) 回す(); }); }, 4000);
-    window.addEventListener('online', function () { 回す(); });
+    setTimeout(function () { 全部().then(function (列) { var n = 列.filter(function (x) { return x.状 === '待ち' && !組の手[x.組]; }).length; if (n) { 知らせを出す('📤 前に送り残した ' + n + ' 件を続けて送るね'); 今すぐ(); } else if (列.length) 回す(); }); }, 4000);
+    window.addEventListener('online', function () { 今すぐ(); }); // 12-22: 電波がもどったら、次の番（長いと30分）を待たずにすぐ送る
     // v38: 様子（待ち・だめの数）と、今すぐ回す（つながりの つなぎ直す から。待ちの次を今にする）
     function 様子() { return 全部().then(function (列) { return { 待ち: 列.filter(function (x) { return x.状 === '待ち'; }).length, だめ: 列.filter(function (x) { return x.状 === 'だめ'; }).length }; }); }
     function 今すぐ() { return 全部().then(function (列) { return Promise.all(列.filter(function (x) { return x.状 === '待ち'; }).map(function (x) { x.次 = 0; return 置く(x); })); }).then(function () { 回す(); }); }

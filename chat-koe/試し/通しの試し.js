@@ -44,8 +44,9 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
     await p.click('.土台-灯'); await p.waitForTimeout(1000);
     // （頼み67）入力欄はみんなの部屋にもあって、見えている欄が最初とは限らない。見えているものだけを使う
     const 見え = s => p.locator(s + ':visible').first();
-    // 今の宿は 開くと「進捗」の頁が出る。話す欄は MAX（先頭の切りかえ）を押してから
-    await p.locator('.ch-先').first().click(); await p.waitForTimeout(1200);
+    // 今の宿は 部屋の一覧（🗨 チャットの形）から始まる。💬 チャットの札 → 司令室 を押してから（12-22: 前の MAX の札は今の形では隠れている）
+    await p.evaluate(() => { const f = [...document.querySelectorAll('.土台-札')].find(e => /チャット/.test(e.textContent)); if (f) f.click(); }); await p.waitForTimeout(400);
+    if (await 見え('.ch-部屋の行[data-部屋="みんな"]').count()) await 見え('.ch-部屋の行[data-部屋="みんな"]').click(); await p.waitForTimeout(1200);
     見る(幅名 + ' チャットが開く（入力欄）', await 見え('.nyu-欄').count());
     await 見え('.nyu-欄').fill('通しの試し: 今日の予定を教えて'); await 見え('.nyu-送').click(); await p.waitForTimeout(2500);
     見る(幅名 + ' 送ると自分の泡が出る', await p.$('.awa[data-だれ=自分]'));
@@ -85,7 +86,7 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
       await p.evaluate(() => { window.__上げ控え = []; });
       await 入口.asElement().setInputFiles({ name: '大写真.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(大写真, 'base64') });
       await p.waitForTimeout(1500);
-      await p.click('.nyu-送'); await p.waitForTimeout(3500);
+      await 見え('.nyu-送').click(); await p.waitForTimeout(3500);
       const 控76 = await p.evaluate(() => (window.__上げ控え || []).filter(c => c.b64));
       let 長辺 = 0;
       if (控76.length) { 長辺 = await p.evaluate(async (b) => { const im = new Image(); im.src = 'data:image/jpeg;base64,' + b; await im.decode(); return Math.max(im.naturalWidth, im.naturalHeight); }, 控76.map(c => c.b64).join('')); }
@@ -100,7 +101,7 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
     見る(幅名 + ' モード切りかえ（MAX/API/セツナ）のボタンが3つ以上', 先.length >= 3, '数=' + 先.length);
     const 名前 = async () => p.evaluate(() => (document.querySelector('.土台-話す') || document.body).innerText.slice(0, 60).replace(/\s+/g, ' '));
     const 前 = await p.evaluate(() => [...document.querySelectorAll('.ch-先')].map(e => e.className + (e.getAttribute('aria-pressed') || e.getAttribute('data-今') || '')).join('|'));
-    if (先.length >= 3) { await 先[2].click(); await p.waitForTimeout(700); await 先[0].click(); await p.waitForTimeout(700); }
+    if (先.length >= 3) { await 先[2].evaluate(e => e.click()); await p.waitForTimeout(700); await 先[0].evaluate(e => e.click()); await p.waitForTimeout(700); }
     const 後 = await p.evaluate(() => [...document.querySelectorAll('.ch-先')].map(e => e.className + (e.getAttribute('aria-pressed') || e.getAttribute('data-今') || '')).join('|'));
     見る(幅名 + ' 切りかえてももどせる（エラーなし）', 誤.length === 0 && 前 === 後, 誤.join(' | ') + ' ' + 前 + ' / ' + 後);
 
@@ -120,11 +121,14 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
     見る(幅名 + ' 戻り止め12-3: 待ち中の字が薄すぎない（#9a8462 でない）', 待ち色 !== 'rgb(154, 132, 98)', 待ち色);
 
     // 戻り止め 頼み12-4: 🔊 もう一度 → 読んでいる文が光る
-    const 本 = await p.$('.awa[data-だれ="相手"] .awa-文');
+    if (await 見え('.ch-部屋の行[data-部屋="みんな"]').count()) { await 見え('.ch-部屋の行[data-部屋="みんな"]').click(); await p.waitForTimeout(600); }
+    // 部屋がいくつもあるので、見えている相手の泡を1つ選んで印を付ける
+    await p.evaluate(() => { const e = [...document.querySelectorAll('.awa-行[data-だれ="相手"]')].find(e => e.offsetParent && e.querySelector('.awa-声')); if (e) e.setAttribute('data-試す', ''); });
+    const 本 = await p.$('[data-試す] .awa-文');
     const 元の文 = await 本.evaluate(e => e.textContent);
     const 文の数 = (元の文.match(/[^。！？!?\n]+[。！？!?]*\n*|\n+/g) || []).length;
     見る(幅名 + ' 戻り止め12-4: 試す泡が2文以上', 文の数 >= 2, '文の数=' + 文の数);
-    await p.click('.awa-行[data-だれ="相手"] .awa-声'); await p.waitForTimeout(400);
+    await p.click('[data-試す] .awa-声'); await p.waitForTimeout(400);
     await p.evaluate(() => { const u = window.__声.今; if (u) u.onboundary({ charIndex: 0 }); });
     const 状1 = await p.evaluate(() => { const l = [...document.querySelectorAll('.awa-区')]; return { 数: l.length, 今: l.findIndex(e => e.hasAttribute('data-今')), 読んだ: l.filter(e => e.hasAttribute('data-読んだ')).length, 読み中: !!document.querySelector('.awa-文[data-読み中]') }; });
     見る(幅名 + ' 戻り止め12-4: 読みはじめは1文目が data-今', 状1.数 === 文の数 && 状1.今 === 0 && 状1.読んだ === 0 && 状1.読み中, JSON.stringify(状1));
@@ -136,7 +140,7 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
     見る(幅名 + ' 戻り止め12-4: 今の文の地の色がつく', 色 && 色 !== 'rgba(0, 0, 0, 0)', 色);
     await p.evaluate(() => { const u = window.__声.今; window.__声.今 = null; if (u && u.onend) u.onend(); });
     await p.waitForTimeout(6800);
-    const 後状 = await p.evaluate(() => ({ 区: document.querySelectorAll('.awa-区').length, 文: document.querySelector('.awa[data-だれ="相手"] .awa-文').textContent }));
+    const 後状 = await p.evaluate(() => ({ 区: document.querySelectorAll('.awa-区').length, 文: document.querySelector('[data-試す] .awa-文').textContent }));
     見る(幅名 + ' 戻り止め12-4: 読み終えたら元の1つの文に戻り、文字は変わらない', 後状.区 === 0 && 後状.文 === 元の文, JSON.stringify({ 区: 後状.区 }));
     見る(幅名 + ' 最後までエラーなし', 誤.length === 0, 誤.join(' | '));
     await ctx.close();
