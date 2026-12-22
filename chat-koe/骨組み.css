@@ -563,7 +563,7 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .秘-舞{position:absolute;bottom:30%;font-size:26px;z-index:95;pointer-events:none;animation:秘-舞う 2.4s ease-out forwards}
 @keyframes 秘-舞う{from{transform:translateY(0);opacity:1}to{transform:translateY(-140px);opacity:0}}
 .秘-バー,.秘-窓{position:absolute;left:50%;transform:translateX(-50%);z-index:93;border-radius:14px;background:rgba(40,16,36,.92);color:#fff5f8;box-shadow:0 2px 10px rgba(0,0,0,.4)}
-.秘-バー{bottom:10px;display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.秘-バー{bottom:10px;max-width:calc(100% - 12px);box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
 .秘-窓{top:30%;width:min(300px,calc(100% - 32px));padding:14px}
 .秘-窓の題{font-weight:700;text-align:center;margin-bottom:10px}
 .秘-窓の列{display:flex;flex-direction:column;gap:6px}
@@ -938,8 +938,10 @@ html[data-軽く] .秘2-灯::before{animation:none}
 .秘-姿層>*{flex:none;height:100%;width:auto;max-width:none;display:block;-webkit-user-drag:none;pointer-events:none}
 .秘-姿層>[hidden]{display:none}
 .秘-愛莉[data-向き="逆"] .秘-姿層>*{transform:scaleX(-1)}
-.秘-部屋[data-踊り] .秘-姿{animation:秘-踊る .85s ease-in-out infinite alternate}
-@keyframes 秘-踊る{0%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(0) translateY(-5%)}100%{transform:rotate(6deg) translateY(0)}}
+.秘-部屋[data-踊り] .秘-姿{animation:秘-踊る1 4.8s ease-in-out infinite}
+.秘-部屋[data-踊り="2"] .秘-姿{animation:秘-踊る2 3.6s ease-in-out infinite}
+@keyframes 秘-踊る1{0%,100%{transform:rotate(-5deg)}12%{transform:translate(-9%,-4%) rotate(4deg)}25%{transform:rotate(5deg)}37%{transform:translate(9%,-4%) rotate(-4deg)}50%{transform:scaleX(1)}58%{transform:scaleX(.08) translateY(-3%)}66%{transform:scaleX(-1)}74%{transform:scaleX(-.08) translateY(-3%)}82%{transform:scaleX(1)}}
+@keyframes 秘-踊る2{0%,100%{transform:translateX(-14%) rotate(-3deg)}12%{transform:translate(-7%,-7%)}25%{transform:rotate(3deg)}37%{transform:translate(7%,-7%)}50%{transform:translateX(14%) rotate(-3deg)}62%{transform:translate(7%,-7%) scaleX(-1)}75%{transform:scaleX(-1) rotate(4deg)}87%{transform:translate(-7%,-7%) scaleX(-1)}94%{transform:translateX(-11%) scaleX(.1)}}
 html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .秘-具{transform:translateX(-50%) scale(var(--具-大,1));transform-origin:50% 100%}
 .秘-吹{z-index:190}
@@ -951,6 +953,35 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 /* 3D: 映（ダンス・耳かき・添い寝）は愛莉の板の上 */
 .立-立つ .秘-映{position:absolute;left:50%;bottom:-3%;height:150%;width:auto;aspect-ratio:1;transform:translateX(-50%);z-index:2}
 .立-立つ .秘-映.秘-左耳{transform:translateX(-50%) scaleX(-1)}
+/* 映は まん中・下そろえ（横に長い添い寝も はみ出さずにまん中へ）。横になる絵は低く */
+.秘-映{display:flex;align-items:flex-end;justify-content:center}
+.秘-映 canvas,.秘-映 img{flex:none;margin:0}
+.秘-映 img[hidden]{display:none}
+.立-立つ .秘-映[data-枠="添い寝"]{height:78%;bottom:-5%}
+.立-立つ .秘-映[data-枠="添い寝"][data-全身]{height:104%;bottom:-6%}
+.秘-映[data-枠="添い寝"]{aspect-ratio:16/9}
+.秘-映の層{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;visibility:hidden}
+.秘-映の層[data-出た]{visibility:visible}
+.秘-映[data-キス中]>canvas{visibility:hidden}
+.秘-映>img.秘-布団{position:absolute;left:66%;bottom:-3%;width:40%;height:80%;z-index:3}
+.立-立つ .秘-映[data-布団]{transform:translateX(-57%)}
+.立-立つ .秘-映[data-枠^="ダンス"]{height:112%;bottom:0}
+/* たまのキス: 目の前に来る（絵が近づいて、ちゅっ） */
+.秘-キス{position:absolute;inset:0;z-index:189;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(255,196,214,.28),rgba(40,16,36,.45));animation:秘-キスの幕 3.6s ease both}
+.秘-キス>img{position:absolute;left:50%;top:50%;width:min(62vw,300px);transform:translate(-50%,-40%);animation:秘-近づく 3.6s cubic-bezier(.4,0,.3,1) both;filter:drop-shadow(0 6px 18px rgba(60,10,40,.45))}
+.秘-キス.秘-寝て>img{--傾き:-14deg}
+.秘-キス[data-秘-キス="動画"]{animation:none;opacity:0;transition:opacity .4s}
+.秘-キス[data-秘-キス="動画"][data-出た]{opacity:1}
+.秘-キス[data-秘-キス="動画"][data-終]{opacity:0}
+.秘-キスの映{position:absolute;left:0;right:0;bottom:0;height:86%;display:flex;align-items:flex-end;justify-content:center}
+.秘-キスの映 canvas{flex:none;height:100%;width:auto}
+.秘-寝て .秘-キスの映{height:52%;bottom:16%}
+.秘-ちゅっ{position:absolute;left:50%;top:22%;transform:translateX(-50%) scale(.4);opacity:0;color:#fff;font-size:30px;font-weight:700;text-shadow:0 0 12px #ff6f9f,0 2px 4px #7a1f4a;animation:秘-ちゅっ 1.7s ease-out both}
+@keyframes 秘-キスの幕{0%,100%{opacity:0}14%,84%{opacity:1}}
+@keyframes 秘-近づく{0%{transform:translate(-50%,-30%) rotate(var(--傾き,0deg)) scale(.7);opacity:0}18%{opacity:1}48%,62%{transform:translate(-50%,-46%) rotate(calc(var(--傾き,0deg) + 5deg)) scale(1.75);opacity:1}100%{transform:translate(-50%,-34%) rotate(var(--傾き,0deg)) scale(.9);opacity:0}}
+@keyframes 秘-ちゅっ{0%{opacity:0;transform:translateX(-50%) scale(.4)}25%{opacity:1;transform:translateX(-50%) scale(1.15)}70%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-24px)}}
+.秘-棚窓{top:12%;max-height:76%;overflow:auto}
+.秘-棚の様子{margin-top:8px;font-size:12px;line-height:1.5;min-height:1.5em}
 /* 立体の部屋 v2: カメラをずらす（床の translate）・板を見下ろしの35%だけ倒して顔をこちらへ・足もとの影を濃く */
 .立-床{transform:rotateX(var(--立-傾き,62deg)) rotateZ(var(--立-角,0deg)) translate(var(--立-x,0px),var(--立-y,0px))}
 .立-板{transform:translateZ(var(--立-z,0px)) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(calc(-90deg + (90deg - var(--立-傾き,62deg)) * .35))}
@@ -1071,9 +1102,11 @@ button{-webkit-user-select:none;user-select:none}
 .会-行 .会-吹[data-便箋=水辺]{color:#10324a;background-color:#bfe9fb;background-image:repeating-linear-gradient(transparent 0 calc(1.55em - 1px),#ffffffb0 calc(1.55em - 1px) 1.55em),radial-gradient(ellipse 9px 3px at 50% 100%,#ffffff70 60%,transparent 62%);background-size:100% 1.55em,18px 1.55em;background-position:0 8px,0 6px;box-shadow:inset 0 0 0 3px #bfe9fb,inset 0 0 0 4px #ffffffd0,0 1px 2px #0000002e}
 .会-行 .会-吹[data-便箋=水辺]::after{content:"♪";right:7px;color:#2a8fbf}
 /* 秘密の部屋 版5: ベッドの帯の中の 手ぶらで話す（声で話す の場を小さく） */
-.秘-声{display:flex;align-items:center;gap:6px;min-width:0;max-width:46vw}
+.秘-声{display:flex;align-items:center;gap:6px;min-width:0;max-width:24vw}
 .秘-声[hidden]{display:none}
-.秘-声 .ks-波{width:64px;height:20px;flex:none}
+.秘-バー>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.秘-バー>button{flex:none}
+.秘-声 .ks-波{width:40px;height:20px;flex:none}
 .秘-声 .ks-状{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;opacity:.9}
 .秘-声 .ks-大{display:none}
 .秘-バー [data-秘-手ぶら]{opacity:.55}

@@ -28,7 +28,7 @@
 // 動画そのものは 絵の倉 に置く（2回目からは端末の中から）。ここは「抜いて描く」だけ。
 // 軽さの決まり: 描く大きさは高さ 320 まで（半分の大きさ）・1秒に15こま・見えていないときと画面が隠れたときは止める。
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
-土台.塊を登録({ 名前: '動く絵', 版: 'v19', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v20', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 高さの上 = 640, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -38,7 +38,8 @@
     if (止め絵(o.鍵)) return 動画で出す(親, o);
     var 前 = o.前 || null, 口 = null, 出た = false, 静止 = 止め絵(o.鍵) || o.静止画;
     var 止めた = false, v = null, c = null, 時 = 0, 番 = 0, 透明あり = null;
-    var 切り = 道具.しまう.読む('切り4/' + o.鍵, null), 測り = null, 測った = 0;
+    var 全部 = !!o.切らない; // 12-23 近づく・踊る動画は はじめの8こまの外へ出るので、切らずに丸ごと出す
+    var 切り = 全部 ? null : 道具.しまう.読む('切り4/' + o.鍵, null), 測り = null, 測った = 0;
     var 絵 = document.createElement('img'); 絵.className = '動-静止'; 絵.alt = ''; if (静止) 絵.src = 静止; 親.appendChild(絵);
     if (前) 絵.hidden = true; // 前の動きが出ている間は、そのまま残す
     // 出せた: 前の動きを消す。出せない: 前があれば前の動きのまま、なければ1こま目のまま
@@ -48,12 +49,13 @@
     if (!作る || 軽いか()) { 絵.hidden = false; 前を消す(); return (口 = { 止める: function () { 止めた = true; }, 消す: 消す, 出たか: function () { return false; } }); }
     道具.絵.取る(倉の鍵(o.鍵), 作る).then(function (u) {
       if (止めた || !u) return;
-      v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.src = u;
+      v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = !o.一回; v.preload = 'auto'; v.src = u; // 一回: くり返さずに最後まで流して 終わったら()
+      if (o.一回) v.addEventListener('ended', function () { if (!止めた && o.終わったら) o.終わったら(); });
       v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
       v.addEventListener('loadeddata', function () {
         if (止めた) return;
         var W = v.videoWidth || 320, H = v.videoHeight || 320;
-        if (!切り || 切り.W !== W || 切り.H !== H) { 切り = null; 測り = { x0: W, y0: H, x1: 0, y1: 0, W: W, H: H }; }
+        if (!切り || 切り.W !== W || 切り.H !== H) { 切り = 全部 ? { x: 0, y: 0, w: W, h: H, W: W, H: H } : null; 測り = 全部 ? null : { x0: W, y0: H, x1: 0, y1: 0, W: W, H: H }; }
         c = document.createElement('canvas'); c.className = '動-絵';
         大きさ(); 親.appendChild(c);
         // 前の動きか1こま目が出ている間は、場所を取らずに重ねて待つ
@@ -89,10 +91,10 @@
       番 = requestAnimationFrame(回す);
       // 経験の帳 lu-078: 見えない間は動画も止める（閉じた後も裏で回り続けて重かった）。見えたらまた回す
       if (document.hidden || !c.isConnected || !c.offsetParent) { if (!v.paused) try { v.pause(); } catch (e) { } return; }
-      if (v.paused && !測り) { var q = v.play(); if (q && q.catch) q.catch(function () { }); }
+      if (v.paused && !v.ended && !測り) { var q = v.play(); if (q && q.catch) q.catch(function () { }); }
       if (t - 時 < 間) return;
       時 = t;
-      if (v.duration && v.currentTime > v.duration - 0.06) { try { v.currentTime = 頭を飛ばす; } catch (e) { } }
+      if (!o.一回 && v.duration && v.currentTime > v.duration - 0.06) { try { v.currentTime = 頭を飛ばす; } catch (e) { } }
       if (!x) x = c.getContext('2d', { willReadFrequently: true });
       var r = 範();
       x.clearRect(0, 0, c.width, c.height);
@@ -102,9 +104,9 @@
       // はじめのこまで、四すみがもう透明なら（透明つきの動画）抜かない（切ったあとは四すみで見ない）
       // 12-19（ケンジ「ミストだけ、スマホで黒いまま」）: スマホでは はじめのこまがまだ描けていない（全部透明）ことがあり、それを「透明つきの動画」と見まちがえて覚えていた。
       //   こまが描けて（readyState 2 以上・どこかに色がある）から決める
-      if (透明あり === null && !切り) { if ((v.readyState || 0) < 2) return; var 色あり = false, dd = d.data; for (var q2 = 3; q2 < dd.length; q2 += 4 * 97) if (dd[q2] > 16) { 色あり = true; break; } if (!色あり) return; }
-      if (透明あり === null) { var a = d.data, w = c.width, h = c.height; 透明あり = !!切り ? (道具.しまう.読む('透明4/' + o.鍵, false) === true) : (a[3] < 16 && a[(w - 1) * 4 + 3] < 16 && a[((h - 1) * w) * 4 + 3] < 16 && a[((h - 1) * w + w - 1) * 4 + 3] < 16); if (!切り) 道具.しまう.書く('透明4/' + o.鍵, 透明あり); }
-      if (!透明あり) { if (!o.抜く || o.抜く === '自動') { if (!地色) 地色 = 切り ? 道具.しまう.読む('地色4/' + o.鍵, null) : null; if (!地色) { 地色 = 四すみの色(d.data, c.width, c.height); 道具.しまう.書く('地色4/' + o.鍵, 地色); } } 抜く(d.data, c.width, c.height, 地色 || o.抜く); x.putImageData(d, 0, 0); }
+      if (透明あり === null && (!切り || 全部)) { if ((v.readyState || 0) < 2) return; var 色あり = false, dd = d.data; for (var q2 = 3; q2 < dd.length; q2 += 4 * 97) if (dd[q2] > 16) { 色あり = true; break; } if (!色あり) return; }
+      if (透明あり === null) { var a = d.data, w = c.width, h = c.height; 透明あり = !!切り && !全部 ? (道具.しまう.読む('透明4/' + o.鍵, false) === true) : (a[3] < 16 && a[(w - 1) * 4 + 3] < 16 && a[((h - 1) * w) * 4 + 3] < 16 && a[((h - 1) * w + w - 1) * 4 + 3] < 16); if (!切り || 全部) 道具.しまう.書く('透明4/' + o.鍵, 透明あり); }
+      if (!透明あり) { if (!o.抜く || o.抜く === '自動') { if (!地色) 地色 = 切り && !全部 ? 道具.しまう.読む('地色4/' + o.鍵, null) : null; if (!地色) { 地色 = 四すみの色(d.data, c.width, c.height); 道具.しまう.書く('地色4/' + o.鍵, 地色); } } 抜く(d.data, c.width, c.height, 地色 || o.抜く); x.putImageData(d, 0, 0); }
       if (測り) 測る(d, c.width, c.height); else if (!出た && (v.readyState || 0) >= 2) 見せる();
     }
     return (口 = { 消す: 消す, 出たか: function () { return 出た; }, 止める: function () { 止めた = true; cancelAnimationFrame(番); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); } if (前) 前.止める(); } });
