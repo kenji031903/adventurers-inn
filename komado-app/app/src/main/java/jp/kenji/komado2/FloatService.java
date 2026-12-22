@@ -300,7 +300,7 @@ public final class FloatService extends Service {
         int w = Math.min(areaW(), Math.round(H * ratio)), x = clamp(Math.round(mascotCx - w / 2f), 0, Math.max(0, areaW() - w));
         boolean apartV = mascotLp.y + H <= t || mascotLp.y >= b, apartH = x + w <= side || x >= areaW() - side;
         if (apartV || apartH) return;
-        dodgeFromY = mascotLp.y; dodgeFromCx = mascotCx;
+        dodgeFromY = mascotLp.y; dodgeFromCx = mascotCx; fullH = H;
         if (H <= up) { mascotLp.y = up - H; return; }
         if (H <= down) { mascotLp.y = b + gap; return; }
         int hv = Math.max(up, down), hs = Math.min(areaH(), Math.round(side / ratio)); // 上か下に入る高さ・横に入る高さ
@@ -565,7 +565,7 @@ public final class FloatService extends Service {
     //   枠の大きさを決めるのは fitMascot だけ。高さ = 大きさ、幅 = 今の動きの絵の横と縦の割合（画面の幅まで）。場所は体の真ん中（mascotCx）と足もとで覚えるので、
     //   寝て広がって画面のはしに寄せられても、起きれば元の場所へ戻る
     private float mascotCx, mascotRatio = 0.6f;
-    private static final double SCALE_MIN = 0.7, SCALE_MAX = 5; // 0.7 = 高さ73dp・幅44dp ほど（指でつかめるいちばん小さい所）
+    private static final double SCALE_MIN = 0.7, SCALE_MAX = 4; // 0.7 = 高さ73dp・幅44dp ほど（指でつかめるいちばん小さい所）
     private double scaleCap() { return Math.max(SCALE_MIN, Math.min(SCALE_MAX, getResources().getDisplayMetrics().heightPixels * 0.5 / px(104))); } // 立った高さが画面の半分まで
     private double effScale() { return Math.max(SCALE_MIN, Math.min(scaleCap(), prefs.mascotScale())); }
     private int mascotH(double scale) { return Math.round((float) (px(104) * scale)); }
@@ -591,6 +591,15 @@ public final class FloatService extends Service {
         int bottom = mascotLp.y + mascotLp.height;
         mascotLp.height = mascotH(scale); mascotLp.y = bottom - mascotLp.height; fitMascot();
     }
+    /** 宿の設定（🎀 マスコットのつまみ・小窓の段）で大きさが変わった。2本の指と同じ1つの値（mascotScale）。足もとはそのまま、その場で替える */
+    private void scaleFromInn() {
+        boolean d = dodgeFromY != Integer.MIN_VALUE; int bottom = (d ? dodgeFromY : mascotLp.y) + (d ? fullH : mascotLp.height), h = mascotH();
+        if (d) { mascotCx = dodgeFromCx; dodgeFromY = Integer.MIN_VALUE; }
+        mascotLp.height = h; mascotLp.y = clamp(bottom - h, 0, Math.max(0, areaH() - h));
+        replaceForMenu(); saveMascotXY(); if (mascot.hasMotion()) applyMotion();
+        Log.i(TAG, "KOMADO_SCALE " + prefs.mascotScale() + " h=" + h);
+    }
+    private int fullH; // よけて縮める前の高さ
     private double pinchScale; private boolean pinchWait;
     private void pinchStart() { pinchScale = effScale(); home(); }
     private void pinchTo(double s) {
@@ -604,6 +613,7 @@ public final class FloatService extends Service {
         main.post(() -> {
             prefs.put("mascotScale", String.valueOf(s)); sizeMascot(s); saveMascotXY(); applyMotion();
             if (panelOpen && menuBottom > menuTop) dodgeMenu(menuTop, menuBottom);
+            if (web != null && pageReady) web.evaluateJavascript("window.__ykOokisa&&__ykOokisa(" + s + ")", null); // 宿のつまみも同じ所へ
             Log.i(TAG, "KOMADO_PINCH " + s + " (" + SCALE_MIN + "-" + Math.round(scaleCap() * 100) / 100.0 + ")");
         });
     }
@@ -713,7 +723,7 @@ public final class FloatService extends Service {
 
     void settingChanged(String k) {
         if ("mascot".equals(k) || "mascotImage".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }
-        if ("mascotScale".equals(k)) { sizeMascot(effScale()); saveMascotXY(); if (mascot.hasMotion()) applyMotion(); }
+        if ("mascotScale".equals(k)) scaleFromInn();
         if ("mascotMotion".equals(k)) applyMotion();
         if ("mascotShown".equals(k)) showFloats(!panelOpen && !fullMode);
     }

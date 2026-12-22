@@ -67,6 +67,9 @@ done
 kid セツナ セツナ_; [ -n "$HAYAI" ] || { slow 今; slow 今二; }
 # 寝ている子にさわってメニューを開く・閉じるを録画（一瞬でも消えないか。あとで1こまずつ見る）
 adb shell "screenrecord --time-limit 24 /sdcard/r.mp4" & R=$!; sleep 1.5; for k in 1 2 3; do pose 寝る; sleep 2; adb shell input tap $(center); sleep 2.2; adb shell input keyevent KEYCODE_BACK; sleep 1.5; done; wait $R; sleep 1; adb pull /sdcard/r.mp4 $D/寝て開く.mp4
+say "== 設定の大きさ"; pose 立つ; sleep 1; adb shell input swipe $(center) $((W/2)) $((H*55/100)) 500; sleep 1
+slide() { cdp chat-koe "(function(){var e=document.querySelector('.ma-大きさ input');e.value='$1';e.dispatchEvent(new Event('input',{bubbles:true}));${2:+e.dispatchEvent(new Event('change',{bubbles:true}));}return e.value+' 小窓='+YadoKomado.getSetting('mascotScale')})()" >> $T; }
+rec 大_0; slide 2.5; sleep 1; rec 大_1_つまみの途中; slide 3 1; sleep 1; rec 大_2_立つ; pose 寝る; sleep 1.5; slide 1.5 1; sleep 1.5; rec 大_3_寝る; slide 2.5 1; sleep 1.5; rec 大_4_寝る大; put mascotMotion "'愛莉_星空ドレス_'"; sleep 6; rec 大_5_子を替えた; put mascotMotion "''"; sleep 3; rec 大_6_止まった絵; slide 1.2 1; sleep 1.5; rec 大_7_止まった絵小; put mascotMotion "'セツナ_'"; sleep 6; slide 1.75 1; sleep 1; rec 大_8_もどした
 say "== 横向き"   # 設定アプリは重ね窓を隠し、ホームは縦のまま。横に回るアプリを順に試す
 for a in "-a android.intent.action.MAIN -c android.intent.category.APP_CONTACTS" "-a android.intent.action.VIEW_DOWNLOADS" "-a android.settings.SETTINGS"; do
   adb shell am start $a; sleep 4; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0; sleep 1; adb shell settings put system user_rotation 1; sleep 5; Y=$(adb shell dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1); say "横に回す $a → $Y $(fit)"; fit | grep -q 'area 2[0-9][0-9][0-9]x' && break; done
@@ -87,7 +90,7 @@ read cx cy <<< $(two); pinch "$cx,$cy>$((cx+90)),$((cy+90))" "$((cx+260)),$((cy+
 for k in 1 2 3; do read cx cy <<< $(two); pinch "$cx,$cy>$cx,$((cy-10))" "$((cx+40)),$((cy+60))>$((cx+400)),$((cy+800))"; done; rec 指_3_上限; pose 寝る; sleep 1.5; rec 指_4_上限で寝る; adb shell input tap $(center); sleep 3; rec 指_5_上限でメニュー; pose 寝る; sleep 1.5; rec 指_5b_上限でメニュー中に寝る; adb shell input keyevent KEYCODE_BACK; sleep 2; rec 指_5c_閉じて元の大きさ; pose 立つ; sleep 1
 for k in 1 2 3 4; do read cx cy <<< $(two); pinch "$cx,$cy>$cx,$cy" "$((cx+500)),$((cy-500))>$((cx+40)),$((cy-40))"; done; rec 指_6_下限; say "$(adb logcat -d | grep KOMADO_PINCH | tail -8)"
 B=$(at); adb shell input swipe $(center) $((W/3)) $((H/3)) 500; sleep 1; say "下限で引いた: $B → $(at)"; adb logcat -c; adb shell input tap $(center); sleep 3; say "下限で押した: $(adb logcat -d | grep KOMADO_KIND | tail -1)"; adb shell input keyevent KEYCODE_BACK; sleep 2
-read cx cy <<< $(two); pinch "$cx,$cy>$cx,$((cy-20))" "$((cx+60)),$((cy+60))>$((cx+240)),$((cy+240))"; S=$(cdp chat-koe "YadoKomado.getSetting('mascotScale')"); adb install -r -g out/komado2-debug-mihon.apk; adb shell am start -W -n $P/.MainActivity; sleep 12; adb shell input keyevent KEYCODE_HOME; sleep 3; say "上書きの前 $S → 後 $(cdp chat-koe "YadoKomado.getSetting('mascotScale')") 枠 $(fit)"
+read cx cy <<< $(two); pinch "$cx,$cy>$cx,$((cy-20))" "$((cx+60)),$((cy+60))>$((cx+240)),$((cy+240))"; say "宿のつまみ $(cdp chat-koe "document.querySelector('.ma-大きさ input').value")"; S=$(cdp chat-koe "YadoKomado.getSetting('mascotScale')"); adb install -r -g out/komado2-debug-mihon.apk; adb shell am start -W -n $P/.MainActivity; sleep 12; adb shell input keyevent KEYCODE_HOME; sleep 3; say "上書きの前 $S → 後 $(cdp chat-koe "YadoKomado.getSetting('mascotScale')") 枠 $(fit)"
 
 fi
 picktest 今
