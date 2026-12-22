@@ -761,8 +761,33 @@ public final class FloatService extends Service {
     void filesPicked(Uri[] uris) { if (fileCb != null) { fileCb.onReceiveValue(uris); fileCb = null; } }
 
     void openOutside(String url) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Log.w(TAG, "開けない: " + url); }
+        if (url == null) return;
+        // 12-22 v2.7: intent:（宿の よく使うアプリ・LINE など）は、そのまま VIEW に渡しても開かない。中身を読んで開く。
+        // パッケージ名だけの物はそのアプリの入口を、行き先のある物はそのアプリで。入っていない時は 予備の https（Play ストアなど）へ
+        if (url.regionMatches(true, 0, "intent:", 0, 7)) {
+            Intent i;
+            try { i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME); } catch (Exception e) { Log.w(TAG, "intent が読めない"); tell("アプリのリンクが読めなかったよ（形がちがう）"); return; }
+            i.setComponent(null); i.setSelector(null); // よその宿の中の画面を名指しで開かせない
+            String pkg = i.getPackage(), back = i.getStringExtra("browser_fallback_url");
+            boolean bare = i.getData() == null;
+            if (!bare) {
+                i.addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { startActivity(i); return; } catch (Exception ignored) { }
+            }
+            if (pkg != null) {
+                Intent l = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (l != null) { try { startActivity(l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (Exception ignored) { } }
+            }
+            if (pkg != null) tell("このスマホに入っていないか、開けないアプリだよ（" + pkg + "）。ストアを開くね");
+            if (back != null && back.startsWith("https://")) { openOutside(back); return; }
+            if (pkg != null) { openOutside("https://play.google.com/store/apps/details?id=" + Uri.encode(pkg)); return; }
+            tell("開けなかったよ（開く先が書いていないリンク）");
+            return;
+        }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Log.w(TAG, "開けない: " + url); tell("開けなかったよ（このリンクを開けるアプリが無い）"); }
     }
+    /** 12-22 v2.7: 開けなかった時に黙らない（宿の上に短く出す） */
+    private void tell(String t) { try { android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show(); } catch (Exception ignored) { } }
 
     // ---------- 小さな道具
     private int px(int d) { return Math.round(d * dp); }

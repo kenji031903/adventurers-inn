@@ -79,7 +79,74 @@ final class Bridge {
         return true;
     }
     @JavascriptInterface public boolean openOutside(String url) { ui(() -> { s.openOutside(url); s.closePanel(); }); return true; }
-    @JavascriptInterface public String findApp(String q) { return "[]"; }
+    // ---------- 12-22 v2.7 よく使うアプリ（ケンジ「まえはパッケージ名だけで足せた」）: 入っているアプリ（ホームに出るもの）を一覧・名前の一部で探す・名前と絵を返す
+    /** ホームに出るアプリ [label, pkg] の一覧（この小窓は除く）。名前順 */
+    private java.util.List<String[]> launchers() {
+        java.util.List<String[]> l = new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        PackageManager pm = s.getPackageManager();
+        try {
+            Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(i, 0)) {
+                String pkg = r.activityInfo.packageName;
+                if (pkg.equals(s.getPackageName()) || !seen.add(pkg)) continue;
+                l.add(new String[]{ String.valueOf(r.loadLabel(pm)).trim(), pkg });
+            }
+        } catch (Exception ignored) { }
+        final java.text.Collator c = java.text.Collator.getInstance(java.util.Locale.JAPANESE);
+        java.util.Collections.sort(l, (a, b) -> c.compare(a[0], b[0]));
+        return l;
+    }
+    /** 探す時の形をそろえる（大文字小文字・カタカナとひらがな・空白・全角英数） */
+    private static String norm(String t) {
+        if (t == null) return "";
+        t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFKC).toLowerCase(java.util.Locale.ROOT);
+        StringBuilder b = new StringBuilder();
+        for (int k = 0; k < t.length(); k++) {
+            char ch = t.charAt(k);
+            if (Character.isWhitespace(ch) || ch == '・' || ch == '-' || ch == '_') continue;
+            if (ch >= 'ァ' && ch <= 'ヶ') ch = (char) (ch - 0x60);
+            b.append(ch);
+        }
+        return b.toString();
+    }
+    private static org.json.JSONObject app(String[] a) throws org.json.JSONException { return new org.json.JSONObject().put("label", a[0]).put("pkg", a[1]); }
+    /** 名前の一部・パッケージ名で探す → {status:'one'|'many'|'none', apps:[{label,pkg}]}。名前がぴったりの物が1つなら one */
+    @JavascriptInterface public String findApp(String q) {
+        try {
+            String n = norm(q); org.json.JSONObject r = new org.json.JSONObject(); org.json.JSONArray hit = new org.json.JSONArray();
+            if (n.isEmpty()) return r.put("status", "none").put("apps", hit).toString();
+            java.util.List<String[]> all = launchers(), exact = new java.util.ArrayList<>(), part = new java.util.ArrayList<>();
+            for (String[] a : all) {
+                if (a[1].equalsIgnoreCase(q.trim()) || norm(a[0]).equals(n)) exact.add(a);
+                else if (norm(a[0]).contains(n) || a[1].toLowerCase(java.util.Locale.ROOT).contains(n)) part.add(a);
+            }
+            java.util.List<String[]> use = exact.size() == 1 ? exact : new java.util.ArrayList<>(exact);
+            if (exact.size() != 1) use.addAll(part);
+            for (int k = 0; k < use.size() && k < 12; k++) hit.put(app(use.get(k)));
+            return r.put("status", use.isEmpty() ? "none" : use.size() == 1 ? "one" : "many").put("apps", hit).toString();
+        } catch (Exception e) { return "{\"status\":\"error\",\"apps\":[]}"; }
+    }
+    /** 入っているアプリの一覧 [{label,pkg}] */
+    @JavascriptInterface public String listApps() {
+        org.json.JSONArray a = new org.json.JSONArray();
+        try { for (String[] x : launchers()) a.put(app(x)); } catch (Exception ignored) { }
+        return a.toString();
+    }
+    /** パッケージ名 → アプリの名前（入っていなければ ""） */
+    @JavascriptInterface public String appLabel(String pkg) {
+        try { PackageManager pm = s.getPackageManager(); return String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))).trim(); } catch (Exception e) { return ""; }
+    }
+    /** パッケージ名 → アプリの絵（96px の PNG の data: URL。入っていなければ ""） */
+    @JavascriptInterface public String appIcon(String pkg) {
+        try {
+            android.graphics.drawable.Drawable d = s.getPackageManager().getApplicationIcon(pkg);
+            int z = 96; android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(z, z, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas cv = new android.graphics.Canvas(bm); d.setBounds(0, 0, z, z); d.draw(cv);
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); bm.recycle();
+            return "data:image/png;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (Exception e) { return ""; }
+    }
     @JavascriptInterface public boolean copy(String t) {
         ui(() -> ((ClipboardManager) s.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("宿", t)));
         return true;
