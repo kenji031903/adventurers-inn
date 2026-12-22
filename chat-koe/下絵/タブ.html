@@ -1,0 +1,111 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下絵: チャット・進捗・書庫のタブ（Duet 風）</title>
+<style>
+:root{--紙:#f6ecd6;--面:#fffaf0;--枠:#d8c3a0;--字:#3a2614;--薄:#8a6f50;--木:#7a4f1f;--濃:#5b3712;--印:#ffe7b8;--青:#2e6db4;--赤:#c0392b;--緑:#2e8b57}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 "Hiragino Sans","Noto Sans JP",sans-serif;color:var(--字);background:#e9dcc0}
+.見出し{padding:10px 16px;font-weight:700;color:var(--木)}
+.台{display:flex;gap:24px;padding:0 16px 24px;flex-wrap:wrap;align-items:flex-start}
+.札{font-size:12px;color:var(--薄);margin:4px 0}
+/* PC */
+.pc{width:980px;height:600px;border:1px solid var(--枠);border-radius:12px;overflow:hidden;display:flex;background:var(--紙);box-shadow:0 6px 18px #0002}
+.棒{width:72px;background:var(--濃);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:6px}
+.棒 button{width:60px;border:0;border-radius:10px;background:transparent;color:#f3e2c2;padding:8px 0;font:12px/1.3 inherit;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.棒 button b{font-size:20px}.棒 button.今{background:#ffffff22;color:#fff}
+.数{position:absolute;top:2px;right:6px;background:var(--赤);color:#fff;border-radius:9px;font-size:10px;padding:0 5px}
+.列{width:260px;border-right:1px solid var(--枠);background:var(--面);display:flex;flex-direction:column}
+.列頭{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 6px;font-weight:700}
+.列頭 button{border:1px solid var(--枠);background:#fff;border-radius:8px;padding:2px 8px}
+.さがす{margin:0 12px 8px;border:1px solid var(--枠);border-radius:8px;padding:6px 8px;color:var(--薄);font-size:13px;background:#fff}
+.部屋{display:flex;gap:10px;padding:8px 12px;align-items:center;border-radius:8px;margin:0 6px}
+.部屋.今{background:var(--印)}.顔{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:16px;color:#fff}
+.部屋 .名{font-weight:600;font-size:14px}.部屋 .一{font-size:12px;color:var(--薄);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.部屋 .時{margin-left:auto;font-size:11px;color:var(--薄);align-self:flex-start}
+.中{flex:1;display:flex;flex-direction:column}
+.中頭{padding:12px 16px;border-bottom:1px solid var(--枠);font-weight:700;display:flex;gap:8px;align-items:center}
+.話{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.泡{max-width:70%;padding:8px 12px;border-radius:14px;background:#fff;border:1px solid var(--枠)}.泡.私{align-self:flex-end;background:#e6f0ff;border-color:#bcd2f2}
+.欄{margin:10px 16px 14px;border:1px solid var(--枠);border-radius:14px;background:#fff;padding:10px 12px;color:var(--薄);display:flex;justify-content:space-between}
+.組{padding:4px 12px 2px;font-size:12px;font-weight:700;color:var(--薄)}
+.行{display:flex;gap:8px;padding:7px 12px;align-items:flex-start;margin:0 6px;border-radius:8px}
+.行.今{background:var(--印)}.丸{width:12px;height:12px;border-radius:50%;border:2px solid var(--青);margin-top:5px;flex:0 0 auto}
+.丸.橙{border-color:#e08a00;border-style:dashed}.丸.赤{border-color:var(--赤)}.丸.済{background:var(--緑);border-color:var(--緑)}
+.行 .名{font-weight:600;font-size:14px}.行 .一{font-size:12px;color:var(--薄)}
+.紙{flex:1;padding:16px 20px;overflow:hidden}.紙 h3{margin:0 0 6px}.紙 .小{font-size:13px;color:var(--薄)}
+.問{border:1px solid var(--枠);background:#fff;border-radius:10px;padding:10px 12px;margin:10px 0}.問 .選{display:flex;gap:6px;margin-top:8px}.問 .選 span{border:1px solid var(--枠);border-radius:16px;padding:3px 10px;font-size:13px;background:var(--面)}
+.棚{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.本{border:1px solid var(--枠);background:#fff;border-radius:10px;padding:10px;font-size:13px}.本 b{display:block;font-size:14px}
+/* スマホ */
+.sp{width:360px;height:720px;border:10px solid #2a1c10;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;background:var(--紙);box-shadow:0 6px 18px #0003}
+.sp .上{padding:12px 14px 6px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.sp .上 button{border:1px solid var(--枠);background:#fff;border-radius:8px;padding:2px 8px}
+.sp .体{flex:1;overflow:hidden;background:var(--面)}
+.下棒{display:flex;border-top:1px solid var(--枠);background:var(--濃);padding:6px 0 10px}
+.下棒 button{flex:1;border:0;background:transparent;color:#f3e2c2;display:flex;flex-direction:column;align-items:center;font:11px/1.3 inherit;position:relative}
+.下棒 button b{font-size:20px}.下棒 button.今{color:#fff}.下棒 button.今::before{content:"";position:absolute;top:-6px;left:30%;right:30%;height:3px;border-radius:2px;background:#ffd27a}
+.下棒 .数{right:30%}
+.説{max-width:980px;background:var(--面);border:1px solid var(--枠);border-radius:10px;padding:10px 14px;font-size:14px}
+</style></head><body>
+<div class="見出し">🖼 下絵: チャット・進捗・書庫を Duet と同じ形に（まだ作っていないよ。見た目の相談用）</div>
+<div class="台"><div class="説">
+<b>考え方</b>: 3つを「左の棒（パソコン）／下の棒（スマホ・小窓）」の切りかえにする。どれも <b>左に一覧 → 押すと右に中身</b>（スマホは一覧 → 押すと全画面で中身 → ‹ で戻る）。Duet の「チャット・タスク・ファイル」と同じ動き。<br>
+・💬 チャット: 一覧＝部屋（みんなの部屋・愛莉・ミスト・奈央・ヒナタ・セツナ）。最後のひとことと時刻。<br>
+・📋 進捗: 一覧＝「ケンジの番」「作業中」「止まっている」「済み」の4つの組。押すと 概要・質問に答える・できた物・タイムライン。<br>
+・📚 書庫: 上に「最近できた物」、下に棚。押すと右で読む。<br>
+・赤い数字＝ケンジの番（答える質問）の数。いまの「MAX／API／セツナ」の切りかえは、チャットの部屋の上の小さな札にする。
+</div></div>
+<div class="台">
+<div><div class="札">パソコン（💬 チャットを開いたところ）</div>
+<div class="pc">
+ <div class="棒"><button class="今"><b>💬</b>チャット</button><button><b>📋</b>進捗<span class="数">3</span></button><button><b>📚</b>書庫</button></div>
+ <div class="列"><div class="列頭">チャット<button>＋</button></div><div class="さがす">🔍 さがす</div>
+  <div class="部屋 今"><div class="顔" style="background:#5a6fb0">👥</div><div><div class="名">みんなの部屋</div><div class="一">愛莉: 見張りを立て直したよ</div></div><div class="時">10:42</div></div>
+  <div class="部屋"><div class="顔" style="background:#2c3e78">愛</div><div><div class="名">愛莉（開発）</div><div class="一">進捗の質問、3つ置いたよ</div></div><div class="時">10:30</div></div>
+  <div class="部屋"><div class="顔" style="background:#8a8f99">ミ</div><div><div class="名">ミスト（株・副業）</div><div class="一">今朝の副業のまとめだ</div></div><div class="時">8:05</div></div>
+  <div class="部屋"><div class="顔" style="background:#c77a8a">奈</div><div><div class="名">奈央（日常）</div><div class="一">けんじ、お昼は食べましたか</div></div><div class="時">昨日</div></div>
+  <div class="部屋"><div class="顔" style="background:#d9a03a">ヒ</div><div><div class="名">ヒナタ</div><div class="一">調べといたで</div></div><div class="時">月</div></div>
+  <div class="部屋"><div class="顔" style="background:#b5651d">セ</div><div><div class="名">セツナ</div><div class="一">つながりの画面できたよ</div></div><div class="時">11:31</div></div>
+ </div>
+ <div class="中"><div class="中頭">👥 みんなの部屋 <span style="font-weight:400;font-size:12px;color:var(--薄)">💬MAX ・ 🔑API ・ ✨セツナ</span></div>
+  <div class="話"><div class="泡">愛莉: 机にお願いしておいたよ。済んだら知らせるね</div><div class="泡 私">ありがとう、カレンダーも見ておいて</div><div class="泡">ミスト: 承知した。ついでに今週の予定もまとめておこう</div></div>
+  <div class="欄"><span>メッセージを書く…</span><span>🎤 ＋</span></div></div>
+</div></div>
+</div>
+<div class="台">
+<div><div class="札">パソコン（📋 進捗を開いたところ）</div>
+<div class="pc">
+ <div class="棒"><button><b>💬</b>チャット</button><button class="今"><b>📋</b>進捗<span class="数">3</span></button><button><b>📚</b>書庫</button></div>
+ <div class="列"><div class="列頭">進捗</div>
+  <div class="組">ケンジの番 3</div>
+  <div class="行 今"><div class="丸"></div><div><div class="名">窓の作り</div><div class="一">窓を開く大きさは上半分でいい？</div></div></div>
+  <div class="行"><div class="丸"></div><div><div class="名">声</div><div class="一">愛莉の声を少し速めにする？</div></div></div>
+  <div class="行"><div class="丸"></div><div><div class="名">チャットと声</div><div class="一">ストックを2つ送ってみて</div></div></div>
+  <div class="組">作業中</div>
+  <div class="行"><div class="丸 橙"></div><div><div class="名">冒険者の宿</div><div class="一">写真の縮めを直している</div></div></div>
+  <div class="組">止まっている</div>
+  <div class="行"><div class="丸 赤"></div><div><div class="名">副業</div><div class="一">お知らせの口を作った</div></div></div>
+  <div class="組">済み（今日）</div>
+  <div class="行"><div class="丸 済"></div><div><div class="名">つながりの画面</div><div class="一">11:31</div></div></div>
+ </div>
+ <div class="中"><div class="紙"><h3>窓の作り</h3><div class="小">愛莉 ・ 頼み 142 ・ 10:30</div>
+  <div class="問"><b>愛莉から:</b> 窓を開くときの大きさは、画面の上半分でいい？<div class="選"><span>上半分</span><span>全部</span><span>自分で書く…</span></div></div>
+  <div class="小"><b>できた物</b>　🖼 窓の見本.png　📄 窓の決め.md</div>
+  <div class="小" style="margin-top:10px"><b>タイムライン</b><br>✓ 今の窓の大きさを調べた<br>✓ 3つの案を作った<br>✱ ケンジに聞いている<br>○ 決めた大きさで作る</div></div></div>
+</div></div>
+</div>
+<div class="台">
+<div><div class="札">スマホ・小窓（💬 チャット）</div>
+<div class="sp"><div class="上">チャット<button>＋</button></div><div class="体">
+  <div class="部屋 今"><div class="顔" style="background:#5a6fb0">👥</div><div><div class="名">みんなの部屋</div><div class="一">愛莉: 見張りを立て直したよ</div></div><div class="時">10:42</div></div>
+  <div class="部屋"><div class="顔" style="background:#2c3e78">愛</div><div><div class="名">愛莉（開発）</div><div class="一">進捗の質問、3つ置いたよ</div></div><div class="時">10:30</div></div>
+  <div class="部屋"><div class="顔" style="background:#8a8f99">ミ</div><div><div class="名">ミスト（株・副業）</div><div class="一">今朝の副業のまとめだ</div></div><div class="時">8:05</div></div>
+  <div class="部屋"><div class="顔" style="background:#c77a8a">奈</div><div><div class="名">奈央（日常）</div><div class="一">けんじ、お昼は食べましたか</div></div><div class="時">昨日</div></div>
+  <div class="部屋"><div class="顔" style="background:#b5651d">セ</div><div><div class="名">セツナ</div><div class="一">つながりの画面できたよ</div></div><div class="時">11:31</div></div>
+ </div><div class="下棒"><button class="今"><b>💬</b>チャット</button><button><b>📋</b>進捗<span class="数">3</span></button><button><b>📚</b>書庫</button></div></div></div>
+<div><div class="札">スマホ・小窓（📚 書庫）</div>
+<div class="sp"><div class="上">書庫<button>🔍</button></div><div class="体" style="padding:10px">
+  <div class="組" style="padding-left:0">最近できた物</div>
+  <div class="本">🖼 <b>窓の見本.png</b>愛莉 ・ 10:30</div><div class="本" style="margin-top:6px">📄 <b>つながりの決め.md</b>セツナ ・ 11:31</div>
+  <div class="組" style="padding-left:0;margin-top:10px">棚</div>
+  <div class="棚" style="grid-template-columns:repeat(2,1fr)"><div class="本"><b>📚 資料室</b>42 冊</div><div class="本"><b>🖼 作品箱</b>18 こ</div><div class="本"><b>📜 指示書</b>12 冊</div><div class="本"><b>🎧 声の見本</b>9 こ</div></div>
+ </div><div class="下棒"><button><b>💬</b>チャット</button><button><b>📋</b>進捗<span class="数">3</span></button><button class="今"><b>📚</b>書庫</button></div></div></div>
+</div>
+</body></html>
