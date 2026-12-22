@@ -1,0 +1,72 @@
+画面 1080 x 2400 細かさ Physical density: 420
+== 今の版     versionName=3.0
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+about:blank → "寝る"
+about:blank → "寝る"
+about:blank → "寝る"
+== 設定の大きさ
+about:blank → "立つ"
+写 大_0 | 399 964 273 478 area 1080x2337 r=0.5714286 | about:blank → undefined
+つまみ http://localhost:8788/chat-koe/ → "2.5 小窓=2.5"
+写 大_1_つまみの途中 | 341 759 390 683 area 1080x2337 r=0.5714286 | about:blank → undefined
+つまみ http://localhost:8788/chat-koe/ → "3 小窓=3"
+写 大_2_立つ | 302 623 468 819 area 1080x2337 r=0.5720339 | about:blank → undefined
+about:blank → "寝る"
+つまみ http://localhost:8788/chat-koe/ → "1.5 小窓=1.5"
+写 大_3_寝る | 155 1032 761 410 area 1080x2337 r=1.8564103 | about:blank → undefined
+つまみ http://localhost:8788/chat-koe/ → "2.5 小窓=2.5"
+写 大_4_寝る大 | 0 759 1080 683 area 1080x2337 r=1.8564103 | about:blank → undefined
+http://localhost:8788/chat-koe/ → true
+写 大_5_子を替えた | 348 759 375 683 area 1080x2337 r=0.5492064 | about:blank → undefined
+http://localhost:8788/chat-koe/ → true
+写 大_6_止まった絵 | 340 759 391 683 area 1080x2337 r=0.6 | 頁が見つからない ["http://localhost:8788/chat-koe/"]
+つまみ http://localhost:8788/chat-koe/ → "1.2 小窓=1.2"
+写 大_7_止まった絵小 | 442 1114 188 328 area 1080x2337 r=0.6 | 頁が見つからない ["http://localhost:8788/chat-koe/"]
+http://localhost:8788/chat-koe/ → true
+つまみ http://localhost:8788/chat-koe/ → "1.75 小窓=1.75"
+写 大_8_もどした | 92 964 887 478 area 1080x2337 r=1.8564103 | about:blank → undefined
+== 横向き
+横に回す -a android.intent.action.MAIN -c android.intent.category.APP_CONTACTS → cur=2400x1080 92 539 887 478 area 2400x1017 r=1.8564103
+about:blank → "寝る"
+写 横右_1_寝る | 92 539 887 478 area 2400x1017 r=1.8564103 | about:blank → undefined
+写 横右_3_メニュー | 199 539 273 478 area 2400x1017 r=0.5714286 | about:blank → undefined
+about:blank → "寝る"
+写 横右_4_メニュー中に寝る | 0 656 670 361 area 2400x1017 r=1.8564103 | about:blank → undefined
+写 横右_5_閉じた | 92 539 887 478 area 2400x1017 r=1.8564103 | about:blank → undefined
+about:blank → "立つ"
+about:blank → "寝る"
+写 横左_1_寝る | 0 158 887 478 area 2400x1017 r=1.8564103 | about:blank → undefined
+写 横左_3_メニュー | 7 158 273 478 area 2400x1017 r=0.5714286 | about:blank → undefined
+about:blank → "寝る"
+写 横左_4_メニュー中に寝る | 0 275 670 361 area 2400x1017 r=1.8564103 | about:blank → undefined
+写 横左_5_閉じた | 0 158 887 478 area 2400x1017 r=1.8564103 | about:blank → undefined
+about:blank → "立つ"
+about:blank → "寝る"
+写 横中_1_寝る | 0 158 887 478 area 2400x1017 r=1.8564103 | about:blank → undefined
+写 横中_3_メニュー | 7 158 273 478 area 2400x1017 r=0.5714286 | about:blank → undefined
+about:blank → "寝る"
+写 横中_4_メニュー中に寝る | 0 275 670 361 area 2400x1017 r=1.8564103 | about:blank → undefined
+写 横中_5_閉じた | 0 158 887 478 area 2400x1017 r=1.8564103 | about:blank → undefined
+写 横_メニューのまま縦に | 0 158 887 478 area 1080x2337 r=1.8564103 | about:blank → undefined
+写 縦に戻した | 0 158 887 478 area 1080x2337 r=1.8564103 | about:blank → undefined
+== 写真を選ぶ (今)
+板:  442 what=話す js="ok"
+http://localhost:8788/chat-koe/ → "欄あり"
+http://localhost:8788/chat-koe/ → "選ぶを押した"
+選んでいる間: 前の画面 com.google.android.providers.media.module/com.android.providers.media.photopicker.PhotoPickerGetContentActivity / http://localhost:8788/chat-koe/ → "書きかけ=書きかけのことば 送り=0 選んだ=-" /  start panel=true 他 
+やめた: 前の画面 com.google.android.apps.nexuslauncher/.NexusLauncherActivity / http://localhost:8788/chat-koe/ → "書きかけ=書きかけのことば 送り=0 選んだ=-" /  start panel=true 他  files -  end やめた panel=true 
+http://localhost:8788/chat-koe/ → "選ぶを押した"
+押す所 177 818
+押す写真 6 枚
+選んだ: 前の画面 com.google.android.apps.nexuslauncher/.NexusLauncherActivity / http://localhost:8788/chat-koe/ → "書きかけ=書きかけのことば 送り=0 選んだ=6枚 1000000019.png/image/png/1613233/12-22T23:23,1000000020.png/image/png/1618043/12-22T23:23,1000000021.png/image/png/1612124/12-22T23:23,1000000022.png/image/png/1524876/12-22T23:23,1000000023.png/image/png/1528786/12-22T23:23,1000000024.png/image/png/1523355/12-22T23:23 すぐ読めた1613233 4秒後も読めた1613233 4秒後も読めた1618043 4秒後も読めた1524876 4秒後も読めた1528786 4秒後も読めた1523355 4秒後も読めた1612124" /  end 選んだ panel=true  copied 6/6 1411ms  files 6  6s-read 6/6 content://jp.kenji.komado2.picked/1797981787946/0/1000000019.png  
+http://localhost:8788/chat-koe/ → "選ぶを押した"
+選んだ2回目: 前の画面 com.google.android.apps.nexuslauncher/.NexusLauncherActivity / http://localhost:8788/chat-koe/ → "書きかけ=書きかけのことば 送り=0 選んだ=6枚 1000000019.png/image/png/1613233/12-22T23:23,1000000020.png/image/png/1618043/12-22T23:23,1000000021.png/image/png/1612124/12-22T23:23,1000000022.png/image/png/1524876/12-22T23:23,1000000023.png/image/png/1528786/12-22T23:23,1000000024.png/image/png/1523355/12-22T23:23 すぐ読めた1613233 4秒後も読めた1523355 4秒後も読めた1618043 4秒後も読めた1613233 4秒後も読めた1524876 4秒後も読めた1528786 4秒後も読めた1612124" /  end 選んだ panel=true  copied 6/6 722ms  files 6  6s-read 6/6 content://jp.kenji.komado2.picked/1797981803574/0/1000000019.png  
+http://localhost:8788/chat-koe/ → "選ぶを押した"
+選んだ3回目: 前の画面 com.google.android.apps.nexuslauncher/.NexusLauncherActivity / http://localhost:8788/chat-koe/ → "書きかけ=書きかけのことば 送り=0 選んだ=6枚 1000000019.png/image/png/1613233/12-22T23:23,1000000020.png/image/png/1618043/12-22T23:23,1000000021.png/image/png/1612124/12-22T23:23,1000000022.png/image/png/1524876/12-22T23:23,1000000023.png/image/png/1528786/12-22T23:23,1000000024.png/image/png/1523355/12-22T23:23 すぐ読めた1613233 4秒後も読めた1618043 4秒後も読めた1612124 4秒後も読めた1613233 4秒後も読めた1523355 4秒後も読めた1528786 4秒後も読めた1524876" /  end 選んだ panel=true  copied 6/6 250ms  files 6  6s-read 6/6 content://jp.kenji.komado2.picked/1797981819140/0/1000000019.png  
+http://localhost:8788/chat-koe/ → "選ぶを押した"
+選んだ4回目: 前の画面 com.google.android.apps.nexuslauncher/.NexusLauncherActivity / http://localhost:8788/chat-koe/ → "書きかけ=書きかけのことば 送り=0 選んだ=6枚 1000000019.png/image/png/1613233/12-22T23:23,1000000020.png/image/png/1618043/12-22T23:23,1000000021.png/image/png/1612124/12-22T23:23,1000000022.png/image/png/1524876/12-22T23:23,1000000023.png/image/png/1528786/12-22T23:23,1000000024.png/image/png/1523355/12-22T23:23 すぐ読めた1613233 4秒後も読めた1613233 4秒後も読めた1612124 4秒後も読めた1524876 4秒後も読めた1523355 4秒後も読めた1528786 4秒後も読めた1618043" /  end 選んだ panel=true  copied 6/6 336ms  files 6  6s-read 6/6 content://jp.kenji.komado2.picked/1797981834539/0/1000000019.png  
+http://localhost:8788/chat-koe/ → "選ぶを押した"
+戻らずホーム: 前の画面 com.google.android.apps.nexuslauncher/.NexusLauncherActivity / http://localhost:8788/chat-koe/ → "書きかけ=書きかけのことば 送り=0 選んだ=-" /  copied 6/6 336ms  files 6  6s-read 6/6 content://jp.kenji.komado2.picked/1797981834539/0/1000000019.png   start panel=true 他 
+灯で戻った: 前の画面 com.google.android.apps.nexuslauncher/.NexusLauncherActivity / http://localhost:8788/chat-koe/ → "書きかけ=書きかけのことば 送り=0 選んだ=-" /  6s-read 6/6 content://jp.kenji.komado2.picked/1797981834539/0/1000000019.png   start panel=true 他  files -  end やめた panel=true 

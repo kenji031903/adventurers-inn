@@ -1,0 +1,38 @@
+12-22 23:22:41.951  3325  3325 I KOMADO  : KOMADO_KIND 他
+12-22 23:22:42.322  3325  3325 I KOMADO  : KOMADO_OPEN_MS 442 what=話す js="ok"
+12-22 23:22:45.780  3325  3325 I KOMADO  : KOMADO_PICK start panel=true 他
+12-22 23:22:50.557  3325  3325 I KOMADO  : KOMADO_PICK files -
+12-22 23:22:50.557  3325  3325 I KOMADO  : KOMADO_PICK end やめた panel=true
+12-22 23:22:53.688  3325  3325 I KOMADO  : KOMADO_PICK start panel=true 他
+12-22 23:22:57.885  7254  7254 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 23:22:57.900  7254  7254 I AndroidRuntime: Using default boot image
+12-22 23:22:57.900  7254  7254 I AndroidRuntime: Leaving lock profiling enabled
+12-22 23:22:58.093  7254  7254 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 23:22:59.132  7254  7254 D AndroidRuntime: Shutting down VM
+12-22 23:23:05.169  7323  7323 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 23:23:05.173  7323  7323 I AndroidRuntime: Using default boot image
+12-22 23:23:05.173  7323  7323 I AndroidRuntime: Leaving lock profiling enabled
+12-22 23:23:05.270  7323  7323 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 23:23:06.298  7323  7323 D AndroidRuntime: Shutting down VM
+12-22 23:23:07.942  3325  3325 I KOMADO  : KOMADO_PICK end 選んだ panel=true
+12-22 23:23:09.363  3325  7346 I KOMADO  : KOMADO_PICK copied 6/6 1411ms
+12-22 23:23:09.363  3325  3325 I KOMADO  : KOMADO_PICK files 6
+12-22 23:23:15.368  3325  3325 I KOMADO  : KOMADO_PICK 6s-read 6/6 content://jp.kenji.komado2.picked/1797981787946/0/1000000019.png 
+12-22 23:23:16.040  3325  3325 I KOMADO  : KOMADO_PICK start panel=true 他
+12-22 23:23:23.504  3325  3325 I KOMADO  : KOMADO_PICK end 選んだ panel=true
+12-22 23:23:24.296  3325  7416 I KOMADO  : KOMADO_PICK copied 6/6 722ms
+12-22 23:23:24.297  3325  3325 I KOMADO  : KOMADO_PICK files 6
+12-22 23:23:30.301  3325  3325 I KOMADO  : KOMADO_PICK 6s-read 6/6 content://jp.kenji.komado2.picked/1797981803574/0/1000000019.png 
+12-22 23:23:31.474  3325  3325 I KOMADO  : KOMADO_PICK start panel=true 他
+12-22 23:23:39.139  3325  3325 I KOMADO  : KOMADO_PICK end 選んだ panel=true
+12-22 23:23:39.390  3325  7471 I KOMADO  : KOMADO_PICK copied 6/6 250ms
+12-22 23:23:39.390  3325  3325 I KOMADO  : KOMADO_PICK files 6
+12-22 23:23:45.393  3325  3325 I KOMADO  : KOMADO_PICK 6s-read 6/6 content://jp.kenji.komado2.picked/1797981819140/0/1000000019.png 
+12-22 23:23:47.050  3325  3325 I KOMADO  : KOMADO_PICK start panel=true 他
+12-22 23:23:54.534  3325  3325 I KOMADO  : KOMADO_PICK end 選んだ panel=true
+12-22 23:23:54.875  3325  7548 I KOMADO  : KOMADO_PICK copied 6/6 336ms
+12-22 23:23:54.875  3325  3325 I KOMADO  : KOMADO_PICK files 6
+12-22 23:24:00.878  3325  3325 I KOMADO  : KOMADO_PICK 6s-read 6/6 content://jp.kenji.komado2.picked/1797981834539/0/1000000019.png 
+12-22 23:24:02.567  3325  3325 I KOMADO  : KOMADO_PICK start panel=true 他
+12-22 23:24:09.945  3325  3325 I KOMADO  : KOMADO_PICK files -
+12-22 23:24:09.945  3325  3325 I KOMADO  : KOMADO_PICK end やめた panel=true
