@@ -50,7 +50,7 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
         const 組 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {};
         if (組 === '知識の書庫/木の中') return r.fulfill({ json: { 中: (d.道 || []).length ? [] : [{ 名: '試しの本.md', 種: '本', 更新: '2026-12-22 10:00' }] } });
         if (組 === '知識の書庫/木を読む') return r.fulfill({ json: d.版 === String(門.本.版) ? { 同じ: true, 版: String(門.本.版) } : { 文: 門.本.文, 版: String(門.本.版) } });
-        if (組 === '知識の書庫/直す') { const 前 = 門.本.文, o = 芯.当てる(前, d.直し, { 厳しく: true }), 控 = 'h' + (++門.書いた); 門.控え[控] = 前; const 違 = d.版 !== String(門.本.版); 門.本 = { 文: o.文, 版: 門.本.版 + 1 }; return r.fulfill({ json: Object.assign({ 版: String(門.本.版), 控え: 控, 結果: o.結果.map(x => ({ ok: x.ok, わけ: x.わけ })) }, 違 ? { 文: o.文 } : {}) }); }
+        if (組 === '知識の書庫/直す') { const 前 = 門.本.文, o = 芯.当てる(前, d.直し, { 厳しく: true }); if (o.結果.some(x => !x.ok)) return r.fulfill({ json: { 書かない: true, 文: 前, 版: String(門.本.版), 結果: o.結果.map(x => ({ ok: x.ok, わけ: x.わけ })) } }); const 控 = 'h' + (++門.書いた); 門.控え[控] = 前; const 違 = d.版 !== String(門.本.版); 門.本 = { 文: o.文, 版: 門.本.版 + 1 }; return r.fulfill({ json: Object.assign({ 版: String(門.本.版), 控え: 控, 結果: o.結果.map(x => ({ ok: x.ok, わけ: x.わけ })) }, 違 ? { 文: o.文 } : {}) }); }
         if (組 === '知識の書庫/直しを戻す') { const 前 = 門.本.文; 門.本 = { 文: 門.控え[d.控え], 版: 門.本.版 + 1 }; return r.fulfill({ json: { 文: 門.本.文, 版: String(門.本.版), 控え: 'z' } }); }
         if (組 === '受け渡し箱/置く') { 門.箱.push(d); return r.fulfill({ json: { 名前: d.名前, ms: 1 } }); }
         return r.fulfill({ status: 502, json: { わけ: '試し' } });
@@ -128,7 +128,11 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
     門.本 = { 文: 門.本.文.replace('おわりの段です。', 'よそで直したおわり。'), 版: 9 }; // その間に、よそ（Obsidian など）で別の所が直された
     await 押(p, 'しまう'); await p.waitForTimeout(700); let d = await 段(p);
     見る('しまう: よそで直した所も、こちらの直しも、両方残る', 門.本.文.includes('けんじの段。') && 門.本.文.includes('よそで直したおわり。') && d.includes('よそで直したおわり。') && d.includes('けんじの段。'), [門.本.文, d]); 見る('しまう: 書く前の形が控えられる', Object.values(門.控え)[0].includes('はじめの段です。')); await 写す(p, '7_しまった');
-    await 押(p, 'ほかのこと'); await p.waitForTimeout(150); await 押(p, 'しまう前の形に戻す'); await p.waitForTimeout(700); d = await 段(p); 見る('しまう: 1回押すと、書く前の形に戻る', 門.本.文.includes('はじめの段です。') && !門.本.文.includes('けんじの段。') && d.includes('はじめの段です。'), [門.本.文, d]); 見る('しまう: まちがいなし', !p.誤.length, p.誤); await p.context().close();
+    await 押(p, 'ほかのこと'); await p.waitForTimeout(150); await 押(p, 'しまう前の形に戻す'); await p.waitForTimeout(700); d = await 段(p); 見る('しまう: 1回押すと、書く前の形に戻る', 門.本.文.includes('はじめの段です。') && !門.本.文.includes('けんじの段。') && d.includes('はじめの段です。'), [門.本.文, d]); 
+    // 同じ段が よそでも直されていた: 書庫には何も書かず、案として見せる
+    await 段を押す(p, 'はじめの段'); await 段を押す(p, 'はじめの段'); await p.locator('.ik-編 textarea').fill('こちらの直し。'); await 押(p, 'できた'); await p.waitForTimeout(300); 門.本 = { 文: 門.本.文.replace('はじめの段です。', 'よそが先に直した段。'), 版: 20 }; const 数前 = 門.書いた; await 押(p, 'しまう'); await p.waitForTimeout(700); d = await 段(p);
+    見る('しまう: 同じ段がぶつかったら 書庫には書かず、よその字を残して こちらの字は案に', 門.書いた === 数前 && 門.本.文.includes('よそが先に直した段。') && d.includes('よそが先に直した段。') && await p.evaluate(() => /こちらの直し。/.test(document.querySelector('.ik').innerText)), [門.本.文, d]);
+    見る('しまう: まちがいなし', !p.誤.length, p.誤); await p.context().close();
   }
 
   // ---------- 声（にせのマイク）と、長い文書
