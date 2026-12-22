@@ -6,7 +6,7 @@
 本館.塊を登録(
   {
     名前: "株の見張り",
-    版: "v4",
+    版: "v5",
     頭: "kmh",
     道具: ["席", "画面", "サーバー", "知らせ", "掲示板", "モード"],
     席: "メニュー",
@@ -70,6 +70,9 @@
       ".kmh-一覧{display:flex;flex-direction:column;gap:6px}" +
       ".kmh-行{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 10px;text-align:left;font:inherit;color:var(--本館-紙の字);background:var(--本館-紙の地);border:1px solid var(--本館-紙の枠);border-radius:10px;cursor:pointer}" +
       ".kmh-行の名{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}" +
+      ".kmh-何屋{display:block;font-size:12px;line-height:1.3;font-weight:400;color:var(--本館-紙の薄い字);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      ".kmh-紹介{margin:4px 0}.kmh-紹介 b{display:block}" +
+      ".kmh-箱 .kmh-理由 p{margin:7px 0}.kmh-知らせ{overflow-wrap:anywhere}.kmh-知らせ a,.kmh-紹介 a{color:inherit;text-decoration:underline}.kmh-下の字{display:block}" +
       ".kmh-行の値{flex:0 0 auto;font-size:13px;text-align:right}" +
       ".kmh-見出し{margin:4px 0 0;font-size:13px;font-weight:700;color:var(--本館-薄い文字)}" +
       ".kmh-表{width:100%;border-collapse:collapse;font-size:14px}" +
@@ -119,6 +122,54 @@
       開いた段 = {};
     var 注 = { 段: "入力", 取引: "買", コード: "9432", 持ちid: "", 株: 1, 口座: "特定", 理由: "分からない" },
       完了 = null;
+    // 何の会社か（12-23 けんじ「その会社が何の会社っていうのも見れるように」）。[一覧の短い言葉, カードの文, もとにした会社の資料]。良し悪しや買い時は書かない
+    var 会社の紹介 = {
+      "2269": ["ヨーグルトとチョコの会社", "牛乳、ヨーグルト、チョコレートなどの食品と、病院で使う薬やワクチンを作っている。売上の多くは食品で、「明治ブルガリアヨーグルト」や「きのこの山」が身近な会社。", "https://www.meiji.com/pdf/corporate/data/MeijiHoldingsCoLtd.pdf"],
+      "2502": ["ビールと飲みものの会社", "「アサヒスーパードライ」などのビールを中心に、お酒、飲みもの、食品を売ってかせぐ。日本だけでなく、ヨーロッパやオーストラリアの方でも売っていて、「三ツ矢サイダー」もここの会社。", "https://www.asahigroup-holdings.com/ir_library_file/file/securities2025_4q.pdf"],
+      "2801": ["しょうゆの会社", "しょうゆや、つゆ、豆乳を作って、日本と海外で売っている。売上がいちばん大きいのは、海外で日本などアジアの食品を仕入れて、お店などに売る「卸売（おろしうり）」の仕事の会社。", "https://www.kikkoman.com/jp/ir/assets/2801_2026yh.pdf"],
+      "2914": ["たばこの会社", "「メビウス」などのたばこを作り、世界の多くの国で売ってかせぐ。売上のほとんどはたばこで、ほかに「カトキチさぬきうどん」のような冷凍うどんやパックごはんも作っている会社。", "https://www.jti.co.jp/investors/library/securities_report/pdf/20260323_01.pdf"],
+      "1605": ["石油と天然ガスを掘る会社", "海外や日本の地下から石油や天然ガスを掘り出し、それを売ってかせぐ。売上がいちばん大きいのは石油で、家のガスや発電の燃料になる天然ガスも、オーストラリアなどで掘っている。", "https://www.inpex.com/ir/library/upload/result20260212.pdf"],
+      "5020": ["ガソリンの会社", "石油からガソリンや灯油などを作って売り、電気を作って売る仕事もしている。売上のほとんどは石油の製品で、街で見かける「ENEOS」のガソリンスタンドの会社。", "https://www.hd.eneos.co.jp/ir/performance_financial/segment/"],
+      "5401": ["鉄を作る会社", "車の体や電車のレール、飲みものの缶などの材料になる鉄を作って、いろいろな会社に売ってかせぐ。売上のほとんどは鉄で、アメリカの「USスチール」も子会社にしている。", "https://www.nipponsteel.com/ir/library/securityreport/pdf/nipponsteel_jp_br_2025_all.pdf"],
+      "4452": ["洗剤や日用品の会社", "「アタック」などの洗剤や「ビオレ」などの体を洗うもの、化粧品を売ってかせぐ。売上がいちばん大きいのは、洗剤や紙おむつなど清潔に暮らすための品の会社。", "https://www.kao.com/jp/investor-relations/individual/business/"],
+      "4063": ["いろいろな材料を作る会社", "ほかの会社が使う材料を作って売っている。売上が大きいのは、スマホなどの頭脳になる部品「半導体」の土台の板と、パイプや窓枠になる「塩ビ」というプラスチックの会社。", "https://www.shinetsu.co.jp/wp-content/uploads/2026/07/%E7%B5%B1%E5%90%88%E5%A0%B1%E5%91%8A%E6%9B%B82026.pdf"],
+      "4502": ["病院で使う薬の会社", "お医者さんが出す薬やワクチンを作り、世界の国々で売ってかせぐ。売上がいちばん大きいのはおなかの病気の薬で、腸の炎症をおさえる「エンタイビオ」が代表の会社。", "https://www.takeda.com/investors/events/interim-business-report/"],
+      "4568": ["がんの薬などを作る会社", "病院で使う薬を作り、世界で売ってかせぐ。売上がいちばん大きいのはがんの薬「エンハーツ」で、薬局で買える痛み止めの「ロキソニンS」やかぜ薬の「ルル」も出している会社。", "https://www.daiichisankyo.co.jp/investors/individual/about/"],
+      "8113": ["紙おむつと生理用品の会社", "紙おむつの「ムーニー」や生理用品の「ソフィ」、大人用おむつの「ライフリー」などを、日本や海外で売ってかせぐ。売上の多くは人が使う品で、ペットのごはんやトイレ用品も売っている。", "https://www.unicharm.co.jp/content/dam/sites/www_unicharm_co_jp/pdf/ir/library/securities/UC%E7%AC%AC66%E6%9C%9F_%E6%9C%89%E4%BE%A1%E8%A8%BC%E5%88%B8%E5%A0%B1%E5%91%8A%E6%9B%B8.pdf"],
+      "7203": ["車の会社", "「カローラ」や「アルファード」などの車を作り、世界中で売ってかせぐ。売上のほとんどは車で、車を買う人にお金を貸すローンや、車を長く貸すリースの仕事もしている。", "https://global.toyota/pages/global_toyota/ir/library/securities-report/archives/archives_2026_03.pdf"],
+      "6758": ["ゲームと音楽と映画の会社", "売上がいちばん大きいのは「プレイステーション」などのゲーム。ほかに音楽や映画、カメラやヘッドホン、スマホのカメラの目になる部品でもかせぐ会社。", "https://www.sony.com/ja/SonyInfo/IR/library/presen/er/pdf/25q4_sonypre.pdf"],
+      "6501": ["電気や鉄道を支える会社", "電気を送る設備、会社や役所のコンピューターの仕組み、工場やビルの設備の三つが、売上の大きな柱。鉄道の車両や信号も作っていて、作ったあとの手入れでもかせぐ。", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/files/2026/04/0427/2025_Anpre.pdf"],
+      "6861": ["工場の目になる機械の会社", "工場で、ものがあるかを見つけたり大きさを測ったりする「センサ」などの機械を売ってかせぐ。お店を通さず、社員が車や食品などの工場へ行って、直接売っている。", "https://www.keyence.co.jp/investor/business-model/"],
+      "7974": ["ゲームの会社", "「Nintendo Switch 2」などのゲーム機と、「マリオカート」や「どうぶつの森」などのソフトを売ってかせぐ。売上のほとんどはゲームで、映画やキャラクターグッズの仕事もしている。", "https://www.nintendo.co.jp/ir/pdf/2026/security_q2603.pdf"],
+      "1925": ["家や建物を建てる会社", "一戸建ての家やアパート、お店、荷物を置く大きな倉庫などを建てて、売ったり貸したりしてかせぐ。「ゼーボ」という家のほか、アパートやお店、倉庫などの建物も売上の大きな柱の会社。", "https://www.daiwahouse.co.jp/ir/events/pdf/260126.pdf"],
+      "1801": ["ビルやトンネルを造る会社", "ビルや工場などの建物と、トンネルやダム、道路などを造る工事を引き受けてかせぐ。売上がいちばん大きいのは建物の工事で、東京の国立競技場も、設計の会社と組んで造った会社。", "https://www.taisei.co.jp/ir/pdf/yuho.pdf"],
+      "8801": ["街や建物を貸す会社", "売上がいちばん大きいのは、オフィスビルや「ららぽーと」などのお店の建物を貸して、家賃をもらう仕事。マンションを売ったり、ホテルや東京ドームシティを運営したりもしている。", "https://www.mitsuifudosan.co.jp/corporate/ir/finance/segment/"],
+      "9020": ["東日本の鉄道の会社", "山手線や東北新幹線などの電車を走らせ、切符や定期のお金でかせぐ。売上がいちばん大きいのは鉄道などの運ぶ仕事で、駅ビルやホテル、駅のお店、「Suica」の仕事もしている。", "https://www.jreast.co.jp/investor/securitiesreport/2026/pdf/securitiesreport.pdf"],
+      "9101": ["船で荷物を運ぶ会社", "大きな船で、車や石炭、石油、ガスなどを世界中に運び、その運び賃でかせぐ。売上がいちばん大きいのは、荷物を倉庫であずかり、船や飛行機、トラックの手配もする「物流」の仕事の会社。", "https://www.nyk.com/ir/library/highlights/2025/__icsFiles/afieldfile/2026/05/11/260511_tanshin_jp.pdf"],
+      "8058": ["資源から食品まで扱う商社", "世界中でいろいろな商売をする総合商社。銅や鉄の原料、都市ガスのもとになる天然ガスでのもうけが大きく、コンビニのローソンもKDDIと半分ずつ持っている。", "https://www.mitsubishicorp.com/jp/ja/ir/library/meetings/pdf/260501/20260501j.pdf"],
+      "8031": ["鉄の原料から食品まで扱う商社", "鉄のもとになる鉄鉱石などの資源や、機械・発電所の仕事、天然ガスで多くをかせぐ総合商社(いろいろな商売をする会社)。コーヒーなど食べもののもとも扱っている。", "https://www.mitsui.com/jp/ja/ir/library/meeting/pdf/ja_263_4q_ta.pdf"],
+      "8001": ["ファミマを持つ商社", "服、食べもの、機械、ITなどを幅広く扱う総合商社で、コンビニのファミリーマートもグループの会社。もうけの多くは、鉄鉱石などの資源以外の商売から出ている。", "https://www.itochu.co.jp/ja/files/ITOCHU_investors_guide_J.pdf"],
+      "8002": ["食料や金属を扱う商社", "世界中でいろいろな商売をする総合商社。銅などの金属、コーヒーや穀物などの食料と農業、飛行機を貸す仕事などの金融・不動産が、もうけの柱になっている。", "https://www.marubeni.com/jp/news/2026/release/data/202605012-2J.pdf"],
+      "8053": ["サミットも手がける商社", "電気やガス、飛行機などを貸す仕事、銅などの資源、不動産で多くをかせぐ総合商社(いろいろな商売をする会社)。スーパーのサミットやケーブルテレビのJ:COMにも関わっている。", "https://www.sumitomocorp.com/-/media/Files/hq/ir/report/summary/2025/2603Presentation.pdf?sc_lang=ja"],
+      "9843": ["家具と暮らしの品の店", "家具や寝具、台所用品などを、自分たちで考えて作り、運び、ニトリのお店やネットで売ってかせぐ会社。夏のひんやり寝具「Nクール」やホームセンターの島忠も手がけている。", "https://www.nitorihd.co.jp/pdf/annual.pdf"],
+      "3382": ["セブン-イレブンの会社", "コンビニのセブン-イレブンを日本と海外で広げている会社。売上のほとんどはアメリカなど海外のお店からで、もうけは日本のお店と海外のお店が同じくらい出している。", "https://www.7andi.com/ir/financial/segment.html"],
+      "9983": ["ユニクロとGUの会社", "ユニクロやジーユー(GU)の服を自分たちで企画し、世界中のお店やネットで売ってかせぐ会社。いちばん売上が大きいのは海外のユニクロで、次が日本のユニクロ。", "https://www.fastretailing.com/jp/about/business/segment.html"],
+      "9432": ["ドコモを持つ通信の会社", "スマホのドコモや家の光回線、固定電話などの通信料でかせぐ会社。会社や役所のコンピューターの仕組みを作るNTTデータもグループにあり、これも大きな柱になっている。", "https://group.ntt/jp/business/"],
+      "9433": ["スマホのauの会社", "スマホの「au」などの通信料が売上の中心の会社。スマホ払いのau PAYなどお金のサービスや、会社向けの通信・ITの仕事でもかせぎ、ローソンの経営にも関わっている。", "https://www.kddi.com/extlib/files/corporate/ir/individual/index/kddi_overview_j.pdf"],
+      "9434": ["スマホの通信の会社", "スマホやネット回線の料金と、スマホ本体の販売が売上の中心の会社で、親会社のソフトバンクグループとは別の会社。LINEやYahoo!の広告、スマホ払いのPayPayでもかせぐ。", "https://www.softbank.jp/corp/ir/financials/analytics/"],
+      "4661": ["ディズニーリゾートの会社", "アメリカのディズニー社と契約し、東京ディズニーランドとディズニーシーを動かしている会社。売上の中心はパークのチケット、グッズ、食事で、ディズニーホテルでもかせぐ。", "https://individualinvestor.olc.co.jp/assets/pdf/document.pdf?1.1.0="],
+      "9503": ["関西の電気の会社", "原子力や火力、水力などで電気を作り、関西を中心に家や会社へ売ってかせぐ会社。電気を届ける電線の仕事、ネット回線の「eo光」、格安スマホの「mineo」もグループで手がけている。", "https://www.kepco.co.jp/ir/private/strength/index.html"],
+      "4704": ["ウイルスバスターの会社", "パソコンやスマホを守るソフト「ウイルスバスター」で知られる会社。売上の多くは、会社などをネットの攻撃から守る、法人向けの製品とサービスから出ている。", "https://www.trendmicro.com/content/dam/trendmicro/global/ja/about/investor-relations/reports-presentation/2026/2026q3/Y2026Q3_CFO_J_final.pdf"],
+      "3692": ["国産の防御ソフトの会社", "パソコンをネットの攻撃から守る国産ソフト「FFRI yarai」を作って売る会社。役所や、国の守りに関わる会社からたのまれる、攻撃の調査や分析の仕事でもかせぐ。", "https://www2.jpx.co.jp/disc/36920/140120261020553679.pdf"],
+      "4493": ["ホームページを守る会社", "ホームページをネットの攻撃から守るサービス「攻撃遮断くん」などを作っている会社。お客は主に会社で、サービスを使ってもらうあいだの月々の利用料でかせぐ。", "https://www.shadan-kun.com/"],
+      "2326": ["有害サイトを防ぐ会社", "見せたくないサイトを止める「i-FILTER」や、あやしいメールを止める「m-FILTER」を作る会社。学校・役所向けと会社向けが売上の二本柱で、ソフトの利用料でかせぐ。", "https://www.daj.jp/ir/data/daj2326_202603_4q_ref.pdf"],
+      "8306": ["三菱UFJ銀行の会社", "三菱UFJ銀行を中心に、信託銀行や証券、カードの会社をまとめている会社。預かったお金を人や会社に貸して受け取る利息が大きな柱で、いろいろな手数料でもかせぐ。", "https://www.mufg.jp/dam/ir/presentation/2025/pdf/slides2603_ja.pdf"],
+      "8316": ["三井住友銀行の会社", "三井住友銀行を中心に、カードや証券の会社をまとめ、お金を貸して受け取る利息や手数料でかせぐ会社。口座とカードなどを一つにまとめたサービス「Olive」も手がけている。", "https://www.smfg.co.jp/investor/kojin/pdf/material_202509.pdf"],
+      "8766": ["車や火災の保険の会社", "車の事故や火事にそなえる保険の会社、東京海上日動などをまとめている会社。みんなから集めた保険料がもとになる商売で、もうけは日本より海外の保険のほうが大きい。", "https://www.tokiomarinehd.com/a16lmp000000fm26-att/onepager.pdf"],
+      "8591": ["リースから広がった会社", "機械や車を長く貸す「リース」から始まり、いろいろな商売に広がった会社。生命保険、レンタカー、不動産、空港や水族館の運営、ほかの会社への投資など、多くの仕事でかせぐ。", "https://www.orix.co.jp/grp/pdf/company/ir/library/annual_report/AR2026J.pdf"],
+    };
+    // 動いた理由（12-23）。宿の門が拾った知らせ。答え・待ち の鍵は「日|コード」
+    var 知らせ帳 = { 状: "まだ", わけ: "", 答え: {}, 待ち: {}, 探し中: {}, 回: 0 };
     var 理由の並び = ["相場全体", "サイバー", "決算", "事故", "不祥事", "規則", "会計の不正", "分からない"];
     var 時の字 = { 寄付: "9:00（寄付き）", 後場: "12:30（後場の寄付き。終値で近づける）", 引け: "15:30（引け）", 今: "すぐ（取引の時間中）" };
     var 用語の辞書 = {
@@ -155,7 +206,7 @@
       "札:線": ["値動きの線", "値段の動きの小さなグラフ。日がたつと線になる。右に行くほど新しい日。"],
       "札:印": [
         "大きく動いた日の印",
-        "線の上の点と、下の日付の丸は、値段が大きく動いた日の印。前の日から ±2% 以上、または 25日平均から ±10% 以上動いた日。押すと、なぜ動いたかの見立てが出る。見立ては（推測）つきで、当たっているとは限らない。材料が足りないときは「分からない」と出す。投資のすすめではない。",
+        "線の上の点と、下の日付の丸は、値段が大きく動いた日の印。前の日から ±2% 以上、または 25日平均から ±10% 以上動いた日。押すと、その日の前後に会社が出した公式の知らせ（東証の適時開示）と、ニュースが出る。日経平均や同じ仲間の会社がその日どう動いたかも並ぶ。出ていた事実を並べるだけで、「これが理由」とは決めつけない。",
       ],
       "札:売り": ["売りの線", "ここまで上がったら売る、と先に決めておく値段。今の値段＋8%（セキュリティの会社は8%、ほかは5%。設定で変えられる）。欲ばらず、決めた所で売る練習のための線。"],
       "札:単元": ["単元株", "ふつうの買い方。日本の株はたいてい100株でひと組。100株買うといくらか、余力で買えるか（緑のチェック）が出る。"],
@@ -318,14 +369,14 @@
           : null;
       return { m, 列, 今: 今 ? 今.値 : null, 日: 今 ? 今.日 : "", 率: 今 ? 今.率 : null, 平均, 差: 平均 && 今 ? (今.値 / 平均 - 1) * 100 : null, 日数: 列.length };
     }
+    /** その会社の、いちばん新しい知らせ1つ（札の1行に出す） */
     function kmh最新の理由(コード) {
-      var 帳 = (様子 && 様子.見立て) || {},
-        最 = null;
-      Object.keys(帳).forEach(function (k) {
-        var i = k.indexOf("|"),
-          e = 帳[k];
-        if (i < 0 || k.slice(i + 1) !== コード || !e || typeof e.理由 !== "string" || e.理由.indexOf("（推測）") !== 0) return;
-        if (!最 || k.slice(0, i) > 最.日) 最 = { 日: k.slice(0, i), 理由: e.理由 };
+      var 最 = null;
+      Object.keys(知らせ帳.答え).forEach(function (k) {
+        if (k.split("|")[1] !== コード) return;
+        var a = 知らせ帳.答え[k],
+          x = (a.公 && a.公[0]) || (a.探 && a.探.行[0]);
+        if (x && (!最 || k.slice(0, 10) > 最.日)) 最 = { 日: k.slice(0, 10), 理由: "のころの知らせ: " + x.題 };
       });
       return 最;
     }
@@ -451,14 +502,170 @@
       }
       return 印;
     }
-    function kmh見立てを書く(c, 見) {
-      if (!見 || typeof 見.理由 !== "string") {
-        kmh要素("p", "", c, "まだ見立てがない（パソコンの係が材料を集めて書くと、ここに出る）");
+    /** 前の取引の日（値の帳にある、ひとつ前の日） */
+    function kmh前の日(日) {
+      return kmh日の並び()
+        .filter(function (d) {
+          return d < 日;
+        })
+        .pop() || "";
+    }
+    function kmh動いた率(コード, 日) {
+      var v = ((様子.日々 || {})[日] || {})[コード];
+      return v && v.率 != null ? v.率 : null;
+    }
+    /** 動いた理由の箱。中身は 知らせが届いたら その場で書き直す（ページは描き直さない） */
+    function kmh理由の箱(親, コード, 日) {
+      var c = kmh要素("div", "kmh-理由", 親);
+      c.setAttribute("data-kmh", "理由:" + 日 + "|" + コード);
+      kmh理由を書く(c, コード, 日);
+    }
+    function kmh理由の書き直し(鍵) {
+      if (!場) return;
+      Array.prototype.forEach.call(場.querySelectorAll('[data-kmh^="理由:"]'), function (c) {
+        var k = c.getAttribute("data-kmh").slice(3);
+        if (鍵 && k !== 鍵) return;
+        kmh理由を書く(c, k.split("|")[1], k.split("|")[0]);
+      });
+    }
+    function kmh知らせの行(親, x, 出どころ) {
+      var p = kmh要素("p", "kmh-知らせ", 親);
+      kmh要素("span", "kmh-小", p, (x.時 ? kmh日の字(x.時.slice(0, 10)) + " " + x.時.slice(11, 16) : kmh日の字(x.日)) + "　");
+      var 題;
+      if (x.url && /^https:\/\//.test(x.url)) {
+        題 = kmh要素("a", "", p, x.題);
+        題.href = x.url;
+        題.target = "_blank";
+        題.rel = "noopener noreferrer";
+      } else 題 = kmh要素("span", "", p, x.題);
+      題.setAttribute("data-kmh", "知らせの題");
+      var 下 = [x.や || x.要 || "", 出どころ].filter(Boolean).join("・");
+      if (下) kmh要素("span", "kmh-小 kmh-下の字", p, 下);
+    }
+    function kmh理由を書く(c, コード, 日) {
+      c.textContent = "";
+      var 鍵 = 日 + "|" + コード,
+        a = 知らせ帳.答え[鍵] || {},
+        率 = kmh動いた率(コード, 日),
+        指数か = コード === "NI225",
+        公 = a.公 || [],
+        網 = (a.探 && a.探.行) || [];
+      // 1) その日の市場と、同じ仲間の会社（値の帳から数えるだけ。いつでも出る）
+      var 文々 = [],
+        日経 = 指数か ? null : kmh動いた率("NI225", 日),
+        自 = ((様子 && 様子.見張る) || []).filter(function (m) { return m.コード === コード; })[0],
+        仲 = 自 && !指数か
+          ? 様子.見張る.filter(function (m) { return m.業 === 自.業 && m.コード !== コード && m.種 !== "指数" && kmh動いた率(m.コード, 日) != null; })
+          : [];
+      if (率 != null && Math.abs(率) < 2) 文々.push("この日だけの動きではなく、何日もかけて 25日平均から離れた。");
+      if (日経 != null) 文々.push("この日、日本の株ぜんたい（日経平均）は " + kmh率(日経) + "。");
+      if (仲.length >= 2) {
+        var 平 = 仲.reduce(function (x, m) { return x + kmh動いた率(m.コード, 日); }, 0) / 仲.length;
+        文々.push("同じ「" + 自.業 + "」のほかの" + 仲.length + "社は、ならすと " + kmh率(Math.round(平 * 10) / 10) + "。");
+      }
+      if (文々.length) kmh要素("p", "", c, 文々.join(""));
+      // 2) 会社が出した公式の知らせ
+      if (公.length) {
+        kmh要素("p", "kmh-小", c, "この日の前後に、会社が出した知らせ");
+        公.forEach(function (x) { kmh知らせの行(c, x, ""); });
+      } else if (a.公 && !網.length) kmh要素("p", "", c, "会社の公式の知らせは、この日の前後には出ていなかった。");
+      else if (!a.公 && !指数か && !網.length) {
+        if (知らせ帳.状 === "取っている") kmh要素("p", "kmh-小", c, "会社の公式の知らせを見に行っている…");
+        else if (知らせ帳.状 === "だめ") kmh要素("p", "", c, "会社の公式の知らせを、今は見に行けなかった（" + 知らせ帳.わけ + "）。次にこのページを開いた時に、もう一度見に行く。");
+        else if (a.遠) kmh要素("p", "", c, "会社の公式の知らせは、この日の分までさかのぼれなかった。");
+      }
+      // 3) ネットのニュース
+      if (網.length) {
+        kmh要素("p", "kmh-小", c, "このころのニュース");
+        網.forEach(function (x) { kmh知らせの行(c, x, x.所); });
+      } else if (a.探) kmh要素("p", "", c, "ネットも探したけれど、はっきりした知らせは見つからなかった。");
+      if (公.length || 網.length) kmh要素("p", "kmh-小", c, "出ていた知らせを並べただけ。これで動いたとは言い切れない。");
+      if (網.length || 知らせ帳.状 !== "来た" || !知らせ帳.探せる) return;
+      var 探 = 知らせ帳.探し中[鍵],
+        待 = 知らせ帳.待ち[鍵];
+      if (探 === true) {
+        kmh要素("p", "kmh-小", c, "🔎 ニュースを探している…（1分くらいかかることがある）").setAttribute("data-kmh", "探し中");
         return;
       }
-      kmh要素("p", "", c, 見.理由);
-      kmh要素("p", "kmh-小", c, "確からしさ: " + (見.確からしさ || "低") + (見.型 ? "・型: " + 見.型 : ""));
-      if ((見.材料 || []).length) kmh要素("p", "kmh-小", c, "材料: " + 見.材料.join(" / "));
+      if (探) kmh要素("p", "kmh-小", c, "探せなかった（" + 探 + "）");
+      else if (!a.探 && 待) kmh要素("p", "kmh-小", c, "ニュースは " + kmh時の字(待) + " ごろに自分で探す。").setAttribute("data-kmh", "次に探す時");
+      kmhボタン(a.探 ? "🔎 もう一度探す" : "🔎 今すぐニュースを探す", kmh要素("div", "kmh-操作", c), function () { kmhニュースを探す(コード, 日); }, "探す:" + 鍵);
+    }
+    function kmh時の字(ms) {
+      var d = new Date(ms + 9 * 36e5).toISOString(),
+        日 = d.slice(0, 10);
+      return (日 === kmh時刻().日 ? "今日" : kmh日の字(日)) + " " + d.slice(11, 16).replace(/^0/, "");
+    }
+    /** 大きく動いた日（出る30日ぶん・全部の会社）の知らせを、宿の門へ聞く。買った株かどうかは送らない（いつも全部の会社を聞く） */
+    function kmh知らせを読む() {
+      if (!様子 || !様子.帳 || !道具.サーバー.知らせ) { 知らせ帳.状 = "だめ"; 知らせ帳.わけ = "この宿にはまだ口がない"; return; }
+      var 見る = [],
+        名 = {},
+        回 = ++知らせ帳.回;
+      様子.見張る.forEach(function (m) {
+        if (m.種 === "指数") return;
+        var 列 = kmh値の列(m.コード),
+          先 = Math.max(0, 列.length - 30);
+        名[m.コード] = m.名;
+        列.slice(先).forEach(function (v, i) {
+          if (kmh大きな動き(列, 先 + i).length) 見る.push([v.日, i + 先 > 0 ? 列[i + 先 - 1].日 : "", m.コード, v.率 || 0]);
+        });
+      });
+      if (!見る.length) return;
+      if (知らせ帳.状 !== "来た") 知らせ帳.状 = "取っている";
+      function 一度(n) {
+        return 道具.サーバー.知らせ({ 見る: 見る, 名: 名 }).then(function (r) {
+          if (回 !== 知らせ帳.回) return;
+          if (!r || !r.答え) throw new Error((r && r.わけ) || "返事が空");
+          Object.keys(r.答え).forEach(function (k) { 知らせ帳.答え[k] = r.答え[k]; });
+          知らせ帳.待ち = r.待ち || {};
+          知らせ帳.探せる = !!r.探せる;
+          知らせ帳.わけ = r.つながらない || "";
+          知らせ帳.状 = r.続き ? "取っている" : r.つながらない ? "だめ" : "来た";
+          kmh理由の書き直し();
+          if (r.続き && n < 8) return 一度(n + 1);
+          if (r.続き) { 知らせ帳.状 = "来た"; kmh理由の書き直し(); }
+        });
+      }
+      一度(0).catch(function (e) {
+        if (回 !== 知らせ帳.回) return;
+        知らせ帳.状 = "だめ";
+        知らせ帳.わけ = String((e && e.message) || e).slice(0, 80);
+        kmh理由の書き直し();
+      });
+    }
+    function kmhニュースを探す(コード, 日) {
+      var 鍵 = 日 + "|" + コード,
+        名 = {};
+      if (知らせ帳.探し中[鍵] === true) return;
+      様子.見張る.forEach(function (m) { if (m.コード === コード) 名[コード] = m.名; });
+      知らせ帳.探し中[鍵] = true;
+      kmh理由の書き直し(鍵);
+      道具.サーバー.知らせ({ 探す: [日, kmh前の日(日), コード, kmh動いた率(コード, 日) || 0], 名: 名 }).then(
+        function (r) {
+          if (r && r.探した) {
+            知らせ帳.答え[鍵] = Object.assign({}, 知らせ帳.答え[鍵], { 探: r.探した });
+            delete 知らせ帳.探し中[鍵];
+          } else 知らせ帳.探し中[鍵] = String((r && r.わけ) || "返事が空").slice(0, 60);
+          kmh理由の書き直し(鍵);
+        },
+        function (e) {
+          知らせ帳.探し中[鍵] = String((e && e.message) || e).slice(0, 60);
+          kmh理由の書き直し(鍵);
+        },
+      );
+    }
+    function kmh紹介(c, コード) {
+      var x = 会社の紹介[コード];
+      if (!x) return;
+      var p = kmh要素("p", "kmh-紹介", c);
+      p.setAttribute("data-kmh", "何の会社:" + コード);
+      kmh要素("b", "", p, "🏢 " + x[0]);
+      kmh要素("span", "", p, x[1] + " ");
+      var e = kmh要素("a", "kmh-小", p, "会社の資料");
+      e.href = x[2];
+      e.target = "_blank";
+      e.rel = "noopener noreferrer";
     }
     function kmh目盛(親, コード, 日々) {
       var n = 日々.length;
@@ -506,7 +713,7 @@
         b.type = "button";
         b.setAttribute("data-kmh", "印:" + コード + ":" + e.日);
         b.setAttribute("aria-expanded", "false");
-        b.setAttribute("aria-label", e.日 + " の見立て");
+        b.setAttribute("aria-label", e.日 + " に動いた理由");
         b.onclick = function () {
           var 次 = 行.nextSibling,
             鍵 = "印の札:" + コード + ":" + e.日;
@@ -524,7 +731,7 @@
           c.className = "本館部品-紙のカード kmh-説明";
           c.setAttribute("data-kmh", 鍵);
           kmh要素("div", "kmh-説明の頭", c).textContent = e.日.slice(5).replace("-", "/") + "（" + e.わけ.join("・") + "）";
-          kmh見立てを書く(c, ((様子 && 様子.見立て) || {})[e.日 + "|" + コード]);
+          kmh理由の箱(c, コード, e.日);
           行.parentNode.insertBefore(c, 行.nextSibling);
           b.setAttribute("aria-expanded", "true");
         };
@@ -559,7 +766,7 @@
           .forEach(function (e) {
             var 日 = kmh要素("div", "kmh-全部の日", c);
             kmh要素("p", "kmh-札の頭", 日, e.日.replace(/-/g, "/") + "（" + e.わけ.join("・") + "）");
-            kmh見立てを書く(日, ((様子 && 様子.見立て) || {})[e.日 + "|" + コード]);
+            kmh理由の箱(日, コード, e.日);
           });
         操.parentNode.insertBefore(c, 操.nextSibling);
         全.setAttribute("aria-expanded", "true");
@@ -701,6 +908,7 @@
         var 理 = kmh要素("p", "kmh-小", c, 最.日.slice(5).replace("-", "/") + " " + 最.理由);
         理.setAttribute("data-kmh", "札の理由");
       }
+      kmh紹介(c, m.コード);
       if (雨) kmh要素("p", "", c, "理由のめやす: " + x.理由 + (x.理由 === "相場全体" ? "（日経が −3% 以下）" : "（ニュースで確かめる）"));
       if (x.列.length) {
         var 先 = Math.max(0, x.列.length - 30),
@@ -803,7 +1011,8 @@
           行.setAttribute("data-kmh", "行:" + x.m.コード);
           行.setAttribute("aria-expanded", 開いた札[x.m.コード] ? "true" : "false");
           var 額100 = x.今 > 0 ? x.今 * 単元 : null;
-          kmh要素("span", "kmh-行の名", 行, (額100 != null && 額100 <= お.余力 ? "✅ " : x.今 > 0 && x.今 * 1.05 <= お.余力 ? "🪙 " : "・ ") + x.m.名);
+          var 名箱 = kmh要素("span", "kmh-行の名", 行, (額100 != null && 額100 <= お.余力 ? "✅ " : x.今 > 0 && x.今 * 1.05 <= お.余力 ? "🪙 " : "・ ") + x.m.名);
+          if (会社の紹介[x.m.コード]) kmh要素("span", "kmh-何屋", 名箱, 会社の紹介[x.m.コード][0]);
           kmh色(kmh要素("span", "kmh-行の値", 行, kmh値(x.今) + "円 " + kmh率(x.率)), x.率);
           行.onclick = function () {
             開いた札[x.m.コード] = !開いた札[x.m.コード];
@@ -1638,6 +1847,7 @@
       if (日 >= 見直し) kmh要素("span", "kmh-印 kmh-赤", 印, "🔍 買ってから " + 日 + "日。自分で決めた見直しの日");
       if (p.売り中) kmh要素("span", "kmh-印", 印, "⏳ 売り注文中 " + p.売り中 + "株");
       kmh要素("p", "kmh-小", c, "売りの線 " + kmh値(線) + "円（⚙ 設定で自分が決めた +" + 目標 + "%）・持って " + 日 + "日（休みの日は数えない）・" + (p.口座 || "特定"));
+      kmh紹介(c, p.コード);
       if (m) kmhリンク(c, m);
       kmhボタン("💴 売る注文へ", kmh要素("div", "kmh-操作", c), function () { kmh売りへ(p); }, "売る").disabled = 忙しい || x.今 == null || p.株 - (p.売り中 || 0) <= 0;
     }
@@ -1870,6 +2080,7 @@
       取った時 = Date.now();
       読めない = "";
       if (様子.取り && 様子.取り.わけ) 道具.知らせ.出す("株のシミュレーター: 値を取れなかった（前の値で見せるね）");
+      kmh知らせを読む();
     }
     function kmh読む(取り直す) {
       忙しい = true;
