@@ -100,7 +100,7 @@
     document.getElementById('宿-入り直す').onclick = function () { try { sessionStorage.removeItem('chat-koe-入り直し'); } catch (e) { } location.replace(行き先('入り直し')); };
   }
   // このページ自体が古い写しなら（版がちがえば）その場で1回だけ読み直す。戻るボタンで出た古い画面（bfcache）も同じ
-  var この版 = '1222-1948';
+  var この版 = '1222-1959';
   function 版を見る(はじめ) {
     return fetch('版.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var v = String(j.版 || '');
@@ -115,6 +115,14 @@
   始める(この版); 版を見る(true);
   window.addEventListener('pageshow', function (ev) { if (ev.persisted) 版を見る(false); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) 版を見る(false); });
+  // 12-22 夜（ケンジの小窓が 1802 のまま、新しい版に気づかなかった）: 小窓の浮いた窓は閉じても隠れるだけで、ページは「見えている」ままなので
+  //   visibilitychange が来ない。だから 3分ごとと、触った時（1分に1回まで）にも 版.json を見る（版.json は門を通らない静かな写しで、無料・数の上限なし）。
+  //   字を打っている途中（欄に字がある）なら、読み直しは打ち終わるまで待つ
+  var 前に見た = Date.now();
+  function 打っている() { var a = document.activeElement; return !!(a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && String(a.value || '').trim()) || !!(a && a.isContentEditable); }
+  function 時々見る(間) { if (document.hidden || Date.now() - 前に見た < 間 || 打っている()) return; 前に見た = Date.now(); 版を見る(false); }
+  setInterval(function () { 時々見る(180000); }, 30000);
+  ['pointerdown', 'focus'].forEach(function (n) { window.addEventListener(n, function () { 時々見る(60000); }, true); });
 })();
 </script>
 </body></html>
