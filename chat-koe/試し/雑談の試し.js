@@ -1,4 +1,4 @@
-// 雑談の部屋と円卓の試し（12-22）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/雑談の試し.js [写す先] [話|形]（組を書くと その組だけ。2つを同時に走らせられる）
+// 雑談の部屋と円卓の試し（12-22）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/雑談の試し.js [写す先] [話|形|願]（組を書くと その組だけ。2つを同時に走らせられる）
 // ・にせの門（宿の入口の決まり = 本文1000字・前12件・台本は4人だけ を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・見る所: 呼ぶのは1回だけ／呼ばれた子が必ず出る／司令室と混ざらない／2つの端末で同じ／門へ書く行は1行1回／円卓は1つの物が2か所から開く／形（小窓・スマホ・広い）
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
@@ -7,10 +7,10 @@ const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charse
 let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)))); }
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] });
-  const 帳 = new Map(), 雑 = [], すぐ = [], 預 = [], 書 = {}; let 返し = null, 時計 = Date.now();
+  const 帳 = new Map(), 雑 = [], すぐ = [], 預 = [], 書 = {}; const 調 = [], 宿 = []; let 調返し = null, 返し = null, 時計 = Date.now();
   function 台本に(t) { return String(t).split('\n').map(s => /^\s*(愛莉|ミスト|奈央|ヒナタ)\s*[:：]\s*(.+)$/.exec(s.trim())).filter(Boolean).map(m => ({ だれ: m[1], 文: m[2].replace(/[*「」『』]/g, '').slice(0, 200) })).slice(0, 6); }
-  async function 開く(幅, 高) {
-    const ctx = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block' }), p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200)));
+  async function 開く(幅, 高, 場所) {
+    const ctx = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block' }), p = (場所 && (await ctx.grantPermissions(['geolocation']), await ctx.setGeolocation(場所)), await ctx.newPage()); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200)));
     await p.route(/.*/, async r => {
       const q = r.request(), u = new URL(q.url()); if (u.hostname !== 'yado.test') return r.abort();
       const 体 = q.postData() || '';
@@ -20,6 +20,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
         if (d.話) { const から = +d.話.から || 0; (d.話.出す || []).forEach(x => { 書[x.id] = (書[x.id] || 0) + 1; 帳.set(x.id, { x, t: ++時計 }); }); return r.fulfill({ json: { 行々: [...帳.values()].filter(v => v.t > から).map(v => v.x), 今: 時計 + 3000 } }); }
         return r.fulfill({ json: { 値: {}, 答え: [], 帳: [] } });
       }
+      if (u.pathname === '/_shirabe') { const d = JSON.parse(体); 調.push(d); await new Promise(f => setTimeout(f, 1500)); const a = 調返し(d); return a ? r.fulfill({ json: a }) : r.fulfill({ status: 502, json: { わけ: '試し' } }); }
       if (u.pathname === '/_saki') {
         const 道 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {};
         if (道 === 'チャット/みんな') {
@@ -27,6 +28,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
           const 台 = 台本に(t); return r.fulfill({ json: { 台本: 台, 文: 台.length ? '' : t.replace(/[*「」『』]/g, '').slice(0, 600), だれ: '愛莉' } });
         }
         if (道 === 'チャット/話す') { すぐ.push(d); return r.fulfill({ json: { 文: /おすすめ/.test(d.本文) && /青い帽子/.test(d.本文) ? 'おすすめ: 土曜に行く\n質問: 何時がいい？' : '試しの返事だよ。', だれ: '愛莉' } }); }
+        if (/^カレンダー\//.test(道)) { 宿.push([道, d]); if (道.endsWith('/始め')) return r.fulfill({ json: { 済: true, 暦: [{ id: 'hoka', 名: 'ほか' }, { id: 'omo', 名: 'ケンジ', 主: true }], 月の予定: { 済: true, 予定: {} } } }); return r.fulfill({ json: 宿.だめ ? { 済: false, わけ: '試しのだめ' } : { 済: true, id: 't1' } }); }
         if (/預けた手紙/.test(道)) { 預.push(d); return r.fulfill({ json: { 受けた: true, 答え: { id: '20261222-120000-abcd' } } }); }
         return r.fulfill({ status: 502, json: { わけ: '試し' } });
       }
@@ -47,7 +49,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
   const 泡 = p => p.evaluate(() => [...document.querySelectorAll('.zd-列 .awa')].map(e => e.getAttribute('data-名') + ':' + e.querySelector('.awa-文').textContent));
   const 配線 = p => p.evaluate(() => { const m = document.body.innerText.match(/⚠ 配線[^\n]*/); return m ? m[0] : ''; });
 
-  if (組 !== '形') {
+  if (!組 || 組 === '話') {
   // ---------- ① スマホ
   let p = await 開く(390, 800);
   見る('読みこみでまちがいなし', !p.誤.length, p.誤); 見る('⚠ 配線 が出ていない', !(await 配線(p)), await 配線(p));
@@ -98,7 +100,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
 
   }
   // ---------- ④ 形: 小さい窓でも 欄・最新へ・タブが重ならない
-  if (組 !== '話') for (const [幅, 高] of [[360, 560], [390, 800], [820, 700], [1280, 800]]) {
+  if (!組 || 組 === '形') for (const [幅, 高] of [[360, 560], [390, 800], [820, 700], [1280, 800]]) {
     if (!帳.size) for (let i = 0; i < 24; i++) 帳.set('wtameshi' + (100 + i), { x: { id: 'wtameshi' + (100 + i), だれ: i % 3 ? ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'][i % 5] : 'けんじ', 文: '見本の' + (i + 1) + '行め。みんなで話しているところだよ', 時: Date.now() - 9e6 + i * 6e4, 更: Date.now() - 9e6 + i * 6e4, 部屋: '雑談' }, t: ++時計 });
     const s = await 開く(幅, 高);
     for (const n of ['雑談', '円卓']) {
@@ -108,6 +110,40 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
       見る(幅 + '×' + 高 + ' ' + n + ' 重ならない', !r.欄と棒 && r.欄が画面の中 && !r.最新と欄 && r.主の高さ >= 44 && !r.横はみ出し, r); await 写す(s, '形_' + 幅 + '_' + n);
     }
     await s.context().close();
+  }
+  // ---------- ⑤ 版2: 調べ物とお願い
+  if (!組 || 組 === '願') {
+    帳.clear(); 雑.length = 0; const s = await 開く(390, 800, { latitude: 35.123456, longitude: 139.654321 }); await 部屋へ(s, '雑談'); await 写す(s, '願0_空');
+    const 店 = [{ 名: '試し飯店', 緯: 35.1300, 経: 139.6543, 時間: 'Mo-Sa 11:00-22:00; Su off' }, { 名: '見本軒', 緯: 35.1240, 経: 139.6545, 時間: '' }, { 名: '遠い楼', 緯: 35.15, 経: 139.67, 時間: '' }, { 名: '作り菜館', 緯: 35.1250, 経: 139.6560, 時間: '24/7' }];
+    返し = d => /お茶/.test(d.本文) ? '【愛莉】: お茶いいね〜♪' : '【奈央】: けんじは食いしんぼうですからね\n【ヒナタ】: おっ、調べてくるわ\n〔調べ｜近く｜中華料理｜〕'; 調返し = () => ({ 店, 行: [{ 名: '試し飯店', 言: '餃子が評判', url: 'https://example.com/a(1)', 題: '町の店の話' }], 元: [] });
+    await 話す(s, '.zd-面', 'この近くにおいしい中華料理屋ないかな？', 2700);
+    見る('印は泡に出ない', !(await 泡(s)).join().includes('〔') && (await 泡(s)).length === 3, await 泡(s)); 見る('調べている間の印が出る', (await 字(s, '.zd-調べ中')).length === 1); await 写す(s, '願1_調べ中');
+    await 話す(s, '.zd-面', 'お茶でも飲もう', 2600); const 泡1 = await 泡(s);
+    見る('調べている間も ほかの子と話せて、答えも届く', 泡1.some(t => t === '愛莉:お茶いいね〜♪') && 泡1.some(t => /^ヒナタ:近くやと/.test(t)), 泡1);
+    見る('場所は約1kmに丸めて1回だけ送る・町の名や細かい場所は送らない', 調.length === 1 && 調[0].緯 === 35.12 && 調[0].経 === 139.65 && Object.keys(調[0]).join() === '種,探す,緯,経', 調);
+    const 答 = 泡1.find(t => /^ヒナタ:近くやと/.test(t)) || ''; 見る('近い順に3つ・時間は日本語', /1\. 見本軒 約\d+m[\s\S]*2\. 作り菜館 約\d+m・24時間[\s\S]*3\. 試し飯店 約\d+m・月-土 11:00-22:00 \/ 日 休み/.test(答) && !答.includes('遠い楼'), 答);
+    const 鎖 = await s.evaluate(() => [...document.querySelectorAll('.zd-列 a.awa-リンク')].map(a => a.href)); 見る('店・記事・口コミの地図がリンクで押せる', 鎖.length === 6 && 鎖.some(h => h.startsWith('https://example.com/a%281%29')) && 鎖.some(h => /maps\/search\/\?api=1/.test(h)), 鎖); 見る('帳に細かい場所が残らない', !JSON.stringify([...帳.values()]).match(/35\.1234|139\.6543(?!0)\d/)); await 写す(s, '願2_答え');
+    // 印を忘れても、近くの店の頼みなら調べに行く
+    調.length = 0; 返し = () => '【ヒナタ】: おっ、ラーメンやな'; await 話す(s, '.zd-面', '近所でラーメン食べられる所、どこかある？', 4600); 見る('印を忘れても調べに行く', 調.length === 1 && 調[0].探す === 'ラーメン', 調);
+    // 何も見つからない・だめな時は 作らない
+    調返し = () => ({ 店: [], 行: [], 地図のわけ: '', 網のわけ: '' }); await 話す(s, '.zd-面', '近くに寿司屋ないかな', 4600); 見る('ない時は 見つからんかった と言う', /見つからんかったわ/.test((await 泡(s)).slice(-1)[0]), (await 泡(s)).slice(-1));
+    // 町: 言っていない町は使わない
+    調.length = 0; 返し = () => '【ヒナタ】: 調べてくるわ\n〔調べ｜近く｜カフェ｜作り町〕'; await 話す(s, '.zd-面', 'いいカフェ知らない？', 4600); 見る('言っていない町では探さず、場所を聞く', !調.length && /どのへんで探そか/.test((await 泡(s)).slice(-1)[0]), [調, (await 泡(s)).slice(-1)]);
+    調返し = () => ({ 店, 中心: { 緯: 35.12, 経: 139.65 }, 行: [] }); 返し = () => '【ヒナタ】: まかしとき\n〔調べ｜近く｜カフェ｜見本町〕'; await 話す(s, '.zd-面', '見本町あたりで', 4600); 見る('言った町で探す・距離は出さない', 調.length === 1 && 調[0].町 === '見本町' && !/約\d/.test((await 泡(s)).slice(-1)[0]) && /見本町やと/.test((await 泡(s)).slice(-1)[0]), [調, (await 泡(s)).slice(-1)]);
+    // ネット
+    調.length = 0; 調返し = () => ({ 行: [{ 名: '試しの答え', 言: '', url: 'https://example.com/b', 題: '' }], 元: [] }); 返し = () => '【ヒナタ】: 調べてくるわ\n〔調べ｜ネット｜冬至 かぼちゃ 理由〕'; await 話す(s, '.zd-面', '冬至にかぼちゃ食べるのなんで？', 4600); 見る('ネットの調べ物', 調.length === 1 && 調[0].文 === '冬至 かぼちゃ 理由' && /試しの答え example\.com/.test((await 泡(s)).slice(-1)[0]), [調, (await 泡(s)).slice(-1)]);
+    調返し = () => null; await 話す(s, '.zd-面', '冬至にかぼちゃ食べるのなんで？', 4600); 見る('止まっても わけ と自分で検索するリンク', /行けへんかったわ/.test((await 泡(s)).slice(-1)[0]) && !(await 字(s, '.zd-調べ中')).length, (await 泡(s)).slice(-1));
+    // お願い
+    宿.length = 0; 返し = () => '【奈央】: これで入れますね？\n〔予定｜歯医者｜2027-01-09｜10:00｜｜駅前〕\n〔やること｜保険証を出す｜2027-01-08〕\n〔メモ｜歯みがき粉を買う〕'; await 話す(s, '.zd-面', '1月9日10時に歯医者入れて', 2600);
+    見る('押す前は何も書かない・札に中身と曜日', !宿.length && /1月9日（土） 10:00〜11:00 歯医者（駅前）/.test((await 字(s, '.zd-札')).join()), [宿, await 字(s, '.zd-札')]); await 写す(s, '願3_札');
+    宿.だめ = true; await s.locator('.zd-入れる').click(); await s.waitForTimeout(900); 見る('だめな時は わけ が出て、もう一度押せる', /試しのだめ/.test((await 字(s, '.zd-札')).join()) && (await 字(s, '.zd-入れる'))[0] === 'もう一度入れる', await 字(s, '.zd-札'));
+    宿.だめ = false; 宿.length = 0; await s.locator('.zd-入れる').click(); await s.waitForTimeout(1200); 見る('押したら1回ずつ入る・いつものカレンダーへ', 宿.map(x => x[0]).join() === 'カレンダー/始め,カレンダー/予定を入れる,カレンダー/やることを足す' && 宿[1][1].暦 === 'omo' && 宿[1][1].日 === '2027-01-09' && 宿[1][1].終わり === '11:00' && /入れたよ/.test((await 字(s, '.zd-札')).join()) && !(await 字(s, '.zd-入れる')).length, [宿, await 字(s, '.zd-札')]); await 写す(s, '願4_入れた');
+    見る('メモに1枚ふえる', await s.evaluate(() => Object.keys(localStorage).some(k => /書く/.test(k) && localStorage[k].includes('歯みがき粉を買う'))));
+    返し = () => '【愛莉】: これで入れるね？\n〔やること｜牛乳を買う｜〕'; 宿.length = 0; await 話す(s, '.zd-面', '牛乳買うのやることに', 2600); await s.locator('.zd-やめる').click(); await s.waitForTimeout(400); 見る('やめる で何も書かない', !宿.length && /やめたよ/.test((await 字(s, '.zd-札')).slice(-1)[0]));
+    返し = () => '【愛莉】: うん\n〔予定｜変な日｜2027-02-31｜｜｜〕'; await 話す(s, '.zd-面', '2月31日に入れて', 2600); 見る('ない日にちは札にしない', (await 字(s, '.zd-札')).length === 2 && /日にち/.test((await 字(s, '.zd-様')).join()), await 字(s, '.zd-様'));
+    見る('呼びは1通に1回・決まりに収まる', 雑.every(d => d.本文.length <= 1000 && d.前.length <= 12 && d.前.every(x => x.文.length <= 500)), 雑.map(d => [d.本文.length, d.前.length])); 見る('お願いの組 まちがいなし', !s.誤.length && !(await 配線(s)), [s.誤, await 配線(s)]);
+    // 場所の許可がない端末
+    調.length = 0; 帳.clear(); const t = await 開く(360, 560); await 部屋へ(t, '雑談'); 返し = () => '【ヒナタ】: 調べてくるわ\n〔調べ｜近く｜中華｜〕'; await 話す(t, '.zd-面', 'この近くに中華ない？', 3600); 見る('許可がなければ 町を聞く（門は呼ばない）', !調.length && /どの町で探そか/.test((await 泡(t)).slice(-1)[0]), (await 泡(t)).slice(-1));
   }
   await b.close(); console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
 })();

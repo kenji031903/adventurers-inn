@@ -16,4 +16,5 @@ wrangler.jsonc
 *.md
 yado-gate.js
 yado-line.js
+yado-shirabe.js
 komado-app

@@ -1805,3 +1805,14 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 @media (min-height:760px){.bk-部屋{min-height:230px}.bk-札たち{min-height:128px}}
 .bk-箱>.nyu,.bk-下,.bk-頭{flex-shrink:0}
 @media (max-height:640px){.bk-部屋{min-height:166px;margin-top:12px}.bk-札たち{min-height:44px}.bk-空{font-size:12px;padding:2px 4px}.et-面>.ch-外頭{padding:3px 8px}.bk-頭{padding:3px 10px}}
+/* 12-22 雑談: ヒナタの調べ物と、お願いの札 */
+.zd-調べ中{align-self:flex-start;margin:4px 0 6px 52px;font-size:13px;color:var(--薄い文字,#8a6f50)}
+.zd-札{margin:6px 0 2px;padding:10px 12px;border:1px solid #c8ab6c;border-radius:12px;background:#fffaf0;color:#4a3410;font-size:14px;line-height:1.55;max-width:100%;overflow-wrap:anywhere}
+.zd-札の品+.zd-札の品{margin-top:4px}
+.zd-札の下{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.zd-札の下 button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #c8ab6c;background:#fff;color:#5a3d06;font:inherit;font-weight:700;cursor:pointer}
+.zd-札の下 .zd-入れる{background:#5a3d06;color:#fff;border-color:#5a3d06}
+.zd-札の下 button:disabled{opacity:.6}
+.zd-札の済{margin-top:6px;font-weight:700}
+.zd-札のわけ{margin-top:6px;color:#a3341f}
+.zd-札[data-状="やめた"]{opacity:.65}

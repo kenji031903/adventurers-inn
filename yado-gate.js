@@ -15,6 +15,7 @@
 //   ・倉は Cloudflare の中だけ（中身はケンジの宿の返事と同じ。外へは出さない）。1つ 1.9MB を超える返事は写さない
 import { DurableObject } from 'cloudflare:workers';
 import { LINEの帳 } from './yado-line.js'; // 12-22 選んだ人の LINE（/_line）。中身は yado-line.js だけが知っている
+import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（/_shirabe）
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -439,7 +440,7 @@ export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([本館を起こす(env).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { }), (env.KURA ? 鈴を確かめる(env, false) : Promise.resolve()).catch(() => { })])); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line') return env.ASSETS.fetch(req);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe') return env.ASSETS.fetch(req);
     const 読む道 = u.pathname === '/_key' || u.pathname === '/_suzu';
     if (req.method !== (読む道 ? 'GET' : 'POST')) return 返す({ わけ: 読む道 ? 'GET だけ' : 'POST だけ' }, 405);
     let ok = false; try { ok = await 通った人か(req); } catch (e) { return 返す({ わけ: '確かめられない' }, 503); }
@@ -451,6 +452,11 @@ export default {
     // 12-22 ケンジ「進捗で質問が読めない。サーバー500」: 門の中で投げた（宿へつながらない・倉が止まった など）ときも 500 にせず、どこで止まったかを返す
     if (u.pathname === '/_saki') { try { return await 先へ(req, env, ctx); } catch (e) { return 返す({ わけ: '門で止まった（宿の道: ' + String(e && e.message || e).slice(0, 120) + '）', 門: true }, 502); } }
     if (u.pathname === '/_kotae') { try { return await 答えの帳(req, env); } catch (e) { return 返す({ わけ: '門で止まった（倉: ' + String(e && e.message || e).slice(0, 120) + '）', 門: true }, 502); } }
+    if (u.pathname === '/_shirabe') { // 12-22 ヒナタの調べ物。人だけ（合鍵は上で止まる）。中身も場所も残さない
+      const 文 = await req.text(); if (文.length > 2000) return 返す({ わけ: '長すぎる' }, 413);
+      let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
+      try { return 返す(await 調べる(d, env), 200); } catch (e) { return 返す({ わけ: '門で止まった（調べ物: ' + String(e && e.message || e).slice(0, 80) + '）', 門: true }, 502); }
+    }
     if (u.pathname === '/_line') { // 12-22 選んだ人の LINE。人（Access を通った本人）だけ。合鍵は上で止まる
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 600000) return 返す({ わけ: '長すぎる' }, 413);
