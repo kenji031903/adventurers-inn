@@ -1,3 +1,6 @@
+// 動く絵 版20（12-23 ケンジが作り直した愛莉の5本）: 星空ドレス5本を新しい動画に替えた（くつの先まで・白いふち無し・2倍細かい）。寝る は行って戻る形で、つなぎ目が飛ばない。
+//   セツナの寝る は、元の動画の下で布がまっすぐ終わっていたので、その下に布の続きを足して丸く閉じた（元の所は1画素も変えていない）
+//   ・替えた物 … 中身を替えた動画の表。ここに1つ足せば、読む住所・端末の印・1こま目の名が まとめて新しくなる　・背 … 前より上下に広い動画を、体の大きさが変わらないように出す倍
 // 動く絵 版19（12-22 ケンジ「なんかすごいことになってる」）: 動画が届くのに6秒より長くかかると、広間の子が2人に見えていた。
 //   ・出す({出たら}) … 絵が出た瞬間に知らせる（時間で見切らない）　・重ねない台(箱, 印, 層の名) … 1人の子の動きを入れ替えるただ1つの所。いつも1つだけ見せる（広間・小部屋が使う）
 // 動く絵 版17（12-22 ケンジ「動画の読み込みの速さをもっと速く」）: 家の動く服は、全部届くのを待たずに 届いた分から動かす（前は1〜4MBを受けとり終わるまで1こま目のまま待っていた）。
@@ -138,6 +141,7 @@
     var 前 = o.前 || null, 止めた = false, 出た = false, v = null, 替え = null, 見張り = null, 見える = true, 回 = 0, 針 = 0;
     var 大 = (親.clientHeight || 0) * (window.devicePixelRatio || 1) > 中の高さ * 1.15;
     if (getComputedStyle(親).position === 'static') 親.style.position = 'relative';
+    var 背 = (替えた(o.鍵) || [])[2] || 1; if (背 !== 1) 親.style.setProperty('--背', 背); else 親.style.removeProperty('--背');
     var 絵 = document.createElement('img'); 絵.className = '動-静止'; 絵.alt = ''; 絵.src = 止め絵(o.鍵); 絵.hidden = !!前; 親.appendChild(絵); // 前の動きがあれば残し、なければ その動きの1こま目
     function 前を消す() { if (前) { 前.消す(); 前 = null; } }
     function 見せる() { if (出た || 止めた) return; 出た = true; v.style.position = ''; v.style.opacity = ''; 絵.hidden = true; 前を消す(); if (o.出たら) o.出たら(); }
@@ -271,10 +275,12 @@
   var 家の動く服 = '絵/動く服/';
   // 版9（12-19）: 家の動く服（gh:）は透明つきの webm に作り直した（宿で色を抜かない＝軽い・黒髪も残る）。端末にしまった古い中身を使わないよう、倉の鍵を替える。
   //   星空ドレスは mp4 → webm（着せ替えでしまった古い名でも新しい方を読む）。切り・透明・地色・一枚 も 2 の棚で測り直す
-  function 星空か(鍵) { return String(鍵).indexOf('愛莉_星空ドレス_') >= 0; }
-  function 倉の鍵(鍵) { 鍵 = 新しい名(鍵); return String(鍵).indexOf('gh:') === 0 ? '動く絵/' + 鍵 + (星空か(鍵) ? '@8' : '@6') : '動く絵/' + 鍵; } // @8・@7: 12-22 星空ドレスだけ切り抜き直した。 // @6: 12-22 元の動画から作り直した。@5: 12-21 星空ドレスの白いふちをもう一度落とした。@3: 12-19 星空ドレスの白い縁を落として作り直した
+  // 替えた物: [名の一部, 版の印, 背（寝る のように上下が広がった動画だけ）]
+  var 替えた物 = [['愛莉_星空ドレス_寝る', '1223a', 1.33], ['愛莉_星空ドレス_', '1223a', 1], ['セツナ_寝る', '1223a', 1.12]];
+  function 替えた(鍵) { return 替えた物.filter(function (x) { return String(鍵).indexOf(x[0]) >= 0; })[0] || null; }
+  function 倉の鍵(鍵) { 鍵 = 新しい名(鍵); var t = 替えた(鍵); return String(鍵).indexOf('gh:') === 0 ? '動く絵/' + 鍵 + '@' + (t ? t[1] : '6') : '動く絵/' + 鍵; }
   function 新しい名(鍵) { return /^gh:愛莉_星空ドレス_.+\.mp4$/.test(String(鍵)) ? String(鍵).replace(/\.mp4$/, '.webm') : 鍵; }
-  function 服の住所(id, 大きい) { return 家の動く服 + (大きい ? encodeURIComponent('大') + '/' : '') + encodeURIComponent(新しい名(String(id)).slice(3)) + (星空か(id) ? '?v=1222d' : '?v=1222b'); }
+  function 服の住所(id, 大きい) { return 家の動く服 + (大きい ? encodeURIComponent('大') + '/' : '') + encodeURIComponent(新しい名(String(id)).slice(3)) + '?v=' + (替えた(id) || [0, '1222b'])[1]; }
   function 服を読む(id, 大きい) {
     id = 新しい名(id);
     return function () {
@@ -311,7 +317,7 @@
   }
   var ある名 = {};
   function 名の頭(子, 服) { return 子 + '_' + (服 === 'いつもの' ? '' : 服 + '_'); }
-  Object.keys(服の表).forEach(function (子) { Object.keys(服の表[子]).forEach(function (服) { 服の表[子][服].forEach(function (p) { ある名['gh:' + 名の頭(子, 服) + p + '.webm'] = '絵/動き' + (服 === '星空ドレス' ? 4 : 2) + '_' + 名の頭(子, 服) + p + '.webp'; }); }); });
+  Object.keys(服の表).forEach(function (子) { Object.keys(服の表[子]).forEach(function (服) { 服の表[子][服].forEach(function (p) { ある名['gh:' + 名の頭(子, 服) + p + '.webm'] = '絵/動き' + (替えた(名の頭(子, 服) + p) ? 5 : 2) + '_' + 名の頭(子, 服) + p + '.webp'; }); }); });
   function 止め絵(鍵) { return ある名[新しい名(鍵)] || ''; } // その動きの1こま目
   // 組(子, 服) → {ポーズ: {動く, 絵}}（無ければ null）
   function 組(子, 服) {

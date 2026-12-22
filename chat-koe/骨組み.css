@@ -934,7 +934,7 @@ html[data-軽く] .秘2-灯::before{animation:none}
 /* 12-23 浮いて見えた直し: 絵は縮めず（flex:none）下のへりを床に。寝る・座るは 広間と同じ背丈の割合 */
 .秘-姿層{position:absolute;left:0;right:0;bottom:0;height:100%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
 .秘-姿層[data-ポ="座る"]{height:82%}
-.秘-姿層[data-ポ="寝る"]{height:46%}
+.秘-姿層[data-ポ="寝る"]{height:calc(46% * var(--背,1))}
 .秘-姿層>*{flex:none;height:100%;width:auto;max-width:none;display:block;-webkit-user-drag:none;pointer-events:none}
 .秘-姿層>[hidden]{display:none}
 .秘-愛莉[data-向き="逆"] .秘-姿層>*{transform:scaleX(-1)}
@@ -1134,7 +1134,7 @@ button{-webkit-user-select:none;user-select:none}
 .広-動箱 .動-静止{display:none}
 .広-動箱 .動-絵{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;max-height:none;transform:translateX(-50%)}
 .広-動層[data-ポ=座る] .動-絵{height:82%}
-.広-動層[data-ポ=寝る] .動-絵{height:46%}
+.広-動層[data-ポ=寝る] .動-絵{height:calc(46% * var(--背,1))}
 .広-子[data-向き=逆] .広-動箱{transform:scaleX(-1)}
 .広-子[data-動く] .広-体,.広-子[data-動く] .広-子映{opacity:0}
 .広-子[data-歩][data-動く] .広-体{animation:none}
@@ -1491,7 +1491,7 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .shk-部屋 .kb-動層 .動-静止{display:none}
 .shk-部屋 .kb-動層 .動-絵{position:absolute;left:50%;bottom:0;height:100%;width:auto;max-width:none;max-height:none;transform:translateX(-50%)}
 .shk-部屋 .kb-動層[data-ポ=座る] .動-絵{height:84%}
-.shk-部屋 .kb-動層[data-ポ=寝る] .動-絵{height:60%}
+.shk-部屋 .kb-動層[data-ポ=寝る] .動-絵{height:calc(60% * var(--背,1))}
 .shk-部屋 .kb-子[data-動く] .kb-絵{visibility:hidden}
 .shk-部屋 .kb-子[data-動く] .kb-体{animation:none!important;transform:none!important}
 .shk-部屋 .kb-子[data-動く][data-動き=手をふる] .kb-体{animation:kb4-跳ねる .9s ease-in-out infinite!important}
