@@ -1,3 +1,4 @@
+// 鍵とつながり（版9 12-22 ケンジ「接続はクロードみたいに設定にコネクト画面」: 段を 🔌 つながり にした。宿が頼る16か所を 🟢🟡🔴 で並べ、最後に通った時・止まったわけ・つなぎ直す・全部確かめる。切れが続くと自分でつなぎ直し、だめなら1回知らせて ⚙ に赤い点。鍵と速さは下の くわしく に畳んだ）
 // 鍵とつながり（版8 12-18 ケンジ「鍵がちがうって」: 🔎 鍵の印（頭6字と字の数）を見せる。古い宿と新しい宿で同じ鍵か見くらべられる）
 // 鍵とつながり（版7 12-18 ケンジ「新しい住所で見本のまま」: 🚪 宿の門を試す。門の答え（番号とわけ）を見せ、鍵が届いたらしまって開き直す。鍵の中身は見せない）
 // 鍵とつながり（版6 12-18 ケンジ「パソコンで宿を開けない」: 📋 鍵を写す を足した。Cloudflare の秘密 YADO_KEY に一度しまえば、どの端末も宿の門から鍵をもらう）
@@ -5,12 +6,161 @@
 // 鍵とつながり（版4: 灰色の字の秒を出すかの切りかえ）
 // 鍵とつながり（版3: ⏱ 速さを測る を足した。宿への往復とAIの返事を別々に秒で見せる）
 // 鍵とつながり（版2: 見本で試す 入/切 を足した）: 鍵があるか・どこから来たかだけを見せる（鍵そのものは見せない）。☰ のメニューに置く
-土台.塊を登録({ 名前: '鍵とつながり', 版: 'v8', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '鍵とつながり', 版: 'v9', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定', '小窓'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
   // 版5: 自分の窓をやめて、⚙ 設定の窓の1段になった（設定は1つ）。段が見えるたびに描き直す
-  var 段 = 道具.設定.置く({ 名前: '鍵とつながり', 絵: '🔑', 見えた: 開く }), 窓 = null;
+  var 段 = 道具.設定.置く({ 名前: 'つながり', 絵: '🔌', 見えた: 開く }), 窓 = null;
+  // ================= 版9: 🔌 つながり（12-22 ケンジ「接続はクロードみたいに設定にコネクト画面があると分かりやすい。繋がっている物、切れてる物が一目でわかるし、手動ですぐにつなぎ直せる」）
+  //   ふだんの呼びの結果（土台の つながりの帳）をそのまま見せる。確かめの呼びは、この段を開いた時・押した時・切れが続いた時だけ
+  var 状の絵 = { 緑: '🟢', 黄: '🟡', 赤: '🔴', 無: '⚪' };
+  var 試した = {}; // 鍵 → { 状, 字, 時 }
+  function 今の月() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function 呼んで(道, d, o) { return 道具.口.呼ぶ(道, d || {}, Object.assign({ ms: 25000, 一度だけ: false }, o || {})); }
+  function 分前(t) { if (!t) return ''; var s = Math.round((Date.now() - t) / 1000); if (s < 60) return 'さっき'; if (s < 3600) return Math.round(s / 60) + '分前'; if (s < 86400) return Math.round(s / 3600) + '時間前'; return Math.round(s / 86400) + '日前'; }
+  // ふつうの言葉に直す（わけの中身は消さずに添える）
+  function わけを言う(m) {
+    m = String(m || '');
+    if (/本人確認/.test(m)) return '宿の門の本人確認（メールの番号）が切れたよ';
+    if (/門で止まった/.test(m)) return '宿の門（Cloudflare）の中で止まったよ: ' + m.replace(/^サーバー \d+（?/, '').replace(/）$/, '');
+    if (/宿 \d+|宿（GAS）へつながらない/.test(m)) return '本館（GAS）が困った返事をしたよ: ' + m;
+    if (/^サーバー 5\d\d/.test(m)) return 'サーバーが止まったよ（' + m + '）';
+    if (/口につながらない|つながらない（電波/.test(m)) return '門まで届かなかったよ（電波か、本人確認の切れ）';
+    if (/時間切れ/.test(m)) return '返事が遅すぎて待ちきれなかったよ';
+    if (/まだ通していない/.test(m)) return '本館の許可の表にこの道がまだないよ（愛莉の作業）';
+    if (/鍵がまだない/.test(m)) return 'この端末に鍵がないよ';
+    if (/門がない/.test(m)) return 'いまの入口には門がないよ（古い入口か見本）';
+    return m;
+  }
+  function 帳から(名々) {
+    var 帳 = 道具.口.つながり(), ok = 0, ng = null;
+    名々.forEach(function (n) { var x = 帳[n]; if (!x) return; if (x.ok > ok) ok = x.ok; if (x.まちがい時 && (!ng || x.まちがい時 > ng.時)) ng = { 時: x.まちがい時, わけ: x.まちがい, 続けて: x.続けて }; });
+    if (!ok && !ng) return null;
+    if (ng && ng.時 > ok) return { 状: '赤', 字: わけを言う(ng.わけ), 時: ng.時, 続けて: ng.続けて, ok: ok };
+    return { 状: '緑', 字: 'つながっているよ', 時: ok, ok: ok };
+  }
+  function 道々(前) { return Object.keys(道具.道).filter(function (k) { return k.indexOf(前) === 0; }); }
+  var 行々 = [
+    { 鍵: '門', 名: '🚪 宿の門（Cloudflare）', 見る: ['本人確認', '話の帳', '揃え', '門の共', '答えの帳'],
+      試す: function () {
+        if (!道具.口.門がある()) return Promise.resolve({ 状: '黄', 字: 'いまの入口には門がないよ（古い入口か見本）。宿は門の住所から開いてね' });
+        return 道具.口.本人確認を見る().then(function (切れ) { return 切れ ? { 状: '赤', 字: 'メールの番号の本人確認が切れたよ' } : { 状: '緑', 字: '本人確認も通っているよ' }; });
+      },
+      直す: function () { location.reload(); return Promise.resolve(); }, 直す字: '開き直す',
+      手順: '押すと宿を開き直すよ。Cloudflare の画面が出たら、① メールアドレス（いつもの Gmail）を入れて「Send me a code」 → ② Gmail に届いた6けたの番号を入れる → 宿に戻る。番号のメールが来ない時は迷惑メールも見てね。毎回聞かれる時は、Cloudflare の kenji-mail の Session Duration を「1 month」に。' },
+    { 鍵: '鍵', 名: '🔑 宿の鍵', 見る: [],
+      試す: function () { return Promise.resolve(道具.鍵.ある() ? { 状: '緑', 字: '鍵はあるよ（' + 道具.鍵.出どころ() + 'から）' } : { 状: '赤', 字: 'この端末に鍵がないよ' }); },
+      直す: function () { return 道具.鍵.門に聞く(); }, 直す字: '門から鍵をもらう', 手順: '門から鍵をもらい直すよ。だめな時は下の「🔑 鍵と速さ（くわしく）」の手順で。' },
+    { 鍵: '本館', 名: '🏯 本館（GAS）', 見る: ['引き出しを見る', '預けた手紙', '温め'],
+      試す: function () { return 呼んで(道具.道.引き出しを見る, { ids: [] }).then(function (r) { 試した.見張り = { 状: r && r.起きてる === false ? '黄' : r && r.起きてる ? '緑' : '無', 字: r && r.起きてる === false ? '寝てるみたい（パソコンが閉じているか、見張りが止まっている）' : r && r.起きてる ? '起きてるよ' : '様子が分からなかったよ', 時: Date.now() }; return { 状: '緑', 字: 'つながっているよ' }; }); },
+      直す字: 'つなぎ直す', 手順: '本館が寝ていたら、呼ぶと起きるよ。何度もだめな時は、本館（GAS）のほうの止まりなので愛莉に見てもらうね。' },
+    { 鍵: '見張り', 名: '🧑‍💻 パソコンの愛莉（見張り）', 見る: [], 借り: '本館',
+      手順: 'パソコンを開いて、愛莉（Claude Code）の見張りが動いているか見てね。宿からは起こせないよ。' },
+    { 鍵: 'チャット', 名: '💬 チャットの返事', 見る: ['すぐ話す', '引き出しの写し', '引き出しの履歴', '預けた手紙'],
+      手順: 'チャットで1通送ると確かめられるよ（確かめのためにAIは呼ばないね）。' },
+    { 鍵: '話の帳', 名: '🔁 話の帳（パソコンとスマホの履歴）', 見る: ['話の帳'],
+      試す: function () { return 道具.口.門の帳({ 話: { 出す: [], から: Date.now() } }).then(function () { return { 状: '緑', 字: '門の帳とつながっているよ' }; }); },
+      直す字: 'つなぎ直す' },
+    { 鍵: '揃え', 名: '🎛 決めの揃え（服・メニューの並び）', 見る: ['揃え', '門の共'],
+      試す: function () { return 道具.口.門の帳({ 共: { 読む: [] } }).then(function () { return { 状: '緑', 字: 'つながっているよ' }; }); }, 直す字: 'つなぎ直す' },
+    { 鍵: '量', 名: '📈 Max のメーター', 見る: [],
+      試す: function () {
+        return 道具.口.門の帳({ 共: { 読む: ['量'] } }).then(function (r) {
+          var x = r && r.値 && r.値.量, t = x && +(x.値 && x.値.時刻ms || x.時) || 0;
+          if (!t) return { 状: '黄', 字: 'まだ数が届いていないよ（パソコンの愛莉が送る数）' };
+          var h = (Date.now() - t) / 36e5;
+          return { 状: h < 3 ? '緑' : h < 24 ? '黄' : '赤', 字: (h < 3 ? '新しい数だよ' : 'パソコンの愛莉から新しい数が来ていないよ') + '（' + 分前(t) + 'の数）' };
+        });
+      }, 手順: '数はパソコンの愛莉が送ってくるよ。古いままなら、パソコンが閉じているか見張りが止まっているかも。' },
+    { 鍵: '進捗', 名: '📋 質問と進捗', 見る: ['進捗の行', 'お願い事', '引き出しの質問', '答えの帳'],
+      試す: function () { return 呼んで(道具.道.進捗の行, {}, { 新しく: true }).then(function () { return { 状: '緑', 字: 'つながっているよ' }; }); }, 直す字: 'つなぎ直す' },
+    { 鍵: '暦', 名: '📅 Google カレンダー', 見る: 道々('予定').concat(['暦の始め', '月の予定', 'やることの一覧', 'やることを済ませる', 'やることを足す']),
+      試す: function () { return 呼んで(道具.道.暦の始め, { 月: 今の月(), 隠す: [] }, { 新しく: true, ms: 30000 }).then(function (r) { var n = r && Array.isArray(r.暦) ? r.暦.length : 0; return { 状: '緑', 字: 'つながっているよ' + (n ? '（カレンダー ' + n + ' 個）' : '') }; }); },
+      直す字: 'つなぎ直す', 手順: '何度もだめな時は、本館（GAS）の Google カレンダーの許可が切れているかも。その時は愛莉に見てもらうね。' },
+    { 鍵: '書庫', 名: '📚 知識の書庫（ドライブ）', 見る: 道々('書庫の'),
+      試す: function () { return 呼んで(道具.道.書庫の一覧, {}, { 新しく: true }).then(function () { return { 状: '緑', 字: 'つながっているよ' }; }); }, 直す字: 'つなぎ直す' },
+    { 鍵: '絵日記', 名: '📔 絵日記', 見る: 道々('絵日記').concat(['写真を日記へ']),
+      試す: function () { return 呼んで(道具.道.絵日記の目録, {}, { 新しく: true }).then(function () { return { 状: '緑', 字: 'つながっているよ' }; }); }, 直す字: 'つなぎ直す' },
+    { 鍵: '知らせ', 名: '🔔 お知らせの口', 見る: ['引き出しの知らせ'],
+      試す: function () { return 呼んで(道具.道.引き出しの知らせ, { から: Date.now() }).then(function () { return { 状: '緑', 字: 'つながっているよ' }; }); }, 直す字: 'つなぎ直す' },
+    { 鍵: '聞きとり', 名: '🎤 聞きとり（声を字に）', 見る: ['聞きとり（門）', '聞きとり'], 手順: '🎤 で一度しゃべると確かめられるよ。' },
+    { 鍵: '声', 名: '🔊 子の声', 見る: ['声を受け取る', '声だけ', '声を起こす', '声で話す', 'みんなと声で'], 手順: '声はパソコンで作って届くよ。来ない時はスマホの声で読むね。' },
+    { 鍵: '送り箱', 名: '📤 送り箱（絵日記の写真など）', 見る: [],
+      試す: function () { return 道具.口.送り箱の様子().then(function (m) { return m.だめ ? { 状: '赤', 字: '送れなかった物が ' + m.だめ + ' 件あるよ' } : m.待ち ? { 状: '黄', 字: '送り待ちが ' + m.待ち + ' 件（順に送っているよ）' } : { 状: '緑', 字: '送り残しはないよ' }; }); },
+      直す: function () { return 道具.口.送り箱を今すぐ(); }, 直す字: '今すぐ送る' },
+    { 鍵: '小窓', 名: '📱 小窓', 見る: [],
+      試す: function () { return Promise.resolve(道具.小窓.ある() ? { 状: '緑', 字: '小窓の中で開いているよ' } : { 状: '無', 字: 'いまはブラウザで開いているよ' }); } }
+  ];
+  function 行の様子(行) {
+    if (行.借り) return 試した[行.鍵] || { 状: '無', 字: '確かめると分かるよ' };
+    var p = 帳から(行.見る), t = 試した[行.鍵];
+    if (t && (!p || t.時 >= (p.時 || 0))) return t;
+    return p || t || { 状: '無', 字: 行.試す ? 'まだ確かめていないよ' : 'まだ使っていないよ' };
+  }
+  function 行を試す(行) {
+    var 先 = 行.借り ? 行々.filter(function (x) { return x.鍵 === 行.借り; })[0] : 行;
+    if (!先 || !先.試す) return Promise.resolve();
+    return 先.試す().then(function (r) { r.時 = Date.now(); 試した[先.鍵] = r; }, function (e) { 試した[先.鍵] = { 状: '赤', 字: わけを言う(e && (e.message || e.わけ) || e), 時: Date.now() }; });
+  }
+  function 全部試す() { return Promise.all(行々.filter(function (x) { return x.試す; }).map(行を試す)); }
+  function 赤の数() { return 行々.filter(function (x) { return 行の様子(x).状 === '赤'; }).length; }
+  function 点を置く() { document.documentElement.classList.toggle('土台-つながり切れ', 赤の数() > 0); }
+  function つながりを描く(箱) {
+    箱.innerHTML = '';
+    var 頭 = document.createElement('div'); 頭.className = 'kg-頭'; 箱.appendChild(頭);
+    var 数 = document.createElement('b'); 頭.appendChild(数);
+    var 全 = document.createElement('button'); 全.type = 'button'; 全.textContent = '🔄 全部確かめる'; 頭.appendChild(全);
+    var 表 = document.createElement('div'); 表.className = 'kg-表'; 箱.appendChild(表);
+    function 描く() {
+      表.innerHTML = '';
+      var 赤 = 0, 緑 = 0;
+      行々.forEach(function (行) {
+        var m = 行の様子(行); if (m.状 === '赤') 赤++; if (m.状 === '緑') 緑++;
+        var r = document.createElement('div'); r.className = 'kg-行 kg-' + m.状; 表.appendChild(r);
+        var 上 = document.createElement('div'); 上.className = 'kg-行頭'; r.appendChild(上);
+        var 名 = document.createElement('span'); 名.className = 'kg-行名'; 名.textContent = 状の絵[m.状] + ' ' + 行.名; 上.appendChild(名);
+        if (行.試す || 行.直す || 行.借り) {
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'kg-直す';
+          b.textContent = m.状 === '赤' || m.状 === '黄' ? (行.直す字 || 'もう一度確かめる') : '確かめる';
+          b.onclick = function () {
+            b.disabled = true; b.textContent = '…';
+            var p = (m.状 === '赤' || m.状 === '黄') && 行.直す ? 行.直す().then(function () { return 行を試す(行); }, function (e) { 試した[行.鍵] = { 状: '赤', 字: わけを言う(e && e.message || e), 時: Date.now() }; }) : 行を試す(行);
+            p.then(描く, 描く);
+          };
+          上.appendChild(b);
+        }
+        var 字 = document.createElement('div'); 字.className = 'kg-行字';
+        字.textContent = m.字 + (m.時 ? '（' + 分前(m.時) + '）' : '') + (m.状 === '赤' && m.ok ? '　最後に通ったのは ' + 分前(m.ok) : '');
+        r.appendChild(字);
+        if ((m.状 === '赤' || m.状 === '黄') && 行.手順) { var 手 = document.createElement('div'); 手.className = 'kg-手順'; 手.textContent = '👉 ' + 行.手順; r.appendChild(手); }
+      });
+      数.textContent = 赤 ? '🔴 ' + 赤 + ' つ切れているよ' : '🟢 ' + 緑 + ' つつながっているよ';
+      点を置く();
+    }
+    全.onclick = function () { 全.disabled = true; 全.textContent = '確かめているよ…'; 全部試す().then(function () { 全.disabled = false; 全.textContent = '🔄 全部確かめる'; 描く(); }); };
+    描く();
+    // 開いた時は軽い物だけ確かめる（本館・門・揃え・メーター・送り箱・小窓・鍵）
+    Promise.all(行々.filter(function (x) { return ['門', '鍵', '本館', '揃え', '量', '送り箱', '小窓'].indexOf(x.鍵) >= 0; }).map(行を試す)).then(描く);
+    return 描く;
+  }
+  // 見張り: 1分ごとに つながりの帳を見る。同じ所が2回続けて止まったら、軽い物は1回だけ自分でつなぎ直し、それでもだめなら1回だけ知らせる（1時間に1回まで）と ⚙ に赤い点
+  var 知らせた = {}, 直した = {};
+  setInterval(function () {
+    if (document.hidden) return;
+    行々.forEach(function (行) {
+      if (行.借り || !行.見る.length) return;
+      var p = 帳から(行.見る); if (!p || p.状 !== '赤' || (p.続けて || 0) < 2) return;
+      var 自分で = ['本館', '話の帳', '揃え', '進捗'].indexOf(行.鍵) >= 0;
+      if (自分で && Date.now() - (直した[行.鍵] || 0) > 5 * 60000) { 直した[行.鍵] = Date.now(); 行を試す(行).then(点を置く); return; }
+      if (Date.now() - (知らせた[行.鍵] || 0) > 36e5) { 知らせた[行.鍵] = Date.now(); 道具.知らせ.出す('🔌 ' + 行.名.replace(/^\S+ /, '') + 'につながらないよ（⚙ 設定 → 🔌 つながり で見られるよ）'); }
+    });
+    点を置く();
+  }, 60000);
+
   function 開く() {
     段.innerHTML = '';
-    var 中 = document.createElement('div'); 中.className = 'kg-中'; 段.appendChild(中); 窓 = 中;
+    var 外 = document.createElement('div'); 外.className = 'kg-中'; 段.appendChild(外); 窓 = 外;
+    var 表箱 = document.createElement('div'); 外.appendChild(表箱); つながりを描く(表箱);
+    var 詳 = document.createElement('details'); 詳.className = 'kg-詳'; var 詳頭 = document.createElement('summary'); 詳頭.textContent = '🔑 鍵と速さ（くわしく）'; 詳.appendChild(詳頭); 外.appendChild(詳);
+    var 中 = document.createElement('div'); 詳.appendChild(中);
     var 今 = document.createElement('p'); 中.appendChild(今);
     var 見本 = document.createElement('button'); 
     function 描く() {

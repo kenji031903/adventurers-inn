@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v37'; // v37: 門の本人確認（Cloudflare Access）が切れて 口につながらない 時に見分けて「押して本人確認し直す」帯を出す（12-22 ケンジ「カレンダーが読めない・本人確認で止められた」）。 v36: v36: しまう.そろえて読む/そろえて書く/そろったら（装い・メニューの決めを 門 の共 '揃え' で入口をまたいで同じに。12-22 ケンジ「着せ替えが版が上がるたびに元に戻る」）。 v35: v35: 道具.人柄（子らの口調を1か所）。 v34: v34: 送り箱（道具.口.順に送る）: 宿へ1つずつ・失敗した分だけ送り直し・閉じても続きから・同じ物は二重に送らない（12-22 ケンジ「絵日記に20枚送ったら送れなかった」）。 v33: v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v38'; // v38: つながりの帳（道ごと・門の帳・揃え・聞きとり・本人確認の 最後に通った時／止まった時とわけ）を 道具.口.つながり() で見せる。門が返す わけ を サーバー 500 の横に添える（12-22 ケンジ「接続はクロードみたいに設定にコネクト画面」）。 v37: v37: 門の本人確認（Cloudflare Access）が切れて 口につながらない 時に見分けて「押して本人確認し直す」帯を出す（12-22 ケンジ「カレンダーが読めない・本人確認で止められた」）。 v36: v36: しまう.そろえて読む/そろえて書く/そろったら（装い・メニューの決めを 門 の共 '揃え' で入口をまたいで同じに。12-22 ケンジ「着せ替えが版が上がるたびに元に戻る」）。 v35: v35: 道具.人柄（子らの口調を1か所）。 v34: v34: 送り箱（道具.口.順に送る）: 宿へ1つずつ・失敗した分だけ送り直し・閉じても続きから・同じ物は二重に送らない（12-22 ケンジ「絵日記に20枚送ったら送れなかった」）。 v33: v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   // 12-19（ケンジ「スマホのキーボードが出たらマイクボタン隠れちゃう」）: キーボードの高さを --鍵盤 に入れる。
   //   ブラウザによってはキーボードが画面に重なるだけで、下に置いた入力欄とボタンが隠れる。見えている高さ（visualViewport）から測って、話す板と窓をその上で終わらせる
@@ -223,7 +223,10 @@
     // 開いた時: 前の窓で送り残した分があれば続きから
     setTimeout(function () { 全部().then(function (列) { var n = 列.filter(function (x) { return x.状 === '待ち' && !組の手[x.組]; }).length; if (n) { 知らせを出す('📤 前に送り残した ' + n + ' 件を続けて送るね'); 回す(); } else if (列.length) 回す(); }); }, 4000);
     window.addEventListener('online', function () { 回す(); });
-    return { 入れる: 入れる };
+    // v38: 様子（待ち・だめの数）と、今すぐ回す（つながりの つなぎ直す から。待ちの次を今にする）
+    function 様子() { return 全部().then(function (列) { return { 待ち: 列.filter(function (x) { return x.状 === '待ち'; }).length, だめ: 列.filter(function (x) { return x.状 === 'だめ'; }).length }; }); }
+    function 今すぐ() { return 全部().then(function (列) { return Promise.all(列.filter(function (x) { return x.状 === '待ち'; }).map(function (x) { x.次 = 0; return 置く(x); })); }).then(function () { 回す(); }); }
+    return { 入れる: 入れる, 様子: 様子, 今すぐ: 今すぐ };
   })();
 
   // ---------------- 揃え（v36）: 入口（小窓・パソコン・スマホのブラウザ）をまたいで同じにしたい決め（装い・メニューの並びなど）。
@@ -234,7 +237,7 @@
     function 置く() { しまう書く('揃え', 地); }
     function 門へ(d) {
       if (!倉を使う(鍵の口._読む())) return Promise.reject(new Error('門がない'));
-      return fetch('/_kotae', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) }).then(function (r) { if (!r.ok) throw new Error('門 ' + r.status); return r.json(); });
+      return 門の帳を呼ぶ(d, '揃え');
     }
     function 合わせる(出す) {
       clearTimeout(針); if (中 || Date.now() < 休み) return; 中 = true;
@@ -269,6 +272,7 @@
     本人確認.見た = Date.now();
     return fetch('/_key', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' }).then(function (r) {
       本人確認.切れ = r.type === 'opaqueredirect' || r.status === 401 || r.status === 403 || (r.status >= 300 && r.status < 400);
+      つながりを記す('本人確認', 本人確認.切れ ? '切れた' : 'ok');
       if (本人確認.切れ) 本人確認の帯(); return 本人確認.切れ;
     }, function () { return false; }); // 電波が無いだけ
   }
@@ -325,6 +329,24 @@
     document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.tagName === 'SELECT') 止めて開く(e); }, true);
   })();
 
+  // ---------------- つながりの帳（v38）: 道・門の帳・揃え・聞きとり・本人確認ごとに、最後に通った時と止まった時とわけを持つ（設定の 🔌 つながり が読む）
+  var つながりの帳 = {};
+  function つながりを記す(名, 結果) {
+    var x = つながりの帳[名] || (つながりの帳[名] = { 名: 名, 回: 0, 続けて: 0 });
+    x.回++;
+    if (結果 === 'ok') { x.ok = Date.now(); x.続けて = 0; }
+    else { x.まちがい = String(結果 || '').slice(0, 200); x.まちがい時 = Date.now(); x.続けて++; }
+  }
+  // 門の帳（/_kotae）を呼ぶ、ただ1つの所。わけ を添えて、つながりの帳に記す
+  function 門の帳を呼ぶ(d, 名) {
+    return fetch('/_kotae', { method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'manual', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d || {}) })
+      .then(function (r) {
+        if (r.type === 'opaqueredirect' || (r.status >= 300 && r.status < 400)) throw new Error('本人確認が切れた');
+        if (!r.ok) return r.text().then(function (t) { var w = ''; try { w = (JSON.parse(t) || {}).わけ || ''; } catch (e) { } throw new Error('門 ' + r.status + (w ? '（' + String(w).slice(0, 100) + '）' : '')); });
+        return r.json();
+      })
+      .then(function (j) { つながりを記す(名, 'ok'); return j; }, function (e) { var m = String(e && e.message || e); つながりを記す(名, /Failed to fetch|NetworkError|Load failed/i.test(m) ? 'つながらない（電波か本人確認）' : m); if (/本人確認/.test(m)) 本人確認を見る(); throw e; });
+  }
   // ---------------- 口（GAS とつながるのはここだけ）
   // つながらなかった（電波・宿の寝起き）ときは、1回だけ 1.2秒おいて呼び直す（読む道も頼む道も。宿の手紙は重ね印で2通にならない）
   function 口を呼ぶ(塊名, すること, データ, o) {
@@ -344,7 +366,7 @@
     var ms = o.ms || 60000, 止め = typeof AbortController === 'function' ? new AbortController() : null, 時計 = null;
     if (止め) 時計 = setTimeout(function () { 止め.abort(); }, ms);
     var 測り = { 道: o.道名 || 組, 始め: Date.now(), 間: 前の呼び ? Date.now() - 前の呼び : null }; 前の呼び = Date.now();
-    function 測りおわり(結果) { 測り.秒 = +((Date.now() - 測り.始め) / 1000).toFixed(2); 測り.結果 = 結果; 速さの記録.push(測り); if (速さの記録.length > 30) 速さの記録.shift(); }
+    function 測りおわり(結果) { 測り.秒 = +((Date.now() - 測り.始め) / 1000).toFixed(2); 測り.結果 = 結果; つながりを記す(測り.道, 結果); 速さの記録.push(測り); if (速さの記録.length > 30) 速さの記録.shift(); }
     // 版23（12-19 ケンジ「Cloudflare に渡して早くなるものは全部」）: 宿の門の倉を通す（門が鍵を足して宿を呼ぶ。読む道は写しをすぐ返して裏で新しくする）。
     //   門にまだ倉が無い（404/405）時は、今までどおり宿へ直に（1回わかったら この窓の間は直に）
     var 倉で = 倉を使う(k);
@@ -357,11 +379,15 @@
           })
       : fetch(k.API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(体), redirect: 'follow', signal: 止め ? 止め.signal : undefined });
     return 出す
-      .then(function (r) { if (!r.ok) throw new Error('サーバー ' + r.status); return r.text(); })
+      .then(function (r) {
+        // v38: 門は止まった所を わけ に書いて返す（「門で止まった（倉: …）」「宿 502」など）。数字だけにせず添える
+        if (!r.ok) return r.text().then(function (t) { var w = ''; try { w = (JSON.parse(t) || {}).わけ || ''; } catch (e) { } throw new Error('サーバー ' + r.status + (w ? '（' + String(w).slice(0, 100) + '）' : '')); }, function () { throw new Error('サーバー ' + r.status); });
+        return r.text();
+      })
       .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('口がまだ開いていない'); } if (j && j.まちがい) throw new Error(String(j.まちがい) === '鍵がちがう' && 組 !== '根幹/引き出しを見る' ? '宿のサーバーがこの道をまだ通していない（鍵は合っていても出る）' : String(j.まちがい)); return j; },
         function (e) {
           if (e && e.name === 'AbortError') throw new Error('時間切れ'); var m = e && e.message;
-          if (/^サーバー \d+$/.test(String(m))) throw new Error(m);
+          if (/^サーバー \d+/.test(String(m))) throw new Error(m);
           // v37: 門の道で つながらない時は、本人確認（Access）が切れて よその入口へ回されていないかを確かめる
           if (!倉で) throw new Error('口につながらない');
           return 本人確認を見る().then(function (切れ) { throw new Error(切れ ? '本人確認が切れた（上の帯を押してね）' : '口につながらない'); });
@@ -665,8 +691,9 @@
       }).then(function (j) {
         if (j && j.わけ && !j.混雑) throw new Error(String(j.わけ)); // 鍵が使えない などは今の道でもう一度
         速さの記録.push({ 道: '聞きとり（門）', 始め: 始め, 秒: +((Date.now() - 始め) / 1000).toFixed(2), 結果: 'ok' }); if (速さの記録.length > 30) 速さの記録.shift();
+        つながりを記す('聞きとり（門）', 'ok');
         return { 文: j && typeof j.文 === 'string' ? j.文.trim() : '', わけ: j && j.わけ || '', 門: true };
-      });
+      }).catch(function (e) { つながりを記す('聞きとり（門）', String(e && e.message || e)); throw e; });
     }
     function GASで字に(wav) {
       return new Promise(function (ok, ng) {
@@ -1026,8 +1053,8 @@
         // v25: 宿の門の答えの帳（Cloudflare の倉）。門が無い所（github.io・見本）では断る
         門の帳: function (データ) {
           if (!倉を使う(鍵の口._読む())) return Promise.reject(new Error('門がない'));
-          return fetch('/_kotae', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(データ || {}) })
-            .then(function (r) { if (!r.ok) throw new Error('門 ' + r.status); return r.json(); });
+          var d = データ || {};
+          return 門の帳を呼ぶ(d, d.話 ? '話の帳' : d.共 ? '門の共' : '答えの帳');
         },
         // パソコンの愛莉に頼みを預ける: 道具.口.預ける(道具.頼み.引き出しで話す, 荷札, {id, ms})
         預ける: function (頼み, データ, o) {
@@ -1041,6 +1068,12 @@
           return 口を呼ぶ('根幹', '預けた手紙', { id: id, 塊: '根幹', すること: 頼み.すること, データ: データ }, { ms: o.ms || 30000, 道名: '預けた手紙' }).catch(function (e) { e.塊 = 名; throw e; });
         },
         速さ: function () { return 速さの記録.map(function (r) { return Object.assign({}, r); }); },
+        // v38: つながりの帳（設定の 🔌 つながり が読む）。本人確認を確かめる（15秒に1回まで）。送り箱に残っている数
+        つながり: function () { var o = {}; Object.keys(つながりの帳).forEach(function (k) { o[k] = Object.assign({}, つながりの帳[k]); }); return o; },
+        本人確認を見る: function () { 本人確認.見た = 0; return 本人確認を見る(); },
+        門がある: function () { return 倉を使う(鍵の口._読む()); },
+        送り箱の様子: function () { return 送り箱.様子(); },
+        送り箱を今すぐ: function () { return 送り箱.今すぐ(); },
         温める: function () { 温める(名); },
         見本を預ける: function (fn) { if (預け手か(名, '見本') && typeof fn === 'function') { 預かり.見本 = fn; 見本の印(); } }
       },
