@@ -138,7 +138,7 @@ kill $I; adb shell "run-as $P sh -c 'rm -rf files/motion/*'"; adb logcat -c; js 
 inn; js 支度; sleep 3; js 窓に書く; sleep 3; js 見る
 adb shell input keyevent KEYCODE_BACK; sleep 3; adb logcat -d | grep KOMADO_TABS | tail -1 >> $K; adb exec-out screencap -p > $O/33_札あり.png
 adb logcat -c; adb shell am start -n $P/.ToggleActivity; sleep 4; adb exec-out screencap -p > $O/34_しまった.png; adb shell am start -n $P/.ToggleActivity; wait_ready "ready 奈央_メイド服_"; sleep 3; adb exec-out screencap -p > $O/35_出した.png
-adb logcat -d | grep -E 'KOMADO_(TOGGLE|REBUILD|TABS|READY|MOTION)' >> $K; js 見る; js 札を押す; sleep 3; js 見る; adb exec-out screencap -p > $O/36_札を押した.png
+adb logcat -d | grep -E 'KOMADO_(TOGGLE|REBUILD|TABS|READY|MOTION)' >> $K; js 見る; H=$(adb shell wm size | grep -oE '[0-9]+$' | tail -1); adb shell input tap 25 $((H*39/100)); sleep 4; echo "札を指で押した:" >> $K; js 見る; adb exec-out screencap -p > $O/36_札を押した.png
 i=0; for x in ミスト:ミスト_アオザイ_ 愛莉:愛莉_星空ドレス_ セツナ:セツナ_; do i=$((i+1)); n=${x%%:*}; m=${x##*:}; js 押す $n; sleep 6; adb logcat -c; adb shell am start -n $P/.ToggleActivity; sleep 2; adb shell am start -n $P/.ToggleActivity; echo "しまう・出す $n:" >> $K; wait_ready "ready $m"; done
 adb logcat -d | grep -E 'AndroidRuntime|FATAL' >> $K
 # ケンジに渡す署名ずみの版が入るか（試し用と鍵がちがうので、いったん消してから）

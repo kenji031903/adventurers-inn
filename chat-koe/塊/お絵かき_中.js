@@ -19,7 +19,7 @@ window.お絵かきの中 = function (道具, 親) {
     document.head.appendChild(st);
   }
   var 台 = 要('div', 'ek', 親), 残り字 = 部.様子(台, ''), 今 = { 手本: し.読む('手本', 'セツナ'), 形: し.読む('形', 'たて'), 絵柄: し.読む('絵柄', 'おまかせ') }, 描き中 = false, 門あり = true;
-  var 顔 = { セツナ: '絵/セツナ/顔_元の色.webp', 愛莉: '絵/愛莉/顔.webp?v=2', ミスト: '絵/ミスト/顔.webp', 奈央: '絵/奈央/顔.webp' };
+  var 顔 = { セツナ: '絵/セツナ/顔_元の色.webp', 愛莉: '絵/愛莉/顔.webp?v=3', ミスト: '絵/ミスト/顔.webp', 奈央: '絵/奈央/顔.webp' };
   var 札 = 部.札たち(台, [{ 名: '描く', 絵: '🖌' }, { 名: '残した絵', 絵: '🖼' }], function (n) { 描く面.hidden = n !== '描く'; 棚面.hidden = n === '描く'; if (n !== '描く') 棚を読む(true); });
   var 描く面 = 要('div', '', 台), 棚面 = 要('div', '', 台);
   function わけ字(e) { var m = String(e && (e.わけ || e.message) || e || ''); return /門がない/.test(m) ? '絵を描けるのは、いつもの宿（本人確認のある住所）だけだよ' : /本人確認/.test(m) ? '本人確認が切れたみたい。宿を開き直してね' : /Failed to fetch|Load failed|NetworkError/i.test(m) ? '電波が届かないみたい' : m; }
