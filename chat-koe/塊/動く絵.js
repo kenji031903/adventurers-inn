@@ -1,5 +1,9 @@
+// 動く絵 版14（12-22 ケンジ「みんな画質が荒いから良くしたい」）: 家の動く服を、いちばん大きい元の動画から作り直した（大きさ・なめらかさ・ふち）。
+//   ・家の動く服は透明つきで余白も切ってあるので、描き写さず <video> をそのまま出す（前は高さ320・1秒15こまに落として描き写していた）
+//   ・大きさは2つ。ふだんは 絵/動く服/（高さ約640）、大きく出す所（試着室・秘密の部屋）だけ 絵/動く服/大/（約960）。出す所の大きさ×画面の細かさで決め、要る方だけ読む
+//   ・見えない間は止める。動き出したら入れ替え、読めなければ前の動きか1こま目のまま（少しおいて読み直す）
 // 動く絵 版13（12-22 ケンジ「たまに立ち絵が出る。立ち絵は、立ち絵を選んだ時とか選ぶ場面だけ」）:
-//   ・動画を待つ間に出すのは、立ち絵ではなく その動きの1こま目（絵/動き1_<子>_<服>_<ポーズ>.webp）。だから姿も服も変わらない
+//   ・動画を待つ間に出すのは、立ち絵ではなく その動きの1こま目（絵/動き2_<子>_<服>_<ポーズ>.webp）。だから姿も服も変わらない
 //   ・出す({前: 前の口}) … 新しい動きが出るまで前の動きを残し、出た瞬間に消す。動画が無い・読めない時も前の動きのまま（立ち絵にもどらない）
 //   ・服の表をここ1か所に（前は 試着室・小部屋・広間・秘密の部屋 が別々に持っていた）。セツナの いつもの は動く姿
 //   ・描く大きさは、出す所の大きさ×画面の細かさに合わせる（前はどこでも高さ320で、大きく出すと粗かった）
@@ -16,13 +20,14 @@
 // 動画そのものは 絵の倉 に置く（2回目からは端末の中から）。ここは「抜いて描く」だけ。
 // 軽さの決まり: 描く大きさは高さ 320 まで（半分の大きさ）・1秒に15こま・見えていないときと画面が隠れたときは止める。
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
-土台.塊を登録({ 名前: '動く絵', 版: 'v13', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v14', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 高さの上 = 640, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
   // 出す(親, o): o = {鍵, 作る（Blob を返す）, 抜く: '自動'|'緑'|'青'|'マゼンタ'|'白'|'黒', 静止画} → {止める}
   function 出す(親, o) {
     o = o || {};
+    if (止め絵(o.鍵)) return 動画で出す(親, o);
     var 前 = o.前 || null, 口 = null, 出た = false, 静止 = 止め絵(o.鍵) || o.静止画;
     var 止めた = false, v = null, c = null, 時 = 0, 番 = 0, 透明あり = null;
     var 切り = 道具.しまう.読む('切り4/' + o.鍵, null), 測り = null, 測った = 0;
@@ -96,6 +101,43 @@
     }
     return (口 = { 消す: 消す, 出たか: function () { return 出た; }, 止める: function () { 止めた = true; cancelAnimationFrame(番); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); } if (前) 前.止める(); } });
   }
+  // 版14: 家の動く服（透明つき・切ってある）。<video> をそのまま出す
+  var 中の高さ = 640;
+  function 動画で出す(親, o) {
+    var 前 = o.前 || null, 止めた = false, 出た = false, v = null, 見張り = null, 見える = true, 回 = 0, 針 = 0;
+    var 大 = (親.clientHeight || 0) * (window.devicePixelRatio || 1) > 中の高さ * 1.15;
+    if (getComputedStyle(親).position === 'static') 親.style.position = 'relative';
+    var 絵 = document.createElement('img'); 絵.className = '動-静止'; 絵.alt = ''; 絵.src = 止め絵(o.鍵); 絵.hidden = !!前; 親.appendChild(絵); // 前の動きがあれば残し、なければ その動きの1こま目
+    function 前を消す() { if (前) { 前.消す(); 前 = null; } }
+    function 見せる() { if (出た || 止めた) return; 出た = true; v.style.position = ''; v.style.opacity = ''; 絵.hidden = true; 前を消す(); }
+    function 回す() {
+      if (止めた || !v) return;
+      if (!見える || document.hidden) { if (!v.paused) v.pause(); return; }
+      if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () { }); }
+    }
+    function 読む(大きい) {
+      if (止めた) return;
+      道具.絵.取る(倉の鍵(o.鍵) + (大きい ? '大' : ''), 服を読む(o.鍵, 大きい)).then(function (u) {
+        if (止めた) return; if (!u) return だめ(大きい);
+        if (v) v.remove();
+        v = document.createElement('video'); v.className = '動-絵'; v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disablePictureInPicture = true;
+        v.style.position = 'absolute'; v.style.opacity = '0'; // 動き出すまでは見えないまま重ねて待つ（場所を取らない）
+        v.addEventListener('playing', function () {
+          if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(見せる); setTimeout(見せる, v.requestVideoFrameCallback ? 250 : 60);
+        }, { once: true });
+        v.addEventListener('error', function () { if (v && v.getAttribute('src')) だめ(大きい); }, { once: true });
+        v.src = u; 親.appendChild(v);
+        if (window.IntersectionObserver) { if (見張り) 見張り.disconnect(); 見張り = new IntersectionObserver(function (l) { 見える = l[l.length - 1].isIntersecting; 回す(); }); 見張り.observe(v); }
+        回す();
+      }, function () { だめ(大きい); });
+    }
+    function だめ(大きい) { if (止めた || 出た) return; if (大きい) return 読む(false); if (++回 < 4) 針 = setTimeout(function () { 読む(大); }, 回 * 5000); }
+    function 触った() { if (v && v.paused) 回す(); } // 省電力などで動き出せなかった時は、次に触った時に
+    function 止める() { if (止めた) return; 止めた = true; clearTimeout(針); if (見張り) 見張り.disconnect(); document.removeEventListener('visibilitychange', 回す); document.removeEventListener('pointerdown', 触った); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); try { v.load(); } catch (e) { } } if (前) 前.止める(); }
+    function 消す() { 止める(); [v, 絵].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); 前を消す(); }
+    if (軽いか()) { 絵.hidden = false; 前を消す(); } else { document.addEventListener('visibilitychange', 回す); document.addEventListener('pointerdown', 触った, { passive: true }); 読む(大); }
+    return { 止める: 止める, 消す: 消す, 出たか: function () { return 出た; } };
+  }
   function 四すみの色(a, w, h) { var s = [0, 0, 0], q = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4]; q.forEach(function (i) { s[0] += a[i]; s[1] += a[i + 1]; s[2] += a[i + 2]; }); return [s[0] / 4, s[1] / 4, s[2] / 4]; }
   // 背景の色を見つけて透明にする（自動は四すみの色）。縁はやわらかく
   function 抜く(a, w, h, 色名) {
@@ -126,19 +168,19 @@
     }
   }
   // 版5: 先に読む(鍵, 作る) … 描かずに、動画だけ 絵の倉 に入れておく（試着室が次に押されそうな服を前もって読む）。倉の鍵の付け方はここだけ
-  function 先に読む(鍵, 作る) { if (!鍵) return Promise.resolve(null); if (typeof 作る !== 'function') 作る = 服を読む(鍵); return 道具.絵.取る(倉の鍵(鍵), 作る).catch(function () { return null; }); }
+  function 先に読む(鍵, 作る) { if (!鍵 || 止め絵(鍵)) return Promise.resolve(null); if (typeof 作る !== 'function') 作る = 服を読む(鍵); return 道具.絵.取る(倉の鍵(鍵), 作る).catch(function () { return null; }); }
   // 版6（12-18 ケンジ「着せ替えたら、みんなの部屋でも変わる」）: 一枚(鍵, 作る?) … 動く服から、背景を抜いて絵のある所だけに切った止まった絵を1枚つくる。
   //   部屋の子は動画を回さず、この1枚だけを出す（軽さ）。1枚は 絵の倉 にしまうので、2回目からはすぐ。作る を渡さなければ 宿の 動く服の中身 から読む
   // 版7: 動く服の中身を読むのは、ここだけ（試着室・マスコット・部屋の子は 鍵 を渡すだけ）
   var 家の動く服 = '絵/動く服/';
   // 版9（12-19）: 家の動く服（gh:）は透明つきの webm に作り直した（宿で色を抜かない＝軽い・黒髪も残る）。端末にしまった古い中身を使わないよう、倉の鍵を替える。
   //   星空ドレスは mp4 → webm（着せ替えでしまった古い名でも新しい方を読む）。切り・透明・地色・一枚 も 2 の棚で測り直す
-  function 倉の鍵(鍵) { 鍵 = 新しい名(鍵); return String(鍵).indexOf('gh:') === 0 ? '動く絵/' + 鍵 + '@5' : '動く絵/' + 鍵; } // @5: 12-21 星空ドレスの白いふちをもう一度落とした。@3: 12-19 星空ドレスの白い縁を落として作り直した
+  function 倉の鍵(鍵) { 鍵 = 新しい名(鍵); return String(鍵).indexOf('gh:') === 0 ? '動く絵/' + 鍵 + '@6' : '動く絵/' + 鍵; } // @6: 12-22 元の動画から作り直した。@5: 12-21 星空ドレスの白いふちをもう一度落とした。@3: 12-19 星空ドレスの白い縁を落として作り直した
   function 新しい名(鍵) { return /^gh:愛莉_星空ドレス_.+\.mp4$/.test(String(鍵)) ? String(鍵).replace(/\.mp4$/, '.webm') : 鍵; }
-  function 服を読む(id) {
+  function 服を読む(id, 大きい) {
     id = 新しい名(id);
     return function () {
-      if (String(id).indexOf('gh:') === 0) return fetch(家の動く服 + encodeURIComponent(String(id).slice(3)) + '?v=1221').then(function (r) { return r.ok ? r.blob() : null; });
+      if (String(id).indexOf('gh:') === 0) return fetch(家の動く服 + (大きい ? encodeURIComponent('大') + '/' : '') + encodeURIComponent(String(id).slice(3)) + '?v=1222b').then(function (r) { return r.ok ? r.blob() : null; });
       return 道具.口.呼ぶ(道具.道.動く服の中身, { id: id }).then(function (r) {
         var b64 = r && (r.b64 || r.文); if (!b64) return null;
         var t = atob(b64), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
@@ -156,7 +198,7 @@
   };
   var ある名 = {};
   function 名の頭(子, 服) { return 子 + '_' + (服 === 'いつもの' ? '' : 服 + '_'); }
-  Object.keys(服の表).forEach(function (子) { Object.keys(服の表[子]).forEach(function (服) { 服の表[子][服].forEach(function (p) { ある名['gh:' + 名の頭(子, 服) + p + '.webm'] = '絵/動き1_' + 名の頭(子, 服) + p + '.webp'; }); }); });
+  Object.keys(服の表).forEach(function (子) { Object.keys(服の表[子]).forEach(function (服) { 服の表[子][服].forEach(function (p) { ある名['gh:' + 名の頭(子, 服) + p + '.webm'] = '絵/動き2_' + 名の頭(子, 服) + p + '.webp'; }); }); });
   function 止め絵(鍵) { return ある名[新しい名(鍵)] || ''; } // その動きの1こま目
   // 組(子, 服) → {ポーズ: {動く, 絵}}（無ければ null）
   function 組(子, 服) {

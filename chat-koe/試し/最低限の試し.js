@@ -46,7 +46,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     return { ctx, 開く };
   }
   const 写す = async (p, 名) => { if (先) await p.screenshot({ path: path.join(先, 名 + '.png') }); };
-  const 浮く姿 = p => p.evaluate(() => { const e = document.querySelector('.ma-子'), 静 = e.querySelector('.動-静止') || e.querySelector('img'); const 層 = document.querySelector('.広-子[data-役]'); return { 隠: e.hasAttribute('data-部屋'), 絵: decodeURIComponent((静 && 静.src) || '').split('/chat-koe/')[1], 動: !!e.querySelector('canvas'), 部屋の子: 層 ? 層.getAttribute('data-だれ') : '', 部屋の服: !!(層 && (層.querySelector('.広-動層 canvas') || !/f17_c_/.test(層.querySelector('.広-体').src))) }; });
+  const 浮く姿 = p => p.evaluate(() => { const e = document.querySelector('.ma-子'), 静 = e.querySelector('.動-静止') || e.querySelector('img'); const 層 = document.querySelector('.広-子[data-役]'); return { 隠: e.hasAttribute('data-部屋'), 絵: decodeURIComponent((静 && 静.src) || '').split('/chat-koe/')[1], 動: !!e.querySelector('.動-絵'), 部屋の子: 層 ? 層.getAttribute('data-だれ') : '', 部屋の服: !!(層 && (層.querySelector('.広-動層 canvas') || !/f17_c_/.test(層.querySelector('.広-体').src))) }; });
   const 子を選ぶ = async (p, n) => p.evaluate(n => { const s = [...document.querySelectorAll('[data-段="マスコット"] button')].find(e => e.textContent.trim() === n); if (!s) return false; s.click(); return true; }, n);
   const 着せる = (p, 子, 服) => p.evaluate(async ([子, 服]) => { const 待 = ms => new Promise(f => setTimeout(f, ms)), 箱 = [...document.querySelectorAll('.fi')][0]; if (!箱) return '試着室がない'; const 押 = 字 => { const e = [...箱.querySelectorAll('button')].find(e => e.textContent.replace(/^\S*\s?(?=この服)/, '').trim() === 字 || e.textContent.trim() === 字); if (!e) return false; e.click(); return true; }; if (!押(子)) return '子がない'; await 待(150); if (!押(服)) return '服がない'; await 待(150); return [...箱.querySelectorAll('button')].filter(e => /この服を着せる/.test(e.textContent)).map(e => e.click()).length ? '' : '着せるがない'; }, [子, 服]);
 
@@ -66,7 +66,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     // 別の端末
     const 二 = await 端末(門, w === 390 ? 1280 : 390, 800), q = await 二.開く(); await q.waitForTimeout(3000);
     const 姿 = await 浮く姿(q); 見る(幅名 + ' → 別の端末でも 同じ子', 姿.部屋の子 === 終, 姿);
-    const 部屋の服 = await q.evaluate(() => [...document.querySelectorAll('.広-子')].map(e => [e.getAttribute('data-だれ'), !!e.querySelector('.広-動層 canvas') || !/f17_c_/.test(e.querySelector('.広-体').src)]));
+    const 部屋の服 = await q.evaluate(() => [...document.querySelectorAll('.広-子')].map(e => [e.getAttribute('data-だれ'), !!e.querySelector('.広-動層 .動-絵') || !/f17_c_/.test(e.querySelector('.広-体').src)]));
     見る(幅名 + ' → 別の端末の部屋の子も 着せた服', ['愛莉', '奈央', 'ミスト'].every(n => 部屋の服.some(x => x[0] === n && x[1])), 部屋の服);
     // 浮いている時（部屋が隠れている）: さわるとメニュー、いつもの服にも戻せる
     await 子を選ぶ(q, '愛莉'); await 着せる(q, '愛莉', 'いつもの'); await q.waitForTimeout(500); const 戻 = await 浮く姿(q); 見る(幅名 + ' いつもの服に戻せる', !戻.動 && /愛莉/.test(戻.絵), 戻);
