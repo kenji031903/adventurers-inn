@@ -76,6 +76,14 @@
                 android:value="Floating lantern and mascot that open the user's own web app over other apps" />
         </service>
 
+        <!-- 12-22 v2.8 LINE の通知を読む係（選んだ人の分だけ宿のチャットに映す）。ケンジが「通知へのアクセス」で許した時だけ動く -->
+        <service android:name=".NotiService" android:exported="true"
+            android:label="@string/noti_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+            <meta-data android:name="android.service.notification.default_filter_types" android:value="conversations|alerting|silent" />
+        </service>
+
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

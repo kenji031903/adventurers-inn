@@ -4,4 +4,6 @@
     <string name="toggle_label">マスコット出し入れ</string>
     <string name="toggle_short">出し入れ</string>
     <string name="tile_label">マスコット</string>
+    <!-- 「通知へのアクセス」の一覧に出る名 -->
+    <string name="noti_label">小窓（選んだ人のLINEを宿に映す）</string>
 </resources>

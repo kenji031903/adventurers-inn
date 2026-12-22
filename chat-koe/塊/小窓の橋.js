@@ -6,10 +6,11 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v19', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板'], 席: 'なし', 聞く: ['着替えた'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v20', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板'], 席: 'なし', 聞く: ['着替えた'], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
+  function LINE(名, 引数) { return window.__ykLineKey ? 呼ぶ(名, [String(window.__ykLineKey)].concat(引数)) : undefined; }
   function タブで(url) { var w = window.open(url, '_blank', 'noopener'); return w !== null; }
   var 口 = {
     ある: function () { return !!橋(); },
@@ -50,6 +51,19 @@
     一時隠れる: function (ms) { return 呼ぶ('hideOverlay', [Math.max(1000, Math.min(30000, +ms || 8000))]) !== undefined; },
     マイクの許可: function () { var v = 呼ぶ('micAllowed'); return v === undefined ? null : !!v; },
     マイクを頼む: function () { return 呼ぶ('askMic') !== undefined; },
+    // 版20（12-22 小窓 v2.8）: 選んだ人の LINE。使うのは LINEの部屋 の塊だけ。橋の line… は、宿の頁だけに渡された合言葉（__ykLineKey）を1つ目に付けないと空を返す
+    LINEが使える: function () { var b = 橋(); return !!(b && typeof b.lineState === 'function' && window.__ykLineKey); },
+    LINEの様子: function () { return 読む(LINE('lineState', []) || null, null); },
+    LINEの名前たち: function () { var a = 読む(LINE('lineNames', []) || null, []); return Array.isArray(a) ? a : []; },
+    LINEを読む: function (部屋, 前) { return 読む(LINE('lineRead', [String(部屋 || ''), String(前 || '')]) || null, null); },
+    LINEの顔: function (id) { var v = LINE('lineFace', [String(id)]); return typeof v === 'string' && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : ''; },
+    LINEを選ぶ: function (id) { return LINE('linePick', [String(id)]) === true; },
+    LINEを外す: function (id) { return LINE('lineDrop', [String(id)]) === true; },
+    LINEの置き場: function (v) { return LINE('lineWhere', [v === 'phone' ? 'phone' : 'inn']) === true; },
+    LINEが消えた: function (印) { return LINE('lineGone', [JSON.stringify(印 || {})]) === true; },
+    LINEを開く: function (id) { return LINE('lineOpen', [String(id)]) === true; },
+    LINEの許可: function () { return LINE('lineAccess', []) === true; },
+    LINEの知らせ: function (fn) { window.__ykLine = typeof fn === 'function' ? function () { try { fn(); } catch (e) { } } : null; return true; },
     吹き出し: function (だれ, 文) { return 呼ぶ('say', [String(だれ || '愛莉'), String(文 || '')]) !== undefined; },
     // 通話の帯（版5）: 声で話している間、アプリが通知に「通話終了・ミュート」を出す（橋の callState。まだない橋では何もしない）。押されたら __ykCall('hangup'|'mute') で戻る
     通話中: function (b, 名, 消音中, 受け) { window.__ykCall = b && typeof 受け === 'function' ? function (a) { try { 受け(String(a)); } catch (e) { } } : null; return 呼ぶ('callState', [!!b, String(名 || '愛莉'), !!消音中]) !== undefined; }

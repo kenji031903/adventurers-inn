@@ -4,7 +4,7 @@ name: 小窓を組み立てる
 on:
   push:
     branches: [main]
-    paths: ['komado-app/**', '.github/workflows/komado.yml', '.github/komado-test.sh']
+    paths: ['komado-app/**', '.github/workflows/komado.yml', '.github/komado-test.sh', '.github/line-test.sh']
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,7 +25,7 @@ jobs:
         working-directory: komado-app
         run: |
           gradle --no-daemon assembleRelease
-          gradle --no-daemon assembleDebug -PinnUrl=https://kenji031903.github.io/adventurers-inn/chat-koe/
+          gradle --no-daemon assembleDebug -PinnUrl=https://kenji031903.github.io/adventurers-inn/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line
           mkdir -p ../out && cp app/build/outputs/apk/release/*.apk ../out/komado2-release-unsigned.apk && cp app/build/outputs/apk/debug/*.apk ../out/komado2-debug-mihon.apk
       - name: KVM を使えるようにする
         run: |

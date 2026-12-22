@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 試しの版だけ（配る版には入らない）: にせの LINE と、試しの門（10.0.2.2 の http）へつなぐ許し -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:usesCleartextTraffic="true" tools:replace="android:usesCleartextTraffic">
+        <receiver android:name=".FakeLine" android:exported="true" />
+    </application>
+</manifest>

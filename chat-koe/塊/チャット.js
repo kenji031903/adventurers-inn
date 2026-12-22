@@ -47,14 +47,15 @@
 // チャット 版32（12-20 ケンジ「円卓の間は消していい」「止まっていた物を進めたい」）: ✨ セツナ は Duet を宿の上に開く（前は円卓の間）。
 //   みんなの部屋のセツナは二段: 宿の中のセツナ（すぐ話す）がすぐ返し、仕事の話だけ Duet のセツナへ手紙（見張りの呼び鈴が通るまでは手紙は貯まる）
 // チャット 版33（12-20 ケンジ「みんなの部屋の名前は 司令室」）: 見える名前を 司令室 に（中の鍵 'みんな' と 荷札の 部屋:'みんな' はそのまま。見張りが読む）
-土台.塊を登録({ 名前: 'チャット', 版: 'v51', 道具: ['人柄', '席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓', '部品'], 席: 'ページ', 聞く: ['話が増えた', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る'], 出す: ['セツナと話した', '声の会話', '質問に答える'] }, function (道具) {
+// チャット 版52（12-22 ケンジ「特定の人だけ宿のチャットにラインを映す」）: 部屋の一覧に LINEの部屋 の行を混ぜて並べ、押すと LINEの部屋 の面を右に出す。文はこの塊には来ない（話の帳・手紙に混ざらない）
+土台.塊を登録({ 名前: 'チャット', 版: 'v52', 道具: ['LINE', '人柄', '席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓', '部品'], 席: 'ページ', 聞く: ['話が増えた', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る'], 出す: ['セツナと話した', '声の会話', '質問に答える'] }, function (道具) {
   // 版15（12-18 ケンジ「タブ2段は場所だけ取る」）: 💬MAX/🔑API/✨セツナ は、上のタブの「チャット」の席にそのまま入る（1段）。質問箱は右のタブのまま
   var 先の席 = document.createElement('div');
   var デュエット = !!(道具.画面.並び && 道具.画面.並び() === 'duet');
   // 版48: 読んでいた所（この端末）・既読（揃えで端末をまたぐ）。描き直す より先に置く
   var 戻し中 = 0, 位置 = 道具.しまう.読む('読んだ所', {}); if (!位置 || typeof 位置 !== 'object') 位置 = {};
   var 既読 = 道具.しまう.そろえて読む('既読', {}); if (!既読 || typeof 既読 !== 'object') 既読 = {};
-  var 一覧 = null, 一覧の中 = null, 見る = 道具.しまう.読む('見る', '一覧') === '話' ? '話' : '一覧';
+  var LINEの人 = '', 一覧 = null, 一覧の中 = null, 見る = 道具.しまう.読む('見る', '一覧') === '話' ? '話' : '一覧';
   var 箱 = 道具.席.ページ({ 名前: 'チャット', 絵: '💬', 札: デュエット ? undefined : 先の席, 見えた: function () { 戻す(); 見回り(); 読んだ(); 一覧を描く(); }, 隠れた: function () { 位置を覚える(); 既読をしまう(true); }, もう一度: function () { if (デュエット) 見るにする('一覧'); else 下へ(); } });
   var 帯 = document.createElement('div'); 帯.className = 'ch-帯'; 箱.appendChild(帯);
   // 送り先の札（版7・ケンジ 12-18「基本はもう2段でいい。パソコンだけ・すぐだけ・クリアはいらない」）:
@@ -221,7 +222,7 @@
   function 題を置く() {
     try {
       var 一覧だけ = デュエット && 箱 && 箱.getAttribute('data-見る') === '一覧' && !箱.hasAttribute('data-広い');
-      道具.画面.題を置く('💬 ' + (一覧だけ ? 'チャット' : 今の道 === 'API' ? 'API の愛莉' : 相談 === 'みんな' ? '司令室' : 相談));
+      道具.画面.題を置く('💬 ' + (LINEの人 ? 線('名', [LINEの人], 'LINE') : 一覧だけ ? 'チャット' : 今の道 === 'API' ? 'API の愛莉' : 相談 === 'みんな' ? '司令室' : 相談));
     } catch (e) { }
   }
   var 欄 = null;
@@ -265,7 +266,7 @@
   戻る札.onclick = function () { 窓を開く('みんな'); };
   var 二人の字 = document.createElement('span'); 二人の字.className = 'ch-宛先のわけ';
   宛先の列.appendChild(戻る札); 宛先の列.appendChild(二人の字);
-  function 窓を開く(n) { 位置を覚える(); 相談 = 窓たち.indexOf(n) >= 0 ? n : 'みんな'; if (今の道 !== 'MAX') { 今の道 = 'MAX'; 道具.しまう.書く('道', 'MAX'); } 道具.しまう.書く('相談', 相談); 相談の列.hidden = true; 描く札(); 描き直す(); }
+  function 窓を開く(n) { 位置を覚える(); LINEを閉じる(); 相談 = 窓たち.indexOf(n) >= 0 ? n : 'みんな'; if (今の道 !== 'MAX') { 今の道 = 'MAX'; 道具.しまう.書く('道', 'MAX'); } 道具.しまう.書く('相談', 相談); 相談の列.hidden = true; 描く札(); 描き直す(); }
   (function () { var e = 欄 && 欄.欄; while (e && e.parentNode !== 箱) e = e.parentNode; if (e) 箱.insertBefore(宛先の列, e); else 箱.appendChild(宛先の列); })();
   function 宛先を描く() {
     var みんなの窓 = 今の道 === 'MAX' && 相談 === 'みんな';
@@ -942,6 +943,11 @@
   function 短い字(x) { var t = String(x.文 || (x.荷 && x.荷.length ? '📎 ' + x.荷.map(function (y) { return y.名前; }).join('・') : '') || '').replace(/```[\s\S]*?```/g, '［コード］').replace(/[*_#>`|]/g, '').replace(/\s+/g, ' ').trim(); return t.slice(0, 60); }
   function 名の字(n) { return n === 'みんな' ? '司令室' : n; }
   var 数の札 = null;
+  // 借りる時は 線() を通す: LINEの部屋 が転んでも、チャットはいつもどおり動く
+  function 線(名, 引, 既) { try { return 道具.LINE[名].apply(null, 引 || []); } catch (e) { return 既; } }
+  // 版52: LINE の部屋。開いている間は 右 の代わりに LINEの部屋 の面が出る（相談・記録・下書きには触らない）
+  function LINEを開く(id) { 位置を覚える(); LINEの人 = id; 箱.setAttribute('data-人', id); 見るにする('話', true); 線('見せる', [id, function () { 見るにする('一覧'); }]); }
+  function LINEを閉じる() { if (!LINEの人) return; LINEの人 = ''; 箱.removeAttribute('data-人'); 線('しまう'); }
   function 一覧を描く() {
     if (!一覧の中) return;
     var 探し = 一覧.探し && 一覧.探し.value.trim();
@@ -951,11 +957,13 @@
       var L = 部屋の行々(n).filter(function (x) { return x.状態 !== '待ち' || x.途中; }), 末 = null;
       for (var i = L.length - 1; i >= 0; i--) if (L[i].文 || L[i].荷) { 末 = L[i]; break; }
       return { 名: n, 末: 末, 時: 末 ? 末.時 || 0 : 0, 数: L.filter(未読).length };
-    }).sort(function (a, b) { return b.時 - a.時; });
+    }).concat(線('部屋たち', [], []).map(function (r) { return { LINE: r.id, 時: r.時 }; })).sort(function (a, b) { return b.時 - a.時; });
     var 全 = 0; 部屋の行々('みんな').forEach(function (x) { if (未読(x)) 全++; });
+    全 += 線('未読', [], 0);
     行々.forEach(function (r) {
+      if (r.LINE) { var 線の行 = 線('行', [r.LINE, LINEの人 === r.LINE, function () { LINEを開く(r.LINE); }]); if (線の行) 一覧の中.appendChild(線の行); return; }
       var b = document.createElement('button'); b.type = 'button'; b.className = 'ch-部屋の行'; b.setAttribute('data-部屋', r.名);
-      if (今の道 === 'MAX' && r.名 === 相談) b.setAttribute('aria-current', 'true');
+      if (今の道 === 'MAX' && r.名 === 相談 && !LINEの人) b.setAttribute('aria-current', 'true');
       var 顔 = r.名 === 'みんな' ? (function () { var e = document.createElement('span'); e.className = '顔の丸 ch-司令の顔'; e.textContent = '🧭'; return e; })() : 道具.泡.顔の丸(r.名, { 大きさ: 40 });
       b.appendChild(顔);
       var 体 = document.createElement('span'); 体.className = 'ch-部屋の体'; b.appendChild(体);
@@ -968,6 +976,7 @@
       b.onclick = function () { 窓を開く(r.名); 見るにする('話'); };
       一覧の中.appendChild(b);
     });
+    if (線('入口がいる')) 一覧の中.appendChild(線('入口', [function () { LINEを開く('選ぶ'); }]));
     if (数の札) { 数の札.textContent = 全 > 99 ? '99+' : String(全); 数の札.hidden = !全; }
   }
   // さがす: 話の帳の全部から（窓は その行が見える窓。みんな が先）
@@ -988,8 +997,8 @@
       一覧の中.appendChild(b);
     });
   }
-  function 見るにする(v) {
-    if (!デュエット) return; 見る = v === '話' ? '話' : '一覧'; 箱.setAttribute('data-見る', 見る); 道具.しまう.書く('見る', 見る);
+  function 見るにする(v, LINEで) {
+    if (!デュエット) return; if (!LINEで) LINEを閉じる(); 見る = v === '話' ? '話' : '一覧'; 箱.setAttribute('data-見る', 見る); 道具.しまう.書く('見る', LINEで ? '一覧' : 見る);
     if (見る === '話') { 戻す(); 読んだ(); } else 位置を覚える();
     一覧を描く(); 題を置く();
   }
@@ -1005,7 +1014,7 @@
     var 探 = document.createElement('input'); 探.type = 'search'; 探.className = 'ch-さがす'; 探.placeholder = '🔍 話をさがす'; 探.setAttribute('aria-label', '話をさがす'); 一覧.appendChild(探); 一覧.探し = 探;
     var 探針 = 0; 探.addEventListener('input', function () { clearTimeout(探針); 探針 = setTimeout(一覧を描く, 200); });
     一覧の中 = document.createElement('div'); 一覧の中.className = 'ch-一覧の中'; 一覧.appendChild(一覧の中);
-    箱.appendChild(一覧); 箱.appendChild(右); 箱.classList.add('ch-duet'); 箱.setAttribute('data-見る', 見る); 題を置く();
+    箱.appendChild(一覧); 箱.appendChild(右); var 線の面 = 線('面'); if (線の面) 箱.appendChild(線の面); 線('変わったら', [一覧を描く]); 箱.classList.add('ch-duet'); 箱.setAttribute('data-見る', 見る); 題を置く();
     相談の列.hidden = true;
     // 広さ: 箱が 680px 以上なら 一覧と話を横に並べる
     function 広さを見る() { var w = 箱.clientWidth; if (!w) return; var 広い = w >= 680; if (広い !== 箱.hasAttribute('data-広い')) { 箱.toggleAttribute('data-広い', 広い); if (広い) 読んだ(); 題を置く(); } }

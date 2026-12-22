@@ -34,7 +34,7 @@
     }
     vv.addEventListener('resize', 合わせる); vv.addEventListener('scroll', 合わせる); 合わせる();
   })();
-  var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り', '部品', '小窓', '設定', '絵', '動く絵', '好感度', '家具の役', '立体', '小部屋', '人柄'];
+  var 道具の名前 = ['画面', '席', '口', '鍵', 'しまう', '掲示板', 'マイク', '声', '入力', '泡', '話', '知らせ', '飾り', '部品', '小窓', '設定', '絵', '動く絵', '好感度', '家具の役', '立体', '小部屋', '人柄', 'LINE'];
   var 席の決まり = ['ページ', 'メニュー', 'なし'];
   // 合図の辞書: 塊が聞く・出す合図は台帳にあるものだけ（宿の 合図の辞書 と同じ考え）
   var 合図の辞書 = {}; Object.keys(台帳.合図).forEach(function (k) { 合図の辞書[k] = 1; });
@@ -394,8 +394,8 @@
     else { x.まちがい = String(結果 || '').slice(0, 200); x.まちがい時 = Date.now(); x.続けて++; }
   }
   // 門の帳（/_kotae）を呼ぶ、ただ1つの所。わけ を添えて、つながりの帳に記す
-  function 門の帳を呼ぶ(d, 名) {
-    return fetch('/_kotae', { method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'manual', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d || {}) })
+  function 門の帳を呼ぶ(d, 名, 道) {
+    return fetch(道 || '/_kotae', { method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'manual', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d || {}) })
       .then(function (r) {
         if (r.type === 'opaqueredirect' || (r.status >= 300 && r.status < 400)) throw new Error('本人確認が切れた');
         if (!r.ok) return r.text().then(function (t) { var w = ''; try { w = (JSON.parse(t) || {}).わけ || ''; } catch (e) { } throw new Error('門 ' + r.status + (w ? '（' + String(w).slice(0, 100) + '）' : '')); });
@@ -1217,6 +1217,12 @@
           var d = データ || {};
           return 門の帳を呼ぶ(d, d.話 ? '話の帳' : d.共 ? '門の共' : '答えの帳');
         },
+        // 12-22 選んだ人の LINE（門の /_line）。相手の人の私的な言葉なので、呼べるのは LINEの部屋 の塊だけ
+        LINEの帳: function (データ) {
+          if (名 !== 'LINEの部屋') { var e = new Error('LINEの帳を読めるのは LINEの部屋 だけ'); 記録('配線', e, 名); return Promise.reject(e); }
+          if (!倉を使う(鍵の口._読む())) return Promise.reject(new Error('門がない'));
+          return 門の帳を呼ぶ(データ || {}, 'LINEの帳', '/_line');
+        },
         // パソコンの愛莉に頼みを預ける: 道具.口.預ける(道具.頼み.引き出しで話す, 荷札, {id, ms})
         預ける: function (頼み, データ, o) {
           o = o || {};
@@ -1261,6 +1267,7 @@
       家具の役: 窓口(名, '家具の役', ['役', '押す']),
       立体: 窓口(名, '立体', ['作る']),
       小部屋: 窓口(名, '小部屋', ['置く', '様子']),
+      LINE: 窓口(名, 'LINE', ['面', '部屋たち', '行', '入口', '入口がいる', '名', '未読', '見せる', 'しまう', '変わったら']), // 12-22 選んだ人の LINE の部屋（チャットが一覧の行と面を借りる。文は渡らない）
       人柄: 窓口(名, '人柄', ['頭', '紹介', 'ひとりごと', '広間', 'ただいま', '子たち']), // v35: 子らの口調は 人柄 の塊1か所
       // 共に読む・共に書く（12-18）: 塊をまたいで同じ値を使うもの（キャラの大きさ '大きさ/子/<名>' など）。鍵は '共/' の下
       しまう: { 読む: function (k, d) { return しまう読む(名 + '/' + k, d); }, 書く: function (k, v) { return しまう書く(名 + '/' + k, v); }, 共に読む: function (k, d) { return しまう読む('共/' + k, d); }, 共に書く: function (k, v) { return しまう書く('共/' + k, v); },
@@ -1281,7 +1288,7 @@
         上げる荷: function (a) { if (!預かり.入力 || !預かり.入力.上げる荷) return Promise.reject(new Error('入力欄の塊がいない')); return 預かり.入力.上げる荷(a); },
         // 12-19: どの欄にも宿の 🎤（話しているそばから灰色の字）。声を付ける(欄, ボタン, o) → {押す, 止める}。形は入力欄の1か所
         声を付ける: function (欄, ボ, o) { if (!預かり.入力 || !預かり.入力.声を付ける) throw new Error('入力欄の塊がいない'); return 預かり.入力.声を付ける(欄, ボ, o); } },
-      泡: { 預ける: function (口) { if (預け手か(名, '泡')) 預かり.泡 = 口; }, 足す: function (列, だれ, 文, o) { if (!預かり.泡) throw new Error('泡の塊がいない'); return 預かり.泡.足す(列, だれ, 文, o); }, 本の札: function (親, 文) { if (!預かり.泡 || !預かり.泡.本の札) return null; return 預かり.泡.本の札(親, 文); }, 顔の絵: function (だれ) { return 預かり.泡 && 預かり.泡.顔の絵 ? 預かり.泡.顔の絵(だれ) : ''; }, 顔の丸: function (だれ, o) { if (!預かり.泡 || !預かり.泡.顔の丸) { var s = document.createElement('span'); s.className = '顔の丸'; s.textContent = String(だれ || '?').slice(0, 1); return s; } return 預かり.泡.顔の丸(だれ, o); } },
+      泡: { 預ける: function (口) { if (預け手か(名, '泡')) 預かり.泡 = 口; }, 足す: function (列, だれ, 文, o) { if (!預かり.泡) throw new Error('泡の塊がいない'); return 預かり.泡.足す(列, だれ, 文, o); }, 字を置く: function (本, 文) { if (預かり.泡 && 預かり.泡.字を置く) 預かり.泡.字を置く(本, 文); else 本.textContent = String(文 == null ? '' : 文); }, 本の札: function (親, 文) { if (!預かり.泡 || !預かり.泡.本の札) return null; return 預かり.泡.本の札(親, 文); }, 顔の絵: function (だれ) { return 預かり.泡 && 預かり.泡.顔の絵 ? 預かり.泡.顔の絵(だれ) : ''; }, 顔の丸: function (だれ, o) { if (!預かり.泡 || !預かり.泡.顔の丸) { var s = document.createElement('span'); s.className = '顔の丸'; s.textContent = String(だれ || '?').slice(0, 1); return s; } return 預かり.泡.顔の丸(だれ, o); } },
       話: {
         預ける: function (口) { if (預け手か(名, '話')) 預かり.話 = 口; },
         足す: function (だれ, 文, o) { return 預かり.話 ? 預かり.話.足す(だれ, 文, o, 名) : null; },
@@ -1304,7 +1311,7 @@
     部品の名.forEach(function (n) { 口[n] = function () { if (!預かり.部品 || typeof 預かり.部品[n] !== 'function') throw new Error('部品の塊に「' + n + '」がない'); return 預かり.部品[n].apply(null, arguments); }; });
     return Object.freeze(口);
   }
-  var 小窓の名 = ['ある', '設定を読む', '設定を書く', '設定ぜんぶ', '外で開く', 'アプリで開く', 'アプリを探す', 'アプリが選べる', 'アプリの一覧', 'アプリの名前', 'アプリの絵', 'セツナを開く', '小窓の設定', 'モード', '写す', '吹き出し', '閉じる', '通知の一覧', '通知を開く', '通知の許可', '通話中', 'テレビがある', 'テレビを開く', 'テレビを動かす', 'テレビを閉じる', '前の動画', '動画の位置', '動画ID', '一時隠れる', 'マイクの許可', 'マイクを頼む'];
+  var 小窓の名 = ['ある', '設定を読む', '設定を書く', '設定ぜんぶ', '外で開く', 'アプリで開く', 'アプリを探す', 'アプリが選べる', 'アプリの一覧', 'アプリの名前', 'アプリの絵', 'セツナを開く', '小窓の設定', 'モード', '写す', '吹き出し', '閉じる', '通知の一覧', '通知を開く', '通知の許可', '通話中', 'テレビがある', 'テレビを開く', 'テレビを動かす', 'テレビを閉じる', '前の動画', '動画の位置', '動画ID', '一時隠れる', 'マイクの許可', 'マイクを頼む', 'LINEが使える', 'LINEの様子', 'LINEの名前たち', 'LINEを読む', 'LINEの顔', 'LINEを選ぶ', 'LINEを外す', 'LINEの置き場', 'LINEが消えた', 'LINEを開く', 'LINEの許可', 'LINEの知らせ'];
   function 小窓の窓口(名) {
     var 口 = { 預ける: function (x) { if (預け手か(名, '小窓') && x) 預かり.小窓 = x; } };
     小窓の名.forEach(function (n) { 口[n] = function () { if (!預かり.小窓 || typeof 預かり.小窓[n] !== 'function') throw new Error('小窓の橋の塊に「' + n + '」がない'); return 預かり.小窓[n].apply(null, arguments); }; });
@@ -1321,7 +1328,7 @@
     function 同じ(a, b) { a = (a || []).slice().sort(); b = (b || []).slice().sort(); return a.join('|') === b.join('|'); }
     var 預け先 = {};
     動く名.forEach(function (n) { var t = 台帳の塊(n); if (t && t.預ける) 預け先[t.預ける] = n; });
-    var 借り手の品 = { 入力: '入力', 泡: '泡', 話: '話', 部品: '部品', 小窓: '小窓', 設定: '設定', 絵: '絵', 動く絵: '動く絵', 好感度: '好感度', 家具の役: '家具の役', 立体: '立体', 小部屋: '小部屋', 人柄: '人柄' };
+    var 借り手の品 = { 入力: '入力', 泡: '泡', 話: '話', 部品: '部品', 小窓: '小窓', 設定: '設定', 絵: '絵', 動く絵: '動く絵', 好感度: '好感度', 家具の役: '家具の役', 立体: '立体', 小部屋: '小部屋', 人柄: '人柄', LINE: 'LINE' };
     var 出し = {}, 聞き = {};
     動く名.forEach(function (n) {
       var t = 台帳の塊(n), 荷 = 登録[n] && 登録[n].荷札;

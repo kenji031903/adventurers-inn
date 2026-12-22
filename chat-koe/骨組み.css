@@ -1741,3 +1741,38 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 .ch-最新へ{position:absolute;left:50%;transform:translateX(-50%);z-index:6;min-height:34px;padding:0 16px;border-radius:17px;border:1px solid var(--枠,#c8ab6c);background:var(--面,#fffaf0);color:inherit;font:inherit;font-size:13px;font-weight:700;box-shadow:0 3px 10px #0003;cursor:pointer;white-space:nowrap}
 .ch-最新へ[hidden]{display:none}
 .ch-最新へ[data-新着]{background:#3f8f4a;color:#fff;border-color:#2f7a3a}
+
+/* LINEの部屋 v1（12-22 ケンジ「特定の人だけ宿のチャットにラインを映す」）: 緑の札と緑の縁で、愛莉たちの部屋と見分ける。中は 右（話）の代わりに出る */
+.ch-duet>.li-面{display:none;flex:1 1 auto;min-width:0;min-height:0;flex-direction:column;background:#eef6ee;color:#23301f}
+.ch-duet[data-人]>.ch-右{display:none}
+.ch-duet[data-人]>.li-面{display:flex}
+.li-札{flex:0 0 auto;padding:1px 6px;border-radius:7px;background:#1f8f4a;color:#fff;font-size:10px;font-weight:700;line-height:1.5;letter-spacing:.03em}
+.li-行 .li-顔,.li-選ぶ行 .li-顔,.li-頭 .li-顔{box-shadow:0 0 0 2px #1f8f4a}
+.li-顔{display:inline-grid;place-items:center;flex:0 0 auto;width:var(--顔の大きさ,40px);height:var(--顔の大きさ,40px);border-radius:50%;overflow:hidden;background:#cfe6d2;color:#1d5b33;font-weight:700}
+.li-顔 img{width:100%;height:100%;object-fit:cover}
+.li-入口{display:block;width:calc(100% - 12px);margin:8px 6px;min-height:44px;border:1px dashed #1f8f4a;border-radius:10px;background:transparent;color:#17693a;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.li-頭{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #b9d6bd;background:#dcefdd;flex:0 0 auto}
+.li-名{flex:1;min-width:0;display:flex;flex-direction:column}.li-名 b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li-名 small{font-size:11.5px;color:#4b6650}
+.li-列{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.li-文{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:end;gap:2px 6px;max-width:100%}
+.li-文[data-自]{justify-content:end}.li-文[data-自] .li-泡{background:#bfe8a8;order:2}.li-文[data-自] .li-時{order:1}
+.li-だれ{grid-column:1 / -1;font-size:12px;color:#4b6650}
+.li-泡{max-width:min(76vw,460px);padding:8px 12px;border-radius:14px;background:#fff;box-shadow:0 1px 1px #0002;font-size:15.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.ch-duet[data-広い] .li-泡{max-width:min(46vw,460px)}
+.li-泡 a{color:#17693a}
+.li-泡[data-種]{background:#ffffff88;color:#5a6f5d}
+.li-時{font-size:11px;color:#5f775f}
+.li-日{align-self:center;padding:2px 12px;border-radius:10px;background:#0f3d1f22;font-size:12px}
+.li-断り,.li-説明{margin:0;font-size:12.5px;line-height:1.6;color:#4b6650}
+.li-困り{margin:0;padding:8px 10px;border-radius:10px;background:#fff3d6;border:1px solid #e0b354;font-size:13px;line-height:1.6;color:#5a3d06}
+.li-空{margin:auto;color:#4b6650;font-size:14px;text-align:center}
+.li-足{flex:0 0 auto;display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid #b9d6bd;background:#dcefdd}
+.li-足の字{font-size:13px;color:#4b6650}
+.li-ボ{min-height:44px;padding:0 14px;border:1px solid #1f8f4a;border-radius:10px;background:#1f8f4a;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.li-ボ.li-戻る,.li-ボ.li-薄,.li-ボ.li-前,.li-ボ.li-消す{background:#fff;color:#17693a}
+.li-ボ.li-開く{flex:1}.li-ボ.li-大{width:100%}.li-ボ.li-前{align-self:center;min-height:36px}
+.li-ボ[data-本当]{background:#b3261e;border-color:#b3261e;color:#fff}
+.li-見出し{margin:10px 0 0;font-size:14px}
+.li-手順{margin:0;padding-left:1.4em;font-size:14px;line-height:1.7}
+.li-選ぶ行{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #0001}
+.li-選ぶ体{flex:1;min-width:0;display:flex;flex-direction:column}.li-選ぶ体 b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li-選ぶ体 small{font-size:12px;color:#5f775f}

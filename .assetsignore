@@ -15,4 +15,5 @@ node_modules
 wrangler.jsonc
 *.md
 yado-gate.js
+yado-line.js
 komado-app

@@ -153,6 +153,19 @@ final class Bridge {
     }
     @JavascriptInterface public String modeNow() { String m = s.prefs.all().optString("mode", ""); return m; }
     @JavascriptInterface public boolean mode(String v) { s.prefs.put("mode", org.json.JSONObject.quote(v == null ? "" : v)); return true; }
+    // ---------- 12-22 v2.8 選んだ人の LINE（中身は LineBox）。どれも1つ目は合言葉（宿の頁だけが持つ __ykLineKey）。ちがえば空を返す
+    private boolean key(String k) { return s.lineKey.equals(k); }
+    private LineBox line() { return LineBox.get(s); }
+    @JavascriptInterface public String lineState(String k) { return key(k) ? line().state() : ""; }
+    @JavascriptInterface public String lineNames(String k) { return key(k) ? line().names() : ""; }
+    @JavascriptInterface public String lineRead(String k, String room, String before) { long t = Long.MAX_VALUE; try { t = (long) Double.parseDouble(before); } catch (Exception ignored) { } return key(k) ? line().read(room, t) : ""; }
+    @JavascriptInterface public String lineFace(String k, String id) { return key(k) ? line().faceUrl(id) : ""; }
+    @JavascriptInterface public boolean linePick(String k, String id) { return key(k) && line().pick(id); }
+    @JavascriptInterface public boolean lineDrop(String k, String id) { return key(k) && line().drop(id); }
+    @JavascriptInterface public boolean lineWhere(String k, String w) { return key(k) && line().where(w); }
+    @JavascriptInterface public boolean lineGone(String k, String json) { if (!key(k)) return false; try { line().gone(new org.json.JSONObject(json)); return true; } catch (Exception e) { return false; } }
+    @JavascriptInterface public boolean lineOpen(String k, String id) { if (!key(k)) return false; ui(() -> { String r = line().open(id); android.util.Log.i("KOMADO", "KOMADO_LINE open " + r); if (r.isEmpty()) s.tell("LINE が開けなかったよ"); else s.closePanel(); }); return true; }
+    @JavascriptInterface public boolean lineAccess(String k) { if (!key(k)) return false; ui(s::openLineAccess); return true; }
     // まだ無いもの（昔の小窓にあった通知・テレビ・通話の帯）。宿は「無い」と受け取って、ブラウザと同じ動きをする
     @JavascriptInterface public String notiList() { return "[]"; }
     @JavascriptInterface public boolean notiAllowed() { return false; }

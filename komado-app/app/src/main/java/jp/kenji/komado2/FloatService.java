@@ -374,6 +374,7 @@ public final class FloatService extends Service {
                 if (BuildConfig.DEBUG) testCookieOnce();
                 Log.i(TAG, "KOMADO_READY_MS " + (SystemClock.uptimeMillis() - createdAt) + " " + url);
                 applyMode();
+                lineReady(url);
                 if (pendingOpen != null) { String p = pendingOpen; pendingOpen = null; openPanel(p); }
             }
         });
@@ -760,6 +761,25 @@ public final class FloatService extends Service {
     // ---------- 添付（宿の 📎）: 選ぶ画面は Activity でしか出せないので PickActivity に頼む
     void filesPicked(Uri[] uris) { if (fileCb != null) { fileCb.onReceiveValue(uris); fileCb = null; } }
 
+    // ---------- 12-22 v2.8 LINE（NotiService・LineBox）: 橋の line… は、宿の頁そのものにだけ渡す合言葉（__ykLineKey）がないと答えない。
+    //   橋は中の枠（別のサイトの埋めこみ）からも見えるので、人の言葉をそちらへ渡さないため
+    final String lineKey = java.util.UUID.randomUUID().toString();
+    private void lineReady(String url) {
+        Uri u = Uri.parse(url), inn = Uri.parse(BuildConfig.INN_URL);
+        if (!"https".equals(u.getScheme()) || u.getHost() == null || !u.getHost().equals(inn.getHost())) return;
+        web.evaluateJavascript("window.__ykLineKey=" + jsStr(lineKey) + ";window.__ykLine&&__ykLine()", null);
+        LineBox.get(this).flush(); // 本人確認が通ったところ: ためていた分を届ける
+    }
+    /** 「通知へのアクセス」の画面。Android 11 からは小窓の段を直に開く */
+    void openLineAccess() {
+        closePanel();
+        android.content.ComponentName cn = new android.content.ComponentName(this, NotiService.class);
+        if (Build.VERSION.SDK_INT >= 30) try {
+            startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, cn.flattenToString()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return;
+        } catch (Exception ignored) { }
+        try { startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { tell("設定を開けなかったよ。スマホの設定で「通知へのアクセス」を探してね"); }
+    }
+
     void openOutside(String url) {
         if (url == null) return;
         // 12-22 v2.7: intent:（宿の よく使うアプリ・LINE など）は、そのまま VIEW に渡しても開かない。中身を読んで開く。
@@ -787,7 +807,7 @@ public final class FloatService extends Service {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { Log.w(TAG, "開けない: " + url); tell("開けなかったよ（このリンクを開けるアプリが無い）"); }
     }
     /** 12-22 v2.7: 開けなかった時に黙らない（宿の上に短く出す） */
-    private void tell(String t) { try { android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show(); } catch (Exception ignored) { } }
+    void tell(String t) { try { android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_LONG).show(); } catch (Exception ignored) { } }
 
     // ---------- 小さな道具
     private int px(int d) { return Math.round(d * dp); }
