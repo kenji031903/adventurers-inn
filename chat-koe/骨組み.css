@@ -1737,3 +1737,7 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 .vm-道{margin-left:6px;font-size:11px;opacity:.55;vertical-align:middle}
 /* 窓の枠 v12: ‹ 戻る */
 .wk-戻る{font-size:18px;line-height:1;font-weight:700}
+/* チャット v51: ↓ 最新へ（上を読み返している時だけ・まん中・列の下はしの少し上） */
+.ch-最新へ{position:absolute;left:50%;transform:translateX(-50%);z-index:6;min-height:34px;padding:0 16px;border-radius:17px;border:1px solid var(--枠,#c8ab6c);background:var(--面,#fffaf0);color:inherit;font:inherit;font-size:13px;font-weight:700;box-shadow:0 3px 10px #0003;cursor:pointer;white-space:nowrap}
+.ch-最新へ[hidden]{display:none}
+.ch-最新へ[data-新着]{background:#3f8f4a;color:#fff;border-color:#2f7a3a}

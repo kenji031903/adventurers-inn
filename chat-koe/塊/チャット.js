@@ -47,7 +47,7 @@
 // チャット 版32（12-20 ケンジ「円卓の間は消していい」「止まっていた物を進めたい」）: ✨ セツナ は Duet を宿の上に開く（前は円卓の間）。
 //   みんなの部屋のセツナは二段: 宿の中のセツナ（すぐ話す）がすぐ返し、仕事の話だけ Duet のセツナへ手紙（見張りの呼び鈴が通るまでは手紙は貯まる）
 // チャット 版33（12-20 ケンジ「みんなの部屋の名前は 司令室」）: 見える名前を 司令室 に（中の鍵 'みんな' と 荷札の 部屋:'みんな' はそのまま。見張りが読む）
-土台.塊を登録({ 名前: 'チャット', 版: 'v50', 道具: ['人柄', '席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓', '部品'], 席: 'ページ', 聞く: ['話が増えた', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る'], 出す: ['セツナと話した', '声の会話', '質問に答える'] }, function (道具) {
+土台.塊を登録({ 名前: 'チャット', 版: 'v51', 道具: ['人柄', '席', '画面', '口', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', '鍵', '小窓', '部品'], 席: 'ページ', 聞く: ['話が増えた', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る'], 出す: ['セツナと話した', '声の会話', '質問に答える'] }, function (道具) {
   // 版15（12-18 ケンジ「タブ2段は場所だけ取る」）: 💬MAX/🔑API/✨セツナ は、上のタブの「チャット」の席にそのまま入る（1段）。質問箱は右のタブのまま
   var 先の席 = document.createElement('div');
   var デュエット = !!(道具.画面.並び && 道具.画面.並び() === 'duet');
@@ -228,6 +228,21 @@
   描く札();
 
   var 列 = document.createElement('div'); 列.className = 'ch-列'; 箱.appendChild(列);
+  // 版51（12-22 ケンジ「チャットのページ、一番下に戻るボタンが欲しい」）: 上を読み返している時だけ、列の下のまん中に「↓ 最新へ」。
+  //   読み返している間に来た返事では勝手に下へ飛ばず、ボタンに 新着 の数を出す。押すと最新へ（右はしの灯や下の欄と重ならないよう、まん中・列の下はしの少し上）
+  var 最新ボ = document.createElement('button'); 最新ボ.type = 'button'; 最新ボ.className = 'ch-最新へ'; 最新ボ.hidden = true; 最新ボ.setAttribute('aria-label', 'いちばん新しい話へ'); 箱.appendChild(最新ボ);
+  var 新着 = 0;
+  function 最新ボを描く() {
+    var 遠い = 列.isConnected && 列.clientHeight > 0 && 列.scrollHeight - 列.scrollTop - 列.clientHeight > 160;
+    if (!遠い) 新着 = 0;
+    最新ボ.hidden = !遠い; if (!遠い) return;
+    最新ボ.textContent = 新着 ? '↓ 新着 ' + 新着 : '↓ 最新へ'; 最新ボ.toggleAttribute('data-新着', !!新着);
+    var 親 = 列.parentNode; if (!親) return; if (getComputedStyle(親).position === 'static') 親.style.position = 'relative';
+    最新ボ.style.bottom = Math.max(8, 親.getBoundingClientRect().bottom - 列.getBoundingClientRect().bottom + 12) + 'px';
+  }
+  最新ボ.onclick = function () { 新着 = 0; try { 列.scrollTo({ top: 列.scrollHeight, behavior: 'smooth' }); } catch (e) { 列.scrollTop = 列.scrollHeight; } 最新ボ.hidden = true; };
+  列.addEventListener('scroll', function () { if (!最新ボ.針) 最新ボ.針 = requestAnimationFrame(function () { 最新ボ.針 = 0; 最新ボを描く(); }); }, { passive: true });
+  window.addEventListener('resize', function () { 最新ボを描く(); });
   // 版25（12-19 ケンジ「チャットの中に小さいマスコットの窓」）: 列のすぐ上の右すみに 小部屋 の席（列に重ねる。行は増やさない）
   // 版27（12-19 ケンジ「作業部屋の様子はタブの中に」）: 小部屋は 📋 進捗 のタブの上の帯へ移した（チャットには出さない）
   // 版28（12-19 ケンジ「チャットの方には質問出さなくていいや。その分進捗で確認する」）: 欄の上の質問の札はやめた（質問は 📋 進捗 で塊ごとに答えて送る）
@@ -452,7 +467,7 @@
     }).catch(function () { });
   }
   道具.掲示板.聞く(道具.合図.話が増えた, function (d) { if (d && d.直した && d.行 && !d.行.状態 && !d.行.裏) 声で読む(d.行.だれ, d.行.文, +d.行.時 || Date.now(), d.行.id, d.行.声id); });
-  道具.掲示板.聞く(道具.合図.話が増えた, function (d) { if (d && d.まとめて) { if ((d.部屋たち || []).some(function (k) { return 今の道 === 'API' ? k === 'API' : 会話の部屋.indexOf(k) >= 0; })) { var 近0 = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120, 上0 = 列.scrollTop; 描き直す(); if (!近0) 列.scrollTop = 上0; } return; } if (!d || !d.行 || !見える行(d.行)) return; var 近い = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120; 描く行(d.行); if (近い || d.行.だれ === 'けんじ') 下へ(); 読んだ(); });
+  道具.掲示板.聞く(道具.合図.話が増えた, function (d) { if (d && d.まとめて) { if ((d.部屋たち || []).some(function (k) { return 今の道 === 'API' ? k === 'API' : 会話の部屋.indexOf(k) >= 0; })) { var 近0 = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120, 上0 = 列.scrollTop; 描き直す(); if (!近0) { 列.scrollTop = 上0; 新着++; 最新ボを描く(); } } return; } if (!d || !d.行 || !見える行(d.行)) return; var 近い = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120; var 新しい行 = !泡々[d.行.id]; 描く行(d.行); if (近い || d.行.だれ === 'けんじ') 下へ(); else if (新しい行) { 新着++; 最新ボを描く(); } 読んだ(); });
   道具.掲示板.聞く(道具.合図.話が増えた, function () { 一覧を描く(); });
 
   // ---- 待っている返事（閉じても残す）
