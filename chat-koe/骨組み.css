@@ -230,7 +230,8 @@ textarea.部-欄の中{resize:vertical}
 /* 動く絵・試着室（版1） */
 .動-絵[hidden],.動-静止[hidden]{display:none!important}
 .動-絵,.動-静止{display:block;max-width:100%;max-height:100%;margin:0 auto;object-fit:contain}
-.ma-子 .動-絵,.ma-子 .動-静止{width:100%;height:100%;pointer-events:none}
+.ma-子 .動-絵,.ma-子 .動-静止{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fi-舞台,.秘-姿{position:relative}
 .fi-舞台{height:min(52vh,360px);display:flex;align-items:center;justify-content:center;margin:6px 0}
 .fi .部-帯 .部-ボ[aria-current=true]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
 /* 窓置き（版13）: 窓は画面のいちばん上までかぶってよい。マスコットより下・メニューより下 */
@@ -1098,10 +1099,6 @@ button{-webkit-user-select:none;user-select:none}
 .広-子[data-向き=逆] .広-動箱{transform:scaleX(-1)}
 .広-子[data-動く] .広-体,.広-子[data-動く] .広-子映{opacity:0}
 .広-子[data-歩][data-動く] .広-体{animation:none}
-/* 宿の広間 版23: ポーズの絵（手をふる・からかう）。出ている間だけ 動く姿と止まった絵を隠す。押せるのは今までどおり 体 */
-.広-ポーズ{position:absolute;pointer-events:none;max-width:none;opacity:0;transition:opacity .16s linear;transform-origin:50% 100%}
-.広-子[data-ポーズ] .広-ポーズ{opacity:1}
-.広-子[data-ポーズ] .広-動箱,.広-子[data-ポーズ] .広-体,.広-子[data-ポーズ] .広-子映{opacity:0}
 
 /* 📅 予定 版4（12-19 ケンジ「自然感・透明感」「上の帯をスリムに」「終日も一列に」）: 頭は1列。盤は すりガラス。日の頭の中に終日 */
 .sd-暦{position:relative;display:flex;flex-direction:column;min-height:0}
