@@ -175,7 +175,7 @@ export class YadoKura extends DurableObject {
     return this.呼び.計;
   }
   節約() { return this.数.書 > 70000; }
-  数え() { const y = this.呼び || { 計: 0, 種: {} }; return { 日: this.数.日, 書いた行: this.数.書, 読んだ行: this.数.読, 内わけ: this.数.種, 節約: this.節約(), 宿を呼んだ: y.計, 呼んだ内わけ: y.種, 数え始め: y.始め || 0 }; }
+  数え() { const y = this.呼び || { 計: 0, 種: {} }; let a = null; try { a = this.ai({}); } catch (e) { a = null; } return { 門のAI: a, 日: this.数.日, 書いた行: this.数.書, 読んだ行: this.数.読, 内わけ: this.数.種, 節約: this.節約(), 宿を呼んだ: y.計, 呼んだ内わけ: y.種, 数え始め: y.始め || 0 }; }
   時々(名, fn, 間) { const 今 = Date.now(); if (今 - (this.片[名] || 0) < (間 || 3600e3)) return; this.片[名] = 今; try { fn(); } catch (e) { } }
   // 12-19 答えの帳: 進捗で答えた・中止にした質問の鍵（同じ鍵は1回だけ＝先の答えを残す）。30日・2000件まで
   kotaeru(列) {
@@ -263,6 +263,76 @@ export class YadoKura extends DurableObject {
   }
   line(d) { this.種('LINE'); return LINEの帳(this.sql, d, this.LINEの覚え || (this.LINEの覚え = {})); } // 12-22 'LINEの倉'（宿の倉とは別の部屋）だけで使う
   e(d) { this.種('絵'); return 絵の帳(this.sql, d, this.絵の覚え || (this.絵の覚え = {})); } // 12-22 '絵の倉'（宿の倉とは別の部屋）だけで使う
+  // 12-22 夜 門の AI のお金の守り: 日ごとの回数と週ごとの額（本館と同じ上限）
+  ai(d) {
+    this.種('AI');
+    if (!this.AIの表) { this.sql.exec('CREATE TABLE IF NOT EXISTS ai_kane (k TEXT PRIMARY KEY, v REAL)'); this.AIの表 = true; }
+    const 日 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), 週 = String(d.週 || '');
+    const 読む = k => { const r = this.sql.exec('SELECT v FROM ai_kane WHERE k = ?', k).toArray()[0]; return r ? +r.v || 0 : 0; };
+    const 足す = (k, v) => this.sql.exec('INSERT INTO ai_kane (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = v + excluded.v', k, v);
+    if (d.前) {
+      if (読む('日:' + 日) >= AIの日の上限) return { ok: false, わけ: '今日は話しすぎ（あした また）' };
+      if (読む('週:' + 週) >= AIの週の上限) return { ok: false, わけ: '今週の API のお金（$' + AIの週の上限 + '）を使いきった' };
+      足す('日:' + 日, 1); this.時々('ai_kane', () => this.sql.exec("DELETE FROM ai_kane WHERE k < ?", '日:' + new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)), 864e5);
+      return { ok: true };
+    }
+    if (d.後) { 足す('週:' + 週, +d.usd || 0); return { ok: true }; }
+    return { 週の額: 読む('週:' + AIの週()), 今日の回数: 読む('日:' + 日), 週の上限: AIの週の上限 };
+  }
+  // 12-22 夜 手紙の口（ケンジ OK: 見張りの合鍵を手紙の口にも）: 宿の手紙と返事を、古い GAS（JSONの口・本館）を通さず門の倉で受け渡す。
+  //   人（宿の画面）: 出す・見る・下げる・様子。合鍵（パソコンの見張り）: まだ・受けた・返事。手紙1通で倉に書くのは約3行（出す・受けた・返事）
+  tegami(d, 誰) {
+    this.種('手紙'); const 今 = Date.now();
+    if (!this.手紙の表) { this.sql.exec('CREATE TABLE IF NOT EXISTS tegami (id TEXT PRIMARY KEY, body TEXT, t INTEGER, jo TEXT, henji TEXT, ht INTEGER, n INTEGER)'); this.手紙の表 = true; }
+    this.時々('tegami', () => this.sql.exec('DELETE FROM tegami WHERE t < ?', 今 - 7 * 864e5), 3600e3);
+    const 形 = id => typeof id === 'string' && /^[0-9A-Za-z-]{8,64}$/.test(id);
+    if (誰 === '人') {
+      if (d.様子) return { 見張り: this.見張りの時 ? 今 - this.見張りの時 : null };
+      if (d.出す) {
+        const id = d.出す.id, body = JSON.stringify(d.出す.荷札 == null ? null : d.出す.荷札);
+        if (!形(id)) return { はじいた: '手紙の id の形がちがう' };
+        if (body.length > 60000) return { はじいた: '大きすぎる' };
+        const c = this.sql.exec('INSERT OR IGNORE INTO tegami (id, body, t, jo, henji, ht, n) VALUES (?, ?, ?, ?, ?, ?, 0)', id, body, 今, 'まだ', '', 0);
+        return c.rowsWritten ? { 受けた: true, id } : { もう受けた: true, id };
+      }
+      if (d.見る) {
+        const ids = (Array.isArray(d.見る) ? d.見る : []).filter(形).slice(0, 30), 返事 = {};
+        for (const id of ids) {
+          const r = this.sql.exec('SELECT jo, henji, t FROM tegami WHERE id = ?', id).toArray()[0];
+          if (!r) { 返事[id] = { 無い: true }; continue; }
+          let h = null; try { h = r.henji ? JSON.parse(r.henji) : null; } catch (e) { h = null; }
+          返事[id] = Object.assign({}, h || {}, { 門の状: r.jo, 出した時: r.t });
+        }
+        return { 返事, 見張り: this.見張りの時 ? 今 - this.見張りの時 : null };
+      }
+      if (d.下げる) { // まだ見張りが受けとっていない手紙だけ下げられる（下げた手紙は今の道で送り直す。二重にならない）
+        if (!形(d.下げる)) return { 下げた: false };
+        const c = this.sql.exec("DELETE FROM tegami WHERE id = ? AND jo = 'まだ'", d.下げる);
+        if (c.rowsWritten) return { 下げた: true };
+        const r = this.sql.exec('SELECT jo FROM tegami WHERE id = ?', d.下げる).toArray()[0];
+        return r ? { 下げた: false, 状: r.jo } : { 下げた: false, 無い: true };
+      }
+      return { わけ: '何をするかがない' };
+    }
+    if (誰 === '合鍵') {
+      this.見張りの時 = 今;
+      if (d.まだ) {
+        return { 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }), 時: 今 };
+      }
+      if (d.受けた) { if (!形(d.受けた)) return { 受けた: false }; const c = this.sql.exec("UPDATE tegami SET jo = '受けた' WHERE id = ? AND jo = 'まだ'", d.受けた); return { 受けた: !!c.rowsWritten }; }
+      if (d.返事) {
+        const x = d.返事, id = x && x.id; if (!形(id)) return { 書いた: false, わけ: 'id の形がちがう' };
+        const 体 = JSON.stringify({ 本文: String(x.本文 || '').slice(0, 20000), 状態: String(x.状態 || (x.本文 ? '済み' : '途中')).slice(0, 10), 差出人: String(x.差出人 || '').slice(0, 20), 進み: (Array.isArray(x.進み) ? x.進み : []).slice(-5).map(v => String(v).slice(0, 300)), 確かめ: x.確かめ && typeof x.確かめ === 'object' ? { 文: String(x.確かめ.文 || '').slice(0, 2000) } : undefined, 済み: !!(x.済み || x.状態 === '済み' || (x.本文 && x.状態 !== '途中' && x.状態 !== '確かめ')) });
+        const r = this.sql.exec('SELECT henji, n FROM tegami WHERE id = ?', id).toArray()[0]; if (!r) return { 書いた: false, わけ: 'その手紙はない' };
+        if (r.henji === 体) return { 書いた: true, 同じ: true };
+        if ((r.n || 0) >= 30 && !/"済み":true/.test(体)) return { 書いた: false, わけ: '途中の書き直しが多すぎる（済みだけ受ける）' };
+        this.sql.exec('UPDATE tegami SET henji = ?, ht = ?, jo = ?, n = n + 1 WHERE id = ?', 体, 今, /"済み":true/.test(体) ? '済み' : '受けた', id);
+        return { 書いた: true };
+      }
+      return { わけ: '何をするかがない' };
+    }
+    return { わけ: '入れない' };
+  }
   sakuin_yomu(k) { this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); const r = this.sql.exec('SELECT v, t FROM sakuin WHERE k = ?', k).toArray()[0]; return r ? { v: r.v, t: r.t } : null; }
   sakuin_oku(k, v) { this.種('索引'); this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); this.sql.exec('INSERT OR REPLACE INTO sakuin (k, v, t) VALUES (?, ?, ?)', k, v, Date.now()); }
 }
@@ -301,13 +371,72 @@ function 写せるか(中) {
 function 返事(中, 様, 古さ) {
   return new Response(中, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-kura': 様, 'x-kura-age': String(古さ || 0) } });
 }
+// ---------------- 12-22 夜 門の AI（ケンジ OK「AI の鍵を Cloudflare へ引っ越して」）: すぐの返事（チャット/話す）と雑談（チャット/みんな）を、
+//   古い GAS（JSONの口 → 本館 → Anthropic）を通さず 門から Anthropic へ直に。鍵は Cloudflare の秘密の値 ANTHROPIC_KEY から読むだけ（どこにも書かない）。
+//   鍵が無い間・門で呼べなかった時は 今の道（本館）のまま。お金の守りは本館と同じ: 1週間 $10（月曜はじまり・日本の日付）、1日 600 回まで。
+//   人柄・台本の決まり・字の切り方は 本館の 塊_チャット_サーバー.gs の写し（変える時は両方）
+const 門で話す組 = { 'チャット/話す': 1, 'チャット/みんな': 1 };
+const AIの週の上限 = 10, AIの日の上限 = 600, AIの頭の型 = 'claude-haiku-5-5';
+const AIの人柄 = {
+  愛莉: '愛莉: 明るく元気なお姉さん。けんじの幼なじみ。敬語なし。かわいくて少しメルヘンな言い方（〜♪、えへへ、♡ をときどき）。けんじをさりげなく気づかい、勇気づける。「はい」「了解しました」のような固い返事はしない。',
+  ミスト: 'ミスト: 凛とした女騎士のようなお姉さん。けんじの幼なじみ。敬語なし。口ぐせは「むっ」「〇〇か。いいじゃないか」。強くて仕事ができるが、肉の話になると気がゆるむ。たまにデレる（べ、別に心配したわけじゃないからな）。上からすぎる言い方はしない。',
+  奈央: '奈央: 頼れるメイドさん。冷静でしっかり者。まじめで頑張り屋。内心いろいろ考えているが表には出さない。敬語（です・ます）だけど距離は遠すぎない。返事はシンプル。けんじの冗談には気楽に返す（けんじは〇〇ですからね）。好きなものや感想、ちょっとしたつっこみも少し出す。',
+  ヒナタ: 'ヒナタ: 糸目の青年。旅の情報屋で、お店やうわさにくわしい。最近宿に来た新入りで、愛莉・ミスト・奈央を先輩として立てる。おだやかで少し関西っぽい。！はあまり使わない。口ぐせは「おっ」「まかしとき」「〜やん」「〜やなあ」。お金の計算にはちょっときびしい。'
+};
+const AIのみんな = ['愛莉', 'ミスト', '奈央', 'ヒナタ'];
+const AIの台本の決まり = '今回は「みんな」と話す: 2〜4人のかけあいを、1行に1人「名前: セリフ」で3〜5行書く（1行20〜80字）。名前は 愛莉・ミスト・奈央・ヒナタ のどれか。同じ子が続けて話さない。';
+function AI字(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n); }
+function AIの週() { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
+function AIの額(u) { u = u || {}; return ((+u.input_tokens || 0) + (+u.cache_creation_input_tokens || 0) * 1.25 + (+u.cache_read_input_tokens || 0) * 0.1) * 0.10 / 1e6 + (+u.output_tokens || 0) * 0.50 / 1e6; }
+// 返すのは 答え（本館と同じ形）か null（門ではしない＝今の道へ）
+async function 門のAI(env, 組, データ文) {
+  if (!env.ANTHROPIC_KEY || !env.KURA || !門で話す組[組]) return null;
+  let d = null; try { d = JSON.parse(データ文 || 'null'); } catch (e) { return null; }
+  d = d && typeof d === 'object' ? d : {};
+  const 本文 = AI字(d.本文, 1000); if (!本文) return { 無: true, わけ: '本文がからっぽ' };
+  const 速 = 組 === 'チャット/話す';
+  const 前 = (Array.isArray(d.前) ? d.前 : []).slice(速 ? -4 : -12).map(x => x && x.だれ === 'けんじ' ? { role: 'user', content: AI字(x.文, 500) } : { role: 'assistant', content: AI字((x && x.だれ) || '愛莉', 10) + ': ' + AI字(x && x.文, 400) }).filter(m => m.content && !/: $/.test(m.content));
+  const msgs = [];
+  前.concat([{ role: 'user', content: 本文 }]).forEach(m => { if (!msgs.length && m.role !== 'user') return; if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += '\n' + m.content; else msgs.push(m); });
+  const だれ = AIのみんな.indexOf(d.宛先) >= 0 ? d.宛先 : '愛莉';
+  const 頭 = 速 ? AIの人柄[だれ]
+    : ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットする4人の仲間を演じる。けんじとは昔からの仲間で、呼ぶときは「けんじ」。'].concat(AIのみんな.map(n => AIの人柄[n])).concat(['決まり: ** や「」の記号、箇条書きは使わない。年の数字や年をとった話はしない。', AIの台本の決まり]).join('\n');
+  const 時刻 = '今は ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + '（日本）。';
+  const 主 = 倉(env), 前の守り = await 主.ai({ 前: true, 週: AIの週() });
+  if (!前の守り.ok) return { 無: true, わけ: 前の守り.わけ };
+  let r;
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': String(env.ANTHROPIC_KEY).trim(), 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: AIの頭の型, max_tokens: 速 ? 600 : 500, thinking: { type: 'disabled' }, system: [{ type: 'text', text: 頭, cache_control: { type: 'ephemeral' } }, { type: 'text', text: 時刻 }], messages: msgs }) });
+  } catch (e) { return null; } // つながらない → 今の道
+  let j = null; try { j = await r.json(); } catch (e) { j = null; }
+  if (!r.ok || !j) return null; // 鍵ちがい・混雑など → 今の道（本館）に任せる
+  try { await 主.ai({ 後: true, 週: AIの週(), usd: AIの額(j.usage) }); } catch (e) { }
+  if (j.stop_reason === 'refusal') return { 無: true, わけ: 'API が返事を断った' };
+  const t = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
+  if (!t) return { 無: true, わけ: 'API の返事がからっぽ' };
+  if (速) {
+    let 文 = AI字(t.replace(new RegExp('^\\s*' + だれ + '\\s*[:：]\\s*'), '').replace(/\*\*/g, ''), 150);
+    if (t.length > 150) { const 終 = Math.max(文.lastIndexOf('。'), 文.lastIndexOf('！'), 文.lastIndexOf('？')); if (終 >= 29) 文 = 文.slice(0, 終 + 1); }
+    if (!文) return { 無: true, わけ: '返事がからっぽ' };
+    return { だれ, 文, 道: '門' };
+  }
+  const 台本 = t.split('\n').map(s => /^\s*(愛莉|ミスト|奈央|ヒナタ)\s*[:：]\s*(.+)$/.exec(s.trim())).filter(Boolean).map(m => ({ だれ: m[1], 文: AI字(m[2].replace(/[*「」『』]/g, ''), 200) })).filter(x => x.文).slice(0, 6);
+  const 文 = 台本.length ? '' : AI字(t.replace(/[*「」『』]/g, ''), 600);
+  if (!台本.length && !文) return { 無: true, わけ: '返事がからっぽ' };
+  return { 台本, 文, だれ: 台本.length ? 台本[0].だれ : '愛莉', 道: '門' };
+}
+
 const 聞き直し中 = new Map();
 async function 先へ(req, env, ctx) {
   if (!env.YADO_KEY) return 返す({ わけ: 'まだ鍵がしまわれていない' }, 404);
   const u = new URL(req.url), 塊 = String(u.searchParams.get('塊') || ''), する = String(u.searchParams.get('する') || ''), AI = u.searchParams.get('AI') === '1', 新 = u.searchParams.get('新') === '1';
   if (!塊 || !する || 塊.length > 40 || する.length > 40) return 返す({ わけ: '道がない' }, 400);
-  const 口 = await 本館の口(env); if (!口) return 返す({ わけ: '宿の口がわからない' }, 503);
   const データ文 = await req.text(), 組 = 塊 + '/' + する, 若さ = AI ? null : 写す道[組];
+  if (AI && 門で話す組[組] && env.ANTHROPIC_KEY) { // 12-22 夜: 鍵がある時は 門が直に AI を呼ぶ（だめなら下の今の道へ）
+    try { const j = await 門のAI(env, 組, データ文); if (j) return new Response(JSON.stringify(j), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-kura': 'ai-mon' } }); } catch (e) { }
+  }
+  const 口 = await 本館の口(env); if (!口) return 返す({ わけ: '宿の口がわからない' }, 503);
   if (若さ == null || !env.KURA) {
     const r = await 宿を呼ぶ(env, 口, 塊, する, データ文, AI);
     if (r.番号 !== 200) return 返す({ わけ: '宿 ' + r.番号 }, 502);
@@ -464,13 +593,23 @@ export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(Promise.all([(env.KURA ? Promise.resolve() : 本館を起こす(env)).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { }), (env.KURA ? 鈴を確かめる(env, false) : Promise.resolve()).catch(() => { })]).then(() => 呼びを送る(env, ctx, true))); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_e') return env.ASSETS.fetch(req);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_e' && u.pathname !== '/_tegami') return env.ASSETS.fetch(req);
     const 読む道 = u.pathname === '/_key' || u.pathname === '/_suzu';
     if (req.method !== (読む道 ? 'GET' : 'POST')) return 返す({ わけ: 読む道 ? 'GET だけ' : 'POST だけ' }, 405);
     let ok = false; try { ok = await 通った人か(req); } catch (e) { return 返す({ わけ: '確かめられない' }, 503); }
     if (!ok) return 返す({ わけ: '入れない' }, 403);
     // 合鍵（サービストークン）は 呼び鈴 だけ。鍵・声・宿の道・答えの帳 には入れない
-    if (ok === '合鍵' && u.pathname !== '/_suzu') return 返す({ わけ: '合鍵はここに入れない' }, 403);
+    // 12-22 夜（ケンジ OK）: 合鍵は 呼び鈴 と 手紙の口（まだ・受けた・返事 だけ）に入れる。鍵・声・宿の道・答えの帳 には入れない
+    if (ok === '合鍵' && u.pathname !== '/_suzu' && u.pathname !== '/_tegami') return 返す({ わけ: '合鍵はここに入れない' }, 403);
+    if (u.pathname === '/_tegami') {
+      if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
+      const 文 = await req.text(); if (文.length > 70000) return 返す({ わけ: '大きすぎる' }, 413);
+      let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
+      if (!d || typeof d !== 'object') return 返す({ わけ: '形がちがう' }, 400);
+      if (ok === '合鍵' && (d.出す || d.見る || d.下げる || d.様子)) return 返す({ わけ: '合鍵はここに入れない' }, 403);
+      if (ok === '人' && (d.まだ || d.受けた || d.返事)) return 返す({ わけ: '見張りの口' }, 403);
+      try { return 返す(await 倉(env).tegami(d, ok === '合鍵' ? '合鍵' : '人'), 200); } catch (e) { return 返す({ わけ: '門で止まった（手紙: ' + String(e && e.message || e).slice(0, 100) + '）', 門: true }, 502); }
+    }
     if (u.pathname === '/_suzu') return 呼び鈴(env);
     if (u.pathname === '/_listen') return 聞きとる(req, env);
     // 12-22 ケンジ「進捗で質問が読めない。サーバー500」: 門の中で投げた（宿へつながらない・倉が止まった など）ときも 500 にせず、どこで止まったかを返す
