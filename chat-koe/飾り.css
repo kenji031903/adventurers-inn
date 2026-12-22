@@ -123,7 +123,7 @@ html[data-軽く] .nyu-まとめ{background:#5a3a20}
 html[data-軽く] .wk-左の札 svg{filter:none}
 
 /* ---- 設定 版2 ---- */
-.st-帯{background:#f6ecd2}
+.st-題{color:var(--茶板);border-top-color:var(--金枠)}
 .st-段 .部-スイッチ,.st-段 label.kg-説,.st-目盛り,.st-段 .ks-開く{background:var(--白紙);border:1.5px solid var(--金枠);border-radius:10px;color:var(--茶字)}
 .st-段 .ks-開く{background:#f3e4c0;color:var(--茶板);font-weight:700}
 /* メニュー（版1・メニューの塊）: 飾り.css のおしまいに足す。今の宿の板と同じ: 生成りの紙に、木の札とボタン・金の縁・出すものは赤い枠。

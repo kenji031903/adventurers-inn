@@ -222,7 +222,6 @@ html[data-軽く] .ma-子 img{filter:none}
 html[data-一つ窓] .土台-上,html[data-一つ窓] .土台-浮き,html[data-一つ窓] .wk-左の札,html[data-一つ窓] .wk-角{display:none!important}
 html[data-一つ窓] [data-窓]:not([hidden]){left:0!important;top:0!important;width:100%!important;height:100%!important;position:fixed}
 /* 設定（⚙ の窓1つ）: 上の札で段を切りかえる */
-.st-帯{margin:0 0 8px}
 .st-段 .kg-中{max-width:none;max-height:none;border:0;padding:0;background:none;box-shadow:none}
 /* 部品の欄（版2） */
 .部-欄{display:flex;flex-direction:column;gap:3px;margin:6px 0}
@@ -485,9 +484,11 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .wk-左の札[data-引き="1"]{cursor:grabbing;z-index:1}
 
 /* ---- 設定 版2: 段の札は折り返して全部見せる（横に流すと左はしが切れて見つからなかった）。札の帯は窓の上に貼りつく ---- */
-.st-帯{position:sticky;top:0;z-index:3;margin:0 0 6px;background:var(--面)}
-.st-帯 .部-札たち{flex-wrap:wrap;overflow-x:visible;padding:6px}
-.st-帯 .部-札{flex:1 1 auto;min-height:36px;padding:4px 10px;white-space:nowrap}
+.st-帯{position:sticky;top:0;z-index:3;margin:0 0 6px;background:var(--面);container-type:inline-size}
+.st-帯 .板札{height:52px;font-size:12.5px}
+@container (min-width:600px){.st-帯 .板札たち{grid-template-columns:repeat(var(--板の数,10),minmax(0,1fr))}}
+@container (max-width:339px){.st-帯 .板札{font-size:10.5px;padding:2px 0;letter-spacing:-.03em}}
+.st-題{margin:18px 6px 4px;padding:12px 4px 0;border-top:2px solid var(--枠);font-size:17px}
 .st-段{padding:2px 6px 14px}
 .st-段 .部-スイッチ,.st-段 label.kg-説,.st-目盛り{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0;padding:8px 10px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);box-sizing:border-box;line-height:1.5}
 .st-段 .部-スイッチ input,.st-段 label.kg-説 input[type=checkbox]{flex:none;width:20px;height:20px;margin:0}
@@ -1718,11 +1719,11 @@ html[data-並び=duet] .土台-札たち>[data-ページ名="進捗"]{order:2}
 html[data-並び=duet] .土台-札たち>[data-ページ名="知識の書庫"]{order:3}
 html[data-並び=duet] .土台-話す .土台-中{order:2}
 html[data-並び=duet] .土台-話す .土台-札たち{order:3;display:flex;gap:2px;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-bottom:0;border-top:2px solid var(--濃茶,#3b2412);overflow:visible}
-html[data-並び=duet] .土台-札たち>.土台-札,html[data-並び=duet] .土台-札たち>.shk-札.土台-札の席{flex:1 1 0;min-width:0;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:#f3e2c2;text-shadow:0 1px 2px #0008;font-size:11.5px;font-weight:700;position:relative;line-height:1.15}
-html[data-並び=duet] .土台-札たち>.土台-札 .土台-札の絵,html[data-並び=duet] .shk-札の絵{font-size:21px;margin:0;font-weight:400}
+html[data-並び=duet] .土台-札たち>.土台-札,html[data-並び=duet] .土台-札たち>.shk-札.土台-札の席,.板札{flex:1 1 0;min-width:0;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:#f3e2c2;text-shadow:0 1px 2px #0008;font-size:11.5px;font-weight:700;position:relative;line-height:1.15}
+html[data-並び=duet] .土台-札たち>.土台-札 .土台-札の絵,html[data-並び=duet] .shk-札の絵,.板札 .土台-札の絵{font-size:21px;margin:0;font-weight:400}
 html[data-並び=duet] .shk-札の名{font-size:11.5px}
-html[data-並び=duet] .土台-札たち>.土台-札[aria-current=page]{background:#ffffff26;color:#fff;box-shadow:inset 0 0 0 1px #ffd27a88}
-html[data-並び=duet] .土台-札たち>.土台-札[aria-current=page]::before{content:"";position:absolute;top:-5px;left:28%;right:28%;height:3px;border-radius:2px;background:#ffd27a}
+html[data-並び=duet] .土台-札たち>.土台-札[aria-current=page],.板札[aria-current=page]{background:#ffffff26;color:#fff;box-shadow:inset 0 0 0 1px #ffd27a88}
+html[data-並び=duet] .土台-札たち>.土台-札[aria-current=page]::before,.板札[aria-current=page]::before{content:"";position:absolute;top:-5px;left:28%;right:28%;height:3px;border-radius:2px;background:#ffd27a}
 html[data-並び=duet] .shk-札 .shk-札の数,.ch-棒の数{position:absolute;top:3px;left:calc(50% + 8px);right:auto;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#d9433a;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;text-shadow:none}
 .ch-棒の数[hidden]{display:none}
 html:not([data-並び=duet]) .ch-棒の数{display:none}
@@ -1735,6 +1736,12 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
   html[data-並び=duet] .土台-札たち>.土台-札[aria-current=page]::before{top:20%;bottom:20%;left:-6px;right:auto;width:3px;height:auto}
   html[data-並び=duet] .土台-話す .土台-中{grid-column:2;grid-row:2;min-width:0}
 }
+/* 板札（部品 v16）: 上の4行の「下のタブ」の形を、ほかの所（⚙ 設定）でも借りる。並べ方だけここ: 狭い所は2段・広い所は1段。どの札も同じ幅 */
+.板札たち{display:grid;grid-template-columns:repeat(var(--板の半分,5),minmax(0,1fr));gap:6px 2px;padding:6px 6px 5px;background:var(--木の面,#6b4a2b);border-bottom:2px solid var(--濃茶,#3b2412)}
+.板札{font-family:inherit;cursor:pointer;box-sizing:border-box}
+.板札 .土台-札の名{white-space:nowrap}
+.板札:active{background:#ffffff26}
+@media (hover:hover){.板札:not([aria-current=page]):hover{background:#ffffff14}}
 /* 土台 v63 左のメニュー: 左の品（いっしょに書く・ホワイトボード・メモ）は、広い時は左の棒のタブの下。狭い時は チャットの一覧の左の細い棒（下の棒のタブは出したまま） */
 .土台-左の品,.土台-左棒{display:none}
 .土台-左の品{order:10;flex:0 0 auto;width:62px;min-height:60px;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0;border:0;border-radius:10px;background:transparent;color:#f3e2c2;text-shadow:0 1px 2px #0008;font:inherit;font-size:10.5px;font-weight:700;line-height:1.2;text-align:center;position:relative;cursor:pointer}
