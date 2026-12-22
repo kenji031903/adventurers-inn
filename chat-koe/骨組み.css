@@ -573,9 +573,9 @@ html[data-寝室="おやすみ"] .土台-灯{visibility:hidden}
 .秘-具 b img{display:block;height:min(22cqmin,160px);width:auto}
 .秘-具[data-秘具="bed"] b{font-size:min(16cqmin,72px)}
 .秘-愛莉{position:absolute;left:38%;bottom:14%;height:min(46cqh,420px);transform:translateX(-50%);z-index:60;cursor:pointer;-webkit-user-drag:none}
-.秘-部屋:has(.秘-映 canvas) .秘-愛莉{visibility:hidden}
+.秘-部屋:has(.秘-映 .動-絵) .秘-愛莉{visibility:hidden}
 .秘-映{position:absolute;left:50%;bottom:10%;height:min(60cqh,520px);aspect-ratio:1;transform:translateX(-50%);z-index:70;pointer-events:none}
-.秘-映 canvas,.秘-映 img{display:block;height:100%;width:auto;margin:0 auto}
+.秘-映 canvas,.秘-映 video,.秘-映 img{display:block;height:100%;width:auto;margin:0 auto}
 .秘-吹{left:50%;top:8%;transform:translateX(-50%);max-width:min(300px,calc(100% - 24px));font-size:14px;background:rgba(255,246,251,.96);color:#5b2f45}
 .秘-吹[hidden]{display:none}
 .秘-部屋{touch-action:none}
@@ -976,7 +976,7 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .立-立つ .秘-映{position:absolute;left:50%;bottom:-3%;height:150%;width:auto;aspect-ratio:1;transform:translateX(-50%);z-index:2}
 .立-立つ /* 映は まん中・下そろえ（横に長い添い寝も はみ出さずにまん中へ）。横になる絵は低く */
 .秘-映{display:flex;align-items:flex-end;justify-content:center}
-.秘-映 canvas,.秘-映 img{flex:none;margin:0}
+.秘-映 canvas,.秘-映 video,.秘-映 img{flex:none;margin:0}
 .秘-映 img[hidden]{display:none}
 .立-立つ .秘-映[data-枠^="ダンス"]{height:112%;bottom:0}
 /* たまのキス: 目の前に来る（絵が近づいて、ちゅっ） */
@@ -986,8 +986,10 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .秘-キス[data-秘-キス="動画"]{animation:none;opacity:0;transition:opacity .4s}
 .秘-キス[data-秘-キス="動画"][data-出た]{opacity:1}
 .秘-キス[data-秘-キス="動画"][data-終]{opacity:0}
-.秘-キスの映{position:absolute;left:0;right:0;bottom:0;height:86%;display:flex;align-items:flex-end;justify-content:center}
-.秘-キスの映 canvas{flex:none;height:100%;width:auto}
+.秘-キスの映{position:absolute;left:0;right:0;bottom:0;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.秘-キスの映>*{flex:none;height:100%;width:100%;object-fit:contain;object-position:50% 100%}
+@media (min-aspect-ratio:10/16){.秘-キスの映>*{width:auto;aspect-ratio:9/16;-webkit-mask:linear-gradient(90deg,#0000,#000 8% 92%,#0000);mask:linear-gradient(90deg,#0000,#000 8% 92%,#0000)}}
+.秘-根[data-キス] .秘-愛莉{visibility:hidden}
 .秘-寝て .秘-キスの映{height:52%;bottom:16%}
 .秘-ちゅっ{position:absolute;left:50%;top:22%;transform:translateX(-50%) scale(.4);opacity:0;color:#fff;font-size:30px;font-weight:700;text-shadow:0 0 12px #ff6f9f,0 2px 4px #7a1f4a;animation:秘-ちゅっ 1.7s ease-out both}
 @keyframes 秘-キスの幕{0%,100%{opacity:0}14%,84%{opacity:1}}
@@ -1923,3 +1925,30 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 .nm-品[aria-pressed=false]::after{content:'はずす';position:absolute;inset:auto 0 0;padding:2px;background:#b3261e;color:#fff;font-size:11px;text-align:center}
 .nm-下{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .nm-下 [hidden]{display:none}
+/* 🧊 みんなの部屋を指で回す（宿の広間 版32 試作） */
+.広-根[data-立体] .広-舞台>:not(.広-幕){display:none}
+.広-根[data-立体]>.立-舞台{pointer-events:auto;background:radial-gradient(ellipse at 50% 40%,#3a2414,#1c1009 70%)}
+.広3-床の絵{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.広3-壁{background:#3b2412}
+.広3-壁の絵{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.広3-空{position:absolute;left:0;right:0;top:0;height:620px;overflow:hidden}
+.広3-軌{display:flex;width:max-content;height:620px}
+.広3-軌 img{flex:none;height:620px;max-width:none}
+.広3-ガラス{position:absolute;inset:0;background:linear-gradient(120deg,#fff3 0 12%,#fff0 13% 30%,#fff2 31% 38%,#fff0 39% 62%,#fff3 63% 72%,#fff0 73%);transition:opacity .8s}
+.広-根[data-開] .広3-ガラス{opacity:0}
+.広3-火{position:absolute;left:36%;right:36%;bottom:0;height:52%;pointer-events:none;background:radial-gradient(ellipse at 50% 78%,#ffb54a66,#ff8a2a22 45%,#0000 70%);opacity:.85}
+.広3-床の続き{position:absolute;left:-900px;right:-900px;top:-900px;bottom:-900px;pointer-events:none;background-size:100% 100%,1370px 333px;background-position:0 0,900px 1900px}
+.広3-敷{position:absolute;pointer-events:none;border-radius:6px;box-shadow:0 0 14px 2px #1a0c0499}
+.立-立つ>.広3-家{height:100%;width:100%;pointer-events:none}
+.立-立つ>.広3-家.広-押せる{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.立-立つ>.広-子{left:50%;top:100%}
+.立-立つ .広-影,.立-立つ .広-子映{display:none}
+.広3-扉{position:absolute;width:160px;height:100px;cursor:pointer;background:repeating-linear-gradient(90deg,#6b4423 0 22px,#4d2f16 22px 24px);border:4px solid #3b2410;border-radius:6px;box-shadow:inset 0 0 18px #0009}
+.広3-扉[data-開]{background:#120804}
+.広3-空気{position:absolute;inset:0;pointer-events:none;overflow:hidden;box-shadow:inset 0 0 90px 10px #1206009c}
+.広3-暗{position:absolute;inset:0;background:rgba(10,5,0,.46);opacity:0;transition:opacity .5s}
+.広-根[data-暗] .広3-暗{opacity:1}
+.広3-札{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;display:flex;gap:6px;z-index:3}
+.広3-札 button{pointer-events:auto;width:40px;height:40px;border:1px solid #f0c27a88;border-radius:50%;background:rgba(40,26,12,.72);color:#fff3df;font-size:18px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.広3-札 button[hidden]{display:none}
+.広-根[data-配置] .広3-札{display:none}

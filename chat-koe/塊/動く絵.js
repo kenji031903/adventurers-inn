@@ -36,7 +36,7 @@
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
 // 動く絵 版22（12-23 ケンジ「秘密の部屋、めちゃくちゃ重いかもしれない。急にスマホも熱くなる」）: 休む(true/false) … 動画を止めて待たせる。透明つきで 切らない 動画は、1こまずつ描き写さずに <video> をそのまま出す（スマホの動画の回路だけで動く）。
 //   描き写す時も、次のこままで何もしない（前は1秒に60回起きていた）
-土台.塊を登録({ 名前: '動く絵', 版: 'v22', 道具: ['動く絵', '絵', 'しまう', '口', '掲示板'], 席: 'なし', 聞く: [], 出す: ['服がふえた'] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v23', 道具: ['動く絵', '絵', 'しまう', '口', '掲示板'], 席: 'なし', 聞く: [], 出す: ['服がふえた'] }, function (道具) {
   var 高さの上 = 640, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -127,7 +127,7 @@
       if (!透明あり) { if (!o.抜く || o.抜く === '自動') { if (!地色) 地色 = 切り && !全部 ? 道具.しまう.読む('地色4/' + o.鍵, null) : null; if (!地色) { 地色 = 四すみの色(d.data, c.width, c.height); 道具.しまう.書く('地色4/' + o.鍵, 地色); } } 抜く(d.data, c.width, c.height, 地色 || o.抜く); x.putImageData(d, 0, 0); }
       if (測り) 測る(d, c.width, c.height); else if (!出た && (v.readyState || 0) >= 2) 見せる();
     }
-    return (口 = { 消す: 消す, 出たか: function () { return 出た; }, 休む: function (b) { 休 = !!b; if (そのまま) 流す止める(); }, 映: function () { return v; }, 止める: function () { 止めた = true; cancelAnimationFrame(番); clearTimeout(針); if (見張り) 見張り.disconnect(); document.removeEventListener('visibilitychange', 流す止める); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); } if (前) 前.止める(); } });
+    return (口 = { 消す: 消す, 出たか: function () { return 出た; }, 休む: function (b) { 休 = !!b; if (そのまま) 流す止める(); }, 映: function () { return v; }, 止める: function () { 止めた = true; cancelAnimationFrame(番); clearTimeout(針); if (見張り) 見張り.disconnect(); document.removeEventListener('visibilitychange', 流す止める); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); try { v.load(); } catch (e) { } } if (前) 前.止める(); } }); // load で 動画の回路を手放す
   }
   // 版19: 重ねない台(箱, 印, 層の名) … 1人の子の動きを入れ替える台。見えるのは いつも1つだけ
   //   替える(ポ, 鍵, 出たら): 新しい動きの絵が出た瞬間に、前の動きを消して 印 に data-動く を付ける（下の止まった絵が隠れる）。それまでは今見えているもののまま

@@ -17,6 +17,7 @@ let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.lo
     const c = await b.newContext({ viewport: { width: 412, height: 840 }, serviceWorkers: 'block' }), p = await c.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e)));
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/'); await p.waitForTimeout(1200); await p.evaluate(主 => __秘.開く(主), 主); await p.waitForTimeout(800);
     for (const [印, ポ] of [['', '立つ'], ['bed', '寝る'], ['seat', '座る']]) {
+      await p.evaluate(() => { const e = __秘.場.根.querySelector('.立-地'); e.style.setProperty('--立-角', '-22deg'); e.style.setProperty('--立-傾き', '62deg'); e.style.setProperty('--立-寄り', .5); }); // 画面の外にいる間は動画が休むので、見える所に戻してから
       await p.evaluate(([印, ポ]) => __秘.する(印, ポ), [印, ポ]);
       const 出た = await p.waitForFunction(ポ => __秘.愛.ポ === ポ && __秘.愛.描き && __秘.愛.描き.出たか() && document.querySelectorAll('.秘-姿層').length === 1, ポ, { timeout: 25000 }).then(() => true, () => false);
       見る(主 + ' ' + ポ + ' の動きが出る', 出た); if (!出た) continue;
