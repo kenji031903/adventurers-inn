@@ -5,9 +5,10 @@ def sh(c,t=90):
     except Exception as e: return 'TIMEOUT '+str(e)
 def log(*a): print(*a,flush=True); print(*a,file=L,flush=True)
 S.Popen('node --no-warnings .github/inn-server.mjs 8788',shell=True); time.sleep(1); sh('adb reverse tcp:8788 tcp:8788')
-sh('adb shell mkdir -p /sdcard/DCIM/Camera'); sh('adb push photos/. /sdcard/DCIM/Camera/',200)
-sh("adb shell content call --method scan_volume --uri content://media --arg external_primary",200)
-log('photos',sh("adb shell content query --uri content://media/external/images/media --projection _id").count('Row:'))
+sh('adb shell settings put secure immersive_mode_confirmations confirmed')
+sh('adb shell mkdir -p /sdcard/Pictures/t')
+for f in sorted(os.listdir('photos')): sh(f'adb push photos/{f} /sdcard/Pictures/t/{f}'); sh(f'adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/t/{f}')
+time.sleep(5); log('photos',sh("adb shell content query --uri content://media/external/images/media --projection _id").count('Row:'))
 N=[0]
 def shot(n): N[0]+=1; sh(f'adb exec-out screencap -p > out/{N[0]:02d}_{n}.png')
 def ui():
@@ -35,19 +36,23 @@ def pick(want):
         sh('adb shell input swipe 540 1700 540 900 700'); time.sleep(1.2)
     shot('選んだ'); x=nodes(ui()); b=[g for g in x if re.match(r'(Add|Done|Select|追加|OPEN|Open)',g.get('text','') or '')]; log('  tapped',len(done),'button',[g['text'] for g in b])
     if b: tap(b[-1]['c'])
-for apk in 'ABC':
-    sh(f'adb uninstall {P}'); log('==',apk,sh(f'adb install -r -g {apk}.apk',200).strip())
+for apk in 'ACB':
+    sh(f'adb uninstall {P}'); log('==',{'A':'今の小窓(v2.9)','C':'次の小窓(main)','B':'次の小窓+50枚までの選ぶ画面'}[apk],sh(f'adb install -r -g {apk}.apk',200).strip()[-10:])
     sh(f'adb shell appops set {P} SYSTEM_ALERT_WINDOW allow'); sh(f'adb shell am start -W -n {P}/.MainActivity'); time.sleep(12); shot('開いた'); log('  url',cdp('location.href'))
-    for full in ([1,0]):
-      if not full: sh('adb shell input keyevent KEYCODE_HOME'); time.sleep(4)
-      for mode,want in [('watch',1),('old',1),('watch',50),('old',50),('new',50)] if apk=='A' else [('watch',50),('old',50)]:
-        if not full and not (mode in('old','new') and want==50): continue
-        sh('adb logcat -c'); cdp(f'window.R=null;window.MODE="{mode}";1'); cdp('i.value="";i.click();1'); pick(want); t=time.time(); r='null'
-        while time.time()-t<150:
-            r=cdp('window.R'); 
+    for mode,want in {'A':[('watch',1),('old',1),('watch',50),('old',50),('new',50)],'C':[('watch',50),('new',50)],'B':[('watch',50),('new',50),('watch',53)]}[apk]:
+        if 'pick.html' not in cdp('location.href') or sh('adb shell dumpsys activity activities | grep -m1 topResumedActivity').count(P)==0: sh(f'adb shell am start -W -n {P}/.MainActivity'); time.sleep(4)
+        cdp(f'window.R=null;window.MODE="{mode}";1'); cdp('i.value="";i.click();1'); pick(want); t=time.time(); r='null'
+        while time.time()-t<100:
+            r=cdp('window.R')
             if r not in('null','','undefined'): break
             time.sleep(1.5)
-        log(' ',apk,'まるごと' if full else '浮かせて',mode,want,r); shot(f'{apk}_{mode}_{want}')
-        log('  前:',sh('adb shell dumpsys activity activities | grep -m1 topResumedActivity').strip())
-        g=sh("adb logcat -d | grep -iE 'Permission Denial|SecurityException|UriPermission|PickActivity' | tail -6"); log(g)
+        try:
+            j=json.loads(r); j=json.loads(j) if isinstance(j,str) else j
+            if 'watch' in j: q=j.pop('watch'); j['読めた']=[x for x in q if isinstance(x[1],int)][-1:] ; j['読めなくなった']=[x for x in q if isinstance(x[1],str) or isinstance(x[2],str)][:2]
+            if 'r' in j: q=j.pop('r'); j['入った']=sum(isinstance(x[0],int) for x in q); j['だめ']=[x for x in q if isinstance(x[0],str)][:2]; j['終わり']=q[-1][1]
+            r=json.dumps(j,ensure_ascii=False)
+        except Exception as e: pass
+        log(' ',apk,mode,want,r); shot(f'{apk}_{mode}_{want}')
+        for k in range(3):
+            if 'photopicker' in sh('adb shell dumpsys activity activities | grep -m1 topResumedActivity'): sh('adb shell input keyevent KEYCODE_BACK'); time.sleep(2)
 L.close()

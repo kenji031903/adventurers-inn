@@ -20,9 +20,10 @@ jobs:
         run: |
           mkdir -p out; pip3 install pillow || pip3 install --break-system-packages pillow
           python3 .github/pick-photos.py
-          cd komado-app
-          gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/pick.html && cp app/build/outputs/apk/debug/*.apk ../A.apk
-          for v in B C; do git checkout -q -- . ; python3 ../.github/pick-patch.py $v; gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/pick.html && cp app/build/outputs/apk/debug/*.apk ../$v.apk; done
+          b() { (cd $1 && gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/pick.html) && cp $1/app/build/outputs/apk/debug/*.apk $2.apk; }
+          b komado-app A
+          git fetch -q --depth 1 origin main && mkdir k3 && git archive FETCH_HEAD komado-app | tar x -C k3 && b k3/komado-app C
+          (cd k3/komado-app && python3 ../../.github/pick-patch.py B) && b k3/komado-app B
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
