@@ -12,8 +12,8 @@ http.createServer((q, r) => {
   if (道.endsWith('/')) 道 += 'index.html';
   const f = path.join(根, 道); if (!f.startsWith(根 + path.sep) || 道.includes('/.') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return 答(404);
   const b = fs.readFileSync(f), e = '"' + crypto.createHash('sha1').update(b).digest('hex').slice(0, 20) + '"', h = { 'content-type': 型[path.extname(f)] || 'application/octet-stream', etag: e, 'cache-control': 'no-cache' };
-  if (道 === '/chat-koe/index.html') h['set-cookie'] = 'INN=1; Path=/; HttpOnly; Max-Age=86400';
-  if (q.headers['if-none-match'] === e) return 答(304, { etag: e });
+  if (!印 && 道.startsWith('/chat-koe/')) h['set-cookie'] = 'INN=1; Path=/; HttpOnly; Max-Age=86400';   // 304 の時も渡す（端末が頁を覚えている時）
+  if (q.headers['if-none-match'] === e) { const c = { etag: e }; if (h['set-cookie']) c['set-cookie'] = h['set-cookie']; return 答(304, c); }
   const m = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range || ''); if (m) { const a = +m[1], z = m[2] ? Math.min(+m[2], b.length - 1) : b.length - 1; return 答(206, { ...h, 'content-range': `bytes ${a}-${z}/${b.length}`, 'content-length': z - a + 1 }, b.subarray(a, z + 1)); }
   答(200, { ...h, 'content-length': b.length }, b);
 }).listen(+process.argv[2] || 8788, '0.0.0.0');

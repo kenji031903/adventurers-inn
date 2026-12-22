@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v22', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v23', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子'], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -135,7 +135,7 @@
   //   小窓の子と同じ子に着せたときだけ。動く服がある服なら動く子に、ない服なら その服の絵（止まった絵）に。いつもの服なら ちびの絵に戻す
   道具.掲示板.聞く(道具.合図.着替えた, function (d) {
     if (!橋() || !d || !d.子) return;
-    var m = /試着_([^_\/]+)_(.+)_[^_\/]+\.webp$/.exec(String(d.絵 || '')), 服 = m ? m[2] : 'いつもの';
+    var m = /試着2?_([^_\/]+)_(.+)_[^_\/]+\.webp$/.exec(String(d.絵 || '')), 服 = m ? m[2] : 'いつもの';
     var 鍵 = 服 === 'いつもの' ? (d.子 === 'セツナ' ? 'セツナ_' : '') : d.子 + '_' + 服 + '_';
     // 版18（12-22 ケンジ「着せ替えが反映されない」）: 動く服（星空ドレスなど）は 絵 がいつもの絵のまま来るので、動く の名（gh:愛莉_星空ドレス_立つ.webm）から子と服を読む
     var 動の名 = /^gh:([^\/?#%]+_)[^_\/?#%]+\.\w+$/.exec(String(d.動く || ''));
@@ -145,6 +145,22 @@
     if (動く) return 動く子にする(鍵);
     口.設定を書く('mascotMotion', '');
     口.設定を書く('mascotImage', 服 !== 'いつもの' && /^絵\/[^\/?#%]+\.webp$/.test(String(d.絵 || '')) ? String(d.絵) : '');
+  });
+  // 版23（12-22 ケンジ「設定でセツナに替えたら、小窓もその瞬間に替わってほしい」）: 宿のマスコットの子（⚙ 🎀 マスコット・試着室）を、小窓の浮いている子にも写す。
+  //   ・小窓の中で押した時はその場で。ブラウザやほかの入口で替えた時は、門の共（揃え）が届いた時（3分ごと・小窓をさわった時・しまう／出す時）
+  //   ・写すのは宿の側が替わった時だけ（印で見る）。だから「小窓」の段で小窓だけ別の子にした物は、宿の子を替えるまでそのまま
+  道具.掲示板.聞く(道具.合図.マスコットの子, function (d) {
+    var n = String(d && d.子 || ''); if (!橋() || ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].indexOf(n) < 0) return;
+    var 服 = d.服 || {}, 動の名 = /^gh:([^\/?#%]+_)[^_\/?#%]+\.\w+$/.exec(String(服.動く || '')), 鍵 = 動の名 && 動く子たち.some(function (x) { return x[1] === 動の名[1]; }) ? 動の名[1] : '';
+    var 静 = !鍵 && /^絵\/試着2?_[^\/?#%]+\.webp$/.test(String(服.絵 || '')) ? String(服.絵) : '';
+    var 印 = n + '|' + (鍵 || 静), 前 = 道具.しまう.読む('写した子', null);
+    if (!d.押した && (前 === 印 || (前 === null && !d.選んだ))) { if (前 === null) 道具.しまう.書く('写した子', 印); return; }
+    道具.しまう.書く('写した子', 印);
+    var 今の子 = 口.設定を読む('mascot', '愛莉') || '愛莉';
+    if (今の子 !== n) 口.設定を書く('mascot', n);
+    if (静) { 口.設定を書く('mascotMotion', ''); 口.設定を書く('mascotImage', 静); }
+    else if (鍵 || 今の子 !== n || d.押した) { 鍵 = 鍵 || 覚えた服(n); if ((口.設定を読む('mascotMotion', '') || '') !== 鍵 || 口.設定を読む('mascotImage', '') !== 待つ絵(鍵)) 動く子にする(鍵); }
+    if (段 && 段.childNodes.length) 小窓の段を描く();
   });
   function 小窓の段を描く() {
     段.innerHTML = '';
@@ -230,7 +246,7 @@
     new MutationObserver(見張る).observe(根, { attributes: true, attributeFilter: ['data-話す'] });
     new MutationObserver(見張る).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
     window.__ykOpen = function (何, y) {
-      開けた時 = Date.now();
+      開けた時 = Date.now(); if (window.__ykSync) window.__ykSync(); // ほかの入口で替えた決めを、待たずに見に行く
       if (温め中) { clearTimeout(温め時計); 温め中 = false; 道具.画面.ホームへ(); } // 温めの途中で開かれたら、温めはやめる
       var l = 灯(); if (l && y != null && isFinite(+y)) { var v = Math.min(0.92, Math.max(0.08, +y)); l.style.top = 'calc(' + (v * 100).toFixed(2) + '% - 30px)'; }
       置いた高さ = null; if (l) { var r0 = l.getBoundingClientRect(); 置いた高さ = (r0.top + r0.height / 2) / Math.max(1, innerHeight); }
