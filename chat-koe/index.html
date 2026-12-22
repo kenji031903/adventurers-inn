@@ -26,16 +26,81 @@
     window.宿の版 = v;
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '骨組み.css?v=' + encodeURIComponent(v); document.head.appendChild(l);
     // 全部を同時に取りに行き（async=false なので、動く順は 読む の順のまま）、最後の1つが動いたら開く。1つずつ待つと 35 往復かかって遅かった
-    var 残り = 読む.length;
-    function 済んだ() { if (--残り === 0) 土台.開く(窓の帳面, document.body); }
-    読む.forEach(function (f) {
-      var s = document.createElement('script'); s.src = f + '?v=' + encodeURIComponent(v); s.async = false;
-      s.onload = 済んだ; s.onerror = function () { document.title = '読めなかった: ' + f; 済んだ(); };
+    // 1つ読めなくても白いままにしない（2026-12-22 セツナ）: 落ちた部品だけ聞き直し、だめなら門の入館証を確かめて入り直すか、わけと「もう一度」を出す
+    var 残り = 読む.length, 落ちた = [];
+    function 足す(f, 回, 済) {
+      var s = document.createElement('script'); s.src = f + '?v=' + encodeURIComponent(v) + (回 ? '&r=' + 回 + '-' + Date.now() : ''); s.async = false;
+      s.onload = function () { 済(true); }; s.onerror = function () { 済(false); };
       document.head.appendChild(s);
-    });
+    }
+    function 開ける() {
+      try {
+        var q = String(location.search || '');
+        if (/(入り直し|読み直し|%E5%85%A5|%E8%AA%AD)/.test(q) && history.replaceState) {
+          var 残す = q.replace(/^\?/, '').split('&').filter(function (x) { return x && !/^(入り直し|読み直し)=/.test(decodeURIComponent(x)); });
+          history.replaceState(history.state, '', location.pathname + (残す.length ? '?' + 残す.join('&') : '') + location.hash);
+        }
+      } catch (e) { }
+      try { 土台.開く(窓の帳面, document.body); } catch (e) { 困った([], 'ひらく途中でつまずいた（' + (e && e.message || e) + '）'); }
+    }
+    function 済んだ() {
+      if (--残り !== 0) return;
+      if (!落ちた.length) return 開ける();
+      var 芯 = 落ちた.filter(function (f) { return /^(配線|土台|受け口)\.js$/.test(f); });
+      門を見る().then(function (切れた) {
+        if (切れた) return 入り直す(落ちた);
+        if (芯.length) return 読み直す(落ちた, '宿の芯の部品が届かなかった');
+        // 塊や帳面だけなら、その部品だけをもう2回まで聞き直す
+        var 待ち = 落ちた.slice(), まだ = [];
+        (function 次(i, 回) {
+          if (i >= 待ち.length) {
+            if (!まだ.length) return 開ける();
+            if (回 < 2) { 待ち = まだ; まだ = []; return 次(0, 回 + 1); }
+            return 読み直す(まだ, '部品が届かなかった');
+          }
+          足す(待ち[i], 回 + 1, function (ok) { if (!ok) まだ.push(待ち[i]); 次(i + 1, 回); });
+        })(0, 0);
+      });
+    }
+    読む.forEach(function (f) { 足す(f, 0, function (ok) { if (!ok) { 落ちた.push(f); document.title = '読めなかった: ' + f; } 済んだ(); }); });
+  }
+  // 門（Cloudflare Access）の入館証が切れると、部品の取りに行きがログインの画面へ回されて、全部が「読めなかった」になる
+  function 門を見る() {
+    return fetch('版.json?t=' + Date.now(), { cache: 'no-store', redirect: 'manual', credentials: 'same-origin' })
+      .then(function (r) { return r.type === 'opaqueredirect' || r.status === 401 || r.status === 403; }, function () { return false; });
+  }
+  function 行き先(名) {
+    var q = String(location.search || '').replace(/^\?/, '').split('&').filter(function (x) { return x && !/^(入り直し|読み直し)=/.test(decodeURIComponent(x)); });
+    q.push(encodeURIComponent(名) + '=' + Date.now());
+    return location.pathname + '?' + q.join('&') + location.hash;
+  }
+  function 一度だけ(印) { try { var t = +sessionStorage.getItem(印) || 0; if (Date.now() - t < 120000) return false; sessionStorage.setItem(印, String(Date.now())); } catch (e) { } return true; }
+  function 入り直す(落ちた) {
+    if (一度だけ('chat-koe-入り直し')) { location.replace(行き先('入り直し')); return; }
+    困った(落ちた, '門の入館証（ログイン）が切れているみたい', true);
+  }
+  function 読み直す(落ちた, わけ) {
+    if (一度だけ('chat-koe-読み直し-白')) { location.replace(行き先('読み直し')); return; }
+    困った(落ちた, わけ);
+  }
+  function 困った(落ちた, わけ, 門) {
+    document.title = '宿が開けなかった';
+    var d = document.createElement('div');
+    d.setAttribute('style', 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#2a1a0e;color:#f4e6cf;font:16px/1.7 sans-serif;z-index:99999;padding:24px');
+    var 中 = '<div style="max-width:460px;background:#3e2614;border:2px solid #8a5a2b;border-radius:14px;padding:22px">'
+      + '<div style="font-size:19px;font-weight:bold;margin-bottom:8px">宿が開けなかったよ</div>'
+      + '<div>' + わけ + '。' + (門 ? '下の「入り直す」で、門のログインからやり直せるよ。' : '「もう一度」で読み直してみて。') + '</div>'
+      + (落ちた.length ? '<div style="opacity:.7;font-size:13px;margin-top:8px">届かなかった部品: ' + 落ちた.slice(0, 6).join('、') + (落ちた.length > 6 ? ' ほか' + (落ちた.length - 6) + '個' : '') + '</div>' : '')
+      + '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">'
+      + '<button id="宿-もう一度" style="flex:1;padding:12px;border-radius:10px;border:0;background:#c98a3b;color:#2a1a0e;font-size:16px;font-weight:bold">もう一度</button>'
+      + '<button id="宿-入り直す" style="flex:1;padding:12px;border-radius:10px;border:1px solid #c98a3b;background:transparent;color:#f4e6cf;font-size:16px">入り直す</button>'
+      + '</div><div style="opacity:.6;font-size:12px;margin-top:10px">版 ' + (window.宿の版 || '') + '</div></div>';
+    d.innerHTML = 中; document.body.appendChild(d);
+    document.getElementById('宿-もう一度').onclick = function () { try { sessionStorage.removeItem('chat-koe-読み直し-白'); } catch (e) { } location.replace(行き先('読み直し')); };
+    document.getElementById('宿-入り直す').onclick = function () { try { sessionStorage.removeItem('chat-koe-入り直し'); } catch (e) { } location.replace(行き先('入り直し')); };
   }
   // このページ自体が古い写しなら（版がちがえば）その場で1回だけ読み直す。戻るボタンで出た古い画面（bfcache）も同じ
-  var この版 = '1222-1755';
+  var この版 = '1222-1756';
   function 版を見る(はじめ) {
     return fetch('版.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var v = String(j.版 || '');
