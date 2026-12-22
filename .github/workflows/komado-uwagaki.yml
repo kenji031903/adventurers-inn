@@ -1,0 +1,30 @@
+# 署名ずみの小窓が、前の版の上にそのまま入るか（12-23 セツナ）。koe-no-mado に新しい apk を置いた時に走る。配る札 latest.json を書きかえるのは、これが通ってから
+name: 小窓の上書きの試し
+on:
+  push:
+    branches: [main]
+    paths: ['koe-no-mado/komado2-v*.apk']
+  workflow_dispatch:
+jobs:
+  uwagaki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 署名が同じか
+        run: |
+          S=$(ls koe-no-mado/komado2-v*.apk | sort -V | tail -1); V=$(ls koe-no-mado/komado2-v*.apk | sort -V | tail -2 | head -1); A=$(ls -d $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1); Z=$(dirname $A)/aapt2
+          for f in $V $S; do echo "== $f"; $A verify --print-certs --min-sdk-version 26 $f; $Z dump badging $f | head -1; $(dirname $A)/zipalign -c 4 $f && echo 並びOK; done
+          [ "$($A verify --print-certs --min-sdk-version 26 $V | grep 'SHA-256')" = "$($A verify --print-certs --min-sdk-version 26 $S | grep 'SHA-256')" ] || { echo "::error::前の版と署名がちがう"; exit 1; }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: 上書きして立ち上がるか
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/uwagaki-test.sh

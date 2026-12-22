@@ -410,7 +410,7 @@ public final class FloatService extends Service {
             }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
-                fileCb = cb;
+                fileCb = cb; pickNo++;
                 Intent i = new Intent(FloatService.this, PickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 i.putExtra("multi", p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 String[] t = p.getAcceptTypes(); if (t != null && t.length > 0 && t[0] != null && !t[0].isEmpty()) i.putExtra("types", t);
@@ -905,9 +905,18 @@ public final class FloatService extends Service {
     void filesPicked(Uri[] uris) {
         Log.i(TAG, "KOMADO_PICK files " + (uris == null ? "-" : uris.length));
         if (BuildConfig.DEBUG && uris != null) main.postDelayed(() -> { int ok = 0; String why = ""; for (Uri u : uris) try (InputStream in = getContentResolver().openInputStream(u)) { if (in != null && in.read() >= 0) ok++; } catch (Exception e) { why = String.valueOf(e); } Log.i(TAG, "KOMADO_PICK 6s-read " + ok + "/" + uris.length + " " + uris[0] + " " + why); }, 6000);
+        pickNo++; // 写している途中の分があれば、もう渡さない
         if (fileCb != null) { fileCb.onReceiveValue(uris); fileCb = null; }
         pickEnd(uris == null ? "やめた" : "選んだ");
     }
+    /** v3.0 選び終わった。板をすぐ戻す（写真は手元に写してから picksReady で渡す） */
+    private int pickNo;
+    int picksComing(int n) {
+        final int no = ++pickNo; pickEnd("選んだ");
+        main.postDelayed(() -> { if (no == pickNo && fileCb != null) tell("選んだ物を用意しているよ（" + n + "こ）"); }, 1500);
+        return no;
+    }
+    void picksReady(int no, Uri[] uris) { if (no == pickNo) filesPicked(uris); else Log.i(TAG, "KOMADO_PICK 古い分なので渡さない"); }
 
     // ---------- 12-22 v2.8 LINE（NotiService・LineBox）: 橋の line… は、宿の頁そのものにだけ渡す合言葉（__ykLineKey）がないと答えない。
     //   橋は中の枠（別のサイトの埋めこみ）からも見えるので、人の言葉をそちらへ渡さないため

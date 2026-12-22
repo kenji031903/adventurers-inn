@@ -36,7 +36,12 @@ public final class PickActivity extends Activity {
             ClipData cd = ClipData.newRawUri("", u[0]); for (int k = 1; k < u.length; k++) cd.addItem(new ClipData.Item(u[k]));
             Intent g = new Intent(this, FloatService.class).putExtra("picked", true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); g.setClipData(cd); startService(g);
         } catch (Exception e) { android.util.Log.w(FloatService.TAG, "許しを渡せない", e); }
-        FloatService s = FloatService.self; if (s != null) s.filesPicked(u); finish(); overridePendingTransition(0, 0);
+        FloatService s = FloatService.self;
+        if (s == null || u == null || u.length == 0) { if (s != null) s.filesPicked(null); finish(); overridePendingTransition(0, 0); return; }
+        // 板はすぐ戻し、写真は手元に写してから渡す（この画面は許しを持っているので、写し終わるまで閉じない。見えない・触れない）
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        final int no = s.picksComing(u.length); final android.content.Context app = getApplicationContext();
+        new Thread(() -> { Uri[] out = Picked.copy(app, u); runOnUiThread(() -> { s.picksReady(no, out); finish(); overridePendingTransition(0, 0); }); }, "picked").start();
     }
     private boolean sent;
     /** 結果が返らないまま この画面が片づけられた時（最近のアプリから消した など）も、小窓を隠れたままにしない */
