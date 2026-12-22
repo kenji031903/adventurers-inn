@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.MutableContextWrapper;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -63,6 +64,14 @@ final class MascotView extends FrameLayout {
     }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); if (h != oh && h > 0) post(() -> { still.setMaxWidth(Math.round(getHeight() * 1.1f)); still.setPivotX(still.getWidth() / 2f); still.setPivotY(still.getHeight()); }); }
+
+    /** v3.0 動画の頁は いつも「いちばん広い動きの幅」で枠の真ん中に置き、枠はそこから見えるのぞき窓にする。
+     *  動きが替わって枠がせばまっても頁の大きさは変わらないので、並べ直すのを待つ間に 切れたり だれもいなくなったりしない */
+    private int stageW;
+    void stage(int w) {
+        if (w == stageW) return; stageW = w; if (motion == null) return;
+        LayoutParams lp = (LayoutParams) motion.getLayoutParams(); lp.width = w > 0 ? w : ViewGroup.LayoutParams.MATCH_PARENT; lp.gravity = Gravity.CENTER_HORIZONTAL; motion.setLayoutParams(lp);
+    }
 
     boolean hasMotion() { return motion != null; }
     /** 今出している動く子の名の頭（止まった絵なら空） */
@@ -121,7 +130,7 @@ final class MascotView extends FrameLayout {
             }
             @Override public void onPageFinished(WebView v, String url) { if (v != motion) return; pageDone = true; if (paused) pauseBreath(true); if (staying) v.evaluateJavascript("window.__stay&&__stay(true)", null); }
         });
-        addView(w, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        addView(w, new LayoutParams(stageW > 0 ? stageW : ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL));
         motion = w;
         String q = "?k=" + android.net.Uri.encode(key) + "&b=" + android.net.Uri.encode(dir);
         String html;
