@@ -1149,6 +1149,7 @@
         つながり: function () { var o = {}; Object.keys(つながりの帳).forEach(function (k) { o[k] = Object.assign({}, つながりの帳[k]); }); return o; },
         本人確認を見る: function () { 本人確認.見た = 0; return 本人確認を見る(); },
         門がある: function () { return 倉を使う(鍵の口._読む()); },
+        記す: function (名前, 結果) { つながりを記す(String(名前 || 名).slice(0, 40), 結果 === 'ok' ? 'ok' : String(結果 || '').slice(0, 200)); }, // v41: 塊が自分の様子を つながりの帳 に残す（子の声 など）
         送り箱の様子: function () { return 送り箱.様子(); },
         送り箱を今すぐ: function () { return 送り箱.今すぐ(); },
         温める: function () { 温める(名); },

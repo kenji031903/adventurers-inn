@@ -429,3 +429,5 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 @supports (height:1lh){
   .sd-ボードの紙{padding-top:8px;background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#e9dcc0 calc(100% - 1px));background-size:100% 1lh;background-repeat:repeat;background-position:0 8px;background-attachment:local}
 }
+/* 12-22 ケンジ「名前・アプリ の見出しが茶色の地に灰色で読めない」: メニューの中の欄の見出しは明るい字 */
+.土台-メニュー .部-欄の字,.mn-自分 .部-欄の字{color:#f6e7c4;font-size:13px;font-weight:700;text-shadow:0 1px 2px #000a}

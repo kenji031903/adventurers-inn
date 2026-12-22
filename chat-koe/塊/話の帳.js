@@ -1,3 +1,4 @@
+// 話の帳 版8（12-22 愛莉のお願い）: 写しで入る行にも 声id（パソコンが先に作った返事の声の id）を残す
 // 話の帳（版7: 12-22 ケンジ「パソコンとスマホで履歴が合わない」: 正本は 宿の門（Cloudflare の倉）。どの入口もそこへ出し・そこから受け、端末の中は控え。初めの1回は手元の行を全部出して合わせる（消さない・id と中身で重ねない）。門のない所（github.io・見本）は今までどおり端末だけ）
 // 話の帳（版5: 12-19 行に 宛先（みんなの部屋で誰あてか）。チャットの個別の窓はこれで見分ける）
 // 話の帳（版4: 差し込む。宿の写し（パソコンの愛莉の会話・スマホのクロードで打った分も）を時の順に入れる。行の上限は500）
@@ -5,7 +6,7 @@
 // 話の帳（版2: 行に 部屋（開発・株・副業・日常・API）をしまう。前の話は同じ部屋だけ。部屋のない古い行は 開発）
 // 話の帳（版1）: チャットも声で話すも、話はここ1か所にしまう（横）。ほかの塊は 道具.話 から借りる
 // 話の帳（版6: 12-21 差し込む行にも 宛先・鈴（セツナの帳の手紙 id）を持たせる。どの入口でも同じセツナの話を出すため）
-土台.塊を登録({ 名前: '話の帳', 版: 'v7', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた'] }, function (道具) {
+土台.塊を登録({ 名前: '話の帳', 版: 'v8', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた'] }, function (道具) {
   var 上限 = 500;
   var 行々 = 道具.しまう.読む('行々', []);
   if (!Array.isArray(行々)) 行々 = [];
@@ -88,7 +89,7 @@
       新 = (Array.isArray(新) ? 新 : []).filter(function (x) { return x && x.文; });
       if (!新.length) return 0;
       var 入れた = [];
-      新.forEach(function (x) { 行々.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), だれ: String(x.だれ), 文: String(x.文), 時: +x.時 || Date.now(), 道: '写し', 状態: '', 手紙: '', 裏: false, 部屋: String(x.部屋 || ''), 写し: String(x.写し || '') }); if (Array.isArray(x.宛先) && x.宛先.length) 行々[行々.length - 1].宛先 = x.宛先.slice(0, 6).map(String); if (x.鈴) 行々[行々.length - 1].鈴 = String(x.鈴); });
+      新.forEach(function (x) { 行々.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), だれ: String(x.だれ), 文: String(x.文), 時: +x.時 || Date.now(), 道: '写し', 状態: '', 手紙: '', 裏: false, 部屋: String(x.部屋 || ''), 写し: String(x.写し || '') }); if (Array.isArray(x.宛先) && x.宛先.length) 行々[行々.length - 1].宛先 = x.宛先.slice(0, 6).map(String); if (x.鈴) 行々[行々.length - 1].鈴 = String(x.鈴); if (x.声id) 行々[行々.length - 1].声id = String(x.声id).slice(0, 80); });
       行々.slice(-新.length).forEach(function (y) { y.更 = y.時; 入れた.push(y.id); });
       行々 = 行々.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return ((a[0].時 || 0) - (b[0].時 || 0)) || (a[1] - b[1]); }).map(function (a) { return a[0]; });
       if (行々.length > 上限) 行々 = 行々.slice(-上限); 書く(); 入れた.forEach(出したい);

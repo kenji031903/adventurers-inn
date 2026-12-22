@@ -1700,3 +1700,10 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 /* 12-22 ケンジ「小窓の3日で時間が出ない」: 続けて流す の時、格の箱が画面の幅のままで、左の時刻（sticky）が格の外へ流れて消えていた。格を中身の幅に */
 .sd-暦の盤[data-続く] .sd-暦の格{width:max-content;min-width:100%}
 .sd-暦の様{white-space:pre-line}.sd-暦の読みの様子{font-size:12px;line-height:1.5;opacity:.8;margin:6px 0;padding:6px 8px;border:1px dashed currentColor;border-radius:8px}
+/* 泡 v17: ``` の枠と 📋 コピー */
+.awa-コード{margin:6px 0;border:1px solid #5a4330;border-radius:10px;background:#2b2118;color:#f6ead2;overflow:hidden;white-space:normal}
+.awa-コードの頭{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 4px 10px;background:#00000040;font-size:12px}
+.awa-コードの種{opacity:.75}
+.awa-コードの写し{border:1px solid #c9a14a88;border-radius:8px;background:#ffffff14;color:#ffe9b8;font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;min-height:32px;cursor:pointer}
+.awa-コードの写し[data-済="1"]{background:#2e8b5755;border-color:#7fd1a3}
+.awa-コードの中{margin:0;padding:8px 10px;max-height:320px;overflow:auto;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}

@@ -1,3 +1,4 @@
+// 泡 版17（12-22 愛莉のお願い・ケンジ経由「コードの枠に 📋 コピー」）: 返事の中の ``` で囲んだ所は枠にして、枠ごとに 📋 コピー（小窓では橋の 写す、ブラウザはクリップボード）。押すと「写したよ」
 // 泡（版16: 12-22 ケンジ「宿のチャットのリンクが踏めない」: 泡の本文の http/https は押せるリンク（新しいタブ・noopener）。字を置く(本, 文) の1か所で作り、読み上げの追いのあとも戻す）
 // 泡（版12: 12-20 頼み12-3/12-4 の戻し。1219-1010 の直しで消えていた 読み上げの追い（読んでいる文を泡の中で光らせる）を、LINE風の泡（🔊 は泡の外）に合わせて戻した）
 // 泡（版14: 12-20 続けて話しても 泡ごとに顔と名前（前は最初の1回だけ）
@@ -16,7 +17,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v16', 道具: ['泡', '声', '部品', '掲示板', 'しまう'], 席: 'なし', 聞く: [], 出す: ['書庫で開く'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v17', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -136,8 +137,32 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden && 動いてる) 止める(動いてる); });
   // 版16: 本文を字として置く（innerHTML は使わない）。http/https は <a> にして新しいタブで開く。末尾の 。、）」』】 などはリンクに含めない
   var リンクの形 = /\[([^\]\n]{1,80})\]\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s<>"'「」『』（）【】、。，．！？]+/g;
+  // 版17: ``` の枠（閉じていない枠はふつうの字のまま。返事が届く途中でも崩れない）
+  var 枠の形 = /```([^\n`]*)\n?([\s\S]*?)```/g;
   function 字を置く(本, 文) {
     if (!本) return; var t = String(文 == null ? '' : 文); 本.textContent = ''; 本._元の字 = t;
+    var 前 = 0, m; 枠の形.lastIndex = 0;
+    while ((m = 枠の形.exec(t))) {
+      if (m.index > 前) 字だけを置く(本, t.slice(前, m.index).replace(/\n$/, ''));
+      本.appendChild(枠を作る(m[2].replace(/\n$/, ''), m[1].trim()));
+      前 = m.index + m[0].length; if (t.charAt(前) === '\n') 前++;
+    }
+    if (前 < t.length || !前) 字だけを置く(本, t.slice(前));
+  }
+  function 枠を作る(中身, 種) {
+    var 枠 = document.createElement('div'); 枠.className = 'awa-コード'; 枠.setAttribute('data-払いなし', '1');
+    var 頭 = document.createElement('div'); 頭.className = 'awa-コードの頭'; 枠.appendChild(頭);
+    var 名 = document.createElement('span'); 名.className = 'awa-コードの種'; 名.textContent = 種 || 'コード'; 頭.appendChild(名);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'awa-コードの写し'; b.textContent = '📋 コピー'; b.setAttribute('aria-label', 'この枠の中を全部コピー'); 頭.appendChild(b);
+    var pre = document.createElement('pre'); pre.className = 'awa-コードの中'; pre.textContent = 中身; 枠.appendChild(pre);
+    b.addEventListener('click', function (e) {
+      e.stopPropagation(); e.preventDefault();
+      var p; try { p = 道具.小窓.写す(中身); } catch (x) { p = Promise.resolve(false); }
+      Promise.resolve(p).then(function (ok) { b.textContent = ok ? '✓ 写したよ' : '写せなかった'; b.setAttribute('data-済', ok ? '1' : '0'); setTimeout(function () { b.textContent = '📋 コピー'; b.removeAttribute('data-済'); }, 2000); });
+    });
+    return 枠;
+  }
+  function 字だけを置く(本, t) {
     var 前 = 0, m; リンクの形.lastIndex = 0;
     while ((m = リンクの形.exec(t))) {
       var 名 = m[1], u = 名 ? m[2] : m[0].replace(/[.,;:!?)\]}'"]+$/, ''), 長さ = 名 ? m[0].length : u.length; // [名](URL) は名を見せる
@@ -240,7 +265,7 @@
     var 下 = document.createElement('div'); 下.className = 'awa-下';
     if (種 === '相手') {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'awa-声'; b.textContent = '🔊'; b.setAttribute('aria-label', 'もう一度読む');
-      b.onclick = function () { var 読む文 = 本.textContent; 道具.声.止める(); 読み上げを追う(本); 道具.声.読む(読む文); 動かす(行, だれ, Math.min(20000, 1500 + 本.textContent.length * 130)); };
+      b.onclick = function () { var 読む文 = 本.textContent; 道具.声.止める(); 読み上げを追う(本); if (typeof o.声 === 'function') { try { o.声(読む文); } catch (e) { 道具.声.読む(読む文); } } else 道具.声.読む(読む文); 動かす(行, だれ, Math.min(20000, 1500 + 本.textContent.length * 130)); };
       下.appendChild(b);
     }
     // 版15（12-21 ケンジ「メッセージにリプライ送れるように」）: ↩ を押すと、その言葉を引いて返す（欄の上に札が出る）
