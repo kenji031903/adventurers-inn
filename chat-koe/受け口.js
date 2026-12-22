@@ -1,3 +1,4 @@
+// 受け口 版7 2026-12-22 セツナ: 📦 受け渡し箱を後で読むに足した（層・設ける・縮めて blob・小窓・長い道の待ち）
 // 受け口 版6 2026-12-22 セツナ（ケンジ「前の宿の道具が繋がらない」）: 古い塊の器の高さを受け口が自分で持つ（器の形）。戻り止めは 試し/古い道具の試し.js
 // 受け口 版5 2026-12-21 セツナ（ケンジ「宿で音が出ない」）: 開いた時の曲が Chrome に断られたら、次にどこかを押した時に鳴らし直す
 // 受け口 版4 2026-12-19: 🎯 目標100（100の目標リスト）を後で読むに足した（ケンジ「マスコットメニューに。古い宿からそのまま」）
@@ -22,7 +23,7 @@
   if (!window.土台) return;
   var 台帳 = window.配線の台帳 || { 合図: {} };
   // 古い道具 → 新しい道具（ここに無い古い道具は、この受け口が中で作る: 時計・モード・放送室・入力・マイク・手紙）
-  var 古い道具表 = { 席: '席', 画面: '画面', しまう: 'しまう', 知らせ: '知らせ', 掲示板: '掲示板', サーバー: '口', 手紙: '口' };
+  var 古い道具表 = { 席: '席', 画面: '画面', しまう: 'しまう', 知らせ: '知らせ', 掲示板: '掲示板', サーバー: '口', 手紙: '口', 小窓: '小窓' };
   function 蔵を開く(名, o) {
     o = o || {}; var 数 = Math.max(4, +o.数 || 200), 器名 = '宿の蔵/' + String(名 || 'ふつう');
     var 使える = typeof caches !== 'undefined' && caches && typeof caches.open === 'function';
@@ -61,14 +62,17 @@
   // 後で読む塊: [版, ファイル]。大きいゲームと占い・デザイン帳は、起動のときには読まない（窓を開いた時か、聞く合図が来た時に読む）
   var 後で読む = {
     'ミストの伝説': ['v2', '塊/ミストの伝説.js'], '星降りの陣': ['v7', '塊/星降りの陣.js'], 'カードの塔': ['v12', '塊/カードの塔.js'],
-    '占い': ['v3', '塊/占い.js'], 'デザイン帳': ['v12', '塊/デザイン帳.js'], '株の見張り': ['v3', '塊/株の見張り.js'], '目標100': ['v12', '塊/目標100.js']
+    '占い': ['v3', '塊/占い.js'], 'デザイン帳': ['v12', '塊/デザイン帳.js'], '株の見張り': ['v3', '塊/株の見張り.js'], '目標100': ['v12', '塊/目標100.js'],
+    '受け渡し箱': ['v16', '塊/受け渡し箱.js']
   };
   // 後で読む塊のメニューの絵・分類（中身を読む前にメニューに出すので、ここに書く。古い宿と同じ絵）
-  var 品の絵 = { 'ミストの伝説': '🗡️', '星降りの陣': '⭐', 'カードの塔': '🃏', '占い': '🔮', 'デザイン帳': '🎨', '株の見張り': '📈', '目標100': '🎯' };
+  var 品の絵 = { 'ミストの伝説': '🗡️', '星降りの陣': '⭐', 'カードの塔': '🃏', '占い': '🔮', 'デザイン帳': '🎨', '株の見張り': '📈', '目標100': '🎯', '受け渡し箱': '📦' };
   // メニューに出す名前（古い宿のメニューの名前。塊の名前とちがうものだけ）
   var 品の名 = { '株の見張り': '株のシミュレーター', '目標100': '100の目標' };
   // 控える道: [塊の名前/すること] → 何ミリ秒まで前の答えをすぐ見せるか（裏で読み直して次に備える）。取り直す が付いた呼び出しは控えを使わない
   var 控える = { '株の見張り/様子': 10 * 60e3 };
+  // 長い道: 大きい荷が通る道は、いつもの1分より長く待つ
+  var 長い道 = { '受け渡し箱/置く': 180e3, '受け渡し箱/取り出す': 180e3, 'デザイン帳/足す': 180e3, 'デザイン帳/絵': 120e3, 'デザイン帳/切り抜く': 180e3 };
   var 品の分類 = {};
   // 席が なし の古い塊（ほかの塊から合図で開くゲーム）は、メニューから押したとき この合図を自分に入れて開く
   var 席なし = { 'ミストの伝説': 1 };
@@ -77,6 +81,8 @@
   var 先に読む = { 'ファミコン': ['ミストの伝説', '星降りの陣', 'カードの塔'] };
   // この合図が来たら、自分の窓を閉じる（古い宿はページが1枚ずつだったので、カセットのゲームが開くとファミコンは閉じていた）
   var 合図で閉じる = { 'ファミコン': 'カセットが開いた' };
+  // カセットから開いたゲームを ✕ で閉じたら、ファミコンの棚へ戻る（12-22 ケンジ「ゲーム3種はまとめよう」）
+  var カセットの棚 = 'ファミコン', 棚を開く = null;
   // 毎フレーム絵を動かすゲームは、窓を ― で畳んだら閉じる（保存して止まる）。ほかは畳んでもそのまま
   var 畳むと閉じる = { 'ミストの伝説': 1, '星降りの陣': 1, 'カードの塔': 1 };
 
@@ -113,6 +119,8 @@
     '.本館部品-たたみの頭{display:flex;gap:8px;margin:0 0 8px}',
     '.本館部品-たたみの頭>button{flex:1;min-width:0;min-height:var(--本館-小ボタン);margin:0;padding:0 8px;font:inherit;font-size:14px;color:var(--本館-紙の字);background:var(--本館-紙の地);border:1px solid var(--本館-紙の枠);border-radius:10px;cursor:pointer}',
     '.本館部品-紙のカード{background:radial-gradient(120% 80% at 50% 0,var(--本館-紙の地2),var(--本館-紙の地));color:var(--本館-紙の字);border:1px solid var(--本館-紙の枠);border-radius:var(--本館-丸み);box-shadow:0 2px 8px #0003;padding:12px}',
+    '.本館部品-木型の札{position:relative;border-radius:10px;padding:14px 14px 16px;background:radial-gradient(ellipse at 30% 20%,var(--本館-着-面,#efe0bc),var(--本館-着-地,#e2cd9d) 70%,var(--本館-着-地,#d4bb86));border:1px solid var(--本館-着-枠,#b8955a);box-shadow:0 6px 18px rgba(0,0,0,.45)}',
+    '.本館部品-型のボタン{font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--本館-着-濃,#2a1a0e);background:linear-gradient(180deg,var(--本館-着-主,#7a5538),var(--本館-着-主,#5a3a22));color:var(--本館-着-乗,#fff3dc);cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.35)}',
     '.本館部品-紙の帯{background:var(--本館-紙の地);color:var(--本館-紙の見出し);border:1px solid var(--本館-紙の枠);border-radius:10px;padding:8px 12px;font-weight:700}',
     '.本館部品-紙のカード .本館部品-薄い字,.本館部品-紙の帯 .本館部品-薄い字{color:var(--本館-紙の薄い字)}',
     '.品-聞く欄{position:sticky;bottom:0;display:flex;gap:6px;padding:8px;background:var(--本館-紙の地);border-top:1px solid var(--本館-紙の枠);z-index:50}',
@@ -239,7 +247,14 @@
       inp.onchange = function () { var fs = Array.prototype.slice.call(inp.files || [], 0, o.最多 || 10); if (fs.length) cb(fs); };
       inp.click();
     },
-    // 長辺を縮めて jpeg の b64 にする（古い 絵を縮める の 出力: 'b64' の形だけ）
+    // 置いてある input を「写真・ファイルを選ぶ欄」にする（受け渡し箱が使う）。選んだら cb(files, input)
+    設ける: function (入, o, cb) {
+      o = o || {}; 入.type = 'file'; if (o.型) 入.accept = String(o.型); 入.multiple = !!o.複数;
+      if (o.隠す) { 入.tabIndex = -1; 入.setAttribute('aria-hidden', 'true'); }
+      入.onchange = function () { var fs = Array.prototype.slice.call(入.files || []); if (fs.length) cb(fs, 入); };
+      return 入;
+    },
+    // 長辺を縮めて jpeg の b64 にする（古い 絵を縮める の 出力: 'b64'）。出力: 'blob' は {blob}（形 → 次の形 の順に試す）
     絵を縮める: function (f, o) {
       o = o || {};
       return new Promise(function (ok, ng) {
@@ -250,6 +265,14 @@
           c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
           var x = c.getContext('2d'); if (o.下地) { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.drawImage(i, 0, 0, c.width, c.height);
           URL.revokeObjectURL(u);
+          if (o.出力 === 'blob') {
+            var 型 = 'image/' + (o.形 || 'jpeg'), 次 = o.次の形 ? 'image/' + o.次の形 : '';
+            c.toBlob(function (b) {
+              if (b && (b.type === 型 || !次)) { ok({ blob: b, 幅: c.width, 高さ: c.height }); return; }
+              c.toBlob(function (b2) { ok({ blob: b2 || b, 幅: c.width, 高さ: c.height }); }, 次 || 'image/jpeg', +o.次の画質 || 0.85);
+            }, 型, +o.画質 || 0.82);
+            return;
+          }
           var d = c.toDataURL('image/jpeg', +o.画質 || 0.8);
           if (o.上限字 && d.length > o.上限字) d = c.toDataURL('image/jpeg', +o.下げ画質 || 0.6);
           ok({ b64: d.replace(/^data:[^,]*,/, ''), mime: 'image/jpeg', 幅: c.width, 高さ: c.height });
@@ -284,7 +307,9 @@
     function 守る(fn, どこ) { return function () { try { return fn.apply(null, arguments); } catch (e) { try { console.warn('[受け口]', 名, どこ, e); } catch (x) { } } }; }
     // 合図は、新しい宿の掲示板から1回だけ受けて、古い塊の聞き手に配る。中身がまだなら待たせて読みこむ
     function 配る(g, d) { (自分の聞き手[g] || []).slice().forEach(function (f) { f(d); }); if (合図で閉じる[名] === g && 今の頁) 今の頁.閉じる(); }
-    荷.聞く.forEach(function (g) { 新.掲示板.聞く(g, function (d) { if (始まった) 配る(g, d); else { 待ち合図.push([g, d]); 読みこむ(); } }); });
+    荷.聞く.forEach(function (g) { 新.掲示板.聞く(g, function (d) { if (g === 'カセットを入れた') 棚から = !!d && d.カセット === 名; if (始まった) 配る(g, d); else { 待ち合図.push([g, d]); 読みこむ(); } }); });
+    var 棚から = false;
+    if (名 === カセットの棚) 棚を開く = function () { if (頁) 新.画面.ページを見せる(頁.名前); };
     // 窓（新しい宿のページ）を1つ作る。古い塊の 席.置く か、後で読む塊・席なし の塊は始めにここで
     function 頁を作る(o) {
       o = o || {};
@@ -299,6 +324,11 @@
       });
       p.器 = document.createElement('div'); p.器.className = '品-古い器'; p.器.setAttribute('data-古い塊', 名); p.器.style.cssText = 器の形; p.箱.appendChild(p.器);
       try { p.根 = p.器.attachShadow({ mode: 'open' }); } catch (e) { p.根 = p.器; }
+      // ✕（とゲームの中の「閉じる」）で閉じた時だけ棚へ戻る。🏠 ホームや ― では戻らない
+      if (後で読む[名] && 荷.聞く.indexOf('カセットを入れた') >= 0) p.箱.addEventListener('click', function (ev) {
+        if (!棚から || !ev.target.closest || !ev.target.closest('.wk-閉')) return;
+        棚から = false; setTimeout(function () { if (棚を開く) 棚を開く(); }, 0);
+      }, true);
       頁 = p; return p;
     }
     // 後で読む塊: 窓を開いたか、聞く合図が来たときに、はじめて中身のファイルを読む（起動を軽くする）
@@ -397,7 +427,7 @@
           if (!長 || !し) {
             // 控える道を持つ塊が「書いた」ら、控えは古くなるので捨てる（次に開いたときは読み直す）
             if (し) Object.keys(控える).forEach(function (k) { if (k.indexOf(名 + '/') === 0) し.書く('受け口/控え/' + k, null); });
-            return 新.口.呼ぶ(道, データ);
+            return 新.口.呼ぶ(道, データ, 長い道[札] ? { ms: 長い道[札] } : undefined);
           }
           var 新しい = 新.口.呼ぶ(道, データ).then(function (r) { if (r && typeof r === 'object' && !r.無) し.書く(鍵, { 時: Date.now(), r: r }); return r; });
           var 前 = (データ && データ.取り直す) ? null : し.読む(鍵, null);
@@ -408,7 +438,13 @@
       },
       手紙: { 声: function () { return Promise.reject(new Error('声はまだ')); }, 送る: function () { return Promise.reject(new Error('手紙はまだ')); }, 待つ: function () { return new Promise(function () { }); }, 待っている数: function () { return 0; } },
       入力: { 開く: 入力を開く },
-      マイク: { 借りる: function () { return null; }, 持ち主: function () { return ''; } }
+      マイク: { 借りる: function () { return null; }, 持ち主: function () { return ''; } },
+      小窓: 新.小窓 || { ある: function () { return false; } },
+      // 層（古い宿の 層.js のうち、受け渡し箱が使う2つだけ）
+      層: {
+        日付: function (ms) { var d = new Date(+ms || 0); if (!+ms || isNaN(d)) return ''; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); },
+        空の文: function (箱, 文, 札) { var e = document.createElement('p'); e.className = 札 || ''; e.textContent = 文 || 'まだないよ'; 箱.appendChild(e); return e; }
+      }
     };
     // 古い塊の中身が来たら、古い道具を渡して始める。待たせた合図を配り、窓が開いていれば古い 押す で開く
     function 始める(古い荷札, 古い始める) {
@@ -417,7 +453,7 @@
       if (後で読む[名] && 古.版 !== 後で読む[名][0]) try { console.warn('[受け口]', 名, '版が表とちがう', 古.版); } catch (e) { }
       if (頁 && !今の頁) 頁.根.innerHTML = '';
       var 渡す = {}; (古.道具 || []).forEach(function (n) { if (箱[n]) 渡す[n] = 箱[n]; });
-      渡す.着せ替え = 箱.着せ替え; // 古い宿では荷札に書かずに使える道具（目標100 が使う）
+      渡す.層 = 箱.層; 渡す.着せ替え = 箱.着せ替え; // 古い宿では荷札に書かずに使える道具（目標100 が使う）
       守る(古い始める, '始める')(渡す);
       var 来た = 待ち合図; 待ち合図 = [];
       来た.forEach(function (x) { 配る(x[0], x[1]); });

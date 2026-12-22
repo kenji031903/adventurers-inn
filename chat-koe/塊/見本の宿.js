@@ -1,3 +1,4 @@
+// 見本の宿 版17 2026-12-22: 受け渡し箱（置く・取り出す・片づけ）の見本
 // 見本の宿 版16 2026-12-19: 株のシミュレーターの見本（前の宿と同じ形の 見張る・日々・帳。注文は見本ではしない）
 // 見本の宿 版14: 絵日記を書く・写真を置く・消す・さがす・小さな絵・ひな形 の見本（書いた文はこの開いている間だけ覚える）
 // 見本の宿 版13: 石ころの ふくろを読む・作る・書く の見本（開いている間だけ）
@@ -12,7 +13,7 @@
 // 版3: 宿の部屋（読むだけ）の見本にも答える。
 // 版2: 質問箱（質問と🧪試し）・🔑 API の残り・ストックのまとめにも答える。
 // 本物の宿には何も書かない。ここで足した話は、この端末の中だけに残る。
-土台.塊を登録({ 名前: '見本の宿', 版: 'v16', 道具: ['口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '見本の宿', 版: 'v17', 道具: ['口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 見本の予定 = null, 見本の板 = null;
   function 見本の月(m) {
     function 二(n) { return ('0' + n).slice(-2); }
@@ -169,6 +170,9 @@
     秘密の動画を読む: function () { return { 無: true, わけ: '見本には動画の中身はないよ' }; }
   };
   // 版6: 絵日記の見本の絵（色の板）。写真は2つに切れて来る（宿と同じ {b64, 次}）
+  var 見本の箱 = [
+    { id: 'b1', 名前: '（見本）作りのまとめ.md', 型: 'text/markdown', 文: '# 作りのまとめ\n\nこれは見本の文書だよ。', 大きさ: 120, 更新: Date.now() - 600e3 },
+    { id: 'b2', 名前: '（見本）空の絵.svg', 型: 'image/svg+xml', 文: null, b64: 見本の絵('空', 200), 大きさ: 400, 更新: Date.now() - 5400e3 }];
   function 見本の絵(名, 高さ) { var 色 = ['#f6c6a8', '#b8d8f0', '#c8e6b0'][String(名).length % 3]; return btoa(unescape(encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="' + 高さ + '"><rect width="320" height="' + 高さ + '" rx="16" fill="' + 色 + '"/><text x="160" y="' + Math.round(高さ / 2 + 10) + '" font-size="28" text-anchor="middle">（見本の写真）</text></svg>'))); }
   function 見本の写真(文) { var a = []; String(文 || '').replace(/!\[\[([^\]|]+)/g, function (_, n) { a.push(n.trim()); return ''; }); return a; }
   function 待つ(ms, v) { return new Promise(function (ok) { setTimeout(function () { ok(v); }, ms); }); }
@@ -198,9 +202,16 @@
         { id: 'm1', 題: '（見本）チャットと声の新しい窓を試す', 済: false, 時: Date.now() - 3600e3 },
         { id: 'm2', 題: '（見本）ボイスメモを愛莉に渡す', 済: false, 時: Date.now() - 7200e3 },
         { id: 'm3', 題: '（見本）宿の飾りを確かめる', 済: true, 時: Date.now() - 86400e3, 済時: Date.now() - 1800e3 }] });
-      case '受け渡し箱': return 待つ(300, { 品: [
-        { id: 'b1', 名前: '（見本）作りのまとめ.md', 時: Date.now() - 600e3 },
-        { id: 'b2', 名前: '（見本）朝の作戦会議.pdf', 時: Date.now() - 5400e3 }], 全部: 2 });
+      // 版17（12-22）: 受け渡し箱の見本。本物と同じ形（更新・大きさ・型・字）で、入口の2万字の止めもまねる。置いた物はこの開いている間だけ
+      case '受け渡し箱': return 待つ(300, { 品: 見本の箱.map(function (x) { return { id: x.id, 名前: x.名前, 大きさ: x.大きさ, 更新: x.更新, 時: x.更新, 型: x.型, 字: x.文 != null }; }), 全部: 見本の箱.length });
+      case '受け渡し箱に置く': {
+        if (JSON.stringify(データ || {}).length > 20000) return new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('大きすぎる')); }, 100); });
+        var 置名 = String(d.名前 || '') || String(d.文 || '').trim().split('\n')[0].slice(0, 20) + '.txt';
+        見本の箱.unshift({ id: 'b' + (++番) + 'x', 名前: 置名, 型: d.文 != null ? 'text/plain' : String(d.型 || ''), 文: d.文 != null ? String(d.文) : null, b64: d.b64 || '', 大きさ: d.文 != null ? String(d.文).length * 3 : Math.round(String(d.b64 || '').length * 0.75), 更新: Date.now() });
+        return 待つ(300, { 名前: 置名, ms: 200 });
+      }
+      case '受け渡し箱から出す': { var 出 = 見本の箱.filter(function (x) { return x.id === d.id; })[0]; return 待つ(300, !出 ? { 無: true, わけ: 'その品は箱にないよ' } : 出.文 != null ? { 名前: 出.名前, 文: 出.文 } : { 名前: 出.名前, 型: 出.型, b64: 出.b64 }); }
+      case '受け渡し箱の片づけ': 見本の箱 = 見本の箱.filter(function (x) { return x.id !== d.id; }); return 待つ(200, { ok: true });
       case '荷の上げ口': {
         // 頼み67・70・76: 宿の本物と同じ約束で答える（上げid は英数8〜40字・番は0から・全部は80まで・手紙は 4200000字 まで＝3MBの欠片が通る）。画面の試しがこの控えを見る
         var 控 = window.__上げ控え = window.__上げ控え || [], 手紙の字 = JSON.stringify(データ || {}).length;
