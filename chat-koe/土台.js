@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v33'; // v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v34'; // v34: 送り箱（道具.口.順に送る）: 宿へ1つずつ・失敗した分だけ送り直し・閉じても続きから・同じ物は二重に送らない（12-22 ケンジ「絵日記に20枚送ったら送れなかった」）。 v33: v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   // 12-19（ケンジ「スマホのキーボードが出たらマイクボタン隠れちゃう」）: キーボードの高さを --鍵盤 に入れる。
   //   ブラウザによってはキーボードが画面に重なるだけで、下に置いた入力欄とボタンが隠れる。見えている高さ（visualViewport）から測って、話す板と窓をその上で終わらせる
@@ -157,6 +157,73 @@
       見本の入切: function () { return しまう読む('見本', false) === true; },
       _読む: 読む // 口だけが使う
     };
+  })();
+
+  // ---------------- 送り箱（v34）: たくさんの写真などを 宿へ1つずつ送る待ち列。端末の IndexedDB に置くので、閉じても次に開いた時に続きから。
+  //   失敗した分は 5秒・20秒・1分・3分・5分 おいて送り直し（6回でだめ）。送り終えた物の鍵は覚えて、同じ物は二重に入れない
+  var 送り箱 = (function () {
+    var 箱名 = '宿の送り箱', DB = null, 手元 = [], 動き = false, 針 = 0, 組の手 = {}, 間 = [5, 20, 60, 180, 300, 300];
+    function 開く() {
+      if (DB) return DB;
+      DB = new Promise(function (ok, ng) {
+        try { var r = indexedDB.open(箱名, 1); r.onupgradeneeded = function () { r.result.createObjectStore('品', { keyPath: 'id' }); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ng(r.error); }; } catch (e) { ng(e); }
+      }).catch(function () { return null; }); // 使えない端末は 手元（この窓の間だけ）
+      return DB;
+    }
+    function 全部() { return 開く().then(function (db) { if (!db) return 手元.slice(); return new Promise(function (ok) { var q = db.transaction('品').objectStore('品').getAll(); q.onsuccess = function () { ok(q.result || []); }; q.onerror = function () { ok([]); }; }); }); }
+    function 置く(x) { return 開く().then(function (db) { if (!db) { 手元 = 手元.filter(function (y) { return y.id !== x.id; }).concat([x]); return; } return new Promise(function (ok) { var t = db.transaction('品', 'readwrite'); t.objectStore('品').put(x); t.oncomplete = ok; t.onerror = ok; }); }); }
+    function 除く(id) { return 開く().then(function (db) { if (!db) { 手元 = 手元.filter(function (y) { return y.id !== id; }); return; } return new Promise(function (ok) { var t = db.transaction('品', 'readwrite'); t.objectStore('品').delete(id); t.oncomplete = ok; t.onerror = ok; }); }); }
+    function 済みの鍵() { var a = しまう読む('送り箱/済み', []); return Array.isArray(a) ? a : []; }
+    function 済みに(鍵) { if (!鍵) return; var a = 済みの鍵(); a.push(鍵); しまう書く('送り箱/済み', a.slice(-3000)); }
+    function 組の様子(組, 列) { var m = 列.filter(function (x) { return x.組 === 組; }); return m; }
+    function 知らせる(組, 様) { var h = 組の手[組]; if (h && h.進み) try { h.進み(様); } catch (e) { } }
+    function 回す() {
+      if (動き) return; 動き = true; clearTimeout(針);
+      全部().then(function (列) {
+        var 今 = Date.now(), 待ち = 列.filter(function (x) { return x.状 === '待ち'; }).sort(function (a, b) { return a.時 - b.時; });
+        var x = 待ち.filter(function (y) { return (y.次 || 0) <= 今; })[0];
+        if (!x) { 動き = false; var 近 = 待ち.reduce(function (m, y) { return Math.min(m, y.次 || 今); }, Infinity); if (近 < Infinity) 針 = setTimeout(回す, Math.max(1000, 近 - 今)); return; }
+        var 道 = 道の札[x.道名];
+        if (!道) { x.状 = 'だめ'; x.わけ = '道がもうない'; return 置く(x).then(終える); }
+        return 口を呼ぶ(道.塊, 道.すること, x.データ, { ms: 120000, 道名: 道.名, AI: 道.AI }).then(function (r) {
+          if (!r || r.無 || r.済 === false) throw r || { わけ: '返事が空' };
+          x.状 = '済'; x.返事 = r; 済みに(x.鍵); return 置く(x);
+        }, function (e) {
+          x.試し = (x.試し || 0) + 1; x.わけ = String(e && (e.わけ || e.message) || e || '').slice(0, 80);
+          if (x.試し >= 間.length) x.状 = 'だめ'; else x.次 = Date.now() + 間[x.試し - 1] * 1000;
+          return 置く(x);
+        }).then(終える);
+        function 終える() {
+          return 全部().then(function (列2) {
+            var m = 組の様子(x.組, 列2), 済 = m.filter(function (y) { return y.状 === '済'; }), だめ = m.filter(function (y) { return y.状 === 'だめ'; }), 残り = m.length - 済.length - だめ.length;
+            var 様 = { 組: x.組, 全: m.length, 済: 済.length, だめ: だめ.map(function (y) { return { 鍵: y.鍵, 名: y.名, わけ: y.わけ }; }), 送り直し中: m.filter(function (y) { return y.状 === '待ち' && y.試し; }).length, 終わり: !残り, 今の: { 鍵: x.鍵, 名: x.名, 状: x.状, 返事: x.返事, わけ: x.わけ } };
+            知らせる(x.組, 様);
+            if (!残り) {
+              var h = 組の手[x.組]; delete 組の手[x.組];
+              if (h && h.済んだ) try { h.済んだ(様); } catch (e) { }
+              else 知らせを出す((h && h.題 || x.題 || '📤') + ' ' + 様.済 + '/' + 様.全 + ' 送ったよ' + (様.だめ.length ? '（送れなかった ' + 様.だめ.length + '）' : ''));
+              return Promise.all(m.map(function (y) { return 除く(y.id); }));
+            }
+          }).then(function () { 動き = false; 回す(); }, function () { 動き = false; 針 = setTimeout(回す, 5000); });
+        }
+      }).catch(function () { 動き = false; 針 = setTimeout(回す, 5000); });
+    }
+    // 入れる(塊名, 道, [{データ, 鍵, 名}], {題, 進み(様), 済んだ(様)}) → { 組, 入れた, 重なり }
+    function 入れる(塊名, 道, 品々, o) {
+      o = o || {}; 道を確かめる(塊名, 道);
+      var 組 = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), 済み = 済みの鍵(), 時 = Date.now();
+      return 全部().then(function (列) {
+        var 待ちの鍵 = {}; 列.forEach(function (y) { if (y.状 === '待ち' && y.鍵) 待ちの鍵[y.鍵] = 1; });
+        var 入れ = [], 重なり = 0;
+        品々.forEach(function (q, i) { if (q.鍵 && (済み.indexOf(q.鍵) >= 0 || 待ちの鍵[q.鍵])) { 重なり++; return; } if (q.鍵) 待ちの鍵[q.鍵] = 1; 入れ.push({ id: 組 + '-' + i, 組: 組, 塊: 塊名, 道名: 道.名, データ: q.データ, 鍵: q.鍵 || '', 名: String(q.名 || ''), 題: o.題 || '', 時: 時 + i, 状: '待ち', 試し: 0 }); });
+        if (入れ.length) 組の手[組] = o;
+        return Promise.all(入れ.map(置く)).then(function () { 回す(); return { 組: 組, 入れた: 入れ.length, 重なり: 重なり }; });
+      });
+    }
+    // 開いた時: 前の窓で送り残した分があれば続きから
+    setTimeout(function () { 全部().then(function (列) { var n = 列.filter(function (x) { return x.状 === '待ち' && !組の手[x.組]; }).length; if (n) { 知らせを出す('📤 前に送り残した ' + n + ' 件を続けて送るね'); 回す(); } else if (列.length) 回す(); }); }, 4000);
+    window.addEventListener('online', function () { 回す(); });
+    return { 入れる: 入れる };
   })();
 
   // ---------------- 口（GAS とつながるのはここだけ）
@@ -849,6 +916,8 @@
           o = Object.assign({}, o || {}, { AI: 道.AI, 道名: 道.名 });
           return 口を呼ぶ(道.塊, 道.すること, データ, o).catch(function (e) { e.塊 = 名; throw e; });
         },
+        // v34: 送り箱。たくさんを1つずつ・失敗した分だけ送り直し・閉じても続きから: 道具.口.順に送る(道具.道.○○, [{データ, 鍵, 名}], {題, 進み, 済んだ})
+        順に送る: function (道, 品々, o) { return 送り箱.入れる(名, 道, Array.isArray(品々) ? 品々 : [], o); },
         // v25: 宿の門の答えの帳（Cloudflare の倉）。門が無い所（github.io・見本）では断る
         門の帳: function (データ) {
           if (!倉を使う(鍵の口._読む())) return Promise.reject(new Error('門がない'));
