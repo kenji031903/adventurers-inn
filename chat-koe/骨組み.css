@@ -672,9 +672,9 @@ html[data-軽く] .広-舞台 img.広-前景,.広-根[data-配置] .広-舞台 i
 .広-根[data-棚ずれ] .広-舞台 img.広-映[data-影の家具="shelf"]{transform:translateX(-251px) scaleY(-1)}
 html[data-軽く] .広-舞台 img.広-映{display:none}
 .広-花群{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s;z-index:8000;pointer-events:none}
-.広-根[data-開] .広-花群{opacity:1;visibility:visible;transition:opacity 1.2s}
+.広-根[data-開]:not([data-花やむ]) .広-花群{opacity:1;visibility:visible;transition:opacity 1.2s}
 .広-花{position:absolute;width:12px;height:8px;border-radius:60% 40%;background:#ffd6e0;opacity:0;animation:広-花 linear infinite;animation-play-state:paused;pointer-events:none}
-.広-根[data-開]:not([data-止]) .広-花{animation-play-state:running}
+.広-根[data-開]:not([data-止]):not([data-花やむ]) .広-花{animation-play-state:running}
 html[data-軽く] .広-花群,.広-根[data-止] .広-花群{display:none}
 @keyframes 広-花{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.85}25%{transform:translate(-80px,150px) rotate(130deg)}50%{transform:translate(-40px,300px) rotate(270deg)}75%{transform:translate(-110px,450px) rotate(400deg);opacity:.85}100%{transform:translate(-90px,600px) rotate(540deg);opacity:0}}
 
@@ -1002,7 +1002,10 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .立-床{transform:rotateX(var(--立-傾き,62deg)) rotateZ(var(--立-角,0deg)) translate(var(--立-x,0px),var(--立-y,0px))}
 .立-板{transform:translateZ(var(--立-z,0px)) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(calc(-90deg + (90deg - var(--立-傾き,62deg)) * .35))}
 .立-立つ{transform-origin:50% 100%}
-.立-影{background:radial-gradient(closest-side,#000d,#0006 55%,#0000);transform:translate(-50%,-50%) rotate(calc(-1 * var(--立-角,0deg)))}
+.立-影{background:radial-gradient(closest-side,#000d,#0006 55%,#0000);transform:translate(-50%,-50%) translateZ(1px) rotate(calc(-1 * var(--立-角,0deg)))}
+.立-箱{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+.立-面{position:absolute;transform-origin:50% 100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-size:100% 100%}
+.立-箱影{position:absolute;transform:translateZ(.6px);background:radial-gradient(closest-side,#000c 55%,#0000);pointer-events:none}
 /* 絵日記の書く・写真（v4） */
 .nk-下{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
 .nk-書く欄{display:block;width:100%;box-sizing:border-box;min-height:56vh;margin:0 0 8px;resize:vertical}
@@ -1946,13 +1949,14 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 .広3-ガラス{position:absolute;inset:0;background:linear-gradient(120deg,#fff3 0 12%,#fff0 13% 30%,#fff2 31% 38%,#fff0 39% 62%,#fff3 63% 72%,#fff0 73%);transition:opacity .8s}
 .広-根[data-開] .広3-ガラス{opacity:0}
 .広3-火{position:absolute;left:36%;right:36%;bottom:0;height:52%;pointer-events:none;background:radial-gradient(ellipse at 50% 78%,#ffb54a66,#ff8a2a22 45%,#0000 70%);opacity:.85}
-.広3-床の続き{position:absolute;left:-900px;right:-900px;top:-900px;bottom:-900px;pointer-events:none;background-size:100% 100%,1370px 333px;background-position:0 0,900px 1900px}
-.広3-敷{position:absolute;pointer-events:none;border-radius:6px;box-shadow:0 0 14px 2px #1a0c0499}
+.広3-床の続き{position:absolute;transform:translateZ(-2px);left:-900px;top:-900px;width:3170px;height:2800px;pointer-events:none}
 .立-立つ>.広3-家{height:100%;width:100%;pointer-events:none}
 .立-立つ>.広3-家.広-押せる{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .立-立つ>.広-子{left:50%;top:100%}
 .立-立つ .広-影,.立-立つ .広-子映{display:none}
-.広3-扉{position:absolute;width:160px;height:100px;cursor:pointer;background:repeating-linear-gradient(90deg,#6b4423 0 22px,#4d2f16 22px 24px);border:4px solid #3b2410;border-radius:6px;box-shadow:inset 0 0 18px #0009}
+.広-押せる.立-箱{cursor:pointer}
+.立-面.広3-つぼ{pointer-events:none;backface-visibility:visible;-webkit-backface-visibility:visible}
+.広3-扉{position:absolute;transform:translateZ(1.4px);width:160px;height:100px;cursor:pointer;background:repeating-linear-gradient(90deg,#6b4423 0 22px,#4d2f16 22px 24px);border:4px solid #3b2410;border-radius:6px;box-shadow:inset 0 0 18px #0009}
 .広3-扉[data-開]{background:#120804}
 .広3-空気{position:absolute;inset:0;pointer-events:none;overflow:hidden;box-shadow:inset 0 0 90px 10px #1206009c}
 .広3-暗{position:absolute;inset:0;background:rgba(10,5,0,.46);opacity:0;transition:opacity .5s}
