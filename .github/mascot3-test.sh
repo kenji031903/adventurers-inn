@@ -65,13 +65,15 @@ center() { set -- $(at); echo "$(( $1 + $3 / 2 )) $(( $2 + $4 * 3 / 4 ))"; }
   done
 done
 kid セツナ セツナ_; [ -n "$HAYAI" ] || { slow 今; slow 今二; }
+# 寝ている子にさわってメニューを開く・閉じるを録画（一瞬でも消えないか。あとで1こまずつ見る）
+adb shell "screenrecord --time-limit 24 /sdcard/r.mp4" & R=$!; sleep 1.5; for k in 1 2 3; do pose 寝る; sleep 2; adb shell input tap $(center); sleep 2.2; adb shell input keyevent KEYCODE_BACK; sleep 1.5; done; wait $R; sleep 1; adb pull /sdcard/r.mp4 $D/寝て開く.mp4
 say "== 横向き"   # 設定アプリは重ね窓を隠し、ホームは縦のまま。横に回るアプリを順に試す
-adb shell wm user-rotation lock 1; for a in "-a android.intent.action.VIEW_DOWNLOADS" "-n com.android.chrome/com.google.android.apps.chrome.Main" "-a android.intent.action.MAIN -c android.intent.category.APP_CALENDAR" "-a android.intent.action.MAIN -c android.intent.category.APP_CONTACTS"; do
-  adb shell am start $a; sleep 6; Y=$(adb shell dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1); say "横に回す $a → $Y $(fit)"; fit | grep -q 'area 2[0-9][0-9][0-9]x' && break; done
+for a in "-a android.intent.action.MAIN -c android.intent.category.APP_CONTACTS" "-a android.intent.action.VIEW_DOWNLOADS" "-a android.settings.SETTINGS"; do
+  adb shell am start $a; sleep 4; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0; sleep 1; adb shell settings put system user_rotation 1; sleep 5; Y=$(adb shell dumpsys window displays | grep -oE 'cur=[0-9]+x[0-9]+' | head -1); say "横に回す $a → $Y $(fit)"; fit | grep -q 'area 2[0-9][0-9][0-9]x' && break; done
 yoko() { pose 寝る; sleep 1.5; rec 横$1_1_寝る; adb shell input tap $(center); sleep 1; shot 横$1_2_開いた; sleep 2; rec 横$1_3_メニュー; pose 寝る; sleep 1.5; rec 横$1_4_メニュー中に寝る; adb shell input keyevent KEYCODE_BACK; sleep 1.5; rec 横$1_5_閉じた; }
 yoko 右; pose 立つ; sleep 1; adb shell input swipe $(center) 60 500 500; sleep 1; yoko 左; pose 立つ; sleep 1; adb shell input swipe $(center) $((H/2)) 500 500; sleep 1; yoko 中
-adb shell input tap $(center); sleep 3; adb shell wm user-rotation lock 0; sleep 4; rec 横_メニューのまま縦に; adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell wm user-rotation lock 0; adb shell input keyevent KEYCODE_HOME; sleep 2; rec 縦に戻した
+adb shell input tap $(center); sleep 3; adb shell settings put system user_rotation 0; sleep 4; rec 横_メニューのまま縦に; adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_HOME; sleep 2; rec 縦に戻した
 
 if [ -z "$HAYAI" ]; then
 say "== 2本の指"; adb root; sleep 4; adb wait-for-device; adb reverse tcp:8788 tcp:8788; sleep 1

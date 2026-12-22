@@ -46,7 +46,9 @@ function 見せる(m, 次へ) {
       v.onloadeddata = null; if (!止め) v.play().catch(function () { });
       // v3.0: 広がる時は 枠が先・絵が後。せばまる時は 絵が先・枠が後。どの瞬間も、出ている絵は枠の中に全部入る
       var 新比 = v.videoWidth / Math.max(1, v.videoHeight), 広がる = 新比 > 比 + 0.01; 比 = 新比;
-      if (広がる || !出た) { 枠を伝える(); setTimeout(入れ替え, 出た ? 80 : 0); } else { 入れ替え(); setTimeout(枠を伝える, 280); }
+      if (広がる || !出た) { 枠を伝える(); setTimeout(絵が出たら, 出た ? 80 : 0); } else 絵が出たら(function () { setTimeout(枠を伝える, 280); });
+      // 新しい動きの1こま目が 本当に描けてから入れ替える（読めただけで替えると、遅い時に一瞬だれもいなくなる）
+      function 絵が出たら(後) { var 済 = false, f = function () { if (済) return; 済 = true; 入れ替え(); if (typeof 後 === 'function') 後(); }; if (!止め && v.requestVideoFrameCallback) { v.requestVideoFrameCallback(function () { requestAnimationFrame(f); }); setTimeout(f, 500); } else f(); }
       function 入れ替え() {
         if (番 !== 頼み番) return; // もう次の動きを頼まれている
         読み中 = false;
