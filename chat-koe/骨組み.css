@@ -1610,3 +1610,21 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 
 /* 泡 v16: 本文のリンク（押すと新しいタブ） */
 .awa-文 a.awa-リンク{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all;cursor:pointer}
+
+/* 仕事道具 v14（12-22 ケンジ「スクロールバーが2つ」）: 予定の時はページを巻かず、カレンダーが残りの高さにぴったり。やることは下の帯（押すと開く） */
+.部-中.sd-一枚{display:flex;flex-direction:column;overflow:hidden}
+.部-中.sd-一枚>.yb-面[data-面="予定"]:not([hidden]){flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.部-中.sd-一枚 .sd-暦の盤{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.部-中.sd-一枚 .sd-暦の体,.部-中.sd-一枚 .sd-暦の道{height:auto;min-height:0;flex:1 1 auto}
+.部-中.sd-一枚 .sd-暦の月表{flex:1 1 auto;min-height:0;overflow:auto}
+.部-中.sd-一枚 .sd-暦の紙,.部-中.sd-一枚 .sd-暦の選び{max-height:calc(100% - 50px)}
+.部-中.sd-一枚>.yb-面[data-面="やること"]:not([hidden]){flex:0 0 auto;margin-top:6px;max-height:44px;overflow:hidden}
+.部-中.sd-一枚>.yb-面[data-面="やること"][data-開く]:not([hidden]){max-height:55%;overflow:auto;overscroll-behavior:contain}
+.sd-やの頭{display:block;width:100%;min-height:40px;margin:0 0 6px;padding:0 12px;border:0;border-radius:12px;background:#0000000d;color:inherit;font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.yb[data-着せ=スレート] .sd-やの頭{background:#ffffff14}
+.sd-暦の矢{min-width:34px;min-height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.sd-暦の矢:hover{background:#0000000f}
+/* パソコンで掴みやすい太めの巻き棒 */
+@media (pointer:fine){.sd-暦の体::-webkit-scrollbar,.sd-暦の道::-webkit-scrollbar,.sd-暦の月表::-webkit-scrollbar{width:12px;height:12px}.sd-暦の体::-webkit-scrollbar-thumb,.sd-暦の道::-webkit-scrollbar-thumb,.sd-暦の月表::-webkit-scrollbar-thumb{background:#00000038;border-radius:6px;border:2px solid transparent;background-clip:padding-box}}
+@media (max-width:420px){.sd-暦の矢{min-width:28px;min-height:30px;font-size:19px}.sd-暦の頭{gap:3px}}
+.sd-暦の毎の日{font:inherit;font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid #0003;min-height:32px;background:#fff;color:#2e1a0b}

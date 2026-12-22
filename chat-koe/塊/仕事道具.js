@@ -15,7 +15,7 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v13', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v14', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
   // 版6（12-19 ケンジ「タスクは下に表示してくれたんだね。使い易いからそのまま。タブも消してカレンダーに統合」「ホワイトボードは出ないまま」）:
   //   札（タブ）はやめて、1枚に カレンダー → その下に やること。📝 ボードは カレンダーの頭の 📝 から開く（ボードの下の帯の 📅 で戻る）
@@ -32,14 +32,23 @@
   function 読ませる(n) { var 間 = n === '✅ やること' ? 300000 : 60000; if (読み[n].読.見えた) 読み[n].読.見えた(); if (!読んだ[n] || Date.now() - 読んだ[n] > 間) { 読んだ[n] = Date.now(); 読み[n].読.読む(); } }
   function 面を見せる(ボード) {
     ボードを見る = !!ボード; 今 = ボードを見る ? '📝 ボード' : '📅 予定';
+    中.classList.toggle('sd-一枚', !ボードを見る); // 版14（12-22 ケンジ「スクロールバーが2つ。外側は当たりが狭い」）: 予定の時はページを巻かず、カレンダーが残りの高さにぴったり入る
     読み['📅 予定'].面.hidden = ボードを見る; 読み['✅ やること'].面.hidden = ボードを見る; 読み['📝 ボード'].面.hidden = !ボードを見る;
     if (ボードを見る) 読ませる('📝 ボード'); else { 読ませる('📅 予定'); 読ませる('✅ やること'); }
   }
+  // 版14（12-22 ケンジ「ボイスメモは分離させようかな。別でマスコットメニューに出して」）: ボード（パソコンのボイスメモと同じドキュメント）を
+  //   メニューの1つの品としても出す。押すと仕事道具をボードの面で開く（カレンダーの頭の 📝 からも今までどおり）。書いた分はそのまま
+  道具.席.メニュー({ 名前: 'ボード', 見出し: 'ボイスメモのボード', 絵: '📝', 押す: function () { ボードを見る = true; 道具.画面.ページを見せる('仕事道具'); 面を見せる(true); } });
   function 着せ替える(名) { 箱.setAttribute('data-着せ', 名); し.書く('予定の着せ替え', 名); }
 
   // ---- ✅ やること
   function やることを作る(面) {
     var や = 面; や.classList.add('sd-や');
+    // 版14: やることは カレンダーの下の帯。押すと開く（開いている間は やることの中だけ巻く）。開くかは この端末に覚える
+    var やの頭 = 要('button', 'sd-やの頭', や); やの頭.type = 'button';
+    function やの頭を描く(n) { var 開 = 面.hasAttribute('data-開く'); やの頭.textContent = '✅ やること' + (n != null ? ' ' + n + '件' : '') + (開 ? '　▼ たたむ' : '　▲ 開く'); やの頭.setAttribute('aria-expanded', 開 ? 'true' : 'false'); }
+    面.toggleAttribute('data-開く', し.読む('やることを開く', false) === true); やの頭を描く(null);
+    やの頭.onclick = function () { 面.toggleAttribute('data-開く'); し.書く('やることを開く', 面.hasAttribute('data-開く')); やの頭を描く(一覧 ? 一覧.length : null); };
     var 帯 = 部.帯(や);
     var 題欄 = 要('input', 'sd-題', 帯); 題欄.type = 'text'; 題欄.placeholder = 'やることを足す（例: 申込書を出す）'; 題欄.maxLength = 200; 題欄.enterKeyHint = 'done';
     var 日欄 = 要('input', 'sd-日', 帯); 日欄.type = 'date'; 日欄.setAttribute('aria-label', '期日');
@@ -58,6 +67,7 @@
     function 描く() {
       列.innerHTML = ''; 済列.innerHTML = '';
       var 並 = 一覧 || [];
+      やの頭を描く(一覧 ? 並.length : null);
       var 字 = わけ ? (一覧 ? '新しい分を読めなかったよ（' + わけ + '）。前の分を出しているよ' : '読めなかったよ（' + わけ + '）。🔄 でもう一度') : 読み中 && !一覧 ? '読んでいるよ…' : !並.length ? 'やることはないよ🌸' : '';
       様.textContent = 字;
       並.forEach(function (t) {
@@ -161,8 +171,11 @@
     function 曜順() { return 週頭 ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6]; }
     function 週の頭(k) { return 足す(k, -((日に(k).getDay() - 週頭 + 7) % 7)); }
     var 控え = し.読む('予定の控え', null) || {};
-    var 暦 = Array.isArray(控え.暦) ? 控え.暦 : [];
+    // 版14（12-22 ケンジ「アメリカの祝日は消して。日本の祝日はグーグルカレンダーから登録されてる」）: アメリカの祝日の暦は宿では読まない・出さない（端末の控えからも外す）
+    var 出さない暦 = /^en\.usa#holiday@group\.v\.calendar\.google\.com$/;
+    var 暦 = (Array.isArray(控え.暦) ? 控え.暦 : []).filter(function (c) { return c && !出さない暦.test(String(c.id || '')); });
     var 月々 = 控え.月 && typeof 控え.月 === 'object' ? 控え.月 : {};
+    Object.keys(月々).forEach(function (m) { var y = 月々[m] && 月々[m].予定; if (y) Object.keys(y).forEach(function (id) { if (出さない暦.test(id)) delete y[id]; }); });
     var 隠す = し.読む('予定の隠す暦', []); if (!Array.isArray(隠す)) 隠す = [];
     var 型 = し.読む('予定の型', '3日'); if (['日', '3日', '週', '月'].indexOf(型) < 0) 型 = '3日';
     var 見る時 = し.読む('予定の見る時', { 始: 0, 終: 24 }); if (!見る時 || !(見る時.始 >= 0 && 見る時.終 <= 24 && 見る時.終 > 見る時.始)) 見る時 = { 始: 0, 終: 24 };
@@ -189,7 +202,10 @@
 
     // ---- 頭（1列）
     var 頭 = 要('div', 'sd-暦の頭', 面);
+    // 版14（12-22 ケンジ「2026年12月の左右に ➤ みたいな前・次へ行くボタンが欲しい」）: 月は1か月、日・3日・週はその幅ずつ動く
+    var 前ボ = 要('button', 'sd-暦の矢', 頭, '‹'); 前ボ.type = 'button'; 前ボ.setAttribute('aria-label', '前へ'); 前ボ.onclick = function () { ずらす(-1); };
     var 見出し = 要('button', 'sd-暦の見出し', 頭); 見出し.type = 'button'; 見出し.setAttribute('aria-haspopup', 'dialog');
+    var 次ボ = 要('button', 'sd-暦の矢', 頭, '›'); 次ボ.type = 'button'; 次ボ.setAttribute('aria-label', '次へ'); 次ボ.onclick = function () { ずらす(1); };
     var 今日ボ = 要('button', 'sd-暦の今日', 頭, '今日'); 今日ボ.type = 'button';
     // 版13（12-22 ケンジ「日の表示で 今日 を押しても今日に飛ばないことがある（2回目以降）」）: 日の立体は 前に見ていた所（錨）へ戻していたので、今日 では錨を捨てる
     今日ボ.onclick = function () { 選 = 今日(); 立.錨 = null; 立.選 = ''; 下ろした = false; 描く(0); };
@@ -288,6 +304,14 @@
         if (!始 || 持ち) return; var t = ev.changedTouches[0], dx = t.clientX - 始.x, dy = t.clientY - 始.y; var s = 始; 始 = null;
         if (続く && (型 === '3日' || 型 === '週')) return;
         if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - s.時 < 700) ずらす(dx < 0 ? 1 : -1);
+      });
+      // 版14（12-22 ケンジ「月の表示でも横スクロールしたい」）: パソコンはマウスで横に引いても前後へ（予定の札を持っていない時だけ）
+      var 引 = null;
+      盤.addEventListener('pointerdown', function (ev) { if (ev.pointerType !== 'mouse' || ev.button !== 0 || 持ち) { 引 = null; return; } 引 = { x: ev.clientX, y: ev.clientY, 時: Date.now() }; });
+      盤.addEventListener('pointerup', function (ev) {
+        if (!引 || ev.pointerType !== 'mouse' || 持ち) { 引 = null; return; } var dx = ev.clientX - 引.x, dy = ev.clientY - 引.y, s = 引; 引 = null;
+        if (続く && (型 === '3日' || 型 === '週')) return;
+        if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - s.時 < 900) ずらす(dx < 0 ? 1 : -1);
       });
       盤.addEventListener('wheel', function (ev) { if (Math.abs(ev.deltaX) > 40 && Math.abs(ev.deltaX) > Math.abs(ev.deltaY) * 2 && !(続く && 型 !== '月' && 型 !== '日')) { ev.preventDefault(); ずらす(ev.deltaX > 0 ? 1 : -1); } }, { passive: false });
     })();
@@ -653,7 +677,7 @@
       終わり.addEventListener('change', function () { var s = 分(始め.value, -1), e = 分(終わり.value, -1); if (s >= 0 && e > s) 長さ = e - s; else if (s >= 0) 終わり.value = 時の字(Math.min(1439, s + 長さ)); });
       var 場 = 欄(紙, '場所', 'text', 新 ? '' : x.場, 'なくてもよい');
       var 行々 = 要('div', 'sd-暦の行々', 紙);
-      var 複数の値 = 行(行々, '📆 複数日', 'なし', function () { 複数日を選ぶ(); });
+      var 複数の値 = 行(行々, '📆 複数日（同じ時間）', 'なし', function () { 複数日を選ぶ(); });
       var 繰の値 = null;
       if (新) 繰の値 = 行(行々, '🔁 繰り返し', 'なし', function () { 繰り返しを選ぶ(); });
       else if (x.くり) 要('div', 'sd-暦の薄い', 紙, '🔁 繰り返しの予定だよ。直す・消すは、この日の分か、これからの全部かを選べるよ');
@@ -675,6 +699,16 @@
         要('div', 'sd-暦の紙の小題', 選ぶ面, '同じ予定を入れる日を選んでね（' + (+日欄.value.slice(5, 7)) + '/' + (+日欄.value.slice(8)) + ' のほかに）');
         var 暦の口 = 小さな暦(選ぶ面, { 月: (日欄.value || 今日()).slice(0, 7), 選んだ: function (k) { return k === 日欄.value || 複数.indexOf(k) >= 0; },
           押す: function (k) { if (k === 日欄.value) return; var i = 複数.indexOf(k); if (i >= 0) 複数.splice(i, 1); else 複数.push(k); 複数.sort(); 字を直す(); } });
+        // 版14（12-22 ケンジ「複数日で登録する時、同じ時間で入れたい」）: 「この日まで毎日」で 続きの日をまとめて選ぶ。どの日も上の 始め〜終わり の同じ時間で、1日ずつの予定として入れる
+        var 毎帯 = 部.帯(選ぶ面); 要('span', 'sd-暦の薄い', 毎帯, '最後の日');
+        var 最後 = 要('input', 'sd-暦の毎の日', 毎帯); 最後.type = 'date'; 最後.min = 日欄.value; 最後.value = 複数.length ? 複数[複数.length - 1] : 足す(日欄.value || 今日(), 2);
+        部.ボタン(毎帯, { 字: 'この日まで毎日', 絵: '📆', 形: '小', 押す: function () {
+          var 頭 = 日欄.value, 尾 = 最後.value; if (!/^\d{4}-\d\d-\d\d$/.test(尾) || 尾 <= 頭) { 道具.知らせ.出す('最後の日は、上の日より後にしてね'); return; }
+          var n = 0; for (var k = 足す(頭, 1); k <= 尾 && n < 62; k = 足す(k, 1), n++) if (複数.indexOf(k) < 0) 複数.push(k);
+          複数.sort(); 字を直す(); if (暦の口 && 暦の口.描) 暦の口.描();
+          道具.知らせ.出す((+頭.slice(5, 7)) + '/' + (+頭.slice(8)) + '〜' + (+尾.slice(5, 7)) + '/' + (+尾.slice(8)) + ' を選んだよ（どの日も同じ時間）');
+        } });
+        要('div', 'sd-暦の薄い', 選ぶ面, 'どの日も、上の 始め〜終わり の同じ時間で1日ずつ入るよ。あとで1日だけ直したり消したりもできるよ');
         var b = 部.帯(選ぶ面); 部.ボタン(b, { 字: '完了', 絵: '✓', 形: '小', 押す: function () { 選ぶ面.hidden = true; } });
         function 字を直す() { 複数の値.textContent = 複数.length ? 複数.map(function (k) { return (+k.slice(5, 7)) + '/' + (+k.slice(8)); }).join('・') : 'なし'; }
       }
@@ -815,7 +849,7 @@
       var p = (初め ? 道具.口.呼ぶ(道.暦の始め, { 月: m, 隠す: [] }, { ms: 30000, 新しく: 新しく }).then(function (r) {
         if (!r || r.無 || r.済 === false) throw r || {};
         if (!(r.暦 || []).length && 前の数) throw { わけ: 'カレンダーの一覧が空で届いた（前の予定のまま）' }; // 版12: 空の返事で手元の予定を消さない
-        暦 = (r.暦 || []).map(function (c) { return { id: String(c && c.id || ''), 名: String(c && c.名 || ''), 色: String(c && c.色 || ''), 主: !!(c && c.主) }; }).filter(function (c) { return c.id; });
+        暦 = (r.暦 || []).map(function (c) { return { id: String(c && c.id || ''), 名: String(c && c.名 || ''), 色: String(c && c.色 || ''), 主: !!(c && c.主) }; }).filter(function (c) { return c.id && !出さない暦.test(c.id); });
         return r.月の予定;
       }) : 道具.口.呼ぶ(道.月の予定, { 月: m, 暦: 暦.map(function (c) { return c.id; }) }, { ms: 30000, 新しく: 新しく })).then(function (r) {
         if (!r || r.無 || r.済 === false) throw r || {};
