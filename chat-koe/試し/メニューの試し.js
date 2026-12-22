@@ -1,0 +1,119 @@
+// マスコットメニューを スマホ（小窓）とパソコンで同じにする試し（12-22 夜）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/メニューの試し.js [写す先|-] [初|直|外]（組を書くとその組だけ。3つは別々に同時に回せる）
+// ・にせの門（共の棚だけ。時が古い書きこみは受けない = 本物の tomo_oku と同じ）と、にせの小窓の橋。本物の宿・鍵・AI には触らない
+// ・MOTO=<別の宿の根> で、前の版でも同じ試しを回せる（前は ❌ になる所が、直した所）
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const 根 = process.env.MOTO || path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
+const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json' };
+let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 900))); };
+const 待 = ms => new Promise(f => setTimeout(f, ms));
+const アプリ = p => 'intent://#Intent;package=' + p + ';S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=' + p) + ';end';
+const スマホの前 = {
+  揃え: { 'メニュー/タブ': { 時: 1000, 値: [{ 種: 'よく使う', 名前: 'けんじ用', 絵: '🍺', 印: ['仕事道具/仕事道具', '自分/bapp', 'いっしょに書く/いっしょに書く', '自分/blink', '土台/ホーム'] }, { 種: 'アプリ', 名前: 'アプリ', 絵: '📱', 印: null }, { 種: '設定', 名前: '設定', 絵: '⚙', 印: null }] } },
+  自分のボタン: [{ id: 'bapp', 名前: 'LINE', リンク: アプリ('jp.naver.line.android'), 種: 'アプリ' }, { id: 'blink', 名前: 'ブログ', リンク: 'https://example.com/', 種: 'リンク', 絵: '📚' }]
+};
+const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: [{ 種: 'よく使う', 名前: 'PC用', 絵: '💻', 印: ['土台/ホーム', '自分/bpc'] }] } }, 自分のボタン: [{ id: 'bpc', 名前: 'PCだけ', リンク: 'https://example.com/pc', 種: 'リンク' }] };
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] });
+  const 門を作る = () => ({ 共: {}, 止: '', 書: 0, 書いた鍵: [], 読: 0 });
+  async function 端末(門, 小窓, 前) {
+    const ctx = await b.newContext({ viewport: 小窓 ? { width: 390, height: 800 } : { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    if (小窓) await ctx.addInitScript(() => { window.YadoKomado = { getSettings: () => '{}', getSetting: () => null, setSetting: () => true, appIcon: () => 'data:image/png;base64,iVBORw0KGgo=', appLabel: p => p }; });
+    if (前) await ctx.addInitScript(前 => { if (localStorage.getItem('仕込んだ')) return; localStorage.setItem('仕込んだ', '1'); const h = 'チャットと声/'; localStorage.setItem(h + '揃え', JSON.stringify(前.揃え)); localStorage.setItem(h + 'メニュー/自分のボタン', JSON.stringify(前.自分のボタン)); localStorage.setItem(h + 'メニュー/見た品', JSON.stringify(前.見た品 || [])); }, 前);
+    await ctx.route(/.*/, async r => {
+      const q = r.request(), u = new URL(q.url()); if (u.hostname !== 'yado.test') return r.abort();
+      const 道 = decodeURIComponent(u.pathname);
+      if (道.startsWith('/_')) {
+        if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
+        if (道 === '/_kotae') {
+          const d = JSON.parse(q.postData() || '{}');
+          if (d.共) {
+            if (門.止) return r.fulfill({ status: 502, json: { わけ: '倉: 上限' } });
+            for (const [k, v] of Object.entries(d.共.書く || {})) { if (JSON.stringify(v.値).length > 50000) continue; const x = 門.共[k]; if (x && (x.時 > v.時 || JSON.stringify(x.値) === JSON.stringify(v.値))) continue; 門.共[k] = v; 門.書++; 門.書いた鍵.push(k); }
+            門.読++; const 値 = {}; (d.共.読む || []).forEach(k => { if (門.共[k]) 値[k] = 門.共[k]; }); return r.fulfill({ json: { 値 } });
+          }
+          return r.fulfill({ json: d.話 ? { 行々: [], 今: Date.now() } : { 値: {}, 答え: [], 帳: [] } });
+        }
+        return r.fulfill({ status: 道 === '/_saki' ? 502 : 404, json: { わけ: '試し' } }); // _saki の 404 は「倉がない」の合図なので使わない
+      }
+      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html';
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+    });
+    const 開く = async () => { const p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(3500); return p; };
+    return { ctx, 開く };
+  }
+  const メ = '.土台-メニュー';
+  const 出す = async p => { await p.evaluate(m => { if (document.querySelector(m).hidden) document.querySelector('.土台-三').click(); }, メ); await 待(700); };
+  const 閉じ = async p => { await p.evaluate(m => { const b = [...document.querySelectorAll(m + ' .mn-下 button')].find(e => /✕/.test(e.textContent)); if (b) b.click(); }, メ); await 待(1200); };
+  const 様 = async p => p.evaluate(m => { const e = document.querySelector(m); return { 札: [...e.querySelectorAll('.mn-頭 [data-タブ]')].map(x => x.textContent.trim()), 品: [...e.querySelectorAll('.mn-盤 [data-品]')].map(x => x.getAttribute('data-品')), 字: (e.querySelector('.mn-盤') || {}).textContent, 画像: [...e.querySelectorAll('.mn-盤 [data-品="自分/bapp"] img')].length }; }, メ);
+  const 押す = async (p, 字, 中) => { const ok = await p.evaluate(([m, 字, 中]) => { const x = [...document.querySelectorAll(m + ' ' + (中 || '') + ' button')].find(e => e.textContent.trim().indexOf(字) >= 0); if (!x) return false; x.click(); return true; }, [メ, 字, 中 || '']); await 待(200); return ok; };
+  const 名を変える = async (p, 名) => { await 押す(p, '✏'); await p.fill(メ + ' .mn-名欄', 名, { timeout: 5000 }); await p.dispatchEvent(メ + ' .mn-名欄', 'change'); await 待(200); };
+  const 並びで = async (p, 鍵, 字) => { await p.evaluate(([m, k, 字]) => { const r = [...document.querySelectorAll(m + ' .mn-並び品')].find(e => e.getAttribute('data-品') === k); [...r.querySelectorAll('button')].find(e => e.textContent.trim() === 字).click(); }, [メ, 鍵, 字]); await 待(150); };
+  const 写す = async (p, 名) => { if (先) await p.screenshot({ path: path.join(先, 名 + '.png') }); };
+  const ひと = 門 => (門.共['揃え:メニュー/ひとつ'] || {}).値;
+
+  // 今ある品を「見た品」に入れておくために、いまの宿の品の鍵を読む
+  let 全品; { const g = 門を作る(), t = await 端末(g, false); const p = await t.開く(); await 出す(p); 全品 = await p.evaluate(() => JSON.parse(localStorage.getItem('チャットと声/メニュー/見た品') || 'null')); if (!全品) { await 押す(p, '✏'); await 押す(p, '🏠', '.mn-盤'); 全品 = await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('チャットと声/メニュー/手元') || 'null'); return a && a.見た; }); } 見る('品の表を読めた', 全品 && 全品.length > 20, 全品); 見る('読みこみでまちがいなし', !p.誤.length, p.誤); await t.ctx.close(); }
+  スマホの前.見た品 = 全品; パソコンの前.見た品 = 全品;
+
+  // 組 直・外 の始まり: スマホの前の形が門に置かれたところから
+  const 仕度 = async () => { const g = 門を作る(), t = await 端末(g, true, スマホの前), p = await t.開く(); await 待(2000); return { 門: g, ス: t, s: p }; };
+  if (!組 || 組 === '初') {
+  const 門 = 門を作る();
+  console.log('--- 1. 初めの合わせ（パソコンが先に開く）');
+  const 机 = await 端末(門, false, パソコンの前), ス = await 端末(門, true, スマホの前);
+  let c = await 机.開く(); await 出す(c); let v = await 様(c);
+  見る('パソコンが先: 今までの自分のメニューのまま', /PC用/.test(v.札[0]) && v.品.join() === '土台/ホーム,自分/bpc', v);
+  見る('パソコンが先: みんなのメニューとしては出さない', !ひと(門), Object.keys(門.共));
+  見る('パソコンの前の形は門に控えた', !!門.共['揃え:メニュー/控え-パソコン']);
+  await 名を変える(c, 'PC直し'); await 閉じ(c); await 待(1500); 見る('スマホの前にパソコンで編集しても、門のメニューにはならない', !ひと(門));
+  let s = await ス.開く(); await 出す(s); v = await 様(s); await 写す(s, 'スマホ');
+  見る('スマホ: 今までのメニューのまま', /けんじ用/.test(v.札[0]) && v.品.join() === スマホの前.揃え['メニュー/タブ'].値[0].印.join(), v);
+  await 待(2500); 見る('スマホのメニューが門に置かれた', ひと(門) && ひと(門).札[0].名前 === 'けんじ用' && ひと(門).自分.length === 2, ひと(門)); 見る('スマホの前の形も控えた', !!門.共['揃え:メニュー/控え-スマホ']);
+  await 閉じ(s); await 出す(c); await 待(1500); v = await 様(c); await 写す(c, 'パソコン');
+  見る('パソコンがスマホにそろった（アプリのボタンは隠れる）', /けんじ用/.test(v.札[0]) && v.品.join() === '仕事道具/仕事道具,いっしょに書く/いっしょに書く,自分/blink,土台/ホーム', v);
+
+  console.log('--- 2. 最後に編集した方にそろう・隠れたアプリのボタンは動かない');
+  await 押す(c, '✏'); await 押す(c, '並び順をかえる'); await 並びで(c, 'いっしょに書く/いっしょに書く', '▲'); await 写す(c, 'パソコン編集'); await 並びで(c, '自分/blink', '▼'); const 前書 = 門.書; await 閉じ(c); await 待(800);
+  見る('編集はまとめて1回だけ門へ', 門.書 - 前書 === 1, [門.書 - 前書, 門.書いた鍵]);
+  await 出す(s); await 待(1500); v = await 様(s);
+  見る('スマホに届いた・LINE は2番目のまま', v.品.join() === 'いっしょに書く/いっしょに書く,自分/bapp,仕事道具/仕事道具,土台/ホーム,自分/blink', v.品);
+  await 名を変える(s, 'スマホ直し'); await 閉じ(s); await 出す(c); await 待(1500); v = await 様(c); 見る('スマホの編集がパソコンに届いた', /スマホ直し/.test(v.札[0]), v.札);
+  // パソコンからアプリのボタンを足す
+  await 押す(c, '✏'); await 押す(c, '自分のボタン・📱'); await 押す(c, '📱 アプリ', '.mn-自分'); await 押す(c, 'YouTube', '.mn-自分'); await 押す(c, '足す', '.mn-自分'); v = await 様(c); 見る('パソコンで足したアプリはスマホに出ると言う', /スマホのメニューに出るよ/.test(v.字) && /2こは、スマホにだけ/.test(v.字), v.字); await 写す(c, 'パソコン自分'); await 閉じ(c);
+  await 出す(s); await 待(1500); v = await 様(s); 見る('そのアプリがスマホに出た・LINE も残っている', v.品.length === 6 && v.品.includes('自分/bapp'), v.品); await 閉じ(s);
+
+  console.log('--- 3. アップデートで新しい品が増えた・開いただけ');
+  { // 「お絵かき」を、まだ束に無い新しい品に見せる（前の版の宿で編集した形）
+    const x = 門.共['揃え:メニュー/ひとつ'], 印 = x.値.札[0].印.slice(), 新 = 'お絵かき/お絵かき'; 門.共['揃え:メニュー/ひとつ'] = { 時: Date.now(), 値: { ...x.値, 見た: x.値.見た.filter(k => k !== 新) } };
+    await c.close(); await s.close(); c = await 机.開く(); const 前 = 門.書; await 出す(c); await 待(1500); v = await 様(c);
+    見る('新しい品は後ろに見える', v.品[v.品.length - 1] === 新, v.品); 見る('名前と並びはそのまま', /スマホ直し/.test(v.札[0]) && v.品.slice(0, -1).join() === 印.filter(k => k !== '自分/bapp' && !/^自分\/b[a-z0-9]{8,}/.test(k)).join(), v);
+    await 閉じ(c); await 待(1500); 見る('更新して開いただけでは門に書かない', 門.書 === 前, 門.書いた鍵.slice(前));
+    s = await ス.開く(); await 出す(s); await 押す(s, '✏'); await 押す(s, '並び順をかえる'); await 並びで(s, '仕事道具/仕事道具', '▲'); await 閉じ(s); await 待(800);
+    見る('編集した時に新しい品も束に入る', ひと(門).札[0].印.includes(新) && ひと(門).見た.includes(新), ひと(門).札[0].印);
+  }
+  console.log('--- 6. 前のメニューに戻す');
+  await 出す(c); await 押す(c, '✏'); await 押す(c, '前のメニュー'); await 写す(c, '前のメニュー'); v = await 様(c); 見る('そろえる前のパソコンとスマホの分がある', /同じにする前のパソコン（PC用/.test(v.字) && /同じにする前のスマホ（けんじ用/.test(v.字), v.字); 見る('スマホ待ちの間のパソコンの編集も残る', /PC直し/.test(v.字), v.字);
+  await c.evaluate(m => { const r = [...document.querySelectorAll(m + ' .mn-前の品')].find(e => /同じにする前のスマホ/.test(e.textContent)); r.querySelector('button').click(); }, メ); await 閉じ(c); await 待(800); await 出す(s); await 待(1500); v = await 様(s); 見る('戻すとスマホも同じに戻る', v.品.join() === スマホの前.揃え['メニュー/タブ'].値[0].印.join(), v);
+  見る('ほかの決め（揃え）の行に大きい束は入れない', !Object.keys((門.共.揃え || { 値: {} }).値).some(k => /ひとつ|控え/.test(k)));
+  見る('まちがいなし', !c.誤.length && !s.誤.length, [c.誤, s.誤]); const 警 = await c.evaluate(() => { const e = document.querySelector('.土台-警告'); return e && !e.hidden ? e.textContent : ''; }); 見る('配線の警告なし', !警, 警);
+  }
+  if (!組 || 組 === '直') {
+  console.log('--- 4. 小窓の入れ直し・宿が読めない時');
+  const { 門, ス } = await 仕度(); await ス.ctx.close(); let v;
+  const 門の形 = JSON.stringify(ひと(門)), 直し = await 端末(門, true); 門.止 = '上限'; let n = await 直し.開く(); await 出す(n); await 押す(n, '✏'); v = await 様(n); 見る('読めない間は編集を待ってもらう', /まだ読めていない/.test(v.字), v.字); await 写す(n, '入れ直し待ち');
+  await 閉じ(n); 門.止 = ''; await n.close(); n = await 直し.開く(); await 出す(n); v = await 様(n); 見る('入れ直しても宿から戻る（名前・並び・アプリのボタン・絵）', /けんじ用/.test(v.札[0]) && v.品.join() === ひと(門).札[0].印.join() && v.画像 === 1, v); 見る('入れ直した小窓が門を上書きしていない', JSON.stringify(ひと(門)) === 門の形);
+  await 直し.ctx.close();
+  // 宿がまだ何も持っていない・入れ直した小窓だけ: 初めの形を置かない
+  { const g = 門を作る(), t = await 端末(g, true), p = await t.開く(); await 出す(p); await 閉じ(p); await 待(2500); 見る('まっさらな小窓を開いただけでは、門に何も置かない', !ひと(g), Object.keys(g.共)); await 出す(p); await 名を変える(p, '初めて'); await 閉じ(p); await 待(800); 見る('まっさらな小窓で編集したら置く', ひと(g) && ひと(g).札[0].名前 === '初めて'); await t.ctx.close(); }
+
+  }
+  if (!組 || 組 === '外') {
+  console.log('--- 5. 電波がない時の編集・同じスマホの2つの窓');
+  const y = await 仕度(), 門 = y.門, ス = y.ス; let s = y.s, v; const s2 = await ス.開く(); 門.止 = '上限'; await 出す(s); await 名を変える(s, '圏外で'); await 閉じ(s); await 待(300);
+  await 出す(s2); v = await 様(s2); 見る('もう片方の窓にもすぐ出る（門が止まっていても）', /圏外で/.test(v.札[0]), v.札); await 閉じ(s2); await s.close(); await s2.close(); 門.止 = '';
+  s = await ス.開く(); await 待(1500); 見る('つながったら門に届く', ひと(門).札[0].名前 === '圏外で', ひと(門).札[0].名前);
+
+  }
+  await b.close(); console.log(落ち ? '❌ ' + 落ち + ' 件落ちた' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

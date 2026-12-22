@@ -509,6 +509,7 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .mn-盤[data-えらぶ] .部-タイル[data-星="1"]{outline:3px solid var(--危ない);outline-offset:-2px}
 .mn-並び品,.mn-自分の品{display:flex;align-items:center;gap:6px}
 .mn-並び名{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-前の品 .mn-並び名{white-space:normal;font-size:13px;line-height:1.35}
 .mn-自分{display:flex;flex-direction:column;gap:6px}
 .mn-行{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mn-行 .部-ボ[aria-pressed=true]{outline:2px solid var(--差し色)}
