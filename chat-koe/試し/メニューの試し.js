@@ -1,4 +1,4 @@
-// マスコットメニューを スマホ（小窓）とパソコンで同じにする試し（12-22 夜）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/メニューの試し.js [写す先|-] [初|直|外]（組を書くとその組だけ。3つは別々に同時に回せる）
+// マスコットメニューを スマホ（小窓）とパソコンで同じにする試し（12-22 夜）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/メニューの試し.js [写す先|-] [初|直|外|絵]（組を書くとその組だけ。4つは別々に同時に回せる）
 // ・にせの門（共の棚だけ。時が古い書きこみは受けない = 本物の tomo_oku と同じ）と、にせの小窓の橋。本物の宿・鍵・AI には触らない
 // ・MOTO=<別の宿の根> で、前の版でも同じ試しを回せる（前は ❌ になる所が、直した所）
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
@@ -17,7 +17,10 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
   const 門を作る = () => ({ 共: {}, 止: '', 書: 0, 書いた鍵: [], 読: 0 });
   async function 端末(門, 小窓, 前) {
     const ctx = await b.newContext({ viewport: 小窓 ? { width: 390, height: 800 } : { width: 1280, height: 800 }, serviceWorkers: 'block' });
-    if (小窓) await ctx.addInitScript(() => { window.YadoKomado = { getSettings: () => '{}', getSetting: () => null, setSetting: () => true, appIcon: () => 'data:image/png;base64,iVBORw0KGgo=', appLabel: p => p }; });
+    if (小窓) await ctx.addInitScript(() => {
+      const アプリ表 = { 'jp.naver.line.android': ['LINE', '#0c0'], 'jp.co.crowdworks.androidapp': ['クラウドワークス', '#07f'], 'com.betsu.app': ['べつのアプリ', '#f0f'] };
+      const 絵 = 色 => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = 色; x.beginPath(); x.arc(48, 48, 46, 0, 7); x.fill(); return c.toDataURL('image/png'); };
+      window.YadoKomado = { getSettings: () => '{}', getSetting: () => null, setSetting: () => true, appIcon: p => { const m = window.__入り || 0, a = アプリ表[p]; return a && !(m && m.絵なし) ? 絵(a[1]) : ''; }, appLabel: p => (アプリ表[p] || [''])[0], listApps: () => JSON.stringify(Object.keys(アプリ表).map(p => ({ label: アプリ表[p][0], pkg: p }))), openOutside: u => { (window.__開いた = window.__開いた || []).push(u); return true; } }; });
     if (前) await ctx.addInitScript(前 => { if (localStorage.getItem('仕込んだ')) return; localStorage.setItem('仕込んだ', '1'); const h = 'チャットと声/'; localStorage.setItem(h + '揃え', JSON.stringify(前.揃え)); localStorage.setItem(h + 'メニュー/自分のボタン', JSON.stringify(前.自分のボタン)); localStorage.setItem(h + 'メニュー/見た品', JSON.stringify(前.見た品 || [])); }, 前);
     await ctx.route(/.*/, async r => {
       const q = r.request(), u = new URL(q.url()); if (u.hostname !== 'yado.test') return r.abort();
@@ -114,6 +117,31 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
   await 出す(s2); v = await 様(s2); 見る('もう片方の窓にもすぐ出る（門が止まっていても）', /圏外で/.test(v.札[0]), v.札); await 閉じ(s2); await s.close(); await s2.close(); 門.止 = '';
   s = await ス.開く(); await 待(1500); 見る('つながったら門に届く', ひと(門).札[0].名前 === '圏外で', ひと(門).札[0].名前);
 
+  }
+  if (!組 || 組 === '絵') {
+  console.log('--- 7. 足したアプリは、そのアプリの絵で出る');
+  const 前 = { 揃え: {}, 見た品: 全品, 自分のボタン: [
+    { id: 'bcw', 名前: 'クラウド', リンク: アプリ('jp.co.crowdworks.androidapp'), 種: 'アプリ', 絵: '💼' }, // 前に絵文字つきで足した物
+    { id: 'bline', 名前: 'LINE', リンク: 'line://nv/chat', 種: 'アプリ', 絵: '💬' },
+    { id: 'bchigau', 名前: 'べつのアプリ', リンク: アプリ('com.machigai.app'), 種: 'アプリ' }, // パッケージ名がちがう
+    { id: 'bnai', 名前: 'ないアプリ', リンク: アプリ('com.nai.app'), 種: 'アプリ', 絵: '🎵' },
+    { id: 'blink', 名前: 'ブログ', リンク: 'https://example.com/', 種: 'リンク', 絵: '📚' }] };
+  const g = 門を作る(), t = await 端末(g, true, 前), p = await t.開く(); await 待(1500); await 出す(p); const タブへ = async (p, 種) => { await p.evaluate(([m, 種]) => document.querySelector(m + ' [data-タブ="' + 種 + '"]').click(), [メ, 種]); await 待(300); };
+  const 絵々 = p => p.evaluate(m => Object.fromEntries([...document.querySelectorAll(m + ' .mn-盤 .部-タイル[data-品^="自分/"]')].map(e => { const i = e.querySelector('img'), z = e.querySelector('.部-タイルの字'), 箱 = e.getBoundingClientRect(), r = z.getBoundingClientRect(); return [e.getAttribute('data-品').slice(3), { 画: !!i && i.naturalWidth === 96, 字: (e.querySelector('.部-タイルの絵') || {}).textContent || '', 名が見える: r.height > 8 && r.bottom <= 箱.bottom + 1 && (!i || i.getBoundingClientRect().bottom <= r.top + 1) }]; })), メ);
+  await タブへ(p, 'アプリ'); await 写す(p, 'アプリの絵'); let e = await 絵々(p); const 書0 = g.書;
+  見る('前に絵文字つきで足したクラウドワークスも、アプリの絵で出る', e.bcw && e.bcw.画, e); 見る('LINE（line: のリンク・絵文字つき）も', e.bline.画, e);
+  見る('パッケージ名がちがっても、名前がぴったりのアプリの絵', e.bchigau.画, e); 見る('入っていないアプリは絵文字のまま', !e.bnai.画 && e.bnai.字 === '🎵', e); 見る('リンクは絵文字のまま', !e.blink.画 && e.blink.字 === '📚', e);
+  見る('絵の下に名前がちゃんと見える', Object.values(e).every(x => x.名が見える), e);
+  await p.evaluate(m => document.querySelector(m + ' [data-品="自分/bchigau"]').click(), メ); await 待(400); 見る('ちがうパッケージ名のボタンも、そのアプリを開く', await p.evaluate(() => /package=com\.betsu\.app;/.test((window.__開いた || []).join())), await p.evaluate(() => window.__開いた));
+  await 出す(p); await タブへ(p, 'アプリ'); await 閉じ(p); await 待(1500); 見る('絵のために門へ書かない', g.書 === 書0, g.書いた鍵);
+  await 出す(p); await タブへ(p, 'アプリ'); await 押す(p, '✏'); await 押す(p, '並び順をかえる'); 見る('並び順の一覧にもアプリの絵', await p.evaluate(m => document.querySelectorAll(m + ' .mn-並び品 .mn-小さい絵').length, メ) === 3); await 押す(p, '自分のボタン・📱'); 見る('自分のボタンの一覧にもアプリの絵', await p.evaluate(m => document.querySelectorAll(m + ' .mn-自分の品 .mn-小さい絵').length, メ) === 3); await 写す(p, 'アプリの絵_編集');
+  const 直す = async 名 => { await p.evaluate(([m, 名]) => { const r = [...document.querySelectorAll(m + ' .mn-自分の品')].find(e => e.textContent.includes(名)); [...r.querySelectorAll('button')].find(b => b.textContent.trim() === '直す').click(); }, [メ, 名]); await 待(200); };
+  const 自 = id => ((ひと(g) || {}).自分 || []).find(x => x.id === id) || {};
+  await 直す('クラウド'); 見る('直す時は「アプリの絵で出す」になっている', await p.evaluate(m => document.querySelector(m + ' .mn-アプリの絵で').textContent.includes('✓'), メ)); await 押す(p, '🎨', '.mn-自分'); await 押す(p, '直しを保存'); await 押す(p, 'もどる'); await 押す(p, '✔'); await 待(1500); e = await 絵々(p); 見る('絵文字を選んだら絵文字になる', !e.bcw.画 && e.bcw.字 === '🎨' && 自('bcw').絵文字で === true, [e.bcw, 自('bcw')]);
+  await 押す(p, '✏'); await 押す(p, '自分のボタン・📱'); await 直す('クラウド'); await 押す(p, 'アプリの絵にもどす'); await 押す(p, '直しを保存'); await 押す(p, 'もどる'); await 押す(p, '✔'); await 待(1500); e = await 絵々(p); 見る('アプリの絵に戻せる', e.bcw.画 && !自('bcw').絵文字で, [e.bcw, 自('bcw')]);
+  // 小窓のないブラウザのスマホ（アプリの絵をもらえない）は絵文字のまま
+  const pc = await 端末(g, false), c = await pc.開く(); await 待(1000); await 出す(c); await タブへ(c, 'アプリ'); const ce = await 絵々(c); 見る('パソコン: アプリは隠れたまま・リンクは出る', Object.keys(ce).join() === 'blink', ce);
+  見る('まちがいなし（絵）', !p.誤.length && !c.誤.length, [p.誤, c.誤]);
   }
   await b.close(); console.log(落ち ? '❌ ' + 落ち + ' 件落ちた' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
