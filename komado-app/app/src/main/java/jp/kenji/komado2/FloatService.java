@@ -93,6 +93,7 @@ public final class FloatService extends Service {
         buildWeb();
         buildLantern();
         login = new LoginKeep(this);
+        registerReceiver(screenOn, new android.content.IntentFilter(Intent.ACTION_USER_PRESENT)); // 画面のロックを外した時
         login.restoreThen(() -> { refreshNote(); web.loadUrl(BuildConfig.INN_URL); }); // 閉じても、ログインの印を戻してから宿を開く
     }
     private LoginKeep login;
@@ -203,6 +204,7 @@ public final class FloatService extends Service {
     @Override public void onDestroy() {
         if (tts != null) try { tts.shutdown(); } catch (Exception ignored) { }
         listenStop();
+        try { unregisterReceiver(screenOn); } catch (Exception ignored) { }
         CookieManager.getInstance().flush();
         self = null;
         for (View v : new View[]{webBox, lantern, mascot, bubble}) { try { if (v != null && v.isAttachedToWindow()) wm.removeView(v); } catch (Exception ignored) { } }
@@ -568,7 +570,8 @@ public final class FloatService extends Service {
 
     /** 宿の 絵/<子>_ちび.webp を、宿にサインインした同じ鍵（クッキー）で取ってきて、端末にしまう */
     private void refreshMascotImage() {
-        final String who = mascotPath();
+        final String who = mascotPath(), kid = prefs.mascot();
+        final Runnable none = () -> { if (who.equals(mascotPath()) && cachedMascot() == null) mascot.showChibi(kid); };
         new Thread(() -> {
             try {
                 String base = BuildConfig.INN_URL, file = who.substring(who.indexOf('/') + 1);
@@ -576,14 +579,14 @@ public final class FloatService extends Service {
                 HttpURLConnection c = (HttpURLConnection) u.openConnection();
                 String ck = CookieManager.getInstance().getCookie(base); if (ck != null) c.setRequestProperty("Cookie", ck);
                 c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setInstanceFollowRedirects(false);
-                if (c.getResponseCode() != 200 || c.getContentType() == null || !c.getContentType().startsWith("image/")) return;
+                if (c.getResponseCode() != 200 || c.getContentType() == null || !c.getContentType().startsWith("image/")) { main.post(none); return; }
                 File tmp = new File(getFilesDir(), "mascot.tmp");
                 try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) { byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n); }
-                Bitmap bm = BitmapFactory.decodeFile(tmp.getPath()); if (bm == null) return;
+                Bitmap bm = BitmapFactory.decodeFile(tmp.getPath()); if (bm == null) { main.post(none); return; }
                 File f = mascotFile(who); //noinspection ResultOfMethodCallIgnored
                 tmp.renameTo(f);
                 main.post(() -> { if (who.equals(mascotPath())) mascot.setBitmapAndStart(bm); });
-            } catch (Exception e) { Log.i(TAG, "マスコットの絵はしまってある方を使う: " + e); }
+            } catch (Exception e) { Log.i(TAG, "マスコットの絵はしまってある方を使う: " + e); main.post(none); }
         }).start();
     }
 
@@ -593,7 +596,27 @@ public final class FloatService extends Service {
         prefs.put("mascotShown", now ? "true" : "false");
         settingChanged("mascotShown");
         Log.i(TAG, "KOMADO_TOGGLE " + now);
+        syncInn();
+        if (now) { if (mascot.hasMotion()) mascot.retry(); } else main.post(this::rebuildMascot);
     }
+
+    /** 12-22 v2.9（ケンジ「しまう時に、裏でマスコットだけ立て直してほしい。チャットの入力欄や最小化した札は消えないで」）:
+     *  今の設定を読み直して、絵と動きの頁だけを作り直す。触るのは MascotView の中身だけ。宿の窓（web）・本人確認の印（LoginKeep）・札（tabViews）・灯 には触らない */
+    void rebuildMascot() {
+        stopWalk();
+        mascot.reset();
+        mascotLp.height = mascotH();
+        if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp);
+        else { try { wm.addView(mascot, mascotLp); } catch (Exception e) { Log.w(TAG, "マスコットを置き直せない", e); } }
+        mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage();
+        if (motions != null) motions.recheck();
+        applyMotion();
+        Log.i(TAG, "KOMADO_REBUILD " + prefs.mascot() + " " + prefs.mascotMotion() + " tabs=" + tabViews.size());
+    }
+
+    /** 外の入口（ブラウザなど）で替えた決めを、宿に今すぐ見に行かせる（宿の側で8秒に1回まで）。替わっていれば setSetting で戻ってくる */
+    void syncInn() { if (web != null && pageReady) web.evaluateJavascript("window.__ykSync&&__ykSync()", null); }
+    private final android.content.BroadcastReceiver screenOn = new android.content.BroadcastReceiver() { @Override public void onReceive(android.content.Context c, Intent i) { syncInn(); } };
 
     void settingChanged(String k) {
         if ("mascot".equals(k) || "mascotImage".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }

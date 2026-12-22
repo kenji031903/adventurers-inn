@@ -37,7 +37,11 @@ final class MotionStore {
     private File file(String name) { return new File(dir, Uri.encode(name).replace("%", "_")); }
 
     /** しまってあればそれ、なければ宿から取る。画面の係ではない所（WebView の裏の係）から呼ぶ。同じ動画を同時に2回取らない */
-    synchronized File get(String name) throws No {
+    File get(String name) throws No { synchronized (locks.computeIfAbsent(name, k -> new Object())) { return getOne(name); } }
+    private final java.util.concurrent.ConcurrentHashMap<String, Object> locks = new java.util.concurrent.ConcurrentHashMap<>(); // 動画ごとの順番（前の子の動画を待たずに、替えた子の動画を取りに行ける）
+    /** 立て直しの時: 新しくなったかを、次に使う時に聞き直す（替わっていなければ中身は来ない） */
+    void recheck() { SharedPreferences.Editor e = sp.edit(); for (String k : sp.getAll().keySet()) if (k.startsWith("t:")) e.remove(k); e.apply(); }
+    private File getOne(String name) throws No {
         final File f = file(name);
         if (!f.exists()) { fetch(name, f); prune(f); return f; }
         //noinspection ResultOfMethodCallIgnored

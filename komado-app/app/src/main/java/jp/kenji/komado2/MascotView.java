@@ -45,7 +45,15 @@ final class MascotView extends FrameLayout {
     @SuppressLint("ClickableViewAccessibility") @Override public boolean onTouchEvent(MotionEvent e) { return true; }
 
     void setBitmapAndStart(Bitmap b) {
-        if (b != null) still.setImageBitmap(b); else still.setImageResource(R.drawable.mascot_airi);
+        still.setImageBitmap(b); // 12-22 v2.9: まだ絵が手元に無い時に 愛莉 を出さない（ほかの子に替えたのに愛莉のままに見えた）。取れなければ showChibi
+        start();
+    }
+    /** 宿から絵を取れない時の、アプリに入れてある その子の ちび */
+    void showChibi(String who) {
+        still.setImageResource("セツナ".equals(who) ? R.drawable.mascot_setsuna : "ミスト".equals(who) ? R.drawable.mascot_mist : "奈央".equals(who) ? R.drawable.mascot_nao : "ヒナタ".equals(who) ? R.drawable.mascot_hinata : R.drawable.mascot_airi);
+        start();
+    }
+    private void start() {
         if (breath == null) {
             breath = ObjectAnimator.ofFloat(still, "scaleY", 1f, 1.025f);
             breath.setDuration(1900); breath.setRepeatCount(ValueAnimator.INFINITE); breath.setRepeatMode(ValueAnimator.REVERSE);
@@ -55,6 +63,13 @@ final class MascotView extends FrameLayout {
     }
 
     boolean hasMotion() { return motion != null; }
+
+    /** 12-22 v2.9 立て直し: 動画の頁だけを捨てて、次の setMotion で一から作る。この枠そのもの（画面の上の置き場）は外さないので、灯・札・宿の窓の重なりは変わらない */
+    void reset() {
+        if (motion != null) { removeView(motion); motion.destroy(); motion = null; }
+        motionKey = ""; readyOnce = false; pageDone = false;
+        still.setVisibility(View.VISIBLE);
+    }
 
     /** 動画の頁の住所。本当には無い所（.invalid）で、頼みは全部 この枠が受けて MotionStore から出す（外へは1つも出ない） */
     private static final String PAGE = "https://komado.invalid/";

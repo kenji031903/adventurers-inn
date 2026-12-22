@@ -123,6 +123,24 @@ kill $I; adb shell am force-stop $P; sleep 2; adb logcat -c; adb shell am start 
 echo "3回目（宿が止まっている）:" >> $T; adb logcat -d | grep -E 'KOMADO_(STORE|MOTION|LOAD_ERR)' >> $T; adb exec-out screencap -p > $O/18_宿なしの動く子.png
 adb shell "run-as $P ls -l files/motion" >> $T
 inn
+
+# 12-22 v2.9: 設定で子を替える→その場で替わる / 替わりそこね→しまって出すと直る / しまって出しても、チャットの書きかけ・最小化した札が残る
+K=$O/マスコットの試し.txt; echo "設定の 🎀 マスコット で替える:" > $K
+js() { PID=$(adb shell pidof $P | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null; node .github/cdp.js 9222 chat-koe "$(node .github/mascot-test.js "$@")" >> $K; }
+wait_ready() { for t in $(seq 1 60); do adb logcat -d | grep -q "KOMADO_MOTION $1" && { echo "  → $(adb logcat -d | grep -E 'KOMADO_MOTION set' | tail -1 | awk '{print $2}') に替え、$(adb logcat -d | grep "KOMADO_MOTION $1" | tail -1 | awk '{print $2" "$7" "$8" "$9}')" >> $K; return 0; }; sleep 0.5; done; echo "  → 30秒待っても $1 が出ない" >> $K; return 1; }
+adb shell am force-stop $P; sleep 2; adb logcat -c; adb shell am start -W -n $P/.MainActivity; sleep 12; adb shell input keyevent KEYCODE_HOME; sleep 6
+i=0; for x in セツナ:セツナ_ 奈央:奈央_メイド服_ ミスト:ミスト_アオザイ_ 愛莉:愛莉_星空ドレス_ ヒナタ:-; do i=$((i+1)); n=${x%%:*}; m=${x##*:}
+  adb logcat -c; js 押す $n; if [ "$m" = "-" ]; then wait_ready "set -"; else wait_ready "ready $m"; fi; sleep 2; adb exec-out screencap -p > $O/30_替えた_${i}_$n.png; done
+echo "宿をまるごと開いたまま替えて、ホームへ:" >> $K
+adb shell am start -W -n $P/.MainActivity; sleep 4; adb logcat -c; js 押す セツナ; sleep 1; adb exec-out screencap -p > $O/31_まるごと.png; adb shell input keyevent KEYCODE_HOME; wait_ready "ready セツナ_"; sleep 2; adb exec-out screencap -p > $O/31_ホームへ.png
+echo "替わりそこね（動画を捨てて宿を止めてから 奈央 に）→ 宿がもどる → しまう・出す:" >> $K
+kill $I; adb shell "run-as $P sh -c 'rm -rf files/motion/*'"; adb logcat -c; js 押す 奈央; sleep 25; adb logcat -d | grep -E 'KOMADO_MOTION' >> $K; adb exec-out screencap -p > $O/32_替わりそこね.png
+inn; js 支度; sleep 3; js 窓に書く; sleep 3; js 見る
+adb shell input keyevent KEYCODE_BACK; sleep 3; adb logcat -d | grep KOMADO_TABS | tail -1 >> $K; adb exec-out screencap -p > $O/33_札あり.png
+adb logcat -c; adb shell am start -n $P/.ToggleActivity; sleep 4; adb exec-out screencap -p > $O/34_しまった.png; adb shell am start -n $P/.ToggleActivity; wait_ready "ready 奈央_メイド服_"; sleep 3; adb exec-out screencap -p > $O/35_出した.png
+adb logcat -d | grep -E 'KOMADO_(TOGGLE|REBUILD|TABS|READY|MOTION)' >> $K; js 見る; js 札を押す; sleep 3; js 見る; adb exec-out screencap -p > $O/36_札を押した.png
+i=0; for x in ミスト:ミスト_アオザイ_ 愛莉:愛莉_星空ドレス_ セツナ:セツナ_; do i=$((i+1)); n=${x%%:*}; m=${x##*:}; js 押す $n; sleep 6; adb logcat -c; adb shell am start -n $P/.ToggleActivity; sleep 2; adb shell am start -n $P/.ToggleActivity; echo "しまう・出す $n:" >> $K; wait_ready "ready $m"; done
+adb logcat -d | grep -E 'AndroidRuntime|FATAL' >> $K
 # ケンジに渡す署名ずみの版が入るか（試し用と鍵がちがうので、いったん消してから）
 S=$(ls koe-no-mado/komado2-v*.apk 2>/dev/null | tail -1)
 if [ -n "$S" ]; then V=$(ls koe-no-mado/komado2-v*.apk | tail -2 | head -1); adb uninstall $P; adb install "$V" > $O/署名の試し.txt 2>&1; echo "$V の上に上書き" >> $O/署名の試し.txt; adb install -r "$S" >> $O/署名の試し.txt 2>&1; echo "$S" >> $O/署名の試し.txt; adb shell dumpsys package $P | grep -E 'versionName|signatures' >> $O/署名の試し.txt; fi
