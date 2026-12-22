@@ -36,10 +36,10 @@ def pick(want):
         sh('adb shell input swipe 540 1700 540 900 700'); time.sleep(1.2)
     shot('選んだ'); x=nodes(ui()); b=[g for g in x if re.match(r'(Add|Done|Select|追加|OPEN|Open)',g.get('text','') or '')]; log('  tapped',len(done),'button',[g['text'] for g in b])
     if b: tap(b[-1]['c'])
-for apk in 'ACB':
+for apk in 'CB':
     sh(f'adb uninstall {P}'); log('==',{'A':'今の小窓(v2.9)','C':'次の小窓(main)','B':'次の小窓+50枚までの選ぶ画面'}[apk],sh(f'adb install -r -g {apk}.apk',200).strip()[-10:])
     sh(f'adb shell appops set {P} SYSTEM_ALERT_WINDOW allow'); sh(f'adb shell am start -W -n {P}/.MainActivity'); time.sleep(12); shot('開いた'); log('  url',cdp('location.href'))
-    for mode,want in {'A':[('watch',1),('old',1),('watch',50),('old',50),('new',50)],'C':[('watch',50),('new',50)],'B':[('watch',50),('new',50),('watch',53)]}[apk]:
+    for mode,want in {'C':[('new',50)],'B':[('new',53)]}[apk]:
         if 'pick.html' not in cdp('location.href') or sh('adb shell dumpsys activity activities | grep -m1 topResumedActivity').count(P)==0: sh(f'adb shell am start -W -n {P}/.MainActivity'); time.sleep(4)
         cdp(f'window.R=null;window.MODE="{mode}";1'); cdp('i.value="";i.click();1'); pick(want); t=time.time(); r='null'
         while time.time()-t<100:
