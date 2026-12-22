@@ -1101,6 +1101,7 @@ button{-webkit-user-select:none;user-select:none}
 .ya-列>*{flex-shrink:0}
 /* 12-19 泡の 📄 札（押すと書庫で開く）。部品のボタンと同じ高さ */
 .awa-本たち{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.awa-本.awa-下書き{min-height:44px;font-weight:700}
 .awa-本{min-height:36px;max-width:100%;padding:4px 12px;border:1px solid var(--枠);border-radius:10px;background:var(--面);font:inherit;font-size:14px;color:inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 
 /* 12-19 ケンジ「3人別の色に。俺は黄色、愛莉は紺（ドレスの色）、セツナは水色（水色の衣装）」: 円卓の間の吹き出しを話し手ごとに。字はどれも読める濃さ */

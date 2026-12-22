@@ -22,6 +22,7 @@ export const 日々の道 = {
   '試着室': { '動く服の一覧': 0, '動く服の中身': 0 },
   '個室': { '宝箱': 0, '愛莉の気持ち': 0, '動画の一覧': 0, '動画を読む': 0, '動画の題': 1, '動画の並び': 1 },
   'セツナの頼み': { '読む': 0, '印': 1 },
+  'いっしょに書く': { 'ドキュメントにする': 1 },
   '根幹': { '進捗の行': 0, '引き出しの質問': 0, '引き出しの知らせ': 0, '引き出しの写し': 0, '引き出しの履歴': 0, '荷の上げ口': 1 }
 };
 // 口は出来ているが、チャットの部屋が決めるまで前の道のまま にしておく道（回す時は ここから消すだけ）
@@ -32,8 +33,11 @@ const 休み = {}, 続けて = {}; export const 日々の数 = { 新: 0, 戻し�
 export function 日々の住所(env) { if (前の道へ戻す || (env && env.HIBI_止め)) return ''; const u = String((env && env.HIBI_URL) || '').trim(); return 住所の形.test(u) || (env && env.HIBI_試し && /^http:\/\/localhost:/.test(u)) ? u : ''; }
 export function 日々の口か(env, 塊, する) { const t = Object.prototype.hasOwnProperty.call(日々の道, 塊) ? 日々の道[塊] : null; return !!(t && Object.prototype.hasOwnProperty.call(t, する) && !まだ回さない[塊 + '/' + する] && 日々の住所(env)); }
 function だめ(わけ, 塊) { 日々の数.戻した++; 日々の数.わけ = わけ; 日々の数.時 = Date.now(); if (塊) { 続けて[塊] = (続けて[塊] || 0) + 1; if (続けて[塊] >= 3) 休み[塊] = Date.now() + 30e3; } return null; }
+// 新しい口だけにある道（前の宿には無い）。口が古い・止まっている時も 前の宿へは回さず「道がない」と返す（画面は べつの書き出し方をする）
+const 前に無い = { 'いっしょに書く': 1 };
+export async function 日々の口で(env, 塊, する, 体) { const r = await 新しい口で(env, 塊, する, 体); return r || !Object.prototype.hasOwnProperty.call(前に無い, 塊) ? r : { 番号: 200, 中: new TextEncoder().encode('{"道がない":true,"無":true,"わけ":"この口にはまだない道"}').buffer }; }
 // 返すのは { 番号: 200, 中 } か、前の道へ回す時は null
-export async function 日々の口で(env, 塊, する, 体) {
+async function 新しい口で(env, 塊, する, 体) {
   if (!日々の口か(env, 塊, する)) return null;
   const 始め = Date.now(), r = await 一度聞く(env, 塊, する, 体);
   if (r !== undefined || Date.now() - 始め > 9000) return r || null;
@@ -47,7 +51,7 @@ async function 一度聞く(env, 塊, する, 体) {
   const 頭 = new TextDecoder().decode(new Uint8Array(中, 0, Math.min(中.byteLength, 300)));
   // 口まで届いていない（許しがまだ・口が無い・ログインの頁）: 書く道も安全に回せる
   if (r.status === 401 || r.status === 403 || r.status === 404 || /^https:\/\/accounts\.google\.com\//.test(r.url || '')) return だめ('口が開いていない（' + r.status + '）', 塊);
-  if (/^\{"道がない":true/.test(頭)) return だめ('道がない', 塊); // 口が古い版の時
+  if (/^\{"道がない":true/.test(頭)) return 前に無い[塊] === 1 ? null : だめ('道がない', 塊); // 口が古い版の時（新しい口だけの道なら、口が悪いとは数えない）
   if (/^\{"まちがい":"(鍵がちがう|大きすぎる)"/.test(頭)) return だめ('断られた', 塊);
   if (!r.ok || !/^(\{|null)/.test(頭)) return 分からない('返事の形がちがう（' + r.status + '）');
   続けて[塊] = 0; 日々の数.新++; return { 番号: 200, 中 };

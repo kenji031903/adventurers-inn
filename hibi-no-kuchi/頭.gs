@@ -7,7 +7,7 @@
  * ・鍵は本館と同じ印（マイドライブ直下の 本館_スマホの鍵の印.json の SHA-256）で確かめる。鍵そのものはどこにも書かない
  * ・表（HIBI_道）に無いことは、何もせずに断る。チャットの手紙・AI は ここを通さない
  */
-var HIBI_VERSION = 'hibi-1';
+var HIBI_VERSION = 'hibi-2'; // 2: いっしょに書く → Google ドキュメント（12-23）
 var HIBI_BODY_MAX = 8 * 1024 * 1024 + 2000; // JSONの口と同じ（画面の上限もこれに合わせてある）
 // 書: 1 = 書く道（門は、届いたかどうか分からない時に 前の道で送り直さない）
 var HIBI_道 = {
@@ -24,10 +24,12 @@ var HIBI_道 = {
   '試着室': { '動く服の一覧': 0, '動く服の中身': 0 },
   '個室': { '宝箱': 0, '愛莉の気持ち': 0, '動画の一覧': 0, '動画を読む': 0, '動画の題': 1, '動画の並び': 1 },
   'セツナの頼み': { '読む': 0, '印': 1 },
+  'いっしょに書く': { 'ドキュメントにする': 1 }, // 本館には無い、この口だけの道（差しかえ.gs の hibiDocument_）
   '根幹': { '進捗の行': 0, '引き出しの質問': 0, '引き出しの知らせ': 0, '引き出しの写し': 0, '引き出しの履歴': 0, '荷の上げ口': 1 }
 };
 // 塊の窓口を通さない道（本館の innCall と同じ割り当て）
 function hibiChoku_(塊, すること) {
+  if (塊 === 'いっしょに書く') return hibiDocument_;
   if (塊 === 'セツナの頼み') return すること === '印' ? honkanSetsunaTaskMark_ : function () { return honkanSetsunaTasksRead_(); };
   if (塊 === '根幹') return { '進捗の行': honkanProgressRows_, '引き出しの質問': honkanDrawerQuestions_, '引き出しの知らせ': honkanDrawerNotice_, '引き出しの写し': honkanDrawerCopy_, '引き出しの履歴': honkanDrawerHistory_, '荷の上げ口': honkanDrawerUpload_ }[すること];
   return null;

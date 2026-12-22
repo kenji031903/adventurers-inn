@@ -38,6 +38,10 @@ const 根 = path.resolve(__dirname, '..', '..'); let 失 = 0; const 見る = (�
   様 = '一度だけ'; 記.新 = []; r = await 呼ぶ('デザイン帳', '足す', {}); 見る('書く道は もう1回聞かない（二重にしない）', 記.新.length === 1 && /口につながらない/.test(r.j.まちがい), JSON.stringify(r) + 記.新);
   様 = '切れる'; for (let i = 0; i < 3; i++) await 呼ぶ('絵日記', '目録'); 記.新 = []; r = await 呼ぶ('絵日記', '目録'); const w = await 呼ぶ('絵日記', 'しまう', { 文: 'b' }); 見る('同じ道具で3回続けて止まったら 30秒は新しい口を呼ばない（書く道も前の道で通る）', !記.新.length && r.j.どこ === '前' && w.j.どこ === '前', JSON.stringify([r, w, 記.新]));
   様 = 'よい'; r = await 呼ぶ('デザイン帳', '目録'); 見る('ほかの道具が止まっても、デザイン帳は休まない', r.j.どこ === '新', JSON.stringify(r));
+  // 新しい口だけの道（いっしょに書く → Google ドキュメント）: 口が古くても・住所が無くても 前の宿へは回さない。口が悪いとも数えない
+  const 口2 = await import(pathToFileURL(path.join(仮, 'yado-hibi.mjs')) + '?2'); 様 = 'よい'; 記.前 = []; 記.新 = []; const 直 = async e => JSON.parse(new TextDecoder().decode((await 口2.日々の口で(e || env, 'いっしょに書く', 'ドキュメントにする', JSON.stringify({ 鍵: 'かぎ', 塊: 'いっしょに書く', すること: 'ドキュメントにする', データ: { 題: 'a' } }))).中));
+  let q2 = await 直(); 見る('ドキュメントにする は新しい口へ届く', q2.どこ === '新' && q2.データ.題 === 'a', JSON.stringify(q2)); 様 = '道がない'; for (let i = 0; i < 4; i++) q2 = await 直(); 見る('口がまだ古い版なら「道がない」と返る（前の宿は呼ばない）', q2.道がない === true && !記.前.length && 口2.日々の数.戻した === 0, JSON.stringify([q2, 記.前, 口2.日々の数]));
+  様 = 'よい'; 見る('住所が無くても 前の宿は呼ばない', (await 直(Object.assign({}, env, { HIBI_URL: '' }))).道がない === true && !記.前.length); r = await 呼ぶ('いっしょに書く', 'ドキュメントにする', { 題: 'b' }, Object.assign({}, env, { HIBI_URL: '' })); 見る('門を通しても同じ', r.j.道がない === true && !記.前.length, JSON.stringify(r));
   // 門の表と 口の表が同じ
   const 頭 = fs.readFileSync(path.join(根, 'hibi-no-kuchi', '頭.gs'), 'utf8'), 口の表 = new Function(/var HIBI_道 = \{[\s\S]*?\n\};/.exec(頭)[0] + 'return HIBI_道')(); 見る('門の表と口の表が同じ', JSON.stringify(口の表) === JSON.stringify(日々.日々の道));
   fs.rmSync(仮, { recursive: true, force: true }); 前鯖.close(); 新鯖.close(); process.exit(失 ? 1 : 0);
