@@ -5,6 +5,8 @@
   "name": "yado-k7m3q9",
   "main": "yado-gate.js",
   "compatibility_date": "2026-12-01",
+  // 12-23 出す直前の確かめ（dasu-mae.js）。.js が読めない・ぶつかりの印が残っている時は、ここで止まって出ない
+  "build": { "command": "node dasu-mae.js" },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
