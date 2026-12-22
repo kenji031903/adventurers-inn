@@ -27,21 +27,28 @@ export const 日々の道 = {
 // 口は出来ているが、チャットの部屋が決めるまで前の道のまま にしておく道（回す時は ここから消すだけ）
 const まだ回さない = { '根幹/引き出しの知らせ': 1, '根幹/引き出しの写し': 1, '根幹/引き出しの履歴': 1, '根幹/荷の上げ口': 1 };
 const 住所の形 = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/, 読む待ち = する => する === '探す' ? 55000 : 25000; // 日記をさがす道は前の道に無いので、回さず長めに待つ
-let 休み = 0, 続けて = 0; export const 日々の数 = { 新: 0, 戻した: 0, わけ: '', 時: 0 };
+// 12-23: 前の道は UrlFetch の枠が切れると何時間も止まるので、すぐに見切らない。止まった数は塊ごとに数え、休みは30秒。読む道は すぐ断られた時だけ もう1回聞く
+const 休み = {}, 続けて = {}; export const 日々の数 = { 新: 0, 戻した: 0, わけ: '', 時: 0 };
 export function 日々の住所(env) { if (前の道へ戻す || (env && env.HIBI_止め)) return ''; const u = String((env && env.HIBI_URL) || '').trim(); return 住所の形.test(u) || (env && env.HIBI_試し && /^http:\/\/localhost:/.test(u)) ? u : ''; }
 export function 日々の口か(env, 塊, する) { const t = Object.prototype.hasOwnProperty.call(日々の道, 塊) ? 日々の道[塊] : null; return !!(t && Object.prototype.hasOwnProperty.call(t, する) && !まだ回さない[塊 + '/' + する] && 日々の住所(env)); }
-function だめ(わけ) { 日々の数.戻した++; 日々の数.わけ = わけ; 日々の数.時 = Date.now(); if (++続けて >= 3) 休み = Date.now() + 120e3; return null; }
+function だめ(わけ, 塊) { 日々の数.戻した++; 日々の数.わけ = わけ; 日々の数.時 = Date.now(); if (塊) { 続けて[塊] = (続けて[塊] || 0) + 1; if (続けて[塊] >= 3) 休み[塊] = Date.now() + 30e3; } return null; }
 // 返すのは { 番号: 200, 中 } か、前の道へ回す時は null
 export async function 日々の口で(env, 塊, する, 体) {
   if (!日々の口か(env, 塊, する)) return null;
-  const 書く = 日々の道[塊][する] === 1; if (Date.now() < 休み) return null; // 3回続けて止まったら 2分は前の道だけ（書く道も、まだ何も送っていないので回してよい）
-  const 分からない = わけ => { だめ(わけ); return 書く ? { 番号: 200, 中: new TextEncoder().encode(JSON.stringify({ まちがい: '口につながらない（届いたか分からない・' + わけ + '）' })).buffer } : null; };
+  const 始め = Date.now(), r = await 一度聞く(env, 塊, する, 体);
+  if (r !== undefined || Date.now() - 始め > 9000) return r || null;
+  続けて[塊]--; // 聞き直す分は 1回と数える
+  await new Promise(ok => setTimeout(ok, 700)); return (await 一度聞く(env, 塊, する, 体)) || null;
+}
+async function 一度聞く(env, 塊, する, 体) {
+  const 書く = 日々の道[塊][する] === 1; if (Date.now() < (休み[塊] || 0)) return null; // 同じ塊で3回続けて止まったら 30秒は前の道だけ（書く道も、まだ何も送っていないので回してよい）
+  const 分からない = わけ => { だめ(わけ, 塊); return 書く ? { 番号: 200, 中: new TextEncoder().encode(JSON.stringify({ まちがい: '口につながらない（届いたか分からない・' + わけ + '）' })).buffer } : undefined; }; // undefined = 読む道で、もう1回聞いてよい
   let r, 中; try { r = await fetch(日々の住所(env), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: 体, signal: 書く ? undefined : AbortSignal.timeout(読む待ち(する)) }); 中 = await r.arrayBuffer(); } catch (e) { return 分からない('つながらない'); }
   const 頭 = new TextDecoder().decode(new Uint8Array(中, 0, Math.min(中.byteLength, 300)));
   // 口まで届いていない（許しがまだ・口が無い・ログインの頁）: 書く道も安全に回せる
-  if (r.status === 401 || r.status === 403 || r.status === 404 || /^https:\/\/accounts\.google\.com\//.test(r.url || '')) return だめ('口が開いていない（' + r.status + '）');
-  if (/^\{"道がない":true/.test(頭)) return だめ('道がない'); // 口が古い版の時
-  if (/^\{"まちがい":"(鍵がちがう|大きすぎる)"/.test(頭)) return だめ('断られた');
+  if (r.status === 401 || r.status === 403 || r.status === 404 || /^https:\/\/accounts\.google\.com\//.test(r.url || '')) return だめ('口が開いていない（' + r.status + '）', 塊);
+  if (/^\{"道がない":true/.test(頭)) return だめ('道がない', 塊); // 口が古い版の時
+  if (/^\{"まちがい":"(鍵がちがう|大きすぎる)"/.test(頭)) return だめ('断られた', 塊);
   if (!r.ok || !/^(\{|null)/.test(頭)) return 分からない('返事の形がちがう（' + r.status + '）');
-  続けて = 0; 日々の数.新++; return { 番号: 200, 中 };
+  続けて[塊] = 0; 日々の数.新++; return { 番号: 200, 中 };
 }
