@@ -152,13 +152,38 @@ const 温める道 = ['根幹/引き出しの質問', '根幹/進捗の行', '�
 // 書いても写しを捨てない塊（ここを通る読み書きが多く、捨てると写しが役に立たない。AI の道もここ）
 const 捨てない塊 = { 根幹: 1, チャット: 1, ハンズフリー: 1 };
 
+// 12-23 書きこみの枠（アカウントで1日10万行・0:00 UTC に戻る）。段ごとに休む種（数が小さいほど先に休む）
+const 枠の段 = [50000, 75000, 92000];
+const 種の段 = { 写し: 1, 索引: 1, 秘密: 1, 絵: 1, 発信: 1, LINE: 2, 共: 2, 答え: 2, 鈴: 2, 他: 2, AI: 3, 話: 9, 手紙: 9, 数: 9 };
+const 倉の名々 = ['宿の倉', '絵の倉', '発信の倉', '秘密の倉', 'LINEの倉'];
+const 書く文 = /^\s*(INSERT|UPDATE|DELETE|REPLACE|DROP)\b/i;
+const 表を作る文 = /^\s*CREATE\s+(TABLE|INDEX)\s+IF\s+NOT\s+EXISTS\b/i;
+const 空の答え = { toArray: () => [], one: () => undefined, rowsWritten: 0, rowsRead: 0, [Symbol.iterator]: function* () { } };
+function 枠の日() { return new Date().toISOString().slice(0, 10); }
+function 枠切れらしい(e) { return !/constraint|syntax|no such|datatype|mismatch|too big|SQLITE_FULL/i.test(String(e && e.message || e)); }
 export class YadoKura extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.生 = ctx.storage.sql;
-    // 12-22 午後（倉の書きこみが無料の1日10万行を超えて止まった）: 書いた行を数える（sql.exec の rowsWritten）。1日7万行を超えたら 写し（shina）は書かない
-    this.数 = { 日: '', 書: 0, 読: 0, 種: {} }; this.今の種 = '他';
+    // 12-22 午後（倉の書きこみが無料の1日10万行を超えて止まった）: 書いた行を数える（sql.exec の rowsWritten）。
+    // 12-23 朝（けんじ「1日の上限に引っかからないように作ってね」）: 無料の10万行は アカウントで1つ（倉が5つあっても合計）。
+    //   ・日は 世界時の日付（Cloudflare の枠は 0:00 UTC＝日本の朝9時に戻る）
+    //   ・どの倉も、書いた行を 宿の倉 へ まとめて送る（300行ごとか2分ごと・1回に1行だけ書く）。宿の倉が日ごとの合計を持つ（眠っても表から読み直す）
+    //   ・合計が 5万で 写し・索引・秘密の部屋の引っ越し・絵・発信 を休む → 7.5万で LINE・メーター・答えの帳・鈴 も休む → 9.2万で AI の数えも休む（AI は今の道へ）。
+    //     チャットの話（話）と手紙は最後まで書く。休む時は 倉を呼ばずにすぐ断る（読みはいつもどおり）
+    //   ・倉が「書けない」と言ったら（枠を使い切った）、10分は どの書きこみも倉を呼ばずに断る（何度も書こうとしない）
+    this.数 = { 日: '', 書: 0, 読: 0, 種: {} }; this.今の種 = '他'; this.未送 = 0; this.前送 = 0; this.合計 = 0; this.合計の日 = ''; this.合計の時 = 0; this.枠切れ = 0;
     const 主 = this;
-    this.sql = { exec(...a) { const c = 主.生.exec(...a); try { const d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); if (主.数.日 !== d) 主.数 = { 日: d, 書: 0, 読: 0, 種: {} }; const w = +c.rowsWritten || 0, r = +c.rowsRead || 0; 主.数.書 += w; 主.数.読 += r; if (w) 主.数.種[主.今の種] = (主.数.種[主.今の種] || 0) + w; } catch (e) { } return c; } };
+    this.sql = { exec(q, ...a) {
+      const 書く = 書く文.test(String(q));
+      if (書く) { const わけ = 主.休むか(); if (わけ) { const e = new Error(わけ); e.休み = true; throw e; } }
+      let c; try { c = 主.生.exec(q, ...a); } catch (e) {
+        if (書く && 枠切れらしい(e)) 主.枠切れ = Date.now();
+        if (表を作る文.test(String(q))) return 空の答え; // 表があれば何もしない文。書けない日に これで読みまで止めない（表が本当に無ければ 次の読みで分かる）
+        throw e;
+      }
+      try { const d = 枠の日(); if (主.数.日 !== d) 主.数 = { 日: d, 書: 0, 読: 0, 種: {} }; const w = +c.rowsWritten || 0, r = +c.rowsRead || 0; 主.数.書 += w; 主.数.読 += r; if (w) { 主.数.種[主.今の種] = (主.数.種[主.今の種] || 0) + w; 主.未送 += w; 主.数を送る(false); } } catch (e) { }
+      return c;
+    } };
     this.片 = {}; this.最後 = {}; this.新しさ = {}; this.古い = {};
     try {
       this.sql.exec('CREATE TABLE IF NOT EXISTS shina (k TEXT PRIMARY KEY, katamari TEXT, body BLOB, t INTEGER)');
@@ -171,14 +196,58 @@ export class YadoKura extends DurableObject {
   種(名) { this.今の種 = 名; return this; }
   // 12-22 夜: 門が宿（GAS）を呼んだ数（今日・日本の日付）。手元の覚えだけ（倉が眠ると0から。目安）
   yobi_tasu(束) {
-    const d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
-    if (!this.呼び || this.呼び.日 !== d) this.呼び = { 日: d, 計: 0, 種: {}, 始め: Date.now() };
-    this.呼び.計 += +束.n || 0;
+    const d = 枠の日(); // 12-23: Cloudflare の枠と同じ日（0:00 UTC）
+    if (!this.呼び || this.呼び.日 !== d) this.呼び = { 日: d, 計: 0, 種: {}, 始め: Date.now(), 門: 0, 門種: {} };
+    this.呼び.計 += +束.n || 0; this.呼び.門 += +束.門 || 0;
+    for (const k of Object.keys(束.門種 || {}).slice(0, 40)) this.呼び.門種[k] = (this.呼び.門種[k] || 0) + (+束.門種[k] || 0);
     for (const k of Object.keys(束.種 || {}).slice(0, 200)) this.呼び.種[k] = (this.呼び.種[k] || 0) + (+束.種[k] || 0);
     return this.呼び.計;
   }
-  節約() { return this.数.書 > 70000; }
-  数え() { const y = this.呼び || { 計: 0, 種: {} }; let a = null; try { a = this.ai({}); } catch (e) { a = null; } return { 門のAI: a, 日: this.数.日, 書いた行: this.数.書, 読んだ行: this.数.読, 内わけ: this.数.種, 節約: this.節約(), 宿を呼んだ: y.計, 呼んだ内わけ: y.種, 数え始め: y.始め || 0 }; }
+  節約() { return this.段() >= 1; }
+  // ---- 12-23 アカウントぜんぶの書きこみの合計（上の constructor の決まり）
+  わたし() { if (this._名) return this._名; for (const n of 倉の名々) { try { if (this.env.KURA.idFromName(n).equals(this.ctx.id)) return (this._名 = n); } catch (e) { } } return (this._名 = String((this.ctx && this.ctx.id) || '?').slice(0, 8)); }
+  主か() { return this.わたし() === '宿の倉'; }
+  合計見込み() { const 日 = 枠の日(); if (this.主か() && this.数々 && this.数々.日 === 日) return Object.values(this.数々.各).reduce((a, b) => a + b, 0) + this.未送; return (this.合計の日 === 日 ? this.合計 : 0) + this.未送; }
+  段() { const T = this.合計見込み(); return T >= 枠の段[2] ? 3 : T >= 枠の段[1] ? 2 : T >= 枠の段[0] ? 1 : 0; }
+  休むか() {
+    if (this.枠切れ && Date.now() - this.枠切れ < 600e3) return '倉の書きこみが今日の無料の分を使い切った（朝9時に戻る）';
+    const 要 = 種の段[this.今の種] || 2, 段 = this.段();
+    if (段 >= 要) return '今日は書きこみが多いので、' + this.今の種 + 'の書きこみはお休み（朝9時に戻る）';
+    if (段 >= 要 - 1 && Date.now() - this.合計の時 > 300e3) this.数を送る(true); // 境目が近い時は 合計を聞き直す（待たない）
+    return '';
+  }
+  数を送る(急ぐ) {
+    if (this.送り中) return; const 今 = Date.now();
+    if (!急ぐ && this.未送 < 300 && 今 - this.前送 < 120e3) return;
+    this.送り中 = true; const n = this.未送, 日 = 枠の日(); this.未送 = 0; this.前送 = 今;
+    const 戻す = () => { this.未送 += n; };
+    let p; try { p = this.主か() ? Promise.resolve(this.kazu(this.わたし(), 日, n)) : this.env.KURA.get(this.env.KURA.idFromName('宿の倉')).kazu(this.わたし(), 日, n); } catch (e) { p = Promise.reject(e); }
+    Promise.resolve(p).then(r => { if (r && typeof r.計 === 'number') { this.合計 = r.計; this.合計の日 = 日; this.合計の時 = Date.now(); if (r.枠切れ && !this.枠切れ) this.枠切れ = r.枠切れ; } else 戻す(); }, 戻す).finally(() => { this.送り中 = false; if (this.未送 >= 300) this.数を送る(false); });
+  }
+  // 宿の倉だけ: どの倉が今日何行書いたか（1つの倉につき1行の表）。眠って起きた時は表から読み直す
+  kazu(名, 日, n) {
+    const 前の種 = this.今の種; this.種('数');
+    try {
+      if (!this.数々 || this.数々.日 !== 日) {
+        this.数々 = { 日, 各: {} };
+        try { this.生.exec('CREATE TABLE IF NOT EXISTS kazu (hi TEXT, na TEXT, n INTEGER, PRIMARY KEY (hi, na))'); for (const r of this.生.exec('SELECT na, n FROM kazu WHERE hi = ?', 日).toArray()) this.数々.各[r.na] = +r.n || 0; } catch (e) { }
+      }
+      n = Math.max(0, Math.floor(+n || 0)); 名 = String(名 || '?').slice(0, 20);
+      if (n) {
+        this.数々.各[名] = (this.数々.各[名] || 0) + n;
+        try { this.sql.exec('INSERT INTO kazu (hi, na, n) VALUES (?, ?, ?) ON CONFLICT(hi, na) DO UPDATE SET n = excluded.n', 日, 名, this.数々.各[名]); } catch (e) { }
+        this.時々('kazu', () => this.sql.exec('DELETE FROM kazu WHERE hi < ?', new Date(Date.now() - 4 * 864e5).toISOString().slice(0, 10)), 864e5);
+      }
+      const 計 = Object.values(this.数々.各).reduce((a, b) => a + b, 0) + (this.主か() ? this.未送 : 0);
+      return { 計, 各: Object.assign({}, this.数々.各), 枠切れ: this.枠切れ && Date.now() - this.枠切れ < 600e3 ? this.枠切れ : 0 };
+    } finally { this.今の種 = 前の種; }
+  }
+  数え() {
+    const y = this.呼び || { 計: 0, 種: {} }; let a = null; try { a = this.ai({}); } catch (e) { a = null; }
+    let k = null; try { k = this.kazu(this.わたし(), 枠の日(), 0); } catch (e) { k = null; }
+    const 合計 = k ? k.計 : this.合計見込み();
+    return { 門のAI: a, 日: 枠の日(), 書いた行: 合計, 倉ごと: k ? k.各 : null, この倉: this.数.書, 読んだ行: this.数.読, 内わけ: this.数.種, 段: this.段(), 節約: this.節約(), 枠切れ: !!(this.枠切れ && Date.now() - this.枠切れ < 600e3), 宿を呼んだ: y.計, 呼んだ内わけ: y.種, 門を呼んだ: y.門 || 0, 門の内わけ: y.門種 || {}, 数え始め: y.始め || 0 };
+  }
   時々(名, fn, 間) { const 今 = Date.now(); if (今 - (this.片[名] || 0) < (間 || 3600e3)) return; this.片[名] = 今; try { fn(); } catch (e) { } }
   // 12-19 答えの帳: 進捗で答えた・中止にした質問の鍵（同じ鍵は1回だけ＝先の答えを残す）。30日・2000件まで
   kotaeru(列) {
@@ -222,7 +291,7 @@ export class YadoKura extends DurableObject {
   suzu_list() { this.種('鈴'); this.sql.exec('CREATE TABLE IF NOT EXISTS suzu (id TEXT PRIMARY KEY, t INTEGER)'); this.時々('suzu', () => this.sql.exec('DELETE FROM suzu WHERE t < ?', Date.now() - 16 * 3600e3), 600e3); return this.sql.exec('SELECT id, t FROM suzu ORDER BY t ASC LIMIT 30').toArray().map(r => [r.id, r.t]); }
   suzu_kesu(ids) { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu (id TEXT PRIMARY KEY, t INTEGER)'); for (const id of ids) this.sql.exec('DELETE FROM suzu WHERE id = ?', id); }
   // 12-21 セツナの帳（ケンジ「セツナの返事が宿に出ないときがある」）: 手紙と返事を門にも置き、どの入口（小窓・Chrome・パソコン）の宿でも同じものを出す。7日・300件まで
-  suzu_log_init() { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu_log (id TEXT PRIMARY KEY, bun TEXT, henji TEXT, t INTEGER, ht INTEGER)'); }
+  suzu_log_init() { if (this.鈴の表) return; try { this.sql.exec('CREATE TABLE IF NOT EXISTS suzu_log (id TEXT PRIMARY KEY, bun TEXT, henji TEXT, t INTEGER, ht INTEGER)'); this.鈴の表 = true; } catch (e) { } } // 12-23: 書けない日も読みは止めない
   suzu_log_oku(id, bun) {
     this.suzu_log_init();
     this.sql.exec('INSERT OR IGNORE INTO suzu_log (id, bun, henji, t, ht) VALUES (?, ?, ?, ?, ?)', id, bun, '', Date.now(), 0); this.最後.suzu_log = Date.now();
@@ -233,7 +302,7 @@ export class YadoKura extends DurableObject {
   // 12-21 書庫の索引: 'tsukuri'（作っている途中）と 'deki'（出来た索引）を1行ずつ JSON で置く
   // 12-22 話の帳の正本（/_kotae {話}）: どの入口（小窓・パソコン・スマホのブラウザ）も ここを読み書きし、端末の中は控えだけ。
   //   行は id ごとに1つ（t = 門が受けた時）。新しい 更 の方を残す。60日・3000行まで
-  hanashi_init() { if (this.話の表) return; this.sql.exec('CREATE TABLE IF NOT EXISTS hanashi (id TEXT PRIMARY KEY, kou INTEGER, body TEXT, t INTEGER)'); this.sql.exec('CREATE INDEX IF NOT EXISTS hanashi_t ON hanashi (t)'); this.話の表 = true; }
+  hanashi_init() { if (this.話の表) return; try { this.sql.exec('CREATE TABLE IF NOT EXISTS hanashi (id TEXT PRIMARY KEY, kou INTEGER, body TEXT, t INTEGER)'); this.sql.exec('CREATE INDEX IF NOT EXISTS hanashi_t ON hanashi (t)'); this.話の表 = true; } catch (e) { } }
   hanashi_oku(列) {
     this.hanashi_init(); this.種('話'); const 今 = Date.now(); let 書いた = 0;
     for (const x of 列) {
@@ -255,13 +324,13 @@ export class YadoKura extends DurableObject {
   }
   // 12-22 入口をまたぐ値（/_kotae {共}）: 使用量のメーターなど。時 が新しい方だけ残す
   tomo_oku(k, v, 時) {
-    this.sql.exec('CREATE TABLE IF NOT EXISTS tomo (k TEXT PRIMARY KEY, v TEXT, jikan INTEGER, t INTEGER)');
+    if (!this.共の表) { try { this.sql.exec('CREATE TABLE IF NOT EXISTS tomo (k TEXT PRIMARY KEY, v TEXT, jikan INTEGER, t INTEGER)'); this.共の表 = true; } catch (e) { } }
     this.種('共'); const r = this.sql.exec('SELECT v, jikan FROM tomo WHERE k = ?', k).toArray()[0];
     if (r && (r.jikan > 時 || r.v === v)) return false; // 12-22: 同じ値は書き直さない
     this.sql.exec('INSERT INTO tomo (k, v, jikan, t) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, jikan = excluded.jikan, t = excluded.t', k, v, 時, Date.now()); return true;
   }
   tomo_yomu(ks) {
-    this.sql.exec('CREATE TABLE IF NOT EXISTS tomo (k TEXT PRIMARY KEY, v TEXT, jikan INTEGER, t INTEGER)');
+    if (!this.共の表) { try { this.sql.exec('CREATE TABLE IF NOT EXISTS tomo (k TEXT PRIMARY KEY, v TEXT, jikan INTEGER, t INTEGER)'); this.共の表 = true; } catch (e) { } }
     const o = {}; for (const k of ks) { const r = this.sql.exec('SELECT v, jikan FROM tomo WHERE k = ?', k).toArray()[0]; if (r) o[k] = { 値: r.v, 時: r.jikan }; } return o;
   }
   line(d) { this.種('LINE'); return LINEの帳(this.sql, d, this.LINEの覚え || (this.LINEの覚え = {})); } // 12-22 'LINEの倉'（宿の倉とは別の部屋）だけで使う
@@ -307,7 +376,7 @@ export class YadoKura extends DurableObject {
     this.種('手紙'); const 今 = Date.now();
     // 見張りがいる印（見張りの時）は 倉の手元の覚えだけで、SQL には書かない（まだ を10秒ごとに聞かれても書きこみは0）。
     //   まだ の読みが全部の手紙をなめないように、jo に索引を付ける（読む行は まだの手紙の数だけ。索引の書きこみは手紙1通に数行）
-    if (!this.手紙の表) { this.sql.exec('CREATE TABLE IF NOT EXISTS tegami (id TEXT PRIMARY KEY, body TEXT, t INTEGER, jo TEXT, henji TEXT, ht INTEGER, n INTEGER)'); this.sql.exec('CREATE INDEX IF NOT EXISTS tegami_jo ON tegami (jo, t)'); this.手紙の表 = true; }
+    if (!this.手紙の表) { try { this.sql.exec('CREATE TABLE IF NOT EXISTS tegami (id TEXT PRIMARY KEY, body TEXT, t INTEGER, jo TEXT, henji TEXT, ht INTEGER, n INTEGER)'); this.sql.exec('CREATE INDEX IF NOT EXISTS tegami_jo ON tegami (jo, t)'); this.手紙の表 = true; } catch (e) { } }
     this.時々('tegami', () => this.sql.exec('DELETE FROM tegami WHERE t < ?', 今 - 7 * 864e5), 3600e3);
     const 形 = id => typeof id === 'string' && /^[0-9A-Za-z-]{8,64}$/.test(id);
     if (誰 === '人') {
@@ -377,12 +446,12 @@ function 空か(体) { const t = String(体 || '').trim(); return !t || t === 'n
 // 宿（GAS）を呼ぶ。データは画面から来た JSON の文字のまま入れる（大きな写真でも読み直さない）
 // 12-22 夜（ケンジ「宿のチャットが動かない」・本館とつながらない（その他））: Google の UrlFetch は1つのアカウントで1日2万回まで。
 //   門から宿（GAS）を呼ぶたびに数える（JSONの口 は ほぼ毎回 本館を UrlFetch で呼ぶ）。数は この門の中で貯めて、30秒に1回 倉の手元の覚えへ（倉の書きこみは増やさない）
-const 呼んだ = { n: 0, 種: {}, 前: 0 };
+const 呼んだ = { n: 0, 種: {}, 前: 0, 門: 0, 門種: {} }; // 12-23: 門が受けた呼び出しの数も（Workers の無料は1日10万回・倉への呼び出しも1日10万回）。手元の覚えをまとめて送る
 function 呼びを数える(組) { 呼んだ.n++; 呼んだ.種[組] = (呼んだ.種[組] || 0) + 1; }
 function 呼びを送る(env, ctx, 急ぐ) {
-  if (!env.KURA || !呼んだ.n || (!急ぐ && Date.now() - 呼んだ.前 < 30e3)) return;
-  const 束 = { n: 呼んだ.n, 種: 呼んだ.種 }; 呼んだ.n = 0; 呼んだ.種 = {}; 呼んだ.前 = Date.now();
-  ctx.waitUntil(倉(env).yobi_tasu(束).catch(() => { }));
+  if (!env.KURA || (!呼んだ.n && !呼んだ.門) || (!急ぐ && Date.now() - 呼んだ.前 < 120e3)) return;
+  const 束 = { n: 呼んだ.n, 種: 呼んだ.種, 門: 呼んだ.門, 門種: 呼んだ.門種 }; 呼んだ.n = 0; 呼んだ.種 = {}; 呼んだ.門 = 0; 呼んだ.門種 = {}; 呼んだ.前 = Date.now();
+  ctx.waitUntil(Promise.resolve().then(() => 倉(env).yobi_tasu(束)).catch(() => { }));
 }
 async function 宿を呼ぶ(env, 口, 塊, する, データ文, AI) {
   const 鍵 = JSON.stringify(String(env.YADO_KEY).trim()), d = 空か(データ文) ? (データ文 && データ文.trim() === '{}' ? '{}' : 'null') : データ文;
@@ -680,6 +749,7 @@ export default {
     if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_e' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami' && u.pathname !== '/_himitsu') return env.ASSETS.fetch(req);
     const 読む道 = u.pathname === '/_key' || u.pathname === '/_suzu';
     if (u.pathname !== '/_himitsu' && req.method !== (読む道 ? 'GET' : 'POST')) return 返す({ わけ: 読む道 ? 'GET だけ' : 'POST だけ' }, 405);
+    呼んだ.門++; 呼んだ.門種[u.pathname] = (呼んだ.門種[u.pathname] || 0) + 1; if (env.KURA && Date.now() - 呼んだ.前 > 120e3) 呼びを送る(env, ctx, false);
     let ok = false; try { ok = await 通った人か(req); } catch (e) { return 返す({ わけ: '確かめられない' }, 503); }
     if (!ok) return 返す({ わけ: '入れない' }, 403);
     // 合鍵（サービストークン）は 呼び鈴 だけ。鍵・声・宿の道・答えの帳 には入れない
