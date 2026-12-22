@@ -1603,39 +1603,54 @@ button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2
 .部-選びの品{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;border:1px solid transparent;border-radius:10px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .部-選びの品[aria-pressed="true"]{border-color:var(--差し色);background:var(--差し色2)}
 .部-選びの品 img,.部-選びの字{flex:0 0 36px;width:36px;height:36px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--床);font-weight:700}
-/* 帽子の会議 版1（bk-）: 円卓を囲む6つの席・机の真ん中の議題と巻物・机の上の色の札。帽子の色は変数 */
-.bk-箱{--bk-白:#e9edf2;--bk-黄:#f2c94c;--bk-黒:#3d3d46;--bk-緑:#4caf7a;--bk-赤:#e0574f;--bk-青:#4f7fd8;display:flex;flex-direction:column;min-height:0;height:100%}
-.bk-頭{display:flex;align-items:center;gap:6px;padding:6px 10px}
+/* 帽子の会議 版6（bk-）: 頭1段・スクロールは 巻き 1つ（低い円卓 → 意見の札 → まとめ → ⏭）・円卓が流れたら 顔の列 が上に残る。帽子の色は変数 */
+.bk-箱{--bk-白:#e9edf2;--bk-黄:#f2c94c;--bk-黒:#3d3d46;--bk-緑:#4caf7a;--bk-赤:#e0574f;--bk-青:#4f7fd8;display:flex;flex-direction:column;min-height:0;height:100%;container-type:size}
+.bk-頭{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid var(--枠)}
+.bk-戻る{display:none;flex:0 0 auto}
+.et-面>.bk-箱 .bk-戻る{display:block}
 .bk-題{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bk-部屋{position:relative;flex:0 0 auto;height:min(46vh,330px);margin:4px 8px}
-.bk-机{position:absolute;left:50%;top:50%;width:58%;height:52%;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 14px;text-align:center;border:1px solid var(--枠);background:var(--面)}
-.bk-机の題{font-weight:700;font-size:14px;line-height:1.35;max-height:3.9em;overflow:hidden}
-.bk-巻物{max-width:100%;max-height:60%;overflow:auto;padding:6px 10px;border-radius:8px;font-size:12.5px;line-height:1.45;text-align:left}
-.bk-巻物[hidden]{display:none}
-.bk-巻物の頭{font-weight:700;margin-bottom:2px}
-.bk-問い{margin-top:3px}
-.bk-席{--r-x:44%;--r-y:43%;position:absolute;left:calc(50% + cos(var(--角)) * var(--r-x));top:calc(50% + sin(var(--角)) * var(--r-y));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
-.bk-顔{position:relative;width:48px;height:48px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:700;border:3px solid var(--bk-色,#ccc);background:var(--面);box-shadow:0 2px 6px #0003;transition:box-shadow .3s,transform .3s}
+.bk-頭 .部-ボ{flex:0 0 auto;margin:0;white-space:nowrap}
+.bk-枠{position:relative;flex:1 1 auto;min-height:0;display:flex}
+.bk-巻き{position:relative;flex:1 1 auto;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-anchor:none;padding-bottom:10px}
+.bk-顔の列{position:absolute;left:0;right:0;top:0;z-index:3;height:50px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-around;gap:2px;padding:3px 6px;border-bottom:1px solid var(--枠);background:var(--面);box-shadow:0 3px 8px #0002;animation:bk-降りる .18s ease-out}
+.bk-顔の列[hidden]{display:none}
+@keyframes bk-降りる{from{transform:translateY(-100%)}to{transform:none}}
+.bk-小顔{flex:1 1 0;max-width:60px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;cursor:pointer}
+.bk-小顔 .bk-顔{width:36px;height:36px}
+.bk-部屋{--高:206px;position:relative;height:var(--高);margin:8px 8px 0}
+.bk-机{position:absolute;left:50%;top:51.5%;width:56%;height:88px;transform:translate(-50%,-50%);box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:6px 20px;text-align:center;border:1px solid var(--枠);background:var(--面)}
+.bk-机の題{font-weight:700;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.bk-席{position:absolute;left:calc(50% + cos(var(--角)) * 44%);top:calc(51.5% + sin(var(--角)) * 69px);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.bk-顔{position:relative;width:42px;height:42px;box-sizing:border-box;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:700;border:3px solid var(--bk-色,#ccc);background:var(--面);box-shadow:0 2px 6px #0003;transition:box-shadow .3s,transform .3s}
 .bk-顔 img{width:100%;height:100%;object-fit:cover}
-.bk-帽子{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:18px;line-height:1;filter:drop-shadow(0 1px 1px #0006)}
+.bk-帽子{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:16px;line-height:1;filter:drop-shadow(0 1px 1px #0006)}
 .bk-帽子::after{content:'';position:absolute;left:50%;bottom:3px;width:70%;height:4px;transform:translateX(-50%);border-radius:2px;background:var(--bk-色)}
-.bk-名{font-size:11px;font-weight:700;white-space:nowrap;padding:0 6px;border-radius:8px;background:var(--面);border:1px solid var(--枠)}
-.bk-席[data-色=白]{--bk-色:var(--bk-白)}.bk-席[data-色=黄]{--bk-色:var(--bk-黄)}.bk-席[data-色=黒]{--bk-色:var(--bk-黒)}.bk-席[data-色=緑]{--bk-色:var(--bk-緑)}.bk-席[data-色=赤]{--bk-色:var(--bk-赤)}.bk-席[data-色=青]{--bk-色:var(--bk-青)}
-.bk-席[data-考え中] .bk-顔{box-shadow:0 0 0 4px var(--bk-色),0 0 16px var(--bk-色);animation:bk-息 1.4s ease-in-out infinite}
+.bk-名{font-size:11px;font-weight:700;line-height:1.3;white-space:nowrap;padding:0 6px;border-radius:8px;background:var(--面);border:1px solid var(--枠)}
+.bk-箱 [data-色=白]{--bk-色:var(--bk-白)}.bk-箱 [data-色=黄]{--bk-色:var(--bk-黄)}.bk-箱 [data-色=黒]{--bk-色:var(--bk-黒)}.bk-箱 [data-色=緑]{--bk-色:var(--bk-緑)}.bk-箱 [data-色=赤]{--bk-色:var(--bk-赤)}.bk-箱 [data-色=青]{--bk-色:var(--bk-青)}
+[data-考え中]>.bk-顔{box-shadow:0 0 0 3px var(--bk-色),0 0 14px var(--bk-色);animation:bk-息 1.4s ease-in-out infinite}
 .bk-席[data-置いた] .bk-顔{transform:scale(1.04)}
+.bk-小顔:not([data-置いた]):not([data-考え中]) .bk-顔{opacity:.45}
 @keyframes bk-息{50%{transform:scale(1.07)}}
-@media (prefers-reduced-motion:reduce){.bk-席[data-考え中] .bk-顔{animation:none}}
-.bk-札たち{flex:1 1 auto;min-height:80px;overflow-y:auto;padding:4px 10px 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start}
-.bk-空{grid-column:1/-1;font-size:13px;color:var(--薄い文字);padding:8px 4px;line-height:1.5}
-.bk-札{border-radius:10px;padding:7px 9px;border:1px solid var(--枠);border-top:5px solid var(--bk-色);background:var(--面);font-size:13px;line-height:1.5;min-width:0}
-.bk-札[data-色=白]{--bk-色:var(--bk-白)}.bk-札[data-色=黄]{--bk-色:var(--bk-黄)}.bk-札[data-色=黒]{--bk-色:var(--bk-黒)}.bk-札[data-色=緑]{--bk-色:var(--bk-緑)}.bk-札[data-色=赤]{--bk-色:var(--bk-赤)}
+@media (prefers-reduced-motion:reduce){[data-考え中]>.bk-顔,.bk-顔の列{animation:none}}
+.bk-札たち{padding:10px 10px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+.bk-議題の全文,.bk-空,.bk-巻物{grid-column:1/-1}
+.bk-議題の全文{font-size:14.5px;line-height:1.5;font-weight:700;word-break:break-word}
+.bk-空{font-size:14px;color:var(--薄い文字);padding:4px;line-height:1.6}
+.bk-議題の全文[hidden],.bk-空[hidden],.bk-巻物[hidden]{display:none}
+.bk-札,.bk-巻物{border-radius:10px;padding:8px 12px 10px;border:1px solid var(--枠);border-top:5px solid var(--bk-色);background:var(--面);font-size:16px;line-height:1.65;min-width:0}
 .bk-札[data-待ち] .bk-札の字{color:var(--薄い文字)}
-.bk-札の上{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:11.5px;font-weight:700}
+.bk-札の上{display:flex;align-items:center;gap:6px;min-height:32px;margin-bottom:2px;font-size:13px;font-weight:700}
 .bk-札の名{margin-left:auto;color:var(--薄い文字)}
-.bk-読む{border:0;background:none;padding:0 2px;font-size:13px;cursor:pointer}
-.bk-札の字{white-space:pre-wrap;word-break:break-word}
-.bk-下{display:flex;justify-content:flex-end;padding:0 10px}
+.bk-読む{border:0;background:none;min-width:40px;height:36px;margin:-2px -8px -2px 0;padding:0;font-size:16px;cursor:pointer}
+.bk-札の字,.bk-巻物の字{white-space:pre-wrap;word-break:break-word}
+.bk-巻物の頭{font-weight:700;font-size:14px;margin-bottom:2px}
+.bk-問い{margin-top:6px}
+.bk-下{display:flex;justify-content:flex-end;gap:6px;padding:8px 10px 0}
+.bk-下 .部-ボ{margin:0}
 .bk-下 .部-ボ[hidden]{display:none}
+@container (max-height:230px){.bk-頭,.bk-顔の列{display:none}} /* 低い窓でキーボードが出た時は 読む所を残す */
+@container (max-width:335px){.bk-頭 .部-ボの絵{display:none}.bk-頭{gap:4px;padding:5px 6px}}
+@container (min-width:440px){.bk-札たち{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-札,.bk-巻物{font-size:15px;line-height:1.6}.bk-部屋{max-width:560px;margin-inline:auto;width:calc(100% - 16px)}}
 /* 進捗 版9: 済んだ目標の札（一覧の下にたたむ） */
 .shk-済みの札{display:block;width:100%;margin:6px 0 2px;padding:8px 10px;border:1px dashed var(--枠);border-radius:10px;background:none;font:inherit;font-size:13px;color:var(--薄い文字);text-align:left;cursor:pointer}
 .shk-行[data-状=済み]{opacity:.7}
@@ -1898,11 +1913,7 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 .awa-押し組{display:inline-flex;gap:0;align-items:center}
 .bk-頁:not([hidden]){display:flex;flex-direction:column;min-height:0;height:100%}
 .bk-頁>.bk-箱,.et-面>.bk-箱{flex:1 1 auto;height:auto;min-height:0}
-.bk-部屋{flex:0 1 auto;min-height:200px;margin-top:16px}
-.bk-札たち{flex:1 1 0;min-height:80px}
-@media (min-height:760px){.bk-部屋{min-height:230px}.bk-札たち{min-height:128px}}
-.bk-箱>.nyu,.bk-下,.bk-頭{flex-shrink:0}
-@media (max-height:640px){.bk-部屋{min-height:166px;margin-top:12px}.bk-札たち{min-height:44px}.bk-空{font-size:12px;padding:2px 4px}.et-面>.ch-外頭{padding:3px 8px}.bk-頭{padding:3px 10px}}
+.bk-箱>.nyu{flex-shrink:0}
 /* 12-22 雑談: ヒナタの調べ物と、お願いの札 */
 .zd-調べ中{align-self:flex-start;margin:4px 0 6px 52px;font-size:13px;color:var(--薄い文字,#8a6f50)}
 .zd-札{margin:6px 0 2px;padding:10px 12px;border:1px solid #c8ab6c;border-radius:12px;background:#fffaf0;color:#4a3410;font-size:14px;line-height:1.55;max-width:100%;overflow-wrap:anywhere}

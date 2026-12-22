@@ -1,3 +1,7 @@
+// 帽子の会議（版6: 12-23 けんじ「円卓の間も仕上げちゃおう！内容はすごくいい。上が大きくて、みんなの意見の所が小さくて見づらい。そこだけ独立してスクロールするから下まで見えない」）:
+//   ・スクロールは1つ（巻き）。円卓・意見・まとめ・⏭ が上から続く。入力欄だけ下に残る。円卓が上へ流れたら、6人の顔だけの細い列（顔の列）が残る
+//   ・題は1段（‹・会議中・青・前の会議）。チャットの面でも窓でも同じ頭。まとめ（巻物）は机の上から、意見の並びのいちばん後ろへ
+//   ・意見の札は変わった分だけ描き直し、読んでいる所を動かさない。下まで読んでいる時だけ、新しく来た意見の頭へ送る
 // 帽子の会議（版4: 12-22 ケンジ「宿のチャット画面に円卓の会議を入れちゃおっか！」: 画面は1つのまま、チャットの部屋の一覧（円卓 として貸す）とメニューの窓の どちらからでも同じ物を開く。
 //   まとめが出たら 🧭 司令室へ渡す（送らず、司令室の欄に書いて見せる）。ほかの部屋の言葉の 🎩 から議題を受けとる（始めるのはケンジが送ってから））
 // 帽子の会議（版1・12-19 ケンジ「シックスハット法。みんなに帽子を被せて、意見を出し合う。円卓の会議だから、チャットじゃなくて会議室みたいな感じ」）
@@ -6,7 +10,7 @@
 //   ・赤はケンジの席。欄にひとことで気持ちを書く（とばしてもいい）。そろったら 青 が机の真ん中に巻物を広げる: おすすめ1つ と ケンジへの質問1つ（強い頭はここだけ）
 //   ・会議は この端末に20回分しまう（前の会議を開いて読み返せる）
 //   ・顔の絵は 泡 の塊から借りる（チャットと同じ顔・同じ服）。札の見た目は 骨組み.css の bk-（帽子の色は変数）
-土台.塊を登録({ 名前: '帽子の会議', 版: 'v5', 道具: ['円卓', '人柄', '席', '画面', '口', '入力', '部品', 'しまう', '泡', '声', '知らせ', '鍵', '掲示板'], 席: 'ページ', 聞く: [], 出す: ['司令室へ渡す'] }, function (道具) {
+土台.塊を登録({ 名前: '帽子の会議', 版: 'v6', 道具: ['円卓', '人柄', '席', '画面', '口', '入力', '部品', 'しまう', '泡', '声', '知らせ', '鍵', '掲示板'], 席: 'ページ', 聞く: [], 出す: ['司令室へ渡す'] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要;
   var 帽子たち = [
     { 色: '白', 役: '事実', 子: 'ヒナタ', 絵: '⚪', 頼み: '白い帽子（事実）。分かっていること・分からないこと・確かめたい数字を2〜3行。意見やよしあしは言わない' },
@@ -29,11 +33,10 @@
   var 頁 = 要('div', 'bk-頁', 窓の頁); // 窓の枠は 頁の中身を包み直すので、戻す先は自分の置き場にする
   var 箱 = 要('div', 'bk-箱', 頁), 借り手 = {}, 聞き手 = [];
   var 面 = document.createElement('section'); 面.className = 'ch-外面 et-面';
-  var 外頭 = 要('div', 'ch-外頭', 面), 戻 = 要('button', 'ch-頭の戻る', 外頭, '‹'); 戻.type = 'button'; 戻.setAttribute('aria-label', '部屋の一覧へ'); 戻.onclick = function () { if (借り手.戻る) 借り手.戻る(); };
-  要('b', 'ch-外の名', 外頭, '🎩 円卓の会議');
   function 頁へ戻す() { if (箱.parentNode !== 頁) 頁.appendChild(箱); 借り手 = {}; }
   function 知らせる() { 聞き手.forEach(function (f) { try { f(); } catch (e) { } }); }
   var 頭 = 要('div', 'bk-頭', 箱);
+  var 戻 = 要('button', 'ch-頭の戻る bk-戻る', 頭, '‹'); 戻.type = 'button'; 戻.setAttribute('aria-label', '部屋の一覧へ'); 戻.onclick = function () { if (借り手.戻る) 借り手.戻る(); }; // チャットの面で開いた時だけ見える
   var 題 = 要('div', 'bk-題', 頭, '議題を入れると会議が始まるよ');
   var 青札 = 部.ボタン(頭, { 絵: '🔵', 字: '青: ' + 青, 形: '小', 題: 'まとめ役（青い帽子）を選ぶ', 押す: function () {
     部.選ぶ札(青札, { 題: '青い帽子（まとめ）', 候補: 青の候補.map(function (n) { return { 名: n, 絵: 道具.泡.顔の絵(n), 今: n === 青 }; }), 選んだ: function (n) { 青 = n; 道具.しまう.書く('青', n); 青札.querySelector('.部-ボの字').textContent = '青: ' + n; 描く(); } });
@@ -41,27 +44,40 @@
   var 前札 = 部.ボタン(頭, { 絵: '📜', 字: '前の会議', 形: '小', 押す: function () {
     if (!会議たち.length) { 道具.知らせ.出す('まだ会議はないよ'); return; }
     部.選ぶ札(前札, { 題: '前の会議（新しい順）', 候補: 会議たち.slice().reverse().slice(0, 12).map(function (m, i) { return { 名: 短く(m.議題, 24) + '・' + 日時(m.時), 字: '📜' }; }), 選んだ: function (名) {
-      var L = 会議たち.slice().reverse(); var m = L.filter(function (x) { return 短く(x.議題, 24) + '・' + 日時(x.時) === 名; })[0]; if (m) { 今 = JSON.parse(JSON.stringify(m)); 今.読み返し = true; 描く(); }
+      var L = 会議たち.slice().reverse(); var m = L.filter(function (x) { return 短く(x.議題, 24) + '・' + 日時(x.時) === 名; })[0]; if (m) { 今 = JSON.parse(JSON.stringify(m)); 今.読み返し = true; 描く(); 巻き.scrollTop = 0; }
     } });
   } });
 
   // ---- 円卓（席は帽子の数だけ。机の真ん中に議題とまとめの巻物）
-  var 部屋 = 要('div', 'bk-部屋', 箱);
+  // 版6: 巻き（1つのスクロール）の中に 部屋・札の列・下。枠 は 巻き の上に 顔の列 を重ねるための入れ物
+  var 枠 = 要('div', 'bk-枠', 箱), 巻き = 要('div', 'bk-巻き', 枠);
+  var 顔の列 = 要('div', 'bk-顔の列', 枠); 顔の列.hidden = true;
+  var 部屋 = 要('div', 'bk-部屋', 巻き);
   var 机 = 要('div', 'bk-机', 部屋);
   var 机の題 = 要('div', 'bk-机の題', 机);
-  var 巻物 = 要('div', 'bk-巻物', 机); 巻物.hidden = true;
   var 席々 = {};
   帽子たち.forEach(function (h, i) {
     var 席 = 要('button', 'bk-席', 部屋); 席.type = 'button'; 席.setAttribute('data-色', h.色); 席.style.setProperty('--角', (i * 60 - 90) + 'deg');
     var 丸 = 要('span', 'bk-顔', 席); var 帽 = 要('span', 'bk-帽子', 席, '🎩');
     var 名 = 要('span', 'bk-名', 席);
-    席.onclick = function () { var c = 札の列.querySelector('[data-色="' + h.色 + '"]'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); else if (h.色 === '赤' && 今 && !今.読み返し) 欄.欄.focus(); };
-    席々[h.色] = { 席: 席, 丸: 丸, 名: 名 };
+    var 小 = 要('button', 'bk-小顔', 顔の列); 小.type = 'button'; 小.setAttribute('data-色', h.色); var 小丸 = 要('span', 'bk-顔', 小);
+    席.onclick = 小.onclick = function () { 飛ぶ(h.色); };
+    席々[h.色] = { 席: 席, 丸: 丸, 名: 名, 小: 小, 小丸: 小丸 };
   });
   // ---- 机の上の札（帽子の色ごと。あとで読み返せる）
-  var 札の列 = 要('div', 'bk-札たち', 箱);
-  var 下 = 要('div', 'bk-下', 箱);
-  var 飛ばす = 部.ボタン(下, { 絵: '⏭', 字: '赤はとばす', 形: '小', 押す: function () { if (今 && !今.読み返し && 今.赤 == null) { 今.赤 = ''; 進める(); } } });
+  var 札の列 = 要('div', 'bk-札たち', 巻き);
+  var 議題の全文 = 要('div', 'bk-議題の全文', 札の列), 空の字 = 要('div', 'bk-空', 札の列, '白・黄・黒・緑の4人が同時に考えて、机に札を置くよ。赤はけんじの気持ち（ひとことでOK）、青がおすすめ1つと質問1つにまとめる');
+  var 巻物 = 要('div', 'bk-巻物', 札の列); 巻物.hidden = true; 巻物.setAttribute('data-色', '青');
+  var 下 = 要('div', 'bk-下', 巻き);
+  // 顔を押すと その人の意見の頭へ（赤がまだなら 欄へ）
+  function 札は(色) { return [].slice.call(札の列.children).filter(function (c) { return !c.hidden && c.getAttribute('data-色') === 色; })[0] || null; }
+  function 送る先(c) { return Math.max(0, c.offsetTop - 顔の列の高さ - 8); }
+  var 顔の列の高さ = 50;
+  function 送る巻き(上) { try { 巻き.scrollTo({ top: 上, behavior: document.documentElement.hasAttribute('data-軽く') ? 'auto' : 'smooth' }); } catch (e) { 巻き.scrollTop = 上; } }
+  function 飛ぶ(色) { var c = 札は(色); if (c) 送る巻き(送る先(c)); else if (色 === '赤' && 今 && !今.読み返し) 欄.欄.focus(); }
+  function 列を見る() { 顔の列.hidden = !(今 && 巻き.scrollTop > 部屋.offsetTop + 部屋.offsetHeight - 顔の列の高さ); }
+  巻き.addEventListener('scroll', 列を見る, { passive: true });
+  var 飛ばす = 部.ボタン(下, { 絵: '⏭', 字: '赤はとばす', 形: '小', 押す: function () { if (今 && !今.読み返し && 今.赤 == null) { 今.赤 = ''; 進める(); 送る巻き(巻き.scrollHeight); } } });
   var 渡す = 部.ボタン(下, { 絵: '🧭', 字: '司令室へ渡す', 形: '小', 題: 'まとめを司令室の欄に書く（まだ送らない）', 押す: function () { if (今 && 今.まとめ.済) 道具.掲示板.出す(道具.合図.司令室へ渡す, { 文: 渡す文() }); } });
   var 欄 = 道具.入力.欄を作る(箱, { 名前: '帽子の会議', 置き文: '議題を入れて会議を開く', 送る: 受ける });
 
@@ -72,7 +88,7 @@
   // 欄から: 会議がなければ議題、赤を待っていれば赤の札
   function 受ける(文) {
     文 = String(文 || '').trim(); if (!文) return;
-    if (今 && !今.読み返し && 今.赤 == null && !今.まとめ.済) { 今.赤 = 文; 進める(); return; }
+    if (今 && !今.読み返し && 今.赤 == null && !今.まとめ.済) { 今.赤 = 文; 進める(); 送る巻き(巻き.scrollHeight); return; }
     始める(文);
   }
   function 始める(議題) {
@@ -80,7 +96,7 @@
     番++; var わたし = 番;
     今 = { 議題: 議題, 時: Date.now(), 札: {}, 赤: null, まとめ: { 待ち: false }, 番: わたし };
     帽子たち.forEach(function (h) { if (h.色 === '赤' || h.色 === '青') return; 今.札[h.色] = { 子: h.子, 文: '', 待ち: true }; 考えてもらう(h, わたし); });
-    描く();
+    描く(); 巻き.scrollTop = 0;
   }
   function 考えてもらう(h, わたし) {
     var 本文 = '（ここは宿の「円卓の会議」。シックスハット法で、けんじの議題についてみんなが帽子の色ごとに意見を出している。あなたは ' + 口調[h.子] + '。今かぶっているのは ' + h.頼み + '。帽子の役から外れない。前置きやあいさつはしない。資料を指すときは 紙「名前」）\n\n議題: ' + 今.議題;
@@ -137,39 +153,59 @@
     return L.join('\n');
   }
 
+  // 意見の札とまとめ。中身が変わった札だけ作り直す。読んでいる所（いちばん上に見えている札）は動かさない。下まで読んでいた時は、新しく来た札の頭へ
+  function 札を描く() {
+    var 上 = 巻き.scrollTop, 下まで = 上 > 0 && 上 + 巻き.clientHeight >= 巻き.scrollHeight - 48, 目印 = null, 新 = null, ま = 今 && 今.まとめ;
+    if (上 > 0 && !下まで) [].some.call(札の列.children, function (c) { if (!c.hidden && c.offsetTop + c.offsetHeight > 上 + 顔の列の高さ) { 目印 = { 色: c.getAttribute('data-色'), 差: c.offsetTop - 上 }; return true; } return false; });
+    空の字.hidden = !!今; 議題の全文.hidden = true;
+    if (今 && 机の題.scrollHeight > 机の題.clientHeight + 2) { 議題の全文.hidden = false; 議題の全文.textContent = '議題: ' + 今.議題; }
+    帽子たち.forEach(function (h) {
+      if (h.色 === '青') return;
+      var 札 = !今 ? null : h.色 === '赤' ? (今.赤 != null ? { 子: 'けんじ', 文: 今.赤 || '（とばした）' } : null) : 今.札[h.色];
+      var 前 = [].filter.call(札の列.children, function (c) { return c.classList.contains('bk-札') && c.getAttribute('data-色') === h.色; })[0], 鍵 = 札 ? JSON.stringify([今.時, 札.子, 札.文, !!札.待ち]) : '';
+      if (前 && 前._鍵 === 鍵) return;
+      if (!札) { if (前) 前.remove(); return; }
+      var c = document.createElement('div'); c.className = 'bk-札'; c._鍵 = 鍵; c.setAttribute('data-色', h.色); if (札.待ち) c.setAttribute('data-待ち', '');
+      var 上段 = 要('div', 'bk-札の上', c); 要('span', 'bk-札の色', 上段, h.絵 + ' ' + h.色 + '・' + h.役); 要('span', 'bk-札の名', 上段, 札.子);
+      var 字 = 要('div', 'bk-札の字', c, 札.待ち ? '考え中…' : 札.文);
+      if (!札.待ち && 札.文 && 札.子 !== 'けんじ') { var b = 要('button', 'bk-読む', 上段, '🔊'); b.type = 'button'; b.setAttribute('aria-label', '読む'); b.onclick = function () { 道具.声.止める(); 道具.声.読む(字.textContent); }; }
+      道具.泡.本の札(c, 札.文);
+      if (前) 札の列.replaceChild(c, 前); else 札の列.insertBefore(c, 次の札(h.色));
+      if (!札.待ち) 新 = 新 || c;
+    });
+    var 巻鍵 = ま && (ま.済 || ま.待ち) ? JSON.stringify([今.時, ま]) : '';
+    if (巻物._鍵 !== 巻鍵) {
+      巻物._鍵 = 巻鍵; 巻物.hidden = !巻鍵; 巻物.textContent = '';
+      if (ま && ま.待ち) 要('div', 'bk-巻物の字', 巻物, '🔵 ' + ま.子 + 'がまとめ中…');
+      if (ま && ま.済) {
+        要('div', 'bk-巻物の頭', 巻物, '🔵 ' + ま.子 + 'のまとめ');
+        要('div', 'bk-巻物の字', 巻物, '⭐ おすすめ: ' + ま.おすすめ);
+        if (ま.質問) 要('div', 'bk-巻物の字 bk-問い', 巻物, '❓ ' + ま.質問);
+      }
+      if (巻鍵) 新 = 巻物;
+    }
+    if (下まで && 新) 送る巻き(送る先(新));
+    else if (目印) { var m = 札は(目印.色); if (m) 巻き.scrollTop = m.offsetTop - 目印.差; }
+    列を見る();
+  }
+  // 色の並び（帽子たち の順）を保って入れる所
+  function 次の札(色) { var 順 = 帽子たち.map(function (h) { return h.色; }), i = 順.indexOf(色); return [].filter.call(札の列.children, function (c) { return c === 巻物 || (c.classList.contains('bk-札') && 順.indexOf(c.getAttribute('data-色')) > i); })[0] || 巻物; }
+
   function 描く() {
     // 席
     帽子たち.forEach(function (h) {
       var s = 席々[h.色], 名 = 子の名(h), 札 = 今 && 今.札[h.色];
       s.名.textContent = h.色 + '・' + (名 === 'けんじ' ? 'けんじ' : 名);
       if (s.丸.getAttribute('data-子') !== 名) { s.丸.setAttribute('data-子', 名); s.丸.textContent = ''; s.丸.appendChild(道具.泡.顔の丸(名, { 大きさ: 42 })); } // 版2: 丸い顔は 泡 の部品
+      if (s.小丸.getAttribute('data-子') !== 名) { s.小丸.setAttribute('data-子', 名); s.小丸.textContent = ''; s.小丸.appendChild(道具.泡.顔の丸(名, { 大きさ: 32 })); s.小.setAttribute('aria-label', h.色 + '・' + 名 + ' の意見へ'); }
       var 考え中 = !!(今 && !今.読み返し && ((札 && 札.待ち) || (h.色 === '赤' && 今.赤 == null && !今.まとめ.済) || (h.色 === '青' && 今.まとめ.待ち)));
-      s.席.toggleAttribute('data-考え中', 考え中);
-      s.席.toggleAttribute('data-置いた', !!((札 && !札.待ち) || (h.色 === '赤' && 今 && 今.赤) || (h.色 === '青' && 今 && 今.まとめ.済)));
+      var 置いた = !!((札 && !札.待ち) || (h.色 === '赤' && 今 && 今.赤) || (h.色 === '青' && 今 && 今.まとめ.済));
+      [s.席, s.小].forEach(function (e) { e.toggleAttribute('data-考え中', 考え中); e.toggleAttribute('data-置いた', 置いた); });
     });
     // 机の真ん中
     題.textContent = 今 ? (今.読み返し ? '📜 ' + 日時(今.時) + ' の会議' : '🎩 会議中') : '議題を入れると会議が始まるよ';
     机の題.textContent = 今 ? 今.議題 : '🎩';
-    var ま = 今 && 今.まとめ;
-    巻物.hidden = !(ま && (ま.済 || ま.待ち)); 巻物.textContent = '';
-    if (ま && ま.待ち) 要('div', 'bk-巻物の字', 巻物, '🔵 ' + ま.子 + 'がまとめ中…');
-    if (ま && ま.済) {
-      要('div', 'bk-巻物の頭', 巻物, '🔵 ' + ま.子 + 'のまとめ');
-      要('div', 'bk-巻物の字', 巻物, '⭐ おすすめ: ' + ま.おすすめ);
-      if (ま.質問) 要('div', 'bk-巻物の字 bk-問い', 巻物, '❓ ' + ま.質問);
-    }
-    // 札
-    札の列.textContent = '';
-    if (!今) { 要('div', 'bk-空', 札の列, '白・黄・黒・緑の4人が同時に考えて、机に札を置くよ。赤はけんじの気持ち（ひとことでOK）、青がおすすめ1つと質問1つにまとめる'); }
-    else 帽子たち.forEach(function (h) {
-      var 札 = h.色 === '赤' ? (今.赤 != null ? { 子: 'けんじ', 文: 今.赤 || '（とばした）' } : null) : 今.札[h.色];
-      if (!札 || h.色 === '青') return;
-      var c = 要('div', 'bk-札', 札の列); c.setAttribute('data-色', h.色); if (札.待ち) c.setAttribute('data-待ち', '');
-      var 上 = 要('div', 'bk-札の上', c); 要('span', 'bk-札の色', 上, h.絵 + ' ' + h.色 + '・' + h.役); 要('span', 'bk-札の名', 上, 札.子 === 'けんじ' ? 'けんじ' : 札.子);
-      var 字 = 要('div', 'bk-札の字', c, 札.待ち ? '考え中…' : 札.文);
-      if (!札.待ち && 札.文 && 札.子 !== 'けんじ') { var b = 要('button', 'bk-読む', 上, '🔊'); b.type = 'button'; b.setAttribute('aria-label', '読む'); b.onclick = function () { 道具.声.止める(); 道具.声.読む(字.textContent); }; }
-      道具.泡.本の札(c, 札.文);
-    });
+    札を描く();
     var 赤待ち = !!(今 && !今.読み返し && 今.赤 == null && !今.まとめ.済);
     飛ばす.hidden = !赤待ち; 渡す.hidden = !(今 && 今.まとめ.済 && !今.まとめ.だめ);
     if (欄 && 欄.欄) 欄.欄.placeholder = 赤待ち ? '🔴 けんじの気持ちは？（ひとことでOK）' : '議題を入れて会議を開く';

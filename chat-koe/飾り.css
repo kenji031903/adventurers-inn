@@ -415,7 +415,9 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .bk-机{background:radial-gradient(#b07a46,#8a5a2e 70%,#6e4522);border:3px solid #4a2e16;box-shadow:0 6px 14px #0007,inset 0 2px 0 #ffffff30;color:#fff4dd;text-shadow:0 1px 2px #0008}
 .bk-巻物{background:linear-gradient(#fff6de,#f1dfb2);color:#3b2a18;text-shadow:none;border:1px solid #c8ab6c;box-shadow:0 2px 6px #0005}
 .bk-名{background:#2a1a0e;color:#ffe9c4;border-color:#c8ab6c99}
-.bk-札{background:#fffaf0;border-color:#c8ab6c99;color:#3b2a18}
+.bk-札{background:#fffaf0;border-color:var(--bk-色) #c8ab6c99 #c8ab6c99;color:#3b2a18}
+.bk-巻物{border-top-color:var(--bk-色)}
+.bk-頭,.bk-顔の列{border-color:#c8ab6c99}
 .顔の丸{background:linear-gradient(#fff8e6,#f0dcae);border-color:#c8ab6c;color:#7a5a30}
 .顔の丸[data-名=愛莉]{background:linear-gradient(#e8eeff,#c9d6f6);border-color:#7f95d8}
 .顔の丸[data-名=セツナ]{background:linear-gradient(#fff1e0,#f6d6ae);border-color:#e0a25a}

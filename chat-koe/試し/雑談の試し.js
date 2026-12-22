@@ -105,7 +105,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
     const s = await 開く(幅, 高);
     for (const n of ['雑談', '円卓']) {
       await 部屋へ(s, n); if (n === '雑談') { await s.evaluate(() => { document.querySelector('.zd-列').scrollTop = 0; }); await s.waitForTimeout(300); }
-      const r = await s.evaluate(n => { const 面 = document.querySelector(n === '雑談' ? '.zd-面' : '.et-面'), 欄 = 面.querySelector('.nyu').getBoundingClientRect(), 棒 = document.querySelector('.土台-札たち').getBoundingClientRect(), 最 = 面.querySelector('.ch-最新へ'), 最r = 最 && !最.hidden ? 最.getBoundingClientRect() : null, 頭 = 面.querySelector('.ch-外頭').getBoundingClientRect(), 主 = 面.querySelector(n === '雑談' ? '.zd-列' : '.bk-札たち').getBoundingClientRect();
+      const r = await s.evaluate(n => { const 面 = document.querySelector(n === '雑談' ? '.zd-面' : '.et-面'), 欄 = 面.querySelector('.nyu').getBoundingClientRect(), 棒 = document.querySelector('.土台-札たち').getBoundingClientRect(), 最 = 面.querySelector('.ch-最新へ'), 最r = 最 && !最.hidden ? 最.getBoundingClientRect() : null, 頭 = 面.querySelector('.ch-外頭,.bk-頭').getBoundingClientRect(), 主 = 面.querySelector(n === '雑談' ? '.zd-列' : '.bk-巻き').getBoundingClientRect();
         const 重 = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; return { 欄と棒: 重(欄, 棒), 欄が画面の中: 欄.bottom <= innerHeight + 1 && 欄.height > 20, 最新と欄: 最r ? 重(最r, 欄) : null, 主の高さ: Math.round(主.height), 横はみ出し: 面.scrollWidth > 面.clientWidth + 1, 頭: Math.round(頭.height) }; }, n);
       見る(幅 + '×' + 高 + ' ' + n + ' 重ならない', !r.欄と棒 && r.欄が画面の中 && !r.最新と欄 && r.主の高さ >= 44 && !r.横はみ出し, r); await 写す(s, '形_' + 幅 + '_' + n);
     }
