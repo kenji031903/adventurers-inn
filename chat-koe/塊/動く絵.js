@@ -1,3 +1,5 @@
+// 動く絵 版19（12-22 ケンジ「なんかすごいことになってる」）: 動画が届くのに6秒より長くかかると、広間の子が2人に見えていた。
+//   ・出す({出たら}) … 絵が出た瞬間に知らせる（時間で見切らない）　・重ねない台(箱, 印, 層の名) … 1人の子の動きを入れ替えるただ1つの所。いつも1つだけ見せる（広間・小部屋が使う）
 // 動く絵 版17（12-22 ケンジ「動画の読み込みの速さをもっと速く」）: 家の動く服は、全部届くのを待たずに 届いた分から動かす（前は1〜4MBを受けとり終わるまで1こま目のまま待っていた）。
 //   ・流す(): 1回の取りに行きで、届いた分を <video> に足しながら（MediaSource）、終わったら そのまま端末の倉にしまう（二重に読まない）。使えないブラウザ・途中で落ちた時は、前と同じ「全部届いてから」
 //   ・細い回線で途中で止まらないよう、最後まで動き続けられる見込みが立ってから動き出す　・同じ動画を2か所で出す時は1回の取りに行きを分ける
@@ -26,7 +28,7 @@
 // 動画そのものは 絵の倉 に置く（2回目からは端末の中から）。ここは「抜いて描く」だけ。
 // 軽さの決まり: 描く大きさは高さ 320 まで（半分の大きさ）・1秒に15こま・見えていないときと画面が隠れたときは止める。
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
-土台.塊を登録({ 名前: '動く絵', 版: 'v18', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v19', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 高さの上 = 640, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -81,7 +83,7 @@
       if (r) { 道具.しまう.書く('切り4/' + o.鍵, r); 大きさ(); } else 切り = null;
       見せる();
     }
-    function 見せる() { if (出た) return; 出た = true; c.style.visibility = ''; c.style.position = ''; 絵.hidden = true; 前を消す(); }
+    function 見せる() { if (出た) return; 出た = true; c.style.visibility = ''; c.style.position = ''; 絵.hidden = true; 前を消す(); if (o.出たら) o.出たら(); }
     function 回す(t) {
       if (止めた) return;
       番 = requestAnimationFrame(回す);
@@ -107,6 +109,27 @@
     }
     return (口 = { 消す: 消す, 出たか: function () { return 出た; }, 止める: function () { 止めた = true; cancelAnimationFrame(番); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); } if (前) 前.止める(); } });
   }
+  // 版19: 重ねない台(箱, 印, 層の名) … 1人の子の動きを入れ替える台。見えるのは いつも1つだけ
+  //   替える(ポ, 鍵, 出たら): 新しい動きの絵が出た瞬間に、前の動きを消して 印 に data-動く を付ける（下の止まった絵が隠れる）。それまでは今見えているもののまま
+  //   何秒遅れて届いても同じ。続けて替えた時は、あとから届いた古い動きは出さずに捨てる
+  function 重ねない台(箱, 印, 層の名) {
+    var 今 = null, 待ち = [], 番 = 0;
+    function 捨てる(q) { try { if (q.描き) q.描き.止める(); } catch (e) { } if (q.層.parentNode) q.層.parentNode.removeChild(q.層); }
+    return {
+      替える: function (ポ, 鍵, 出たら) {
+        var q = { 番: ++番, 描き: null, 層: document.createElement('div') }; q.層.className = 層の名; q.層.setAttribute('data-ポ', ポ); 箱.appendChild(q.層);
+        待ち.push(q); while (待ち.length > 2) 捨てる(待ち.shift()); // 読みかけは2つまで（続けて替わっても ためない）
+        q.描き = 出す(q.層, { 鍵: 鍵, 出たら: function () {
+          if (待ち.indexOf(q) < 0) return;
+          if (q.番 !== 番) { 待ち.splice(待ち.indexOf(q), 1); setTimeout(function () { 捨てる(q); }, 0); q.層.style.display = 'none'; return; } // もう次の動きに替わっている
+          待ち.forEach(function (w) { if (w !== q) 捨てる(w); }); 待ち = [];
+          if (今) 捨てる(今); 今 = q; 印.setAttribute('data-動く', ''); if (出たら) 出たら();
+        } });
+      },
+      空に: function () { 番++; 待ち.forEach(捨てる); 待ち = []; if (今) 捨てる(今); 今 = null; 印.removeAttribute('data-動く'); },
+      出ているか: function () { return !!今 && 今.番 === 番; }
+    };
+  }
   // 版14: 家の動く服（透明つき・切ってある）。<video> をそのまま出す
   var 中の高さ = 640;
   function 動画で出す(親, o) {
@@ -115,7 +138,7 @@
     if (getComputedStyle(親).position === 'static') 親.style.position = 'relative';
     var 絵 = document.createElement('img'); 絵.className = '動-静止'; 絵.alt = ''; 絵.src = 止め絵(o.鍵); 絵.hidden = !!前; 親.appendChild(絵); // 前の動きがあれば残し、なければ その動きの1こま目
     function 前を消す() { if (前) { 前.消す(); 前 = null; } }
-    function 見せる() { if (出た || 止めた) return; 出た = true; v.style.position = ''; v.style.opacity = ''; 絵.hidden = true; 前を消す(); }
+    function 見せる() { if (出た || 止めた) return; 出た = true; v.style.position = ''; v.style.opacity = ''; 絵.hidden = true; 前を消す(); if (o.出たら) o.出たら(); }
     function 回す() {
       if (止めた || !v) return;
       if (!見える || document.hidden) { if (!v.paused) v.pause(); return; }
@@ -331,5 +354,5 @@
       });
     }).catch(function () { return null; });
   }
-  道具.動く絵.預ける({ 服の表: function () { return 服の表; }, 名の頭: 名の頭, 組: 組, いつもの: いつもの, 止め絵: 止め絵, 外した: 外した, 整える: 整える, 出す: 出す, 先に読む: 先に読む, 一枚: 一枚, 中身: function (id) { return 服を読む(id)(); } });
+  道具.動く絵.預ける({ 服の表: function () { return 服の表; }, 名の頭: 名の頭, 組: 組, いつもの: いつもの, 止め絵: 止め絵, 外した: 外した, 整える: 整える, 出す: 出す, 重ねない台: 重ねない台, 先に読む: 先に読む, 一枚: 一枚, 中身: function (id) { return 服を読む(id)(); } });
 });
