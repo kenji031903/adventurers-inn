@@ -1097,6 +1097,10 @@ button{-webkit-user-select:none;user-select:none}
 .広-子[data-向き=逆] .広-動箱{transform:scaleX(-1)}
 .広-子[data-動く] .広-体,.広-子[data-動く] .広-子映{opacity:0}
 .広-子[data-歩][data-動く] .広-体{animation:none}
+/* 宿の広間 版23: ポーズの絵（手をふる・からかう）。出ている間だけ 動く姿と止まった絵を隠す。押せるのは今までどおり 体 */
+.広-ポーズ{position:absolute;pointer-events:none;max-width:none;opacity:0;transition:opacity .16s linear;transform-origin:50% 100%}
+.広-子[data-ポーズ] .広-ポーズ{opacity:1}
+.広-子[data-ポーズ] .広-動箱,.広-子[data-ポーズ] .広-体,.広-子[data-ポーズ] .広-子映{opacity:0}
 
 /* 📅 予定 版4（12-19 ケンジ「自然感・透明感」「上の帯をスリムに」「終日も一列に」）: 頭は1列。盤は すりガラス。日の頭の中に終日 */
 .sd-暦{position:relative;display:flex;flex-direction:column;min-height:0}
