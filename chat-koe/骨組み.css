@@ -930,9 +930,14 @@ html[data-軽く] .秘2-灯::before{animation:none}
 /* 秘密の部屋 v3: 愛莉は動く絵（姿の箱）。家具は大きさゲージの倍。吹き出し・帯は歩く愛莉より上 */
 .秘-愛莉{display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
 .秘-姿{height:100%;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
-.秘-姿>*{height:100%;width:auto;display:block;-webkit-user-drag:none;pointer-events:none}
-.秘-姿>[hidden]{display:none}
-.秘-愛莉[data-向き="逆"] .秘-姿>*{transform:scaleX(-1)}
+.秘-姿{aspect-ratio:9/16}
+/* 12-23 浮いて見えた直し: 絵は縮めず（flex:none）下のへりを床に。寝る・座るは 広間と同じ背丈の割合 */
+.秘-姿層{position:absolute;left:0;right:0;bottom:0;height:100%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.秘-姿層[data-ポ="座る"]{height:82%}
+.秘-姿層[data-ポ="寝る"]{height:46%}
+.秘-姿層>*{flex:none;height:100%;width:auto;max-width:none;display:block;-webkit-user-drag:none;pointer-events:none}
+.秘-姿層>[hidden]{display:none}
+.秘-愛莉[data-向き="逆"] .秘-姿層>*{transform:scaleX(-1)}
 .秘-部屋[data-踊り] .秘-姿{animation:秘-踊る .85s ease-in-out infinite alternate}
 @keyframes 秘-踊る{0%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(0) translateY(-5%)}100%{transform:rotate(6deg) translateY(0)}}
 html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
@@ -950,7 +955,7 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .立-床{transform:rotateX(var(--立-傾き,62deg)) rotateZ(var(--立-角,0deg)) translate(var(--立-x,0px),var(--立-y,0px))}
 .立-板{transform:translateZ(var(--立-z,0px)) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(calc(-90deg + (90deg - var(--立-傾き,62deg)) * .35))}
 .立-立つ{transform-origin:50% 100%}
-.立-影{background:radial-gradient(closest-side,#000d,#0006 55%,#0000)}
+.立-影{background:radial-gradient(closest-side,#000d,#0006 55%,#0000);transform:translate(-50%,-50%) rotate(calc(-1 * var(--立-角,0deg)))}
 /* 絵日記の書く・写真（v4） */
 .nk-下{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
 .nk-書く欄{display:block;width:100%;box-sizing:border-box;min-height:56vh;margin:0 0 8px;resize:vertical}
