@@ -113,6 +113,6 @@ for k in 1 2 3 4 5 6; do sleep 7; adb exec-out screencap -p > $O/10_動く子_$k
 adb logcat -d | grep -iE 'KOMADO|chromium.*(mascot|webm|Uncaught)' | tail -40 > $O/動く子.txt
 # ケンジに渡す署名ずみの版が入るか（試し用と鍵がちがうので、いったん消してから）
 S=$(ls koe-no-mado/komado2-v*.apk 2>/dev/null | tail -1)
-if [ -n "$S" ]; then adb uninstall $P; adb install "$S" > $O/署名の試し.txt 2>&1; echo "$S" >> $O/署名の試し.txt; adb shell dumpsys package $P | grep -E 'versionName|signatures' >> $O/署名の試し.txt; fi
+if [ -n "$S" ]; then V=$(ls koe-no-mado/komado2-v*.apk | tail -2 | head -1); adb uninstall $P; adb install "$V" > $O/署名の試し.txt 2>&1; echo "$V の上に上書き" >> $O/署名の試し.txt; adb install -r "$S" >> $O/署名の試し.txt 2>&1; echo "$S" >> $O/署名の試し.txt; adb shell dumpsys package $P | grep -E 'versionName|signatures' >> $O/署名の試し.txt; fi
 grep -E 'KOMADO_|AndroidRuntime: |AndroidRuntime|FATAL|chromium.*(Uncaught|Error)' $O/logcat.txt > $O/要点.txt
 true
