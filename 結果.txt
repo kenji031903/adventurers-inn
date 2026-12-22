@@ -1,0 +1,13 @@
+photos 56
+== 次の小窓(main) ll
+Success
+  url "http://localhost:8788/pick.html"
+  picker: topResumedActivity=ActivityRecord{8e99340 u0 com.google.android.providers.media.module/com.android.providers.media.photopicker.PhotoPickerGetContentActivity t9}
+  tapped 12 button []
+  C new 50 null
+== 次の小窓+50枚までの選ぶ画面 ll
+Success
+  url "http://localhost:8788/pick.html"
+  picker: topResumedActivity=ActivityRecord{507a922 u0 com.google.android.providers.media.module/com.android.providers.media.photopicker.PhotoPickerActivity t11}
+  tapped 12 button []
+  B new 53 null
