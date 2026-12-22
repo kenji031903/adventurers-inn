@@ -1,4 +1,4 @@
-// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|切]（組を書くとその組だけ）
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|切|外|窓|裏]（組を書くとその組だけ）
 // ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
@@ -31,6 +31,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
         }
         if (道 === '/_saki') {
           const 組 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {};
+          if (組 === '根幹/引き出しの写し') return r.fulfill({ json: 門.写し ? (d.印 === '写1' ? { 変わりなし: true } : { 印: '写1', 行: 門.写し.filter(x => x.時刻ms > (d.から || 0)), つなぎ先: [] }) : { 印: 'なし', 行: [], つなぎ先: [] } });
           if (組 === 'チャット/話す') { 門.すぐ.push(d); return r.fulfill({ json: { 文: 門.返し ? 門.返し(d) : '試しの返事だよ。', だれ: d.子 || '愛莉' } }); }
           if (/預けた手紙$/.test(組)) { 門.預.push(d.データ || d); if (門.手紙だめ > 0) { 門.手紙だめ--; return r.fulfill({ status: 502, json: { わけ: '宿 429' } }); } return r.fulfill({ json: { 受けた: true, 答え: { id: '20261222-120000-ab' + String(10 + 門.預.length) } } }); }
           return r.fulfill({ status: 502, json: { わけ: '試し' } });
@@ -129,6 +130,35 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
       await 飛(); await p.waitForTimeout(4500); 門.止 = ''; 門.返し = () => 'おすすめ: ひだまり亭\n質問: いつから？'; const もう = await 飛(); await p.waitForTimeout(2000); 見る(頭 + '円卓: まとめが落ちても もう一度まとめられる', もう && /ひだまり亭/.test(await 全字()), [もう, (await 全字()).slice(0, 700), 門.すぐ.slice(-2).map(d => d.本文.slice(-60))]);
     }
     見る(頭 + 'まちがいなし', !p.誤.length, p.誤); await 一.ctx.close();
+  }
+  // ---------- 裏で動く仕組みの文（会話の引き継ぎ・作業係・机・自動の立て直し）は表に出ない。本当の言葉は1つも消えない
+  if (!組 || 組 === '裏') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    const 門 = 門を作る(), t0 = Date.now() - 3600e3; let i = 0;
+    const 写 = (だれ, 種, 文, 見出し) => ({ だれ, 種, 文, 見出し, 時刻ms: t0 + (++i) * 20000, 書いたms: t0 + i * 20000, 続き: '' }), 裏ら = ['あなたはメインの愛莉（このチャットの名前は dev 12-22 09:37）。前の dev は、区切りで /clear の代わりに自分を建て直した。前回の続きから動き出す: node 塊/x.js 続き', '（自動）引き継ぎ 9番の続きから始めて', '続き。node 塊/作業係/作業係.js 机 様子 宿 を動かし、次の一手から続ける。'];
+    門.写し = [
+      写('けんじ', 'けんじの言葉', '進捗どうかな？'), 写('愛莉', '愛莉の返事', '宿の直し、終わったよ♪ けんじの番はなし！'),
+      写('けんじ', '引き継ぎの要約', 'This session is being continued from a previous conversation...', '📜 引き継ぎの要約（話が長くなったので、前の話をまとめ直した）'),
+      写('けんじ', '作業係の知らせ', '<task-notification>…', '🛠 作業係A — 終わった'), 写('けんじ', 'ほかの裏の知らせ', '⚙️ 裏のコマンド — 知らせ', '⚙️ 裏のコマンド — 知らせ'), 写('けんじ', 'ほかの裏の知らせ', '…', '📨 机とのやりとり'),
+      ...裏ら.map(x => 写('けんじ', 'けんじの言葉', x)), 写('けんじ', undefined, '[Cross-session idle notice] "宿の机", which you asked to be notified about, is idle now — it finished a turn. This is an automated notice'), 写('けんじ', 'ほかの裏の知らせ', '[Cross-session idle notice] "絵の机", which you asked to be notified about, is idle now', '📨 机とのやりとり'),
+      写('愛莉', '愛莉の返事', '引き継ぎ 9番の続きから。けんじ、Cloudflare の鍵を作るのをお願いしていい？'), 写('愛莉', '愛莉の返事', '本番に出すところで失敗したの。けんじの番が1つあるよ。'),
+      写('愛莉', undefined, '【セツナ】愛莉へ、絵日記の直しを1つお願い。'), 写('けんじ', 'けんじの言葉', '自動クリアの引き継ぎって、作業係の知らせのこと？'), 写('けんじ', '新しい種', '知らない種でも消さない')];
+    // 前の版の宿が もう入れていた裏の行（門の帳にある）
+    const 前の = (id, だれ, 文, 道) => 門.帳.set(id, { x: { id, だれ, 文, 時: t0 - 6e5 + 門.帳.size * 1000, 更: t0 - 6e5, 道: 道 || '写し', 状態: '', 部屋: '開発' }, t: ++門.時計 });
+    前の('m1', '知らせ', '📨 会話の引き継ぎ（自動クリア）'); 前の('m2', '知らせ', '📨 ⚙️ 裏のコマンド — 知らせ'); 前の('m3', 'けんじ', 裏ら[0]); 前の('m4', '愛莉', '"宿の机", which you asked to be notified about, is idle now'); 前の('m9', 'セツナ', '"絵の机", which you asked to be notified about, is idle now'); 前の('m5', '愛莉', '前からある愛莉の本当の返事だよ'); 前の('m6', '知らせ', '届かなかったよ。もう一度送ってね', 'パソコン'); 前の('m7', 'けんじ', '（自動）って文、けんじが宿で打った分', 'パソコン');
+    const 前の数 = 門.帳.size, 一 = await 端末(門, w, h), p = await 一.開く(); await チャットへ(p); await 部屋へ(p, 'みんな'); await p.waitForTimeout(3500);
+    const 面 = () => p.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.offsetParent !== null).map(e => e.innerText).join('\n')); let t = await 面(); await 写す(p, '裏_' + 幅名);
+    const 汚れ = /📨|引き継ぎの要約|会話の引き継ぎ|裏のコマンド|作業係A|机とのやりとり|あなたはメインの愛莉|（自動）引き継ぎ|node 塊|Cross-session|asked to be notified|This session/;
+    見る(幅名 + ' 裏の文が画面に出ない', !汚れ.test(t), (汚れ.exec(t) || {}).input);
+    for (const x of ['進捗どうかな？', '終わったよ♪', '鍵を作るのをお願い', '失敗したの', '絵日記の直しを1つお願い', '自動クリアの引き継ぎって', '知らない種でも消さない', '前からある愛莉の本当の返事', '届かなかったよ。もう一度', 'けんじが宿で打った分']) 見る(幅名 + ' 残る: ' + x, t.includes(x), t.slice(-900));
+    見る(幅名 + ' セツナの言葉は セツナの名で', await p.evaluate(() => [...document.querySelectorAll('.awa[data-名="セツナ"]')].some(e => /絵日記の直し/.test(e.textContent))));
+    await p.waitForTimeout(2500); const 帳文 = [...門.帳.values()].map(v => String(v.x.文)), 足した = 門.帳.size - 前の数;
+    見る(幅名 + ' 門へ書くのは 本当の言葉7つだけ・前からある裏の行は消していない', 足した === 7 && ['m1', 'm2', 'm3', 'm4', 'm9'].every(k => 門.帳.has(k)) && 帳文.filter(x => 汚れ.test(x)).length === 5, [足した, 帳文.map(x => x.slice(0, 30))]);
+    await p.evaluate(() => { const m = [...document.querySelectorAll('.ch-頭の戻る')].find(e => e.offsetParent); if (m) m.click(); }); await p.waitForTimeout(400); const 一覧 = await p.evaluate(() => [...document.querySelectorAll('.ch-部屋の行')].map(e => e.innerText).join('\n')); 見る(幅名 + ' 部屋の一覧にも出ない', !汚れ.test(一覧), 一覧);
+    // AI に渡す前の話にも入らない
+    await 部屋へ(p, '愛莉'); await 話す(p, 'おつかれ'); const 前 = JSON.stringify((門.すぐ[門.すぐ.length - 1] || {}).前 || []); 見る(幅名 + ' 愛莉に渡す前の話に 裏の文が入らず、本当の話は入る', !汚れ.test(前) && /失敗したの|前からある/.test(前), 前);
+    // ほかの端末（前の版）が裏の行だけを足しても 画面は動かない・閉じて開いても出ない
+    前の('m8', '知らせ', '📨 作業係からの知らせ'); await p.close(); const q = await 一.開く(); await チャットへ(q); await 部屋へ(q, 'みんな'); await q.waitForTimeout(2500); t = await q.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.offsetParent !== null).map(e => e.innerText).join('\n')); 見る(幅名 + ' 閉じて開いても 出ない・本当の言葉は残る', !汚れ.test(t) && t.includes('終わったよ♪') && t.includes('鍵を作るのをお願い'), t.slice(0, 600));
+    見る(幅名 + ' 裏: まちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close();
   }
   // 小窓アプリの橋（にせ）: 浮かぶ子を替えると 姿も替わる・着せた服は子ごとに覚える
   if (!組 || 組 === '窓') {
