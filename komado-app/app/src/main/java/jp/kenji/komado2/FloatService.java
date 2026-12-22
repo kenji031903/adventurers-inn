@@ -99,7 +99,7 @@ public final class FloatService extends Service {
     private LoginKeep login;
 
     @Override public int onStartCommand(Intent i, int flags, int startId) {
-        if (i != null && i.getBooleanExtra("picked", false)) return START_STICKY; // 選んだ写真を読む許しを受けとるだけ（PickActivity）
+        if (i != null && i.getBooleanExtra("picked", false)) return START_REDELIVER_INTENT; // 選んだ写真を読む許しを受けとるだけ（PickActivity）
         if (i != null && i.getBooleanExtra("fromUi", false)) goForeground(true);
         if (i != null && i.hasExtra("open")) openPanel(i.getStringExtra("open"));
         return START_STICKY;
@@ -880,6 +880,7 @@ public final class FloatService extends Service {
     // ---------- 添付（宿の 📎）: 選ぶ画面は Activity でしか出せないので PickActivity に頼む
     void filesPicked(Uri[] uris) {
         Log.i(TAG, "KOMADO_PICK files " + (uris == null ? "-" : uris.length));
+        if (BuildConfig.DEBUG && uris != null) main.postDelayed(() -> { int ok = 0; String why = ""; for (Uri u : uris) try (InputStream in = getContentResolver().openInputStream(u)) { if (in != null && in.read() >= 0) ok++; } catch (Exception e) { why = String.valueOf(e); } Log.i(TAG, "KOMADO_PICK 6s-read " + ok + "/" + uris.length + " " + uris[0] + " " + why); }, 6000);
         if (fileCb != null) { fileCb.onReceiveValue(uris); fileCb = null; }
         pickEnd(uris == null ? "やめた" : "選んだ");
     }
