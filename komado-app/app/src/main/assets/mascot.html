@@ -15,7 +15,16 @@ var 誤り = { 1: '読みこみを止められた', 2: '動画を取りに行け
 var 言った = false;
 function 出せない(w) { if (出た || 言った) return; 言った = true; try { KomadoMascot.failed(w || わけ || 'わけ不明'); } catch (e) { } }
 setTimeout(function () { if (!出た) 出せない(わけ || '20秒たっても動画が読めない'); }, 20000);
-function 道(m) { return 置き場 + encodeURIComponent(頭 + m + '.webm'); }
+// 12-22 v2.9: 動画は小窓（MotionStore）が宿から取って端末にしまい、ここへ渡す。まるごと受けてから流すので、途中で止まらない。
+//   404 = その動きは無い（もう選ばない）。ほか（本人確認がまだ・電波）は、少しおいてまた取りに行く
+var 中身 = {};
+function 取る(m) {
+  if (中身[m]) return Promise.resolve(中身[m]);
+  return fetch(置き場 + encodeURIComponent(頭 + m + '.webm')).then(function (r) {
+    if (r.ok) return r.blob().then(function (b) { return (中身[m] = URL.createObjectURL(b.type ? b : new Blob([b], { type: 'video/webm' }))); });
+    return r.text().then(function (t) { throw { 無い: r.status === 404, わけ: t }; });
+  }, function () { throw { わけ: '動画を取りに行けない' }; });
+}
 function 重さ(m) {
   var h = new Date().getHours(), 夜 = h >= 22 || h < 7;
   return ({ 立つ: 3, 歩く: 夜 ? 1 : 4, 座る: 2, 話す: 夜 ? 0 : 1, 寝る: 夜 ? 6 : 1 })[m] || 0;
@@ -26,29 +35,37 @@ function 選ぶ() {
   for (var i = 0; i < 候補.length; i++) { r -= 重さ(候補[i]); if (r <= 0) return 候補[i]; }
   return 候補[0] || '立つ';
 }
+var 頼み番 = 0;
 function 見せる(m, 次へ) {
-  var v = 箱[1 - 表];
-  v.onloadeddata = function () {
-    v.onloadeddata = null; v.play().catch(function () { });
-    箱[表].classList.remove('今'); v.classList.add('今'); var 古 = 箱[表]; 表 = 1 - 表;
-    setTimeout(function () { 古.pause(); }, 300);
-    出た = true;
-    try { KomadoMascot.aspect(String(v.videoWidth / Math.max(1, v.videoHeight))); KomadoMascot.ready(); } catch (e) { }
-    今 = m; 次へ && 次へ(true);
-  };
-  v.onerror = function () {
-    var 番 = v.error && v.error.code, 道の = 道(m);
-    // 見つからない（404）も「読めない形」と出るので、取りに行けるかを確かめてから わけ を決める
-    fetch(道の, { method: 'HEAD', cache: 'no-store' }).then(function (r) { わけ = r.ok ? (誤り[番] || '動画のまちがい') : '動画が見つからない（' + r.status + '）'; }, function () { わけ = '動画を取りに行けない（電波）'; })
-      .then(function () { 使える[m] = false; 次へ && 次へ(false); });
-  };
-  v.src = 道(m); v.load();
+  var 番 = ++頼み番;
+  取る(m).then(function (住所) {
+    if (番 !== 頼み番) return;
+    var v = 箱[1 - 表];
+    v.onloadeddata = function () {
+      v.onloadeddata = null; if (!止め) v.play().catch(function () { });
+      箱[表].classList.remove('今'); v.classList.add('今'); var 古 = 箱[表]; 表 = 1 - 表;
+      setTimeout(function () { 古.pause(); }, 300);
+      出た = true;
+      try { KomadoMascot.aspect(String(v.videoWidth / Math.max(1, v.videoHeight))); KomadoMascot.ready(); } catch (e) { }
+      今 = m; 次へ && 次へ(true);
+    };
+    v.onerror = function () { v.onerror = null; わけ = 誤り[v.error && v.error.code] || '動画のまちがい'; 使える[m] = false; 次へ && 次へ(false); };
+    v.src = 住所; v.load();
+  }).catch(function (e) {
+    if (番 !== 頼み番) return;
+    わけ = e && e.わけ || String(e); if (e && e.無い) 使える[m] = false; 次へ && 次へ(false, !(e && e.無い));
+  });
 }
 function 次() {
-  clearTimeout(時計); if (止め) return;
+  clearTimeout(時計); if (止め && 出た) return;
   var m = 選ぶ();
-  見せる(m, function (ok) {
-    if (!ok) { if (!Object.keys(使える).some(function (k) { return 使える[k] !== false; }) && !今) { 出せない(わけ); return; } 時計 = setTimeout(次, 500); return; }
+  見せる(m, function (ok, また) {
+    if (!ok) {
+      if (また) { 時計 = setTimeout(次, 出た ? 60000 : 15000); return; } // 今の動きのまま待つ
+      if (!動き.some(function (k) { return 使える[k] !== false; }) && !今) { 出せない(わけ); return; }
+      時計 = setTimeout(次, 500); return;
+    }
+    if (止め) return;
     var 長さ = m === '寝る' ? 8000 + Math.random() * 6000 : 6000 + Math.random() * 8000;
     if (m === '寝る' && (new Date().getHours() >= 22 || new Date().getHours() < 7)) 長さ = 16000 + Math.random() * 14000;
     if (m === '歩く') { var 向き = 1; try { 向き = KomadoMascot.walk(Math.round(長さ)); } catch (e) { } window.__face(向き); }
@@ -59,5 +76,7 @@ window.__face = function (d) { document.body.setAttribute('data-向き', d < 0 ?
 window.__pause = function () { 止め = true; clearTimeout(時計); 箱.forEach(function (v) { v.pause(); }); };
 window.__resume = function () { if (!止め) return; 止め = false; 箱[表].play().catch(function () { }); 時計 = setTimeout(次, 2000); };
 window.__wake = function () { if (今 === '寝る') { clearTimeout(時計); 見せる('立つ', function () { 時計 = setTimeout(次, 6000); }); } };
-見せる('立つ', function (ok) { if (!ok) { 使える['立つ'] = false; 次(); return; } 時計 = setTimeout(次, 4000 + Math.random() * 4000); });
+function 始める() { 見せる('立つ', function (ok, また) { if (!ok) { clearTimeout(時計); if (また) 時計 = setTimeout(始める, 15000); else 次(); return; } 時計 = setTimeout(次, 4000 + Math.random() * 4000); }); }
+window.__retry = function () { if (出た) return; clearTimeout(時計); 始める(); };
+始める();
 </script></body></html>

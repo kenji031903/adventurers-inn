@@ -2,6 +2,9 @@
 # エミュレータの中で小窓を試す。結果は out/ に置く。
 set -x
 O=out; P=jp.kenji.komado2
+# 見本の宿（倉庫の中身をこの機械で出す）。エミュレータの localhost:8788 をここへつなぐ
+inn() { node --no-warnings .github/inn-server.mjs 8788 > $O/見本の宿.log 2>&1 & I=$!; adb reverse tcp:8788 tcp:8788; sleep 1; }
+inn
 adb install -r -g $O/komado2-debug-mihon.apk
 adb install -r koe-no-mado/shin-komado-v0.4.apk || true   # 前の試作が入っているときに「消しますか」が出るか
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
@@ -111,6 +114,15 @@ adb shell "run-as $P sh -c 'mkdir -p shared_prefs; cat /data/local/tmp/komado.xm
 adb shell am start -W -n $P/.MainActivity; sleep 10; adb shell input keyevent KEYCODE_HOME
 for k in 1 2 3 4 5 6; do sleep 7; adb exec-out screencap -p > $O/10_動く子_$k.png; done
 adb logcat -d | grep -iE 'KOMADO|chromium.*(mascot|webm|Uncaught)' | tail -40 > $O/動く子.txt
+# 12-22 v2.9: 動画を宿から取ってしまう → 2回目は取り直さない → 宿が止まっていても、しまった分で動く
+T=$O/動画の置き場の試し.txt; echo "1回目（空から）:" > $T; adb logcat -d | grep -E 'KOMADO_(STORE|MOTION)' >> $T; curl -s http://127.0.0.1:8788/s >> $T
+N=$(curl -s http://127.0.0.1:8788/s | grep -c '^200')
+adb shell am force-stop $P; sleep 2; adb logcat -c; adb shell am start -W -n $P/.MainActivity; sleep 8; adb shell input keyevent KEYCODE_HOME; sleep 25
+echo "2回目（しまった分から）: 宿が動画を出した回数 $N → $(curl -s http://127.0.0.1:8788/s | grep -c '^200')" >> $T; adb logcat -d | grep -E 'KOMADO_(STORE|MOTION)' >> $T
+kill $I; adb shell am force-stop $P; sleep 2; adb logcat -c; adb shell am start -W -n $P/.MainActivity; sleep 6; adb shell input keyevent KEYCODE_HOME; sleep 25
+echo "3回目（宿が止まっている）:" >> $T; adb logcat -d | grep -E 'KOMADO_(STORE|MOTION|LOAD_ERR)' >> $T; adb exec-out screencap -p > $O/18_宿なしの動く子.png
+adb shell "run-as $P ls -l files/motion" >> $T
+inn
 # ケンジに渡す署名ずみの版が入るか（試し用と鍵がちがうので、いったん消してから）
 S=$(ls koe-no-mado/komado2-v*.apk 2>/dev/null | tail -1)
 if [ -n "$S" ]; then V=$(ls koe-no-mado/komado2-v*.apk | tail -2 | head -1); adb uninstall $P; adb install "$V" > $O/署名の試し.txt 2>&1; echo "$V の上に上書き" >> $O/署名の試し.txt; adb install -r "$S" >> $O/署名の試し.txt 2>&1; echo "$S" >> $O/署名の試し.txt; adb shell dumpsys package $P | grep -E 'versionName|signatures' >> $O/署名の試し.txt; fi

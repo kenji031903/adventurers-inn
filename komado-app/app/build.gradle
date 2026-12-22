@@ -7,9 +7,9 @@ android {
         applicationId 'jp.kenji.komado2'
         minSdk 26
         targetSdk 35
-        versionCode 19
-        versionName '2.8'
-        // 宿の住所（CI の試しは GitHub Pages の見本の宿に替える）
+        versionCode 20
+        versionName '2.9'
+        // 宿の住所（CI の試しは、CI の機械の中の見本の宿 .github/inn-server.mjs に替える）
         buildConfigField 'String', 'INN_URL', "\"${project.findProperty('innUrl') ?: 'https://yado-k7m3q9.kenji031903.workers.dev/chat-koe/'}\""
         // LINE を届ける先（空なら 宿の門 /_line）。CI の試しだけ、試しの門に替える
         buildConfigField 'String', 'LINE_URL', "\"${project.findProperty('lineUrl') ?: ''}\""

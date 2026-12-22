@@ -56,12 +56,15 @@ final class MascotView extends FrameLayout {
 
     boolean hasMotion() { return motion != null; }
 
-    /** key = "愛莉_星空ドレス_" のような名の頭（空なら止まった絵）。base = 動く服の置き場（https の公開の写し） */
+    /** 動画の頁の住所。本当には無い所（.invalid）で、頼みは全部 この枠が受けて MotionStore から出す（外へは1つも出ない） */
+    private static final String PAGE = "https://komado.invalid/";
+
+    /** key = "愛莉_星空ドレス_" のような名の頭（空なら止まった絵）。big = 大きく出す時（絵/動く服/大/） */
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
-    void setMotion(String key, String base, Host host) {
+    void setMotion(String key, boolean big, MotionStore store, Host host) {
         if (key == null) key = "";
-        if (key.equals(motionKey)) return;
-        motionKey = key;
+        if ((key + big).equals(motionKey)) return;
+        motionKey = key + big;
         if (motion != null) { removeView(motion); motion.destroy(); motion = null; }
         still.setVisibility(View.VISIBLE);
         if (key.isEmpty()) { if (breath != null && !breath.isStarted()) breath.start(); return; }
@@ -81,11 +84,19 @@ final class MascotView extends FrameLayout {
         // 12-21 隠れている間に作った頁は、読み終わる前に止めない（止めると動画の読みこみも止まって、ずっと止まった絵のままになる）。読み終わってから止める
         pageDone = false;
         w.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest q) {
+                android.net.Uri u = q.getUrl(); String path = u.getPath() == null ? "" : u.getPath();
+                String name = "komado.invalid".equals(u.getHost()) && path.startsWith("/m/") ? path.substring(3) : null;
+                if (!MotionStore.okName(name)) return answer(404, "なし", null);
+                try { return answer(200, "OK", new java.io.FileInputStream(store.get(name))); }
+                catch (MotionStore.No e) { return answer(e.status, e.getMessage(), null); }
+                catch (Exception e) { return answer(500, "端末から読めない", null); }
+            }
             @Override public void onPageFinished(WebView v, String url) { if (v != motion) return; pageDone = true; if (paused) pauseBreath(true); }
         });
         addView(w, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         motion = w;
-        String q = "?k=" + android.net.Uri.encode(key) + "&b=" + android.net.Uri.encode(base);
+        String q = "?k=" + android.net.Uri.encode(key) + "&b=" + android.net.Uri.encode(PAGE + "m/" + (big ? android.net.Uri.encode("大") + "/" : ""));
         String html;
         try (java.io.InputStream in = getContext().getAssets().open("mascot.html")) {
             java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
@@ -93,9 +104,17 @@ final class MascotView extends FrameLayout {
             html = o.toString("UTF-8");
         } catch (Exception e) { html = ""; }
         html = html.replace("<head>", "<head><script>window.__q=" + org.json.JSONObject.quote(q) + ";</script>");
-        // 動画は公開の写し（GitHub の宿）から。頁もそこに置いた形にする（file:// は使わない）
-        w.loadDataWithBaseURL("https://kenji031903.github.io/adventurers-inn/komado/", html, "text/html", "utf-8", null);
+        w.loadDataWithBaseURL(PAGE, html, "text/html", "utf-8", null);
     }
+
+    private static android.webkit.WebResourceResponse answer(int status, String why, java.io.InputStream in) {
+        java.util.Map<String, String> h = new java.util.HashMap<>(); h.put("Cache-Control", "no-store");
+        if (in == null) return new android.webkit.WebResourceResponse("text/plain", "utf-8", status, "NG", h, new java.io.ByteArrayInputStream(why.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        return new android.webkit.WebResourceResponse("video/webm", null, status, "OK", h, in);
+    }
+
+    /** 宿に入れた時に呼ぶ: まだ動画が出せていなければ、待たずにもう一度取りに行く */
+    void retry() { if (motion != null && pageDone && !readyOnce) motion.evaluateJavascript("window.__retry&&__retry()", null); }
 
     /** 見えない間は止める（電池）。動く子のときは動画も止める */
     void pauseBreath(boolean p) {

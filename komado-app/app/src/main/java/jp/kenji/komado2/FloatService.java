@@ -374,6 +374,7 @@ public final class FloatService extends Service {
                 if (BuildConfig.DEBUG) testCookieOnce();
                 Log.i(TAG, "KOMADO_READY_MS " + (SystemClock.uptimeMillis() - createdAt) + " " + url);
                 applyMode();
+                if (mascot != null) mascot.retry(); // 宿に入れた＝入った印がそろった。動く子の動画がまだなら取りに行く
                 lineReady(url);
                 if (pendingOpen != null) { String p = pendingOpen; pendingOpen = null; openPanel(p); }
             }
@@ -509,14 +510,16 @@ public final class FloatService extends Service {
     }
 
     // ---------- 動く子（12-21）: 宿の 絵/動く服 の透明な動画を小さく流す。ときどき歩く（窓ごと横に動く）・寝る
-    static final String MOTION_BASE = "https://kenji031903.github.io/adventurers-inn/chat-koe/%E7%B5%B5/%E5%8B%95%E3%81%8F%E6%9C%8D/";
+    //   12-22 v2.9: 動画は宿の門から取って端末にしまう（MotionStore）。GitHub の公開の写しは使わない
+    private MotionStore motions;
     private android.animation.ValueAnimator walker;
     private void applyMotion() {
         final String k = prefs.mascotMotion();
         Log.i(TAG, "KOMADO_MOTION set " + (k.isEmpty() ? "-" : k));
         if (!k.isEmpty()) { mascotLp.width = Math.round(mascotLp.height * 0.6f); if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
         else { mascotLp.width = ViewGroup.LayoutParams.WRAP_CONTENT; if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
-        mascot.setMotion(k, MOTION_BASE, new MascotView.Host() {
+        if (motions == null) motions = new MotionStore(this);
+        mascot.setMotion(k, mascotLp.height > 740, motions, new MascotView.Host() {
             @Override public int walk(int ms) {
                 int w = mascotLp.width > 0 ? mascotLp.width : px(60), W = areaW(), x = mascotLp.x;
                 int dir = x + w / 2 < W / 2 ? 1 : -1; if (Math.random() < 0.3) dir = -dir;
