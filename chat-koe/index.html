@@ -35,7 +35,7 @@
     });
   }
   // このページ自体が古い写しなら（版がちがえば）その場で1回だけ読み直す。戻るボタンで出た古い画面（bfcache）も同じ
-  var この版 = '1222-1210';
+  var この版 = '1222-1234';
   function 版を見る(はじめ) {
     return fetch('版.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var v = String(j.版 || '');

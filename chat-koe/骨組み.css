@@ -1697,3 +1697,6 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 .ch-頭の札{flex:1;min-width:0;display:flex;gap:4px}
 .ch-頭の札 .ch-先{flex:1 1 0;min-width:0;height:44px}
 .ch-見つけた{outline:3px solid #ffd27a;outline-offset:2px;border-radius:14px;transition:outline-color 1s}
+/* 12-22 ケンジ「小窓の3日で時間が出ない」: 続けて流す の時、格の箱が画面の幅のままで、左の時刻（sticky）が格の外へ流れて消えていた。格を中身の幅に */
+.sd-暦の盤[data-続く] .sd-暦の格{width:max-content;min-width:100%}
+.sd-暦の様{white-space:pre-line}.sd-暦の読みの様子{font-size:12px;line-height:1.5;opacity:.8;margin:6px 0;padding:6px 8px;border:1px dashed currentColor;border-radius:8px}
