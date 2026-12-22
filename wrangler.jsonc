@@ -14,6 +14,8 @@
   },
   // 5分ごとに 宿の門が 本館（GAS）を軽く呼んで起こしておく（yado-gate.js の 本館を起こす。夜中は休む）
   // 12-19 宿の倉（yado-gate.js の YadoKura）: 読む道の写しを置く所。Cloudflare の画面で作る物はない（組み立ての時に自分で作られる・無料の枠）
+  // 12-22 声を字にする別の道（Groq が混んだ時）: Cloudflare Workers AI の whisper。鍵は要らない。無料の分は1日1万ニューロン（使い切ると止まるだけで、お金はかからない）
+  "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "KURA", "class_name": "YadoKura" }] },
   "migrations": [{ "tag": "kura1", "new_sqlite_classes": ["YadoKura"] }],
   "triggers": { "crons": ["*/5 * * * *"] },

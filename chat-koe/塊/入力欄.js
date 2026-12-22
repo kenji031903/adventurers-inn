@@ -31,7 +31,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v23', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v24', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -609,17 +609,26 @@
       if (!失敗.length) { if (やり直しボ) やり直しボ.hidden = true; return; }
       if (!やり直しボ) {
         やり直しボ = document.createElement('button'); やり直しボ.type = 'button'; やり直しボ.className = '部-ボ 土台-声のやり直し'; やり直しボ.setAttribute('data-形', '小');
-        やり直しボ.onclick = function () { やり直す(); };
+        やり直しボ.onclick = function () { やり直す(false); };
         if (仮.parentNode) 仮.parentNode.insertBefore(やり直しボ, 仮.nextSibling);
       }
       やり直しボ.hidden = false; やり直しボ.disabled = false;
       やり直しボ.textContent = '🔁 字にできなかった声が ' + 失敗.length + ' こ。もう一度字にする';
     }
-    function やり直す() {
-      var 列 = 失敗.slice(); 失敗 = []; if (やり直しボ) { やり直しボ.disabled = true; やり直しボ.textContent = '字にしてるよ…'; }
+    // 版24（12-22 ケンジ「混んでて字にできない が続く」）: 混んでいた時は、門が返す 待つ秒 のあとに自分でやり直す（3回まで）。だめなら 🔁
+    var 自動の回 = 0, 自動の時計 = 0;
+    function あとでやり直す(x) {
+      if (!失敗.length || !(x && x.混雑) || 自動の回 >= 3) return;
+      var 秒 = Math.max(20, Math.min(600, +x.待つ秒 || 30)); 自動の回++;
+      clearTimeout(自動の時計); 自動の時計 = setTimeout(function () { if (失敗.length) やり直す(true); }, 秒 * 1000);
+      if (やり直しボ) やり直しボ.textContent += '（' + 秒 + '秒たったら自分でもやり直すよ）';
+    }
+    function やり直す(自動) {
+      if (!自動) { 自動の回 = 0; clearTimeout(自動の時計); }
+      var 列 = 失敗.slice(), 最後 = null; 失敗 = []; if (やり直しボ) { やり直しボ.disabled = true; やり直しボ.textContent = '字にしてるよ…'; }
       列.reduce(function (p, w) {
-        return p.then(function () { return 道具.マイク.字にする(w).then(function (x) { if (x && x.文) 入れる(x.文); else 失敗.push(w); }, function () { 失敗.push(w); }); });
-      }, Promise.resolve()).then(function () { やり直しを見せる(); if (失敗.length) 道具.知らせ.出す('まだ混んでいるみたい。声は残してあるので、少ししてからもう一度押してね'); });
+        return p.then(function () { return 道具.マイク.字にする(w).then(function (x) { if (x && x.文) 入れる(x.文); else { 失敗.push(w); 最後 = x; } }, function () { 失敗.push(w); }); });
+      }, Promise.resolve()).then(function () { やり直しを見せる(); if (失敗.length) { if (!自動) 道具.知らせ.出す('まだ字にできなかったよ（' + (最後 && 最後.わけ || '混んでいる') + '）。声は残してあるよ'); あとでやり直す(最後); } else 自動の回 = 0; });
     }
     function 押す() {
       if (今) { 止める(false); return; }
@@ -628,12 +637,12 @@
         仮の字: function (文) { 仮を見せる(文); },
         片ができた: function (wav, 秒, 番) { if (秒 >= 1) 音々[番] = wav; },
         送りはじめ: function () { 待ち++; 見た目(); },
-        字になった: function (文, わけ, 番) {
+        字になった: function (文, わけ, 番, y) {
           待ち = Math.max(0, 待ち - 1); 仮を見せる('');
           var w = 音々[番]; delete 音々[番];
           if (文) 入れる(文);
-          else if (わけ && w) { // 3秒後に1回だけ自分でやり直す。だめなら残して 🔁
-            setTimeout(function () { 道具.マイク.字にする(w).then(function (x) { if (x && x.文) 入れる(x.文); else { 失敗.push(w); やり直しを見せる(); } }, function () { 失敗.push(w); やり直しを見せる(); }); }, 3000);
+          else if (わけ && w) { // 3秒後に1回だけ自分でやり直す。だめなら残して 🔁（版24: 混んでいたら 待つ秒 のあとにも自分で）
+            setTimeout(function () { 道具.マイク.字にする(w).then(function (x) { if (x && x.文) 入れる(x.文); else { 失敗.push(w); やり直しを見せる(); あとでやり直す(x && x.混雑 ? x : y); } }, function () { 失敗.push(w); やり直しを見せる(); }); }, 3000);
           } else if (わけ) 道具.知らせ.出す('字にできなかったよ（' + わけ + '）');
           見た目();
         },

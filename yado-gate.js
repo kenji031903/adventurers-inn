@@ -47,26 +47,66 @@ async function 通った人か(req) {
 
 const 聞きとりの言葉 = '冒険者の宿、愛莉、ミスト、奈央、ヒナタ、けんじ、ハンズフリー、司令塔、作業係、引き出し、小窓、頼み、本館、マスコット、根幹、プラグイン、スクリプト、クエスト、目標、記憶、サムネ、日記、保管庫、宝物、トラッカー。';
 const 音の型 = { 'audio/wav': 'wav', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/x-m4a': 'm4a' };
+// 12-22 版（ケンジ「ボイスが 混んでて字にできない が続く。別の道でなんとかならない？」）:
+//   Groq の whisper（無料の枠: 1分10回・1日の回数・1時間/1日の音の秒数に上限）に当たると 429 で止まっていた。話している間の灰色の字（3秒ごと）だけで1分の回数を使い切る。
+//   いつもの道 Groq → 429・5xx・つながらない時は すぐ Cloudflare Workers AI の whisper（門の中の AI。鍵は要らない・1日1万ニューロンの無料の分＝音で約200分・学習に使われない）。
+//   Groq が 429 を返したら retry-after（なければ60秒）の間は Groq を呼ばずに Cloudflare へ（この門の中だけの覚え）。どの道で字にしたかを 道 で返す
+let Groqの休み = 0, Groqの休みのわけ = '';
+function 字を洗う(文) {
+  文 = String(文 || '').trim();
+  if (/^(ご視聴|ご清聴|チャンネル登録|字幕|最後までご視聴|ありがとうございました[。！!]*$)/.test(文) || /ご視聴ありがとうございました/.test(文) && 文.length < 24) 文 = '';
+  return 文;
+}
+function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+async function Groqで(音, 型, 拡張, env) {
+  if (!env.GROQ_KEY) return { わけ: 'Groq の鍵がない', 次へ: true };
+  if (Date.now() < Groqの休み) return { わけ: 'Groq は休み中（' + Groqの休みのわけ + '・あと' + Math.ceil((Groqの休み - Date.now()) / 1000) + '秒）', 次へ: true, 混雑: true, 待つ秒: Math.ceil((Groqの休み - Date.now()) / 1000) };
+  const f = new FormData();
+  f.append('file', new Blob([音], { type: 型 }), 'koe.' + 拡張);
+  f.append('model', 'whisper-large-v3'); f.append('language', 'ja'); f.append('response_format', 'json'); f.append('temperature', '0'); f.append('prompt', 聞きとりの言葉);
+  let r; try { r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + String(env.GROQ_KEY).trim() }, body: f }); }
+  catch (e) { return { わけ: 'Groq につながらない', 次へ: true }; }
+  if (r.status === 429) {
+    const 秒 = Math.min(3600, Math.max(5, Math.ceil(parseFloat(r.headers.get('retry-after') || '60') || 60)));
+    const 残り = r.headers.get('x-ratelimit-remaining-requests');
+    Groqの休みのわけ = 残り === '0' ? 'Groq の1日の回数を使い切り' : 秒 > 120 ? 'Groq の音の秒数の上限' : 'Groq の1分の回数の上限';
+    Groqの休み = Date.now() + 秒 * 1000;
+    return { わけ: Groqの休みのわけ + '（429・あと' + 秒 + '秒）', 次へ: true, 混雑: true, 待つ秒: 秒 };
+  }
+  if (r.status === 401 || r.status === 403) return { わけ: 'Groq の鍵が使えない（' + r.status + '）', 次へ: true };
+  if (!r.ok) return { わけ: 'Groq のまちがい ' + r.status, 次へ: true, 混雑: r.status >= 500 };
+  let j = null; try { j = await r.json(); } catch (e) { }
+  if (!j || typeof j.text !== 'string') return { わけ: 'Groq の返事が読めない', 次へ: true };
+  return { 文: 字を洗う(j.text), 道: 'Groq' };
+}
+async function Cloudflareで(音, env) {
+  if (!env.AI || typeof env.AI.run !== 'function') return { わけ: 'Cloudflare の AI がつながっていない' };
+  try {
+    const j = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b64(音), task: 'transcribe', language: 'ja', initial_prompt: 聞きとりの言葉 });
+    if (!j || typeof j.text !== 'string') return { わけ: 'Cloudflare の返事が読めない' };
+    return { 文: 字を洗う(j.text), 道: 'Cloudflare' };
+  } catch (e) {
+    const m = String(e && e.message || e);
+    if (/4006|allocation|neuron/i.test(m)) return { わけ: 'Cloudflare の今日の無料の分を使い切り（朝9時に戻る）', 混雑: true, 待つ秒: 3600 };
+    if (/3040|capacity|429|rate/i.test(m)) return { わけ: 'Cloudflare も混んでいる', 混雑: true, 待つ秒: 30 };
+    return { わけ: 'Cloudflare のまちがい（' + m.slice(0, 60) + '）' };
+  }
+}
 async function 聞きとる(req, env) {
-  if (!env.GROQ_KEY) return 返す({ わけ: 'GROQ_KEY がまだない' }, 404);
   const 型 = String(req.headers.get('content-type') || '').split(';')[0].toLowerCase(), 拡張 = 音の型[型];
   if (!拡張) return 返す({ わけ: '音の形がちがう' }, 415);
   const 音 = await req.arrayBuffer();
   if (音.byteLength > 3200000) return 返す({ わけ: '音が長すぎる' }, 413);
   if (音.byteLength < 800) return 返す({ 文: '' }, 200);
-  const f = new FormData();
-  f.append('file', new Blob([音], { type: 型 }), 'koe.' + 拡張);
-  f.append('model', 'whisper-large-v3'); f.append('language', 'ja'); f.append('response_format', 'json'); f.append('temperature', '0'); f.append('prompt', 聞きとりの言葉);
-  let r; try { r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + String(env.GROQ_KEY).trim() }, body: f }); }
-  catch (e) { return 返す({ わけ: '聞きとりにつながらない' }, 502); }
-  if (r.status === 429) return 返す({ わけ: '混んでいる（429）', 混雑: true }, 200);
-  if (r.status === 401 || r.status === 403) return 返す({ わけ: '鍵が使えない（' + r.status + '）' }, 200);
-  if (!r.ok) return 返す({ わけ: '聞きとりのまちがい ' + r.status }, 200);
-  let j = null; try { j = await r.json(); } catch (e) { }
-  if (!j || typeof j.text !== 'string') return 返す({ わけ: '聞きとりの返事が読めない' }, 200);
-  let 文 = j.text.trim();
-  if (/^(ご視聴|ご清聴|チャンネル登録|字幕|最後までご視聴|ありがとうございました[。！!]*$)/.test(文) || /ご視聴ありがとうございました/.test(文) && 文.length < 24) 文 = '';
-  return 返す({ 文 }, 200);
+  if (!env.GROQ_KEY && !env.AI) return 返す({ わけ: 'GROQ_KEY がまだない' }, 404);
+  const g = await Groqで(音, 型, 拡張, env);
+  if (!g.次へ) return 返す(g, 200);
+  const c = await Cloudflareで(音, env);
+  if (typeof c.文 === 'string') { c.前のわけ = g.わけ; return 返す(c, 200); }
+  // 両方だめ: わけを分けて返す。混んでいる（待てば直る）時だけ 混雑 と 待つ秒
+  const 混雑 = !!(g.混雑 || c.混雑);
+  const 待ち = [g.混雑 ? g.待つ秒 || 60 : 0, c.混雑 ? c.待つ秒 || 30 : 0].filter(Boolean); // 先に空くほうを待つ
+  return 返す({ わけ: g.わけ + '／' + c.わけ, 混雑, 待つ秒: 待ち.length ? Math.min.apply(null, 待ち) : 30 }, 200);
 }
 
 // 12-18 版3 本館を起こす（愛莉「5分ごとの見張り」・ケンジOK）: 宿のサーバー（GAS）は しばらく誰も呼ばないと寝て、次の1回が遅い。
