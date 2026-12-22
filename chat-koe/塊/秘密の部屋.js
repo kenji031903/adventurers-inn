@@ -21,7 +21,7 @@
 //    絵・動く絵・音は 絵の倉（道具.絵）に、セリフはこの端末（しまう）に写して、2回目からは宿を呼ばない。
 //  背景の絵は 宿の道「秘密の背景」（個室/背景の一覧）が返す名前を「秘密の品」で読む。まだ無いときは v243 の部屋の絵 → 色だけの部屋。
 //  写していないもの: 🎤 話しかけ（ハンズフリー）・家具の並べ替えと向き・ふれあい・記念日・コルクボード・ふたりの冒険・動画を足す（送る）・BGM。
-土台.塊を登録({ 名前: '秘密の部屋', 版: 'v9', 道具: ['立体', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話'] }, function (道具) {
+土台.塊を登録({ 名前: '秘密の部屋', 版: 'v10', 道具: ['立体', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話'] }, function (道具) {
   'use strict';
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, 合 = 道具.合図, 蔵 = 道具.しまう;
@@ -747,34 +747,29 @@
       if (!r || !r.済) throw r; 蔵.書く(棚() + '動画の一覧', a);
     }).catch(function () { 動.一覧 = 前; 動.並べる(); 道具.知らせ.出す('並びをしまえなかったよ'); });
   }
-  // 動画を読む: 2MB ずつ（v243 と同じ {id, 始め, 長さ} → {b64, mime, 全体}）。1回目に読んだら 絵の倉 に置く
-  function 動画を読む(v, 進み) {
-    var かけら = [], 型 = v.mime || 'video/mp4', 全体 = v.大きさ || 0, 一度 = 2097152;
-    function 次(始め) {
-      return 道具.口.呼ぶ(道.秘密の動画を読む, { id: v.id, 始め: 始め, 長さ: 一度 }, { ms: 90000 }).then(function (r) {
+  // 動画の1切れを読む: {id, 始め, 長さ} → {b64, mime, 全体}。版10（12-22 ケンジ「動画の読み込みの速さ」）: 切れを順番に待たずに4本ずつ同時に読み、
+  //   はじめの切れが届いたらすぐ見られる（絵の倉 の 流して見る）。全部読めたら端末にしまうので、次からはすぐ
+  function 動画の切れ(v) {
+    return function (始め, 長さ) {
+      return 道具.口.呼ぶ(道.秘密の動画を読む, { id: v.id, 始め: 始め, 長さ: 長さ }, { ms: 90000 }).then(function (r) {
         if (!r || r.無 || r.隠す || typeof r.b64 !== 'string') throw new Error(r && r.わけ || '読めなかった');
         var s = atob(r.b64), u = new Uint8Array(s.length); for (var k = 0; k < s.length; k++) u[k] = s.charCodeAt(k);
-        かけら.push(u); if (r.mime) 型 = r.mime; if (+r.全体 > 0) 全体 = +r.全体;
-        var 来た = 始め + u.length; if (進み) 進み(全体 ? 来た / 全体 : 0);
-        if (u.length && (全体 ? 来た < 全体 : u.length >= 一度) && 来た < 400 * 1048576) return 次(来た);
-        return new Blob(かけら, { type: 型 });
+        return { u: u, 全体: +r.全体 || v.大きさ || 0, 型: r.mime || v.mime || 'video/mp4' };
       });
-    }
-    return 次(0);
+    };
   }
   function 再生する(v) {
     再生を閉じる();
     var 場 = 要('div', '秘-再生', 動.箱), 頭 = 部.帯(場); 要('b', '', 頭, v.題);
     部.ボタン(頭, { 絵: '✕', 形: '小', 題: '閉じる', 押す: 再生を閉じる });
     var 様 = 部.様子(場, '読んでいるよ…'), 番 = {}; 動.再生 = 番; 番.場 = 場;
-    道具.絵.取る(棚() + '秘密/動画/' + v.id, function () { return 動画を読む(v, function (p) { if (動.再生 === 番) 様.textContent = '読んでいるよ… ' + Math.round(p * 100) + '%'; }); }).then(function (u) {
-      if (動.再生 !== 番) return;
-      if (!u) { 様.textContent = '読めなかったよ'; return; }
-      様.textContent = ''; var vd = 要('video', '秘-動画', 場); vd.controls = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); vd.src = u;
-      try { var p = vd.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
-    }, function (e) { if (動.再生 === 番) 様.textContent = '読めなかったよ（' + String(e && e.message || e).slice(0, 40) + '）'; });
+    var vd = 要('video', '秘-動画', 場), 出た = false; vd.controls = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); vd.style.display = 'none';
+    番.やめる = 道具.絵.流して見る(vd, 棚() + '秘密/動画/' + v.id, { 読む: 動画の切れ(v), 型: v.mime || 'video/mp4', 大きさ: v.大きさ, 上: 400 * 1048576,
+      進み: function (p) { if (動.再生 === 番 && !出た) 様.textContent = '読んでいるよ… ' + Math.round(p * 100) + '%'; },
+      出た: function () { 出た = true; 様.textContent = ''; }, 誤り: function (e) { if (動.再生 === 番) 様.textContent = '読めなかったよ（' + String(e && e.message || e).slice(0, 40) + '）'; } });
+    vd.addEventListener('loadedmetadata', function () { vd.style.display = ''; });
   }
-  function 再生を閉じる() { var 番 = 動.再生; 動.再生 = null; if (番 && 番.場) { var vd = 番.場.querySelector('video'); if (vd) { try { vd.pause(); } catch (e) { } vd.removeAttribute('src'); } 番.場.remove(); } }
+  function 再生を閉じる() { var 番 = 動.再生; 動.再生 = null; if (番 && 番.場) { if (番.やめる) 番.やめる(); 番.場.remove(); } }
 
   // ---------------- 🎁 夢日記の宝箱（個室/宝箱 → {日記:[{日, 文}]}）
   function 宝箱を描く() {

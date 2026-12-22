@@ -19,7 +19,7 @@
 // 写真は 絵の倉（道具.絵.取る）に頼む: 1回目は宿から切れ切れに読み、2回目からは端末の中からすぐ出す。
 // 見本（🧪）のときは、しまう も 絵の倉 も別の棚（見本/）を使い、本物の写しとまぜない。
 // 絵日記は人に見せないもの。中身は鍵つきの宿の口からだけ読む（GitHub の中には何も置かない）。
-土台.塊を登録({ 名前: '絵日記', 版: 'v8', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', 'マイク'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '絵日記', 版: 'v9', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', 'マイク'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 曜 = ['日', '月', '火', '水', '木', '金', '土'];
   var 一枚の上 = 24 * 1048576;          // 写真1枚の上限（切れ切れに読むとき）
@@ -159,35 +159,35 @@
     if (先読み中 || !目録) return; 先読み中 = true;
     var 並 = 日々().reverse().filter(function (d) { return !日の写し(d); }).slice(0, 3);
     (function 次(k) {
-      if (k >= 並.length) { 先読み中 = false; return; }
+      if (k >= 並.length) { 先読み中 = false; 絵の先読み(); return; }
       呼ぶ(道.絵日記の1日, { 日: 並[k] }).then(function (r) { if (typeof r.文 === 'string') 日をしまう(並[k], r.文, r.更新); 次(k + 1); }, function () { 先読み中 = false; });
     })(0);
   }
 
-  // ---- 写真: 宿から切れ切れに来る（{b64, mime, 次}）。つないで Blob にする。宿へは一度に2枚まで
+  // 版9: いちばん新しい日の表紙も先に読んでおく（開いた時に最初に見える1枚だけ。通信を使いすぎない）
+  function 絵の先読み() { var 日 = 日々().slice(-1)[0], 名 = 日 && 升の絵(日); if (名 && !動画か(名)) 絵を取る(String(名), 日, '後').catch(function () { }); }
+
+  // ---- 写真: 宿から切れ切れに来る（{b64, mime, 次}）。つないで Blob にする。宿へは一度に5枚まで
   var 待ち列 = [], 走る = 0;
   function 順に(仕事, 先に) {
     return new Promise(function (ok, ng) { (先に ? 待ち列.unshift : 待ち列.push).call(待ち列, { 仕事: 仕事, ok: ok, ng: ng }); 回す(); });
   }
   function 回す() {
-    while (走る < 2 && 待ち列.length) (function (x) {
+    while (走る < 5 && 待ち列.length) (function (x) {
       走る++;
       Promise.resolve().then(x.仕事).then(function (v) { 走る--; x.ok(v); 回す(); }, function (e) { 走る--; x.ng(e); 回す(); });
     })(待ち列.shift());
   }
+  // 版9（12-22 ケンジ「写真の読み込みの速さ」）: 大きい写真は 1.25MB ずつ3本同時に読む（絵の倉 の 集める）。長さ を渡すと 宿は置き場所を覚えていて、棚を探し直さずに すぐ読める。
+  //   1切れが門の倉に入る大きさ（1.9MB まで）なので、ほかの端末で開いた時は宿まで行かずに門から来る。写真も一度に5枚まで（前は2枚ずつ・2MBを順番に）
   function 写真を読む(月, 名) {
-    var かけら = [], 型 = '', 来た = 0;
-    function 次(始め) {
-      return 道具.口.呼ぶ(道.絵日記の写真, { 月: 月, 名: 名, 始め: 始め }).then(function (r) {
-        if (!r || r.無 || typeof r.b64 !== 'string') return null;
+    return 道具.絵.集める({ 切れ: 1310720, 同時: 3, 上: 一枚の上, 型: 'image/jpeg', 読む: function (始め, 長さ) {
+      return 道具.口.呼ぶ(道.絵日記の写真, { 月: 月, 名: 名, 始め: 始め, 長さ: 長さ }).then(function (r) {
+        if (!r || r.無 || typeof r.b64 !== 'string') throw { わけ: r && r.わけ || '見つからない' };
         var s = atob(r.b64), u = new Uint8Array(s.length); for (var k = 0; k < s.length; k++) u[k] = s.charCodeAt(k);
-        かけら.push(u); 型 = r.mime || 型; 来た += u.length;
-        if (来た > 一枚の上) return null;
-        if (r.次 != null && +r.次 > 始め) return 次(+r.次);
-        return new Blob(かけら, { type: 型 || 'image/jpeg' });
+        return { u: u, 全体: r.全体, 型: r.mime };
       });
-    }
-    return 次(0);
+    } }).約.catch(function (e) { if (e && e.わけ) return null; throw e; });
   }
   function 絵の鍵(名, 日) { return 棚() + '絵日記/' + 名の月(名, 日) + '/' + 名; }
   // 絵を取る: 読む = 'しない'（端末にある時だけ）・'後'（列のうしろ）・'先'（列の前）

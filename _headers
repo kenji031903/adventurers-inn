@@ -1,5 +1,14 @@
 # Cloudflare Pages 用（GitHub Pages では使われない）。2026-12-18 セツナ
-# 絵・動画・音は30日覚える（中身を替えるときは、名前を替える決まり）。JSON（版.json）は毎回取りに行く。JS・CSS・HTML は Pages の既定（毎回確かめる）
+# 絵・動画・音は30日覚える（中身を替えるときは、名前を替える決まり）。JSON（版.json）は毎回取りに行く。HTML は既定（毎回確かめる）
+# 宿の JS・CSS は ?v=版 を付けて読む（版が上がれば別の住所になる）。だから手元の写しをすぐ使い、裏で確かめる（12-22 セツナ。前は開くたびに59個を1つずつ門に確かめてから動いていた）
+/chat-koe/*.js
+  Cache-Control: public, max-age=60, stale-while-revalidate=2592000
+/chat-koe/*.css
+  Cache-Control: public, max-age=60, stale-while-revalidate=2592000
+/*.svg
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/*.jpg
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /*.webm
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /*.mp4

@@ -210,8 +210,12 @@
   function 待ちを鳴らす() { var a = 待ちの曲; if (!a || !a.getAttribute('data-曲')) return; 待ちの曲 = null; try { var p = a.play(); if (p && p.catch) p.catch(function () { 待ちの曲 = a; }); } catch (e) { } }
   document.addEventListener('pointerdown', 待ちを鳴らす, true);
   document.addEventListener('keydown', 待ちを鳴らす, true);
+  // 12-22（ケンジ「読み込みの速さ」）: 開いてすぐは、曲（1本 約0.8MB）を読みに行かない。部屋の絵と動く子が先に届くように、4秒たつか、どこかを押すまで待つ
+  var 曲の待ち = 0;
+  function まだ早い() { try { return performance.now() < 4000 && !(navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) { return false; } }
   var BGMの口 = Object.freeze({
     流す: function (場所, o) {
+      clearTimeout(曲の待ち); if (まだ早い()) { 曲の待ち = setTimeout(function () { if (!document.hidden) BGMの口.流す(場所, o); else document.addEventListener('visibilitychange', function f() { if (document.hidden) return; document.removeEventListener('visibilitychange', f); BGMの口.流す(場所, o); }); }, 4000 - performance.now() + 20); return; }
       o = o || {}; var 先 = Math.max(0, Math.min(1, o.音量 == null ? 0.35 : +o.音量));
       try {
         if (!曲.a) { 曲.a = new Audio(); 曲.a.preload = 'auto'; }
@@ -221,7 +225,7 @@
         音を寄せる(a, 先, o.秒 || 1.2);
       } catch (e) { }
     },
-    止める: function (秒) { var a = 曲.a; if (!a) return; 音を寄せる(a, 0, 秒 || 0.4, function () { try { a.pause(); } catch (e) { } a.removeAttribute('data-曲'); }); },
+    止める: function (秒) { clearTimeout(曲の待ち); var a = 曲.a; if (!a) return; 音を寄せる(a, 0, 秒 || 0.4, function () { try { a.pause(); } catch (e) { } a.removeAttribute('data-曲'); }); },
     音量: function (v, 秒) { if (曲.a && !曲.a.paused) 音を寄せる(曲.a, Math.max(0, Math.min(1, +v || 0)), 秒 || 0.4); },
     断られたら: function (f) { if (typeof f === 'function') { 断られ聞き.push(f); if (断られた && 待ちの曲) f(); } }
   });

@@ -1,3 +1,7 @@
+// 動く絵 版17（12-22 ケンジ「動画の読み込みの速さをもっと速く」）: 家の動く服は、全部届くのを待たずに 届いた分から動かす（前は1〜4MBを受けとり終わるまで1こま目のまま待っていた）。
+//   ・流す(): 1回の取りに行きで、届いた分を <video> に足しながら（MediaSource）、終わったら そのまま端末の倉にしまう（二重に読まない）。使えないブラウザ・途中で落ちた時は、前と同じ「全部届いてから」
+//   ・細い回線で途中で止まらないよう、最後まで動き続けられる見込みが立ってから動き出す　・同じ動画を2か所で出す時は1回の取りに行きを分ける
+//   ・大きい方を出す所で、ふだんの大きさが端末にあれば、それをすぐ出して、大きい方が届いたら続きから入れ替える（画質は前と同じ所に着く）
 // 動く絵 版16（12-22 ケンジ「愛莉の星空ドレスだけ まだ粗がある」）: 星空ドレスを、別の切り抜き方で全部作り直した（足首の削れ・髪のすきまの白・手の欠け）。中身だけ替えたので、しまった古い動画を使わないよう 星空ドレスだけ印と1こま目の名を新しく
 // 動く絵 版15（12-22 ケンジ「なおの椅子で休む動画、消しちゃっていいよ」）: 奈央・メイド服の 座る を出さない（外した表・整える）
 // 動く絵 版14（12-22 ケンジ「みんな画質が荒いから良くしたい」）: 家の動く服を、いちばん大きい元の動画から作り直した（大きさ・なめらかさ・ふち）。
@@ -22,7 +26,7 @@
 // 動画そのものは 絵の倉 に置く（2回目からは端末の中から）。ここは「抜いて描く」だけ。
 // 軽さの決まり: 描く大きさは高さ 320 まで（半分の大きさ）・1秒に15こま・見えていないときと画面が隠れたときは止める。
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
-土台.塊を登録({ 名前: '動く絵', 版: 'v16', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v17', 道具: ['動く絵', '絵', 'しまう', '口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 高さの上 = 640, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -106,7 +110,7 @@
   // 版14: 家の動く服（透明つき・切ってある）。<video> をそのまま出す
   var 中の高さ = 640;
   function 動画で出す(親, o) {
-    var 前 = o.前 || null, 止めた = false, 出た = false, v = null, 見張り = null, 見える = true, 回 = 0, 針 = 0;
+    var 前 = o.前 || null, 止めた = false, 出た = false, v = null, 替え = null, 見張り = null, 見える = true, 回 = 0, 針 = 0;
     var 大 = (親.clientHeight || 0) * (window.devicePixelRatio || 1) > 中の高さ * 1.15;
     if (getComputedStyle(親).position === 'static') 親.style.position = 'relative';
     var 絵 = document.createElement('img'); 絵.className = '動-静止'; 絵.alt = ''; 絵.src = 止め絵(o.鍵); 絵.hidden = !!前; 親.appendChild(絵); // 前の動きがあれば残し、なければ その動きの1こま目
@@ -115,30 +119,95 @@
     function 回す() {
       if (止めた || !v) return;
       if (!見える || document.hidden) { if (!v.paused) v.pause(); return; }
-      if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () { }); }
+      if (v.paused && !v.__待つ) { var p = v.play(); if (p && p.catch) p.catch(function () { }); }
     }
+    // 1本の <video> を作って重ね、動き出したら前のものと入れ替える。元 = 端末の中の住所か、流れ（流す の返り）
+    function 置く(元, 大きい, 続き) {
+      if (止めた) return;
+      var w = document.createElement('video'), 前の = v; w.className = '動-絵'; w.muted = true; w.playsInline = true; w.loop = true; w.preload = 'auto'; w.setAttribute('muted', ''); w.setAttribute('playsinline', ''); w.disablePictureInPicture = true;
+      w.style.position = 'absolute'; w.style.opacity = '0'; // 動き出すまでは見えないまま重ねて待つ（場所を取らない）
+      if (前の && 出た) 替え = w; else { if (前の) 片づける(前の); v = w; }
+      function 出す時() {
+        if (止めた || (v !== w && 替え !== w)) return;
+        if (替え === w) { 替え = null; w.style.position = ''; w.style.opacity = ''; v = w; 見張る(w); 片づける(前の); } else 見せる();
+      }
+      w.addEventListener('playing', function () { if (w.requestVideoFrameCallback) w.requestVideoFrameCallback(出す時); setTimeout(出す時, w.requestVideoFrameCallback ? 250 : 60); }, { once: true });
+      w.addEventListener('error', function () { if (!w.getAttribute('src')) return; if (替え === w) { 替え = null; 片づける(w); return; } if (v !== w || 止めた) return; if (!出た) return だめ(大きい); 立て直す(w, 大きい); }, { once: true });
+      if (typeof 元 === 'string') { w.src = 元; if (続き) w.addEventListener('loadedmetadata', function () { try { w.currentTime = 前の.currentTime % (w.duration || 1); } catch (e) { } }, { once: true }); }
+      else { w.__待つ = true; w.__放す = 元.つなぐ(w, function () { w.__待つ = false; 回す(); }); }
+      親.appendChild(w);
+      if (替え === w) { var q = w.play(); if (q && q.catch) q.catch(function () { }); } else { 見張る(w); 回す(); }
+    }
+    // 動き出したあとに流れが切れた（電波が切れた など）: 1こま目に戻して、全部を読み直してから入れ替える
+    function 立て直す(w, 大きい) {
+      var 名 = 倉の鍵(o.鍵) + (大きい ? '大' : ''); if (typeof 流しだめ[名] === 'number' && 流しだめ[名] > 3) return; 流しだめ[名] = (流しだめ[名] || 0) + 1; 絵.hidden = false; 出た = false;
+      針 = setTimeout(function () { if (!止めた) 道具.絵.取る(名, 服を読む(o.鍵, 大きい)).then(function (u) { if (u && !止めた) 置く(u, 大きい); }, function () { 立て直す(w, 大きい); }); }, 1500);
+    }
+    function 見張る(w) { if (!window.IntersectionObserver) return; if (見張り) 見張り.disconnect(); 見張り = new IntersectionObserver(function (l) { 見える = l[l.length - 1].isIntersecting; 回す(); }); 見張り.observe(w); }
+    function 片づける(w) { if (!w) return; if (w.__放す) w.__放す(); try { w.pause(); } catch (e) { } w.removeAttribute('src'); try { w.load(); } catch (e) { } if (w.parentNode) w.parentNode.removeChild(w); }
     function 読む(大きい) {
       if (止めた) return;
-      道具.絵.取る(倉の鍵(o.鍵) + (大きい ? '大' : ''), 服を読む(o.鍵, 大きい)).then(function (u) {
-        if (止めた) return; if (!u) return だめ(大きい);
-        if (v) v.remove();
-        v = document.createElement('video'); v.className = '動-絵'; v.muted = true; v.playsInline = true; v.loop = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disablePictureInPicture = true;
-        v.style.position = 'absolute'; v.style.opacity = '0'; // 動き出すまでは見えないまま重ねて待つ（場所を取らない）
-        v.addEventListener('playing', function () {
-          if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(見せる); setTimeout(見せる, v.requestVideoFrameCallback ? 250 : 60);
-        }, { once: true });
-        v.addEventListener('error', function () { if (v && v.getAttribute('src')) だめ(大きい); }, { once: true });
-        v.src = u; 親.appendChild(v);
-        if (window.IntersectionObserver) { if (見張り) 見張り.disconnect(); 見張り = new IntersectionObserver(function (l) { 見える = l[l.length - 1].isIntersecting; 回す(); }); 見張り.observe(v); }
-        回す();
-      }, function () { だめ(大きい); });
+      var 鍵 = 倉の鍵(o.鍵) + (大きい ? '大' : '');
+      道具.絵.あるなら(鍵).then(function (u) {
+        if (止めた) return; if (u) return 置く(u, 大きい);
+        if (!大きい || 出た) return 届ける();
+        return 道具.絵.あるなら(倉の鍵(o.鍵)).then(function (小) { // ふだんの大きさがあれば、先にそれで動かす
+          if (止めた) return; if (!小) return 届ける();
+          置く(小, false);
+          道具.絵.取る(鍵, 服を読む(o.鍵, true)).then(function (大u) { if (大u && !止めた) 置く(大u, true, true); }, function () { });
+        });
+      }).catch(function () { だめ(大きい); });
+      function 届ける() { var 流 = 流す(o.鍵, 大きい); if (流) return 置く(流, 大きい); 道具.絵.取る(鍵, 服を読む(o.鍵, 大きい)).then(function (u) { if (u) 置く(u, 大きい); else だめ(大きい); }, function () { だめ(大きい); }); }
     }
-    function だめ(大きい) { if (止めた || 出た) return; if (大きい) return 読む(false); if (++回 < 4) 針 = setTimeout(function () { 読む(大); }, 回 * 5000); }
+    function だめ(大きい) { if (止めた || 出た) return; 流しだめ[倉の鍵(o.鍵) + (大きい ? '大' : '')] = 1; if (大きい) return 読む(false); if (++回 < 4) 針 = setTimeout(function () { 読む(大); }, 回 * 5000); }
     function 触った() { if (v && v.paused) 回す(); } // 省電力などで動き出せなかった時は、次に触った時に
-    function 止める() { if (止めた) return; 止めた = true; clearTimeout(針); if (見張り) 見張り.disconnect(); document.removeEventListener('visibilitychange', 回す); document.removeEventListener('pointerdown', 触った); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); try { v.load(); } catch (e) { } } if (前) 前.止める(); }
-    function 消す() { 止める(); [v, 絵].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); 前を消す(); }
+    function 止める() { if (止めた) return; 止めた = true; clearTimeout(針); if (見張り) 見張り.disconnect(); document.removeEventListener('visibilitychange', 回す); document.removeEventListener('pointerdown', 触った); [v, 替え].forEach(function (w) { if (!w) return; if (w.__放す) w.__放す(); try { w.pause(); } catch (e) { } w.removeAttribute('src'); try { w.load(); } catch (e) { } }); if (前) 前.止める(); }
+    function 消す() { 止める(); [v, 替え, 絵].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); 前を消す(); }
     if (軽いか()) { 絵.hidden = false; 前を消す(); } else { document.addEventListener('visibilitychange', 回す); document.addEventListener('pointerdown', 触った, { passive: true }); 読む(大); }
     return { 止める: 止める, 消す: 消す, 出たか: function () { return 出た; } };
+  }
+  // 版16: 流す(鍵, 大きい) → {つなぐ(video, 動いてよい) → 放す()} か null（このブラウザではできない・前にだめだった）
+  //   1回の fetch を みんなで分ける。届いた分はためておき、後からつないだ <video> には頭から渡す。全部届いたら 絵の倉 へ
+  var 流れ中 = {}, 流しだめ = {}, 流す型 = 'video/webm; codecs="vp9"';
+  function 流せるか() { try { return typeof MediaSource === 'function' && MediaSource.isTypeSupported(流す型) && typeof ReadableStream === 'function'; } catch (e) { return false; } }
+  function 流す(鍵, 大きい) {
+    var 名 = 倉の鍵(鍵) + (大きい ? '大' : '');
+    if (流しだめ[名] || !流せるか()) return null;
+    if (流れ中[名]) return 流れ中[名];
+    var 片 = [], 来た = 0, 全 = 0, 終 = false, 誤 = null, 客 = [], 始め = Date.now(), 頭の量 = 0, 止め = typeof AbortController === 'function' ? new AbortController() : null;
+    function 知らせる() { 客.slice().forEach(function (f) { f(); }); }
+    function おわる(e) { 誤 = e || null; 終 = true; if (流れ中[名] === 我) delete 流れ中[名]; 知らせる(); }
+    var 我 = 流れ中[名] = {
+      つなぐ: function (v, 動いてよい) {
+        var ms = new MediaSource(), u = URL.createObjectURL(ms), sb = null, i = 0, 放した = false, 動いた = false;
+        function 動けるか() { // 届く速さから、動かし始めても最後まで追いつかれないと見込めるか
+          if (動いた || 放した || !(v.duration > 0) || v.readyState < 2) return;
+          var 秒 = (Date.now() - 始め) / 1000, 残り秒 = 終 ? 0 : 全 && 来た - 頭の量 > 32768 ? (全 - 来た) / ((来た - 頭の量) / Math.max(0.02, 秒)) : 1e9;
+          if (残り秒 > v.duration * 0.9) return;
+          動いた = true; 動いてよい();
+        }
+        function 足す() {
+          if (放した || !sb || sb.updating || ms.readyState !== 'open') return;
+          if (誤) { try { ms.endOfStream('network'); } catch (e) { } return; }
+          if (i < 片.length) { try { sb.appendBuffer(片[i++]); } catch (e) { 誤 = e; try { ms.endOfStream('decode'); } catch (x) { } } return; }
+          if (終) try { ms.endOfStream(); } catch (e) { }
+          動けるか();
+        }
+        ms.addEventListener('sourceopen', function () { if (放した || sb) return; try { sb = ms.addSourceBuffer(流す型); } catch (e) { return; } sb.addEventListener('updateend', function () { 動けるか(); 足す(); }); 足す(); });
+        v.addEventListener('loadeddata', 動けるか); 客.push(足す); v.src = u;
+        return function () { if (放した) return; 放した = true; URL.revokeObjectURL(u); 客 = 客.filter(function (f) { return f !== 足す; }); if (!客.length && !終 && 全 && 来た < 全 * 0.6 && 止め) 止め.abort(); }; // もう誰も見ていなくて まだ半分なら、通信をやめる
+      }
+    };
+    // 宿を開いてすぐは、部屋の絵と1こま目を先に通す（動画は後ろの順番）
+    fetch(服の住所(鍵, 大きい), { signal: 止め ? 止め.signal : undefined, priority: performance.now() < 6000 ? 'low' : 'auto' }).then(function (r) {
+      if (!r.ok || !r.body) throw new Error('動く服 ' + r.status);
+      全 = r.headers.get('content-encoding') ? 0 : +r.headers.get('content-length') || 0; var 読み手 = r.body.getReader();
+      return (function 次() { return 読み手.read().then(function (x) { if (x.done) return; if (!片.length) { 始め = Date.now(); 頭の量 = x.value.length; } 片.push(x.value); 来た += x.value.length; 知らせる(); return 次(); }); })();
+    }).then(function () {
+      if (全 && 来た !== 全) throw new Error('途中で切れた');
+      道具.絵.取る(名, function () { return new Blob(片, { type: 'video/webm' }); }).catch(function () { }); おわる();
+    }).catch(function (e) { おわる(e || new Error('途中で切れた')); });
+    return 我;
   }
   function 四すみの色(a, w, h) { var s = [0, 0, 0], q = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4]; q.forEach(function (i) { s[0] += a[i]; s[1] += a[i + 1]; s[2] += a[i + 2]; }); return [s[0] / 4, s[1] / 4, s[2] / 4]; }
   // 背景の色を見つけて透明にする（自動は四すみの色）。縁はやわらかく
@@ -180,10 +249,11 @@
   function 星空か(鍵) { return String(鍵).indexOf('愛莉_星空ドレス_') >= 0; }
   function 倉の鍵(鍵) { 鍵 = 新しい名(鍵); return String(鍵).indexOf('gh:') === 0 ? '動く絵/' + 鍵 + (星空か(鍵) ? '@7' : '@6') : '動く絵/' + 鍵; } // @7: 12-22 星空ドレスだけ切り抜き直した。 // @6: 12-22 元の動画から作り直した。@5: 12-21 星空ドレスの白いふちをもう一度落とした。@3: 12-19 星空ドレスの白い縁を落として作り直した
   function 新しい名(鍵) { return /^gh:愛莉_星空ドレス_.+\.mp4$/.test(String(鍵)) ? String(鍵).replace(/\.mp4$/, '.webm') : 鍵; }
+  function 服の住所(id, 大きい) { return 家の動く服 + (大きい ? encodeURIComponent('大') + '/' : '') + encodeURIComponent(新しい名(String(id)).slice(3)) + (星空か(id) ? '?v=1222c' : '?v=1222b'); }
   function 服を読む(id, 大きい) {
     id = 新しい名(id);
     return function () {
-      if (String(id).indexOf('gh:') === 0) return fetch(家の動く服 + (大きい ? encodeURIComponent('大') + '/' : '') + encodeURIComponent(String(id).slice(3)) + (星空か(id) ? '?v=1222c' : '?v=1222b')).then(function (r) { return r.ok ? r.blob() : null; });
+      if (String(id).indexOf('gh:') === 0) return fetch(服の住所(id, 大きい)).then(function (r) { return r.ok ? r.blob() : null; });
       return 道具.口.呼ぶ(道具.道.動く服の中身, { id: id }).then(function (r) {
         var b64 = r && (r.b64 || r.文); if (!b64) return null;
         var t = atob(b64), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
