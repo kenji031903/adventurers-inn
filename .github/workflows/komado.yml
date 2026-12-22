@@ -5,7 +5,7 @@ name: 小窓を組み立てる
 on:
   push:
     branches: [main]
-    paths: ['komado-app/**', '.github/workflows/komado.yml', '.github/komado-test.sh', '.github/line-test.sh', '.github/inn-server.mjs', '.github/mascot-test.js']
+    paths: ['komado-app/**', '.github/workflows/komado.yml', '.github/komado-test.sh', '.github/line-test.sh', '.github/inn-server.mjs', '.github/mascot-test.js', '.github/mascot3-test.sh', '.github/yubi.js', '.github/cdp.js']
   workflow_dispatch:
 permissions:
   contents: write
@@ -28,6 +28,8 @@ jobs:
           gradle --no-daemon assembleRelease
           gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line
           mkdir -p ../out && cp app/build/outputs/apk/release/*.apk ../out/komado2-release-unsigned.apk && cp app/build/outputs/apk/debug/*.apk ../out/komado2-debug-mihon.apk
+      - name: 前の版の試し用（くらべるため。komado-build 枝に置いてある分）
+        run: git fetch -q --depth 1 origin komado-build && git show FETCH_HEAD:komado2-debug-mihon.apk > out/前の版.apk && git show FETCH_HEAD:元.txt || true
       - name: KVM を使えるようにする
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

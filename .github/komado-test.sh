@@ -5,6 +5,8 @@ O=out; P=jp.kenji.komado2
 # 見本の宿（倉庫の中身をこの機械で出す）。エミュレータの localhost:8788 をここへつなぐ
 inn() { node --no-warnings .github/inn-server.mjs 8788 > $O/見本の宿.log 2>&1 & I=$!; adb reverse tcp:8788 tcp:8788; sleep 1; }
 inn
+bash .github/mascot3-test.sh || true   # 12-23 v3.0 枠・ピンチ・写真を選ぶ間（結果は out/v3/）
+adb uninstall jp.kenji.komado2; rm -f out/前の版.apk
 adb install -r -g $O/komado2-debug-mihon.apk
 adb install -r koe-no-mado/shin-komado-v0.4.apk || true   # 前の試作が入っているときに「消しますか」が出るか
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
@@ -142,7 +144,7 @@ adb logcat -d | grep -E 'KOMADO_(TOGGLE|REBUILD|TABS|READY|MOTION)' >> $K; js �
 i=0; for x in ミスト:ミスト_アオザイ_ 愛莉:愛莉_星空ドレス_ セツナ:セツナ_; do i=$((i+1)); n=${x%%:*}; m=${x##*:}; js 押す $n; sleep 6; adb logcat -c; adb shell am start -n $P/.ToggleActivity; sleep 2; adb shell am start -n $P/.ToggleActivity; echo "しまう・出す $n:" >> $K; wait_ready "ready $m"; done
 adb logcat -d | grep -E 'AndroidRuntime|FATAL' >> $K
 # ケンジに渡す署名ずみの版が入るか（試し用と鍵がちがうので、いったん消してから）
-S=$(ls koe-no-mado/komado2-v*.apk 2>/dev/null | tail -1)
-if [ -n "$S" ]; then V=$(ls koe-no-mado/komado2-v*.apk | tail -2 | head -1); adb uninstall $P; adb install "$V" > $O/署名の試し.txt 2>&1; echo "$V の上に上書き" >> $O/署名の試し.txt; adb install -r "$S" >> $O/署名の試し.txt 2>&1; echo "$S" >> $O/署名の試し.txt; adb shell dumpsys package $P | grep -E 'versionName|signatures' >> $O/署名の試し.txt; fi
+S=$(ls koe-no-mado/komado2-v*.apk 2>/dev/null | sort -V | tail -1)
+if [ -n "$S" ]; then V=$(ls koe-no-mado/komado2-v*.apk | sort -V | tail -2 | head -1); adb uninstall $P; adb install "$V" > $O/署名の試し.txt 2>&1; echo "$V の上に上書き" >> $O/署名の試し.txt; adb install -r "$S" >> $O/署名の試し.txt 2>&1; echo "$S" >> $O/署名の試し.txt; adb shell dumpsys package $P | grep -E 'versionName|signatures' >> $O/署名の試し.txt; fi
 grep -E 'KOMADO_|AndroidRuntime: |AndroidRuntime|FATAL|chromium.*(Uncaught|Error)' $O/logcat.txt > $O/要点.txt
 true

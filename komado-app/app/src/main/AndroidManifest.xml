@@ -67,7 +67,9 @@
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
 
-        <activity android:name=".PickActivity" android:exported="false"
+        <!-- 選ぶ画面は自分だけの束に置く（taskAffinity 空）。同じ束だと、選び終わった時に まるごとの宿が前に出てしまう -->
+        <activity android:name=".PickActivity" android:exported="false" android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|smallestScreenSize"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="false" />
 
         <service android:name=".FloatService" android:exported="false"

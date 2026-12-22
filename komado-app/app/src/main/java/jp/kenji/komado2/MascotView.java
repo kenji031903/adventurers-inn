@@ -29,8 +29,8 @@ final class MascotView extends FrameLayout {
     private final ImageView still;
     private WebView motion;
     private ObjectAnimator breath;
-    private String motionKey = "";
-    private boolean paused, readyOnce, pageDone;
+    private String motionKey = "-";
+    private boolean paused, stopped, readyOnce, pageDone;
 
     MascotView(Context c) {
         super(c);
@@ -62,12 +62,20 @@ final class MascotView extends FrameLayout {
         post(() -> { if (getHeight() > 0) still.setMaxWidth(Math.round(getHeight() * 1.1f)); still.setPivotX(still.getWidth() / 2f); still.setPivotY(still.getHeight()); if (!breath.isStarted() && motion == null) breath.start(); });
     }
 
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); if (h != oh && h > 0) post(() -> { still.setMaxWidth(Math.round(getHeight() * 1.1f)); still.setPivotX(still.getWidth() / 2f); still.setPivotY(still.getHeight()); }); }
+
     boolean hasMotion() { return motion != null; }
+    /** 今出している動く子の名の頭（止まった絵なら空） */
+    String motionName() { return motionName; }
+    private String motionName = "", sizeDir = "";
+    private boolean staying;
+    /** メニューの間は歩かせない */
+    void stay(boolean b) { if (b == staying) return; staying = b; if (motion != null && pageDone) motion.evaluateJavascript("window.__stay&&__stay(" + b + ")", null); }
 
     /** 12-22 v2.9 立て直し: 動画の頁だけを捨てて、次の setMotion で一から作る。この枠そのもの（画面の上の置き場）は外さないので、灯・札・宿の窓の重なりは変わらない */
     void reset() {
         if (motion != null) { removeView(motion); motion.destroy(); motion = null; }
-        motionKey = ""; readyOnce = false; pageDone = false;
+        motionKey = "-"; motionName = ""; readyOnce = false; pageDone = false;
         still.setVisibility(View.VISIBLE);
     }
 
@@ -78,8 +86,12 @@ final class MascotView extends FrameLayout {
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     void setMotion(String key, boolean big, MotionStore store, Host host) {
         if (key == null) key = "";
-        if ((key + big).equals(motionKey)) return;
-        motionKey = key + big;
+        String dir = PAGE + "m/" + (big ? android.net.Uri.encode("大") + "/" : "");
+        if (key.equals(motionKey)) { // 同じ子のまま大きさだけ替わった: 頁は作り直さず、動画の細かさだけ入れ替える
+            if (motion != null && !dir.equals(sizeDir)) { sizeDir = dir; motion.evaluateJavascript("window.__size&&__size(" + org.json.JSONObject.quote(dir) + ")", null); }
+            return;
+        }
+        motionKey = key; motionName = key; sizeDir = dir;
         if (motion != null) { removeView(motion); motion.destroy(); motion = null; }
         still.setVisibility(View.VISIBLE);
         if (key.isEmpty()) { if (breath != null && !breath.isStarted()) breath.start(); return; }
@@ -107,11 +119,11 @@ final class MascotView extends FrameLayout {
                 catch (MotionStore.No e) { return answer(e.status, e.getMessage(), null); }
                 catch (Exception e) { return answer(500, "端末から読めない", null); }
             }
-            @Override public void onPageFinished(WebView v, String url) { if (v != motion) return; pageDone = true; if (paused) pauseBreath(true); }
+            @Override public void onPageFinished(WebView v, String url) { if (v != motion) return; pageDone = true; if (paused) pauseBreath(true); if (staying) v.evaluateJavascript("window.__stay&&__stay(true)", null); }
         });
         addView(w, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         motion = w;
-        String q = "?k=" + android.net.Uri.encode(key) + "&b=" + android.net.Uri.encode(PAGE + "m/" + (big ? android.net.Uri.encode("大") + "/" : ""));
+        String q = "?k=" + android.net.Uri.encode(key) + "&b=" + android.net.Uri.encode(dir);
         String html;
         try (java.io.InputStream in = getContext().getAssets().open("mascot.html")) {
             java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
@@ -133,7 +145,8 @@ final class MascotView extends FrameLayout {
 
     /** 見えない間は止める（電池）。動く子のときは動画も止める */
     void pauseBreath(boolean p) {
-        paused = p;
+        if (paused == p && !(p && pageDone && motion != null && !stopped)) return;
+        paused = p; stopped = p && pageDone;
         if (motion != null) { if (!pageDone) return; motion.evaluateJavascript(p ? "window.__pause&&__pause()" : "window.__resume&&__resume()", null); if (p) motion.onPause(); else motion.onResume(); return; }
         if (breath == null) return; if (p) breath.pause(); else breath.resume();
     }

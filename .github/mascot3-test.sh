@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# 12-23 小窓 v3.0 の試し（エミュレータ）。結果は out/v3/。
+#  ・寝ている子にさわってメニューを開く・閉じる（5人・左右のはし・横向き）で、絵の全部が枠に入っているか。写しと「動画のどこに絵があるか」を残し、あとで画素でくらべる
+#  ・前の版（komado-build 枝の分）でも同じことをして、けんじの見た切れ方が出るか
+#  ・2本の指で大きさ（下限・上限・覚える・上書きしても残る・メニューが開かない）　・写真を選ぶ間は引っこみ、終わる・やめる・戻らない のどれでも元に戻る
+set -x
+P=jp.kenji.komado2; D=out/v3; mkdir -p $D; T=$D/試し.txt; : > $T
+say() { echo "$*" >> $T; }
+shot() { adb exec-out screencap -p > "$D/$1.png"; }
+cdp() { PID=$(adb shell pidof $P | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null; timeout 20 node .github/cdp.js 9222 "$1" "$2"; }
+fit() { adb logcat -d -s KOMADO:V | grep KOMADO_FIT | tail -1 | sed 's/.*KOMADO_FIT //' | tr -d '\r'; }
+測る="(function(){var v=document.querySelector('video.今');if(!v)return '絵なし';var c=document.createElement('canvas'),k=240/v.videoHeight;c.height=240;c.width=Math.round(v.videoWidth*k);var x=c.getContext('2d');x.drawImage(v,0,0,c.width,c.height);var a=x.getImageData(0,0,c.width,c.height).data,l=1e9,t=1e9,r=-1,b=-1;for(var i=3,n=0;i<a.length;i+=4,n++)if(a[i]>60){var X=n%c.width,Y=(n/c.width)|0;if(X<l)l=X;if(X>r)r=X;if(Y<t)t=Y;if(Y>b)b=Y}return JSON.stringify({m:今,向:document.body.getAttribute('data-向き')||'1',v:[v.videoWidth,v.videoHeight],w:[innerWidth,innerHeight],box:[l/c.width,t/c.height,(r+1)/c.width,(b+1)/c.height]})})()"
+pose() { cdp '!chat-koe' "(function(){clearTimeout(時計);見せる('$1',function(){});return '$1'})()" >> $T; }
+rec() { shot "$1"; say "写 $1 | $(fit) | $(cdp '!chat-koe' "$測る")"; }
+put() { say "$(cdp chat-koe "YadoKomado.setSetting('$1',JSON.stringify($2))")"; }
+start() { adb install -r -g "$1"; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell pm grant $P android.permission.RECORD_AUDIO; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb logcat -c
+  adb shell am start -W -n $P/.MainActivity; for t in $(seq 1 40); do adb logcat -d | grep -q KOMADO_READY_MS && break; sleep 1; done; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 5; }
+kid() { put mascot "'$1'"; put mascotMotion "'$2'"; for t in $(seq 1 30); do adb logcat -d | grep -q "KOMADO_MOTION ready $2" && break; sleep 1; done; sleep 1; }
+SZ=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SZ%x*}; H=${SZ#*x}; say "画面 $W x $H 細かさ $(adb shell wm density)"
+
+if [ -s out/前の版.apk ]; then # ---------- 前の版: 同じこわれ方が出るか
+  start out/前の版.apk; say "== 前の版 $(adb shell dumpsys package $P | grep versionName)"
+  put mascotScale 1.75; kid セツナ セツナ_; pose 寝る; sleep 2; shot 前_1_寝る
+  M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}'); say "マスコット $M"
+  adb shell input tap $M; sleep 3; shot 前_2_メニュー; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 前_3_閉じた
+  adb uninstall $P
+fi
+
+start out/komado2-debug-mihon.apk; say "== 今の版 $(adb shell dumpsys package $P | grep versionName)"
+put mascotScale 1.75
+at() { set -- $(fit) ; echo "$1 $2 $3 $4"; }
+center() { set -- $(at); echo "$(( $1 + $3 / 2 )) $(( $2 + $4 * 3 / 4 ))"; }
+for x in セツナ:セツナ_:寝る 愛莉:愛莉_星空ドレス_:寝る 奈央:奈央_メイド服_:寝る 愛莉:愛莉_スタークウェーサー_:歩く ミスト:ミスト_アオザイ_:話す; do
+  IFS=: read n m q <<< "$x"; kid $n $m
+  for side in 左 右; do
+    pose 立つ; sleep 1; C=$(center); [ $side = 左 ] && X=5 || X=$((W-5)); adb shell input swipe $C $X $((H*62/100)) 500; sleep 1
+    pose $q; sleep 1.5; rec ${m}${side}_1_$q
+    adb shell input tap $(center); sleep 0.6; shot ${m}${side}_2_開く途中; sleep 2.4; rec ${m}${side}_3_メニュー
+    pose $q; sleep 1.5; rec ${m}${side}_4_メニュー中に$q
+    adb shell input keyevent KEYCODE_BACK; sleep 1.5; rec ${m}${side}_5_閉じた
+    sleep 1; adb shell input tap $(center); sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 1.5; rec ${m}${side}_6_もう一度
+  done
+done
+say "== 横向き"; kid セツナ セツナ_; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
+pose 寝る; sleep 1.5; rec 横_1_寝る; adb shell input tap $(center); sleep 3; rec 横_2_メニュー; adb shell input keyevent KEYCODE_BACK; sleep 1.5; rec 横_3_閉じた
+adb shell settings put system user_rotation 0; sleep 3; rec 縦に戻した
+
+say "== 2本の指"; adb root; sleep 4; adb wait-for-device; adb reverse tcp:8788 tcp:8788; sleep 1
+EV=$(adb shell getevent -pl | tr -d '\r' | awk '/add device/{d=$NF} /ABS_MT_POSITION_X/{print d; exit}'); MX=$(adb shell getevent -pl $EV | tr -d '\r' | grep ABS_MT_POSITION_X | sed 's/.*max \([0-9]*\).*/\1/'); MY=$(adb shell getevent -pl $EV | tr -d '\r' | grep ABS_MT_POSITION_Y | sed 's/.*max \([0-9]*\).*/\1/'); say "指の口 $EV $MX $MY"
+pinch() { node .github/yubi.js $EV $MX $MY $W $H "$1" "$2" > /tmp/y.sh; adb push /tmp/y.sh /data/local/tmp/y.sh >/dev/null; adb shell sh /data/local/tmp/y.sh; sleep 2; }
+two() { set -- $(at) $1; local cx=$(($1+$3/2)) cy=$(($2+$4/2)); echo $cx $cy; }
+put mascotScale 1; pose 立つ; sleep 1; C=$(center); adb shell input swipe $C $((W/2)) $((H/2)) 500; sleep 1; rec 指_0
+adb logcat -c; put mascotScale 1.01; sleep 1; read cx cy <<< $(two)
+pinch "$cx,$cy>$cx,$((cy-120))" "$((cx+150)),$((cy+150))>$((cx+300)),$((cy+420))"; rec 指_1_広げた; say "$(adb logcat -d | grep -E 'KOMADO_(PINCH|KIND|OPEN)')"
+read cx cy <<< $(two); pinch "$cx,$cy>$((cx+90)),$((cy+90))" "$((cx+260)),$((cy+260))>$((cx+110)),$((cy+110))"; rec 指_2_つまんだ; say "$(adb logcat -d | grep -E 'KOMADO_(PINCH|KIND|OPEN)' | tail -3)"
+for k in 1 2 3; do read cx cy <<< $(two); pinch "$cx,$cy>$cx,$((cy-10))" "$((cx+40)),$((cy+60))>$((cx+400)),$((cy+800))"; done; rec 指_3_上限; pose 寝る; sleep 1.5; rec 指_4_上限で寝る; adb shell input tap $(center); sleep 3; rec 指_5_上限でメニュー; adb shell input keyevent KEYCODE_BACK; sleep 2; pose 立つ; sleep 1
+for k in 1 2 3 4; do read cx cy <<< $(two); pinch "$cx,$cy>$cx,$cy" "$((cx+500)),$((cy-500))>$((cx+40)),$((cy-40))"; done; rec 指_6_下限; say "$(adb logcat -d | grep KOMADO_PINCH | tail -8)"
+B=$(at); adb shell input swipe $(center) $((W/3)) $((H/3)) 500; sleep 1; say "下限で引いた: $B → $(at)"; adb logcat -c; adb shell input tap $(center); sleep 3; say "下限で押した: $(adb logcat -d | grep KOMADO_KIND | tail -1)"; adb shell input keyevent KEYCODE_BACK; sleep 2
+read cx cy <<< $(two); pinch "$cx,$cy>$cx,$((cy-20))" "$((cx+60)),$((cy+60))>$((cx+240)),$((cy+240))"; S=$(cdp chat-koe "YadoKomado.getSetting('mascotScale')"); adb install -r -g out/komado2-debug-mihon.apk; adb shell am start -W -n $P/.MainActivity; sleep 12; adb shell input keyevent KEYCODE_HOME; sleep 3; say "上書きの前 $S → 後 $(cdp chat-koe "YadoKomado.getSetting('mascotScale')") 枠 $(fit)"
+
+say "== 写真を選ぶ"
+for k in 1 2 3; do adb push chat-koe/絵/セツナ_ちび.webp /sdcard/Download/tameshi$k.webp >/dev/null 2>&1 || adb push "$(ls chat-koe/絵/*.webp | head -1)" /sdcard/Download/tameshi$k.webp; done; adb shell cmd media_provider scan 2>/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/tameshi1.webp
+top() { adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.]+' | tail -1; }
+state() { say "$1: 前の画面 $(top) / $(cdp chat-koe "(function(){var t=document.querySelector('[data-試し=\"字\"]');return '書きかけ='+(t&&t.value)+' 送り='+scrollY+' 選んだ='+(window.__選||'-')})()") / $(adb logcat -d | grep -E 'KOMADO_PICK' | tail -2 | sed 's/.*KOMADO_PICK//' | tr '\n' ' ')"; }
+pick() { cdp chat-koe "(function(){window.__選='';var i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.onchange=function(){window.__選=i.files.length+'枚';setTimeout(function(){var f=i.files[0];f.arrayBuffer().then(function(b){window.__選+=' 読めた'+b.byteLength},function(e){window.__選+=' 読めない'+e})},4000)};document.body.appendChild(i);i.click();return '選ぶを押した'})()" >> $T; sleep 4; }
+L=$(adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}'); adb shell input tap $L; sleep 3
+say "$(cdp chat-koe "(function(){var t=[].slice.call(document.querySelectorAll('textarea')).filter(function(e){return e.offsetParent})[0];if(!t)return '欄なし';t.setAttribute('data-試し','字');t.value='書きかけのことば';t.dispatchEvent(new Event('input',{bubbles:true}));return '欄あり'})()")"; shot 選_0_開いている
+pick; shot 選_1_選ぶ画面; state 選んでいる間; adb shell input keyevent KEYCODE_BACK; sleep 2; shot 選_2_やめた; state やめた
+pick; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml $D/選ぶ画面.xml; XY=$(node -e "
+const s=require('fs').readFileSync('$D/選ぶ画面.xml','utf8');const m=[...s.matchAll(/<node[^>]*?(?:text|content-desc)=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"/g)].find(x=>/tameshi/.test(x[0]))||[...s.matchAll(/<node[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"[^>]*>/g)].filter(x=>/clickable=\"true\"/.test(x[0])&&/(thumb|Photo taken|item_root)/i.test(x[0])).map(x=>[0,0,x[1],x[2],x[3],x[4]])[0];if(m)console.log(Math.round((+m[2]+ +m[4])/2),Math.round((+m[3]+ +m[5])/2))"); say "押す所 $XY"
+[ -n "$XY" ] && adb shell input tap $XY; sleep 2; shot 選_3_押した; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml $D/選ぶ画面2.xml; XY=$(node -e "
+const s=require('fs').readFileSync('$D/選ぶ画面2.xml','utf8');const m=[...s.matchAll(/<node[^>]*?text=\"([^\"]*)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"/g)].find(x=>/^(Add|Add \(1\)|SELECT|Select|Open|Done)/.test(x[1]));if(m)console.log(Math.round((+m[2]+ +m[4])/2),Math.round((+m[3]+ +m[5])/2))"); [ -n "$XY" ] && adb shell input tap $XY; sleep 8; shot 選_4_選んだ; state 選んだ
+pick; adb shell input keyevent KEYCODE_HOME; sleep 2; shot 選_5_戻らずホーム; state 戻らずホーム; L=$(adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}'); adb shell input tap $L; sleep 3; shot 選_6_灯で戻った; state 灯で戻った
+adb logcat -d | grep -E 'KOMADO|AndroidRuntime|FATAL' > $D/ログ.txt
+true

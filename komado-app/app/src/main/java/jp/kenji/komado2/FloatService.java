@@ -99,6 +99,7 @@ public final class FloatService extends Service {
     private LoginKeep login;
 
     @Override public int onStartCommand(Intent i, int flags, int startId) {
+        if (i != null && i.getBooleanExtra("picked", false)) return START_STICKY; // 選んだ写真を読む許しを受けとるだけ（PickActivity）
         if (i != null && i.getBooleanExtra("fromUi", false)) goForeground(true);
         if (i != null && i.hasExtra("open")) openPanel(i.getStringExtra("open"));
         return START_STICKY;
@@ -279,7 +280,7 @@ public final class FloatService extends Service {
     void dodgeMenu(float topPx, float bottomPx) {
         menuTop = topPx; menuBottom = bottomPx;
         if (!panelOpen || fullMode || !"メニュー".equals(panelKind)) return;
-        int t = Math.round(topPx * dp), b = Math.round(bottomPx * dp), h = mascot.getHeight() > 0 ? mascot.getHeight() : mascotLp.height;
+        int t = Math.round(topPx * dp), b = Math.round(bottomPx * dp), h = mascotLp.height;
         Log.i(TAG, "KOMADO_MENU rect " + t + "-" + b + " mascot y=" + mascotLp.y + " h=" + h);
         if (b <= t) { undodge(); return; } // メニューが閉じた
         if (b - t < px(40)) return; // まだ出ている途中
@@ -299,7 +300,7 @@ public final class FloatService extends Service {
         panelKind = k == null ? "" : k;
         Log.i(TAG, "KOMADO_KIND " + panelKind);
         if (!"メニュー".equals(panelKind)) undodge();
-        if (panelOpen && !fullMode) mascot.setVisibility("メニュー".equals(panelKind) && prefs.mascotShown() ? View.VISIBLE : View.GONE);
+        if (panelOpen && !fullMode) mascotState(false);
     }
 
     void refreshNote() {
@@ -393,7 +394,8 @@ public final class FloatService extends Service {
                 Intent i = new Intent(FloatService.this, PickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 i.putExtra("multi", p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 String[] t = p.getAcceptTypes(); if (t != null && t.length > 0 && t[0] != null && !t[0].isEmpty()) i.putExtra("types", t);
-                startActivity(i);
+                pickStart();
+                try { startActivity(i); } catch (Exception ex) { Log.w(TAG, "選ぶ画面を出せない", ex); filesPicked(null); }
                 return true;
             }
         });
@@ -412,7 +414,9 @@ public final class FloatService extends Service {
         setPanelFlags(false);
         wm.addView(webBox, webLp);
         // 窓の大きさ（状態バー・下のボタンを除いた所）が分かったら、ランタンをその高さの割合の所へ置き直す
-        webBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot && lantern != null) { moveLanternTo(prefs.lanternY()); lantern.post(this::logPositions); } });
+        webBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot && lantern != null) { moveLanternTo(prefs.lanternY()); lantern.post(this::logPositions); }
+            if (r - l != or - ol && mascot != null) mascot.post(() -> { mascotLp.height = mascotH(); mascotLp.y = prefs.mascotY(mascotLp.y); mascotCx = prefs.mascotX(mascotLp.x) + standW() / 2f; fitMascot(); }); // スマホを横に・縦にした時
+        });
     }
 
     static boolean insideHost(String h) {
@@ -479,27 +483,45 @@ public final class FloatService extends Service {
         mascotLp = overlayLp(ViewGroup.LayoutParams.WRAP_CONTENT, mascotH());
         mascotLp.x = prefs.mascotX(px(12));
         mascotLp.y = prefs.mascotY(areaH() * 62 / 100);
+        mascotCx = mascotLp.x + standW() / 2f;
         mascot.setOnTouchListener(new View.OnTouchListener() {
-            float sx, sy; int x0, y0; boolean moved, longDone; final Runnable longPress = () -> { longDone = true; openPanel("設定"); };
+            float sx, sy, cx0, d0; int y0; double s0; boolean moved, longDone, pinch; final Runnable longPress = () -> { longDone = true; openPanel("設定"); };
+            // 窓は指に合わせて動く・大きさが変わるので、画面の上の場所で測る
+            private float rx(MotionEvent e, int i) { return e.getRawX() - e.getX() + e.getX(i); }
+            private float ry(MotionEvent e, int i) { return e.getRawY() - e.getY() + e.getY(i); }
+            private float gap(MotionEvent e) { return Math.max(px(24), (float) Math.hypot(rx(e, 0) - rx(e, 1), ry(e, 0) - ry(e, 1))); }
             @Override public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         stopWalk();
-                        sx = e.getRawX(); sy = e.getRawY(); x0 = mascotLp.x; y0 = mascotLp.y; moved = false; longDone = false;
+                        sx = e.getRawX(); sy = e.getRawY(); cx0 = mascotCx; y0 = mascotLp.y; moved = false; longDone = false; pinch = false;
                         main.postDelayed(longPress, 650); return true;
+                    // v3.0（12-22 ケンジ「マスコットをピンチインとかでサイズ変えられるようにしたい」）: 1本目がマスコットに乗っていれば、2本目は外に置いてもいい。
+                    //   2本目が来たら 長押し・引く・押す は全部やめる（指を全部離すまで）
+                    case MotionEvent.ACTION_POINTER_DOWN:
+                        main.removeCallbacks(longPress);
+                        if (longDone || e.getPointerCount() != 2) return true;
+                        pinch = true; d0 = gap(e); s0 = effScale(); pinchStart(); return true;
                     case MotionEvent.ACTION_MOVE:
+                        if (pinch) { if (e.getPointerCount() >= 2) pinchTo(s0 * gap(e) / d0); return true; }
+                        if (longDone) return true;
                         float dx = e.getRawX() - sx, dy = e.getRawY() - sy;
                         if (!moved && Math.hypot(dx, dy) < px(10)) return true;
-                        if (!moved) { moved = true; main.removeCallbacks(longPress); }
-                        mascotLp.x = clamp(x0 + Math.round(dx), 0, Math.max(0, areaW() - mascot.getWidth()));
-                        mascotLp.y = clamp(y0 + Math.round(dy), 0, Math.max(0, areaH() - mascot.getHeight()));
-                        wm.updateViewLayout(mascot, mascotLp); return true;
+                        if (!moved) { moved = true; main.removeCallbacks(longPress); cx0 = mascotLp.x + (mascotLp.width > 0 ? mascotLp.width : mascot.getWidth()) / 2f; } // 寝て広がっている時も、見えている所から動く
+                        mascotCx = cx0 + dx;
+                        mascotLp.y = clamp(y0 + Math.round(dy), 0, Math.max(0, areaH() - mascotLp.height));
+                        dodgeFromY = Integer.MIN_VALUE; // 自分で動かした所を、元の場所にする
+                        fitMascot(); return true;
+                    case MotionEvent.ACTION_POINTER_UP:
+                        if (pinch && e.getPointerCount() == 2) pinchEnd();
+                        return true;
                     case MotionEvent.ACTION_UP:
                         main.removeCallbacks(longPress);
-                        if (moved) prefs.mascotXY(mascotLp.x, mascotLp.y);
+                        if (pinch) { pinchEnd(); return true; }
+                        if (moved) saveMascotXY();
                         else if (!longDone) { mascot.wake(); if (panelOpen && "メニュー".equals(panelKind)) backPressed(); else openPanel("メニュー"); } // メニューの間にもう一度押すと閉じる
                         return true;
-                    case MotionEvent.ACTION_CANCEL: main.removeCallbacks(longPress); return true;
+                    case MotionEvent.ACTION_CANCEL: main.removeCallbacks(longPress); if (pinch) pinchEnd(); else if (moved) saveMascotXY(); return true;
                 }
                 return false;
             }
@@ -511,6 +533,50 @@ public final class FloatService extends Service {
         applyMotion();
     }
 
+    // ---------- v3.0 マスコットの枠（12-22 ケンジ「寝てる時にメニューを開くと、半分しか映らなくなっちゃう」）
+    //   枠の大きさを決めるのは fitMascot だけ。高さ = 大きさ、幅 = 今の動きの絵の横と縦の割合（画面の幅まで）。場所は体の真ん中（mascotCx）と足もとで覚えるので、
+    //   寝て広がって画面のはしに寄せられても、起きれば元の場所へ戻る
+    private float mascotCx, mascotRatio = 0.6f;
+    private static final double SCALE_MIN = 0.7, SCALE_MAX = 5; // 0.7 = 高さ73dp・幅44dp ほど（指でつかめるいちばん小さい所）
+    private double scaleCap() { return Math.max(SCALE_MIN, Math.min(SCALE_MAX, getResources().getDisplayMetrics().heightPixels * 0.5 / px(104))); } // 立った高さが画面の半分まで
+    private double effScale() { return Math.max(SCALE_MIN, Math.min(scaleCap(), prefs.mascotScale())); }
+    private int mascotH(double scale) { return Math.round((float) (px(104) * scale)); }
+    private int standW() { return Math.round(mascotLp.height * 0.6f); }
+    private void saveMascotXY() { prefs.mascotXY(Math.round(mascotCx - standW() / 2f), dodgeFromY != Integer.MIN_VALUE ? dodgeFromY : mascotLp.y); }
+    private void fitMascot() {
+        if (mascot == null) return;
+        boolean moving = !prefs.mascotMotion().isEmpty();
+        int w = moving ? Math.min(areaW(), Math.round(mascotLp.height * Math.max(0.4f, Math.min(2.1f, mascotRatio)))) : ViewGroup.LayoutParams.WRAP_CONTENT;
+        int real = moving ? w : mascot.getWidth() > 0 ? mascot.getWidth() : standW(), half = standW() / 2;
+        mascotCx = Math.max(half, Math.min(Math.max(half, areaW() - half), mascotCx));
+        mascotLp.width = w;
+        mascotLp.x = clamp(Math.round(mascotCx - real / 2f), 0, Math.max(0, areaW() - real));
+        mascotLp.y = clamp(mascotLp.y, 0, Math.max(0, areaH() - mascotLp.height));
+        if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp);
+        Log.d(TAG, "KOMADO_FIT " + mascotLp.x + " " + mascotLp.y + " " + real + " " + mascotLp.height + " area " + areaW() + "x" + areaH() + " r=" + mascotRatio);
+    }
+    /** 足もとの高さを変えずに、大きさだけ替える */
+    private void sizeMascot(double scale) {
+        int bottom = mascotLp.y + mascotLp.height;
+        mascotLp.height = mascotH(scale); mascotLp.y = bottom - mascotLp.height; fitMascot();
+    }
+    private double pinchScale; private boolean pinchWait;
+    private void pinchStart() { pinchScale = effScale(); if (dodgeFromY != Integer.MIN_VALUE) { mascotLp.y = dodgeFromY; dodgeFromY = Integer.MIN_VALUE; } }
+    private void pinchTo(double s) {
+        pinchScale = Math.max(SCALE_MIN, Math.min(scaleCap(), s));
+        if (pinchWait) return; pinchWait = true; // 1こまに1回だけ
+        mascot.postOnAnimation(() -> { pinchWait = false; if (pinchScale > 0) sizeMascot(pinchScale); });
+    }
+    private void pinchEnd() {
+        if (pinchScale <= 0) return;
+        double s = Math.round(pinchScale * 100) / 100.0; pinchScale = 0;
+        main.post(() -> {
+            prefs.put("mascotScale", String.valueOf(s)); sizeMascot(s); saveMascotXY(); applyMotion();
+            if (panelOpen && menuBottom > menuTop) dodgeMenu(menuTop, menuBottom);
+            Log.i(TAG, "KOMADO_PINCH " + s + " (" + SCALE_MIN + "-" + Math.round(scaleCap() * 100) / 100.0 + ")");
+        });
+    }
+
     // ---------- 動く子（12-21）: 宿の 絵/動く服 の透明な動画を小さく流す。ときどき歩く（窓ごと横に動く）・寝る
     //   12-22 v2.9: 動画は宿の門から取って端末にしまう（MotionStore）。GitHub の公開の写しは使わない
     private MotionStore motions;
@@ -518,8 +584,8 @@ public final class FloatService extends Service {
     private void applyMotion() {
         final String k = prefs.mascotMotion();
         Log.i(TAG, "KOMADO_MOTION set " + (k.isEmpty() ? "-" : k));
-        if (!k.isEmpty()) { mascotLp.width = Math.round(mascotLp.height * 0.6f); if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
-        else { mascotLp.width = ViewGroup.LayoutParams.WRAP_CONTENT; if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); }
+        if (!k.equals(mascot.motionName())) mascotRatio = 0.6f; // ほかの子に替えた時だけ、立った幅から始める
+        fitMascot();
         if (motions == null) motions = new MotionStore(this);
         mascot.setMotion(k, mascotLp.height > 740, motions, new MascotView.Host() {
             @Override public int walk(int ms) {
@@ -532,11 +598,7 @@ public final class FloatService extends Service {
             @Override public void failed(String why) { Log.i(TAG, "KOMADO_MOTION failed " + k + " " + why); say("小窓", "動く子が出せなかったよ（" + why + "）。止まった絵で出してるね"); }
             @Override public void ready() { Log.i(TAG, "KOMADO_MOTION ready " + k); }
             @Override public void aspect(float r) {
-                if (mascot.isAttachedToWindow() && mascotLp.height > 0) {
-                    int w = Math.round(mascotLp.height * Math.max(0.4f, Math.min(1.8f, r))), old = mascotLp.width > 0 ? mascotLp.width : w;
-                    mascotLp.x = clamp(mascotLp.x + (old - w) / 2, 0, Math.max(0, areaW() - w));
-                    mascotLp.width = w; wm.updateViewLayout(mascot, mascotLp);
-                }
+                if (r > 0.1f && r < 10f) { mascotRatio = r; fitMascot(); }
             }
         });
     }
@@ -550,14 +612,14 @@ public final class FloatService extends Service {
         walker.addUpdateListener(a -> {
             if (!mascot.isAttachedToWindow()) return;
             int nx = clamp(x0 + Math.round(dist * (float) a.getAnimatedValue()), 0, Math.max(0, areaW() - w));
-            if (nx != mascotLp.x) { mascotLp.x = nx; wm.updateViewLayout(mascot, mascotLp); }
+            if (nx != mascotLp.x) { mascotLp.x = nx; mascotCx = nx + w / 2f; wm.updateViewLayout(mascot, mascotLp); }
         });
-        walker.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator a) { prefs.mascotXY(mascotLp.x, mascotLp.y); } });
+        walker.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator a) { saveMascotXY(); } });
         walker.start();
     }
     private void stopWalk() { if (walker != null) { walker.cancel(); walker = null; } }
 
-    private int mascotH() { return px((int) Math.round(104 * prefs.mascotScale())); }
+    private int mascotH() { return mascotH(effScale()); }
 
     private File mascotFile(String who) { return new File(getFilesDir(), "mascot_" + Integer.toHexString(who.hashCode()) + ".webp"); }
     /** 今の絵の名: 着替えた服の絵があればそれ、なければ その子の ちび */
@@ -620,7 +682,7 @@ public final class FloatService extends Service {
 
     void settingChanged(String k) {
         if ("mascot".equals(k) || "mascotImage".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }
-        if ("mascotScale".equals(k)) { mascotLp.height = mascotH(); if (mascot.isAttachedToWindow()) wm.updateViewLayout(mascot, mascotLp); if (mascot.hasMotion()) applyMotion(); }
+        if ("mascotScale".equals(k)) { sizeMascot(effScale()); saveMascotXY(); if (mascot.hasMotion()) applyMotion(); }
         if ("mascotMotion".equals(k)) applyMotion();
         if ("mascotShown".equals(k)) showFloats(!panelOpen && !fullMode);
     }
@@ -628,6 +690,7 @@ public final class FloatService extends Service {
     // ---------- 開く・閉じる
     void openPanel(String what) {
         if (fullMode) return;
+        if (picking) { filesPicked(null); if (panelOpen) return; } // 選ぶ画面から戻らないまま灯を押した: 開いていた続きを出す
         ensureMicFg();
         restartIfStale();
         if (loadFailed) { say("小窓", "宿につながらないみたい。つなぎ直してるね"); main.removeCallbacks(retryLoad); retryMs = 4000; retryLoad.run(); return; }
@@ -652,15 +715,15 @@ public final class FloatService extends Service {
     private void showPanelNow() {
         if (panelOpen || fullMode) return;
         panelOpen = true;
-        showFloats(false); // 灯とマスコットを先に消す（同じ絵の中で窓が出る）
-        if ("メニュー".equals(panelKind) && prefs.mascotShown()) { mascot.setVisibility(View.VISIBLE); if (menuBottom > menuTop) dodgeMenu(menuTop, menuBottom); } // メニューのときはマスコットはそのまま（メニューの後ろならよける）
+        showFloats(false); // 灯を先に消す（同じ絵の中で窓が出る）。メニューのときはマスコットはそのまま（メニューの後ろならよける）
+        if ("メニュー".equals(panelKind) && prefs.mascotShown() && menuBottom > menuTop) dodgeMenu(menuTop, menuBottom);
         setPanelFlags(true); wm.updateViewLayout(webBox, webLp);
         webBox.requestFocus();
     }
 
     void closePanel() {
         if (!panelOpen || fullMode) return;
-        panelOpen = false;
+        panelOpen = false; picking = false;
         undodge(); menuTop = menuBottom = -1;
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(true);
@@ -680,11 +743,41 @@ public final class FloatService extends Service {
     private void showFloats(boolean b) {
         if (fullMode) b = false; // 宿をまるごと出している間は、浮いている灯とマスコットは出さない（宿の中にいるので2人になる）
         lantern.setVisibility(b ? View.VISIBLE : View.GONE);
-        mascot.setVisibility(b && prefs.mascotShown() ? View.VISIBLE : View.GONE);
-        mascot.pauseBreath(!b);
+        mascotState(b);
         if (!b) stopWalk();
         if (!b && bubble != null) bubble.setVisibility(View.GONE);
         for (View v : tabViews) v.setVisibility(b ? View.VISIBLE : View.GONE);
+    }
+
+    /** v3.0: マスコットが見えるか・動画を回すかを決めるのはここだけ。見えている間は止めない
+     *  （前はメニューの間、見えているのに動画の頁を止めていた。寝ている子にさわると枠だけ立った幅に縮み、止まった寝姿がその細い枠で切れていた） */
+    private void mascotState(boolean floats) {
+        boolean menu = panelOpen && !fullMode && !picking && !hidden && "メニュー".equals(panelKind), on = (floats || menu) && !fullMode && prefs.mascotShown();
+        mascot.setVisibility(on ? View.VISIBLE : View.GONE);
+        mascot.pauseBreath(!on); mascot.stay(menu); // メニューの間は歩かせない（その場で足ぶみになるので）
+    }
+
+    // ---------- v3.0 写真やファイルを選ぶ間（12-22 ケンジ「チャットの方が最前面になっちゃってるから、画像とかを入れるのがやりづらい。一回縮めなきゃいけない」）
+    //   選ぶ画面はふつうの画面なので、重ね窓の下になる。選ぶ間だけ重ね窓を見えなく・触れなくして、終わったら（やめた時も）そのまま見せる。
+    //   宿の頁には何も言わない＝開いていた所・書きかけ・大きさはそのまま。灯だけは出しておき、選ぶ画面から戻らなかった時は、灯を押せば続きが出る
+    private boolean picking, hidden;
+    private void pickStart() {
+        if (fullMode) return; // まるごとの宿は重ね窓ではないので、選ぶ画面が上に出る
+        picking = true;
+        setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
+        mascotState(false); stopWalk();
+        for (View v : tabViews) v.setVisibility(View.GONE);
+        lantern.setVisibility(View.VISIBLE);
+        Log.i(TAG, "KOMADO_PICK start panel=" + panelOpen + " " + panelKind);
+    }
+    /** 選び終わった・やめた・灯を押して戻った */
+    private void pickEnd(String why) {
+        if (!picking) return;
+        picking = false;
+        Log.i(TAG, "KOMADO_PICK end " + why + " panel=" + panelOpen);
+        if (fullMode) return;
+        if (panelOpen) { showFloats(false); setPanelFlags(true); wm.updateViewLayout(webBox, webLp); webBox.requestFocus(); }
+        else showFloats(true);
     }
 
     // ---------- 最小化した窓の札（12-21 ケンジ「仕事道具とかの最小化の札、マスコットメニューを閉じると消える。ランタンと同じく常に出して」）
@@ -718,8 +811,8 @@ public final class FloatService extends Service {
         } catch (Exception e) { Log.w(TAG, "KOMADO_TABS bad " + e); }
     }
 
-    private final Runnable unhide = () -> showFloats(!panelOpen && !fullMode);
-    void hideFloatsFor(int ms) { showFloats(false); main.removeCallbacks(unhide); main.postDelayed(unhide, Math.max(1000, Math.min(30000, ms))); }
+    private final Runnable unhide = () -> { hidden = false; if (!picking) showFloats(!panelOpen && !fullMode); };
+    void hideFloatsFor(int ms) { hidden = true; showFloats(false); main.removeCallbacks(unhide); main.postDelayed(unhide, Math.max(1000, Math.min(30000, ms))); }
 
     // ---------- 宿をまるごと（MainActivity が前にいる間）。同じ WebView を移すので、開き直しがない
     boolean isFullMode() { return fullMode; }
@@ -729,7 +822,7 @@ public final class FloatService extends Service {
         //   （チャットや窓を開いていたときは、そのまま続きを見せる）
         boolean menuWasOpen = panelOpen && "メニュー".equals(panelKind);
         if (menuWasOpen) { web.evaluateJavascript("(window.__ykBack?(__ykBack(),'ok'):'none')", null); Log.i(TAG, "KOMADO_FULL closed menu"); }
-        fullMode = true; panelOpen = false;
+        fullMode = true; panelOpen = false; picking = false;
         restartIfStale();
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(false);
@@ -741,7 +834,7 @@ public final class FloatService extends Service {
 
     void leaveFull(ViewGroup host) {
         if (!fullMode) return;
-        fullMode = false;
+        fullMode = false; picking = false;
         host.removeView(web);
         ((MutableContextWrapper) web.getContext()).setBaseContext(getApplicationContext());
         webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -785,7 +878,11 @@ public final class FloatService extends Service {
     private final Runnable hideBubble = () -> { if (bubble != null) bubble.setVisibility(View.GONE); };
 
     // ---------- 添付（宿の 📎）: 選ぶ画面は Activity でしか出せないので PickActivity に頼む
-    void filesPicked(Uri[] uris) { if (fileCb != null) { fileCb.onReceiveValue(uris); fileCb = null; } }
+    void filesPicked(Uri[] uris) {
+        Log.i(TAG, "KOMADO_PICK files " + (uris == null ? "-" : uris.length));
+        if (fileCb != null) { fileCb.onReceiveValue(uris); fileCb = null; }
+        pickEnd(uris == null ? "やめた" : "選んだ");
+    }
 
     // ---------- 12-22 v2.8 LINE（NotiService・LineBox）: 橋の line… は、宿の頁そのものにだけ渡す合言葉（__ykLineKey）がないと答えない。
     //   橋は中の枠（別のサイトの埋めこみ）からも見えるので、人の言葉をそちらへ渡さないため
