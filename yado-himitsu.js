@@ -1,6 +1,6 @@
 // 秘密の倉（門の /_himitsu）2026-12-23 セツナ。ケンジ「昔の宿の中に動画とかが入ってて、そこに線というか向けるっていうのはダメだからね。きちんと移動をさせといてね」
 // ・秘密の部屋の音・家具の絵・セリフ・（ケンジが入れた）動画を置く、ただ1つの所。Cloudflare の倉（Durable Object・無料の分）の中で、本人確認（Access）を通った人だけが読める。リポジトリにも公開の頁にも置かない
-// ・昔の宿（honkan/塊/個室）の音と家具の絵は、中身ごと1回だけここへ写す（5分ごとの時計が少しずつ・部屋で先に要ったものはその場で）。写したあとは昔の宿を読まない＝昔の宿が無くなっても鳴る。元のファイルは消さない
+// ・昔の宿（honkan/塊/個室）の音と家具の絵は、中身ごと1回だけここへ写す（5分ごとの時計が少しずつ。写すまでの間は、昔の宿の中身をその場で返す）。写したあとは昔の宿を読まない＝昔の宿が無くなっても鳴る。元のファイルは消さない
 // ・愛莉の昔の動画（下着姿のもの）は写さない（下の表に入れていない）。服を着た新しい動画は、部屋の 📂 から入れる
 // ・GET ?名=        … 中身をそのまま（無ければ 404）
 //   GET ?一覧=1      … { 品: [[名, 大きさ, 時]], 移す: 全部, まだ: [名] }
@@ -34,7 +34,9 @@ export function 秘密の帳(sql, d, 覚え) {
   if (!覚え.表) {
     sql.exec('CREATE TABLE IF NOT EXISTS moku (na TEXT PRIMARY KEY, dai TEXT, kazu INTEGER, ryou INTEGER, t INTEGER)');
     sql.exec('CREATE TABLE IF NOT EXISTS kire (na TEXT, dai TEXT, ban INTEGER, body BLOB, t INTEGER, PRIMARY KEY (na, dai, ban))');
-    覚え.表 = true;
+    // 12-23: 書けない日（1日の無料の分を使い切った時）は 表を作る文が黙って通りすぎる。本当にあるかを読んで確かめ、無ければ「まだ何も入っていない」と答える
+    try { sql.exec('SELECT na FROM moku LIMIT 1').toArray(); sql.exec('SELECT na FROM kire LIMIT 1').toArray(); 覚え.表 = true; }
+    catch (e) { return d.する === '一覧' ? [] : d.する === '置く' ? { わけ: '倉に今は書けない（朝9時に戻る）' } : null; }
   }
   if (d.する === '一覧') return sql.exec('SELECT na, ryou, t FROM moku ORDER BY na').toArray().map(r => [r.na, r.ryou, r.t]);
   if (d.する === '目次') return sql.exec('SELECT dai, kazu, ryou FROM moku WHERE na = ?', d.名).toArray()[0] || null;
@@ -52,34 +54,41 @@ export function 秘密の帳(sql, d, 覚え) {
   return null;
 }
 
+// 昔の宿の中身を1つ読む（無ければ null）
+async function 昔の中身(env, 名) {
+  const 道 = 移す表[名]; if (!道 || !env.ASSETS) return null;
+  const r = await env.ASSETS.fetch(new Request('https://yado.local' + encodeURI(道))); if (r.status !== 200) return null;
+  const 体 = await r.arrayBuffer();
+  if (/\.json$/.test(名)) { const s = 言葉を取り出す(new TextDecoder().decode(体)); return s ? new TextEncoder().encode(s).buffer : null; }
+  return /text\/html/.test(r.headers.get('content-type') || '') || 体.byteLength < 500 ? null : 体;
+}
 // 昔の宿の中身を1つ写す。写せたら true
 export async function 一つ移す(env, 主, 名) {
-  const 道 = 移す表[名]; if (!道 || !env.ASSETS) return false;
-  const r = await env.ASSETS.fetch(new Request('https://yado.local' + encodeURI(道))); if (r.status !== 200) return false;
-  let 体 = await r.arrayBuffer();
-  if (/\.json$/.test(名)) { const s = 言葉を取り出す(new TextDecoder().decode(体)); if (!s) return false; 体 = new TextEncoder().encode(s).buffer; }
-  else if (/text\/html/.test(r.headers.get('content-type') || '') || 体.byteLength < 500) return false;
+  const 体 = await 昔の中身(env, 名); if (!体) return false;
   const 全 = Math.max(1, Math.ceil(体.byteLength / 片の上)); let 答 = null;
-  for (let i = 0; i < 全; i++) 答 = await 主.himitsu({ する: '置く', 名, 代: '移1', 番: i, 全, 体: 体.slice(i * 片の上, (i + 1) * 片の上) });
+  for (let i = 0; i < 全; i++) { 答 = await 主.himitsu({ する: '置く', 名, 代: '移1', 番: i, 全, 体: 体.slice(i * 片の上, (i + 1) * 片の上) }); if (!答 || 答.わけ) throw new Error(答 && 答.わけ || '書けない'); }
   return !!(答 && 答.揃った);
 }
-let 移し終えた = false;
+// 写すのは時計だけ（5分ごとに6つ）。書けない時は、その回はすぐやめて30分休む（何度も書こうとして1日の枠を食わない）
+let 移し終えた = false, 移し休み = 0;
 export async function 少しずつ移す(env, 主) {
-  if (移し終えた) return 0;
+  if (移し終えた || Date.now() < 移し休み) return 0;
   const ある = new Set((await 主.himitsu({ する: '一覧' })).map(x => x[0])), まだ = Object.keys(移す表).filter(n => !ある.has(n));
   if (!まだ.length) { 移し終えた = true; return 0; }
-  for (const 名 of まだ.slice(0, 6)) await 一つ移す(env, 主, 名).catch(() => false);
+  try { for (const 名 of まだ.slice(0, 6)) await 一つ移す(env, 主, 名); } catch (e) { 移し休み = Date.now() + 1800e3; }
   return まだ.length;
 }
 
 function 答える(j, 番号) { return new Response(JSON.stringify(j), { status: 番号, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }); }
 export async function 秘密の口(req, env, 主) {
   const u = new URL(req.url), 名 = String(u.searchParams.get('名') || '').normalize('NFC');
-  if (req.method === 'GET' && u.searchParams.get('一覧')) { const 品 = await 主.himitsu({ する: '一覧' }), ある = new Set(品.map(x => x[0])); return 答える({ 品, 移す: Object.keys(移す表).length, まだ: Object.keys(移す表).filter(n => !ある.has(n)) }, 200); }
+  if (req.method === 'GET' && u.searchParams.get('一覧')) { const 品 = await 主.himitsu({ する: '一覧' }).catch(() => []), ある = new Set(品.map(x => x[0])); return 答える({ 品, 移す: Object.keys(移す表).length, まだ: Object.keys(移す表).filter(n => !ある.has(n)) }, 200); }
   if (!名よいか(名)) return 答える({ わけ: '名前がちがう' }, 400);
   if (req.method === 'GET') {
-    let m = await 主.himitsu({ する: '目次', 名 });
-    if (!m && 移す表[名] && await 一つ移す(env, 主, 名).catch(() => false)) m = await 主.himitsu({ する: '目次', 名 });
+    // 12-23（ケンジ「まだやっぱり耳かきとかの音声が出ない」）: 倉にまだ無い・倉が止まっている時も、音と絵は 読んだ中身をその場で返す（写すのは時計にまかせる）
+    let m = null, 止 = false; try { m = await 主.himitsu({ する: '目次', 名 }); } catch (e) { 止 = true; }
+    if (!m && 移す表[名]) { const 体 = await 昔の中身(env, 名); if (体) return new Response(体, { status: 200, headers: { 'content-type': 型(名), 'x-ookisa': String(体.byteLength), 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' } }); }
+    if (!m && 止) return 答える({ わけ: '倉が今は読めない' }, 503);
     if (!m) return 答える({ わけ: 'まだ無い' }, 404);
     let i = 0;
     const 流れ = new ReadableStream({ async pull(c) { if (i >= m.kazu) return c.close(); const b = await 主.himitsu({ する: '切れ', 名, 代: m.dai, 番: i++ }); if (!b) return c.error(new Error('切れ端がない')); c.enqueue(new Uint8Array(b)); } });
