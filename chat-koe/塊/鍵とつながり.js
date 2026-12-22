@@ -47,7 +47,7 @@
       直す: function () { location.reload(); return Promise.resolve(); }, 直す字: '開き直す',
       手順: '押すと宿を開き直すよ。Cloudflare の画面が出たら、① メールアドレス（いつもの Gmail）を入れて「Send me a code」 → ② Gmail に届いた6けたの番号を入れる → 宿に戻る。番号のメールが来ない時は迷惑メールも見てね。毎回聞かれる時は、Cloudflare の kenji-mail の Session Duration を「1 month」に。' },
     { 鍵: '鍵', 名: '🔑 宿の鍵', 見る: [],
-      試す: function () { return Promise.resolve(道具.鍵.ある() ? { 状: '緑', 字: '鍵はあるよ（' + 道具.鍵.出どころ() + 'から）' } : { 状: '赤', 字: 'この端末に鍵がないよ' }); },
+      試す: function () { return Promise.resolve(道具.鍵.ある() ? { 状: '緑', 字: '鍵はあるよ（' + 道具.鍵.出どころ() + 'から）' } : 道具.鍵.見本か() ? { 状: '無', 字: 'いまは見本で動いているよ（鍵はいらない）' } : { 状: '赤', 字: 'この端末に鍵がないよ' }); },
       直す: function () { return 道具.鍵.門に聞く(); }, 直す字: '門から鍵をもらう', 手順: '門から鍵をもらい直すよ。だめな時は下の「🔑 鍵と速さ（くわしく）」の手順で。' },
     { 鍵: '本館', 名: '🏯 本館（GAS）', 見る: ['引き出しを見る', '預けた手紙', '温め'],
       試す: function () { return 呼んで(道具.道.引き出しを見る, { ids: [] }).then(function (r) { 試した.見張り = { 状: r && r.起きてる === false ? '黄' : r && r.起きてる ? '緑' : '無', 字: r && r.起きてる === false ? '寝てるみたい（パソコンが閉じているか、見張りが止まっている）' : r && r.起きてる ? '起きてるよ' : '様子が分からなかったよ', 時: Date.now() }; return { 状: '緑', 字: 'つながっているよ' }; }); },
@@ -98,7 +98,7 @@
   function 行を試す(行) {
     var 先 = 行.借り ? 行々.filter(function (x) { return x.鍵 === 行.借り; })[0] : 行;
     if (!先 || !先.試す) return Promise.resolve();
-    return 先.試す().then(function (r) { r.時 = Date.now(); 試した[先.鍵] = r; }, function (e) { 試した[先.鍵] = { 状: '赤', 字: わけを言う(e && (e.message || e.わけ) || e), 時: Date.now() }; });
+    return 先.試す().then(function (r) { r.時 = Date.now(); 試した[先.鍵] = r; }, function (e) { var m = String(e && (e.message || e.わけ) || e); 試した[先.鍵] = { 状: /門がない/.test(m) ? '無' : '赤', 字: わけを言う(m), 時: Date.now() }; });
   }
   function 全部試す() { return Promise.all(行々.filter(function (x) { return x.試す; }).map(行を試す)); }
   function 赤の数() { return 行々.filter(function (x) { return 行の様子(x).状 === '赤'; }).length; }
