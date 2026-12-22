@@ -28,7 +28,7 @@ async function 宿(b, 幅, 高, 時, 答え, t知) {
   const 門呼 = [];
   const c = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block', deviceScaleFactor: 2, timezoneId: 'Asia/Tokyo', locale: 'ja-JP' }), p = await c.newPage(), 誤 = [], 呼 = [];
   await p.clock.install({ time: new Date(時) });
-  p.on('pageerror', e => 誤.push(String((e && (e.stack || e.message)) || JSON.stringify(e)).slice(0, 300)));
+  p.on('pageerror', e => /serviceWorker.*sandboxed/.test(String(e && e.message)) || 誤.push(String((e && (e.stack || e.message)) || JSON.stringify(e)).slice(0, 300)));
   await c.route(() => true, async r => {
     const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort();
     const 道 = decodeURIComponent(u.pathname);
@@ -106,6 +106,18 @@ if (require.main === module) (async () => {
       await t.押す('行:4063'); 見る(幅 + ' カードに 何の会社かの文', (await t.字('何の会社:4063') || '').length > 40, await t.字('何の会社:4063')); await t.写す('7_何の会社'); await 端(t, 幅 + ' 何の会社');
       見る(幅 + ' まちがいなし（理由）', !t.誤.length, t.誤); await t.終();
       if (幅 === 360) { const u = await 宿(b, 幅, 高, '2026-12-22T18:00:00+09:00', async する => する === '様子' ? 様子(帳, null, '2026-12-22 18:00') : null, async () => null); await u.開く(); await u.押す('行:1111'); await u.押す(丸); await u.p.waitForTimeout(100); const 理 = await u.字('理由:' + 丸.split(':')[2] + '|1111') || ''; 見る('口が答えない時: わけと、次にいつ見るかを出す', /今は見に行けなかった/.test(理) && /次にこのページを開いた時/.test(理), 理); await u.終(); }
+    }
+    { // 1.7) AI のまとまり
+      const t = await 宿(b, 幅, 高, '2026-12-23T08:40:00+09:00', async する => する === '様子' ? 様子(空の帳(), null, '2026-12-23 08:40') : null, async d => d.為替 ? { 率: 155.25, 日: '2026-12-22' } : { 答え: {}, 待ち: {}, 探せる: true });
+      await t.開く(); await t.押す('AIへ'); await t.p.waitForTimeout(200);
+      見る(幅 + ' AI: 11社とアンソロピック', (await t.数('行:')) === 11 && /会話するAI/.test(await t.字('行:ANT') || ''), await t.数('行:'));
+      見る(幅 + ' AI: アメリカの時間（冬）', /いま閉まっている。次は日本の 今日 23:30 から、翌朝の 6:00 まで/.test(await t.字('アメリカの時間') || ''), await t.字('アメリカの時間')); 見る(幅 + ' AI: 円のめやすと日付', /100ドル ＝ だいたい 15,525円.*12\/22/.test(await t.字('円のめやす') || ''), await t.字('円のめやす'));
+      await t.押す('行:ANT'); const 枠 = await t.p.evaluate(() => { const w = document.querySelector('.品-古い器[data-古い塊="株の見張り"]').shadowRoot.querySelector('.kmh-窓 iframe'); return w && { s: w.getAttribute('sandbox'), d: w.srcdoc, r: w.referrerPolicy }; });
+      見る(幅 + ' AI: よその窓は 宿の中に触れない枠', 枠 && !/same-origin/.test(枠.s) && 枠.r === 'no-referrer' && /NASDAQ:ANT/.test(枠.d), 枠); await t.写す('8_AI'); await 端(t, 幅 + ' AI');
+      if (幅 === 412) { await t.p.clock.fastForward(13000); await t.p.waitForTimeout(100); 見る('AI: 値段の窓が来ない時は わけを出す', /今は値段を読めなかった/.test(await t.字('値の窓:ANT') || ''), await t.字('値の窓:ANT')); }
+      const 時々 = [['2026-12-24T23:40:00+09:00', /取引の時間中（日本の 12\/25 3:00 まで|取引の時間中（日本の 12\/25（金）? ?3:00 まで/], ['2026-12-25T12:00:00+09:00', /次は日本の 12\/28（?月?）? ?23:30 から/], ['2027-07-01T12:00:00+09:00', /今日 22:30 から、翌朝の 5:00 まで/], ['2027-03-15T12:00:00+09:00', /今日 22:30/], ['2027-11-08T12:00:00+09:00', /今日 23:30/]];
+      if (幅 === 1280) for (const [今, 形] of 時々) { await t.p.clock.setSystemTime(new Date(今)); await t.押す('業種:🤖 AI'); const 字 = await t.字('アメリカの時間') || ''; 見る('AI: 時間 ' + 今.slice(0, 16), 形.test(字.replace(/（[日月火水木金土]）/g, '')), 字); }
+      見る(幅 + ' まちがいなし（AI）', !t.誤.length, t.誤); await t.終();
     }
     if (幅 === 412) { // 読めなかった時: 0円に見せず、もう一度 で直る
       let 直 = false; const t = await 宿(b, 幅, 高, '2026-12-23T10:15:00+09:00', async する => する === '様子' ? (直 ? 様子(空の帳(), null, '2026-12-23 10:15') : { わけ: '時間切れ' }) : null);

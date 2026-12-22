@@ -5,6 +5,7 @@
 //   2) 公式の知らせが無かった日は、ネットのニュース（いまある Groq の検索の道具・無料の枠）。1日 探す上限 件まで、5分に1件。記事の題と日付が、道具の返した文に本当にあるものだけ残す
 // ・決めつけない: 返すのは「その日の前後に出た知らせ」の題・日付・リンクだけ。これで動いたとは どこにも書かない
 // ・外へ送るのは 会社の名前・番号・日付・上がったか下がったか だけ。買った株・注文・お金のことは この口に来ない（画面も送らない）
+// ・為替（1ドル＝何円か）も ここで1日に数回だけ取る
 // ・倉は '株の倉'。表は1つ。何も起きない時計の回は1行も書かない
 import { 検索で } from './yado-shirabe.js';
 
@@ -90,6 +91,14 @@ export async function 株の口(d, env, 倉, 今) {
   今 = 今 || Date.now(); d = d && typeof d === 'object' ? d : {};
   const 整 = x => Array.isArray(x) && 日か(x[0]) && (番号か(x[2]) || x[2] === 'NI225') ? [x[0], 日か(x[1]) ? x[1] : '', x[2], Math.round((+x[3] || 0) * 10) / 10] : null;
   const 名 = c => c === 'NI225' ? '日経平均株価' : 字(d.名 && d.名[c], 30).replace(/[^\p{L}\p{N}ー・&. ()]/gu, '');
+  if (d.為替) { // 1ドル＝何円か。フランクフルター（鍵なし・無料。ヨーロッパの中央銀行の、平日1日1回のめやす）。6時間は倉の物を返す
+    const r = await 倉.kabu({ 読む: ['為替'] }), 前 = 開く(r, '為替', null); if (前 && 今 - r['為替'][1] < 6 * 時) return 前;
+    try {
+      const q = await fetch('https://api.frankfurter.dev/v2/rate/usd/jpy', { headers: { 'user-agent': 名乗り, accept: 'application/json' }, signal: AbortSignal.timeout(8000) }), j = q.ok ? await q.json() : null;
+      if (!j || !(+j.rate > 20 && +j.rate < 1000) || !日か(String(j.date))) throw new Error('為替の答え ' + q.status);
+      const v = { 率: +j.rate, 日: j.date }; try { await 倉.kabu({ 書く: [['為替', JSON.stringify(v)]] }); } catch (e) { } return v;
+    } catch (e) { return 前 || { わけ: '為替につながらない' }; }
+  }
   if (d.探す) {
     const x = 整(d.探す); if (!x || !名(x[2])) return { わけ: '形がちがう' };
     const k = 's:' + x[0] + '|' + x[2], r = await 倉.kabu({ 読む: [k, '係'] }); let 前 = 開く(r, k, null);

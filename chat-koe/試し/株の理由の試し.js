@@ -9,10 +9,10 @@ const 根 = path.resolve(__dirname, '..', '..'); let 落ち = 0; const 見る = 
   const sql = { exec(q, ...a) { const s = db.prepare(q); let 列 = []; if (/^\s*SELECT/i.test(q)) 列 = s.all(...a); else { if (倉止 && !/^CREATE/.test(q)) throw new Error('Exceeded allowed rows written'); 書 += Number(s.run(...a).changes); } return { toArray: () => 列 }; } };
   const 倉 = { kabu: async d => JSON.parse(JSON.stringify(m.株の帳(sql, JSON.parse(JSON.stringify(d)), 覚え))) };
   const J = s => Date.parse(s.replace(' ', 'T') + ':00+09:00'), 本 = Date.now; let 止 = J('2026-12-23 17:00'); Date.now = () => 止;
-  let 呼 = [], 開示 = [], 開示だめ = false, 検 = null; const R = (o, s = 200) => new Response(JSON.stringify(o), { status: s });
+  let 呼 = [], 開示 = [], 開示だめ = false, 検 = null, 為だめ = false; const R = (o, s = 200) => new Response(JSON.stringify(o), { status: s });
   globalThis.fetch = async (u, o) => { u = String(u); 呼.push({ u, 体: o && o.body, 頭: o && o.headers });
     if (u.startsWith('https://webapi.yanoshin.jp/webapi/tdnet/list/')) { if (開示だめ) return R({}, 503); const 番 = /list\/([^.]+)\./.exec(u)[1].split('-'); return R({ total_count: 1, items: 開示.filter(x => 番.includes(x.company_code.slice(0, 4))).map(Tdnet => 呼.length % 2 ? Tdnet : { Tdnet }) }); }
-    if (/api\.groq\.com/.test(u)) return 検(JSON.parse(o.body)); throw new Error('知らない外: ' + u); };
+    if (/api\.groq\.com/.test(u)) return 検(JSON.parse(o.body)); if (u === 'https://api.frankfurter.dev/v2/rate/usd/jpy') return 為だめ ? R({}, 500) : R({ date: '2026-12-22', base: 'USD', quote: 'JPY', rate: 155.25 }); throw new Error('知らない外: ' + u); };
   const 題 = (code, pubdate, title, pdf) => ({ id: '1', pubdate, company_code: code + '0', company_name: 'x', title, document_url: pdf ? 'https://webapi.yanoshin.jp/rd.php?https://www.release.tdnet.info/inbs/' + pdf + '.pdf' : '' });
   開示 = [題('1111', '2026-12-11 15:00:00', '2027年3月期 業績予想の下方修正に関するお知らせ', '140120261211500001'), 題('1111', '2026-12-10 14:59:00', '新製品の販売開始について', 'a1'), 題('1111', '2026-12-11 15:31:00', '自己株式の取得に係る事項の決定に関するお知らせ', 'a2'),
     題('1111', '2026-12-10 15:30:00', '譲渡制限付株式報酬としての自己株式の処分に関するお知らせ', 'a3'), 題('1111', '2026-11-13 15:00:00', '2027年3月期 第2四半期決算短信〔日本基準〕（連結）', 'a4'), 題('1111', '2026-08-01 15:00:00', '古すぎる知らせ', 'a5')];
@@ -50,6 +50,8 @@ const 根 = path.resolve(__dirname, '..', '..'); let 落ち = 0; const 見る = 
   呼 = []; t = await m.株の時計(env, 倉, J('2026-12-24 03:00')); 見る('夜中は休む', t === '休み' && !呼.length, t);
   見る('次の時: 今日の分が終わったら 明日の朝から', m.次の時(J('2026-12-23 17:00'), 0, m.探す上限) >= J('2026-12-24 06:00') && m.次の時(J('2026-12-23 17:00'), 0, m.探す上限) <= J('2026-12-24 06:10') && m.次の時(J('2026-12-23 22:58'), 0, 0) >= J('2026-12-24 06:00'), new Date(m.次の時(J('2026-12-23 17:00'), 0, m.探す上限)).toISOString());
   見る('いつもの知らせは出さない', ['自己株式の取得状況に関するお知らせ', 'Notice of X', '独立役員届出書', '定款の一部変更'].every(x => !m.出す知らせか(x)) && ['自己株式の取得に係る事項の決定', '月次売上高のお知らせ', '業績予想の修正'].every(m.出す知らせか));
+  呼 = []; r = [await m.株の口({ 為替: true }, env, 倉), await m.株の口({ 為替: true }, env, 倉)]; 見る('為替: 1回だけ取って、あとは倉から', r[0].率 === 155.25 && r[1].日 === '2026-12-22' && 呼.length === 1, [r, 呼.length]);
+  止 += 7 * 3600e3; 為だめ = true; r = await m.株の口({ 為替: true }, env, 倉); 見る('為替につながらない時は 前の日付つきの物', r.率 === 155.25 && r.日 === '2026-12-22', r); 止 -= 7 * 3600e3;
   r = await m.株の口({ 見る: [['x', '', '1111', 1], ['2026-12-22', '', '../etc', 1]], 名 }, env, 倉); 見る('変な形は受けない', !Object.keys(r.答え).length, r);
   { // 門ごと: /_kabu が 倉（株の倉の kabu）まで通る・合鍵と GET は入れない・時計の2つ目の回で動く
     const 仮2 = fs.mkdtempSync(path.join(os.tmpdir(), 'kg-')); fs.writeFileSync(path.join(仮2, 'package.json'), '{"type":"module"}'); let だれ = '人'; globalThis.だれか = () => だれ;

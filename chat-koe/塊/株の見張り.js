@@ -6,7 +6,7 @@
 本館.塊を登録(
   {
     名前: "株の見張り",
-    版: "v5",
+    版: "v6",
     頭: "kmh",
     道具: ["席", "画面", "サーバー", "知らせ", "掲示板", "モード"],
     席: "メニュー",
@@ -71,6 +71,7 @@
       ".kmh-行{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 10px;text-align:left;font:inherit;color:var(--本館-紙の字);background:var(--本館-紙の地);border:1px solid var(--本館-紙の枠);border-radius:10px;cursor:pointer}" +
       ".kmh-行の名{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}" +
       ".kmh-何屋{display:block;font-size:12px;line-height:1.3;font-weight:400;color:var(--本館-紙の薄い字);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      ".kmh-窓 iframe{display:block;width:100%;border:0;border-radius:8px;background:var(--本館-紙の地)}" +
       ".kmh-紹介{margin:4px 0}.kmh-紹介 b{display:block}" +
       ".kmh-箱 .kmh-理由 p{margin:7px 0}.kmh-知らせ{overflow-wrap:anywhere}.kmh-知らせ a,.kmh-紹介 a{color:inherit;text-decoration:underline}.kmh-下の字{display:block}" +
       ".kmh-行の値{flex:0 0 auto;font-size:13px;text-align:right}" +
@@ -168,6 +169,26 @@
       "8766": ["車や火災の保険の会社", "車の事故や火事にそなえる保険の会社、東京海上日動などをまとめている会社。みんなから集めた保険料がもとになる商売で、もうけは日本より海外の保険のほうが大きい。", "https://www.tokiomarinehd.com/a16lmp000000fm26-att/onepager.pdf"],
       "8591": ["リースから広がった会社", "機械や車を長く貸す「リース」から始まり、いろいろな商売に広がった会社。生命保険、レンタカー、不動産、空港や水族館の運営、ほかの会社への投資など、多くの仕事でかせぐ。", "https://www.orix.co.jp/grp/pdf/company/ir/library/annual_report/AR2026J.pdf"],
     };
+    // 🤖 AI のまとまり（12-23 けんじ「AI 関連の企業も… アンソロピックとか」）。上場していることを公式で確かめた会社だけ。並びは良し悪しではない
+    // ・アメリカの会社の値段と線は TradingView の無料の埋めこみ（公式の見本の形のまま。遅れのある値）。宿は数字を持たないので、練習の売り買いはまだできない
+    var AIの会社 = [
+      { コード: "ANT", 名: "アンソロピック", 国: "米", 紹介: ["会話するAI「クロード」の会社", "人と会話して、文章やプログラム作りを手伝うAI「Claude（クロード）」の会社。毎月の利用料や、使った量に応じた料金でかせぐ。", "https://www.anthropic.com/company"] },
+      { コード: "NVDA", 名: "エヌビディア", 国: "米", 紹介: ["AIの計算に使う半導体の会社", "画像やAIの計算をすばやくこなす半導体（機械の頭脳になる部品）を売る会社。ゲーム用の「GeForce」のほか、AIを動かす大きな計算施設向けの部品でかせぐ。", "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-third-quarter-fiscal-2027"] },
+      { コード: "GOOGL", 名: "アルファベット（Google）", 国: "米", 紹介: ["検索のGoogleの会社", "検索の「Google」や「YouTube」の会社で、そこに出る広告が主な収入。会話するAI「Gemini」も作り、ネット越しにコンピューターを貸す料金でもかせぐ。", "https://s206.q4cdn.com/479360582/files/doc_financials/2026/q3/2026q3-alphabet-earnings-release.pdf"] },
+      { コード: "MSFT", 名: "マイクロソフト", 国: "米", 紹介: ["WindowsやWordの会社", "パソコンを動かす「Windows」や「Word」の会社。ソフトの利用料や、ネット越しにコンピューターを貸す料金でかせぎ、手伝い役のAI「Copilot」も出している。", "https://www.microsoft.com/en-us/investor/earnings/fy-2027-q1/press-release-webcast"] },
+      { コード: "PLTR", 名: "パランティア", 国: "米", 紹介: ["情報をまとめて見せるソフト", "ばらばらの情報をまとめ、AIも使って判断を助けるソフトの会社。「Foundry（ファウンドリー）」などを、役所や軍、企業に使ってもらう料金でかせぐ。", "https://investors.palantir.com/files/2026%20Q3%20PLTR%2010-Q.pdf"] },
+      { コード: "AMD", 名: "AMD", 国: "米", 紹介: ["パソコンやAI用の半導体", "パソコンの頭脳になる部品「Ryzen（ライゼン）」の会社。大きな計算施設向けの部品も作り、AIの計算に使う「Instinct」などを売ってかせいでいる。", "https://www.globenewswire.com/news-release/2026/11/03/3394824/0/en/amd-reports-third-quarter-2026-financial-results.html"] },
+      { コード: "CRWV", 名: "コアウィーブ", 国: "米", 紹介: ["AI用の計算機を貸す会社", "AIの計算に使うたくさんのコンピューターを、ネット越しに貸す会社。AIを作る会社や、AIを仕事に使う企業から受けとる利用料でかせぐ。", "https://investors.coreweave.com/overview/default.aspx"] },
+      { コード: "9984", 名: "ソフトバンクグループ", 国: "日", 紹介: ["AIなどの会社に投資する会社", "AIに関わる会社などに投資（お金を出して株を持つこと）する会社。携帯の「ソフトバンク」や半導体を設計する「Arm」もグループにあり、投資の利益や携帯料金でかせぐ。", "https://group.softbank/ja-JP/ir/financials/annual_reports/2026/who_we_are"] },
+      { コード: "3778", 名: "さくらインターネット", 国: "日", 紹介: ["ネット用の計算機を貸す会社", "国内の施設に置いたコンピューターを、ネット越しに貸す会社。ホームページを置く「さくらのレンタルサーバ」や、AIの計算用の機械の利用料でかせぐ。", "https://www.sakura.ad.jp/corporate/corp/pdf/corporate_profile.pdf"] },
+      { コード: "3993", 名: "PKSHA（パークシャ）", 国: "日", 紹介: ["問い合わせに答えるAIの会社", "社内や客からの問い合わせに答えるAIなどを作る会社。「PKSHA AIヘルプデスク」などの利用料と、会社ごとに合わせたAI作りの代金でかせぐ。", "https://hrmos.co/pages/pkshatech/jobs/001biz_014"] },
+      { コード: "5574", 名: "ABEJA（アベジャ）", 国: "日", 紹介: ["企業の仕事にAIを入れる会社", "企業の仕事にAIを組みこみ、動かす手伝いをする会社。土台になるソフト「ABEJA Platform」を使い、保険や製造などの会社から受けとる代金でかせぐ。", "https://www2.jpx.co.jp/disc/55740/140120251015573985.pdf"] },
+    ];
+    AIの会社.forEach(function (x) { 会社の紹介[x.コード] = x.紹介; });
+    var 為替 = null; // {率, 日} 1ドル＝何円か（1日1回・ヨーロッパの中央銀行のめやす）
+    // アメリカの取引の休みと、早く終わる日（ニューヨーク証券取引所とナスダックの公式の表）
+    var 米の休み = ["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"],
+      米の早じまい = ["2026-12-24", "2027-11-26"];
     // 動いた理由（12-23）。宿の門が拾った知らせ。答え・待ち の鍵は「日|コード」
     var 知らせ帳 = { 状: "まだ", わけ: "", 答え: {}, 待ち: {}, 探し中: {}, 回: 0 };
     var 理由の並び = ["相場全体", "サイバー", "決算", "事故", "不祥事", "規則", "会計の不正", "分からない"];
@@ -955,6 +976,139 @@
       ).disabled = !(x.今 > 0);
       return c;
     }
+    // ---------------- 🤖 AI のまとまり
+    /** ニューヨークの時計が世界時から何時間おくれか（夏時間 4・冬 5）。3月の第2日曜〜11月の第1日曜が夏 */
+    function kmh米の差(日) {
+      var 年 = 日.slice(0, 4);
+      function 日曜(月, n) {
+        var d = new Date(年 + "-" + 月 + "-01T00:00:00Z"),
+          一 = ((7 - d.getUTCDay()) % 7) + 1;
+        return 年 + "-" + 月 + "-" + ("0" + (一 + 7 * (n - 1))).slice(-2);
+      }
+      return 日 >= 日曜("03", 2) && 日 < 日曜("11", 1) ? 4 : 5;
+    }
+    /** その日（ニューヨークの日付）の取引の始めと終わり（ms）。休みなら null */
+    function kmh米の時間(日) {
+      var 零 = Date.parse(日 + "T00:00:00Z"),
+        曜 = new Date(零).getUTCDay();
+      if (!曜 || 曜 === 6 || 米の休み.indexOf(日) >= 0) return null;
+      var 差 = kmh米の差(日) * 36e5;
+      return { 始: 零 + 差 + 9.5 * 36e5, 終: 零 + 差 + (米の早じまい.indexOf(日) >= 0 ? 13 : 16) * 36e5 };
+    }
+    function kmh米の様子(今) {
+      for (var i = -1; i < 9; i++) {
+        var 日 = new Date(今 + i * 864e5).toISOString().slice(0, 10),
+          t = kmh米の時間(日);
+        if (!t || t.終 <= 今) continue;
+        return t.始 <= 今 ? "アメリカの株は、いま取引の時間中（日本の " + kmh時の字(t.終) + " まで）。" : "アメリカの株は、いま閉まっている。次は日本の " + kmh時の字(t.始) + " から、翌朝の " + kmh時の字(t.終).replace(/^\S+ /, "") + " まで。";
+      }
+      return "";
+    }
+    /** TradingView の窓。よその字の動きは、鍵のかかった枠（宿の中身に触れない）の中だけ。10秒で来なければ、わけを出す */
+    function kmh値の窓(親, 中身, 高さ, 印) {
+      var 箱2 = kmh要素("div", "kmh-窓", 親),
+        w = document.createElement("iframe"),
+        札 = 中身.札,
+        来た = false;
+      箱2.setAttribute("data-kmh", 印);
+      w.title = 中身.題;
+      w.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+      w.referrerPolicy = "no-referrer";
+      w.style.height = 高さ + "px";
+      w.srcdoc = '<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="referrer" content="no-referrer"><style>html,body{margin:0;height:100%;color-scheme:light;background:#fffaf0}.w{width:100%;height:100%;--tv-widget-background-color:#fffaf0}</style>' +
+        '<script type="module" src="https://www.tradingview-widget.com/w/en/' + 札 + '.js"><\/script><div class="w">' + 中身.html + "</div>" +
+        "<script>customElements.whenDefined('" + 札 + "').then(function(){parent.postMessage('kmh-窓','*')})<\/script></html>";
+      箱2.appendChild(w);
+      var だめ = kmh要素("p", "kmh-小", 箱2, "値段を読みこんでいる…");
+      function 受ける(ev) {
+        if (ev.source !== w.contentWindow || ev.data !== "kmh-窓") return;
+        来た = true;
+        だめ.textContent = "";
+        やめる();
+      }
+      function やめる() { window.removeEventListener("message", 受ける); }
+      window.addEventListener("message", 受ける);
+      setTimeout(function () {
+        if (!来た && 箱2.isConnected) だめ.textContent = "今は値段を読めなかった（TradingView につながらない）。下の「チャート」から見られるよ。";
+        if (!来た) setTimeout(やめる, 60000);
+      }, 12000);
+      return 箱2;
+    }
+    function kmh円のめやす(親) {
+      var p = kmh要素("p", "kmh-小", 親);
+      p.setAttribute("data-kmh", "円のめやす");
+      p.textContent = 為替 ? "100ドル ＝ だいたい " + kmh円(為替.率 * 100) + "（1ドル " + (Math.round(為替.率 * 100) / 100) + "円。" + kmh日の字(為替.日) + " のめやす）" : "円のめやすは、まだ届いていない。";
+    }
+    function kmh為替を読む() {
+      if (為替 || kmh為替を読む.中 || !道具.サーバー.知らせ) return;
+      kmh為替を読む.中 = true;
+      道具.サーバー.知らせ({ 為替: true }).then(
+        function (r) {
+          kmh為替を読む.中 = false;
+          if (!r || !(r.率 > 0)) return;
+          為替 = { 率: r.率, 日: r.日 };
+          if (!場) return;
+          Array.prototype.forEach.call(場.querySelectorAll('[data-kmh="円のめやす"]'), function (p) { var 新 = document.createElement("div"); kmh円のめやす(新); p.textContent = 新.textContent; });
+        },
+        function () { kmh為替を読む.中 = false; },
+      );
+    }
+    /** 枠を何度も作り直すと、そのたび読みこむ。一度作った枠は、同じ画面にいる間は使い回せないので、開いている札は1つにする */
+    function kmhAI(一) {
+      kmh為替を読む();
+      var 頭 = kmh要素("div", "本館部品-紙のカード kmh-札", 一);
+      頭.setAttribute("data-kmh", "AIの頭");
+      kmh要素("p", "", 頭, kmh米の様子(Date.now())).setAttribute("data-kmh", "アメリカの時間");
+      kmh円のめやす(頭);
+      kmh要素("p", "kmh-小", 頭, "アメリカの会社は、いまは見るだけ。値段はドルで、少し遅れて届く。練習の売り買いは、宿がドルの値段を持てるようになってから。");
+      kmh要素("p", "kmh-見出し", 一, "アメリカ（値段はドル）");
+      var 米 = AIの会社.filter(function (x) { return x.国 === "米"; });
+      米.forEach(function (x) { kmhAIの行(一, x); });
+      kmh要素("p", "kmh-見出し", 一, "日本（値段は円）");
+      AIの会社.filter(function (x) { return x.国 === "日"; }).forEach(function (x) { kmhAIの行(一, x); });
+      kmh要素("p", "kmh-注", 一, "OpenAI（ChatGPT の会社）は、まだ株を売り出していない（2026/12/20 の時点）。並びは良し悪しではなく、AI が仕事のまん中にある会社を選んだだけ。");
+    }
+    function kmhAIの行(一, x) {
+      var m = kmh会社(x.コード),
+        様 = m ? kmh株の様子(m) : null,
+        鍵 = "AI:" + x.コード,
+        開 = !!開いた札[鍵],
+        行 = kmh要素("button", "kmh-行", 一);
+      行.type = "button";
+      行.setAttribute("data-kmh", "行:" + x.コード);
+      行.setAttribute("aria-expanded", 開 ? "true" : "false");
+      var 名箱 = kmh要素("span", "kmh-行の名", 行, x.名);
+      kmh要素("span", "kmh-何屋", 名箱, x.紹介[0]);
+      if (様 && 様.今 != null) kmh色(kmh要素("span", "kmh-行の値", 行, kmh値(様.今) + "円 " + kmh率(様.率)), 様.率);
+      else kmh要素("span", "kmh-行の値", 行, x.国 === "米" ? (開 ? "▾" : "値段を見る ▸") : 開 ? "▾" : "▸");
+      行.onclick = function () {
+        Object.keys(開いた札).forEach(function (k) { if (k.indexOf("AI:") === 0 && k !== 鍵) 開いた札[k] = false; });
+        開いた札[鍵] = !開;
+        kmh描く();
+      };
+      if (!開) return;
+      if (様) return void kmh札(一, 様, false);
+      var c = kmh要素("div", "本館部品-紙のカード kmh-札", 一);
+      c.setAttribute("data-kmh", "AIの札:" + x.コード);
+      var 頭 = kmh要素("div", "kmh-札の頭", c);
+      kmh要素("span", "", 頭, x.名);
+      kmh要素("span", "kmh-小", 頭, x.コード + "・" + (x.国 === "米" ? "アメリカ（ナスダック）" : "日本（東証）"));
+      kmh紹介(c, x.コード);
+      if (x.国 === "米") {
+        kmh値の窓(c, { 札: "tv-mini-chart", 題: x.名 + " の値段と線（TradingView）", html: '<tv-mini-chart symbol="NASDAQ:' + x.コード + '"></tv-mini-chart>' }, 220, "値の窓:" + x.コード);
+        kmh円のめやす(c);
+        kmh要素("p", "kmh-小", c, "値段と線は TradingView から（ドル。少し遅れて届く）。");
+      } else kmh要素("p", "", c, "この会社の値段は、宿が拾う会社の一覧に足すと出るようになる（準備中）。");
+      var 列 = kmh要素("div", "kmh-リンク", c),
+        e = kmh要素("a", "", 列, "📈 チャート");
+      e.href = "https://www.google.com/finance/quote/" + x.コード + (x.国 === "米" ? ":NASDAQ" : ":TYO");
+      e.target = "_blank";
+      e.rel = "noopener noreferrer";
+      e = kmh要素("a", "", 列, "📰 ニュース");
+      e.href = "https://news.google.com/search?q=" + encodeURIComponent(x.名.replace(/（.*/, "") + " 株") + "&hl=ja&gl=JP&ceid=JP:ja";
+      e.target = "_blank";
+      e.rel = "noopener noreferrer";
+    }
     function kmh今日() {
       var 見 = kmh見張りの様子(),
         お = kmhお金(),
@@ -971,7 +1125,7 @@
         kmh札(場, x, true);
       });
       kmh疑(kmh要素("p", "kmh-注", 場, "見張りの一覧（" + 見.株.length + "社。押すとカード）"), "今日:一覧");
-      var 業の並び = ["全部"];
+      var 業の並び = ["全部", "🤖 AI"];
       見.株.forEach(function (x) {
         if (業の並び.indexOf(x.m.業) < 0) 業の並び.push(x.m.業);
       });
@@ -993,6 +1147,15 @@
       var 一 = kmh要素("div", "kmh-一覧", 場),
         前の業 = "",
         見出し済 = false;
+      if (業種 === "🤖 AI") kmhAI(一);
+      if (業種 === "全部") {
+        var 入口 = kmh要素("button", "kmh-行", 一);
+        入口.type = "button";
+        入口.setAttribute("data-kmh", "AIへ");
+        kmh要素("span", "kmh-何屋", kmh要素("span", "kmh-行の名", 入口, "🤖 AI の会社"), "アンソロピックなど、アメリカと日本の" + AIの会社.length + "社");
+        kmh要素("span", "kmh-行の値", 入口, "見る ›");
+        入口.onclick = function () { 業種 = "🤖 AI"; kmh描く(); };
+      }
       見.株
         .filter(function (x) {
           return 業種 === "全部" || x.m.業 === 業種;
