@@ -284,7 +284,23 @@ export class YadoKura extends DurableObject {
   }
   // 12-22 夜 手紙の口（ケンジ OK: 見張りの合鍵を手紙の口にも）: 宿の手紙と返事を、古い GAS（JSONの口・本館）を通さず門の倉で受け渡す。
   //   人（宿の画面）: 出す・見る・下げる・様子。合鍵（パソコンの見張り）: まだ・受けた・返事。手紙1通で倉に書くのは約3行（出す・受けた・返事）
-  tegami(d, 誰) {
+  // 12-22 夜（けんじ「受け取りがちょっと遅い」）: 門が持って待つ。画面は {見る, 待つ:秒, 前:{id: 印}} で、変わるか時間が来るまで1本で待つ（2秒ごとに聞きに来るより早く、呼ぶ数も減る）。
+  //   見張りの まだ も、けんじの画面が開いている間（3分以内に人が来た）だけ、手紙が来るまで 最大6秒 持って待つ（見張りの時間切れは8秒・間は10秒。見張りは直さなくていい）
+  手紙を待つ(ms) { const 主 = this; 主.待つ人 = 主.待つ人 || new Set(); return new Promise(ok => { let 針 = 0; const 起 = () => { clearTimeout(針); 主.待つ人.delete(起); ok(); }; 針 = setTimeout(起, ms); 主.待つ人.add(起); }); }
+  手紙が動いた() { for (const f of [...(this.待つ人 || [])]) f(); }
+  async tegami(d, 誰) {
+    if (誰 === '人' && d) this.人の時 = Date.now();
+    let r = this.手紙の口(d, 誰);
+    const 終 = Date.now() + (誰 === '人' ? Math.min(20, Math.max(0, +(d && d.待つ) || 0)) * 1000 : 6000);
+    if (誰 === '人' && d && d.見る && d.待つ && r.返事) {
+      const 前 = d.前 && typeof d.前 === 'object' ? d.前 : {}, 数 = this.出した数 || 0, 同じ = x => Object.keys(x.返事).every(id => !x.返事[id].無い && String(前[id]) === x.返事[id].印);
+      while (同じ(r) && Date.now() < 終 && (this.出した数 || 0) === 数) { await this.手紙を待つ(終 - Date.now()); r = this.手紙の口(d, 誰); } // 別の手紙が出たら、それも一緒に待てるように いったん返す
+    } else if (誰 === '合鍵' && d && d.まだ && r.手紙) {
+      while (!r.手紙.length && Date.now() < 終 && this.人の時 && Date.now() - this.人の時 < 180e3) { await this.手紙を待つ(終 - Date.now()); r = this.手紙の口(d, 誰); }
+    }
+    return r;
+  }
+  手紙の口(d, 誰) {
     this.種('手紙'); const 今 = Date.now();
     // 見張りがいる印（見張りの時）は 倉の手元の覚えだけで、SQL には書かない（まだ を10秒ごとに聞かれても書きこみは0）。
     //   まだ の読みが全部の手紙をなめないように、jo に索引を付ける（読む行は まだの手紙の数だけ。索引の書きこみは手紙1通に数行）
@@ -298,15 +314,16 @@ export class YadoKura extends DurableObject {
         if (!形(id)) return { はじいた: '手紙の id の形がちがう' };
         if (body.length > 60000) return { はじいた: '大きすぎる' };
         const c = this.sql.exec('INSERT OR IGNORE INTO tegami (id, body, t, jo, henji, ht, n) VALUES (?, ?, ?, ?, ?, ?, 0)', id, body, 今, 'まだ', '', 0);
+        if (c.rowsWritten) { this.出した数 = (this.出した数 || 0) + 1; this.手紙が動いた(); }
         return c.rowsWritten ? { 受けた: true, id } : { もう受けた: true, id };
       }
       if (d.見る) {
         const ids = (Array.isArray(d.見る) ? d.見る : []).filter(形).slice(0, 30), 返事 = {};
         for (const id of ids) {
-          const r = this.sql.exec('SELECT jo, henji, t FROM tegami WHERE id = ?', id).toArray()[0];
+          const r = this.sql.exec('SELECT jo, henji, t, ht FROM tegami WHERE id = ?', id).toArray()[0];
           if (!r) { 返事[id] = { 無い: true }; continue; }
           let h = null; try { h = r.henji ? JSON.parse(r.henji) : null; } catch (e) { h = null; }
-          返事[id] = Object.assign({}, h || {}, { 門の状: r.jo, 出した時: r.t });
+          返事[id] = Object.assign({}, h || {}, { 門の状: r.jo, 出した時: r.t, 印: r.jo + ':' + (r.ht || 0) });
         }
         return { 返事, 見張り: this.見張りの時 ? 今 - this.見張りの時 : null };
       }
@@ -324,7 +341,7 @@ export class YadoKura extends DurableObject {
       if (d.まだ) {
         return { 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }), 時: 今 };
       }
-      if (d.受けた) { if (!形(d.受けた)) return { 受けた: false }; const c = this.sql.exec("UPDATE tegami SET jo = '受けた' WHERE id = ? AND jo = 'まだ'", d.受けた); return { 受けた: !!c.rowsWritten }; }
+      if (d.受けた) { if (!形(d.受けた)) return { 受けた: false }; const c = this.sql.exec("UPDATE tegami SET jo = '受けた' WHERE id = ? AND jo = 'まだ'", d.受けた); this.手紙が動いた(); return { 受けた: !!c.rowsWritten }; }
       if (d.返事) {
         const x = d.返事, id = x && x.id; if (!形(id)) return { 書いた: false, わけ: 'id の形がちがう' };
         const 体 = JSON.stringify({ 本文: String(x.本文 || '').slice(0, 20000), 状態: String(x.状態 || (x.本文 ? '済み' : '途中')).slice(0, 10), 差出人: String(x.差出人 || '').slice(0, 20), 進み: (Array.isArray(x.進み) ? x.進み : []).slice(-5).map(v => String(v).slice(0, 300)), 確かめ: x.確かめ && typeof x.確かめ === 'object' ? { 文: String(x.確かめ.文 || '').slice(0, 2000) } : undefined, 済み: !!(x.済み || x.状態 === '済み' || (x.本文 && x.状態 !== '途中' && x.状態 !== '確かめ')) });
@@ -332,6 +349,7 @@ export class YadoKura extends DurableObject {
         if (r.henji === 体) return { 書いた: true, 同じ: true };
         if ((r.n || 0) >= 30 && !/"済み":true/.test(体)) return { 書いた: false, わけ: '途中の書き直しが多すぎる（済みだけ受ける）' };
         this.sql.exec('UPDATE tegami SET henji = ?, ht = ?, jo = ?, n = n + 1 WHERE id = ?', 体, 今, /"済み":true/.test(体) ? '済み' : '受けた', id);
+        this.手紙が動いた();
         return { 書いた: true };
       }
       return { わけ: '何をするかがない' };

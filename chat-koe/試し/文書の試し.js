@@ -1,4 +1,4 @@
-// いっしょに書く（文書の窓）の試し（12-22）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/文書の試し.js [写す先か -] [芯|390|1280|しまう|切|声|まぜ]（組を書くとその組だけ）
+// いっしょに書く（文書の窓）の試し（12-22）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/文書の試し.js [写す先か -] [芯|390|1280|しまう|切|声|まぜ|はやさ]（組を書くとその組だけ）
 // ・芯（文書の直し.js）は node でそのまま。画面は にせの門（本物の宿・鍵・愛莉・書庫には触らない）。文書は全部ここで作った物
 const fs = require('fs'), path = require('path'), 芯 = require('../塊/文書の直し.js');
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
@@ -43,11 +43,14 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
         const d = JSON.parse(体);
         if (d.様子) return r.fulfill({ json: { 見張り: 門.見張り } });
         if (d.出す) { 門.手紙.push({ id: d.出す.id, 文: d.出す.荷札.本文, 荷: d.出す.荷札, 時: Date.now() }); return r.fulfill({ json: { 受けた: true } }); }
+        if (d.見る && 門.持って待つ) { 門.見た数 = (門.見た数 || 0) + 1; const 印 = id => { const t = 門.手紙.find(x => x.id === id), a = t && 門.答え(t); return a == null ? '受けた:0' : '済み:1'; }, 終 = Date.now() + (d.待つ || 0) * 1000, 数 = 門.手紙.length; while (Date.now() < 終 && 門.手紙.length === 数 && d.見る.every(id => (d.前 || {})[id] === 印(id))) await new Promise(f => setTimeout(f, 50)); const 返 = {}; for (const id of d.見る) { const a = 門.答え(門.手紙.find(x => x.id === id)); 返[id] = Object.assign({ 印: 印(id) }, a == null ? { 門の状: '受けた', 状態: '途中', 進み: ['読んでいるよ'] } : { 本文: a, 状態: '済み', 済み: true, 差出人: '愛莉', 門の状: '済み' }); } try { return await r.fulfill({ json: { 返事: 返, 見張り: 3000 } }); } catch (e) { return; } }
         if (d.見る) { const 返 = {}; for (const id of d.見る) { const t = 門.手紙.find(x => x.id === id); const a = t && 門.答え && 門.答え(t), 生 = t && 門.生 && 門.生(t); 返[id] = 生 ? 生 : !t ? { 無い: true } : a == null ? { 門の状: '受けた', 状態: '途中', 進み: ['読んでいるよ'] } : { 本文: a, 状態: '済み', 済み: true, 差出人: '愛莉', 門の状: '済み' }; } return r.fulfill({ json: { 返事: 返, 見張り: 3000 } }); }
         return r.fulfill({ json: { 下げた: true } });
       }
       if (道 === '/_saki') {
         const 組 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {};
+        if (門.本館の番号 && /預けた手紙$/.test(組)) { const x = d.データ || d; 門.手紙.push({ id: 門.本館の番号(), 文: x.本文 || '', 荷: x, 時: Date.now() }); return r.fulfill({ json: { 受けた: true, 答え: { id: 門.手紙[門.手紙.length - 1].id } } }); }
+        if (組 === '根幹/引き出しを見る' && 門.本館の番号) { 門.見た数 = (門.見た数 || 0) + 1; await new Promise(f => setTimeout(f, 900)); const 返 = {}; for (const id of d.ids || []) { const t = 門.手紙.find(x => x.id === id), a = t && 門.答え(t); if (t) 返[id] = a == null ? { 状態: '途中', 進み: [] } : { 状態: '済み', 本文: a, 進み: ['x'] }; } return r.fulfill({ json: { 返事: 返, 起きてる: true } }); }
         if (組 === '知識の書庫/木の中') return r.fulfill({ json: { 中: (d.道 || []).length ? [] : [{ 名: '試しの本.md', 種: '本', 更新: '2026-12-22 10:00' }] } });
         if (組 === '知識の書庫/木を読む') return r.fulfill({ json: d.版 === String(門.本.版) ? { 同じ: true, 版: String(門.本.版) } : { 文: 門.本.文, 版: String(門.本.版) } });
         if (組 === '知識の書庫/直す') { const 前 = 門.本.文, o = 芯.当てる(前, d.直し, { 厳しく: true }); if (o.結果.some(x => !x.ok)) return r.fulfill({ json: { 書かない: true, 文: 前, 版: String(門.本.版), 結果: o.結果.map(x => ({ ok: x.ok, わけ: x.わけ })) } }); const 控 = 'h' + (++門.書いた); 門.控え[控] = 前; const 違 = d.版 !== String(門.本.版); 門.本 = { 文: o.文, 版: 門.本.版 + 1 }; return r.fulfill({ json: Object.assign({ 版: String(門.本.版), 控え: 控, 結果: o.結果.map(x => ({ ok: x.ok, わけ: x.わけ })) }, 違 ? { 文: o.文 } : {}) }); }
@@ -158,6 +161,15 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
     await p.waitForTimeout(2500); 見る('まぜ（あとが' + 後 + '）: 手紙が2通出た', 門.手紙.length === 2, 門.手紙.map(x => x.文.slice(0, 60))); 返す = true; await p.waitForTimeout(5000); if (後 === 'チャット') await 紙を();
     const L = await 段(p), 泡 = await p.evaluate(() => { try { return Object.keys(localStorage).filter(k => /話の帳/.test(k)).map(k => localStorage.getItem(k)).join(); } catch (e) { return ''; } });
     見る('まぜ（あとが' + 後 + '）: 直しは文書に入る（中の【愛莉】の札で切れない）', L.some(x => /来てね。[\s\S]*【愛莉】[\s\S]*待ってるよ。/.test(x)), L); 見る('まぜ（あとが' + 後 + '）: ほかの言葉は チャットの泡へ、直しの字は出ない', 泡.includes('の話はあとでね') && 泡.includes('これで読みやすいよ') && !泡.includes('《元》'), 泡.slice(-500)); 見る('まぜ（あとが' + 後 + '）: まちがいなし', !p.誤.length, p.誤); await 写す(p, '11_まぜ_' + 後); await p.context().close();
+  }
+
+  // ---------- はやさ（12-22 夜 けんじ「受け取りがちょっと遅い」）: 返事ができてから 字が変わるまで
+  if (!組 || 組 === 'はやさ') for (const 道 of ['門', '本館']) {
+    const 門 = 門を作る(), かかる = 道 === '門' ? 6000 : 20000; if (道 === '門') 門.持って待つ = true; else { 門.見張り = null; 門.本館の番号 = () => '20261222-2200' + String(10 + 門.手紙.length) + '-abcd'; } 門.答え = t => Date.now() - t.時 < かかる ? null : 直し([(門.手紙.indexOf(t) ? '来てね。' : 'とても楽しい会にしたいと思っておりますので、ぜひぜひお越しいただけますと大変うれしく思います。'), 門.手紙.indexOf(t) ? '来てほしいな。' : '来てね。']);
+    const p = await 開く(門, 390, 800, () => { }); await 窓へ(p); await p.waitForTimeout(700); await 押(p, 'れんしゅうの紙'); await p.waitForTimeout(300); await 段を押す(p, '今年も冒険者'); const 待つ = async 字 => { const 始 = Date.now(); while (!(await 段(p)).some(x => x.endsWith(字)) && Date.now() - 始 < 40000) await p.waitForTimeout(50); return Date.now(); };
+    await 頼む(p, 'ここを短く'); const 着1 = await 待つ('来てね。'), t1 = 門.手紙[0], 遅1 = 着1 - t1.時 - かかる, 数1 = 門.見た数; 見る('はやさ（' + 道 + '）: 返事ができてから ' + 遅1 + 'ms で字が変わる・見に行った数 ' + 数1, 遅1 < (道 === '門' ? 700 : 2800) && 数1 <= (道 === '門' ? 4 : 14), [遅1, 数1]);
+    if (道 === '門') { await 頼む(p, 'もう少しやわらかく'); await p.waitForTimeout(500); await 頼む(p, 'それと題も'); await p.waitForTimeout(800); 見る('はやさ: 続きの手紙は短い（' + t1.文.length + '字 → ' + 門.手紙[1].文.length + '字）', 門.手紙[1].文.length < 420 && /^【文書の窓】/.test(門.手紙[1].文) && /《ここ》[\s\S]*来てね。/.test(門.手紙[1].文), 門.手紙[1].文); 見る('はやさ: 前の返事が着く前の頼みには、そう書く', /まだ宿に着く前/.test(門.手紙[2].文) && !/まだ宿に着く前/.test(門.手紙[1].文), 門.手紙[2] && 門.手紙[2].文); 見る('はやさ: 待っている途中に出した次の頼みも 届く', !!(await 待つ('来てほしいな。')) && (await 段(p)).some(x => x.endsWith('来てほしいな。'))); }
+    見る('はやさ（' + 道 + '）: まちがいなし', !p.誤.length, p.誤); await p.context().close();
   }
 
   // ---------- つながらない時・こわれた時
