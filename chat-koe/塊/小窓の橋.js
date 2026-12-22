@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v24', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v25', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ'] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -169,6 +169,27 @@
     else if (鍵 || 今の子 !== n || d.押した) { 鍵 = 鍵 || 覚えた服(n); if ((口.設定を読む('mascotMotion', '') || '') !== 鍵 || 口.設定を読む('mascotImage', '') !== 待つ絵(鍵)) 動く子にする(鍵); }
     if (段 && 段.childNodes.length) 小窓の段を描く();
   });
+  // 版25（12-23 けんじ「設定から大きさを変えたのにそのまま」）: 🎀 マスコットの大きさと、小窓アプリの大きさ（mascotScale）を、同じ1つの値にする。
+  //   宿で変えた → 小窓アプリへ（つまみを引いている間も、その場で）。小窓の段・2本の指（アプリが __ykOokisa を呼ぶ）で変えた → 宿へ
+  //   どちらが新しいかは、前に合わせた値（合わせた大きさ）から動いた方。両方動いていたら、指で変えた小窓の方
+  var 大の時 = 0, 大の針 = 0;
+  function 近い(a, b) { return Math.abs(a - b) < 0.006; }
+  function 小窓の大きさ() { return Number(口.設定を読む('mascotScale', 1)) || 1; }
+  function 小窓へ大きさ(v, 途中) {
+    clearTimeout(大の針); var 待ち = 大の時 + 90 - Date.now();
+    if (途中 && 待ち > 0) { 大の針 = setTimeout(function () { 小窓へ大きさ(v, true); }, 待ち); return; }
+    大の時 = Date.now(); if (!近い(小窓の大きさ(), v)) 口.設定を書く('mascotScale', v);
+    if (!途中) { 道具.しまう.書く('合わせた大きさ', v); if (段 && 段.childNodes.length) 小窓の段を描く(); }
+  }
+  function 宿へ大きさ(v) { 道具.しまう.書く('合わせた大きさ', v); 道具.掲示板.出す(道具.合図.マスコットの大きさ, { 大きさ: v, から: '小窓' }); if (段 && 段.childNodes.length) 小窓の段を描く(); }
+  道具.掲示板.聞く(道具.合図.マスコットの大きさ, function (d) {
+    if (!橋() || !d || d.から === '小窓') return; var 宿 = Number(d.大きさ) || 1;
+    if (!d.初め) return 小窓へ大きさ(宿, d.途中);
+    var 窓 = 小窓の大きさ(), 前 = Number(道具.しまう.読む('合わせた大きさ', null)) || 0;
+    if (近い(窓, 宿)) { 道具.しまう.書く('合わせた大きさ', 宿); return; }
+    if (前 ? !近い(窓, 前) : 近い(宿, 1)) 宿へ大きさ(窓); else 小窓へ大きさ(宿);
+  });
+  if (橋()) window.__ykOokisa = function (v) { v = Number(v); if (v > 0) 宿へ大きさ(v); };
   function 小窓の段を描く() {
     段.innerHTML = '';
     音の段(段);
@@ -181,8 +202,8 @@
     ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].forEach(function (n) { var b = 部.ボタン(子の帯, { 字: n, 形: '小', 押す: function () { 道具.小窓.設定を書く('mascot', n); 動く子にする(覚えた服(n)); 小窓の段を描く(); } }); if (今.mascot === n) b.setAttribute('aria-current', 'true'); });
     var 数の帯 = 部.帯(段); 部.様子(数の帯, '数');
     [1, 2, 3, 4].forEach(function (n) { var b = 部.ボタン(数の帯, { 字: String(n), 形: '小', 押す: function () { 道具.小窓.設定を書く('mascotCount', n); 小窓の段を描く(); } }); if (+今.mascotCount === n) b.setAttribute('aria-current', 'true'); });
-    var 大の帯 = 部.帯(段); 部.様子(大の帯, '大きさ ' + (今.mascotScale || 1));
-    [['小さく', -0.25], ['大きく', 0.25]].forEach(function (x) { 部.ボタン(大の帯, { 字: x[0], 形: '小', 押す: function () { var v = Math.max(0.5, Math.min(5, Math.round(((+今.mascotScale || 1) + x[1]) * 100) / 100)); 道具.小窓.設定を書く('mascotScale', v); 小窓の段を描く(); } }); });
+    var 大の帯 = 部.帯(段); 部.様子(大の帯, '大きさ ' + Math.round((今.mascotScale || 1) * 100) + '%（🎀 マスコットの大きさと同じ）');
+    [['小さく', -0.25], ['大きく', 0.25]].forEach(function (x) { 部.ボタン(大の帯, { 字: x[0], 形: '小', 押す: function () { var v = Math.max(0.7, Math.min(4, Math.round(((+今.mascotScale || 1) + x[1]) * 100) / 100)); 道具.小窓.設定を書く('mascotScale', v); 宿へ大きさ(v); } }); });
     // 版14（12-21 ケンジ「マスコットを動くモーションの子から選べるように。たまに歩いたり寝たり」）: 動く子（絵/動く服 の透明な動画）
     部.見出し(段, '動く子（ときどき歩く・座る・寝る）');
     var 動の帯 = 部.帯(段);
