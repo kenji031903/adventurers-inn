@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v36'; // v36: しまう.そろえて読む/そろえて書く/そろったら（装い・メニューの決めを 門 の共 '揃え' で入口をまたいで同じに。12-22 ケンジ「着せ替えが版が上がるたびに元に戻る」）。 v35: v35: 道具.人柄（子らの口調を1か所）。 v34: v34: 送り箱（道具.口.順に送る）: 宿へ1つずつ・失敗した分だけ送り直し・閉じても続きから・同じ物は二重に送らない（12-22 ケンジ「絵日記に20枚送ったら送れなかった」）。 v33: v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v37'; // v37: 門の本人確認（Cloudflare Access）が切れて 口につながらない 時に見分けて「押して本人確認し直す」帯を出す（12-22 ケンジ「カレンダーが読めない・本人確認で止められた」）。 v36: v36: しまう.そろえて読む/そろえて書く/そろったら（装い・メニューの決めを 門 の共 '揃え' で入口をまたいで同じに。12-22 ケンジ「着せ替えが版が上がるたびに元に戻る」）。 v35: v35: 道具.人柄（子らの口調を1か所）。 v34: v34: 送り箱（道具.口.順に送る）: 宿へ1つずつ・失敗した分だけ送り直し・閉じても続きから・同じ物は二重に送らない（12-22 ケンジ「絵日記に20枚送ったら送れなかった」）。 v33: v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   // 12-19（ケンジ「スマホのキーボードが出たらマイクボタン隠れちゃう」）: キーボードの高さを --鍵盤 に入れる。
   //   ブラウザによってはキーボードが画面に重なるだけで、下に置いた入力欄とボタンが隠れる。見えている高さ（visualViewport）から測って、話す板と窓をその上で終わらせる
@@ -261,6 +261,70 @@
     };
   })();
 
+  // ---------------- 本人確認（v37）: 宿の門は Cloudflare Access の後ろ。印（セッション）が切れると、門の道は Access の入口へ回されて
+  //   画面からは「つながらない」としか見えない。/_key を回さずに聞いて、回されたら切れていると分かる。帯を押すと開き直して本人確認へ
+  var 本人確認 = { 見た: 0, 切れ: false, 帯: null };
+  function 本人確認を見る() {
+    if (Date.now() - 本人確認.見た < 15000) return Promise.resolve(本人確認.切れ);
+    本人確認.見た = Date.now();
+    return fetch('/_key', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' }).then(function (r) {
+      本人確認.切れ = r.type === 'opaqueredirect' || r.status === 401 || r.status === 403 || (r.status >= 300 && r.status < 400);
+      if (本人確認.切れ) 本人確認の帯(); return 本人確認.切れ;
+    }, function () { return false; }); // 電波が無いだけ
+  }
+  function 本人確認の帯() {
+    if (本人確認.帯 && 本人確認.帯.isConnected) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = '土台-本人確認';
+    b.textContent = '🔑 宿の本人確認が切れたよ。ここを押すと開き直して、メールの番号で入り直せるよ（入るまで予定や話は前の分のまま）';
+    b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;display:block;padding:12px 14px;border:0;border-radius:12px;background:#7a2b12;color:#fff4e0;font:15px/1.5 sans-serif;text-align:left;box-shadow:0 4px 14px #0008;cursor:pointer';
+    b.onclick = function () { location.reload(); };
+    document.body.appendChild(b); 本人確認.帯 = b;
+  }
+
+  // ---------------- 選ぶ板（v37）: 小窓の浮いた窓の中では、ふつうの選び（select）の一覧が開かない（12-22 ケンジ「小窓で時間設定のプルダウンが出ない」）。
+  //   小窓の中では、どの塊の select を押しても この板を出して、選んだら値を入れて change を鳴らす（塊は今までどおり select を使うだけ）
+  (function () {
+    if (!window.YadoKomado) return;
+    var 板 = null;
+    function 閉じる() { if (板) { 板.remove(); 板 = null; } }
+    function 開く(sel) {
+      閉じる();
+      板 = document.createElement('div'); 板.className = '土台-選ぶ板';
+      板.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0006;display:flex;align-items:flex-end;justify-content:center';
+      var 箱 = document.createElement('div');
+      箱.style.cssText = 'width:min(520px,100%);max-height:70vh;overflow:auto;background:#fffaf0;color:#2e1a0b;border-radius:16px 16px 0 0;padding:8px 0 calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0006;font:16px/1.4 sans-serif';
+      var 題 = (sel.getAttribute('aria-label') || (sel.labels && sel.labels[0] && sel.labels[0].textContent) || '').trim();
+      if (題) { var h = document.createElement('div'); h.textContent = 題; h.style.cssText = 'padding:8px 18px;font-weight:bold;color:#7a4f1f'; 箱.appendChild(h); }
+      var 今の = null;
+      [].forEach.call(sel.options, function (o, i) {
+        if (o.hidden) return;
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = o.textContent; b.disabled = o.disabled;
+        b.style.cssText = 'display:block;width:100%;text-align:left;border:0;background:' + (i === sel.selectedIndex ? '#ffe7b8' : 'transparent') + ';color:inherit;font:inherit;padding:12px 18px;min-height:46px';
+        if (i === sel.selectedIndex) 今の = b;
+        b.onclick = function () { sel.selectedIndex = i; 閉じる(); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); };
+        箱.appendChild(b);
+      });
+      板.appendChild(箱); 板.addEventListener('click', function (e) { if (e.target === 板) 閉じる(); });
+      document.body.appendChild(板); if (今の) 今の.scrollIntoView({ block: 'center' });
+    }
+    function 止めて開く(e) {
+      var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+      if (!sel || sel.disabled || sel.multiple) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.type === 'click' || e.type === 'keydown') 開く(sel);
+    }
+    document.addEventListener('mousedown', 止めて開く, true);
+    var 触 = null;
+    document.addEventListener('touchstart', function (e) { var sel = e.target && e.target.closest ? e.target.closest('select') : null; 触 = sel && e.touches[0] ? { sel: sel, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { capture: true, passive: true });
+    document.addEventListener('touchend', function (e) {
+      var sel = e.target && e.target.closest ? e.target.closest('select') : null, t = e.changedTouches && e.changedTouches[0];
+      if (!sel || !触 || 触.sel !== sel || sel.disabled || sel.multiple || !t || Math.abs(t.clientX - 触.x) > 12 || Math.abs(t.clientY - 触.y) > 12) { 触 = null; return; }
+      触 = null; e.preventDefault(); 開く(sel); // 指で押した時（払った時は開かない）
+    }, { capture: true, passive: false });
+    document.addEventListener('click', 止めて開く, true);
+    document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.tagName === 'SELECT') 止めて開く(e); }, true);
+  })();
+
   // ---------------- 口（GAS とつながるのはここだけ）
   // つながらなかった（電波・宿の寝起き）ときは、1回だけ 1.2秒おいて呼び直す（読む道も頼む道も。宿の手紙は重ね印で2通にならない）
   function 口を呼ぶ(塊名, すること, データ, o) {
@@ -295,7 +359,13 @@
     return 出す
       .then(function (r) { if (!r.ok) throw new Error('サーバー ' + r.status); return r.text(); })
       .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('口がまだ開いていない'); } if (j && j.まちがい) throw new Error(String(j.まちがい) === '鍵がちがう' && 組 !== '根幹/引き出しを見る' ? '宿のサーバーがこの道をまだ通していない（鍵は合っていても出る）' : String(j.まちがい)); return j; },
-        function (e) { if (e && e.name === 'AbortError') throw new Error('時間切れ'); var m = e && e.message; throw new Error(/^サーバー \d+$/.test(String(m)) ? m : '口につながらない'); })
+        function (e) {
+          if (e && e.name === 'AbortError') throw new Error('時間切れ'); var m = e && e.message;
+          if (/^サーバー \d+$/.test(String(m))) throw new Error(m);
+          // v37: 門の道で つながらない時は、本人確認（Access）が切れて よその入口へ回されていないかを確かめる
+          if (!倉で) throw new Error('口につながらない');
+          return 本人確認を見る().then(function (切れ) { throw new Error(切れ ? '本人確認が切れた（上の帯を押してね）' : '口につながらない'); });
+        })
       .then(function (j) { clearTimeout(時計); 測りおわり('ok'); return j; }, function (e) { clearTimeout(時計); 測りおわり(String(e && e.message || e)); throw e; });
   }
   var 倉なし = false;
