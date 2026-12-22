@@ -36,6 +36,23 @@ const 鯖 = http.createServer((q, s) => {
       const ok = r.高 >= 200 && r.字 > 5; if (!ok) 落ち++;
       console.log((ok ? '✅ ' : '❌ ') + 幅 + ' ' + 名 + ' ' + JSON.stringify(r));
     }
+    // 戻り止め（12-22）: カセットを続けて入れても、選んだゲームがいちばん上に出る（✕・‹・開いたまま棚へ・同じ物をもう一度 を混ぜる）
+    const 続 = await p.evaluate(async () => {
+      const 眠 = ms => new Promise(f => setTimeout(f, ms)), 器 = n => document.querySelector('.品-古い器[data-古い塊="' + n + '"]'), 頁 = n => 器(n).closest('.土台-ページ');
+      const 上 = () => [...document.querySelectorAll('.土台-窓置き>.土台-ページ')].filter(e => e.getClientRects().length).sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0];
+      const 待つ = async f => { for (let t = 0; t < 30; t++) { if (f()) return true; await 眠(100); } return false; };
+      const 落 = [], ミ = 'ミストの伝説', カ = 'カードの塔', 星 = '星降りの陣';
+      for (const [g, 後] of [[ミ, '✕'], [カ, '棚'], [星, '棚'], [ミ, '棚'], [カ, '‹'], [カ, '棚'], [カ, '✕'], [星, '―'], [ミ, '棚'], [ミ, '✕']]) {
+        if (上() !== 頁('ファミコン')) { [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('ファミコン')).click(); await 待つ(() => 上() === 頁('ファミコン')); }
+        const c = 器('ファミコン').shadowRoot.querySelector('[data-カセット="' + g + '"]'); if (!c) { 落.push('棚が出ない'); continue; }
+        c.click(); if (!await 待つ(() => 上() === 頁(g) && 器(g).shadowRoot.querySelector('.塊のページ'))) 落.push(g + ' が出ない');
+        const 開 = [ミ, カ, 星].filter(n => 頁(n).getClientRects().length); if (開.length > 1) 落.push('2つ開いている ' + 開);
+        if (後 !== '棚') { const b = [...頁(g).querySelectorAll('.wk-ボ')].find(e => e.textContent === 後); if (b) b.click(); await 眠(100); }
+      }
+      return 落;
+    });
+    if (続.length) 落ち++;
+    console.log((続.length ? '❌ ' : '✅ ') + 幅 + ' カセットを続けて10回 ' + 続.join(' / '));
     if (誤.length) { 落ち++; console.log('❌ ' + 幅 + ' まちがい ' + 誤.join(' | ')); }
   }
   await b.close(); 鯖.close(); process.exit(落ち ? 1 : 0);
