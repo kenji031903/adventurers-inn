@@ -967,6 +967,7 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .nk-タグたち{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .nk-下書き{margin-top:8px}
 .部-見る-他{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;min-width:44px;height:44px;border-radius:22px;z-index:2}
+.部-見る-他+.部-見る-他{left:104px}
 .nk [data-光る="1"]{outline:2px solid var(--nk-赤);outline-offset:1px}
 /* 品（12-18 古い宿のメニューの品を戻した）: 古い塊の器（影の箱）・よそのアプリの窓・書く */
 .wk-中>.品-よその窓{flex:1 1 auto;display:block;width:100%;min-height:440px;border:0;border-radius:10px;background:#fff}
