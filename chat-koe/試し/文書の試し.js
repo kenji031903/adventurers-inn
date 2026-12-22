@@ -1,0 +1,168 @@
+// いっしょに書く（文書の窓）の試し（12-22）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/文書の試し.js [写す先か -] [芯|390|1280|しまう|切|声|まぜ]（組を書くとその組だけ）
+// ・芯（文書の直し.js）は node でそのまま。画面は にせの門（本物の宿・鍵・愛莉・書庫には触らない）。文書は全部ここで作った物
+const fs = require('fs'), path = require('path'), 芯 = require('../塊/文書の直し.js');
+const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
+let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)).slice(0, 700))); }
+
+// ---------- 芯
+if (!組 || 組 === '芯') {
+  const w = ['あ', 'い', '\n', '\n\n', '- a\n', '## x\n', '同じ行\n', 'えお'], r = n => Math.floor(Math.random() * n), g = n => Array.from({ length: n }, () => w[r(w.length)]).join('');
+  let 悪 = null; for (let i = 0; i < 8000 && !悪; i++) { const a = g(r(30)); let b = a; for (let j = 0; j <= r(4); j++) { const p = r(b.length + 1), q = Math.min(b.length, p + r(5)); b = b.slice(0, p) + g(r(3)) + b.slice(q); } const o = 芯.当てる(a, 芯.差(a, b), { 厳しく: true }); if (o.文 !== b) 悪 = [a, b, o]; }
+  見る('芯: 差 → 当てる で必ず同じ文になる（でたらめ8000回）', !悪, 悪);
+  const 文 = '# 題\n\n一つ目の文です。\n\n二つ目の文です。\n\n- い\n- ろ\n';
+  let o = 芯.当てる(文, [{ 元: '二つ目の文です。', 新: '2つ目。' }, { 元: 'もう無い字', 新: 'x' }]);
+  見る('芯: 元が残っている所だけ替わり、無い所は入れずに返す', o.文.includes('2つ目。') && o.結果[1].ok === false && o.結果[1].わけ === 'ない', o);
+  o = 芯.当てる(文, [{ 元: '一つ目の\n文です。', 新: '1。' }]); 見る('芯: 途中で改行が入った 元 でも見つける', o.文.includes('\n1。\n'), o);
+  o = 芯.当てる('あ\n\nあ\n\nあ', [{ 元: 'あ', 新: 'い' }], { 目安: 3 }); 見る('芯: 同じ字がいくつもある時は、見ている所に近い方', o.文 === 'あ\n\nい\n\nあ', o.文);
+  o = 芯.当てる(文, [{ 元: '一つ目の文です。', 新: '' }]); 見る('芯: 段を消すと、空いた行も1つにまとまる', o.文 === '# 題\n\n二つ目の文です。\n\n- い\n- ろ\n', o.文);
+  let x = 芯.読み解く('短くしたよ♪\n《直し》\n《元》\nあ\nい\n《新》\nう\n《元》\nえ\n《新》\n\n《おわり》'); 見る('芯: 返事を読み解く（2か所・片方は消す）', x.ひとこと === '短くしたよ♪' && x.直し.length === 2 && x.直し[0].元 === 'あ\nい' && x.直し[1].新 === '', x);
+  x = 芯.読み解く('このままでいいと思うよ。'); 見る('芯: ひとことだけの返事', !x.直し.length && x.ひとこと && !x.壊れ, x);
+  x = 芯.読み解く('```\n《直し》\n《元》\nあ\n《新》\nい\n《おわり》\n```'); 見る('芯: ``` で包まれていても読める', x.直し.length === 1 && x.直し[0].新 === 'い' && !x.ひとこと, x);
+  const m = { 始: 10, 終: 20 }; 芯.ずらす(m, 0, 2, 5); 見る('芯: 前が3字のびると印も3字うしろ', m.始 === 13 && m.終 === 23 && !m.触, m); 芯.ずらす(m, 15, 16, 0); 見る('芯: 中を触ると 触 の印', m.終 === 22 && m.触, m);
+}
+if (!process.env.CHROMIUM || 組 === '芯') { console.log('（CHROMIUM がないので 画面の試しは飛ばした）'); console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0); }
+
+// ---------- 画面
+const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json' };
+const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\nここは長くて読みにくい文なので、もっと短くしたいと思っているところです。\n\n- 一つ\n- 二つ\n\nおわりの段です。\n';
+(async () => {
+  const { chromium } = require('playwright'), b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'].concat(組 === '声' || !組 ? ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + 声の音()] : []) });
+  // 声の代わりの音: 2秒鳴って4秒黙る、のくり返し
+  function 声の音() { const Hz = 16000, n = Hz * 6, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(Hz, 24); b.writeUInt32LE(Hz * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < Hz * 2; i++) b.writeInt16LE(Math.round(9000 * Math.sin(i / 8) * (0.6 + 0.4 * Math.sin(i / 900))), 44 + i * 2); const f = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'koe-')), 'a.wav'); fs.writeFileSync(f, b); return f; }
+  // にせの門: 手紙（門の口）と、書庫（棚・本・直す・戻す）
+  function 門を作る() { return { 手紙: [], 答え: null, 見張り: 3000, 止: '', 本: { 文: 本文, 版: 1 }, 控え: {}, 書いた: 0, 無い: [], 箱: [] }; }
+  async function 開く(門, 幅, 高, 仕込み) {
+    const ctx = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block', hasTouch: 幅 < 700 }); if (仕込み) await ctx.addInitScript(仕込み);
+    await ctx.route(/.*/, async r => {
+      const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort(); const 道 = decodeURIComponent(u.pathname), 体 = r.request().postData() || '';
+      if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
+      if (道 === '/_saki' && 門.写し && /引き出しの写し/.test(u.searchParams.get('する') || '')) return r.fulfill({ json: { 印: '写' + 門.写し.length, 行: 門.写し } });
+      if (道 === '/_kotae') return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
+      if (道 === '/_tegami') {
+        if (門.止) return r.fulfill({ status: 502, json: { わけ: '門で止まった（試し）' } });
+        const d = JSON.parse(体);
+        if (d.様子) return r.fulfill({ json: { 見張り: 門.見張り } });
+        if (d.出す) { 門.手紙.push({ id: d.出す.id, 文: d.出す.荷札.本文, 荷: d.出す.荷札, 時: Date.now() }); return r.fulfill({ json: { 受けた: true } }); }
+        if (d.見る) { const 返 = {}; for (const id of d.見る) { const t = 門.手紙.find(x => x.id === id); const a = t && 門.答え && 門.答え(t), 生 = t && 門.生 && 門.生(t); 返[id] = 生 ? 生 : !t ? { 無い: true } : a == null ? { 門の状: '受けた', 状態: '途中', 進み: ['読んでいるよ'] } : { 本文: a, 状態: '済み', 済み: true, 差出人: '愛莉', 門の状: '済み' }; } return r.fulfill({ json: { 返事: 返, 見張り: 3000 } }); }
+        return r.fulfill({ json: { 下げた: true } });
+      }
+      if (道 === '/_saki') {
+        const 組 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {};
+        if (組 === '知識の書庫/木の中') return r.fulfill({ json: { 中: (d.道 || []).length ? [] : [{ 名: '試しの本.md', 種: '本', 更新: '2026-12-22 10:00' }] } });
+        if (組 === '知識の書庫/木を読む') return r.fulfill({ json: d.版 === String(門.本.版) ? { 同じ: true, 版: String(門.本.版) } : { 文: 門.本.文, 版: String(門.本.版) } });
+        if (組 === '知識の書庫/直す') { const 前 = 門.本.文, o = 芯.当てる(前, d.直し, { 厳しく: true }), 控 = 'h' + (++門.書いた); 門.控え[控] = 前; const 違 = d.版 !== String(門.本.版); 門.本 = { 文: o.文, 版: 門.本.版 + 1 }; return r.fulfill({ json: Object.assign({ 版: String(門.本.版), 控え: 控, 結果: o.結果.map(x => ({ ok: x.ok, わけ: x.わけ })) }, 違 ? { 文: o.文 } : {}) }); }
+        if (組 === '知識の書庫/直しを戻す') { const 前 = 門.本.文; 門.本 = { 文: 門.控え[d.控え], 版: 門.本.版 + 1 }; return r.fulfill({ json: { 文: 門.本.文, 版: String(門.本.版), 控え: 'z' } }); }
+        if (組 === '受け渡し箱/置く') { 門.箱.push(d); return r.fulfill({ json: { 名前: d.名前, ms: 1 } }); }
+        return r.fulfill({ status: 502, json: { わけ: '試し' } });
+      }
+      if (道 === '/_listen') { const 仮 = !!r.request().headers()['x-kari']; if (!仮) 門.聞 = (門.聞 || 0) + 1; return r.fulfill({ json: { 文: 仮 ? 'ここを' : (門.聞の文 || [])[門.聞 - 1] || '' } }); }
+      if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
+      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (門.壊す && 門.壊す.test(道)) return r.fulfill({ status: 200, contentType: 型['.js'], body: 'これは(こわれた' });
+      if (!fs.existsSync(f)) { 門.無い.push(道); return r.fulfill({ status: 404, body: '' }); } return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+    });
+    const p = await ctx.newPage(); p.setDefaultTimeout(6000); p.誤 = []; p.読 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 300))); p.on('request', q => p.読.push(decodeURIComponent(q.url()))); p.on('dialog', d => d.accept());
+    await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(2800); return p;
+  }
+  const 窓へ = (p, 名) => p.evaluate(n => { [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes(n)).click(); }, 名 || 'いっしょに書く');
+  const 押 = (p, t, 中) => p.evaluate(([t, 中]) => { const e = [...document.querySelectorAll((中 || '.ik') + ' button,.部-選び button')].filter(e => e.offsetParent && !e.disabled && (e.textContent.includes(t) || e.title === t)).pop(); if (e) e.click(); return !!e; }, [t, 中]);
+  const 段 = p => p.evaluate(() => [...document.querySelectorAll('.ik-段')].map(e => [...e.childNodes].filter(n => !(n.classList && n.classList.contains('ik-札'))).map(n => n.textContent).join('')));
+  const 段を押す = (p, t) => p.locator('.ik-段', { hasText: t }).first().click({ position: { x: 40, y: 12 } });
+  const 頼む = async (p, t) => { await p.locator('.ik-欄').fill(t); await p.locator('.ik-下 button[title="愛莉に頼む"]').click(); };
+  const 写す = async (p, n) => { if (先) await p.screenshot({ path: path.join(先, n + '.png') }); };
+  const 直し = (...a) => 'なおしたよ♪\n《直し》\n' + a.map(x => '《元》\n' + x[0] + '\n《新》\n' + x[1]).join('\n') + '\n《おわり》';
+  const 長 = 'ここは長くて読みにくい文なので、もっと短くしたいと思っているところです。';
+
+  for (const [幅, 高] of [[390, 800], [1280, 800]].filter(x => !組 || 組 === String(x[0]))) {
+    const 門 = 門を作る(), p = await 開く(門, 幅, 高), N = 幅 + ': ';
+    見る(N + '起動では中身を読まない・⚠ 配線 なし・まちがいなし', !p.読.some(x => /いっしょに書く_中|文書の直し/.test(x)) && !(await p.evaluate(() => /⚠ 配線/.test(document.body.innerText))) && !p.誤.length, [p.誤, await p.evaluate(() => 土台.様子().まちがい)]);
+    await 窓へ(p); await p.waitForTimeout(900); await 写す(p, 幅 + '_0_棚');
+    見る(N + '一覧に れんしゅうの紙 と 書庫の本を開く', await p.evaluate(() => /れんしゅうの紙/.test(document.querySelector('.ik').innerText) && /書庫の本を開く/.test(document.querySelector('.ik').innerText)));
+    // 書庫の本から
+    await 押(p, '書庫の本を開く'); await p.waitForTimeout(900); await p.evaluate(() => [...document.querySelectorAll('.sk .部-札')].find(e => /資料室/.test(e.textContent)).click()); await p.waitForTimeout(900);
+    await p.locator('.sk .部-行', { hasText: '試しの本' }).click(); await p.waitForTimeout(900); 見る(N + '書庫の本は今までどおり読める（見出し・箇条）', await p.evaluate(() => /会のお知らせ/.test(document.querySelector('.sk h4').textContent) && document.querySelectorAll('.sk li').length === 2)); await 写す(p, 幅 + '_1_書庫');
+    await 押(p, 'いっしょに直す', '.sk'); await p.waitForTimeout(700);
+    見る(N + '本が窓で開く（段ごと）', (await 段(p)).length === 6, await 段(p)); 見る(N + '書庫へ書くのは まだ切（💾 が出ない）', !(await p.evaluate(() => [...document.querySelectorAll('.ik-帯 button')].some(e => /しまう/.test(e.textContent) && e.offsetParent))));
+    // ここ → 頼む → 待つ → 目の前で変わる
+    await 段を押す(p, 'もっと短く'); await p.waitForTimeout(150); 見る(N + '押した段が「ここ」になる', /もっと短く|ここは長くて/.test(await p.evaluate(() => document.querySelector('.ik-ここ字').textContent)));
+    let 返 = null; 門.答え = t => 返 && 返(t); await 頼む(p, 'ここをもっと短くして'); await p.waitForTimeout(3300); await 写す(p, 幅 + '_2_待ち');
+    const t1 = 門.手紙[0]; 見る(N + '手紙: 門の口で1通・ここの段・全文・けんじの言葉・返し方', 門.手紙.length === 1 && t1.文.startsWith('【文書の窓】') && t1.文.includes('《ここ》\n' + 長 + '\n《ここまで》') && t1.文.includes('《文書》\n' + 本文) && t1.文.endsWith('ここをもっと短くして') && !/約200字/.test(t1.文) && t1.荷.前.length === 0, t1);
+    見る(N + '待ちが段の下に見える（言葉・秒・様子）', /ここをもっと短くして.*書いてる.*\d+秒/s.test(await p.evaluate(() => (document.querySelector('.ik-待ち字') || {}).textContent || '')), await p.evaluate(() => (document.querySelector('.ik-待ち字') || {}).textContent));
+    // 待っている間に、けんじが別の段を直す
+    await 段を押す(p, 'おわりの段'); await 段を押す(p, 'おわりの段'); await p.locator('.ik-編 textarea').fill('おわりの段を、自分で直しました。'); 返 = () => 直し([長, 'ここは短くします。']); await p.waitForTimeout(3300);
+    let d = await 段(p); 見る(N + '愛莉の直しが入り、けんじが書いている途中の字も消えない', d.includes('ここは短くします。') && await p.evaluate(() => document.querySelector('.ik-編 textarea').value === 'おわりの段を、自分で直しました。' && document.activeElement === document.querySelector('.ik-編 textarea')), d);
+    await 押(p, 'できた'); await p.waitForTimeout(200); d = await 段(p); 見る(N + '両方の直しが残る', d.includes('ここは短くします。') && d.includes('おわりの段を、自分で直しました。'), d);
+    見る(N + '直した所に印（色・札・数）と、愛莉のひとこと', await p.evaluate(() => !!document.querySelector('.ik-段[data-直し] .ik-替') && /直し 1か所/.test(document.querySelector('.ik-下').innerText) && /なおしたよ/.test(document.querySelector('.ik-返').innerText))); await 押(p, '前の字'); await p.waitForTimeout(150); await 写す(p, 幅 + '_3_直った');
+    見る(N + '前の字が見える', await p.evaluate(() => /もっと短くしたい/.test((document.querySelector('.ik-前 s') || {}).textContent || '')));
+    await 押(p, '戻す', '.ik-段'); await p.waitForTimeout(200); d = await 段(p); 見る(N + '↩ で愛莉の直しだけ戻り、自分の直しは残る', d.includes(長) && d.includes('おわりの段を、自分で直しました。') && !(await p.evaluate(() => document.querySelector('.ik-段[data-直し]'))), d);
+    // 2通目は変わった所だけ
+    返 = () => 直し([長, 'また短く。']); await 段を押す(p, 'もっと短く'); await 頼む(p, 'やっぱり短く'); await p.waitForTimeout(3300); const t2 = 門.手紙[1]; 見る(N + '2通目は全文を送らず、変わった所だけ', t2 && !t2.文.includes('《文書》') && t2.文.includes('自分で直しました') && t2.文.length < t1.文.length + 200, t2 && t2.文.slice(700));
+    // ぶつかり: 頼んだ段を、返事の前に自分で直した
+    返 = null; await 段を押す(p, 'はじめの段'); await 頼む(p, 'ていねいに'); await p.waitForTimeout(400); await 段を押す(p, 'はじめの段'); if (!(await p.locator('.ik-編 textarea').count())) await 段を押す(p, 'はじめの段'); await p.locator('.ik-編 textarea').fill('けんじが書きかえた段。'); await 押(p, 'できた'); 返 = () => 直し(['はじめの段です。', 'はじめの段でございます。']); await p.waitForTimeout(3300);
+    d = await 段(p); 見る(N + 'ぶつかり: けんじの字は上書きされず、愛莉の案が札で出る', d.includes('けんじが書きかえた段。') && !d.includes('はじめの段でございます。') && await p.evaluate(() => /はじめの段でございます/.test((document.querySelector('.ik-札[data-種="ぶ"]') || {}).innerText || '')), d); await p.evaluate(() => document.querySelector('.ik-札[data-種="ぶ"]').scrollIntoView({ block: 'center' })); await 写す(p, 幅 + '_4_ぶつかり');
+    await 押(p, '入れかえる'); await p.waitForTimeout(200); d = await 段(p); 見る(N + 'ぶつかり: 押すと愛莉の案になる（印つき・戻せる）', d.includes('はじめの段でございます。') && !d.includes('けんじが書きかえた段。'), d);
+    // 書いている同じ段への直しは、書き終わるまで待つ
+    返 = null; await 段を押す(p, '一つ'); await 頼む(p, '一つを直して'); await p.waitForTimeout(300); await 段を押す(p, '二つ'); await 段を押す(p, '二つ'); 返 = () => 直し(['- 二つ', '- ふたつ']); await p.waitForTimeout(3300); 見る(N + '書いている段への直しは、書き終わってから入る（前）', await p.evaluate(() => document.querySelector('.ik-編 textarea').value === '- 二つ')); await 押(p, 'できた'); await p.waitForTimeout(200); d = await 段(p); 見る(N + '書いている段への直しは、書き終わってから入る（後）', d.some(x => /ふたつ/.test(x)), d);
+    // 声の合言葉（愛莉を呼ばない）
+    const 前数 = 門.手紙.length; await 頼む(p, '戻して'); await p.waitForTimeout(250); d = await 段(p); 見る(N + '「戻して」は その場で最後の直しだけ戻る（手紙を出さない）', d.some(x => /二つ/.test(x)) && 門.手紙.length === 前数 && d.includes('はじめの段でございます。'), d);
+    // 選んだ字
+    await p.evaluate(() => { const t = document.createTreeWalker(document.querySelector('.ik-本'), NodeFilter.SHOW_TEXT); let n; while ((n = t.nextNode())) if (/また短く/.test(n.data)) break; const r = document.createRange(); r.setStart(n, 0); r.setEnd(n, 4); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }); await p.waitForTimeout(150); 見る(N + '指で選んだ字が「ここ」になる', /選んだ字「また短く/.test(await p.evaluate(() => document.querySelector('.ik-ここ字').textContent)), await p.evaluate(() => document.querySelector('.ik-ここ字').textContent));
+    返 = () => 直し(['また短く。', '**また**短く。']); await 頼む(p, 'ここを太く'); await p.waitForTimeout(3300); 見る(N + '選んだ字が手紙に入る・太字の中も印がつく', /指で選んだ字: 「また短く/.test(門.手紙.slice(-1)[0].文) && await p.evaluate(() => { const e = document.querySelector('.ik-段[data-直し] b'); return !!e && e.textContent === 'また'; }), 門.手紙.slice(-1)[0].文.slice(-200));
+    // 閉じても続きから（返事が閉じている間に来る）
+    返 = null; await 段を押す(p, 'おわりの段'); await 頼む(p, 'おわりを変えて'); await p.waitForTimeout(600); await p.reload(); 返 = () => 直し(['おわりの段を、自分で直しました。', 'おわり。']); await p.waitForTimeout(6500); await p.evaluate(() => { if (!document.querySelector('.ik') || !document.querySelector('.ik').offsetParent) [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('いっしょに書く')).click(); }); await p.waitForTimeout(900);
+    d = await 段(p); 見る(N + '開き直しても、紙も待っていた返事も続きから', d.includes('おわり。') && d.some(x => /会のお知らせ/.test(x)), d);
+    // 前の形
+    await 押(p, '前の形'); await p.waitForTimeout(200); await 写す(p, 幅 + '_5_前の形'); await p.locator('.ik-本 .部-行', { hasText: '開いた時の形' }).click(); await p.waitForTimeout(200); await 写す(p, 幅 + '_6_形を見る'); await 押(p, 'この形に戻す'); await p.waitForTimeout(300); d = await 段(p); 見る(N + '🕘 開いた時の形に1回で戻せる', d.join('|') === '（試し）会のお知らせ|はじめの段です。|' + 長 + '|・一つ|・二つ|おわりの段です。', d);
+    await 押(p, 'ほかのこと'); await p.waitForTimeout(150); await 押(p, '受け渡し箱に置く'); await p.waitForTimeout(400); 見る(N + '受け渡し箱に直した形を置ける・書庫には何も書いていない', 門.箱.length === 1 && 門.箱[0].文 === 本文 && 門.書いた === 0 && 門.本.文 === 本文, 門.箱);
+    見る(N + '横にはみ出さない・無い物を取りに行かない・まちがいなし', await p.evaluate(() => { const e = document.querySelector('.ik-巻'); return e.scrollWidth <= e.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; }) && !門.無い.length && !p.誤.length, [門.無い, p.誤]);
+    見る(N + 'チャットの表・話の帳に、文書の手紙が混ざらない', !(await p.evaluate(() => JSON.stringify(Object.keys(localStorage).filter(k => /話の帳/.test(k)).map(k => localStorage[k])))).includes('文書の窓'));
+    await p.context().close();
+  }
+
+  // ---------- 書庫にしまう（口が開いたあとの形。しまう 書ける = true で試す）
+  if (!組 || 組 === 'しまう') {
+    const 門 = 門を作る(), p = await 開く(門, 390, 800, () => { }), 本へ = async () => { await 窓へ(p); await p.waitForTimeout(900); await 押(p, '書庫の本を開く'); await p.waitForTimeout(700); await p.evaluate(() => { const e = [...document.querySelectorAll('.sk .部-ボ')].find(e => /いっしょに直す/.test(e.textContent) && e.offsetParent); if (e) return e.click(); [...document.querySelectorAll('.sk .部-札')].find(e => /資料室/.test(e.textContent)).click(); }); await p.waitForTimeout(900); const 行 = p.locator('.sk .部-行', { hasText: '試しの本' }); if (await 行.count() && await 行.isVisible()) { await 行.click(); await p.waitForTimeout(900); await 押(p, 'いっしょに直す', '.sk'); } await p.waitForTimeout(700); };
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(k => /\/知識の書庫\/|\/チャット\//.test(k)) || Object.keys(localStorage)[0]; window.__頭 = k; }); const 鍵頭 = await p.evaluate(() => { const k = Object.keys(localStorage).find(k => /チャット\//.test(k)); return k ? k.slice(0, k.indexOf('チャット/')) : ''; });
+    await p.evaluate(h => localStorage.setItem(h + 'いっしょに書く/書ける', 'true'), 鍵頭); await p.reload(); await p.waitForTimeout(2800); await 本へ();
+    await 段を押す(p, 'はじめの段'); await 段を押す(p, 'はじめの段'); await p.locator('.ik-編 textarea').fill('けんじの段。'); await 押(p, 'できた'); await p.waitForTimeout(300);
+    見る('しまう: 1回目は押すまで書かない', 門.書いた === 0 && await p.evaluate(() => [...document.querySelectorAll('.ik-帯 button')].some(e => /しまう/.test(e.textContent) && e.offsetParent)), 鍵頭);
+    門.本 = { 文: 門.本.文.replace('おわりの段です。', 'よそで直したおわり。'), 版: 9 }; // その間に、よそ（Obsidian など）で別の所が直された
+    await 押(p, 'しまう'); await p.waitForTimeout(700); let d = await 段(p);
+    見る('しまう: よそで直した所も、こちらの直しも、両方残る', 門.本.文.includes('けんじの段。') && 門.本.文.includes('よそで直したおわり。') && d.includes('よそで直したおわり。') && d.includes('けんじの段。'), [門.本.文, d]); 見る('しまう: 書く前の形が控えられる', Object.values(門.控え)[0].includes('はじめの段です。')); await 写す(p, '7_しまった');
+    await 押(p, 'ほかのこと'); await p.waitForTimeout(150); await 押(p, 'しまう前の形に戻す'); await p.waitForTimeout(700); d = await 段(p); 見る('しまう: 1回押すと、書く前の形に戻る', 門.本.文.includes('はじめの段です。') && !門.本.文.includes('けんじの段。') && d.includes('はじめの段です。'), [門.本.文, d]); 見る('しまう: まちがいなし', !p.誤.length, p.誤); await p.context().close();
+  }
+
+  // ---------- 声（にせのマイク）と、長い文書
+  if (!組 || 組 === '声') {
+    const 門 = 門を作る(); 門.聞の文 = ['ここをもっと短くして', '戻して']; 門.答え = t => 直し(['とても楽しい会にしたいと思っておりますので、ぜひぜひお越しいただけますと大変うれしく思います。', 'ぜひお越しください。']); const p = await 開く(門, 390, 800, () => { window.__読 = []; if (window.speechSynthesis) { speechSynthesis.speak = u => { __読.push(u.text); setTimeout(() => u.onend && u.onend(), 300); }; } });
+    await 窓へ(p); await p.waitForTimeout(800); await 押(p, 'れんしゅうの紙'); await p.waitForTimeout(300); await 段を押す(p, '今年も冒険者'); await p.locator('.ik-マ').click(); await p.waitForTimeout(500); 見る('声: 押すと聞きはじめる', await p.evaluate(() => document.querySelector('.ik-マ').getAttribute('data-録る') === '1')); await p.waitForTimeout(5200); await 写す(p, '10_声');
+    for (let i = 0; i < 16 && !門.手紙.length; i++) await p.waitForTimeout(250); 見る('声: 黙ると字になって、押さなくても愛莉へ届く（声の印つき）', 門.手紙.length === 1 && /声の字なので/.test(門.手紙[0].文) && 門.手紙[0].文.endsWith('ここをもっと短くして'), 門.手紙.map(x => x.文.slice(-80)));
+    for (let i = 0; i < 16 && !(await p.evaluate(() => document.querySelector('[data-直し]'))); i++) await p.waitForTimeout(250); 見る('声: 目の前の段が変わり、ひとことを声で返す', (await 段(p)).some(x => /ぜひお越しください。$/.test(x)) && await p.evaluate(() => __読.some(x => /なおしたよ/.test(x))), await p.evaluate(() => __読));
+    for (let i = 0; i < 40 && await p.evaluate(() => document.querySelector('[data-直し]')); i++) await p.waitForTimeout(250); 見る('声: 「戻して」と言うと、その場で戻る（手紙は出さない）', !(await p.evaluate(() => document.querySelector('[data-直し]'))) && 門.手紙.length === 1, 門.聞); await p.locator('.ik-マ').click(); await p.waitForTimeout(200); 見る('声: もう一度押すと止まる', await p.evaluate(() => document.querySelector('.ik-マ').getAttribute('data-録る') !== '1'));
+    // 長い文書（約5万字・1200段）
+    const 長文 = '# 長い本\n\n' + Array.from({ length: 1200 }, (_, i) => (i % 40 ? '' : '## 章' + i / 40 + '\n\n') + i + '番目の段です。' + 'ながい文がつづきます。'.repeat(3)).join('\n\n') + '\n'; 門.本 = { 文: 長文, 版: 5 }; await 押(p, '紙の一覧へ'); await 押(p, '書庫の本を開く'); await p.waitForTimeout(600); await p.evaluate(() => [...document.querySelectorAll('.sk .部-札')].find(e => /資料室/.test(e.textContent)).click()); await p.waitForTimeout(700); await p.locator('.sk .部-行', { hasText: '試しの本' }).click(); await p.waitForTimeout(1200); await 押(p, 'いっしょに直す', '.sk'); await p.waitForTimeout(900);
+    const 測 = await p.evaluate(async () => { const 巻 = document.querySelector('.ik-巻'), 段 = [...document.querySelectorAll('.ik-段')], e = 段[600]; e.scrollIntoView({ block: 'center' }); await new Promise(f => setTimeout(f, 300)); const t = performance.now(); e.click(); const a = performance.now() - t; const t2 = performance.now(); document.querySelectorAll('.ik-段')[600].click(); const ta = document.querySelector('.ik-編 textarea'); const b = performance.now() - t2; const t3 = performance.now(); ta.value += 'あ'; ta.dispatchEvent(new Event('input')); return { 段: 段.length, 選ぶ: Math.round(a), 開く: Math.round(b), 打つ: Math.round(performance.now() - t3), 字: 巻.scrollHeight }; });
+    見る('長い文書: 1200段でも、選ぶ・書くが重くない（' + JSON.stringify(測) + '）', 測.段 > 1200 && 測.打つ < 60 && 測.選ぶ < 400, 測); await 押(p, 'できた'); await 段を押す(p, '600番目の段'); await 頼む(p, '短く'); await p.waitForTimeout(800); const t = 門.手紙.slice(-1)[0]; 見る('長い文書: 手紙は見ている所のまわりだけ（' + t.文.length + '字）', t.文.length < 8000 && t.文.includes('600番目の段') && t.文.includes('## 章29') && !t.文.includes('1100番目'), t.文.length); 見る('声と長い文書: まちがいなし', !p.誤.length, p.誤); await p.context().close();
+  }
+
+  // ---------- ふだんのチャットの手紙と、文書の頼みが まざって返った時（愛莉は続けて来た手紙に1つで返すことがある）
+  if (!組 || 組 === 'まぜ') for (const 後 of ['チャット', '文書']) {
+    const 門 = 門を作る(), 空 = { 状態: '済み', 済み: true, 本文: '', 進み: ['愛莉のチャットに届けた', '次の手紙といっしょに返事が来た'], 差出人: '愛莉', 門の状: '済み' }; let 返す = false; const 練 = 'とても楽しい会にしたいと思っておりますので、ぜひぜひお越しいただけますと大変うれしく思います。', 混 = '【宿】の話はあとでね。\n\n' + 直し([練, '来てね。\n【愛莉】\n待ってるよ。']) + '\nこれで読みやすいよ';
+    門.生 = t => !返す ? null : 門.手紙.indexOf(t) === 門.手紙.length - 1 ? { 状態: '済み', 済み: true, 本文: 混, 差出人: '愛莉', 門の状: '済み' } : 空;
+    const p = await 開く(門, 390, 800, () => { }), チャットで = async t => { await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(600); await p.evaluate(() => { const f = [...document.querySelectorAll('.土台-札')].find(e => /チャット/.test(e.textContent)); if (f) f.click(); }); await p.waitForTimeout(300); await p.evaluate(() => { const e = document.querySelector('.ch-部屋の行[data-部屋="愛莉"]'); if (e) e.click(); }); await p.waitForTimeout(400); await p.locator('.nyu-欄:visible').first().fill(t); await p.locator('.nyu-送:visible').first().click(); await p.waitForTimeout(1200); };
+    const 紙を = async () => { await p.evaluate(() => { if (document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(500); await 窓へ(p); await p.waitForTimeout(700); if (!(await p.evaluate(() => !!document.querySelector('.ik-段')))) { await 押(p, 'れんしゅうの紙'); await p.waitForTimeout(400); } };
+    if (後 === '文書') await チャットで('あの話どうなった'); await 紙を(); await 段を押す(p, '今年も冒険者'); await 頼む(p, 'ここを短く'); await p.waitForTimeout(900); if (後 === 'チャット') await チャットで('あの話どうなった');
+    await p.waitForTimeout(2500); 見る('まぜ（あとが' + 後 + '）: 手紙が2通出た', 門.手紙.length === 2, 門.手紙.map(x => x.文.slice(0, 60))); 返す = true; await p.waitForTimeout(5000); if (後 === 'チャット') await 紙を();
+    const L = await 段(p), 泡 = await p.evaluate(() => { try { return Object.keys(localStorage).filter(k => /話の帳/.test(k)).map(k => localStorage.getItem(k)).join(); } catch (e) { return ''; } });
+    見る('まぜ（あとが' + 後 + '）: 直しは文書に入る（中の【愛莉】の札で切れない）', L.some(x => /来てね。[\s\S]*【愛莉】[\s\S]*待ってるよ。/.test(x)), L); 見る('まぜ（あとが' + 後 + '）: ほかの言葉は チャットの泡へ、直しの字は出ない', 泡.includes('の話はあとでね') && 泡.includes('これで読みやすいよ') && !泡.includes('《元》'), 泡.slice(-500)); 見る('まぜ（あとが' + 後 + '）: まちがいなし', !p.誤.length, p.誤); await 写す(p, '11_まぜ_' + 後); await p.context().close();
+  }
+
+  // ---------- つながらない時・こわれた時
+  if (!組 || 組 === '切') {
+    const 門 = 門を作る(); 門.止 = '止'; const p = await 開く(門, 390, 800); await 窓へ(p); await p.waitForTimeout(800); await 押(p, 'れんしゅうの紙'); await p.waitForTimeout(400); await 写す(p, '8_れんしゅう'); await 段を押す(p, '今年も冒険者'); await 頼む(p, 'ここをもっと短く'); await p.waitForTimeout(2500);
+    見る('つながらない: 預かって自動で送り直すと出る・文書は無事', /預かった/.test(await p.evaluate(() => (document.querySelector('.ik-待ち字') || {}).textContent || '')) && (await 段(p)).length > 12, await p.evaluate(() => (document.querySelector('.ik-待ち字') || {}).textContent)); await 写す(p, '9_つながらない');
+    await 押(p, 'やめる'); await p.waitForTimeout(150); 見る('待ちは やめられる', !(await p.evaluate(() => document.querySelector('.ik-待ち字')))); await p.context().close();
+    const 門2 = 門を作る(); 門2.壊す = /いっしょに書く_中/; const q = await 開く(門2, 390, 800); await 窓へ(q); await q.waitForTimeout(900); 見る('中身がこわれても、宿は開いて、窓にわけと もう一度 が出る', await q.evaluate(() => /机が出せなかった/.test(document.querySelector('.ik').innerText) && document.documentElement.getAttribute('data-土台') === '開いた'), await q.evaluate(() => document.querySelector('.ik').innerText)); 門2.壊す = null; await 押(q, 'もう一度'); await q.waitForTimeout(900); 見る('もう一度 で開ける', await q.evaluate(() => /れんしゅうの紙/.test(document.querySelector('.ik').innerText))); await q.context().close();
+    const 門3 = 門を作る(); 門3.壊す = /塊\/いっしょに書く\.js/; const s = await 開く(門3, 390, 800); await s.waitForTimeout(1500); 見る('入口がこわれても、宿とほかの窓は開く', await s.evaluate(() => document.documentElement.getAttribute('data-土台') === '開いた' && [...document.querySelectorAll('.土台-メニューの品')].some(e => /絵日記/.test(e.textContent))), await s.evaluate(() => 土台.様子().まちがい)); await s.context().close();
+  }
+  await b.close(); console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
+})().catch(e => { console.log('❌ 試しが止まった', e); process.exit(1); });

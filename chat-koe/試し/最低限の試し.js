@@ -1,4 +1,4 @@
-// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|切|外|窓|裏|束]（組を書くとその組だけ）
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|切|外|窓|裏|束]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
 // ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
@@ -104,7 +104,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     見る(幅名 + ' 話: 最後までまちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close(); await 二.ctx.close();
   }
   // ---------- つながらない時
-  if (!組 || 組 === '切') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) for (const [止, 名] of [['電波', '電波なし'], ['502', '門が止まった'], ['本人', '本人確認が切れた']]) {
+  if (!組 || 組 === '切') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) for (const [止, 名] of [['電波', '電波なし'], ['502', '門が止まった'], ['本人', '本人確認が切れた']].filter(x => !process.env.TOME || x[0] === process.env.TOME)) {
     const 門 = 門を作る(), 一 = await 端末(門, w, h); const p = await 一.開く(), 頭 = 幅名 + ' ' + 名 + ': '; await チャットへ(p); 門.返し = d => 口調[d.子][1];
     await 部屋へ(p, '奈央'); await 話す(p, 'ただいま、奈央');
     門.止 = 止; await 話す(p, 'ねむいなあ', 5200); await 写す(p, '切_' + 幅名 + '_' + 名 + '_雑談');
@@ -118,7 +118,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     L = await 札(q); await 写す(q, '切_' + 幅名 + '_' + 名 + '_もどった'); 見る(頭 + 'もどったら 預かり中の札が残らない', L.length && !L.some(x => /預かり中/.test(x)), L); 見る(頭 + 'まちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close();
   }
   // 雑談・円卓・お絵かき の つながらない時（わけが出て、言葉が残る。動きっぱなしにならない）
-  if (!組 || 組 === '外') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) for (const [止, 名] of [['電波', '電波なし'], ['502', '門が止まった'], ['本人', '本人確認が切れた']]) {
+  if (!組 || 組 === '外') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) for (const [止, 名] of [['電波', '電波なし'], ['502', '門が止まった'], ['本人', '本人確認が切れた']].filter(x => !process.env.TOME || x[0] === process.env.TOME)) {
     const 門 = 門を作る(), 一 = await 端末(門, w, h), p = await 一.開く(), 頭 = 幅名 + ' ' + 名 + ': '; await チャットへ(p); 門.止 = 止;
     const 見え字 = q => p.evaluate(q => [...document.querySelectorAll(q)].filter(e => e.offsetParent !== null).map(e => e.innerText).join('\n'), q);
     const 全字 = () => p.evaluate(() => document.querySelector('.土台-話す').innerText);
