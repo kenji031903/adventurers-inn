@@ -277,7 +277,9 @@ export class YadoKura extends DurableObject {
       return { ok: true };
     }
     if (d.後) { 足す('週:' + 週, +d.usd || 0); return { ok: true }; }
-    return { 週の額: 読む('週:' + AIの週()), 今日の回数: 読む('日:' + 日), 週の上限: AIの週の上限 };
+    // 12-22 夜 ヒナタの Gemini（無料の枠だけ）: 1日 ジェミニの日の上限 回まで。数は日本の日付で（Google の枠は太平洋時間の0時に戻るが、少なめに見る）
+    if (d.ジェミニ) { if (読む('G日:' + 日) >= ジェミニの日の上限) return { ok: false, わけ: 'ヒナタ（Gemini）は今日はもう話しすぎ' }; 足す('G日:' + 日, 1); return { ok: true }; }
+    return { 週の額: 読む('週:' + AIの週()), 今日の回数: 読む('日:' + 日), 週の上限: AIの週の上限, ジェミニの今日: 読む('G日:' + 日), ジェミニの上限: ジェミニの日の上限 };
   }
   // 12-22 夜 手紙の口（ケンジ OK: 見張りの合鍵を手紙の口にも）: 宿の手紙と返事を、古い GAS（JSONの口・本館）を通さず門の倉で受け渡す。
   //   人（宿の画面）: 出す・見る・下げる・様子。合鍵（パソコンの見張り）: まだ・受けた・返事。手紙1通で倉に書くのは約3行（出す・受けた・返事）
@@ -390,9 +392,35 @@ const AIの台本の決まり = '今回は「みんな」と話す: 2〜4人の�
 function AI字(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n); }
 function AIの週() { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
 function AIの額(u) { u = u || {}; return ((+u.input_tokens || 0) + (+u.cache_creation_input_tokens || 0) * 1.25 + (+u.cache_read_input_tokens || 0) * 0.1) * 0.10 / 1e6 + (+u.output_tokens || 0) * 0.50 / 1e6; }
+// ---------------- 12-22 夜 ヒナタは Gemini（ケンジ: 個人のことではない調べもの・まとめ・事務さん役。無料の枠だけ）
+//   鍵は Cloudflare の秘密の値 GEMINI_KEY（2026年の新しい形 AQ. も、前の形も同じ呼び方で通る）。ヘッダ x-goog-api-key で送り、住所には載せない。
+//   無料の枠で送った文は Google の学習に使われる。だから 仕事の人のこと（利用者さん・ご家族・病気・住所・電話）や LINE らしい文が
+//   今の話か前の話にあれば Gemini には送らず、今までどおり Claude（ANTHROPIC_KEY）で返す。前の話もヒナタの窓の分だけ（画面がそう送る）
+//   お金のかかる設定はしない（課金の設定は鍵の側にも宿の側にも無い）。1日 ジェミニの日の上限 回まで。だめなら Claude → 今の道
+const ジェミニの型 = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'], ジェミニの日の上限 = 200;
+const 人のことらしい = /利用者|ご利用|要介護|要支援|介護度|介護保険|ケアマネ|ケアプラン|包括|担当者会議|サ担|ご本人|ご家族|家族さん|主治医|入院|退院|診断|認知症|病名|服薬|処方|生年月日|住所|丁目|番地|電話|携帯|\d{2,4}[-ー－]\d{2,4}[-ー－]\d{3,4}|〒|LINE|ライン|様(?![々子])/;
+function ジェミニに送ってよいか(文々) { return !文々.some(t => 人のことらしい.test(String(t || ''))); }
+async function ジェミニで(env, 頭, msgs) {
+  const contents = msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  for (const 型 of ジェミニの型) {
+    for (const 考え of [true, false]) {
+      const 生 = { maxOutputTokens: 700, temperature: 0.8 }; if (考え && /3\.6-flash$/.test(型)) 生.thinkingConfig = { thinkingLevel: 'minimal' };
+      let r; try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + 型 + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': String(env.GEMINI_KEY).trim() }, body: JSON.stringify({ systemInstruction: { parts: [{ text: 頭 }] }, contents, generationConfig: 生 }), signal: AbortSignal.timeout(25000) }); } catch (e) { break; }
+      if (r.status === 400 && 生.thinkingConfig) continue; // 考えの深さを受けない型なら、付けずにもう1回
+      if (r.status === 401 || r.status === 403) return { だめ: '鍵が通らない（' + r.status + '）' };
+      if (!r.ok) break; // 429 回数・404 型が無い・混雑 → 次の型
+      let j = null; try { j = await r.json(); } catch (e) { j = null; }
+      const c = j && Array.isArray(j.candidates) && j.candidates[0];
+      const t = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.filter(x => x && typeof x.text === 'string' && !x.thought).map(x => x.text).join('').trim() : '';
+      if (t) return { 文: t, 型 };
+      break;
+    }
+  }
+  return null;
+}
 // 返すのは 答え（本館と同じ形）か null（門ではしない＝今の道へ）
 async function 門のAI(env, 組, データ文) {
-  if (!env.ANTHROPIC_KEY || !env.KURA || !門で話す組[組]) return null;
+  if ((!env.ANTHROPIC_KEY && !env.GEMINI_KEY) || !env.KURA || !門で話す組[組]) return null;
   let d = null; try { d = JSON.parse(データ文 || 'null'); } catch (e) { return null; }
   d = d && typeof d === 'object' ? d : {};
   const 本文 = AI字(d.本文, 1000); if (!本文) return { 無: true, わけ: '本文がからっぽ' };
@@ -400,11 +428,20 @@ async function 門のAI(env, 組, データ文) {
   const 前 = (Array.isArray(d.前) ? d.前 : []).slice(速 ? -4 : -12).map(x => x && x.だれ === 'けんじ' ? { role: 'user', content: AI字(x.文, 500) } : { role: 'assistant', content: AI字((x && x.だれ) || '愛莉', 10) + ': ' + AI字(x && x.文, 400) }).filter(m => m.content && !/: $/.test(m.content));
   const msgs = [];
   前.concat([{ role: 'user', content: 本文 }]).forEach(m => { if (!msgs.length && m.role !== 'user') return; if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += '\n' + m.content; else msgs.push(m); });
-  const だれ = AIのみんな.indexOf(d.宛先) >= 0 ? d.宛先 : '愛莉';
+  const だれ = AIのみんな.indexOf(d.子) >= 0 ? d.子 : AIのみんな.indexOf(d.宛先) >= 0 ? d.宛先 : '愛莉'; // 12-22 夜: 画面が 子 を送る（1対1の窓の子の人柄で返す）
   const 頭 = 速 ? AIの人柄[だれ]
     : ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットする4人の仲間を演じる。けんじとは昔からの仲間で、呼ぶときは「けんじ」。'].concat(AIのみんな.map(n => AIの人柄[n])).concat(['決まり: ** や「」の記号、箇条書きは使わない。年の数字や年をとった話はしない。', AIの台本の決まり]).join('\n');
   const 時刻 = '今は ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + '（日本）。';
-  const 主 = 倉(env), 前の守り = await 主.ai({ 前: true, 週: AIの週() });
+  const 主 = 倉(env);
+  if (速 && d.子 === 'ヒナタ' && env.GEMINI_KEY && ジェミニに送ってよいか([本文].concat(msgs.map(m => m.content)))) {
+    let 守り = null; try { 守り = await 主.ai({ ジェミニ: true }); } catch (e) { 守り = null; }
+    if (守り && 守り.ok) {
+      const g = await ジェミニで(env, ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットするヒナタ。けんじとは仲間で、呼ぶときは「けんじ」。', AIの人柄.ヒナタ, '決まり: 1〜3文で短く。** や「」の記号、箇条書きは使わない。知らないことや確かめられないことは作らず、わからんなあと正直に言う。', 時刻].join('\n'), msgs);
+      if (g && g.文) { const 文 = AI字(g.文.replace(/^\s*ヒナタ\s*[:：]\s*/, '').replace(/\*\*/g, ''), 300); if (文) return { だれ: 'ヒナタ', 文, 道: '門', 頭: 'Gemini' }; }
+    }
+  }
+  if (!env.ANTHROPIC_KEY) return null;
+  const 前の守り = await 主.ai({ 前: true, 週: AIの週() });
   if (!前の守り.ok) return { 無: true, わけ: 前の守り.わけ };
   let r;
   try {
@@ -435,7 +472,7 @@ async function 先へ(req, env, ctx) {
   const u = new URL(req.url), 塊 = String(u.searchParams.get('塊') || ''), する = String(u.searchParams.get('する') || ''), AI = u.searchParams.get('AI') === '1', 新 = u.searchParams.get('新') === '1';
   if (!塊 || !する || 塊.length > 40 || する.length > 40) return 返す({ わけ: '道がない' }, 400);
   const データ文 = await req.text(), 組 = 塊 + '/' + する, 若さ = AI ? null : 写す道[組];
-  if (AI && 門で話す組[組] && env.ANTHROPIC_KEY) { // 12-22 夜: 鍵がある時は 門が直に AI を呼ぶ（だめなら下の今の道へ）
+  if (AI && 門で話す組[組] && (env.ANTHROPIC_KEY || env.GEMINI_KEY)) { // 12-22 夜: 鍵がある時は 門が直に AI を呼ぶ（だめなら下の今の道へ）
     try { const j = await 門のAI(env, 組, データ文); if (j) return new Response(JSON.stringify(j), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-kura': 'ai-mon' } }); } catch (e) { }
   }
   const 口 = await 本館の口(env); if (!口) return 返す({ わけ: '宿の口がわからない' }, 503);
@@ -498,9 +535,23 @@ async function 答えの帳(req, env) {
     return 返す({ 値 }, 200);
   }
   if (d && d.読む) return 返す({ 答え: await 主.kotae_list(+d.から || 0), 今: Date.now() }, 200);
-  if (d && d.倉の数) return 返す(await 主.数え(), 200); // 12-22: 今日 倉に何行書いたか（つながりの画面が出す）
+  if (d && d.倉の数) return 返す(Object.assign(await 主.数え(), { 鍵の様子: await 鍵を確かめる(env) }), 200); // 12-22: 今日 倉に何行書いたか（つながりの画面が出す）
   if (d && d.索引) { const x = await 主.sakuin_yomu('deki'); return new Response(x ? x.v : '{"本":[]}', { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }); }
   return 返す({ わけ: '何をするかがない' }, 400);
+}
+// 12-22 夜 つながりの画面: AI の鍵が本当に通るかを、お金のかからない「型の一覧」で確かめる（10分は前の答え）。鍵の値はどこにも出さない
+let 鍵の前 = { t: 0, v: null };
+async function 鍵を確かめる(env) {
+  if (鍵の前.v && Date.now() - 鍵の前.t < 600e3) return 鍵の前.v;
+  const 見る = async (有る, u, h) => { if (!有る) return '無い'; try { const r = await fetch(u, { headers: h, signal: AbortSignal.timeout(8000) }); if (r.ok) { let j = null; try { j = await r.json(); } catch (e) { } return { ok: true, j }; } return 'だめ（' + r.status + '）'; } catch (e) { return 'つながらない'; } };
+  const a = await 見る(!!env.ANTHROPIC_KEY, 'https://api.anthropic.com/v1/models?limit=100', { 'x-api-key': String(env.ANTHROPIC_KEY || '').trim(), 'anthropic-version': '2023-06-01' });
+  const g = await 見る(!!env.GEMINI_KEY, 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { 'x-goog-api-key': String(env.GEMINI_KEY || '').trim() });
+  const 名々 = (x, k) => x && x.j && Array.isArray(x.j[k]) ? x.j[k].map(m => String(m.id || m.name || '').replace(/^models\//, '')) : [];
+  const v = {
+    Anthropic: a && a.ok ? (名々(a, 'data').indexOf(AIの頭の型) >= 0 ? '通る' : '通るが ' + AIの頭の型 + ' が一覧に無い') : a,
+    Gemini: g && g.ok ? (名々(g, 'models').some(n => ジェミニの型.indexOf(n) >= 0) ? '通る（' + ジェミニの型.filter(n => 名々(g, 'models').indexOf(n) >= 0).join('・') + '）' : '通るが 型が一覧に無い') : g
+  };
+  鍵の前 = { t: Date.now(), v }; return v;
 }
 // 12-21 呼び鈴（/_suzu・GET）: まだ返事のないセツナ宛ての手紙の 件数と id だけを返す（本文は返さない）。
 //   見張り係（クラウドの別セッション）が Access のサービストークンで30秒おきに聞く。手紙がない間は宿（GAS）を呼ばない。
