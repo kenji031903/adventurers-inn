@@ -904,7 +904,7 @@
   var 話す = { 閉じ時計: 0 };
   // チャットの板の幅（px）。狭い画面はいつもどおり 右から 600px まで（ランタンの分だけ残す）。広い画面（900px〜）は覚えた幅（はじめは 440px）
   // v40: 並び（Duet の形か前の形か）。?並び=前 / ?並び=duet はこの窓だけ。決めは しまう '並び'
-  var 並び = (function () { var m = /[?&]並び=(前|duet)/.exec(decodeURIComponent(location.search || '')); var v = m ? m[1] : しまう読む('並び', '前'); return v === '前' ? '前' : 'duet'; })();
+  var 並び = (function () { var m = /[?&]並び=(前|duet)/.exec(decodeURIComponent(location.search || '')); var v = m ? m[1] : しまう読む('並び', 'duet'); return v === '前' ? '前' : 'duet'; })();
   document.documentElement.setAttribute('data-並び', 並び);
   var 棒の名 = { 知識の書庫: '書庫' };
   var タブで開く塊 = 並び === 'duet' ? ['知識の書庫'] : []; // Duet の形では 書庫 も窓でなくタブ（メニューの品からも同じタブが開く）
