@@ -578,7 +578,7 @@ public final class FloatService extends Service {
         if (mascot == null) return;
         boolean moving = !prefs.mascotMotion().isEmpty();
         int w = moving ? Math.min(areaW(), Math.round(mascotLp.height * Math.max(0.4f, Math.min(2.1f, mascotRatio)))) : ViewGroup.LayoutParams.WRAP_CONTENT;
-        int real = moving ? w : mascot.getWidth() > 0 ? mascot.getWidth() : standW(), half = standW() / 2;
+        int real = moving ? w : mascot.stillW(mascotLp.height), half = standW() / 2;
         mascotCx = Math.max(half, Math.min(Math.max(half, areaW() - half), mascotCx));
         mascotLp.width = w; mascot.stage(moving ? Math.max(w, Math.min(areaW(), Math.round(mascotLp.height * 2.1f))) : 0);
         mascotLp.x = clamp(Math.round(mascotCx - real / 2f), 0, Math.max(0, areaW() - real));

@@ -73,6 +73,11 @@ final class MascotView extends FrameLayout {
         LayoutParams lp = (LayoutParams) motion.getLayoutParams(); lp.width = w > 0 ? w : ViewGroup.LayoutParams.MATCH_PARENT; lp.gravity = Gravity.CENTER_HORIZONTAL; motion.setLayoutParams(lp);
     }
 
+    /** 止まった絵を、この高さで出した時の幅（動く子から替わった直後は、枠の幅がまだ前のままなので 絵の形から出す） */
+    int stillW(int h) {
+        android.graphics.drawable.Drawable d = still.getDrawable(); float r = d == null || d.getIntrinsicHeight() <= 0 ? 0.6f : d.getIntrinsicWidth() / (float) d.getIntrinsicHeight();
+        return Math.round(h * Math.max(0.2f, Math.min(1.1f, r)));
+    }
     boolean hasMotion() { return motion != null; }
     /** 今出している動く子の名の頭（止まった絵なら空） */
     String motionName() { return motionName; }
