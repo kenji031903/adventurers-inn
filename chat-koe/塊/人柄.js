@@ -1,10 +1,13 @@
+// 人柄（版4: 12-22 ケンジ「マスコットの声がシステムの声で流れちゃってる。固定の言葉は先に入れておけば、あと再生するだけ」）: 決まったセリフ（ひとりごと・広間）を、
+//   先にその子の声で作った音（声/目録.json の音）で言う口 声で言う を足した。音は 声/声を作る.js がパソコンの声の仕組みで作る（AIは使わない）。
+//   セリフを直した・足した時は、もう一度 声を作る.js を動かすと、足りない分だけ作られる（音の鍵は 名前とセリフそのもの）。宿の側は何も直さなくてよい
 // 人柄（版3: 12-22 ケンジ「みんなと話せる雑談グループチャット」）: 雑談（5人が1つの返事に並ぶ時の短い紹介。口調のちがいがはっきり出る所だけ）を足した。頭・紹介はそのまま
 // 人柄（版1: 12-22 ケンジ「奈央の口調が昔の AIクエスト3 のころの口調じゃない」）: 宿の子らの口調と言い方を、ここ1か所で持つ（横）。
 //   元は保管庫の 人柄/〇〇.md（AIクエスト4。AIクエスト3 の claude の「奈央（Haiku のとき）」と同じ中身）と、奈央.md のくわしい設定・昔の宿の 奈央の声かけ。
 //   チャットの話し手の頭・帽子の会議の紹介・マスコットのひとりごと・広間で話す言葉は、ここから借りる（ほかの塊は自分では口調を持たない）。
 //   版1 で直したのは奈央だけ。版2（12-22 ケンジ「奈央の口調めっちゃいいよ！他の子たちも同じ方法で」）で 愛莉・ミスト・ヒナタも
 //   AIクエスト3 の claude.md と昔の宿（honkan のマスコット・個室の言い方）に戻した。みんな けんじ を ひらがなで呼ぶ。セツナは今のまま（ケンジの決め）
-土台.塊を登録({ 名前: '人柄', 版: 'v3', 道具: ['人柄'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '人柄', 版: 'v4', 道具: ['人柄', '声', 'マイク'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 子 = {
     愛莉: {
       雑談: '宿の看板娘。明るく元気なお姉さんで、けんじの幼なじみ。敬語なしで気さく（〜だよ・〜ね・〜しよっか）。〜♪ や えへへ はときどき。さり気なく気づかう。「けんじ」と呼ぶ。例: 大丈夫！いけるいける〜♪／ココア淹れてくるね',
@@ -50,7 +53,57 @@
     }
   };
   function 引く(名, 品) { var x = 子[String(名 || '')]; var v = x && x[品]; return Array.isArray(v) ? v.slice() : (v == null ? null : v); }
+  // ---- 決まったセリフの声（版4）
+  var 声の道 = '声/', 目録の約束 = null, 目録の時 = 0, 覚え = {}, 覚え順 = [], 番 = 0, 私の音 = null; // 私の音 = {残り}（今鳴っている決まったセリフの、まだ鳴りはじめていない片の数）
+  function 目録() { // {声: {名: {セリフ: [音の道…]}}, クレジット: […]}。読めなければ5分おいて読み直す
+    if (目録の約束 && (目録の約束.ok || Date.now() - 目録の時 < 5 * 60e3)) return 目録の約束;
+    目録の時 = Date.now();
+    var p = fetch(声の道 + '目録.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('目録 ' + r.status); return r.json(); })
+      .then(function (j) { p.ok = true; return j && j.声 ? j : { 声: {} }; }, function () { return { 声: {} }; });
+    return (目録の約束 = p);
+  }
+  function 音の列(j, 名, 文) { var a = j.声[名] && j.声[名][文]; return Array.isArray(a) && a.length ? a : null; }
+  function 音を読む(道) { // 1つの音 → base64（土台の 声.足す に渡す形）。30こまで覚える
+    if (覚え[道]) return Promise.resolve(覚え[道]);
+    return fetch(声の道 + 道.split('/').map(encodeURIComponent).join('/')).then(function (r) { if (!r.ok) throw new Error('音 ' + r.status); return r.arrayBuffer(); }).then(function (b) {
+      var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+      覚え[道] = btoa(s); 覚え順.push(道); if (覚え順.length > 30) delete 覚え[覚え順.shift()];
+      return 覚え[道];
+    });
+  }
+  // その子の声で言う。返り値の約束: 'ok'（鳴らした）/'ない'（その音がまだ無い。読む側が決める）/'だまる'（返事の声の途中・マイクの途中・画面をまだ押していない）
+  //   割りこむ: さわって続けて話させた時、前の決まったセリフだけを止めて替える（返事の声は止めない）
+  function 声で言う(名, 文, o) {
+    var わたし = ++番; o = o || {};
+    function だめか() { return わたし !== 番 || document.hidden || !!道具.マイク.持ち主() || (道具.声.鳴っているか() && !(o.割りこむ && 私の音 && 道具.声.待ち() <= 私の音.残り)); } // うしろに返事の声が並んでいたら止めない
+    if (だめか()) return Promise.resolve('だまる');
+    return 目録().then(function (j) {
+      var 列 = 音の列(j, 名, 文); if (!列) return わたし === 番 ? 'ない' : 'だまる';
+      return Promise.all(列.map(音を読む)).then(function (片) {
+        var 場 = 道具.声.音の場(); if (!場) return 'だまる';
+        var 起きる = 場.state === 'running' ? Promise.resolve() : Promise.race([場.resume().catch(function () { }), new Promise(function (f) { setTimeout(f, 400); })]);
+        return 起きる.then(function () {
+          if (場.state !== 'running' || だめか()) return 'だまる'; // 押す前のブラウザで溜めると、あとで場ちがいに鳴るので言わない
+          if (道具.声.鳴っているか()) 道具.声.さえぎる();
+          var 私 = 私の音 = { 残り: 片.length }, やめる = 道具.声.鳴りを聞く(function (d) { if (d && d.秒 == null) return; if (--私.残り < 0) 済む(); });
+          function 済む() { やめる(); if (私の音 === 私) 私の音 = null; }
+          片.forEach(function (b) { 道具.声.足す(b); }); 道具.声.済んだら(済む);
+          return 'ok';
+        });
+      }, function () { return わたし === 番 ? 'ない' : 'だまる'; });
+    });
+  }
+  // 決まったセリフの一覧（声を作る.js も 声の様子 もここを見る）。足りない音が分かるように
+  function セリフたち() { var 出 = []; Object.keys(子).forEach(function (n) { ['ひとりごと', '広間'].forEach(function (k) { (子[n][k] || []).forEach(function (t) { 出.push({ 名: n, 文: t }); }); }); }); return 出; }
+  function 声の様子() {
+    return 目録().then(function (j) {
+      var 全 = セリフたち(), 子ごと = {}, 無い = [];
+      全.forEach(function (x) { var c = 子ごと[x.名] = 子ごと[x.名] || { ある: 0, 全: 0 }; c.全++; if (音の列(j, x.名, x.文)) c.ある++; else 無い.push(x); });
+      return { 全: 全.length, ある: 全.length - 無い.length, 子ごと: 子ごと, 無い: 無い, クレジット: Array.isArray(j.クレジット) ? j.クレジット : [] };
+    });
+  }
   道具.人柄.預ける(Object.freeze({
+    声で言う: 声で言う, セリフたち: セリフたち, 声の様子: 声の様子,
     頭: function (名) { return 引く(名, '頭'); },
     紹介: function (名) { return 引く(名, '紹介'); },
     雑談: function (名) { return 引く(名, '雑談'); },
