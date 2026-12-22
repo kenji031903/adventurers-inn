@@ -20,7 +20,7 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
 (async () => {
   await new Promise(r => 鯖.listen(0, r));
   const 口 = 'http://localhost:' + 鯖.address().port + '/chat-koe/';
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--no-zygote'] } : {});
   for (const [幅名, w, h] of [['スマホ幅', 390, 800], ['パソコン幅', 1280, 800]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     // 端末の声の代わり（鳴らさず、こちらの合図で 区切り を出す）

@@ -1,3 +1,5 @@
+// 入力欄 版26（12-22 ケンジ「写真を送る部品は1つに」）: 選ぶ・手元に写す・型を見分ける・縮める・上げる・動画のこま は 荷物 の塊（ただ1つの所）へ移した。
+//   ここに残すのは ＋ の棚の見た目と ✏ 手直し だけ。動画は手紙を待たせず預け、5MBを越える動画は 絵6枚 にして届ける（前は宿が全部受けた後に断っていた）
 // 入力欄 版22（12-21 ケンジ「小窓からだと縮められなくて、写真が送れない」）: 小窓（Android の選ぶ画面）から来た写真は、名前が数字だけ（1000086586）で
 //   型も空のことがある。そうすると絵と見分けられず「大きいファイル」として扱い、約843KBの上限で断っていた。中の頭の数バイト（JPEG・PNG・WebP・GIF・HEIC）で
 //   絵かどうかを確かめ、型と拡張子を付け直してから いつもどおり縮める
@@ -31,7 +33,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v25', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v26', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -166,17 +168,19 @@
     return { 欄: 欄, 送る: 送る, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { マを止める(true); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); } };
   }
   // ---- ＋ 荷物（写真・スクショ・ファイル）。中身はこの端末のメモリだけに置き、送ったら手放す（話の帳には名前しか残さない）
-  var 荷の最多 = 6, 荷の重さ = 5 * 1024 * 1024, 縮めの長辺 = 2560, 縮めの重さ = 2.5e6;
+  var 荷の最多 = 6;
+  // 縮め方の決まり（この画面の分）: 長辺2560・質0.9。2.5MBを越える時だけ 質0.8 → 長辺1600
+  var 決まり = { チャット: { 型: 'image/jpeg', 段: [[2560, 0.9], [2560, 0.8], [1600, 0.8]], 重さ: 2.5e6, 小: [240, 0.6] }, 絵日記: { 型: 'image/webp', 段: [[2560, 0.85]], 小: [240, 0.6] } };
   function 荷を作る(枠, 帯, 欄) {
     var 品々 = [], 読み = 0, 行き = 'いつもどおり';
     var 足 = document.createElement('button'); 足.className = 'nyu-荷'; 足.textContent = '＋'; 足.setAttribute('aria-label', '写真やファイルを付ける');
     帯.insertBefore(足, 帯.firstChild);
-    var 取り = document.createElement('input'); 取り.type = 'file'; 取り.multiple = true; 取り.hidden = true; 帯.appendChild(取り);
+    var 取り = 道具.荷物.欄(帯, function (fs) { 足す(fs, 行き); });
     var 選び = document.createElement('div'); 選び.className = 'nyu-荷の選び'; 選び.hidden = true;
     var 並び = document.createElement('div'); 並び.className = 'nyu-荷の並び'; 並び.hidden = true;
     [['🖼 写真・スクショ', 'image/*', 'いつもどおり'], ['📔 絵日記へ', 'image/*', '絵日記'], ['📎 ファイル', '', 'いつもどおり']].forEach(function (x) {
       var b = document.createElement('button'); b.className = 'nyu-荷の選びの札'; b.textContent = x[0];
-      b.onclick = function () { 選び.hidden = true; 行き = x[2]; if (x[1]) 取り.setAttribute('accept', x[1]); else 取り.removeAttribute('accept'); 取り.click(); };
+      b.onclick = function () { 選び.hidden = true; 行き = x[2]; 取り.開く({ 型: x[1], 複数: true }); };
       選び.appendChild(b);
     });
     // 版23（12-21 ケンジ「小窓から画像を貼れない」）: 小窓では「📋 コピーした画像を貼る」も出す（アプリがクリップボードの画像を読んで渡す）
@@ -196,7 +200,6 @@
     足.onclick = function () { 選び.hidden = !選び.hidden; };
     // 版7: ほかの所を触ったら棚をしまう（＋を押すまでは出ない。12-18 ケンジ）
     document.addEventListener('pointerdown', function (ev) { if (!選び.hidden && !選び.contains(ev.target) && ev.target !== 足) 選び.hidden = true; }, true);
-    取り.addEventListener('change', function () { 足す(Array.prototype.slice.call(取り.files || []), 行き); 取り.value = ''; });
     欄.addEventListener('paste', function (ev) {
       var fs = 貼った品(ev && ev.clipboardData);
       if (!fs.length) { var 字 = ev && ev.clipboardData ? ev.clipboardData.getData('text') : ''; if (!字 && 道具.小窓.画像を貼れる && 道具.小窓.画像を貼れる()) { ev.preventDefault(); 小窓の画像を貼る(); } return; }
@@ -205,33 +208,30 @@
     枠.addEventListener('dragover', function (ev) { if (ev.dataTransfer) ev.preventDefault(); });
     枠.addEventListener('drop', function (ev) { var fs = ev.dataTransfer ? Array.prototype.slice.call(ev.dataTransfer.files || []) : []; if (!fs.length) return; ev.preventDefault(); 足す(fs, 'いつもどおり'); });
     function 足す(fs, 先) {
-      fs.forEach(function (f0) { 絵の頭を見る(f0).then(function (f) { 一つ足す(f, 先); }); });
-    }
-    function 一つ足す(f, 先) {
-      [f].forEach(function (f) {
-        if (品々.length + 読み >= 荷の最多) { 道具.知らせ.出す('1回に' + 荷の最多 + 'つまでだよ'); return; }
-        // 版21（12-21 ケンジ「5MB以上のPNGが送れなかった」）: 型が空の絵（小窓の選び・貼りつけで型が付かないことがある）も、名前で絵と見て縮める
-        if (先 === '絵日記' && !絵の品か(f)) { 道具.知らせ.出す('絵日記へは写真だけだよ'); return; }
-        if (先 !== '絵日記' && (/^video\//.test(f.type || '') || (!絵の品か(f) && f.size > 荷の重さ))) { 大きいのを足す(f); return; }
+      道具.荷物.受けとる(fs).forEach(function (写し, i) {
+        var 名 = String(fs[i] && fs[i].name || 'ファイル');
+        if (品々.length + 読み >= 荷の最多) { 写し.catch(function () { }); 道具.知らせ.出す('1回に' + 荷の最多 + 'つまでだよ'); return; }
         読み++; 描く();
-        縮める(f, 先).then(function (x) {
-          読み--;
-          if (!x) { 道具.知らせ.出す((f.name || 'ファイル') + ' は読めなかったよ'); }
-          else if (x.b64.length * 0.75 > 荷の重さ) 道具.知らせ.出す(x.名前 + ' は大きすぎるみたい（5MBまで）');
-          else 品々.push(x);
-          描く();
-        }, function () { 読み--; 道具.知らせ.出す((f.name || 'ファイル') + ' は読めなかったよ'); 描く(); });
+        写し.then(function (f) { return 一つ作る(f, 先); }).then(function (x) { if (x) 品々.push(x); }, function (e) { 道具.知らせ.出す('「' + 名.slice(0, 30) + '」は付けられなかったよ（' + String(e && e.message || e).slice(0, 60) + '）'); }).then(function () { 読み--; 描く(); });
       });
     }
-    // 大きい荷（動画・5MB超のファイル）: 宿のサーバーへ欠片で上げる（版19）。上げ終わるまで送れない（読み に数える）。今の入口は 約843KB まで
-    var 上げ中 = [];
-    function 大きいのを足す(f) {
-      if (f.size > 上げの上限()) { 道具.知らせ.出す((f.name || 'ファイル') + ' は大きすぎるよ（今の宿は約' + Math.floor(上げの上限() / 1000) + 'KBまで）'); return; }
-      var 名 = String(f.name || 'ファイル').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 80), 札 = { 名前: 名, 割: 0 };
-      上げ中.push(札); 読み++; 描く();
-      Promise.all([上げる(f, 名, function (割) { 札.割 = 割; 描く(); }), /^video\//.test(f.type || '') ? 動画のこま(f) : Promise.resolve([])]).then(function (r) {
-        品々.push({ 名前: 名, 型: f.type || 'application/octet-stream', 上げid: r[0], 大きさ: f.size, こま: r[1], 絵: r[1][0] ? 'data:image/jpeg;base64,' + r[1][0] : '', 行き先: 'いつもどおり', 撮: Number(f.lastModified) || Date.now() });
-      }, function (e) { 道具.知らせ.出す(名 + ' を上げられなかったよ（' + String(e && (e.わけ || e.message) || e).slice(0, 40) + '）'); }).then(function () { 上げ中.splice(上げ中.indexOf(札), 1); 読み--; 描く(); });
+    function 重さを見る(n) { if (n > 道具.荷物.一つの上限()) throw new Error('大きすぎるよ。1つ' + Math.floor(道具.荷物.一つの上限() / 1048576) + 'MBまで'); }
+    function 一つ作る(f, 先) {
+      if (先 === '絵日記' && !道具.荷物.絵か(f)) throw new Error('絵日記へは写真だけだよ');
+      if (道具.荷物.動画か(f)) return 動画を作る(f);
+      if (!道具.荷物.絵か(f)) 重さを見る(f.size);
+      return 縮める(f, 先).then(function (x) { 重さを見る(x.b64.length * 0.75); return x; });
+    }
+    // 動画: 1つの上限までは そのまま預けて（付けた時から上げ始める）絵3枚を添える。越える動画は 絵6枚だけを届ける（愛莉たちは動画そのものは見られない）
+    function 動画を作る(f) {
+      var 入る = f.size <= 道具.荷物.一つの上限();
+      return 道具.荷物.こま(f, 入る ? 3 : 6).then(function (絵々) {
+        if (!入る && !絵々.length) 重さを見る(f.size);
+        var x = { 名前: String(f.name || '動画').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 80), 型: f.type || 'video/mp4', 大きさ: f.size, こま: 絵々, 絵: 絵々[0] ? 'data:image/jpeg;base64,' + 絵々[0] : '', 行き先: 'いつもどおり', 撮: Number(f.lastModified) || Date.now() };
+        if (入る) { x.上げid = 道具.荷物.荷を預ける({ 名前: x.名前, 型: x.型, blob: f }); 道具.荷物.届ける(x.上げid).catch(function () { }); } // 落ちても、送る時にもう一度届ける
+        else { x.絵だけ = true; 道具.知らせ.出す('🎞 5MBを越える動画だから、絵' + 絵々.length + '枚にして送るね'); }
+        return x;
+      });
     }
     function 描く() {
       並び.textContent = ''; 並び.hidden = !品々.length && !読み;
@@ -239,7 +239,7 @@
       品々.forEach(function (x, i) {
         var c = document.createElement('div'); c.className = 'nyu-荷の品'; if (x.行き先 === '絵日記') c.setAttribute('data-日記', '1');
         if (x.絵) { var im = document.createElement('img'); im.className = 'nyu-荷の絵'; im.alt = ''; im.src = x.絵; c.appendChild(im); }
-        var n = document.createElement('span'); n.className = 'nyu-荷の名'; n.textContent = (x.行き先 === '絵日記' ? '📔 ' : (x.上げid ? '☁ ' : x.絵 ? '' : '📎 ')) + x.名前; c.appendChild(n);
+        var n = document.createElement('span'); n.className = 'nyu-荷の名'; n.textContent = (x.行き先 === '絵日記' ? '📔 ' : (x.上げid ? '☁ ' : x.絵だけ ? '🎞 ' : x.絵 ? '' : '📎 ')) + x.名前; c.appendChild(n);
         if (x.絵 && x.b64) { var e = document.createElement('button'); e.className = 'nyu-荷の手'; e.textContent = '✏'; e.setAttribute('aria-label', x.名前 + ' に書きこむ');
           e.onclick = function () { 手直し(x).then(function (f) {
             if (!f) return; 読み++; 描く();
@@ -250,81 +250,14 @@
         k.onclick = function () { 品々.splice(i, 1); 描く(); };
         c.appendChild(k); 並び.appendChild(c);
       });
-      上げ中.forEach(function (u) { var w = document.createElement('div'); w.className = 'nyu-荷の品'; w.textContent = '⏫ ' + u.名前.slice(0, 16) + ' ' + Math.round(u.割 * 100) + '%'; 並び.appendChild(w); });
-      if (読み > 上げ中.length) { var w = document.createElement('div'); w.className = 'nyu-荷の品'; w.textContent = '⏳ 縮めてるよ…'; 並び.appendChild(w); }
+      if (読み) { var w = document.createElement('div'); w.className = 'nyu-荷の品'; w.textContent = '⏳ 用意してるよ…'; 並び.appendChild(w); }
     }
     function 戻す(a) { a.forEach(function (x) { if (品々.length < 荷の最多) 品々.push(x); else 道具.知らせ.出す(x.名前 + ' は入りきらなかったよ'); }); 描く(); }
     return { 選び: 選び, 並び: 並び, 品: function () { return 品々.slice(); }, 読み中: function () { return 読み > 0; }, 空に: function () { 品々 = []; 描く(); }, 戻す: 戻す };
   }
-  // 版19（12-19 頼み67・写真が送れない）: 上げる荷(荷々): 1通に入らない写真（b64 の荷）を、宿のサーバーの 荷の上げ口 へ「上げid 付きの欠片」で上げ、{上げid, 名前, 型, 大きさ…} の荷にして返す。チャットが使う
-  //   （前の版18 はドライブの上げ口URLが返ると見込んで直接 PUT していたが、サーバーは 上げid の欠片しか受けない約束だった＝食い違い）
-  function 上げる荷(荷々) {
-    return Promise.all((荷々 || []).map(function (x) {
-      if (!x || x.上げid || !x.b64) return x;
-      var bin = atob(x.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      var f = new Blob([u8], { type: x.型 || 'application/octet-stream' });
-      return 上げる(f, x.名前 || '写真', function () { }).then(function (id) { return { 名前: x.名前, 型: x.型, 上げid: id, 大きさ: f.size, 絵: x.絵 || '', 行き先: x.行き先 || 'いつもどおり', 撮: x.撮 || Date.now() }; });
-    }));
-  }
-  // ---- ☁ 宿のサーバーへ欠片で上げる（根幹/荷の上げ口: {上げid,名前,型,番,全部,b64} → {受けた,全部,揃った}。番は0から・全部は80まで）
-  //   欠片の大きさ: サーバー本体は 1切れ3MB まで受けるが、宿の入口（JSONの口）は 荷の上げ口 の手紙を 20000字までしか通さない。
-  //   だから今は 1切れ = b64 14400字（生 10800 バイト）にして、手紙ぜんたいを 20000字の中に収める → 1つの荷は 80切れ = 約 843KB まで。
-  //   入口が 荷の上げ口 を大きい手紙の道に足したら 切れの字 を 4194304（生3MB）へ上げるだけでよい
-  var 切れの字 = 4194304, 切れの数 = 80, 上げの席 = 3, 上げの待ち = [], 上げの今 = 0;
-  function 切れの生() { return 切れの字 / 4 * 3; }
-  function 上げの上限() { return 切れの生() * 切れの数; }
-  function 席を取る() { return new Promise(function (ok) { if (上げの今 < 上げの席) { 上げの今++; ok(); } else 上げの待ち.push(ok); }); }
-  function 席を返す() { var n = 上げの待ち.shift(); if (n) n(); else 上げの今--; }
-  function 上げidを作る() {
-    var 字 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', a = new Uint8Array(24), s = '';
-    (window.crypto || window.msCrypto).getRandomValues(a);
-    for (var i = 0; i < a.length; i++) s += 字.charAt(a[i] % 字.length);
-    return s;
-  }
-  function 上げる(f, 名, 進み) {
-    var 生 = 切れの生(), 全 = Math.max(1, Math.ceil(f.size / 生)), id = 上げidを作る(), 型 = f.type || 'application/octet-stream';
-    if (f.size > 上げの上限()) return Promise.reject({ わけ: '宿に上げられるのは約' + Math.floor(上げの上限() / 1000) + 'KBまで' });
-    var 札 = String(名 || '写真').slice(0, 40);
-    function 一切れ(番, 試し) {
-      return b64で読む(f.slice(番 * 生, Math.min(f.size, (番 + 1) * 生))).then(function (b) {
-        return 道具.口.呼ぶ(道具.道.荷の上げ口, { 上げid: id, 名前: 札, 型: 型, 番: 番, 全部: 全, b64: b });
-      }).then(function (r) {
-        if (!r || r.わけ || r.まちがい) throw { わけ: '宿が欠片を受けなかった' + (r && (r.わけ || r.まちがい) ? '：' + String(r.わけ || r.まちがい).slice(0, 40) : '') };
-        進み((番 + 1) / 全);
-        if (番 + 1 < 全) return 一切れ(番 + 1, 0);
-        if (!r.揃った) throw { わけ: '宿で荷がそろわなかった' };
-        return id;
-      }, function (e) {
-        if (e && e.わけ) throw e;
-        if (試し < 2) return new Promise(function (ok) { setTimeout(ok, 1200 * (試し + 1)); }).then(function () { return 一切れ(番, 試し + 1); });
-        throw { わけ: '宿へ上げられなかった（' + String(e && e.message || e).slice(0, 40) + '）' };
-      });
-    }
-    return 席を取る().then(function () { return 一切れ(0, 0); }).then(function (r) { 席を返す(); return r; }, function (e) { 席を返す(); throw e; });
-  }
-  // 動画から3こま（AIが中身を見るため）。読めない端末なら こまなし
-  function 動画のこま(f) {
-    return new Promise(function (ok) {
-      var u = URL.createObjectURL(f), v = document.createElement('video'), 出 = [], 済 = false, 時 = [0.15, 0.5, 0.85], i = 0;
-      function 終わる() { if (済) return; 済 = true; clearTimeout(t); v.removeAttribute('src'); try { v.load(); } catch (e) { } URL.revokeObjectURL(u); ok(出); }
-      var t = setTimeout(終わる, 12000);
-      v.muted = true; v.playsInline = true; v.preload = 'auto';
-      v.onerror = 終わる;
-      v.onloadedmetadata = function () { if (!(v.duration > 0) || !v.videoWidth) { 終わる(); return; } v.currentTime = v.duration * 時[0]; };
-      v.onseeked = function () {
-        var k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
-        c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
-        try { c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); var d = c.toDataURL('image/jpeg', 0.7); if (/^data:image\/jpeg/.test(d)) 出.push(d.slice(d.indexOf(',') + 1)); } catch (e) { }
-        c.width = c.height = 0; i++;
-        if (i < 時.length) v.currentTime = v.duration * 時[i]; else 終わる();
-      };
-      v.src = u;
-    });
-  }
   // ---- ✏ 手直し（元の宿と同じ: 上に ✏️線・⭕丸・→矢印、下に ↩戻す・✕やめる・✓できた）。描くのは指を動かしたときだけ（常に回るループなし）
   function 手直し(x) {
-    var bin = atob(x.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    return 絵を開く(new Blob([u8], { type: x.型 })).then(function (開) {
+    return 道具.荷物.絵を開く(道具.荷物.b64から(x.b64, x.型)).then(function (開) {
       return new Promise(function (ok) {
         var 幕 = document.createElement('div'); 幕.className = 'nyu-手直し'; 幕.setAttribute('role', 'dialog'); 幕.setAttribute('aria-label', '絵に書きこむ');
         var 上 = document.createElement('div'); 上.className = 'nyu-手直しの帯';
@@ -374,27 +307,6 @@
     if (!out.length && cd.files) out = Array.prototype.slice.call(cd.files);
     return out;
   }
-  function b64で読む(blob) {
-    return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { var u = String(r.result || ''); ok(u.slice(u.indexOf(',') + 1)); }; r.onerror = function () { ng(r.error); }; r.readAsDataURL(blob); });
-  }
-  function 絵を開く(f) {
-    // 版18（頼み21・愛莉の本館の直しと同じ考え）: 大きすぎて丸ごと開けない写真は、縮めながら開く → だめなら img で開く
-    function 包む(b) { return { 絵: b, w: b.width, h: b.height, 閉じる: function () { try { b.close(); } catch (e) { } } }; }
-    if (typeof createImageBitmap === 'function') return createImageBitmap(f).then(包む, function () {
-      return createImageBitmap(f, { resizeWidth: 縮めの長辺, resizeQuality: 'medium' }).then(包む, function () { return imgで開く(f); });
-    });
-    return imgで開く(f);
-  }
-  function imgで開く(f) {
-    return new Promise(function (ok, ng) { var u = URL.createObjectURL(f), im = new Image(); im.onload = function () { ok({ 絵: im, w: im.naturalWidth, h: im.naturalHeight, 閉じる: function () { URL.revokeObjectURL(u); } }); }; im.onerror = function () { URL.revokeObjectURL(u); ng(new Error('絵として開けない')); }; im.src = u; });
-  }
-  function 描き出す(開, 長辺, 型, 画質) {
-    var k = Math.min(1, 長辺 / Math.max(開.w, 開.h, 1)), c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(開.w * k)); c.height = Math.max(1, Math.round(開.h * k));
-    var g = c.getContext('2d'); if (型 === 'image/jpeg') { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
-    g.drawImage(開.絵, 0, 0, c.width, c.height);
-    return new Promise(function (ok) { c.toBlob(function (b) { c.width = c.height = 0; ok(b && b.type === 型 ? b : null); }, 型, 画質); });
-  }
   // 撮った時: JPEG の Exif（DateTimeOriginal・なければ DateTime）。読めなければ ファイルの日時（今の宿の 撮った時を読む と同じ）
   function 撮った時(f) {
     var 予備 = Number(f && f.lastModified) || Date.now();
@@ -432,26 +344,6 @@
   }
   // 絵日記の名前: 撮った時の日と、日_時分秒（今の宿の 想い出の名 と同じ）
   function 日記の名(ms) { var d = new Date(ms > 0 ? ms : Date.now()), z = function (n) { return (n < 10 ? '0' : '') + n; }, 日 = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); return { 日: 日, 名: 日 + '_' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) }; }
-  // 版22: 型も拡張子もない品は、頭の数バイトで絵か確かめて、型と拡張子を付けた File にして返す（絵でなければ そのまま）
-  var 絵の頭 = [[/^\xFF\xD8\xFF/, 'image/jpeg', '.jpg'], [/^\x89PNG/, 'image/png', '.png'], [/^RIFF[\s\S]{4}WEBP/, 'image/webp', '.webp'], [/^GIF8/, 'image/gif', '.gif'], [/^[\s\S]{4}ftyp(heic|heix|mif1|msf1|heim|heis)/, 'image/heic', '.heic'], [/^[\s\S]{4}ftypavif/, 'image/avif', '.avif'], [/^BM/, 'image/bmp', '.bmp']];
-  function 絵の頭を見る(f) {
-    if (!f || 絵の品か(f) || /^video\//.test(f.type || '') || (f.type && f.type !== 'application/octet-stream') || typeof f.slice !== 'function') return Promise.resolve(f);
-    return new Promise(function (ok) {
-      try {
-        var r = new FileReader();
-        r.onload = function () {
-          var u = new Uint8Array(r.result || new ArrayBuffer(0)), h = ''; for (var i = 0; i < u.length; i++) h += String.fromCharCode(u[i]);
-          var m = 絵の頭.filter(function (x) { return x[0].test(h); })[0];
-          if (!m) return ok(f);
-          var 名 = String(f.name || '写真').replace(/\.[^.]*$/, '') + m[2];
-          try { ok(new File([f], 名, { type: m[1], lastModified: f.lastModified || Date.now() })); } catch (e) { ok(f); }
-        };
-        r.onerror = function () { ok(f); };
-        r.readAsArrayBuffer(f.slice(0, 16));
-      } catch (e) { ok(f); }
-    });
-  }
-  function 絵の品か(f) { return /^image\//.test(f.type || '') || (!f.type && /\.(png|jpe?g|webp|gif|heic|heif|avif|bmp)$/i.test(f.name || '')); }
   function 縮める(f, 先) {
     if (先 === '絵日記') return 撮った時(f).then(function (ms) {
       return 縮めるだけ(f, 先).then(function (x) { if (x) { var n = 日記の名(ms); x.撮 = ms; x.日 = n.日; x.想い出の名 = n.名; } return x; });
@@ -459,39 +351,12 @@
     return 縮めるだけ(f, 先);
   }
   function 縮めるだけ(f, 先) {
-    var 名 = String(f.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 60);
-    var 絵か = /^image\/(jpeg|png|webp|heic|heif|avif|bmp)$/.test(f.type || '') || (!f.type && /\.(png|jpe?g|webp|heic|heif|avif|bmp)$/i.test(f.name || ''));
-    if (!絵か) {
-      if (先 === '絵日記') return Promise.resolve(null);
-      return b64で読む(f).then(function (b) { return { 名前: 名 || 'ファイル', 型: f.type || 'application/octet-stream', b64: b, 行き先: 'いつもどおり', 撮: Number(f.lastModified) || 0 }; });
-    }
-    return 絵を開く(f).then(function (開) {
-      var 型 = 先 === '絵日記' ? 'image/webp' : 'image/jpeg', 拡 = 先 === '絵日記' ? '.webp' : '.jpg';
-      var 本 = 描き出す(開, 縮めの長辺, 型, 型 === 'image/jpeg' ? 0.9 : 0.85).then(function (b) { // 版20（頼み76）: 長辺2560・質0.9（小さい元は縮めない）。重いときだけ 質0.8 → 長辺1600 と段々にゆるめる
-        if (b && b.size > 縮めの重さ && 型 === 'image/jpeg') return 描き出す(開, 縮めの長辺, 型, 0.8).then(function (c) { return c && c.size > 縮めの重さ ? 描き出す(開, 1600, 型, 0.8).then(function (d) { return d && d.size < c.size ? d : c; }) : c; });
-        return b;
-      }).then(function (b) { // 版19: 宿へ欠片で上げられる大きさ（約843KB）に収める。超えるなら長辺を縮めて質を下げる
-        if (b && b.size > 上げの上限() * 0.95 && 型 === 'image/jpeg') return 描き出す(開, 900, 型, 0.55).then(function (c) { return c && c.size < b.size ? c : b; });
-        return b;
-      });
-      return 本.then(function (b) {
-        return 描き出す(開, 240, 'image/jpeg', 0.6).then(function (小) {
-          開.閉じる();
-          if (!b) { if (先 === '絵日記') throw new Error('この端末では絵日記の形（WebP）にできない'); return null; }
-          return Promise.all([b64で読む(b), 小 ? b64で読む(小) : '']).then(function (r) {
-            return { 名前: (名 || 'スクショ').replace(/\.[^.]*$/, '') + 拡, 型: 型, b64: r[0], 絵: r[1] ? 'data:image/jpeg;base64,' + r[1] : '', 行き先: 先 === '絵日記' ? '絵日記' : 'いつもどおり', 撮: Number(f.lastModified) || Date.now() };
-          });
-        });
-      });
-    }).then(function (x) {
-      if (x) return x;
-      if (先 === '絵日記' || f.size > 荷の重さ) return null; // 開けない絵（HEIC など）は 5MB までならそのまま送る
-      return b64で読む(f).then(function (b) { return { 名前: 名 || '写真', 型: f.type, b64: b, 行き先: 'いつもどおり', 撮: Number(f.lastModified) || 0 }; });
-    }, function (e) {
-      if (先 === '絵日記') { 道具.知らせ.出す(String(e && e.message || '絵日記に置ける形にできなかった')); return null; }
-      if (f.size > 荷の重さ) return null;
-      return b64で読む(f).then(function (b) { return { 名前: 名 || '写真', 型: f.type, b64: b, 行き先: 'いつもどおり', 撮: Number(f.lastModified) || 0 }; });
-    });
+    var 名 = String(f.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 60), 日記か = 先 === '絵日記', 決 = 決まり[日記か ? '絵日記' : 'チャット'];
+    function そのまま() { return 道具.荷物.b64にする(f).then(function (b) { return { 名前: 名 || 'ファイル', 型: f.type || 'application/octet-stream', b64: b, 行き先: 'いつもどおり', 撮: Number(f.lastModified) || 0 }; }); }
+    if (!道具.荷物.絵か(f) || (!日記か && f.type === 'image/gif')) return そのまま(); // 動く GIF は縮めない
+    return 道具.荷物.縮める(f, 決).then(function (r) {
+      return 道具.荷物.b64にする(r.blob).then(function (b) { return { 名前: (名 || 'スクショ').replace(/\.[^.]*$/, '') + (日記か ? '.webp' : '.jpg'), 型: 決.型, b64: b, 絵: r.小 ? 'data:image/jpeg;base64,' + r.小 : '', 行き先: 日記か ? '絵日記' : 'いつもどおり', 撮: Number(f.lastModified) || Date.now() }; });
+    }, function (e) { if (日記か) throw e; return そのまま(); }); // 開けない絵（HEIC など）は そのまま送る（重さは呼ぶ側が見る）
   }
   // ---- 📥 ストック（棚）。版8: 元の宿の「まとめて送る」と同じ形。中身は この塊に1つだけ（チャットも質問箱も試しも同じ引き出しに入る＝横）
   //   ためるとすぐ欄の上に「▾ 📥 ためた N通」が出る。行を押すと欄へ戻す、✕ で消す、📮 まとめて送る（N）で1通にして送る
@@ -652,5 +517,5 @@
     見た目();
     return { 押す: 押す, 止める: function () { 止める(false); }, 録ってるか: function () { return !!今; } };
   }
-  道具.入力.預ける(Object.freeze({ 版: 'v16', 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 上げる荷: 上げる荷, 貯めの数: function () { return 引きの品().length; } }));
+  道具.入力.預ける(Object.freeze({ 版: 'v16', 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
 });
