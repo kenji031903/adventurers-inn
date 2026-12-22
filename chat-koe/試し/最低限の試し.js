@@ -1,4 +1,4 @@
-// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|切|外|窓|裏]（組を書くとその組だけ）
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|切|外|窓|裏|束]（組を書くとその組だけ）
 // ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
@@ -32,7 +32,8 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
         if (道 === '/_saki') {
           const 組 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {};
           if (組 === '根幹/引き出しの写し') return r.fulfill({ json: 門.写し ? (d.印 === '写1' ? { 変わりなし: true } : { 印: '写1', 行: 門.写し.filter(x => x.時刻ms > (d.から || 0)), つなぎ先: [] }) : { 印: 'なし', 行: [], つなぎ先: [] } });
-          if (組 === 'チャット/話す') { 門.すぐ.push(d); return r.fulfill({ json: { 文: 門.返し ? 門.返し(d) : '試しの返事だよ。', だれ: d.子 || '愛莉' } }); }
+          if (組 === '根幹/引き出しを見る') { const 返 = {}; (d.ids || []).forEach(k => { if (門.返事 && 門.返事[k]) 返[k] = 門.返事[k]; }); return r.fulfill({ json: { 起きてる: true, 返事: 返 } }); }
+          if (組 === 'チャット/話す') { 門.すぐ.push(d); if (門.すぐだめ && 門.すぐだめ(d)) return r.fulfill({ json: { 無: true, わけ: '試しのお休み' } }); return r.fulfill({ json: { 文: 門.返し ? 門.返し(d) : '試しの返事だよ。', だれ: d.子 || '愛莉' } }); }
           if (/預けた手紙$/.test(組)) { 門.預.push(d.データ || d); if (門.手紙だめ > 0) { 門.手紙だめ--; return r.fulfill({ status: 502, json: { わけ: '宿 429' } }); } return r.fulfill({ json: { 受けた: true, 答え: { id: '20261222-120000-ab' + String(10 + 門.預.length) } } }); }
           return r.fulfill({ status: 502, json: { わけ: '試し' } });
         }
@@ -130,6 +131,35 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
       await 飛(); await p.waitForTimeout(4500); 門.止 = ''; 門.返し = () => 'おすすめ: ひだまり亭\n質問: いつから？'; const もう = await 飛(); await p.waitForTimeout(2000); 見る(頭 + '円卓: まとめが落ちても もう一度まとめられる', もう && /ひだまり亭/.test(await 全字()), [もう, (await 全字()).slice(0, 700), 門.すぐ.slice(-2).map(d => d.本文.slice(-60))]);
     }
     見る(頭 + 'まちがいなし', !p.誤.length, p.誤); await 一.ctx.close();
+  }
+  // ---------- 束: 続けて出した手紙に パソコンの愛莉が1つでまとめて返した時（12-22 21:36 の写し。文は作りもの）
+  if (!組 || 組 === '束') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    const まとめ = { 状態: '済み', 本文: '', 進み: ['愛莉のチャットに届けた', '次の手紙といっしょに返事が来た'] }, 途中 = { 状態: '途中', 本文: '', 進み: [] }, 済 = 文 => ({ 状態: '済み', 本文: 文, 進み: ['愛莉の返事が来た'] });
+    const 始める = async () => { const 門 = 門を作る(), 一 = await 端末(門, w, h, () => { window.__声 = []; if (window.speechSynthesis) speechSynthesis.speak = u => window.__声.push([u.text, u.pitch]); }), p = await 一.開く(); await チャットへ(p); 門.すぐだめ = () => true; return { 門, 一, p, 出す: async (n, t) => { await 部屋へ(p, n); const 数 = 門.預.length; await 話す(p, t, 1200); return 門.預.length > 数 ? '20261222-120000-ab' + String(10 + 門.預.length) : ''; }, 部屋: async n => { await 部屋へ(p, n); await p.waitForTimeout(300); return 泡(p); }, 帯: () => p.evaluate(() => [...document.querySelectorAll('.ch-様子')].map(e => e.textContent).join()) }; };
+    const 全 = L => L.join('\n');
+    // 1. ヒナタあては パソコンの愛莉へ回さない。出られない時は預かって、本人が答える
+    { const { 門, 一, p, 出す, 部屋 } = await 始める(); const id = await 出す('ヒナタ', 'はろー、ヒナタ'); 見る(幅名 + ' ヒナタあては パソコンへの手紙にならない', !id && !門.預.length, 門.預.length);
+      見る(幅名 + ' ヒナタ: 預かり中と見える', (await 札(p)).some(x => /預かり中/.test(x)), await 札(p)); 門.すぐだめ = null; 門.返し = d => 'おっ、きこえてるで'; await p.waitForTimeout(12000);
+      let L = await 部屋('ヒナタ'); 見る(幅名 + ' ヒナタ: 呼び直して 本人の返事が出る', L[L.length - 1] === 'ヒナタ:おっ、きこえてるで' && !門.預.length, L); 見る(幅名 + ' ヒナタ: 預かり中が残らない', !(await 札(p)).some(x => /預かり中/.test(x)), await 札(p));
+      門.返し = d => '愛莉だよ〜♪'; await 部屋へ(p, '愛莉'); await 話す(p, 'おなかすいた'); 門.返し = () => 'おっ'; await 部屋へ(p, 'ヒナタ'); await 話す(p, 'ひまやな'); const d = 門.すぐ[門.すぐ.length - 1]; 見る(幅名 + ' ヒナタに渡す前の話は ヒナタの窓の分だけ', d.子 === 'ヒナタ' && !JSON.stringify(d.前).includes('おなかすいた') && !JSON.stringify(d.前).includes('愛莉だよ') && JSON.stringify(d.前).includes('はろー、ヒナタ'), d.前);
+      見る(幅名 + ' ヒナタ: まちがいなし', !p.誤.length, p.誤); await 一.ctx.close(); }
+    // 2. 札つきの まとめ返事 → 子ごとの泡。返事待ちが残らない
+    { const { 門, 一, p, 出す, 部屋, 帯 } = await 始める(), a = await 出す('愛莉', 'あいり、返事して'), b = await 出す('愛莉', 'きこえる'), c = await 出す('ミスト', 'ミスト、いるか'); 見る(幅名 + ' 手紙が3通出た・札の決まりが付く', a && b && c && 門.預.every(x => String(x.本文).split('\n')[0].includes('【ヒナタ】の札')), 門.預.map(x => String(x.本文).slice(0, 200)));
+      門.返事 = { [a]: 途中, [b]: まとめ, [c]: 済('きこえてるよ♪ 【宿の直し】は終わったよ。\n\n【ミスト】\nむっ、いるぞ。何か用か\n\n【愛莉】\nあとは明日ね') }; await p.waitForTimeout(6500);
+      const 愛 = await 部屋('愛莉'), ミ = await 部屋('ミスト'); await 写す(p, '束_' + 幅名 + '_ミスト'); 見る(幅名 + ' 札つき: 愛莉の分は愛莉の泡1つに', 愛.filter(x => x.startsWith('愛莉:')).length === 1 && 全(愛).includes('【宿の直し】は終わった') && 全(愛).includes('あとは明日ね') && !全(愛).includes('むっ'), 愛);
+      見る(幅名 + ' 札つき: ミストの分だけが ミストの泡に', ミ.includes('ミスト:むっ、いるぞ。何か用か') && !全(ミ).includes('きこえてる'), ミ); 見る(幅名 + ' 札つき: 返事待ちが残らない・空の泡がない', !/返事待ち/.test(await 帯()) && !/返事が空/.test(全(愛) + 全(ミ)), await 帯());
+      await p.waitForTimeout(2500); await p.close(); const q = await 一.開く(); await チャットへ(q); await 部屋へ(q, 'ミスト'); const L = await 泡(q); 見る(幅名 + ' 札つき: 開き直しても同じ', L.includes('ミスト:むっ、いるぞ。何か用か') && !全(L).includes('きこえてる'), L); await 一.ctx.close(); }
+    // 3. 札が無い まとめ返事 → 書いた愛莉の名で。ミストの部屋には 知らせだけ
+    { const { 門, 一, p, 出す, 部屋, 帯 } = await 始める(), a = await 出す('愛莉', 'あいり、返事して'), c = await 出す('ミスト', 'ミスト、いるか'); 門.返事 = { [a]: 途中, [c]: 済('きこえてるよ、待たせてごめんね♡ ミストもいるぞ') }; await p.waitForTimeout(6500);
+      const 愛 = await 部屋('愛莉'), ミ = await 部屋('ミスト'); await 写す(p, '束_' + 幅名 + '_札なし'); 見る(幅名 + ' 札なし: 愛莉の名で出る', 愛.includes('愛莉:きこえてるよ、待たせてごめんね♡ ミストもいるぞ'), 愛); 見る(幅名 + ' 札なし: ミストの名では出ない・行き先を言う', !ミ.some(x => x.startsWith('ミスト:')) && /愛莉の部屋に出した/.test(全(ミ)), ミ); 見る(幅名 + ' 札なし: 返事待ちが残らない', !/返事待ち/.test(await 帯()), await 帯());
+      // 遅れて 先の手紙だけ残っていた時（まとめの済みが あとから来る）と、1人だけの ふつうの返事
+      const e = await 出す('ミスト', 'もう一つ聞く'); 門.返事[e] = 済('むっ、いいだろう'); await p.waitForTimeout(6000); const ミ2 = await 部屋('ミスト'); 見る(幅名 + ' 1人だけの返事は 今までどおり その子の名で', ミ2[ミ2.length - 1] === 'ミスト:むっ、いいだろう', ミ2);
+      const f = await 出す('奈央', '奈央、おはよう'), g = await 出す('ミスト', 'おはよう'); 門.返事[g] = 済('むっ、早いな'); await p.waitForTimeout(6000); 見る(幅名 + ' まだ受けとられていない手紙は 待ち続ける', /返事待ち 1/.test(await 帯()), [f, await 帯()]); 門.返事[f] = 済('おはようございます。よく眠れましたか'); await p.waitForTimeout(6000); const 奈 = await 部屋('奈央'); 見る(幅名 + ' あとから来た返事は その子の泡に', 奈.includes('奈央:おはようございます。よく眠れましたか'), 奈);
+      見る(幅名 + ' 束: まちがいなし', !p.誤.length, p.誤); await 一.ctx.close(); }
+    // 4. パソコンの写しで先に届いた時も同じ（ほかの端末から出した分も 子ごとの行に）
+    { const { 門, 一, p, 出す, 部屋, 帯 } = await 始める(), a = await 出す('愛莉', 'あいり、返事して'), c = await 出す('ミスト', 'ミスト、いるか'); 門.返事 = { [a]: まとめ }; await p.waitForTimeout(3500); const t = Date.now();
+      門.写し = [{ だれ: '愛莉', 種: '愛莉の返事', 文: 'きこえてるよ♪\n\n【ミスト】\nむっ、いるぞ', 時刻ms: t, 書いたms: t, 続き: c }, { だれ: '愛莉', 種: '愛莉の返事', 文: 'べつの話もあるよ\n\n【奈央】\n奈央です。お茶が入りました', 時刻ms: t + 1000, 書いたms: t + 1000, 続き: '20261222-120000-zz99' }]; await p.waitForTimeout(13000);
+      const 愛 = await 部屋('愛莉'), ミ = await 部屋('ミスト'), 奈 = await 部屋('奈央'); 見る(幅名 + ' 写し: 子ごとに分かれる・1回ずつ', 愛.filter(x => x === '愛莉:きこえてるよ♪').length === 1 && 愛.includes('愛莉:べつの話もあるよ') && ミ.filter(x => x === 'ミスト:むっ、いるぞ').length === 1 && 奈.includes('奈央:奈央です。お茶が入りました'), [愛, ミ, 奈]); 見る(幅名 + ' 写し: 返事待ちが残らない', !/返事待ち/.test(await 帯()), await 帯()); 見る(幅名 + ' 写し: まちがいなし', !p.誤.length, p.誤); await 一.ctx.close(); }
   }
   // ---------- 裏で動く仕組みの文（会話の引き継ぎ・作業係・机・自動の立て直し）は表に出ない。本当の言葉は1つも消えない
   if (!組 || 組 === '裏') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {

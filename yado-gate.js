@@ -401,6 +401,8 @@ function AIの額(u) { u = u || {}; return ((+u.input_tokens || 0) + (+u.cache_c
 //   お金のかかる設定はしない（課金の設定は鍵の側にも宿の側にも無い）。1日 ジェミニの日の上限 回まで。だめなら Claude → 今の道
 const ジェミニの型 = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'], ジェミニの日の上限 = 200;
 const 人のことらしい = /利用者|ご利用|要介護|要支援|介護度|介護保険|ケアマネ|ケアプラン|包括|担当者会議|サ担|ご本人|ご家族|家族さん|主治医|入院|退院|診断|認知症|病名|服薬|処方|生年月日|住所|丁目|番地|電話|携帯|\d{2,4}[-ー－]\d{2,4}[-ー－]\d{3,4}|〒|LINE|ライン|様(?![々子])/;
+const ジェミニの控え = { 日: '', 数: 0 }, ジェミニの控えの上限 = 60; // 倉が止まっている間だけ使う数（この門が起きている間）
+function ジェミニの控えで数える() { const 日 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); if (ジェミニの控え.日 !== 日) { ジェミニの控え.日 = 日; ジェミニの控え.数 = 0; } return ++ジェミニの控え.数 <= ジェミニの控えの上限 ? { ok: true } : { ok: false, わけ: 'ヒナタ（Gemini）は今日はもう話しすぎ' }; }
 function ジェミニに送ってよいか(文々) { return !文々.some(t => 人のことらしい.test(String(t || ''))); }
 async function ジェミニで(env, 頭, msgs) {
   const contents = msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
@@ -436,7 +438,8 @@ async function 門のAI(env, 組, データ文) {
   const 時刻 = '今は ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + '（日本）。';
   const 主 = 倉(env);
   if (速 && d.子 === 'ヒナタ' && env.GEMINI_KEY && ジェミニに送ってよいか([本文].concat(msgs.map(m => m.content)))) {
-    let 守り = null; try { 守り = await 主.ai({ ジェミニ: true }); } catch (e) { 守り = null; }
+    // 12-22 21:35 けんじの「はろーヒナタ」が愛莉へ回った: 倉の1日の書きこみが尽きると 回数を記せずに落ち、ヒナタが黙っていた。無料の枠なので、倉が止まった時は門の手元で数えて呼ぶ
+    let 守り = null; try { 守り = await 主.ai({ ジェミニ: true }); } catch (e) { 守り = ジェミニの控えで数える(); }
     if (守り && 守り.ok) {
       const g = await ジェミニで(env, ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットするヒナタ。けんじとは仲間で、呼ぶときは「けんじ」。', AIの人柄.ヒナタ, '決まり: 1〜3文で短く。** や「」の記号、箇条書きは使わない。知らないことや確かめられないことは作らず、わからんなあと正直に言う。', 時刻].join('\n'), msgs);
       if (g && g.文) { const 文 = AI字(g.文.replace(/^\s*ヒナタ\s*[:：]\s*/, '').replace(/\*\*/g, ''), 300); if (文) return { だれ: 'ヒナタ', 文, 道: '門', 頭: 'Gemini' }; }
