@@ -101,6 +101,8 @@ async function 聞きとる(req, env) {
   if (!env.GROQ_KEY && !env.AI) return 返す({ わけ: 'GROQ_KEY がまだない' }, 404);
   const g = await Groqで(音, 型, 拡張, env);
   if (!g.次へ) return 返す(g, 200);
+  // 12-22 灰色の字（X-Kari: 1）は Cloudflare に回さない（Cloudflare の1日の分は 確定の字のために残す）
+  if (req.headers.get('x-kari') === '1') return 返す({ わけ: g.わけ, 混雑: true, 待つ秒: g.待つ秒 || 30, 仮: true }, 200);
   const c = await Cloudflareで(音, env);
   if (typeof c.文 === 'string') { c.前のわけ = g.わけ; return 返す(c, 200); }
   // 両方だめ: わけを分けて返す。混んでいる（待てば直る）時だけ 混雑 と 待つ秒

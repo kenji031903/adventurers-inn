@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v43'; // v43: 声を字にする道に 道（Groq／Cloudflare／宿のサーバー）と 待つ秒 を添える。Cloudflare の時は灰色の字を6秒ごとに。 v42: 小窓の口に アプリが選べる・アプリの一覧・アプリの名前・アプリの絵（小窓 v2.7）。 v41: 今のタブの札をもう一度押すと そのページの もう一度()（チャットは部屋の一覧へ。小窓には戻るボタンがない）。板の題をページごとに（道具.画面.題を置く）。Duet の形では題は今のページの名（前は いつも 💬 愛莉）。 v40: v40: Duet の形（チャット・進捗・書庫を 左の棒（広い画面）／下の棒（狭い画面・小窓）で切りかえ。書庫もタブに。板は広め）。しまう '並び' = 'duet' | '前'、?並び=前 で1回だけ前の形。⚙ 宿のこと で戻せる（12-22 ケンジ「チャットのタブをデュエットと合わせたい」→下絵に「作ってみて」）。 v39: v39: 選ぶ板を 時（input time）と 日（input date）にも。小窓の浮いた窓では Android の時計と暦の窓も開かない（12-22 ケンジ「小窓で時間設定のプルダウンが出ない」の本当のわけ）。 v38: v38: つながりの帳（道ごと・門の帳・揃え・聞きとり・本人確認の 最後に通った時／止まった時とわけ）を 道具.口.つながり() で見せる。門が返す わけ を サーバー 500 の横に添える（12-22 ケンジ「接続はクロードみたいに設定にコネクト画面」）。 v37: v37: 門の本人確認（Cloudflare Access）が切れて 口につながらない 時に見分けて「押して本人確認し直す」帯を出す（12-22 ケンジ「カレンダーが読めない・本人確認で止められた」）。 v36: v36: しまう.そろえて読む/そろえて書く/そろったら（装い・メニューの決めを 門 の共 '揃え' で入口をまたいで同じに。12-22 ケンジ「着せ替えが版が上がるたびに元に戻る」）。 v35: v35: 道具.人柄（子らの口調を1か所）。 v34: v34: 送り箱（道具.口.順に送る）: 宿へ1つずつ・失敗した分だけ送り直し・閉じても続きから・同じ物は二重に送らない（12-22 ケンジ「絵日記に20枚送ったら送れなかった」）。 v33: v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v44'; // v44: 灰色の字（仮）は確定の片を優先して数を絞る（1分に仮3回・全部で7回まで、確定を待つ間は出さない、Groq が休みの間は出さない）。仮は門で Cloudflare に回さない。字にできなかった声は IndexedDB に残し、次に開いた時も自分でやり直す（30こ・3日まで）。 v43: v43: 声を字にする道に 道（Groq／Cloudflare／宿のサーバー）と 待つ秒 を添える。Cloudflare の時は灰色の字を6秒ごとに。 v42: 小窓の口に アプリが選べる・アプリの一覧・アプリの名前・アプリの絵（小窓 v2.7）。 v41: 今のタブの札をもう一度押すと そのページの もう一度()（チャットは部屋の一覧へ。小窓には戻るボタンがない）。板の題をページごとに（道具.画面.題を置く）。Duet の形では題は今のページの名（前は いつも 💬 愛莉）。 v40: v40: Duet の形（チャット・進捗・書庫を 左の棒（広い画面）／下の棒（狭い画面・小窓）で切りかえ。書庫もタブに。板は広め）。しまう '並び' = 'duet' | '前'、?並び=前 で1回だけ前の形。⚙ 宿のこと で戻せる（12-22 ケンジ「チャットのタブをデュエットと合わせたい」→下絵に「作ってみて」）。 v39: v39: 選ぶ板を 時（input time）と 日（input date）にも。小窓の浮いた窓では Android の時計と暦の窓も開かない（12-22 ケンジ「小窓で時間設定のプルダウンが出ない」の本当のわけ）。 v38: v38: つながりの帳（道ごと・門の帳・揃え・聞きとり・本人確認の 最後に通った時／止まった時とわけ）を 道具.口.つながり() で見せる。門が返す わけ を サーバー 500 の横に添える（12-22 ケンジ「接続はクロードみたいに設定にコネクト画面」）。 v37: v37: 門の本人確認（Cloudflare Access）が切れて 口につながらない 時に見分けて「押して本人確認し直す」帯を出す（12-22 ケンジ「カレンダーが読めない・本人確認で止められた」）。 v36: v36: しまう.そろえて読む/そろえて書く/そろったら（装い・メニューの決めを 門 の共 '揃え' で入口をまたいで同じに。12-22 ケンジ「着せ替えが版が上がるたびに元に戻る」）。 v35: v35: 道具.人柄（子らの口調を1か所）。 v34: v34: 送り箱（道具.口.順に送る）: 宿へ1つずつ・失敗した分だけ送り直し・閉じても続きから・同じ物は二重に送らない（12-22 ケンジ「絵日記に20枚送ったら送れなかった」）。 v33: v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   // 12-19（ケンジ「スマホのキーボードが出たらマイクボタン隠れちゃう」）: キーボードの高さを --鍵盤 に入れる。
   //   ブラウザによってはキーボードが画面に重なるだけで、下に置いた入力欄とボタンが隠れる。見えている高さ（visualViewport）から測って、話す板と窓をその上で終わらせる
@@ -583,6 +583,60 @@
   // ---------------- マイク（開けるのはここだけ。持ち主は1つ）
   // 録る形: 止めるまで全部録る（チャット欄の 🎤）。会話の形: 黙ると区切る（🎧 声で話す）
   // 声の頭を落とさないよう、マイクは開けたまま直前1秒を持っておく。字にするのは 根幹/聞きとり（宿と同じ Groq whisper の道）
+  // ---------------- 声の控え（v44）: 字にできなかった声を端末の IndexedDB に残し、字になったら消す。閉じても、次に開いた時に自分でやり直す。
+  //   30こ・3日まで。混んでいたら 待つ秒（なければ1分→3分→10分）おく。録っている間は休む。字になったら 受け手（持ち主ごと → '*'）に渡す
+  var 声の控え = (function () {
+    var 箱名 = '宿の声の控え', DB = null, 手元 = [], 受け = {}, 針 = 0, 動き = false;
+    function 開く() {
+      if (DB) return DB;
+      DB = new Promise(function (ok, ng) { try { var r = indexedDB.open(箱名, 1); r.onupgradeneeded = function () { r.result.createObjectStore('声', { keyPath: 'id' }); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ng(r.error); }; } catch (e) { ng(e); } }).catch(function () { return null; });
+      return DB;
+    }
+    function 全部() { return 開く().then(function (db) { if (!db) return 手元.slice(); return new Promise(function (ok) { var q = db.transaction('声').objectStore('声').getAll(); q.onsuccess = function () { ok(q.result || []); }; q.onerror = function () { ok([]); }; }); }); }
+    function 置く(x) { return 開く().then(function (db) { if (!db) { 手元 = 手元.filter(function (y) { return y.id !== x.id; }).concat([x]); return; } return new Promise(function (ok) { var t = db.transaction('声', 'readwrite'); t.objectStore('声').put(x); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; }); }); }
+    function 消す(id) { if (!id) return Promise.resolve(); return 開く().then(function (db) { if (!db) { 手元 = 手元.filter(function (y) { return y.id !== id; }); return; } return new Promise(function (ok) { var t = db.transaction('声', 'readwrite'); t.objectStore('声').delete(id); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; }); }); }
+    var 数の控え = 0;
+    function 控える(wav, 持ち主, 鍵) {
+      var id = 'k' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      var x = { id: id, 持ち主: String(持ち主 || ''), 鍵: String(鍵 || ''), wav: wav, 時: Date.now(), 回: 0, 次: Date.now() + 60000 };
+      全部().then(function (a) {
+        a.sort(function (p, q) { return p.時 - q.時; });
+        var 古い = a.filter(function (y) { return Date.now() - y.時 > 3 * 864e5; }).concat(a.length >= 30 ? a.slice(0, a.length - 29) : []);
+        return Promise.all(古い.map(function (y) { return 消す(y.id); }));
+      }).then(function () { return 置く(x); }).then(function () { 数の控え++; 動かす(60000); });
+      return id;
+    }
+    function 動かす(ms) { clearTimeout(針); 針 = setTimeout(回す, Math.max(1000, ms)); }
+    function 回す() {
+      if (動き) return;
+      if (マイクの口.持ち主() || マイクの口._数え().確定の中) return 動かす(30000); // 録っている間・確定を待つ間は休む
+      動き = true;
+      全部().then(function (a) {
+        数の控え = a.length; if (!a.length) return null;
+        var 今 = Date.now(), 古い = a.filter(function (y) { return 今 - y.時 > 3 * 864e5; });
+        古い.forEach(function (y) { 消す(y.id); });
+        var 列 = a.filter(function (y) { return 今 - y.時 <= 3 * 864e5; }).sort(function (p, q) { return p.次 - q.次; });
+        var x = 列[0]; if (!x) return null;
+        if (x.次 > 今) return x.次 - 今;
+        return マイクの口.字にする(x.wav).then(function (r) {
+          r = r || {};
+          if (r.文) { var 渡した = false; try { if (受け[x.持ち主]) 渡した = !!受け[x.持ち主](x, r.文, r); } catch (e) { } try { if (!渡した && 受け['*']) 渡した = !!受け['*'](x, r.文, r); } catch (e) { } return 消す(x.id).then(function () { return 2000; }); }
+          if (!r.わけ) return 消す(x.id).then(function () { return 2000; }); // 黙っていただけ
+          x.回++; x.わけ = r.わけ; x.次 = Date.now() + 1000 * (r.混雑 && r.待つ秒 ? Math.max(30, Math.min(3600, r.待つ秒)) : [60, 180, 600, 1800][Math.min(3, x.回 - 1)]);
+          return 置く(x).then(function () { return Math.max(5000, x.次 - Date.now()); });
+        }, function (e) { x.回++; x.わけ = String(e && e.message || e); x.次 = Date.now() + 1000 * [60, 180, 600, 1800][Math.min(3, x.回 - 1)]; return 置く(x).then(function () { return 60000; }); });
+      }).then(function (次) { 動き = false; if (次 != null) 動かす(次); }, function () { 動き = false; 動かす(60000); });
+    }
+    setTimeout(function () { 動かす(8000); }, 0); // 開いて8秒たったら、前に残った声を見る
+    return {
+      控える: 控える,
+      消す: function (id) { return 消す(id).then(function () { 数の控え = Math.max(0, 数の控え - 1); }); },
+      受け手: function (持ち主, fn) { if (typeof fn === 'function') 受け[String(持ち主 || '*')] = fn; },
+      数: function () { return 全部().then(function (a) { 数の控え = a.length; return a.map(function (y) { return { id: y.id, 持ち主: y.持ち主, 鍵: y.鍵, 時: y.時, 回: y.回, 次: y.次, わけ: y.わけ || '' }; }); }); },
+      今すぐ: function () { 全部().then(function (a) { return Promise.all(a.map(function (y) { y.次 = 0; return 置く(y); })); }).then(function () { 動かす(1000); }); }
+    };
+  })();
+
   var マイクの口 = (function () {
     var 今 = null; // {持ち主, 器, o}
     // 灰色の字の秒を出すか（鍵とつながり の画面で切りかえる。どの欄でも同じ）
@@ -647,6 +701,7 @@
       function 仮を出す() {
         var t = Date.now();
         if (止めた || 仮やめ || 仮の中 || !録り || 録り.length - 仮の位置 < 8 || t - 前の仮 < (仮の位置 ? 仮の間ms : 1500) || t - 始めた時 < 1200 || 声数 < 4) return;
+        if (!仮を送れるか()) return; // v44: 確定の片が先。1分の数がいっぱい・確定を待っている・Groq が休みの時は灰色の字を出さない
         var 重ね = Math.ceil(重ね秒 * ac.sampleRate / 2048), 片 = 録り.slice(Math.max(0, 仮の位置 - 重ね)), n = 0, 和 = 0;
         仮の位置 = 録り.length; 前の仮 = t;
         片.forEach(function (p) { n += p.length; }); var 全 = new Float32Array(n), k = 0; 片.forEach(function (p) { 全.set(p, k); k += p.length; });
@@ -654,8 +709,8 @@
         if (Math.sqrt(和 / (n / 4)) < Math.max(下限 * 0.6, 床 * 2)) return; // 黙っていた間は送らない（無音から字をこしらえてしまうので）
         var 番 = 片の番 + 1, 用意始め = Date.now(), wav = WAV(縮める(全, ac.sampleRate, 出口Hz), 出口Hz), 用意 = (Date.now() - 用意始め) / 1000;
         仮の中 = true; var 送り始め = Date.now();
-        wavを字に(wav).then(function (x) {
-          仮の中 = false; if (止めた || 片の番 + 1 !== 番) return;
+        wavを字に(wav, true).then(function (x) {
+          仮の中 = false; if (x && x.混雑) 仮を休む(x.待つ秒); if (止めた || 片の番 + 1 !== 番) return;
           var 往復 = (Date.now() - 送り始め) / 1000;
           if (x.文) {
             仮の文 = つなぐ(仮の文, x.文);
@@ -664,7 +719,7 @@
               + (x.門 ? '＝門の近道（' + (x.道 === 'Cloudflare' ? 'Groq が混んでいたので Cloudflare の AI' : 'Groq') + '）' : 門のわけ ? '＝近道なし: ' + 門のわけ + '・宿のサーバーで' : 秒.宿の分 != null ? '＝宿のサーバー' + Math.min(秒.宿の分, 秒.往復).toFixed(1) + '＋聞きとり' + Math.max(0, 秒.往復 - 秒.宿の分).toFixed(1) : '') + '）';
             try { o.仮の字(仮の文, 番, 仮の秒を出すか ? 秒 : null); } catch (e) { }
           }
-          else if (x.混雑 || /429|rate|limit|上限|多すぎ|混んで/i.test(x.わけ || '')) 仮やめ = true; // 聞きとりの上限に当たったら、この録りでは仮の字をやめる
+          else if (!x.混雑 && /429|rate|limit|上限|多すぎ|混んで/i.test(x.わけ || '')) 仮やめ = true; // 聞きとりの上限に当たったら、この録りでは仮の字をやめる（v44: 門の 混雑 は 仮を休む で待つ秒だけ休む）
           if (x.道 === 'Cloudflare') 仮の間ms = Math.max(仮の間ms, 6000); // v43: 別の道の間は灰色の字を少なく（Cloudflare の1日の無料の分を残す）
         }, function () { 仮の中 = false; 仮やめ = true; });
       }
@@ -735,13 +790,24 @@
     // 声の片を字にする道はここだけ（根幹/聞きとり）。ボイスメモのやり直しもここを通す
     // 12-18 聞きとりの近道: Cloudflare の住所では、宿の門の /_listen（Groq へ直に）を先に使う。GAS を通る往復（約4秒）がなくなる。
     //   門に GROQ_KEY がない・通れないときは、この開きの間は今の道（根幹/聞きとり）だけを使う
-    function wavを字に(wav) {
-      if (門の耳を使う()) return 門で字に(wav).then(null, function (e) { 門の耳なし = true; 門のわけ = /404/.test(String(e && e.message)) ? 'Cloudflare に GROQ_KEY がまだない' : String(e && e.message || e).slice(0, 40); return GASで字に(wav); });
+    // v44: 聞きとりの数（1分の窓）。Groq の無料の枠は1分10回。確定の片を先に通し、灰色の字（仮）は 仮3回・全部7回 まで、確定を待つ間と Groq の休みの間は出さない
+    var 送った = [], 確定の中 = 0, 仮の休み = 0;
+    function 窓の数(仮だけ) { var t = Date.now() - 60000; 送った = 送った.filter(function (x) { return x.t > t; }); return 送った.filter(function (x) { return !仮だけ || x.仮; }).length; }
+    function 仮を送れるか() { return 確定の中 === 0 && Date.now() >= 仮の休み && 窓の数(true) < 3 && 窓の数(false) < 7; }
+    function 仮を休む(秒) { 仮の休み = Math.max(仮の休み, Date.now() + Math.max(10, Math.min(600, +秒 || 30)) * 1000); }
+    function wavを字に(wav, 仮) {
+      送った.push({ t: Date.now(), 仮: !!仮 });
+      if (仮) return 字に一度(wav, true);
+      確定の中++;
+      return 字に一度(wav, false).then(function (x) { 確定の中 = Math.max(0, 確定の中 - 1); return x; }, function (e) { 確定の中 = Math.max(0, 確定の中 - 1); throw e; });
+    }
+    function 字に一度(wav, 仮) {
+      if (門の耳を使う()) return 門で字に(wav, 仮).then(null, function (e) { 門の耳なし = true; 門のわけ = /404/.test(String(e && e.message)) ? 'Cloudflare に GROQ_KEY がまだない' : String(e && e.message || e).slice(0, 40); return GASで字に(wav); });
       return GASで字に(wav);
     }
-    function 門で字に(wav) {
+    function 門で字に(wav, 仮) {
       var 止め = typeof AbortController === 'function' ? new AbortController() : null, 時計 = 止め ? setTimeout(function () { 止め.abort(); }, 15000) : null, 始め = Date.now();
-      return fetch('/_listen', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'audio/wav' }, body: wav, signal: 止め ? 止め.signal : undefined }).then(function (r) {
+      return fetch('/_listen', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: 仮 ? { 'Content-Type': 'audio/wav', 'X-Kari': '1' } : { 'Content-Type': 'audio/wav' }, body: wav, signal: 止め ? 止め.signal : undefined }).then(function (r) {
         clearTimeout(時計);
         if (!/json/.test(r.headers.get('content-type') || '') || !r.ok) throw new Error('門 ' + r.status);
         return r.json();
@@ -775,7 +841,7 @@
         順.控え[番] = [文, わけ, x || {}];
         while (順.控え[順.次]) { var r = 順.控え[順.次], k = 順.次; delete 順.控え[k]; 順.次++; if (o.字になった) try { o.字になった(r[0], r[1], k, r[2]); } catch (e) { } }
       }
-      wavを字に(wav).then(function (x) { 置く(x.文, x.わけ, x); }, function (e) { 置く('', String(e && e.message || e), {}); });
+      wavを字に(wav, false).then(function (x) { 置く(x.文, x.わけ, x); }, function (e) { 置く('', String(e && e.message || e), {}); });
     }
     return {
       // 借りる: 前の持ち主からは取り上げる（宿の マイク.持ち主 と同じ考え）
@@ -793,7 +859,9 @@
       持ち主: function () { return 今 ? 今.持ち主 : ''; },
       許可: マイクの許可, 直し方: マイクの直し方,
       秒を出すか: function (b) { if (b !== undefined) { 仮の秒を出すか = !!b; しまう書く('灰色の字の秒', 仮の秒を出すか); } return 仮の秒を出すか; },
-      字にする: wavを字に,
+      字にする: function (wav) { return wavを字に(wav, false); },
+      控える: 声の控え.控える, 控えから消す: 声の控え.消す, 控えの受け手: 声の控え.受け手, 控えの数: 声の控え.数, 控えを今すぐ: 声の控え.今すぐ,
+      _数え: function () { return { 一分: 窓の数(false), 仮: 窓の数(true), 確定の中: 確定の中, 仮の休みまで: Math.max(0, 仮の休み - Date.now()) }; },
       // v32（12-21 ケンジ「ボイスメモが 混んでいる でよく字にできない」）: スマホの文字起こし。小窓は Android の音声認識（橋の listenStart）、
       //   Chrome は Web Speech（Google の聞きとり）。サーバーを通さないので混まない。録った音は残らない（字だけ）。止めるまで続け、黙って切れたら すぐ聞き直す
       端末で聞ける: 端末の耳,
@@ -1187,7 +1255,7 @@
         聞く: function (合図, fn) { if ((荷.聞く || []).indexOf(合図) < 0) throw new Error('荷札の「聞く」にない合図: ' + 合図); (聞き手[合図] = 聞き手[合図] || []).push({ 塊: 名, fn: fn }); },
         出す: function (合図, データ) { if ((荷.出す || []).indexOf(合図) < 0) throw new Error('荷札の「出す」にない合図: ' + 合図); 合図を出す(合図, データ, 名); }
       },
-      マイク: { 借りる: function (o) { return マイクの口.借りる(名, o); }, 持ち主: マイクの口.持ち主, 許可: マイクの口.許可, 直し方: マイクの口.直し方, 字にする: マイクの口.字にする, 秒を出すか: マイクの口.秒を出すか, 端末で聞ける: マイクの口.端末で聞ける, 端末で聞く: function (o) { return マイクの口.端末で聞く(名, o); } },
+      マイク: { 借りる: function (o) { return マイクの口.借りる(名, o); }, 持ち主: マイクの口.持ち主, 許可: マイクの口.許可, 直し方: マイクの口.直し方, 字にする: マイクの口.字にする, 秒を出すか: マイクの口.秒を出すか, 端末で聞ける: マイクの口.端末で聞ける, 端末で聞く: function (o) { return マイクの口.端末で聞く(名, o); }, 控える: function (wav, 鍵) { return マイクの口.控える(wav, 名, 鍵); }, 控えから消す: マイクの口.控えから消す, 控えの受け手: function (fn, みんな) { マイクの口.控えの受け手(みんな ? '*' : 名, fn); }, 控えの数: マイクの口.控えの数, 控えを今すぐ: マイクの口.控えを今すぐ },
       声: 声の口,
       知らせ: { 出す: 知らせを出す },
       // 横の預け場所: 入力欄・泡・話の帳は、その塊だけが預け、ほかは借りる

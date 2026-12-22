@@ -31,7 +31,7 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v24', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v25', 道具: ['入力', 'マイク', 'しまう', '知らせ', '口', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -609,26 +609,25 @@
       if (!失敗.length) { if (やり直しボ) やり直しボ.hidden = true; return; }
       if (!やり直しボ) {
         やり直しボ = document.createElement('button'); やり直しボ.type = 'button'; やり直しボ.className = '部-ボ 土台-声のやり直し'; やり直しボ.setAttribute('data-形', '小');
-        やり直しボ.onclick = function () { やり直す(false); };
+        やり直しボ.onclick = function () { やり直す(); };
         if (仮.parentNode) 仮.parentNode.insertBefore(やり直しボ, 仮.nextSibling);
       }
       やり直しボ.hidden = false; やり直しボ.disabled = false;
       やり直しボ.textContent = '🔁 字にできなかった声が ' + 失敗.length + ' こ。もう一度字にする';
     }
-    // 版24（12-22 ケンジ「混んでて字にできない が続く」）: 混んでいた時は、門が返す 待つ秒 のあとに自分でやり直す（3回まで）。だめなら 🔁
-    var 自動の回 = 0, 自動の時計 = 0;
-    function あとでやり直す(x) {
-      if (!失敗.length || !(x && x.混雑) || 自動の回 >= 3) return;
-      var 秒 = Math.max(20, Math.min(600, +x.待つ秒 || 30)); 自動の回++;
-      clearTimeout(自動の時計); 自動の時計 = setTimeout(function () { if (失敗.length) やり直す(true); }, 秒 * 1000);
-      if (やり直しボ) やり直しボ.textContent += '（' + 秒 + '秒たったら自分でもやり直すよ）';
-    }
-    function やり直す(自動) {
-      if (!自動) { 自動の回 = 0; clearTimeout(自動の時計); }
+    // 版25（12-22）: 字にできなかった声は 端末の控え（IndexedDB）にも残す。この欄が開いている間に宿が字にできたら、ここに入れる。閉じていたら ボイスメモ に入る
+    var 控えid = typeof WeakMap === 'function' ? new WeakMap() : null;
+    function 控えておく(w) { if (控えid && !控えid.has(w) && 道具.マイク.控える) 控えid.set(w, 道具.マイク.控える(w, '入力欄')); }
+    function 控えを消す(w) { var id = 控えid && 控えid.get(w); if (id && 道具.マイク.控えから消す) 道具.マイク.控えから消す(id); }
+    if (道具.マイク.控えの受け手) 道具.マイク.控えの受け手(function (x, 文) {
+      var w = 失敗.filter(function (v) { return 控えid && 控えid.get(v) === x.id; })[0]; if (!w || !文) return false;
+      失敗 = 失敗.filter(function (v) { return v !== w; }); 入れる(文); やり直しを見せる(); return true;
+    });
+    function やり直す() {
       var 列 = 失敗.slice(), 最後 = null; 失敗 = []; if (やり直しボ) { やり直しボ.disabled = true; やり直しボ.textContent = '字にしてるよ…'; }
       列.reduce(function (p, w) {
-        return p.then(function () { return 道具.マイク.字にする(w).then(function (x) { if (x && x.文) 入れる(x.文); else { 失敗.push(w); 最後 = x; } }, function () { 失敗.push(w); }); });
-      }, Promise.resolve()).then(function () { やり直しを見せる(); if (失敗.length) { if (!自動) 道具.知らせ.出す('まだ字にできなかったよ（' + (最後 && 最後.わけ || '混んでいる') + '）。声は残してあるよ'); あとでやり直す(最後); } else 自動の回 = 0; });
+        return p.then(function () { return 道具.マイク.字にする(w).then(function (x) { if (x && x.文) { 控えを消す(w); 入れる(x.文); } else { 失敗.push(w); 最後 = x; } }, function () { 失敗.push(w); }); });
+      }, Promise.resolve()).then(function () { やり直しを見せる(); if (失敗.length) 道具.知らせ.出す('まだ字にできなかったよ（' + (最後 && 最後.わけ || '混んでいる') + '）。声は残してあって、あとで自分でも字にするよ'); });
     }
     function 押す() {
       if (今) { 止める(false); return; }
@@ -642,7 +641,7 @@
           var w = 音々[番]; delete 音々[番];
           if (文) 入れる(文);
           else if (わけ && w) { // 3秒後に1回だけ自分でやり直す。だめなら残して 🔁（版24: 混んでいたら 待つ秒 のあとにも自分で）
-            setTimeout(function () { 道具.マイク.字にする(w).then(function (x) { if (x && x.文) 入れる(x.文); else { 失敗.push(w); やり直しを見せる(); あとでやり直す(x && x.混雑 ? x : y); } }, function () { 失敗.push(w); やり直しを見せる(); }); }, 3000);
+            setTimeout(function () { 道具.マイク.字にする(w).then(function (x) { if (x && x.文) 入れる(x.文); else { 失敗.push(w); 控えておく(w); やり直しを見せる(); } }, function () { 失敗.push(w); 控えておく(w); やり直しを見せる(); }); }, 3000);
           } else if (わけ) 道具.知らせ.出す('字にできなかったよ（' + わけ + '）');
           見た目();
         },
