@@ -46,7 +46,7 @@
 //  ・マスコットの子（合図「マスコットの子」）は、部屋が見えている間は部屋の子になる: 下の入口から歩いて入ってきて、
 //    合図「部屋のマスコット {いる:true}」でマスコットの塊に浮いている体を隠させる。さわるとメニュー。部屋が隠れたら返す（同じ子が2人出ない）。
 //  ・家具を押した時に何をするかは 家具の役 の塊の表（家具の id で引く）。明かりと本棚は部屋の中のことなので、ここがする。
-土台.塊を登録({ 名前: '宿の広間', 版: 'v31', 道具: ['人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v32', 道具: ['人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -739,7 +739,7 @@
       return s;
     });
   }
-  function 見えている子か(c) { if (!c || c.隠 || document.hidden || 配置中) return false; var r = c.体.getBoundingClientRect(); return r.right > 0 && r.left < 配置.vw && r.bottom > 0; }
+  function 見えている子か(c) { if (!c || c.隠 || document.hidden || 配置中 || html.hasAttribute('data-秘密')) return false; var r = c.体.getBoundingClientRect(); return r.right > 0 && r.left < 配置.vw && r.bottom > 0; }
   var 台本の吹の時計 = null, 台本の話し手 = null, 追う = 0;
   function 台本の吹(c, 文, 間) {
     if (話し手 && 話し手 !== c || !見えている子か(c)) return; // ケンジがさわって話している間は、会話の吹き出しを出さない
@@ -747,7 +747,7 @@
     var 終わり = Date.now() + (間 || 3000);
     cancelAnimationFrame(追う);
     (function 追いかける() { // 歩いている子の上に吹き出しをついていかせる（出ている間だけ）
-      if (台本の話し手 !== c || 吹.hidden) return;
+      if (台本の話し手 !== c || 吹.hidden || html.hasAttribute('data-秘密')) return;
       var r = c.体.getBoundingClientRect(), w = 吹.offsetWidth || 200, h = 吹.offsetHeight || 48;
       吹.style.left = Math.round(Math.max(8, Math.min(配置.vw - w - 8, (r.left + r.right) / 2 - w / 2))) + 'px'; 吹.style.top = Math.round(Math.max(8, r.top - h - 6)) + 'px';
       if (Date.now() < 終わり) 追う = requestAnimationFrame(追いかける);

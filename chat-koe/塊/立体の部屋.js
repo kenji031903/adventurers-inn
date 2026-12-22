@@ -17,7 +17,8 @@
 //    o = { 幅, 奥, 高さ, 角, 傾き, 寄り, 変わった(見方) }
 //    → 場 = { 根, 床, 壁:{奥,手前,左,右}, 置く(要素, {x,y,z,高さ,幅,影}) → 板, 動かす(板, x, y, 秒), 大きさ(板, 倍), 姿勢(板, {上, 前, 影}), 板の今(板),
 //             寄る(板), 戻す(), 寄せ中(), 見方(), 回す(角), 合わせる(), 消す() }   （x, y は 0〜1 の割合）
-土台.塊を登録({ 名前: '立体の部屋', 版: 'v4', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+// 版6（12-23 重さ）: 板の場所は left/top ではなく translate で。歩いている間も置き直しの計算と塗り直しが起きない
+土台.塊を登録({ 名前: '立体の部屋', 版: 'v6', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   'use strict';
   function 要(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
   function 挟む(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -50,9 +51,9 @@
       p = p || {};
       var 板 = 要('div', '立-板', 床);
       板.位 = { x: p.x * W, y: p.y * D }; 板.幅 = p.幅 || (p.高さ || 120) * .6; 板.倍 = 1;
-      板.style.left = 板.位.x + 'px'; 板.style.top = 板.位.y + 'px';
+      板.style.translate = 板.位.x + 'px ' + 板.位.y + 'px';
       if (p.z) 板.style.setProperty('--立-z', p.z + 'px');
-      if (p.影 !== false && !p.z) { var 影 = 要('div', '立-影', 床); 影.style.left = 板.style.left; 影.style.top = 板.style.top; 影.style.width = 板.幅 + 'px'; 板.影 = 影; }
+      if (p.影 !== false && !p.z) { var 影 = 要('div', '立-影', 床); 影.style.translate = 板.style.translate; 影.style.width = 板.幅 + 'px'; 板.影 = 影; }
       var 立 = 要('div', '立-立つ', 板); 板.立 = 立;
       if (p.高さ) 立.style.height = p.高さ + 'px';
       if (p.幅) 立.style.width = p.幅 + 'px';
@@ -62,8 +63,8 @@
     // 板を床の上で動かす（x, y は割合。秒 > 0 なら CSS の transition で歩く＝毎フレームの JS はない）
     function 動かす(板, x, y, 秒) {
       var 今 = 板の今(板), nx = x * W, ny = y * D, ms = Math.max(0, (+秒 || 0) * 1000);
-      var t = ms > 0 ? 'left ' + (ms / 1000).toFixed(2) + 's linear,top ' + (ms / 1000).toFixed(2) + 's linear' : 'none';
-      [板, 板.影].forEach(function (e) { if (!e) return; e.style.transition = t; e.style.left = nx + 'px'; e.style.top = ny + 'px'; });
+      var t = ms > 0 ? 'translate ' + (ms / 1000).toFixed(2) + 's linear' : 'none';
+      [板, 板.影].forEach(function (e) { if (!e) return; e.style.transition = t; e.style.translate = nx + 'px ' + ny + 'px'; });
       板.動き = t === 'none' ? null : { x0: 今.x, y0: 今.y, x1: nx, y1: ny, t0: performance.now(), ms: ms };
       板.位 = { x: nx, y: ny };
       if (寄せ && 寄せ.板 === 板) 走らせる();
@@ -124,7 +125,7 @@
       寄せ = { 板: 板, 寄り: 挟む(+寄り || Math.max(見.寄り, 2.2), 寄りの幅[0], 寄りの幅[1]) }; 根.setAttribute('data-寄せ', ''); 走らせる();
     }
     function 戻す() { 寄せ = { 点: { x: W / 2, y: D / 2 }, 寄り: はじめの寄り, 戻り: true }; 走らせる(); }
-    // 指: 1本 左右＝回す・上下＝傾き。2本＝中点でずらす＋つまんで寄る。8px までは押したのまま
+    // 指: 1本 左右＝回す・上下＝傾き。2本＝中点でずらす＋つまんで寄る。14px（マウスは 8px）までは押したのまま
     var 指 = {}, 始め = null, 動いた = false, 惰性 = 0, 速さ = 0, 前x = 0, 前t = 0;
     function 二本() { var k = Object.keys(指); if (k.length < 2) return null; var a = 指[k[0]], b = 指[k[1]]; return { 間: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
     function 始めを取る(x, y) { 始め = { x: x, y: y, 角: 見.角, 傾き: 見.傾き, 寄り: 見.寄り, 二: 二本(), 視x: 視.x, 視y: 視.y }; }
@@ -150,7 +151,7 @@
       }
       if (始め.二 || 始め.残り) return; // 2本指のあと残った1本では回さない（ぴょんと回らないように）
       var dx = e.clientX - 始め.x, dy = e.clientY - 始め.y;
-      if (!動いた && Math.hypot(dx, dy) < 8) return;
+      if (!動いた && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 8 : 14)) return; // 指は軽く押しただけでも 8px くらいぶれる
       if (!動いた) { 動いた = true; try { 根.setPointerCapture(e.pointerId); } catch (x) { } 根.setAttribute('data-回し中', ''); }
       見.角 = 始め.角 + dx * .45; 見.傾き = 挟む(始め.傾き - dy * .2, 傾きの幅[0], 傾きの幅[1]);
       var t = performance.now(); if (t > 前t) { 速さ = (e.clientX - 前x) / (t - 前t); 前x = e.clientX; 前t = t; }
@@ -176,6 +177,7 @@
       if (動いた) { e.stopPropagation(); e.preventDefault(); 動いた = false; return; }
       var 板 = e.target && e.target.closest ? e.target.closest('.立-板') : null, 今 = Date.now();
       if (板 && 根.contains(板)) {
+        if (板.寄らない) return; // 続けて押しても寄らない板（ベッド）
         if (前の押し.板 === 板 && 今 - 前の押し.時 < 330) { 前の押し = { 板: null, 時: 0 }; e.stopPropagation(); e.preventDefault(); 寄る(板); return; }
         前の押し = { 板: 板, 時: 今 }; return;
       }

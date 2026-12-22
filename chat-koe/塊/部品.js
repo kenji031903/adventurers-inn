@@ -11,7 +11,7 @@
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v13', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v14', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -274,28 +274,51 @@
   }
   // ---- 長押し（版6）: el を 550ms 動かさずに押すと f(ev)。f が false を返したら「自分のではない」（その後の押したも消さない）。
   //   それ以外は、指を離したときの click を1回だけ消す（長押しのあとにメニューやベッドが開かないように）。2本目の指・10px 動く・離すで やめ
-  // 版11: 選ぶ札。o = {題, 候補:[{名, 字?, 絵?, 今?}], 選んだ(名)}。1度に1枚だけ
-  var 開いた札 = null;
-  function 札を閉じる() { if (開いた札) { 開いた札.remove(); 開いた札 = null; document.removeEventListener('pointerdown', 外で閉じる, true); document.removeEventListener('keydown', 鍵で閉じる, true); } }
-  function 外で閉じる(e) { if (開いた札 && !開いた札.contains(e.target)) 札を閉じる(); }
+  // 版11: 選ぶ札。o = {題, 候補:[{名, 字?, 絵?, 今?, 印?, 小?}], 選んだ(名)}。1度に1枚だけ
+  // 版14（12-23 ケンジ「秘密の部屋であっても…なるべく同じ部品で。その代わりちょっと色合いを変える」）: 
+  //   所: 'まん中' … いつも画面の同じ所に出る。外側は1枚の幕で受けるので、下のものに押したが届かない。出た直後の0.35秒は押したを受けない（開いた指の続きで選ばれない・閉じない）
+  //   色: '夜' … 色合いだけ替える。　残す: 選んでも閉じない（返りの 候補を替える・様子 で書きかえる）。　閉じた(): 閉じた時に1回
+  var 開いた札 = null, 札の後 = null;
+  function 札を閉じる() {
+    if (!開いた札) return; var 後 = 札の後; 開いた札.remove(); if (開いた札.地) 開いた札.地.remove(); 開いた札 = null; 札の後 = null;
+    document.removeEventListener('pointerdown', 外で閉じる, true); document.removeEventListener('keydown', 鍵で閉じる, true);
+    if (後) try { 後(); } catch (e) { }
+  }
+  function 外で閉じる(e) { if (開いた札 && !開いた札.地 && !開いた札.contains(e.target)) 札を閉じる(); }
   function 鍵で閉じる(e) { if (e.key === 'Escape') 札を閉じる(); }
   function 選ぶ札(元, o) {
     札を閉じる(); o = o || {};
-    var 札 = 要('div', '部-選び', document.body); 札.setAttribute('role', 'dialog'); if (o.題) { 要('div', '部-選びの題', 札, o.題); 札.setAttribute('aria-label', o.題); }
-    (o.候補 || []).forEach(function (x) {
-      var b = 要('button', '部-選びの品', 札); b.type = 'button'; if (x.今) b.setAttribute('aria-pressed', 'true');
-      if (x.絵) { var im = 要('img', '', b); im.alt = ''; im.src = x.絵; } else if (x.字) 要('span', '部-選びの字', b, x.字);
-      要('span', '部-選びの名', b, x.名);
-      b.onclick = function (ev) { ev.stopPropagation(); 札を閉じる(); if (o.選んだ) o.選んだ(x.名); };
-    });
-    var r = 元 && 元.getBoundingClientRect ? 元.getBoundingClientRect() : { left: 20, bottom: 80, top: 80 };
-    var w = Math.min(260, innerWidth - 16); 札.style.width = w + 'px';
-    札.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
-    var 下に = r.bottom + 6, 高 = 札.offsetHeight || 160;
-    札.style.top = (下に + 高 > innerHeight - 8 ? Math.max(8, r.top - 6 - 高) : 下に) + 'px';
-    開いた札 = 札;
+    var 中央 = o.所 === 'まん中', 出た時 = 中央 ? Infinity : 0, 押した時 = 0, 地 = 中央 ? 要('div', '部-選びの地', document.body) : null;
+    var 札 = 要('div', '部-選び', document.body); 札.地 = 地; 札.setAttribute('role', 'dialog'); if (o.題) { 要('div', '部-選びの題', 札, o.題); 札.setAttribute('aria-label', o.題); }
+    if (o.色) 札.setAttribute('data-色', o.色); if (中央) 札.setAttribute('data-所', 'まん中');
+    var 列 = 要('div', '部-選びの列', 札), 様 = null;
+    if (中央) { // 押し始めが 画面に出てから0.35秒より後の押しただけを受ける（端末が重くて出るのが遅れても、待ちきれずにもう1度押した指で閉じない）
+      requestAnimationFrame(function () { requestAnimationFrame(function () { 出た時 = performance.now(); }); });
+      [地, 札].forEach(function (e) { e.addEventListener('pointerdown', function (ev) { 押した時 = ev.timeStamp; }, true); });
+      札.addEventListener('click', function (ev) { if (ev.detail && 押した時 - 出た時 < 350) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+      地.addEventListener('click', function (ev) { ev.stopPropagation(); if (押した時 - 出た時 >= 350) 札を閉じる(); });
+    }
+    function 候補を替える(a) {
+      列.textContent = '';
+      (a || []).forEach(function (x) {
+        var b = 要('button', '部-選びの品' + (x.小 ? ' 部-選びの小' : ''), 列); b.type = 'button'; if (x.今) b.setAttribute('aria-pressed', 'true');
+        if (x.印) Object.keys(x.印).forEach(function (k) { b.setAttribute(k, x.印[k]); });
+        if (x.絵) { var im = 要('img', '', b); im.alt = ''; im.src = x.絵; } else if (x.字) 要('span', '部-選びの字', b, x.字);
+        要('span', '部-選びの名', b, x.名);
+        b.onclick = function (ev) { ev.stopPropagation(); if (!o.残す || x.閉じる) 札を閉じる(); if (o.選んだ) o.選んだ(x.名); };
+      });
+    }
+    候補を替える(o.候補);
+    if (!中央) {
+      var r = 元 && 元.getBoundingClientRect ? 元.getBoundingClientRect() : { left: 20, bottom: 80, top: 80 };
+      var w = Math.min(260, innerWidth - 16); 札.style.width = w + 'px';
+      札.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+      var 下に = r.bottom + 6, 高 = 札.offsetHeight || 160;
+      札.style.top = (下に + 高 > innerHeight - 8 ? Math.max(8, r.top - 6 - 高) : 下に) + 'px';
+    }
+    開いた札 = 札; 札の後 = o.閉じた || null;
     setTimeout(function () { if (開いた札 === 札) { document.addEventListener('pointerdown', 外で閉じる, true); document.addEventListener('keydown', 鍵で閉じる, true); } }, 0);
-    return { 閉じる: 札を閉じる };
+    return { 閉じる: function () { if (開いた札 === 札) 札を閉じる(); }, 開いているか: function () { return 開いた札 === 札; }, 候補を替える: 候補を替える, 様子: function (t) { if (!様) 様 = 要('div', '部-選びの様子', 札); 様.textContent = t; } };
   }
   function 長押し(el, f, ms) {
     var 時 = 0, 始 = null, 消す = false;

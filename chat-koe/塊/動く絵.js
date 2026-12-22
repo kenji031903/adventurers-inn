@@ -34,7 +34,9 @@
 // 動画そのものは 絵の倉 に置く（2回目からは端末の中から）。ここは「抜いて描く」だけ。
 // 軽さの決まり: 描く大きさは高さ 320 まで（半分の大きさ）・1秒に15こま・見えていないときと画面が隠れたときは止める。
 // 軽くする（html[data-軽く]）か動画がないときは、静止画だけを出す。
-土台.塊を登録({ 名前: '動く絵', 版: 'v21', 道具: ['動く絵', '絵', 'しまう', '口', '掲示板'], 席: 'なし', 聞く: [], 出す: ['服がふえた'] }, function (道具) {
+// 動く絵 版22（12-23 ケンジ「秘密の部屋、めちゃくちゃ重いかもしれない。急にスマホも熱くなる」）: 休む(true/false) … 動画を止めて待たせる。透明つきで 切らない 動画は、1こまずつ描き写さずに <video> をそのまま出す（スマホの動画の回路だけで動く）。
+//   描き写す時も、次のこままで何もしない（前は1秒に60回起きていた）
+土台.塊を登録({ 名前: '動く絵', 版: 'v22', 道具: ['動く絵', '絵', 'しまう', '口', '掲示板'], 席: 'なし', 聞く: [], 出す: ['服がふえた'] }, function (道具) {
   var 高さの上 = 640, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -43,16 +45,16 @@
     o = o || {};
     if (止め絵(o.鍵)) return 動画で出す(親, o);
     var 前 = o.前 || null, 口 = null, 出た = false, 静止 = 止め絵(o.鍵) || o.静止画;
-    var 止めた = false, v = null, c = null, 時 = 0, 番 = 0, 透明あり = null;
+    var 止めた = false, v = null, c = null, 時 = 0, 番 = 0, 針 = 0, 透明あり = null, 休 = false, そのまま = false, 見張り = null, 見える = true;
     var 全部 = !!o.切らない; // 12-23 近づく・踊る動画は はじめの8こまの外へ出るので、切らずに丸ごと出す
     var 切り = 全部 ? null : 道具.しまう.読む('切り4/' + o.鍵, null), 測り = null, 測った = 0;
     var 絵 = document.createElement('img'); 絵.className = '動-静止'; 絵.alt = ''; if (静止) 絵.src = 静止; 親.appendChild(絵);
     if (前) 絵.hidden = true; // 前の動きが出ている間は、そのまま残す
     // 出せた: 前の動きを消す。出せない: 前があれば前の動きのまま、なければ1こま目のまま
     function 前を消す() { if (前) { 前.消す(); 前 = null; } }
-    function 消す() { 口.止める(); [c, 絵].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); 前を消す(); }
+    function 消す() { 口.止める(); [c, 絵, v].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); 前を消す(); }
     var 作る = o.作る || (o.鍵 ? 服を読む(o.鍵) : null);
-    if (!作る || 軽いか()) { 絵.hidden = false; 前を消す(); return (口 = { 止める: function () { 止めた = true; }, 消す: 消す, 出たか: function () { return false; } }); }
+    if (!作る || 軽いか()) { 絵.hidden = false; 前を消す(); return (口 = { 止める: function () { 止めた = true; }, 消す: 消す, 休む: function () { }, 出たか: function () { return false; } }); }
     道具.絵.取る(倉の鍵(o.鍵), 作る).then(function (u) {
       if (止めた || !u) return;
       v = document.createElement('video'); v.muted = true; v.playsInline = true; v.loop = !o.一回; v.preload = 'auto'; v.src = u; // 一回: くり返さずに最後まで流して 終わったら()
@@ -91,14 +93,23 @@
       if (r) { 道具.しまう.書く('切り4/' + o.鍵, r); 大きさ(); } else 切り = null;
       見せる();
     }
-    function 見せる() { if (出た) return; 出た = true; c.style.visibility = ''; c.style.position = ''; 絵.hidden = true; 前を消す(); if (o.出たら) o.出たら(); }
-    function 回す(t) {
-      if (止めた) return;
-      番 = requestAnimationFrame(回す);
+    function 見せる() { if (出た) return; 出た = true; var e = そのまま ? v : c; e.style.visibility = ''; e.style.position = ''; 絵.hidden = true; 前を消す(); if (o.出たら) o.出たら(); }
+    // 透明つきで切らない動画: <video> をそのまま出す
+    function 動画に替える() {
+      そのまま = true; v.className = '動-絵'; 親.appendChild(v); if (c.parentNode) c.parentNode.removeChild(c);
+      if (window.IntersectionObserver) { 見張り = new IntersectionObserver(function (l) { 見える = l[l.length - 1].isIntersecting; 流す止める(); }); 見張り.observe(v); }
+      document.addEventListener('visibilitychange', 流す止める); 見せる();
+    }
+    function 流す止める() {
+      if (止めた || !v) return;
+      if (休 || !見える || document.hidden) { if (!v.paused) v.pause(); } else if (v.paused && !v.ended) { var q = v.play(); if (q && q.catch) q.catch(function () { }); }
+    }
+    function 回す(t) { if (止めた) return; var 待 = 一こま(t); if (!そのまま && !止めた) 針 = setTimeout(function () { 番 = requestAnimationFrame(回す); }, 待 == null ? 間 - 12 : 待); }
+    function 一こま(t) {
       // 経験の帳 lu-078: 見えない間は動画も止める（閉じた後も裏で回り続けて重かった）。見えたらまた回す
-      if (document.hidden || !c.isConnected || !c.offsetParent) { if (!v.paused) try { v.pause(); } catch (e) { } return; }
+      if (休 || document.hidden || !c.isConnected || !c.offsetParent) { if (!v.paused) try { v.pause(); } catch (e) { } return 400; }
       if (v.paused && !v.ended && !測り) { var q = v.play(); if (q && q.catch) q.catch(function () { }); }
-      if (t - 時 < 間) return;
+      if (t - 時 < 間 - 6) return 0;
       時 = t;
       if (!o.一回 && v.duration && v.currentTime > v.duration - 0.06) { try { v.currentTime = 頭を飛ばす; } catch (e) { } }
       if (!x) x = c.getContext('2d', { willReadFrequently: true });
@@ -112,10 +123,11 @@
       //   こまが描けて（readyState 2 以上・どこかに色がある）から決める
       if (透明あり === null && (!切り || 全部)) { if ((v.readyState || 0) < 2) return; var 色あり = false, dd = d.data; for (var q2 = 3; q2 < dd.length; q2 += 4 * 97) if (dd[q2] > 16) { 色あり = true; break; } if (!色あり) return; }
       if (透明あり === null) { var a = d.data, w = c.width, h = c.height; 透明あり = !!切り && !全部 ? (道具.しまう.読む('透明4/' + o.鍵, false) === true) : (a[3] < 16 && a[(w - 1) * 4 + 3] < 16 && a[((h - 1) * w) * 4 + 3] < 16 && a[((h - 1) * w + w - 1) * 4 + 3] < 16); if (!切り || 全部) 道具.しまう.書く('透明4/' + o.鍵, 透明あり); }
+      if (透明あり && 全部 && (v.readyState || 0) >= 2) { 動画に替える(); return; }
       if (!透明あり) { if (!o.抜く || o.抜く === '自動') { if (!地色) 地色 = 切り && !全部 ? 道具.しまう.読む('地色4/' + o.鍵, null) : null; if (!地色) { 地色 = 四すみの色(d.data, c.width, c.height); 道具.しまう.書く('地色4/' + o.鍵, 地色); } } 抜く(d.data, c.width, c.height, 地色 || o.抜く); x.putImageData(d, 0, 0); }
       if (測り) 測る(d, c.width, c.height); else if (!出た && (v.readyState || 0) >= 2) 見せる();
     }
-    return (口 = { 消す: 消す, 出たか: function () { return 出た; }, 止める: function () { 止めた = true; cancelAnimationFrame(番); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); } if (前) 前.止める(); } });
+    return (口 = { 消す: 消す, 出たか: function () { return 出た; }, 休む: function (b) { 休 = !!b; if (そのまま) 流す止める(); }, 映: function () { return v; }, 止める: function () { 止めた = true; cancelAnimationFrame(番); clearTimeout(針); if (見張り) 見張り.disconnect(); document.removeEventListener('visibilitychange', 流す止める); if (v) { try { v.pause(); } catch (e) { } v.removeAttribute('src'); } if (前) 前.止める(); } });
   }
   // 版19: 重ねない台(箱, 印, 層の名) … 1人の子の動きを入れ替える台。見えるのは いつも1つだけ
   //   替える(ポ, 鍵, 出たら): 新しい動きの絵が出た瞬間に、前の動きを消して 印 に data-動く を付ける（下の止まった絵が隠れる）。それまでは今見えているもののまま
@@ -141,7 +153,7 @@
   // 版14: 家の動く服（透明つき・切ってある）。<video> をそのまま出す
   var 中の高さ = 640;
   function 動画で出す(親, o) {
-    var 前 = o.前 || null, 止めた = false, 出た = false, v = null, 替え = null, 見張り = null, 見える = true, 回 = 0, 針 = 0;
+    var 前 = o.前 || null, 止めた = false, 出た = false, v = null, 替え = null, 見張り = null, 見える = true, 回 = 0, 針 = 0, 休 = false;
     var 大 = (親.clientHeight || 0) * (window.devicePixelRatio || 1) > 中の高さ * 1.15;
     if (getComputedStyle(親).position === 'static') 親.style.position = 'relative';
     var 背 = (替えた(o.鍵) || [])[2] || 1; if (背 !== 1) 親.style.setProperty('--背', 背); else 親.style.removeProperty('--背');
@@ -150,7 +162,7 @@
     function 見せる() { if (出た || 止めた) return; 出た = true; v.style.position = ''; v.style.opacity = ''; 絵.hidden = true; 前を消す(); if (o.出たら) o.出たら(); }
     function 回す() {
       if (止めた || !v) return;
-      if (!見える || document.hidden) { if (!v.paused) v.pause(); return; }
+      if (休 || !見える || document.hidden) { if (!v.paused) v.pause(); return; }
       if (v.paused && !v.__待つ) { var p = v.play(); if (p && p.catch) p.catch(function () { }); }
     }
     // 1本の <video> を作って重ね、動き出したら前のものと入れ替える。元 = 端末の中の住所か、流れ（流す の返り）
@@ -196,7 +208,7 @@
     function 止める() { if (止めた) return; 止めた = true; clearTimeout(針); if (見張り) 見張り.disconnect(); document.removeEventListener('visibilitychange', 回す); document.removeEventListener('pointerdown', 触った); [v, 替え].forEach(function (w) { if (!w) return; if (w.__放す) w.__放す(); try { w.pause(); } catch (e) { } w.removeAttribute('src'); try { w.load(); } catch (e) { } }); if (前) 前.止める(); }
     function 消す() { 止める(); [v, 替え, 絵].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); 前を消す(); }
     if (軽いか()) { 絵.hidden = false; 前を消す(); } else { document.addEventListener('visibilitychange', 回す); document.addEventListener('pointerdown', 触った, { passive: true }); 読む(大); }
-    return { 止める: 止める, 消す: 消す, 出たか: function () { return 出た; } };
+    return { 止める: 止める, 消す: 消す, 休む: function (b) { 休 = !!b; 回す(); }, 映: function () { return v; }, 出たか: function () { return 出た; } };
   }
   // 版16: 流す(鍵, 大きい) → {つなぐ(video, 動いてよい) → 放す()} か null（このブラウザではできない・前にだめだった）
   //   1回の fetch を みんなで分ける。届いた分はためておき、後からつないだ <video> には頭から渡す。全部届いたら 絵の倉 へ

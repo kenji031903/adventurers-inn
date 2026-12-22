@@ -539,7 +539,23 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .秘-合言葉入力{display:block;width:100%;height:44px;margin-bottom:10px;padding:0 10px;border:1px solid var(--枠);border-radius:8px;font:inherit;font-size:16px}
 .秘-根{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;background:#2a1626;color:#fff5f8;padding-top:env(safe-area-inset-top)}
 .秘-根[hidden]{display:none}
-.秘-根[data-うとうと]::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.6);pointer-events:none;transition:opacity 2s}
+.秘-うとうと{position:absolute;inset:0;z-index:215;display:flex;align-items:flex-end;justify-content:center;padding:0 0 18%;border:0;background:rgba(0,0,0,.82);color:#e8d8c8;cursor:pointer}
+.秘-うとうと small{font-size:11px;opacity:.4;letter-spacing:1px}
+/* 動画の窓（耳かき・添い寝・膝枕）。映ったら部屋は display:none */
+.秘-映窓{position:absolute;inset:0;z-index:188;overflow:hidden;pointer-events:none;visibility:hidden;background:radial-gradient(ellipse at 50% 60%,#3a2230,#140a10)}
+.秘-映窓[data-出た]{visibility:visible}
+.秘-映窓の層{position:absolute;inset:0 0 56px}
+.秘-映窓の層>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.秘-映窓の層[data-服]>*{inset:12% 4% 8%;width:92%;height:80%}
+.秘-映窓の層.秘-左耳>*{transform:scaleX(-1)}
+.秘-映窓の層[data-右切れ]>*{object-position:100% 50%}
+.秘-映窓のキス{visibility:hidden;pointer-events:none}
+.秘-映窓のキス[data-出た]{visibility:visible}
+@media (max-aspect-ratio:16/10){.秘-映窓のキス>*{inset:50% 0 auto;height:auto;aspect-ratio:16/9;transform:translateY(-50%);-webkit-mask:linear-gradient(#0000,#000 12% 88%,#0000);mask:linear-gradient(#0000,#000 12% 88%,#0000)}}
+/* 寝室（動画の窓・おやすみ）の間は、マスコットと話す取っ手も休む */
+html[data-秘密][data-寝室] .ma-子,html[data-秘密][data-寝室] .ma-子[data-部屋],html[data-秘密][data-寝室] .ma-ひとこと{display:none!important}
+html[data-寝室="おやすみ"] .土台-灯{visibility:hidden}
+.秘-映窓[data-キス中] .秘-映窓の層:not(.秘-映窓のキス){visibility:hidden}
 .秘-頭{display:flex;align-items:center;gap:6px;padding:6px 8px}
 .秘-題{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .秘-気持ち{display:flex;align-items:center;gap:4px;min-height:36px;padding:2px 8px;border:1px solid #f6b8cf;border-radius:999px;background:rgba(255,240,246,.12);color:inherit;font-size:12px}
@@ -560,17 +576,16 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .秘-部屋:has(.秘-映 canvas) .秘-愛莉{visibility:hidden}
 .秘-映{position:absolute;left:50%;bottom:10%;height:min(60cqh,520px);aspect-ratio:1;transform:translateX(-50%);z-index:70;pointer-events:none}
 .秘-映 canvas,.秘-映 img{display:block;height:100%;width:auto;margin:0 auto}
-.秘-映.秘-左耳{transform:translateX(-50%) scaleX(-1)}
-.秘-吹{position:absolute;left:50%;top:8%;transform:translateX(-50%);max-width:min(300px,calc(100% - 24px));padding:8px 12px;border-radius:14px;background:rgba(255,248,252,.96);color:#5b3a29;font-size:14px;line-height:1.5;z-index:90;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.秘-吹{left:50%;top:8%;transform:translateX(-50%);max-width:min(300px,calc(100% - 24px));font-size:14px;background:rgba(255,246,251,.96);color:#5b2f45}
 .秘-吹[hidden]{display:none}
+.秘-部屋{touch-action:none}
 .秘-舞{position:absolute;bottom:30%;font-size:26px;z-index:95;pointer-events:none;animation:秘-舞う 2.4s ease-out forwards}
 @keyframes 秘-舞う{from{transform:translateY(0);opacity:1}to{transform:translateY(-140px);opacity:0}}
-.秘-バー,.秘-窓{position:absolute;left:50%;transform:translateX(-50%);z-index:93;border-radius:14px;background:rgba(40,16,36,.92);color:#fff5f8;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.秘-バー{position:absolute;left:50%;transform:translateX(-50%);z-index:93;border-radius:14px;background:rgba(40,16,36,.92);color:#fff5f8;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 .秘-バー{bottom:10px;max-width:calc(100% - 12px);box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
-.秘-窓{top:30%;width:min(300px,calc(100% - 32px));padding:14px}
-.秘-窓の題{font-weight:700;text-align:center;margin-bottom:10px}
-.秘-窓の列{display:flex;flex-direction:column;gap:6px}
-.秘-おやすみ{position:absolute;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;background:#000;color:#c9b6d8;font-size:20px}
+.秘-おやすみ{position:absolute;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;background:#000;color:#c9b6d8;font-size:20px;cursor:pointer}
+.秘-おやすみ>*{transition:opacity 3s ease}
+.秘-おやすみ[data-真っ暗]>*{opacity:0!important}
 .秘-おやすみ small{font-size:12px;opacity:.6}
 .秘-動{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #f3d6e1}
 .秘-動の題{flex:1;min-width:0;height:36px;padding:0 8px;border:1px solid #e9bcd0;border-radius:8px;font:inherit;font-size:14px;background:#fff}
@@ -824,27 +839,29 @@ html[data-話す] .土台-灯{z-index:2003}
 .秘3-奥壁{background-color:#2a3590;background-image:linear-gradient(#10144a 0%,#2d3a9c 40%,#5b6fd6 75%,#a58ae0 100%);background-repeat:no-repeat}
 .秘3-カーテン{position:absolute;inset:0 0 0 auto;width:34%;background:repeating-linear-gradient(90deg,#eef2ff1a 0 9px,#eef2ff4d 14px,#eef2ff14 22px);mask:linear-gradient(#000 60%,#0000);-webkit-mask:linear-gradient(#000 60%,#0000);pointer-events:none}
 .秘3-奥壁 .秘3-カーテン{inset:0;width:auto;background:repeating-linear-gradient(90deg,#eef2ff26 0 10px,#eef2ff59 16px,#eef2ff14 24px);mask:linear-gradient(90deg,#000 0 28%,#0000 36% 64%,#000 72%);-webkit-mask:linear-gradient(90deg,#000 0 28%,#0000 36% 64%,#000 72%)}
-.秘3-柱灯{position:absolute;left:8%;top:30%;width:44px;height:46%;border-radius:22px;background:linear-gradient(#a98cff00,#e9a6ff99 60%,#ffc6f0);box-shadow:0 0 30px #f3a6ff88;animation:秘3-ゆらぐ 3.4s ease-in-out infinite alternate}
+.秘3-柱灯{position:absolute;left:8%;top:30%;width:44px;height:46%;border-radius:22px;background:linear-gradient(#a98cff00,#e9a6ff99 60%,#ffc6f0);box-shadow:0 0 30px #f3a6ff88;opacity:.92}
 .秘3-窓{position:absolute;left:36%;top:10%;width:28%;height:62%;border-radius:999px 999px 4px 4px;border:6px solid #e8e6ff;background:radial-gradient(circle at 70% 22%,#ffe9f6 0 9px,#0000 10px),radial-gradient(circle,#fff 0 1px,#0000 1.6px) 0 0/19px 23px,linear-gradient(#070b2e,#16206a 70%,#2a3a9a);box-shadow:0 0 24px #b9c4ff88,inset 0 0 0 2px #9aa4e8;padding:0;cursor:pointer}
 .秘3-押し場{position:absolute;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:#ffffff33}
 .秘3-立ち灯{position:relative;width:100%;height:100%}
 .秘3-立ち灯::before{content:"";position:absolute;left:46%;width:8%;top:24%;bottom:0;background:linear-gradient(#c9b8e6,#7d6aa8);border-radius:3px}
-.秘3-立ち灯 i{position:absolute;left:0;right:0;top:0;height:30%;border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 50% 60%,#fff2fb,#ffb3e2 45%,#c77ad6 80%);box-shadow:0 0 26px 8px #ff9fd899;animation:秘3-ゆらぐ 2.6s ease-in-out infinite alternate}
+.秘3-立ち灯 i{position:absolute;left:0;right:0;top:0;height:30%;border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 50% 60%,#fff2fb,#ffb3e2 45%,#c77ad6 80%);box-shadow:0 0 26px 8px #ff9fd899;opacity:.92}
 .秘3-花{width:100%;height:100%;border-radius:50% 50% 8px 8px/70% 70% 8px 8px;background:radial-gradient(circle at 20% 40%,#fbe2ff 0 6px,#0000 7px),radial-gradient(circle at 62% 30%,#ffd6f2 0 5px,#0000 6px),radial-gradient(circle at 80% 60%,#e9f0ff 0 5px,#0000 6px),radial-gradient(circle at 40% 70%,#b9a4ff 0 7px,#0000 8px),radial-gradient(ellipse at 50% 100%,#6a58c8,#8e74e0 50%,#c79cf0 80%);filter:drop-shadow(0 0 6px #e7c4ff88)}
 .立-立つ .秘-具{position:static;transform:none;height:100%;width:100%;padding:0;justify-content:flex-end;gap:1px}
 .立-立つ .秘-具 b{flex:1 1 auto;min-height:0;display:flex;align-items:flex-end;justify-content:center;font-size:56px}
 .立-立つ .秘-具 b img{height:100%;width:auto;max-width:none}
 .立-立つ .秘-具 span{font-size:12px;white-space:nowrap;padding:0 6px;border-radius:8px;background:#1a1d55b3}
 .立-立つ .秘-具[data-秘具="chandelier"] span{display:none}
-.立-立つ .秘-愛莉{position:static;transform:none;height:100%;left:auto;bottom:auto;filter:drop-shadow(0 0 10px #c9b6ff66)}
+.立-立つ .秘-愛莉{position:static;transform:none;height:100%;left:auto;bottom:auto}
+.立-立つ .秘-愛莉::before{content:"";position:absolute;left:-12%;right:-12%;top:2%;bottom:0;background:radial-gradient(closest-side,#c9b6ff33,#c9b6ff1a 60%,#0000);pointer-events:none}
 .秘3-空気{position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at 50% 45%,#0000 55%,#05061acc 100%)}
-.秘3-空気 i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #f1d6ff;animation:秘3-きらり 6s ease-in-out infinite}
+.秘3-空気 i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #f1d6ff;animation:秘3-きらり 6s ease-in-out infinite paused}
+.秘-根[data-きらり]:not([data-休む]) .秘3-空気 i{animation-play-state:running}
+.秘-根[data-休む] .秘-部屋,.秘-根[data-休む] .秘-部屋 *{animation-play-state:paused!important}
 @keyframes 秘3-ゆらぐ{from{opacity:.82}to{opacity:1}}
 @keyframes 秘3-きらり{0%,100%{opacity:0;transform:translateY(6px) scale(.6)}50%{opacity:.9;transform:translateY(-10px) scale(1)}}
 html[data-軽く] .秘3-柱灯,html[data-軽く] .秘3-立ち灯 i{animation:none}
 .立-板[hidden],.立-影[hidden]{display:none}
 .秘-部屋[data-立体]>.立-舞台{z-index:1}
-.秘-部屋[data-立体] .秘-吹{z-index:90}
 /* 質問箱 v3（今やること） */
 .ya-頭{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--枠)}
 .ya-目標{flex:1 1 auto;min-width:0;min-height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--枠);border-radius:10px;background:var(--面);text-align:left}
@@ -928,7 +945,7 @@ html[data-秘密] .土台-窓置き{z-index:26}
 .秘2-幕左{left:calc(50% - min(15%,20cqh) - 12%)}
 .秘2-幕右{right:calc(50% - min(15%,20cqh) - 12%)}
 .秘2-灯{bottom:30%;width:4%;height:30%;min-width:14px;background:linear-gradient(#c9b8e6,#7d6aa8) 50% 100%/18% 74% no-repeat}
-.秘2-灯::before{content:"";position:absolute;left:-60%;right:-60%;top:0;aspect-ratio:1.1;border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 50% 60%,#fff2fb,#ffb3e2 45%,#c77ad6 80%);box-shadow:0 0 26px 10px #ff9fd899;animation:秘3-ゆらぐ 2.6s ease-in-out infinite alternate}
+.秘2-灯::before{content:"";position:absolute;left:-60%;right:-60%;top:0;aspect-ratio:1.1;border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 50% 60%,#fff2fb,#ffb3e2 45%,#c77ad6 80%);box-shadow:0 0 26px 10px #ff9fd899;opacity:.92}
 .秘2-灯左{left:9%}
 .秘2-灯右{right:9%}
 html[data-軽く] .秘2-灯::before{animation:none}
@@ -951,25 +968,16 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .秘-具{transform:translateX(-50%) scale(var(--具-大,1));transform-origin:50% 100%}
 .秘-吹{z-index:190}
 .秘-舞{z-index:195}
-.秘-バー,.秘-窓{z-index:193}
+.秘-バー{z-index:193}
 .秘-具の列{z-index:120}
 .秘-おやすみ{z-index:220}
 .秘-頭 [data-秘-戻す][hidden]{display:none}
 /* 3D: 映（ダンス・耳かき・添い寝）は愛莉の板の上 */
 .立-立つ .秘-映{position:absolute;left:50%;bottom:-3%;height:150%;width:auto;aspect-ratio:1;transform:translateX(-50%);z-index:2}
-.立-立つ .秘-映.秘-左耳{transform:translateX(-50%) scaleX(-1)}
-/* 映は まん中・下そろえ（横に長い添い寝も はみ出さずにまん中へ）。横になる絵は低く */
+.立-立つ /* 映は まん中・下そろえ（横に長い添い寝も はみ出さずにまん中へ）。横になる絵は低く */
 .秘-映{display:flex;align-items:flex-end;justify-content:center}
 .秘-映 canvas,.秘-映 img{flex:none;margin:0}
 .秘-映 img[hidden]{display:none}
-.立-立つ .秘-映[data-枠="添い寝"]{height:78%;bottom:-5%}
-.立-立つ .秘-映[data-枠="添い寝"][data-全身]{height:104%;bottom:-6%}
-.秘-映[data-枠="添い寝"]{aspect-ratio:16/9}
-.秘-映の層{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;visibility:hidden}
-.秘-映の層[data-出た]{visibility:visible}
-.秘-映[data-キス中]>canvas{visibility:hidden}
-.秘-映>img.秘-布団{position:absolute;left:66%;bottom:-3%;width:40%;height:80%;z-index:3}
-.立-立つ .秘-映[data-布団]{transform:translateX(-57%)}
 .立-立つ .秘-映[data-枠^="ダンス"]{height:112%;bottom:0}
 /* たまのキス: 目の前に来る（絵が近づいて、ちゅっ） */
 .秘-キス{position:absolute;inset:0;z-index:189;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(255,196,214,.28),rgba(40,16,36,.45));animation:秘-キスの幕 3.6s ease both}
@@ -985,8 +993,6 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 @keyframes 秘-キスの幕{0%,100%{opacity:0}14%,84%{opacity:1}}
 @keyframes 秘-近づく{0%{transform:translate(-50%,-30%) rotate(var(--傾き,0deg)) scale(.7);opacity:0}18%{opacity:1}48%,62%{transform:translate(-50%,-46%) rotate(calc(var(--傾き,0deg) + 5deg)) scale(1.75);opacity:1}100%{transform:translate(-50%,-34%) rotate(var(--傾き,0deg)) scale(.9);opacity:0}}
 @keyframes 秘-ちゅっ{0%{opacity:0;transform:translateX(-50%) scale(.4)}25%{opacity:1;transform:translateX(-50%) scale(1.15)}70%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-24px)}}
-.秘-棚窓{top:12%;max-height:76%;overflow:auto}
-.秘-棚の様子{margin-top:8px;font-size:12px;line-height:1.5;min-height:1.5em}
 /* 立体の部屋 v2: カメラをずらす（床の translate）・板を見下ろしの35%だけ倒して顔をこちらへ・足もとの影を濃く */
 .立-床{transform:rotateX(var(--立-傾き,62deg)) rotateZ(var(--立-角,0deg)) translate(var(--立-x,0px),var(--立-y,0px))}
 .立-板{transform:translateZ(var(--立-z,0px)) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(calc(-90deg + (90deg - var(--立-傾き,62deg)) * .35))}
@@ -1573,8 +1579,18 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 /* 泡 版10: 顔はボタン（押すと服えらび・ケンジは写真） */
 button.awa-顔{padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2px}
-/* 部品 版11: 選ぶ札 */
-.部-選び{position:fixed;z-index:9000;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:12px;background:var(--面);border:1px solid var(--枠);box-shadow:0 6px 20px #0003;max-height:60vh;overflow:auto}
+/* 部品 版11: 選ぶ札（版14: まん中・夜の色） */
+.部-選びの列{display:flex;flex-direction:column;gap:4px}
+.部-選びの地{position:fixed;inset:0;z-index:8999;background:#0000;touch-action:none}
+.部-選び[data-所="まん中"]{left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,calc(100% - 32px));box-sizing:border-box;padding:14px;gap:8px;max-height:80vh}
+.部-選び[data-所="まん中"] .部-選びの題{font-size:15px;font-weight:700;text-align:center;color:inherit;padding-bottom:4px}
+.部-選び[data-所="まん中"] .部-選びの列{gap:6px}
+.部-選び[data-所="まん中"] .部-選びの品{justify-content:center;border-color:var(--枠);background:var(--差し色2)}
+.部-選び[data-所="まん中"] .部-選びの小{align-self:center;min-height:40px;padding:4px 18px;font-size:13px;opacity:.85}
+.部-選びの様子{font-size:12px;line-height:1.5;min-height:1.5em}
+.部-選び[data-色="夜"]{--面:#2a1626;--枠:#f6b8cf4d;--差し色:#ff9ec0;--差し色2:#ffffff14;--薄い文字:#e8cbd8;--床:#ffffff1f;color:#fff5f8;background:var(--面);border:1px solid var(--枠)}
+.部-選び[data-色="夜"] .部-選びの品[aria-pressed="true"]{border-color:var(--差し色);background:var(--差し色2)}
+.部-選び{position:fixed;z-index:9000;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:12px;background:var(--面);border:1px solid var(--枠);box-shadow:0 2px 8px #0003;max-height:60vh;overflow:auto}
 .部-選びの題{font-size:12px;color:var(--薄い文字);padding:0 4px 2px}
 .部-選びの品{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;border:1px solid transparent;border-radius:10px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .部-選びの品[aria-pressed="true"]{border-color:var(--差し色);background:var(--差し色2)}
