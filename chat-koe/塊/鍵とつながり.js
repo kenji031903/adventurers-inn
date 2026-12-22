@@ -7,7 +7,7 @@
 // 鍵とつながり（版4: 灰色の字の秒を出すかの切りかえ）
 // 鍵とつながり（版3: ⏱ 速さを測る を足した。宿への往復とAIの返事を別々に秒で見せる）
 // 鍵とつながり（版2: 見本で試す 入/切 を足した）: 鍵があるか・どこから来たかだけを見せる（鍵そのものは見せない）。☰ のメニューに置く
-土台.塊を登録({ 名前: '鍵とつながり', 版: 'v10', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定', '小窓'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '鍵とつながり', 版: 'v11', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定', '小窓'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
   // 版5: 自分の窓をやめて、⚙ 設定の窓の1段になった（設定は1つ）。段が見えるたびに描き直す
   var 段 = 道具.設定.置く({ 名前: 'つながり', 絵: '🔌', 見えた: 開く }), 窓 = null;
   // ================= 版9: 🔌 つながり（12-22 ケンジ「接続はクロードみたいに設定にコネクト画面があると分かりやすい。繋がっている物、切れてる物が一目でわかるし、手動ですぐにつなぎ直せる」）
@@ -18,8 +18,12 @@
   function 呼んで(道, d, o) { return 道具.口.呼ぶ(道, d || {}, Object.assign({ ms: 25000, 一度だけ: false }, o || {})); }
   function 分前(t) { if (!t) return ''; var s = Math.round((Date.now() - t) / 1000); if (s < 60) return 'さっき'; if (s < 3600) return Math.round(s / 60) + '分前'; if (s < 86400) return Math.round(s / 3600) + '時間前'; return Math.round(s / 86400) + '日前'; }
   // ふつうの言葉に直す（わけの中身は消さずに添える）
+  // v11（12-22 ケンジ「6つ切れてる」）: 門の倉が Cloudflare の無料の1日の上限に当たった時は、どの行も同じわけ。1つにまとめて、直し方の手順は出さない
+  function 倉がいっぱいか(m) { return /Exceeded allowed rows|Durable Objects free tier|exceeded.*(rows|limit)/i.test(String(m || '')); }
+  var 倉の字 = '宿の門の倉（Cloudflare の無料の分）が、今日の書きこみの上限に当たって止まっているよ。毎朝9時に自分で戻るよ。それまで話は端末にためておいて、戻ったら送るよ。ログインや開き直しでは直らないので、何もしなくて大丈夫';
   function わけを言う(m) {
     m = String(m || '');
+    if (倉がいっぱいか(m)) return '門の倉が今日の上限で止まっているよ（朝9時に戻る）';
     if (/本人確認/.test(m)) return '宿の門の本人確認（メールの番号）が切れたよ';
     if (/門で止まった/.test(m)) return '宿の門（Cloudflare）の中で止まったよ: ' + m.replace(/^サーバー \d+（?/, '').replace(/）$/, '');
     if (/宿 \d+|宿（GAS）へつながらない/.test(m)) return '本館（GAS）が困った返事をしたよ: ' + m;
@@ -79,8 +83,14 @@
       試す: function () {
         function 時(v) { if (typeof v === 'number') return v < 1e11 ? v * 1000 : v; var t = Date.parse(String(v || '').replace(/\//g, '-').replace(' ', 'T')); return isNaN(t) ? 0 : t; }
         var 見張り = 試した.見張り && Date.now() - 試した.見張り.時 < 120000 ? Promise.resolve() : 行々.filter(function (x) { return x.鍵 === '本館'; })[0].試す().then(function (r) { r.時 = Date.now(); 試した.本館 = r; }, function () { });
-        return Promise.all([呼んで(道具.道.進捗の行, {}, { 新しく: true }), 見張り]).then(function (a) {
+        // v11: 本館が 進捗の行 をまだ通していない時は、愛莉の様子（パソコンのフックがドライブに置く）の時刻で見る
+        var 帳面 = 呼んで(道具.道.進捗の行, {}, { 新しく: true }).then(null, function (e) {
+          if (!/まだ通していない/.test(String(e && e.message || e)) || !道具.道.愛莉の様子) throw e;
+          return 呼んで(道具.道.愛莉の様子, {}, { 新しく: true }).then(function (y) { return { 最後: y && y.時 }; }, function () { return { 無し: true }; });
+        });
+        return Promise.all([帳面, 見張り]).then(function (a) {
           var r = a[0] || {}, 最 = 時(r.更新 || r.最後 || 0);
+          if (r.無し) return { 状: '無', 字: '確かめる道が本館にまだないよ（愛莉に足してもらう頼みを出したよ）' };
           (Array.isArray(r.行) ? r.行 : []).forEach(function (y) { var t = 時(y && (y.時 || y.at)); if (t > 最 && t <= Date.now() + 6e5) 最 = t; });
           if (!最) return { 状: '無', 字: '帳面（ログ）の行がまだ読めないよ' };
           var 起きてる = 試した.見張り && 試した.見張り.状 === '緑', h = (Date.now() - 最) / 36e5;
@@ -130,9 +140,10 @@
     var 表 = document.createElement('div'); 表.className = 'kg-表'; 箱.appendChild(表);
     function 描く() {
       表.innerHTML = '';
-      var 赤 = 0, 緑 = 0;
+      var 赤 = 0, 緑 = 0, 倉で = 行々.filter(function (行) { var m = 行の様子(行); return m.状 === '赤' && /門の倉が今日の上限/.test(m.字); });
+      if (倉で.length) { var 倉r = document.createElement('div'); 倉r.className = 'kg-行 kg-黄 kg-倉'; 表.appendChild(倉r); var 倉頭 = document.createElement('div'); 倉頭.className = 'kg-行名'; 倉頭.textContent = '🟡 🏪 門の倉が今日はいっぱい（' + 倉で.length + ' つがこのせい）'; 倉r.appendChild(倉頭); var 倉字 = document.createElement('div'); 倉字.className = 'kg-行字'; 倉字.textContent = 倉の字; 倉r.appendChild(倉字); }
       行々.forEach(function (行) {
-        var m = 行の様子(行); if (m.状 === '赤') 赤++; if (m.状 === '緑') 緑++;
+        var m = 行の様子(行); if (m.状 === '赤' && 倉で.indexOf(行) >= 0) { return; } if (m.状 === '赤') 赤++; if (m.状 === '緑') 緑++;
         var r = document.createElement('div'); r.className = 'kg-行 kg-' + m.状; 表.appendChild(r);
         var 上 = document.createElement('div'); 上.className = 'kg-行頭'; r.appendChild(上);
         var 名 = document.createElement('span'); 名.className = 'kg-行名'; 名.textContent = 状の絵[m.状] + ' ' + 行.名; 上.appendChild(名);
@@ -149,9 +160,11 @@
         var 字 = document.createElement('div'); 字.className = 'kg-行字';
         字.textContent = m.字 + (m.時 ? '（' + 分前(m.時) + '）' : '') + (m.状 === '赤' && m.ok ? '　最後に通ったのは ' + 分前(m.ok) : '');
         r.appendChild(字);
-        if ((m.状 === '赤' || m.状 === '黄') && 行.手順) { var 手 = document.createElement('div'); 手.className = 'kg-手順'; 手.textContent = '👉 ' + 行.手順; r.appendChild(手); }
+        if ((m.状 === '赤' || m.状 === '黄') && 行.手順 && !/門の倉が今日の上限/.test(m.字)) { var 手 = document.createElement('div'); 手.className = 'kg-手順'; 手.textContent = '👉 ' + 行.手順; r.appendChild(手); }
       });
-      数.textContent = 赤 ? '🔴 ' + 赤 + ' つ切れているよ' : '🟢 ' + 緑 + ' つつながっているよ';
+      数.textContent = (赤 ? '🔴 ' + 赤 + ' つ切れているよ' : '🟢 ' + 緑 + ' つつながっているよ') + (倉で.length ? '・🟡 門の倉が今日いっぱい（朝9時に戻る）' : '');
+      // v11: 今日 門の倉に何行書いたか（無料の分は1日10万行。7万行を超えたら 写しは書かないようにしてある）
+      if (道具.口.門がある()) 道具.口.門の帳({ 倉の数: true }).then(function (r) { if (r && typeof r.書いた行 === 'number') { var e = 表.querySelector('.kg-倉の数') || document.createElement('div'); e.className = 'kg-説 kg-倉の数'; e.textContent = '🏪 門の倉: 今日 ' + r.書いた行.toLocaleString() + ' 行書いたよ（無料の分は1日10万行・朝9時に戻る）' + (r.節約 ? '。多いので写しは控えているよ' : ''); 表.appendChild(e); } }, function () { });
       点を置く();
     }
     全.onclick = function () { 全.disabled = true; 全.textContent = '確かめているよ…'; 全部試す().then(function () { 全.disabled = false; 全.textContent = '🔄 全部確かめる'; 描く(); }); };
