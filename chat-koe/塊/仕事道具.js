@@ -21,7 +21,7 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v16', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v17', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
   // 版6（12-19 ケンジ「タスクは下に表示してくれたんだね。使い易いからそのまま。タブも消してカレンダーに統合」「ホワイトボードは出ないまま」）:
   //   札（タブ）はやめて、1枚に カレンダー → その下に やること。📝 ボードは カレンダーの頭の 📝 から開く（ボードの下の帯の 📅 で戻る）
@@ -233,6 +233,20 @@
     足すボ.onclick = function () { var d = new Date(), n = Math.min(23 * 60, (d.getHours() + 1) * 60); 予定の紙(null, 選 < 今日() ? 今日() : 選, 選 === 今日() ? n : Math.max(9, 見る時.始) * 60); };
     var 様 = 要('div', 'sd-暦の様', 面); 様.hidden = true;
     var 盤 = 要('div', 'sd-暦の盤', 面); 盤.setAttribute('data-払いなし', '');
+    // 版17（12-22 ケンジ「カレンダーの表示・非表示もここで。やることの上」）: 見るカレンダーの1列。「年月 ▾」の中の丸と同じ決まり（予定の隠す暦）を使う
+    var 切り = 要('div', 'sd-暦の切り', 面); 切り.hidden = true; 切り.setAttribute('data-払いなし', '');
+    function 隠すを切りかえる(id) { var i = 隠す.indexOf(id); if (i >= 0) 隠す.splice(i, 1); else 隠す.push(id); し.書く('予定の隠す暦', 隠す); 描く(0); }
+    function 切りを描く() {
+      切り.hidden = 暦.length < 2; if (切り.hidden) return;
+      var 巻き = 切り.scrollLeft; 切り.textContent = '';
+      暦.forEach(function (c) {
+        var b = 要('button', 'sd-暦の切りの札', 切り); b.type = 'button'; b.style.setProperty('--色', 色(c.色));
+        要('span', 'sd-暦の切りの丸', b); 要('span', 'sd-暦の切りの名', b, c.名 || 'カレンダー');
+        b.setAttribute('aria-pressed', 隠す.indexOf(c.id) < 0 ? 'true' : 'false'); b.title = (隠す.indexOf(c.id) < 0 ? '出している: ' : '隠している: ') + (c.名 || '');
+        b.onclick = function () { 隠すを切りかえる(c.id); };
+      });
+      切り.scrollLeft = 巻き;
+    }
     var 選び = 要('div', 'sd-暦の選び', 面); 選び.hidden = true; 選び.setAttribute('data-払いなし', '');
     var 紙 = 要('div', 'sd-暦の紙', 面); 紙.hidden = true; 紙.setAttribute('data-払いなし', '');
     見出し.onclick = function () { if (選び.hidden) 選びを開く(); else 選び.hidden = true; };
@@ -290,7 +304,7 @@
     var 後で描く = false;
     // 描く(向き): 向き ±1 のときは払った向きに すっと入れ替える
     function 描く(向き) {
-      if (持ち) { 後で描く = true; return; }
+      if (持ち || (払い && 払い.横)) { 後で描く = true; return; }
       後で描く = false;
       Object.keys(型ボ).forEach(function (t) { 型ボ[t].setAttribute('aria-pressed', t === 型 ? 'true' : 'false'); });
       var d0 = 日に(選); 見出し.textContent = d0.getFullYear() + '年' + (d0.getMonth() + 1) + '月';
@@ -311,26 +325,49 @@
       if (型 === '月') 月を描く(); else if (型 === '日' && 日の形 === '立体') 立体を描く(); else 時を描く(前の縦);
       if (向き) { 盤.setAttribute('data-入る', 向き > 0 ? '右' : '左'); setTimeout(function () { 盤.removeAttribute('data-入る'); }, 260); }
       要る.forEach(function (m) { if (!新しい[m] && !(試した[m] && Date.now() - 試した[m] < 60000)) 読む(m); });
+      切りを描く();
+      // 版17（12-22 ケンジ「左右スワイプは先に動いて、中身はあとから」）: 前と次の期間の月を先読み。手元の控えにまだ無い月だけ（門の読みを増やしすぎない）
+      clearTimeout(先読み待ち); 先読み待ち = setTimeout(function () {
+        var 先 = 型 === '月' ? [月ずらす(選.slice(0, 7), -1), 月ずらす(選.slice(0, 7), 1)] : [足す(日々[0], -一頁()).slice(0, 7), 足す(日々[日々.length - 1], 一頁()).slice(0, 7)];
+        先.forEach(function (m) { if (!月々[m] && !読み中[m] && !(試した[m] && Date.now() - 試した[m] < 60000)) 読む(m); });
+      }, 900);
     }
+    var 先読み待ち = 0, 払い = null;
 
-    // ---- 払う（左右）: 指で横に払うと前後へ。続けて流すの時間割は横に巻くので払わない
+    // ---- 払う（左右）: 版17（12-22 ケンジ「スワイプの感度がよくない。読み込み終わるまで出ない動き」）
+    // 指の向きを最初の 10px で決める（縦なら巻くだけ・横なら払う）。横は指に付いて動き、離したらすぐ前後へ（予定は手元の控えから出し、届いたら差し替える）。
+    // 続けて流すの時間割は横に巻くので払わない
     (function () {
-      var 始 = null;
-      盤.addEventListener('touchstart', function (ev) { if (ev.touches.length !== 1 || 持ち) { 始 = null; return; } var t = ev.touches[0]; 始 = { x: t.clientX, y: t.clientY, 時: Date.now() }; }, { passive: true });
-      盤.addEventListener('touchend', function (ev) {
-        if (!始 || 持ち) return; var t = ev.changedTouches[0], dx = t.clientX - 始.x, dy = t.clientY - 始.y; var s = 始; 始 = null;
-        if (続く && (型 === '3日' || 型 === '週')) return;
-        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - s.時 < 700) ずらす(dx < 0 ? 1 : -1);
-      });
+      function 動く物() { return [].slice.call(盤.children); }
+      function 置く(dx, 戻す) { 動く物().forEach(function (c) { c.style.transition = 戻す ? 'transform .16s ease, opacity .16s ease' : 'none'; c.style.transform = dx ? 'translateX(' + dx + 'px)' : ''; c.style.opacity = dx ? String(Math.max(.45, 1 - Math.abs(dx) / 600)) : ''; }); }
+      function 片づけ() { 動く物().forEach(function (c) { c.style.transition = ''; c.style.transform = ''; c.style.opacity = ''; }); }
+      function 払えるか() { return !(続く && (型 === '3日' || 型 === '週')); }
+      盤.addEventListener('touchstart', function (ev) { if (ev.touches.length !== 1 || 持ち || !払えるか()) { 払い = null; return; } var t = ev.touches[0]; 払い = { x: t.clientX, y: t.clientY, 時: Date.now(), 横: false, 縦: false, dx: 0 }; }, { passive: true });
+      盤.addEventListener('touchmove', function (ev) {
+        var p = 払い; if (!p || 持ち) return; var t = ev.touches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
+        if (!p.横 && !p.縦) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if (Math.abs(dx) > Math.abs(dy)) p.横 = true; else { p.縦 = true; return; } }
+        if (!p.横) return;
+        if (ev.cancelable) ev.preventDefault();
+        p.dx = dx; p.v = (dx - (p.前dx || 0)) / Math.max(1, Date.now() - (p.前時 || p.時)); p.前dx = dx; p.前時 = Date.now();
+        置く(dx * 0.9, false);
+      }, { passive: false });
+      function 終わる() {
+        var p = 払い; 払い = null; if (!p || !p.横) { if (後で描く && !持ち) 描く(0); return; }
+        var 幅 = 盤.clientWidth || 360, dx = p.dx, 速い = Math.abs(p.v || 0) > 0.35 && Math.abs(dx) > 24;
+        if (Math.abs(dx) > 幅 * 0.16 || 速い) { 片づけ(); ずらす(dx < 0 ? 1 : -1); }
+        else { 置く(0, true); setTimeout(片づけ, 170); if (後で描く) 描く(0); }
+      }
+      盤.addEventListener('touchend', 終わる);
+      盤.addEventListener('touchcancel', function () { if (払い && 払い.横) { 払い.dx = 0; } 終わる(); });
       // 版14（12-22 ケンジ「月の表示でも横スクロールしたい」）: パソコンはマウスで横に引いても前後へ（予定の札を持っていない時だけ）
       var 引 = null;
       盤.addEventListener('pointerdown', function (ev) { if (ev.pointerType !== 'mouse' || ev.button !== 0 || 持ち) { 引 = null; return; } 引 = { x: ev.clientX, y: ev.clientY, 時: Date.now() }; });
       盤.addEventListener('pointerup', function (ev) {
         if (!引 || ev.pointerType !== 'mouse' || 持ち) { 引 = null; return; } var dx = ev.clientX - 引.x, dy = ev.clientY - 引.y, s = 引; 引 = null;
-        if (続く && (型 === '3日' || 型 === '週')) return;
+        if (!払えるか()) return;
         if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - s.時 < 900) ずらす(dx < 0 ? 1 : -1);
       });
-      盤.addEventListener('wheel', function (ev) { if (Math.abs(ev.deltaX) > 40 && Math.abs(ev.deltaX) > Math.abs(ev.deltaY) * 2 && !(続く && 型 !== '月' && 型 !== '日')) { ev.preventDefault(); ずらす(ev.deltaX > 0 ? 1 : -1); } }, { passive: false });
+      盤.addEventListener('wheel', function (ev) { if (Math.abs(ev.deltaX) > 40 && Math.abs(ev.deltaX) > Math.abs(ev.deltaY) * 2 && 払えるか()) { ev.preventDefault(); ずらす(ev.deltaX > 0 ? 1 : -1); } }, { passive: false });
     })();
 
     // ---- 月
@@ -453,7 +490,7 @@
         並べ(その日(k)).forEach(function (o) {
           var 上 = Math.max(o.上, h0 * 60), 下 = Math.min(o.下, h1 * 60);
           if (下 <= h0 * 60) { 上 = h0 * 60; 下 = h0 * 60 + 20; } else if (上 >= h1 * 60) { 上 = h1 * 60 - 20; 下 = h1 * 60; }
-          var e = 予定の札(列, o.x, o);
+          var e = 予定の札(列, o.x, o, o.数 >= 2);
           e.style.top = ((上 - h0 * 60) * H / 60) + 'px'; e.style.height = Math.max(18, (下 - 上) * H / 60 - 2) + 'px';
           e.style.left = 'calc(' + (100 * o.列 / o.数) + '% + 1px)'; e.style.width = 'calc(' + (100 / o.数) + '% - 3px)';
         });
@@ -484,12 +521,17 @@
       }
     }
     function 今の線(線) { var d = new Date(), m = d.getHours() * 60 + d.getMinutes() - 見る時.始 * 60; 線.hidden = m < 0 || m > (見る時.終 - 見る時.始) * 60; 線.style.top = (m * H / 60) + 'px'; }
-    function 予定の札(親, x, o) {
+    function 予定の札(親, x, o, 細い) {
       var e = 要('div', 'sd-暦の予定', 親);
       e.style.setProperty('--色', x.色);
       if (x.中) e.setAttribute('data-中', '1');
-      if (!x.終日) 要('span', 'sd-暦の予定の時', e, x.時 + (x.終 ? '〜' + x.終 : ''));
-      要('span', 'sd-暦の予定の題', e, x.題 || '（題なし）');
+      // 版17（12-22 ケンジ「重なって細い予定は字が切れて読めない」）: 細い時は題名を先に、時は始めだけ。押すと全文
+      if (細い) { e.setAttribute('data-細い', '1'); 要('span', 'sd-暦の予定の題', e, x.題 || '（題なし）'); if (!x.終日) 要('span', 'sd-暦の予定の時', e, String(x.時).replace(/^0/, '')); }
+      else {
+        if (!x.終日) 要('span', 'sd-暦の予定の時', e, x.時 + (x.終 ? '〜' + x.終 : ''));
+        要('span', 'sd-暦の予定の題', e, x.題 || '（題なし）');
+      }
+      e.title = (x.終日 ? '終日' : x.時 + (x.終 ? '〜' + x.終 : '')) + ' ' + (x.題 || '') + (x.場 ? ' 📍' + x.場 : '');
       if (x.場 && o) 要('span', 'sd-暦の予定の場', e, '📍 ' + x.場);
       e.setAttribute('role', 'button'); e.tabIndex = 0; e.setAttribute('aria-label', (x.終日 ? '終日' : x.時) + ' ' + x.題);
       e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') 予定の紙(x); });
@@ -642,7 +684,7 @@
         暦.forEach(function (c) {
           var b = 要('button', 'sd-暦の丸', 丸帯, c.名 || 'カレンダー'); b.type = 'button'; b.style.setProperty('--色', 色(c.色));
           b.setAttribute('aria-pressed', 隠す.indexOf(c.id) < 0 ? 'true' : 'false');
-          b.onclick = function () { var i = 隠す.indexOf(c.id); if (i >= 0) 隠す.splice(i, 1); else 隠す.push(c.id); し.書く('予定の隠す暦', 隠す); b.setAttribute('aria-pressed', 隠す.indexOf(c.id) < 0 ? 'true' : 'false'); 描く(0); };
+          b.onclick = function () { 隠すを切りかえる(c.id); b.setAttribute('aria-pressed', 隠す.indexOf(c.id) < 0 ? 'true' : 'false'); };
         });
       }
       var 下 = 部.帯(設);
@@ -683,6 +725,14 @@
       var 頭 = 要('div', 'sd-暦の紙の頭', 紙);
       要('h3', 'sd-暦の紙の題', 頭, 新 ? '📅 予定を足す' : '📅 予定');
       var 閉 = 部.ボタン(頭, { 絵: '✕', 形: '丸', 題: 'とじる', 押す: 紙を閉じる }); 閉.classList.add('sd-暦の紙の閉'); 閉.setAttribute('aria-label', 'とじる'); // 版9: 閉じるは 部品のボタン（ほかの窓と同じ形）
+      if (!新) { // 版17: 押した予定の全文（題名・日と時間・場所・カレンダー名）を先に見せる
+        var 全 = 要('div', 'sd-暦の全文', 紙), 暦の名 = '', 暦の色 = x.色;
+        暦.forEach(function (c) { if (c.id === x.暦) { 暦の名 = c.名; 暦の色 = 色(c.色); } });
+        要('div', 'sd-暦の全文の題', 全, x.題 || '（題なし）');
+        var dd = 日に(x.日); 要('div', 'sd-暦の全文の行', 全, '🕒 ' + (dd.getMonth() + 1) + '/' + dd.getDate() + '（' + 曜[dd.getDay()] + '）' + (x.終日 ? ' 終日' : ' ' + x.時 + (x.終 ? '〜' + x.終 : '')));
+        if (x.場) 要('div', 'sd-暦の全文の行', 全, '📍 ' + x.場);
+        if (暦の名) { var 暦行 = 要('div', 'sd-暦の全文の行', 全); var 丸 = 要('span', 'sd-暦の切りの丸', 暦行); 丸.style.setProperty('--色', 暦の色); 暦行.appendChild(document.createTextNode(' ' + 暦の名)); }
+      }
       var 題 = 欄(紙, '題', 'text', 新 ? '' : x.題, '例: 打ち合わせ');
       var 終日行 = 要('label', 'sd-暦の終日の印', 紙); var 終日箱 = 要('input', '', 終日行); 終日箱.type = 'checkbox'; 終日箱.checked = !!終日だった; 要('span', '', 終日行, '終日');
       var 二つ = 要('div', 'sd-暦の二つ', 紙);

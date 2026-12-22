@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v18', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板'], 席: 'なし', 聞く: ['着替えた'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v19', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板'], 席: 'なし', 聞く: ['着替えた'], 出す: [] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -21,6 +21,11 @@
     // アプリで開く: LINE などのアプリのリンク。小窓は端末に渡す。ブラウザはそのまま開く
     アプリで開く: function (url) { url = String(url || ''); if (橋() && 呼ぶ('openOutside', [url]) !== undefined) return true; return タブで(url); },
     アプリを探す: function (q) { return 読む(呼ぶ('findApp', [String(q || '')]), []); },
+    // 版19（12-22 小窓 v2.7）: 入っているアプリの一覧 [{label,pkg}]・パッケージ名からアプリの名前と絵（96px の data:image/png）。まだない小窓では null・''
+    アプリが選べる: function () { var b = 橋(); return !!(b && typeof b.listApps === 'function'); },
+    アプリの一覧: function () { var a = 読む(呼ぶ('listApps'), null); return Array.isArray(a) ? a.filter(function (x) { return x && /^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/.test(String(x.pkg || '')); }).map(function (x) { return { label: String(x.label || x.pkg).slice(0, 40), pkg: String(x.pkg) }; }) : null; },
+    アプリの名前: function (pkg) { var v = 呼ぶ('appLabel', [String(pkg || '')]); return typeof v === 'string' ? v.trim().slice(0, 40) : ''; },
+    アプリの絵: function (pkg) { var v = 呼ぶ('appIcon', [String(pkg || '')]); return typeof v === 'string' && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v) && v.length < 60000 ? v : ''; },
     セツナを開く: function (url) {
       var a = window.宿のアプリ; if (a && typeof a.セツナを開く === 'function') { try { a.セツナを開く(url); return 'アプリの上'; } catch (e) { } }
       if (橋() && 呼ぶ('openOutside', [url]) !== undefined) return 'アプリ';
