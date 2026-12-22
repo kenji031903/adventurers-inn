@@ -13,7 +13,7 @@
 // 版3: 宿の部屋（読むだけ）の見本にも答える。
 // 版2: 質問箱（質問と🧪試し）・🔑 API の残り・ストックのまとめにも答える。
 // 本物の宿には何も書かない。ここで足した話は、この端末の中だけに残る。
-土台.塊を登録({ 名前: '見本の宿', 版: 'v18', 道具: ['口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '見本の宿', 版: 'v19', 道具: ['口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 見本の予定 = null, 見本の板 = null;
   function 見本の月(m) {
     function 二(n) { return ('0' + n).slice(-2); }
@@ -210,10 +210,10 @@
         { id: 'm1', 題: '（見本）チャットと声の新しい窓を試す', 済: false, 時: Date.now() - 3600e3 },
         { id: 'm2', 題: '（見本）ボイスメモを愛莉に渡す', 済: false, 時: Date.now() - 7200e3 },
         { id: 'm3', 題: '（見本）宿の飾りを確かめる', 済: true, 時: Date.now() - 86400e3, 済時: Date.now() - 1800e3 }] });
-      // 版17（12-22）: 受け渡し箱の見本。本物と同じ形（更新・大きさ・型・字）で、入口の2万字の止めもまねる。置いた物はこの開いている間だけ
+      // 版17（12-22）: 受け渡し箱の見本。本物と同じ形（更新・大きさ・型・字）で、入口の止め（1通 約8MBの字）もまねる。置いた物はこの開いている間だけ
       case '受け渡し箱': return 待つ(300, { 品: 見本の箱.map(function (x) { return { id: x.id, 名前: x.名前, 大きさ: x.大きさ, 更新: x.更新, 時: x.更新, 型: x.型, 字: x.文 != null }; }), 全部: 見本の箱.length });
       case '受け渡し箱に置く': {
-        if (JSON.stringify(データ || {}).length > 20000) return new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('大きすぎる')); }, 100); });
+        if (JSON.stringify(データ || {}).length > 8390608) return new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('大きすぎる')); }, 100); });
         var 置名 = String(d.名前 || '') || String(d.文 || '').trim().split('\n')[0].slice(0, 20) + '.txt';
         見本の箱.unshift({ id: 'b' + (++番) + 'x', 名前: 置名, 型: d.文 != null ? 'text/plain' : String(d.型 || ''), 文: d.文 != null ? String(d.文) : null, b64: d.b64 || '', 大きさ: d.文 != null ? String(d.文).length * 3 : Math.round(String(d.b64 || '').length * 0.75), 更新: Date.now() });
         return 待つ(300, { 名前: 置名, ms: 200 });
