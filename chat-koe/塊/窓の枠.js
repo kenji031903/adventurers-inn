@@ -16,7 +16,7 @@
 //  ・窓で開くのは台帳で 窓: true の塊（メニューの中身）。タブのページはいつも後ろにいて、窓を開いたまま字を打てる
 //  ・窓の形（場所と大きさ）は ページごとに しまう に覚える（版3: 狭い画面でも横も変えられる。はじめは横いっぱい）
 // どのページの窓も、ここの 着せる から生まれる（横）。土台は この口があれば窓で、なければ今までどおり全画面で見せる
-土台.塊を登録({ 名前: '窓の枠', 版: 'v11', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '窓の枠', 版: 'v12', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 狭い幅 = 700, 最小幅 = 220, 最小高 = 140, 二度押しms = 320, 上の番 = 10;
   // 版4: 左の札は1枚ずつ、上下に引いて動かせる（横には動かない）。離した所を窓ごとに覚える（しまう '札-窓の名'）。
   //   少ししか動かなければ「押した」＝窓をもどす。札の見た目は今の宿の引き出しのタブ（木の板にランタン）
@@ -82,6 +82,8 @@
     var 大 = document.createElement('button'); 大.className = 'wk-ボ'; 大.textContent = '□'; 大.setAttribute('aria-label', '最大化');
     var 閉 = document.createElement('button'); 閉.className = 'wk-ボ wk-閉'; 閉.textContent = '✕'; 閉.setAttribute('aria-label', '閉じる');
     var 十字 = document.createElement('button'); 十字.type = 'button'; 十字.className = 'wk-動かす'; 十字.textContent = '✣'; 十字.setAttribute('aria-label', '窓を動かす');
+    // 版12（12-22 ケンジ「メニューから開く窓に戻るボタン。一回一回開き直さなくていいように」）: 左はしに ‹ 戻る（1つ前の窓へ・無ければメニュー）
+    if (typeof o.戻る === 'function') { var 戻 = document.createElement('button'); 戻.type = 'button'; 戻.className = 'wk-ボ wk-戻る'; 戻.textContent = '‹'; 戻.setAttribute('aria-label', '戻る'); 戻.title = '戻る（1つ前の窓・メニュー）'; 戻.onclick = function (e) { e.stopPropagation(); o.戻る(); }; 帯.appendChild(戻); }
     帯.appendChild(題); 帯.appendChild(小); 帯.appendChild(大); 帯.appendChild(閉); // 版11: ✣ は帯に出さない（帯そのものが つかむ所）
     箱.insertBefore(帯, 箱.firstChild);
     var 角 = document.createElement('div'); 角.className = 'wk-角'; 角.setAttribute('aria-hidden', 'true'); 箱.appendChild(角);
