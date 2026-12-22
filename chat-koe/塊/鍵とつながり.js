@@ -1,3 +1,4 @@
+// 鍵とつながり 版14（12-22 夜）: 門の倉の行に、門から宿のサーバー（Google）を呼んだ今日の数（Google の UrlFetch は1日2万回まで）
 // 鍵とつながり 版13（12-22）: 🖌 絵を描く口 の行（きょう描ける残りの枚数）
 // 鍵とつながり 版10（12-22）: 🔊 子の声 の行が チャットの「パソコンの声が来なかった」記しも見る
 // 鍵とつながり（版9 12-22 ケンジ「接続はクロードみたいに設定にコネクト画面」: 段を 🔌 つながり にした。宿が頼る17か所を 🟢🟡🔴 で並べ、最後に通った時・止まったわけ・つなぎ直す・全部確かめる。切れが続くと自分でつなぎ直し、だめなら1回知らせて ⚙ に赤い点。鍵と速さは下の くわしく に畳んだ）
@@ -168,7 +169,7 @@
       });
       数.textContent = (赤 ? '🔴 ' + 赤 + ' つ切れているよ' : '🟢 ' + 緑 + ' つつながっているよ') + (倉で.length ? '・🟡 門の倉が今日いっぱい（朝9時に戻る）' : '');
       // v11: 今日 門の倉に何行書いたか（無料の分は1日10万行。7万行を超えたら 写しは書かないようにしてある）
-      if (道具.口.門がある()) 道具.口.門の帳({ 倉の数: true }).then(function (r) { if (r && typeof r.書いた行 === 'number') { var e = 表.querySelector('.kg-倉の数') || document.createElement('div'); e.className = 'kg-説 kg-倉の数'; e.textContent = '🏪 門の倉: 今日 ' + r.書いた行.toLocaleString() + ' 行書いたよ（無料の分は1日10万行・朝9時に戻る）' + (r.節約 ? '。多いので写しは控えているよ' : ''); 表.appendChild(e); } }, function () { });
+      if (道具.口.門がある()) 道具.口.門の帳({ 倉の数: true }).then(function (r) { if (r && typeof r.書いた行 === 'number') { var e = 表.querySelector('.kg-倉の数') || document.createElement('div'); e.className = 'kg-説 kg-倉の数'; e.textContent = '🏪 門の倉: 今日 ' + r.書いた行.toLocaleString() + ' 行書いたよ（無料の分は1日10万行・朝9時に戻る）' + (r.節約 ? '。多いので写しは控えているよ' : '') + (typeof r.宿を呼んだ === 'number' ? '\n📞 門から宿のサーバー（Google）を呼んだ数: 今日 ' + r.宿を呼んだ.toLocaleString() + ' 回（目安。Google は1日2万回まで）' : ''); e.style.whiteSpace = 'pre-line'; 表.appendChild(e); } }, function () { });
       点を置く();
     }
     全.onclick = function () { 全.disabled = true; 全.textContent = '確かめているよ…'; 全部試す().then(function () { 全.disabled = false; 全.textContent = '🔄 全部確かめる'; 描く(); }); };
