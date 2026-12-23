@@ -1,0 +1,22 @@
+name: グループの試し
+on: { push: { branches: [kumi2] } }
+permissions: { contents: write }
+concurrency: { group: kumi2, cancel-in-progress: true }
+jobs:
+  gamen:
+    strategy: { fail-fast: false, matrix: { t: [左の板 組 スマホ, 左の板 組 小さい小窓, 左の板 組 パソコン, 左の板 板 スマホ, 左の板 板 小さい小窓, 左の板 板 パソコン, メニュー 組, メニュー 初, メニュー 直, メニュー 絵, 構文, 通し, 閉じる, 最低限 左, 最低限 窓] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: timeout 90 sudo apt-get install -yq fonts-noto-color-emoji fonts-noto-cjk > /dev/null || true; mkdir -p /tmp/pw /tmp/shot && cd /tmp/pw && npm i --silent playwright@1.56
+      - env: { T: '${{ matrix.t }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
+        run: |
+          # 落ちても実行は成功で終える（けんじのスマホへ「Run failed」を送らないため）。結果は「結果:」の行
+          export NODE_PATH=/tmp/pw/node_modules CHROMIUM=/usr/bin/google-chrome FURUI=/tmp/furui; set -- $T
+          git worktree add -q /tmp/furui $(git merge-base HEAD origin/main); [ -n "$3" ] && export HABA="$3"
+          A=/tmp/shot; [ -n "$2" ] && A="/tmp/shot $2"; [ "$1" = 最低限 ] && A="- $2"
+          if node "chat-koe/試し/$1の試し.js" $A; then echo "結果: 通った"; else echo "結果: 落ちた"; fi
+      - if: startsWith(matrix.t, '左の板 組') && always()
+        run: cd /tmp/shot && git init -q -b "kumi-gamen-${{ strategy.job-index }}" . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com && git add -A && git commit -qm 写し --allow-empty && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "kumi-gamen-${{ strategy.job-index }}"
