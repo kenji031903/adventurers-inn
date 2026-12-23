@@ -1,4 +1,4 @@
-// 動画を服にする の画面の中身（版1）2026-12-23 セツナ。塊/動画を服に.js が、窓を初めて開いた時に読む
+// 動画を服にする の画面の中身（版2: 同じ服の切り抜きが2つある時の棚。どちらが作ったかと、前の方へ戻す）2026-12-23 セツナ。塊/動画を服に.js が、窓を初めて開いた時に読む
 //  上から: できた服を見くらべる（着せる・やり直し・いらない）→ 愛莉にお願いする（動画・だれ・服・動き）→ これまでに足した服
 window.動画を服にの中 = function (道具, 親) {
   var 部 = 道具.部品, し = 道具.しまう, 動 = 道具.動く絵, ポーズたち = ['立つ', '座る', '歩く', '話す', '寝る'], 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'];
@@ -8,7 +8,7 @@ window.動画を服にの中 = function (道具, 親) {
     var st = document.createElement('style'); st.id = 'fk-形';
     st.textContent = '.fk{max-width:760px;margin:0 auto}.fk [hidden]{display:none!important}.fk-列{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.fk .部-ボ[aria-pressed=true]{outline:3px solid var(--差し色);outline-offset:-1px;font-weight:700}' +
       '.fk-本{display:flex;gap:10px;align-items:flex-start;padding:8px;margin:0 0 8px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面)}.fk-本 video{width:72px;height:104px;object-fit:contain;background:#0003;border-radius:8px;flex:none}.fk-本>div{flex:1;min-width:0}.fk-本 .fk-列{margin:6px 0 0}.fk-名{font-size:13px;overflow-wrap:anywhere}' +
-      '.fk-比{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}.fk-比 figure{margin:0;text-align:center;font-size:13px;min-width:0}.fk-台{position:relative;height:min(52vh,420px);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border:1px solid var(--枠);border-radius:var(--角);background:var(--fk地,#2a2038)}' +
+      '.fk-比{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}.fk-比 figure{margin:0;text-align:center;font-size:13px;min-width:0}.fk-台{position:relative;height:min(44vh,420px);display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border:1px solid var(--枠);border-radius:var(--角);background:var(--fk地,#2a2038)}' +
       '.fk-台>video,.fk-台>img,.fk-台>canvas{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}.fk .部-見出し{margin-top:14px}.fk .部-ボ[data-形=大]{margin-left:0;margin-right:0;box-sizing:border-box;max-width:100%}.fk-棒{height:10px;border-radius:5px;background:var(--枠);overflow:hidden;margin:6px 0}.fk-棒 i{display:block;height:100%;width:0;background:var(--差し色);transition:width .2s}';
     document.head.appendChild(st);
   }
@@ -29,9 +29,10 @@ window.動画を服にの中 = function (道具, 親) {
     var 列 = 要('div', 'fk-列', c); x.ポーズ.forEach(function (p) { 押し(部.ボタン(列, { 字: p, 形: '小', 押す: function () { 見る動き[x.id] = p; 見くらべを描く(); } }), p === 動き); });
     var 比 = 要('div', 'fk-比', c); 比.style.setProperty('--fk地', (地々[地] || 地々[0])[1]);
     function 枠(字) { var f = 要('figure', '', 比), t = 要('div', 'fk-台', f); 要('figcaption', '', f, 字); return t; }
-    var 前 = 枠('前（もとの動画）'), v = 要('video', '', 前); v.muted = v.loop = v.playsInline = v.autoplay = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.src = '絵/動く服/' + encodeURIComponent('見くらべ') + '/' + encodeURIComponent(x.頭 + 動き + '.mp4') + '?v=' + x.印; v.onerror = function () { 前.textContent = ''; 部.空(前, 'もとの動画は無いよ'); };
     描き.push(動.出す(枠('後（切り抜いたあと）'), { 鍵: 'gh:' + x.頭 + 動き + '.webm' }));
+    // いま宿にある服と となり合わせで見くらべられるように、もとの動画は そのあとに置く
     var 今 = 動.組(x.子, x.服); if (今 && 今[動き]) 描き.push(動.出す(枠('いま宿にある服'), { 鍵: 今[動き].動く }));
+    var 前 = 枠('前（もとの動画）'), v = 要('video', '', 前); v.muted = v.loop = v.playsInline = v.autoplay = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.src = '絵/動く服/' + encodeURIComponent('見くらべ') + '/' + encodeURIComponent(x.頭 + 動き + '.mp4') + '?v=' + x.印; v.onerror = function () { 前.textContent = ''; 部.空(前, 'もとの動画は無いよ'); };
     var 色 = 要('div', 'fk-列', c); 地々.forEach(function (g, i) { 押し(部.ボタン(色, { 字: g[0], 形: '小', 押す: function () { 地 = i; し.書く('地', i); 見くらべを描く(); } }), i === 地); });
     var 帯 = 部.帯(c); 部.ボタン(帯, { 絵: '🎀', 字: '着せる', 形: '送る', 押す: function () { 着せる(x); } });
     部.ボタン(帯, { 絵: '🔁', 字: 'やり直してもらう', 押す: function () { 直.hidden = !直.hidden; if (!直.hidden) 言.focus(); } });
@@ -114,7 +115,11 @@ window.動画を服にの中 = function (道具, 親) {
   function 棚を描く() {
     棚面.textContent = ''; var l = 動.帳の一覧().filter(function (x) { return x.様子 !== '見てね'; }).reverse(); if (!l.length) return;
     部.見出し(棚面, '🧺 これまでに足した服'); var 一 = 部.一覧(棚面);
-    l.forEach(function (x) { 部.行(一, { 絵: x.様子 === '着る' ? '👗' : x.様子 === 'やり直し中' ? '🔁' : '📦', 題: x.子 + '・' + x.服 + '（' + x.ポーズ.join('・') + '）', 横: x.様子 === '着る' ? '宿にある（押すと外す）' : x.様子 === 'やり直し中' ? 'やり直し中（押すと見直す）' : '外してある（押すと見直す）', 押す: function () { 動.服を決める(x.id, x.様子 === '着る' ? 'やめる' : '見てね'); 道具.知らせ.出す(x.様子 === '着る' ? '「' + x.服 + '」を外したよ。押せば戻せるよ' : 'いちばん上に出したよ'); } }); });
+    l.forEach(function (x, i) { // 同じ服の切り抜きが2つある時は、新しい方（上の行）を着ている。古い方は控えで、押すとそちらに戻る
+      var 着 = x.様子 === '着る', 上 = 着 ? l.slice(0, i).filter(function (y) { return y.子 === x.子 && y.服 === x.服 && y.様子 === '着る'; }) : [];
+      部.行(一, { 絵: 着 ? (上.length ? '📦' : '👗') : x.様子 === 'やり直し中' ? '🔁' : '📦', 題: x.子 + '・' + x.服 + (x.作 ? '（' + x.作 + 'の切り抜き）' : '') + ' ' + x.ポーズ.join('・'), 横: 上.length ? '控え（押すとこっちに戻す）' : 着 ? '宿にある（押すと外す）' : x.様子 === 'やり直し中' ? 'やり直し中（押すと見直す）' : '外してある（押すと見直す）', 押す: function () {
+        if (上.length) { 上.forEach(function (y) { 動.服を決める(y.id, 'やめる'); }); return 着せる(x); }
+        動.服を決める(x.id, 着 ? 'やめる' : '見てね'); 道具.知らせ.出す(着 ? '「' + x.服 + '」を外したよ。押せば戻せるよ' : 'いちばん上に出したよ'); } }); });
   }
   塗る();
   return {

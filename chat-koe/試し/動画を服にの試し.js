@@ -1,5 +1,5 @@
 // 動画を服にする の試し（12-23）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/動画を服にの試し.js [写す先]
-// ・宿は本物のファイル。にせ物は 服の帳（見てね を1着足す。動画は 愛莉の服を借りる）と 受け渡し箱・手紙の口だけ
+// ・宿は本物のファイル。本物の帳に 見てね の服が残っていても 試しに混ざらないよう、本物の行は 着る にして読む。にせ物は 服の帳（見てね を1着足す。動画は 愛莉の服を借りる）と 受け渡し箱・手紙の口だけ
 const fs = require('fs'), path = require('path'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] || '';
 let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 500))); }
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.webm': 'video/webm', '.mp4': 'video/mp4' };
@@ -17,7 +17,7 @@ for (const x of 帳.服) for (const p of x.ポーズ) 見る('帳の ' + x.頭 +
       if (/【動画を服にする】/.test(送)) 手紙.push(道 + ' ' + 送);
       if (道 === '/_saki' && u.searchParams.get('塊') === '受け渡し箱') { const d = JSON.parse(送); if (/2of2$/.test(d.名前) && !箱だめ++) return q.fulfill({ status: 502, json: { わけ: '試しの止まり' } }); 箱.push([d.名前, d.b64.length]); return q.fulfill({ json: { 名前: d.名前 + '（済）', ms: 1 } }); }
       if (道 === '/_key') return q.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } }); if (道 === '/_kotae') return q.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } }); if (道.startsWith('/_')) return q.fulfill({ json: {} });
-      if (道.endsWith('服の帳.json')) return q.fulfill({ json: { 版: 1, 服: 帳.服.concat(仮の服) } });
+      if (道.endsWith('服の帳.json')) return q.fulfill({ json: { 版: 1, 服: 帳.服.map(x => Object.assign({}, x, { もう: '着る' })).concat(仮の服) } });
       let f = path.join(根, 道.replace('愛莉_試しの服_', '愛莉_スタークウェーサー_')); if (/動き5_愛莉_試し/.test(道)) f = path.join(根, 'chat-koe/絵', 道.split('/').pop().replace('動き5_愛莉_試しの服_', '動き2_愛莉_スタークウェーサー_')); if (f.endsWith('/')) f += 'index.html';
       if (!fs.existsSync(f)) return q.fulfill({ status: 404, body: '' }); return q.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
