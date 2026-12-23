@@ -370,10 +370,15 @@ export class YadoKura extends DurableObject {
       足す('日:' + 日, 1); this.時々('ai_kane', () => this.sql.exec("DELETE FROM ai_kane WHERE k < ?", '日:' + new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)), 864e5);
       return { ok: true };
     }
-    if (d.後) { 足す('週:' + 週, +d.usd || 0); return { ok: true }; }
+    if (d.後) {
+      足す('週:' + 週, +d.usd || 0);
+      if (d.強) { 足す('週強額:' + 週, +d.usd || 0); 足す('週強数:' + 週, 1); 足す('週強秒:' + 週, +d.秒 || 0); } // 12-24 頼み96: Sonnet の分だけ別にも数える（⚙ つながり に出す）
+      return { ok: true };
+    }
     // 12-22 夜 ヒナタの Gemini（無料の枠だけ）: 1日 ジェミニの日の上限 回まで。数は日本の日付で（Google の枠は太平洋時間の0時に戻るが、少なめに見る）
     if (d.ジェミニ) { if (読む('G日:' + 日) >= ジェミニの日の上限) return { ok: false, わけ: 'ヒナタ（Gemini）は今日はもう話しすぎ' }; 足す('G日:' + 日, 1); return { ok: true }; }
-    return { 週の額: 読む('週:' + AIの週()), 今日の回数: 読む('日:' + 日), 週の上限: AIの週の上限, ジェミニの今日: 読む('G日:' + 日), ジェミニの上限: ジェミニの日の上限 };
+    const 今週 = AIの週(), 強数 = 読む('週強数:' + 今週);
+    return { 強: 強数 ? { 数: 強数, 額: 読む('週強額:' + 今週), 秒: 読む('週強秒:' + 今週) / 強数 } : null, 週の額: 読む('週:' + 今週), 今日の回数: 読む('日:' + 日), 週の上限: AIの週の上限, ジェミニの今日: 読む('G日:' + 日), ジェミニの上限: ジェミニの日の上限 };
   }
   // 12-22 夜 手紙の口（ケンジ OK: 見張りの合鍵を手紙の口にも）: 宿の手紙と返事を、古い GAS（JSONの口・本館）を通さず門の倉で受け渡す。
   //   人（宿の画面）: 出す・見る・下げる・様子。合鍵（パソコンの見張り）: まだ・受けた・返事。手紙1通で倉に書くのは約3行（出す・受けた・返事）
@@ -514,6 +519,13 @@ function 返事(中, 様, 古さ) {
 //   人柄・台本の決まり・字の切り方は 本館の 塊_チャット_サーバー.gs の写し（変える時は両方）
 const 門で話す組 = { 'チャット/話す': 1, 'チャット/みんな': 1 };
 const AIの週の上限 = 10, AIの日の上限 = 600, AIの頭の型 = 'claude-haiku-5-5';
+// 12-24 頼み96（ケンジ「頼み96の実装お願い！」= 重い話だけ Sonnet）: 画面が 重さ:'重い' と 強い頭:true の両方を送った時だけ（円卓の会議のまとめ・Gemini で返せない時のヒナタへの重い話）。
+//   チャットの二段の1つ目（受けとりの一言）は 速さが大事で、答えはパソコンの愛莉が返すので Haiku のまま。
+//   Sonnet 5.6 は 考える働きを止められない（thinking: disabled は 400）ので 何も付けず、深さは 軽め（low）。考えた分も max_tokens に入るので 広めに取る
+//   落ちた・混んだ・25秒たった・断られた・からっぽ の時は Haiku で返し直す。それもだめなら 今までの道
+const AIの強い型 = 'claude-sonnet-5-6', AIの強い待ち = 25000, AIの強い字 = 3000;
+// 100万トークンあたりのドル（公式の料金表 2026-12-24 に確かめた）: 読・書・写しに置く（5分）・写しから読む
+const AIの値 = { 'claude-haiku-5-5': [0.10, 0.50, 0.125, 0.01], 'claude-sonnet-5-6': [2, 10, 2.5, 0.10] };
 const AIの人柄 = {
   愛莉: '愛莉: 明るく元気なお姉さん。けんじの幼なじみ。敬語なし。かわいくて少しメルヘンな言い方（〜♪、えへへ、♡ をときどき）。けんじをさりげなく気づかい、勇気づける。「はい」「了解しました」のような固い返事はしない。',
   ミスト: 'ミスト: 凛とした女騎士のようなお姉さん。けんじの幼なじみ。敬語なし。口ぐせは「むっ」「〇〇か。いいじゃないか」。強くて仕事ができるが、肉の話になると気がゆるむ。たまにデレる（べ、別に心配したわけじゃないからな）。上からすぎる言い方はしない。',
@@ -525,7 +537,7 @@ const AIのみんな = ['愛莉', 'ミスト', '奈央', 'ヒナタ'];
 const AIの台本の決まり = '今回は「みんな」と話す: 2〜4人のかけあいを、1行に1人「名前: セリフ」で3〜5行書く（1行20〜80字）。名前は 愛莉・ミスト・奈央・ヒナタ のどれか。同じ子が続けて話さない。';
 function AI字(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n); }
 function AIの週() { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
-function AIの額(u) { u = u || {}; return ((+u.input_tokens || 0) + (+u.cache_creation_input_tokens || 0) * 1.25 + (+u.cache_read_input_tokens || 0) * 0.1) * 0.10 / 1e6 + (+u.output_tokens || 0) * 0.50 / 1e6; }
+function AIの額(u, 型) { u = u || {}; const 値 = AIの値[型] || AIの値[AIの強い型]; return ((+u.input_tokens || 0) * 値[0] + (+u.output_tokens || 0) * 値[1] + (+u.cache_creation_input_tokens || 0) * 値[2] + (+u.cache_read_input_tokens || 0) * 値[3]) / 1e6; }
 // ---------------- 12-22 夜 ヒナタは Gemini（ケンジ: 個人のことではない調べもの・まとめ・事務さん役。無料の枠だけ）
 //   鍵は Cloudflare の秘密の値 GEMINI_KEY（2026年の新しい形 AQ. も、前の形も同じ呼び方で通る）。ヘッダ x-goog-api-key で送り、住所には載せない。
 //   無料の枠で送った文は Google の学習に使われる。だから 仕事の人のこと（利用者さん・ご家族・病気・住所・電話）や LINE らしい文が
@@ -553,6 +565,24 @@ async function ジェミニで(env, 頭, msgs) {
     }
   }
   return null;
+}
+// Claude を1回呼ぶ。{ j } か null（つながらない・鍵ちがい・混雑）。かかったお金は ここで記す
+async function クロードで(env, 主, 型, 頭, 時刻, msgs, 速) {
+  const 強 = 型 === AIの強い型, 始め = Date.now(), 記す = usd => 主.ai({ 後: true, 週: AIの週(), usd, 強, 秒: (Date.now() - 始め) / 1000 }).catch(() => { });
+  const 体 = Object.assign({ model: 型, max_tokens: 強 ? AIの強い字 : 速 ? 600 : 500 }, 強 ? { output_config: { effort: 'low' } } : { thinking: { type: 'disabled' } },
+    { system: [{ type: 'text', text: 頭, cache_control: { type: 'ephemeral' } }, { type: 'text', text: 時刻 }], messages: msgs });
+  let r, j = null;
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', Object.assign({ method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': String(env.ANTHROPIC_KEY).trim(), 'anthropic-version': '2023-06-01' }, body: JSON.stringify(体) }, 強 ? { signal: AbortSignal.timeout(AIの強い待ち) } : {}));
+    j = await r.json();
+  } catch (e) {
+    // 途中で待つのをやめた分も お金はかかりうるので、いちばん高い見積もりで数える（週の上限をこえないため）
+    if (強 && (!r || r.ok)) await 記す(AIの額({ input_tokens: JSON.stringify(体).length * 1.5, output_tokens: AIの強い字 }, 型));
+    return null;
+  }
+  if (!r.ok || !j) return null;
+  await 記す(AIの額(j.usage, 型));
+  return { j, 文: (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim() };
 }
 // 返すのは 答え（本館と同じ形）か null（門ではしない＝今の道へ）
 async function 門のAI(env, 組, データ文, 始めた) {
@@ -583,22 +613,24 @@ async function 門のAI(env, 組, データ文, 始めた) {
   const 前の守り = await 主.ai({ 前: true, 週: AIの週() });
   if (!前の守り.ok) return { 無: true, わけ: 前の守り.わけ };
   if (始めた) 始めた();
-  let r;
-  try {
-    r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': String(env.ANTHROPIC_KEY).trim(), 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: AIの頭の型, max_tokens: 速 ? 600 : 500, thinking: { type: 'disabled' }, system: [{ type: 'text', text: 頭, cache_control: { type: 'ephemeral' } }, { type: 'text', text: 時刻 }], messages: msgs }) });
-  } catch (e) { return null; } // つながらない → 今の道
-  let j = null; try { j = await r.json(); } catch (e) { j = null; }
-  if (!r.ok || !j) return null; // 鍵ちがい・混雑など → 今の道（本館）に任せる
-  try { await 主.ai({ 後: true, 週: AIの週(), usd: AIの額(j.usage) }); } catch (e) { }
-  if (j.stop_reason === 'refusal') return { 無: true, わけ: 'API が返事を断った' };
-  const t = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
+  let 答 = null, 強い = 速 && d.重さ === '重い' && d.強い頭 === true;
+  if (強い) {
+    答 = await クロードで(env, 主, AIの強い型, 頭, 時刻, msgs, 速);
+    if (!答 || !答.文 || 答.j.stop_reason === 'refusal' || 答.j.stop_reason === 'max_tokens') { // Sonnet がだめ → Haiku で返し直す（これも1回と数える）
+      答 = null; 強い = false; const もう一度 = await 主.ai({ 前: true, 週: AIの週() }); if (!もう一度.ok) return { 無: true, わけ: もう一度.わけ };
+    }
+  }
+  if (!答) 答 = await クロードで(env, 主, AIの頭の型, 頭, 時刻, msgs, 速);
+  if (!答) return null; // つながらない・鍵ちがい・混雑など → 今の道（本館）に任せる
+  if (答.j.stop_reason === 'refusal') return { 無: true, わけ: 'API が返事を断った' };
+  const t = 答.文;
   if (!t) return { 無: true, わけ: 'API の返事がからっぽ' };
   if (速) {
-    let 文 = AI字(t.replace(new RegExp('^\\s*' + だれ + '\\s*[:：]\\s*'), '').replace(/\*\*/g, ''), 会議 ? 400 : 150);
-    if (t.length > (会議 ? 400 : 150)) { const 終 = Math.max(文.lastIndexOf('。'), 文.lastIndexOf('！'), 文.lastIndexOf('？')); if (終 >= 29) 文 = 文.slice(0, 終 + 1); }
+    const 幅 = 会議 ? 400 : 強い ? 300 : 150; // 重い話は ヒナタ（Gemini）と同じ300字まで
+    let 文 = AI字(t.replace(new RegExp('^\\s*' + だれ + '\\s*[:：]\\s*'), '').replace(/\*\*/g, ''), 幅);
+    if (t.length > 幅) { const 終 = Math.max(文.lastIndexOf('。'), 文.lastIndexOf('！'), 文.lastIndexOf('？')); if (終 >= 29) 文 = 文.slice(0, 終 + 1); }
     if (!文) return { 無: true, わけ: '返事がからっぽ' };
-    return { だれ, 文, 道: '門' };
+    return 強い ? { だれ, 文, 道: '門', 頭: 'Sonnet' } : { だれ, 文, 道: '門' };
   }
   const 台本 = t.split('\n').map(s => /^\s*(愛莉|ミスト|奈央|ヒナタ)\s*[:：]\s*(.+)$/.exec(s.trim())).filter(Boolean).map(m => ({ だれ: m[1], 文: AI字(m[2].replace(/[*「」『』]/g, ''), 200) })).filter(x => x.文).slice(0, 6);
   const 文 = 台本.length ? '' : AI字(t.replace(/[*「」『』]/g, ''), 600);
@@ -708,7 +740,7 @@ async function 鍵を確かめる(env) {
   const g = await 見る(!!env.GEMINI_KEY, 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { 'x-goog-api-key': String(env.GEMINI_KEY || '').trim() });
   const 名々 = (x, k) => x && x.j && Array.isArray(x.j[k]) ? x.j[k].map(m => String(m.id || m.name || '').replace(/^models\//, '')) : [];
   const v = {
-    Anthropic: a && a.ok ? (名々(a, 'data').indexOf(AIの頭の型) >= 0 ? '通る' : '通るが ' + AIの頭の型 + ' が一覧に無い') : a,
+    Anthropic: a && a.ok ? ([AIの頭の型, AIの強い型].every(n => 名々(a, 'data').indexOf(n) >= 0) ? '通る（Haiku・Sonnet）' : '通るが ' + [AIの頭の型, AIの強い型].filter(n => 名々(a, 'data').indexOf(n) < 0).join('・') + ' が一覧に無い') : a,
     Gemini: g && g.ok ? (名々(g, 'models').some(n => ジェミニの型.indexOf(n) >= 0) ? '通る（' + ジェミニの型.filter(n => 名々(g, 'models').indexOf(n) >= 0).join('・') + '）' : '通るが 型が一覧に無い') : g
   };
   鍵の前 = { t: Date.now(), v }; return v;
