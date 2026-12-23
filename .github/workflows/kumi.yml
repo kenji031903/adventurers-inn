@@ -5,7 +5,7 @@ permissions: { contents: write }
 concurrency: { group: kumi, cancel-in-progress: false }
 jobs:
   gamen:
-    strategy: { fail-fast: false, matrix: { t: [メニュー 組, 雑談main] } }
+    strategy: { fail-fast: false, matrix: { t: [メニュー 組, メニュー 初, メニュー 直, メニュー 外, メニュー 絵, 構文, 通し, アプリの知らせ] } }
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
