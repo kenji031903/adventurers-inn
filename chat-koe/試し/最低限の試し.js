@@ -1,4 +1,4 @@
-// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|司|司声|切|外|窓|裏|束|左|約|設|卓|会|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|三|司|司声|切|外|窓|裏|束|左|約|設|卓|会|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
 // ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
@@ -460,6 +460,50 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     // ほかの端末（前の版）が裏の行だけを足しても 画面は動かない・閉じて開いても出ない
     前の('m8', '知らせ', '📨 作業係からの知らせ'); await p.close(); const q = await 一.開く(); await チャットへ(q); await 部屋へ(q, 'みんな'); await q.waitForTimeout(2500); t = await q.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.offsetParent !== null).map(e => e.innerText).join('\n')); 見る(幅名 + ' 閉じて開いても 出ない・本当の言葉は残る', !汚れ.test(t) && t.includes('終わったよ♪') && t.includes('鍵を作るのをお願い'), t.slice(0, 600));
     見る(幅名 + ' 裏: まちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close();
+  }
+  // ---------- 三: 3人の部屋（12-23）。愛莉とセツナの手紙と返しはここだけ・けんじの番だけ未読・@ で呼べる・前からある分も移る・ほかの入口でも同じ
+  if (!組 || 組 === '三') for (const [幅名, w, h, 小窓] of [['スマホ', 390, 800], ['小さい小窓', 330, 560, true], ['パソコン', 1280, 800]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    const 門 = 門を作る(), t0 = Date.now() - 5 * 36e5, 長 = '\n■1 ひとつめの作業\n' + '手順の長い行だよ。'.repeat(30) + '\n■2 ふたつめの作業\n' + '本文の細かい所。'.repeat(30); 門.写し = []; let 時 = t0;
+    const 番 = (言, 返, o = {}) => { 時 += 6e5; const a = { だれ: 言[0] === 'セ' ? '愛莉' : 'けんじ', 文: (言[0] === 'セ' ? '【セツナ】' : '') + 言[1], 時刻ms: 時, 書いたms: 時, 来た所: 'VSコード', 続き: '' }; if (言[0] !== 'セ') a.種 = 'けんじの言葉'; 門.写し.push(a); if (返) 門.写し.push({ だれ: '愛莉', 種: '愛莉の返事', 文: 返, 時刻ms: 時 + 1, 書いたms: 時 + 1, 来た所: 'VSコード', 続き: '' }); };
+    番(['け', 'けんじがパソコンで打った言葉'], 'けんじへの返事だよ。セツナの話も出るけど、けんじあて');
+    番(['セ', '愛莉へ、お願いが2つ。順番にね。' + 長], '【2つとも机に渡したよ♪ 動き出してる】\n\nやったこと\n- ' + '渡した中身の細かい話。'.repeat(20) + '\n\nけんじの番: なし♪');
+    番(['セ', '愛莉へ、もう1つ。短い手紙。'], '【止まってるの、けんじに1つだけ】\n\nやったこと\n- ' + '長い説明。'.repeat(30) + '\n\nけんじの番\n看板の色を変えていい？');
+    番(['け', '返事をもらっていない けんじの言葉'], ''); 番(['セ', '愛莉へ、まざる手紙だよ。'], 'まとめて返すね。けんじの分もセツナの分も');
+    // 前の版の宿が もう入れていた分（門の帳）: 手紙と返し
+    const 前の = (id, だれ, 文, ms, 間) => 門.帳.set(id, { x: Object.assign({ id, だれ, 文, 時: ms, 更: ms, 道: '写し', 状態: '', 部屋: '開発', 写し: '開発|' + ms + '|愛莉|' + (だれ === 'セツナ' ? '【セツナ】' : '') + 文.slice(0, 30) }, 間 || {}), t: ++門.時計 });
+    前の('o1', 'セツナ', '前からあるセツナの手紙', t0 - 9e5); 前の('o2', '愛莉', '前からある愛莉の返し', t0 - 9e5 + 1); 前の('o3', '愛莉', '前からあるけんじへの返事', t0 - 5e5);
+    門.共['揃え'] = { 時: 1000, 値: { 'チャット/既読': { 時: Date.now() + 6e5, 値: { 三人: t0, 愛莉: t0 - 1e3 } } } };
+    const 橋 = 小窓 ? () => { window.YadoKomado = window.YadoKomado || { version: () => '3.2' }; } : null;
+    const 一 = await 端末(門, w, h, 橋), p = await 一.開く(); await チャットへ(p); await p.waitForTimeout(3500);
+    const 行 = (p, n) => p.evaluate(n => { const e = document.querySelector('.ch-部屋の行[data-部屋="' + n + '"]'); return e ? { 名: e.querySelector('.ch-部屋の名').textContent, 一: e.querySelector('.ch-部屋の一').textContent, 数: +(e.querySelector('.ch-部屋の数') || {}).textContent || 0, 顔: e.querySelectorAll('.sn-顔 .顔の丸').length } : null; }, n);
+    let a = await 行(p, '三人'); 見る(幅名 + ' 一覧に3人の部屋・未読は けんじの番 の1つだけ・その文が見える', a && a.名 === '3人の部屋' && a.数 === 1 && /けんじの番: 看板の色/.test(a.一) && a.顔 === 2, a); await 写す(p, '三_' + 幅名 + '_一覧');
+    await 部屋へ(p, '三人'); let L = await 泡(p); const 部 = L.join('\n');
+    見る(幅名 + ' 手紙と返しが そろって出る（前からある分も）', ['前からあるセツナの手紙', '前からある愛莉の返し', 'お願いが2つ', '2つとも机に渡した', 'もう1つ', '止まってるの', 'まざる手紙', 'まとめて返すね'].every(x => 部.includes(x)), L);
+    見る(幅名 + ' けんじへの返事は入らない', !/けんじへの返事だよ|前からあるけんじへの返事|返事をもらっていない/.test(部), L);
+    見る(幅名 + ' 長い手紙はたたんで 見出しだけ・けんじの番は見える', !/手順の長い行/.test(部) && /ひとつめの作業/.test(部) && /けんじの番: 看板の色を変えていい/.test(部) && !/けんじの番: なし/.test(部), 部.slice(0, 900)); await 写す(p, '三_' + 幅名 + '_部屋');
+    const 押す = p.locator('.sn-全文:visible').first(); await 押す.click(); await p.waitForTimeout(300); 見る(幅名 + ' 押すと全文・もう一度でたたむ', (await 泡(p)).some(x => /手順の長い行/.test(x)) && await (async () => { await 写す(p, '三_' + 幅名 + '_全文'); await p.locator('.sn-全文[aria-expanded="true"]').first().click(); await p.waitForTimeout(300); return !(await 泡(p)).some(x => /手順の長い行/.test(x)); })());
+    見る(幅名 + ' 横にはみ出さない', await p.evaluate(() => { const c = document.querySelector('.ch-列'); return c.scrollWidth <= c.clientWidth + 1 && [...document.querySelectorAll('.ch-宛先の札')].filter(e => e.offsetParent).every(e => e.getBoundingClientRect().right <= innerWidth + 1); }));
+    const 札々 = await p.evaluate(() => [...document.querySelectorAll('.ch-宛先の札')].filter(e => e.offsetParent).map(e => e.textContent)); 見る(幅名 + ' 宛先の札は おまかせ・愛莉・セツナ だけ', 札々.join() === '✨ おまかせ,@愛莉,@セツナ', 札々);
+    await 部屋へ(p, '愛莉'); L = await 泡(p); 見る(幅名 + ' 愛莉の個別: けんじへの返事だけ・まざった返しは残す', L.some(x => /けんじへの返事だよ/.test(x)) && L.some(x => /前からあるけんじへの返事/.test(x)) && L.some(x => /まとめて返すね/.test(x)) && !L.some(x => /前からある愛莉の返し|机に渡した|止まってるの/.test(x)), L); await 写す(p, '三_' + 幅名 + '_愛莉');
+    await 部屋へ(p, 'セツナ'); L = await 泡(p); 見る(幅名 + ' セツナの個別に 手紙が出ない', !L.some(x => /手紙|お願いが2つ/.test(x)), L);
+    await p.waitForTimeout(2500); const 帳 = () => [...門.帳.values()].map(v => v.x); 見る(幅名 + ' 記録は消えていない・印だけ付く', ['o1', 'o2', 'o3'].every(k => 帳().some(x => x.id === k && !x.重なり)) && 帳().find(x => x.id === 'o2').間 === '返し' && !帳().find(x => x.id === 'o3').間 && 帳().filter(x => x.間 === '両').length === 1, 帳().map(x => [x.だれ, x.文.slice(0, 14), x.間]));
+    a = await p.evaluate(() => { const m = [...document.querySelectorAll('.ch-頭の戻る')].find(e => e.offsetParent); if (m) m.click(); }).then(() => p.waitForTimeout(300)).then(() => 行(p, '三人')); 見る(幅名 + ' 読んだら未読は消える', a.数 === 0, a);
+    // 話す: 「いいよ」は けんじの番 の返事として パソコンの愛莉へ・1回だけ
+    await 部屋へ(p, '三人'); 門.預 = []; 門.すぐ = []; await 話す(p, 'いいよ、進めて', 8500);
+    const 文々 = () => 門.預.map(d => String(d.本文)); 見る(幅名 + ' 宛先なしの「いいよ」は 待っている愛莉へ1通・番の中身も届く', 門.預.length === 1 && /【宛先: 愛莉】（みんなの部屋＝けんじ・愛莉・セツナの3人の部屋/.test(文々()[0]) && /看板の色を変えていい/.test(文々()[0]) && /いいよ、進めて/.test(文々()[0]), 文々().map(x => x.slice(-400)));
+    門.返事 = { ['20261222-120000-ab' + (10 + 門.預.length)]: { 状態: '済み', 本文: '進めたよ、この部屋の返事', 差出人: '愛莉', 進み: [] } }; await p.waitForTimeout(6500); 見る(幅名 + ' 返事も この部屋に1つだけ', (await 泡(p)).filter(x => /この部屋の返事/.test(x)).length === 1 && 帳().filter(x => /この部屋の返事/.test(x.文)).every(x => x.間 === '三人'), await 泡(p)); 門.返事 = null;
+    // 両方へ・セツナへ
+    門.預 = []; await 話す(p, '@愛莉 @セツナ 窓の色はどれがいいと思う？教えて', 8500); 見る(幅名 + ' 2人を呼ぶと それぞれに1通ずつ（合わせて2通）', 門.預.length === 2 && 文々().filter(x => /【宛先: セツナ】/.test(x)).length === 1 && 文々().filter(x => /【宛先: 愛莉・セツナ】/.test(x)).length === 1 && 文々().every(x => /3人の部屋/.test(x)), 文々().map(x => x.slice(0, 200)));
+    門.預 = []; await 話す(p, 'セツナ、画面の並びを見てほしいな', 2500); 見る(幅名 + ' 名前で呼ぶと その子へ', 門.預.length === 1 && /【宛先: セツナ】/.test(文々()[0]), 文々());
+    await p.waitForTimeout(2000); const 書いた = 帳().filter(x => x.だれ === 'けんじ' && /いいよ、進めて|窓の色|画面の並び/.test(x.文)); 見る(幅名 + ' この部屋で書いた言葉は この部屋だけ', 書いた.length === 3 && 書いた.every(x => x.間 === '三人'), 書いた);
+    // パソコンの写しで 自分の手紙と返事が戻って来ても、2つ並ばない・個別に出ない。別の入口でも同じ
+    const m2 = Date.now(), id2 = '20261223-160000-zz11'; 門.写し.push({ だれ: 'けんじ', 種: 'けんじの言葉', 文: '（返事の形: 見本）\n' + '（この相談の話し手は 愛莉。' + '口調の説明。'.repeat(80) + '）\n【宛先: 愛莉】（みんなの部屋＝けんじ・愛莉・セツナの3人の部屋。この返事はセツナも読む）\nいいよ、進めて', 時刻ms: m2, 書いたms: m2, 来た所: '本館', 続き: id2 }, { だれ: '愛莉', 種: '愛莉の返事', 文: 'ありがとう、進めるね。部屋で書いた分への返事', 時刻ms: m2 + 5, 書いたms: m2 + 5, 来た所: '本館', 続き: id2 });
+    const 二 = await 端末(門, w, h, 橋), q = await 二.開く(); await チャットへ(q); await q.waitForTimeout(4000); await 部屋へ(q, '三人'); L = await 泡(q);
+    見る(幅名 + ' 別の入口: 同じ話・書いた言葉は1つ・返事もこの部屋', L.filter(x => /いいよ、進めて/.test(x)).length === 1 && L.some(x => /部屋で書いた分への返事/.test(x)) && L.some(x => /前からある愛莉の返し/.test(x)), L); await 写す(q, '三_' + 幅名 + '_別の入口');
+    await 部屋へ(q, '愛莉'); L = await 泡(q); 見る(幅名 + ' 別の入口: 愛莉の個別には出ない', !L.some(x => /いいよ、進めて|部屋で書いた分|前からある愛莉の返し|机に渡した/.test(x)), L);
+    // さがす
+    await q.evaluate(() => { const m = [...document.querySelectorAll('.ch-頭の戻る')].find(e => e.offsetParent); if (m) m.click(); }); await q.locator('.ch-さがす').fill('ひとつめの作業'); await q.waitForTimeout(500); const 探 = await q.evaluate(() => (document.querySelector('.ch-探しの行 .ch-部屋の名') || {}).textContent); await q.locator('.ch-探しの行').first().click(); await q.waitForTimeout(600); 見る(幅名 + ' さがすから 3人の部屋で開く', /3人の部屋/.test(探) && await q.evaluate(() => /おまかせ/.test([...document.querySelectorAll('.ch-宛先の札')].filter(e => e.offsetParent).map(e => e.textContent).join())), 探);
+    const 配 = await q.evaluate(() => /⚠ 配線/.test(document.body.innerText)); 見る(幅名 + ' 三: まちがいなし・⚠ 配線 なし', !p.誤.length && !q.誤.length && !配, [p.誤, q.誤, 配]); await 一.ctx.close(); await 二.ctx.close();
   }
   // ---------- 司: 司令室は初めは出さない（12-23）。記録は残る・⚙ で戻る・外す・端末をまたぐ・司令室でしか見えなかった物が 1対1 で見える
   if (!組 || 組 === '司') for (const [幅名, w, h] of [['スマホ', 390, 800], ['小さい小窓', 330, 560], ['パソコン', 1280, 800]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {

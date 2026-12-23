@@ -2057,3 +2057,10 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 /* 回せる部屋の子の止まった絵: 寄っても塗り直さない（絵の置き場をふやさない）。動く絵が出ている間は 見えないが、押す所として残す */
 .立-立つ .広-子:not([data-動く]) .広-体{will-change:transform}
 .広-根[data-立体]{background:#24150b}
+
+/* 三人の部屋 v1（12-23 けんじ「おれと愛莉とセツナ3人の部屋」）: 一覧の2人の顔・たたんだ手紙 */
+.sn-顔{position:relative;display:inline-block;flex:0 0 auto;width:var(--組の大きさ,40px);height:var(--組の大きさ,40px)}
+.ch-部屋の行 .sn-顔 .顔の丸{position:absolute;left:0;top:0;--顔の大きさ:calc(var(--組の大きさ,40px)*.68)!important;box-shadow:0 0 0 2px var(--面,#fffaf0)}
+.ch-部屋の行 .sn-顔 .顔の丸+.顔の丸{left:auto;top:auto;right:0;bottom:0}
+.awa-行[data-たたみ="閉"] .awa-文{white-space:pre-line}
+.sn-全文{display:block;margin:6px 0 0;padding:0 12px;min-height:34px;border:1px solid currentColor;border-radius:17px;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:700;opacity:.75;cursor:pointer}

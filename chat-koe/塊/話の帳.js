@@ -1,3 +1,4 @@
+// 話の帳 版14（12-23 3人の部屋）: 行に 間（3人の部屋の行の印。塊/三人の部屋.js）を持たせる。「あなたは話す係の愛莉」の立て直しの決まり文句も裏の行に
 // 話の帳 版13（12-23）: 下書き（《下書き》の返事）も表に出さない
 // 話の帳 版12（12-22）: 「文書:」の行の直しは帳に入れず、合図 文書の返事 で いっしょに書く の窓へ。文書の手紙と直しの写しは表に出さない
 // 話の帳 版11（12-22 夜 けんじ「自動クリアの前後の引き継ぎの文を出さないで。裏で動く仕組みは表に出ない方が読みやすい」）: 裏の行（会話の引き継ぎ・作業係・裏のコマンド・机の知らせ・愛莉を自動で立て直す決まり文句）は、
@@ -12,10 +13,10 @@
 // 話の帳（版2: 行に 部屋（開発・株・副業・日常・API）をしまう。前の話は同じ部屋だけ。部屋のない古い行は 開発）
 // 話の帳（版1）: チャットも声で話すも、話はここ1か所にしまう（横）。ほかの塊は 道具.話 から借りる
 // 話の帳（版6: 12-21 差し込む行にも 宛先・鈴（セツナの帳の手紙 id）を持たせる。どの入口でも同じセツナの話を出すため）
-土台.塊を登録({ 名前: '話の帳', 版: 'v13', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた', '文書の返事'] }, function (道具) {
+土台.塊を登録({ 名前: '話の帳', 版: 'v14', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた', '文書の返事'] }, function (道具) {
   var 上限 = 500, 雑談の上限 = 200, 裏の上限 = 200; // 裏の行は別に数える（本当の話の500行を押し出さない）
   // 裏の行か: パソコンの愛莉の会話の写しに混ざる、仕組みの文。写しで入った行（道 '写し'）だけを見る。けんじが宿で打った言葉には当てない
-  var 裏の知らせ = /^📨 /, 裏の頼み = /^\s*(?:(?:（返事の形[^）]*）\s*)?【文書の窓】|あなたはメインの愛莉(?:（このチャットの名前は|が裏で建てた)|（自動[）・]|続き。\s*node 塊\/|<task-notification|\[SYSTEM NOTIFICATION|This session is being continued)/, 裏の英語 = /which you asked to be notified about,\s*is idle now|automated notice|not a message from a person/i;
+  var 裏の知らせ = /^📨 /, 裏の頼み = /^\s*(?:(?:（返事の形[^）]*）\s*)?【文書の窓】|あなたは(?:メイン|話す係)の愛莉(?:（このチャットの名前は|が裏で建てた)|（自動[）・]|続き。\s*node 塊\/|<task-notification|\[SYSTEM NOTIFICATION|This session is being continued)/, 裏の英語 = /which you asked to be notified about,\s*is idle now|automated notice|not a message from a person/i;
   function 裏の行か(x) {
     if (!x || x.道 !== '写し' || x.部屋 === '雑談') return false;
     var t = String(x.文 || '');
@@ -89,6 +90,7 @@
       var 行 = { id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), だれ: String(だれ), 文: String(文 || ''), 時: Date.now(), 道: o.道 || '', 状態: o.状態 || '', 手紙: o.手紙 || '', 裏: !!o.裏, 部屋: o.部屋 ? String(o.部屋) : '' };
       if (Array.isArray(o.宛先) && o.宛先.length) 行.宛先 = o.宛先.slice(0, 6).map(String); // 版: みんなの部屋で誰あての行か（個別の窓はこれで見分ける）
       if (Array.isArray(o.荷) && o.荷.length) 行.荷 = o.荷.slice(0, 6).map(function (x) { return { 名前: String(x && x.名前 || '').slice(0, 60), 型: String(x && x.型 || '').slice(0, 60) }; });
+      if (o.間) 行.間 = String(o.間);
       行.更 = 行.時;
       行々.push(行); if (行々.length > 上限) 行々 = 切る(行々); 書く(); 出したい(行.id);
       道具.掲示板.出す(道具.合図.話が増えた, { 行: 行, 出し手: 出し手 || '' });
@@ -106,7 +108,7 @@
       新 = (Array.isArray(新) ? 新 : []).filter(function (x) { return x && x.文 && !裏の行か({ 道: '写し', だれ: String(x.だれ), 文: x.文, 部屋: x.部屋 }); }); // 裏の行は入れない（門への書きこみも減る）
       if (!新.length) return 0;
       var 入れた = [];
-      新.forEach(function (x) { 行々.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), だれ: String(x.だれ), 文: String(x.文), 時: +x.時 || Date.now(), 道: '写し', 状態: '', 手紙: '', 裏: false, 部屋: String(x.部屋 || ''), 写し: String(x.写し || '') }); if (x.頼み && typeof x.頼み === 'object') 行々[行々.length - 1].頼み = x.頼み; if (Array.isArray(x.宛先) && x.宛先.length) 行々[行々.length - 1].宛先 = x.宛先.slice(0, 6).map(String); if (x.鈴) 行々[行々.length - 1].鈴 = String(x.鈴); if (x.声id) 行々[行々.length - 1].声id = String(x.声id).slice(0, 80); });
+      新.forEach(function (x) { 行々.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), だれ: String(x.だれ), 文: String(x.文), 時: +x.時 || Date.now(), 道: '写し', 状態: '', 手紙: '', 裏: false, 部屋: String(x.部屋 || ''), 写し: String(x.写し || '') }); if (x.頼み && typeof x.頼み === 'object') 行々[行々.length - 1].頼み = x.頼み; if (Array.isArray(x.宛先) && x.宛先.length) 行々[行々.length - 1].宛先 = x.宛先.slice(0, 6).map(String); if (x.鈴) 行々[行々.length - 1].鈴 = String(x.鈴); if (x.間) 行々[行々.length - 1].間 = String(x.間); if (x.声id) 行々[行々.length - 1].声id = String(x.声id).slice(0, 80); });
       行々.slice(-新.length).forEach(function (y) { y.更 = y.時; 入れた.push(y.id); });
       行々 = 行々.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return ((a[0].時 || 0) - (b[0].時 || 0)) || (a[1] - b[1]); }).map(function (a) { return a[0]; });
       if (行々.length > 上限) 行々 = 切る(行々); 書く(); 入れた.forEach(出したい);
