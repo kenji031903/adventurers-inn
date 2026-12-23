@@ -1568,9 +1568,9 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .awa-顔[data-動く] video{opacity:1}
 .awa-顔[data-動く] img{opacity:0}
 .awa-顔の空き{visibility:hidden;height:1px;border:0;box-shadow:none}
-.awa-体{flex:0 1 auto;min-width:0;max-width:calc(100% - 48px);display:flex;flex-direction:column;align-items:flex-start}
+.awa-体{flex:0 1 auto;min-width:0;max-width:min(calc(100% - 48px),640px);display:flex;flex-direction:column;align-items:flex-start}
 .awa-並び{display:flex;align-items:flex-end;gap:5px;max-width:100%;min-width:0}
-.awa-行[data-だれ=自分] .awa-並び{flex-direction:row-reverse;max-width:86%}
+.awa-行[data-だれ=自分] .awa-並び{flex-direction:row-reverse;max-width:min(86%,640px)}
 .awa-並び>.awa{max-width:calc(100% - 40px)}
 .awa-行[data-だれ=相手] .awa{border-radius:4px 16px 16px 16px}
 .awa-行[data-だれ=相手][data-続き] .awa{border-radius:16px}
@@ -1735,7 +1735,7 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 html.土台-つながり切れ [data-タブ="設定"]{position:relative}
 html.土台-つながり切れ [data-タブ="設定"]::after{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#e53935;box-shadow:0 0 0 2px var(--面)}
 html.土台-つながり切れ .ma-子::after{content:"";position:absolute;top:6%;right:12%;width:12px;height:12px;border-radius:50%;background:#e53935;box-shadow:0 0 0 2px #fff;pointer-events:none}
-/* ===== v40 Duet の形（html[data-並び=duet]）: チャット・進捗・書庫を 下の棒（狭い）／左の棒（広い 900px〜）で切りかえる ===== */
+/* ===== v40 Duet の形（html[data-並び=duet]）: チャット・進捗・書庫を 下の棒で切りかえる（土台 v67 から パソコンも同じ形。幅で変わるのは 一覧と話を並べるかどうかだけ） ===== */
 .土台-札の絵{font-weight:400;margin-right:3px}
 html[data-並び=duet] .土台-札たち>[data-ページ名="チャット"]{order:1}
 html[data-並び=duet] .土台-札たち>[data-ページ名="進捗"]{order:2}
@@ -1750,43 +1750,26 @@ html[data-並び=duet] .土台-札たち>.土台-札[aria-current=page]::before,
 html[data-並び=duet] .shk-札 .shk-札の数,.ch-棒の数{position:absolute;top:3px;left:calc(50% + 8px);right:auto;min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#d9433a;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;text-shadow:none}
 .ch-棒の数[hidden]{display:none}
 html:not([data-並び=duet]) .ch-棒の数{display:none}
-@media (min-width:900px){
-  html[data-並び=duet] .土台-話す{display:grid;grid-template-columns:76px 1fr;grid-template-rows:auto 1fr}
-  html[data-並び=duet] .土台-話す[hidden]:not([data-閉じ中]){display:none}
-  html[data-並び=duet] .土台-話す頭{grid-column:1 / -1}
-  html[data-並び=duet] .土台-話す .土台-札たち{grid-column:1;grid-row:2;flex-direction:column;justify-content:flex-start;gap:6px;padding:10px 6px;border-top:0;border-right:2px solid var(--濃茶,#3b2412)}
-  html[data-並び=duet] .土台-札たち>.土台-札,html[data-並び=duet] .土台-札たち>.shk-札.土台-札の席{flex:0 0 auto;width:62px;height:60px}
-  html[data-並び=duet] .土台-札たち>.土台-札[aria-current=page]::before{top:20%;bottom:20%;left:-6px;right:auto;width:3px;height:auto}
-  html[data-並び=duet] .土台-話す .土台-中{grid-column:2;grid-row:2;min-width:0}
-}
 /* 板札（部品 v16）: 上の4行の「下のタブ」の形を、ほかの所（⚙ 設定）でも借りる。並べ方だけここ: 狭い所は2段・広い所は1段。どの札も同じ幅 */
 .板札たち{display:grid;grid-template-columns:repeat(var(--板の半分,5),minmax(0,1fr));gap:6px 2px;padding:6px 6px 5px;background:var(--木の面,#6b4a2b);border-bottom:2px solid var(--濃茶,#3b2412)}
 .板札{font-family:inherit;cursor:pointer;box-sizing:border-box}
 .板札 .土台-札の名{white-space:nowrap}
 .板札:active{background:#ffffff26}
 @media (hover:hover){.板札:not([aria-current=page]):hover{background:#ffffff14}}
-/* 土台 v63 左のメニュー: 左の品（いっしょに書く・ホワイトボード・メモ）は、広い時は左の棒のタブの下。狭い時は チャットの一覧の左の細い棒（下の棒のタブは出したまま） */
+/* 土台 v63 左のメニュー: 左の品（いっしょに書く・ホワイトボード・メモ）は、チャットの一覧の左の細い棒（下の棒のタブは出したまま） */
 .土台-左の品,.土台-左棒{display:none}
 .土台-左の品{order:10;flex:0 0 auto;width:62px;min-height:60px;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0;border:0;border-radius:10px;background:transparent;color:#f3e2c2;text-shadow:0 1px 2px #0008;font:inherit;font-size:10.5px;font-weight:700;line-height:1.2;text-align:center;position:relative;cursor:pointer}
 .土台-左の品 .土台-札の名{max-width:62px;word-break:keep-all;overflow-wrap:break-word}
 .土台-左の品 .土台-札の絵{font-size:21px;margin:0;font-weight:400}
 .土台-左の品:active{background:#ffffff26}
 @media (hover:hover){.土台-左の品:hover{background:#ffffff14}}
-@media (min-width:900px){
-  html[data-並び=duet] .土台-左の品{display:flex}
-  html[data-並び=duet] .土台-話す .土台-札たち{overflow-y:auto;overflow-x:hidden}
-  .土台-左の品の頭{margin-top:7px}
-  .土台-左の品の頭::before{content:"";position:absolute;top:-7px;left:6px;right:6px;height:1px;background:#f3e2c255}
-}
-@media (max-width:899.98px){
-  html[data-据え] .土台-話す{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
-  html[data-据え] .土台-話す[hidden]:not([data-閉じ中]){display:none}
-  html[data-据え] .土台-話す頭,html[data-据え] .土台-話す .土台-札たち{grid-column:1 / -1}
-  html[data-据え] .土台-話す .土台-中{grid-column:2;grid-row:2;min-width:0}
-  html[data-据え] .土台-話す .土台-札たち{grid-row:3}
-  html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;box-sizing:border-box;border-right:2px solid var(--濃茶,#3b2412);background:var(--木の面,#6b4a2b);overflow-y:auto;overflow-x:hidden}
-  .土台-左棒>.土台-左の品{display:flex}
-}
+html[data-据え] .土台-話す{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+html[data-据え] .土台-話す[hidden]:not([data-閉じ中]){display:none}
+html[data-据え] .土台-話す頭,html[data-据え] .土台-話す .土台-札たち{grid-column:1 / -1}
+html[data-据え] .土台-話す .土台-中{grid-column:2;grid-row:2;min-width:0}
+html[data-据え] .土台-話す .土台-札たち{grid-row:3}
+html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;box-sizing:border-box;border-right:2px solid var(--濃茶,#3b2412);background:var(--木の面,#6b4a2b);overflow-y:auto;overflow-x:hidden}
+.土台-左棒>.土台-左の品{display:flex}
 /* チャット v48: 部屋の一覧 → 話（広い時は横に並べる） */
 .ch-duet:not([hidden]){display:flex!important;flex-direction:row!important;height:100%;min-height:0}
 .ch-duet>.ch-部屋一覧{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--面)}

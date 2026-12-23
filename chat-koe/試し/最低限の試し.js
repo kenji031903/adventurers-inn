@@ -1,4 +1,4 @@
-// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|切|外|窓|裏|束|左|約|設|卓|会|掲]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|切|外|窓|裏|束|左|約|設|卓|会|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
 // ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
@@ -36,6 +36,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
           if (組 === '根幹/引き出しを見る') { const 返 = {}; (d.ids || []).forEach(k => { if (門.返事 && 門.返事[k]) 返[k] = 門.返事[k]; }); return r.fulfill({ json: { 起きてる: true, 返事: 返 } }); }
           if (組 === 'チャット/話す' || 組 === 'チャット/みんな') { 門.すぐ.push(d); if (門.待たせる) await 門.待たせる(d); if (門.すぐだめ && 門.すぐだめ(d)) return r.fulfill({ json: { 無: true, わけ: '試しのお休み' } }); return r.fulfill({ json: { 文: 門.返し ? 門.返し(d) : '試しの返事だよ。', だれ: d.子 || '愛莉' } }); }
           if (/預けた手紙$/.test(組)) { if (門.手紙遅い) { await new Promise(f => setTimeout(f, 門.手紙遅い)); if (門.手紙捨てる) return r.abort().catch(() => { }); } 門.預.push(d.データ || d); if (門.手紙だめ > 0) { 門.手紙だめ--; return r.fulfill({ status: 502, json: { わけ: '宿 429' } }); } return r.fulfill({ json: { 受けた: true, 答え: { id: '20261222-120000-ab' + String(10 + 門.預.length) } } }); }
+          { const 返 = 門.宿 && 門.宿(組, d.データ || d); if (返) return r.fulfill({ json: 返 }); }
           return r.fulfill({ status: 502, json: { わけ: '試し' } });
         }
         return r.fulfill({ status: 404, json: { わけ: '試し' } });
@@ -317,6 +318,30 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     if (process.env.TANE) { 門.知らせ = JSON.parse(fs.readFileSync(process.env.TANE, 'utf8')).map(x => ({ id: x[0].slice(0, 10).replace(/-/g, '') + '-' + x[0].slice(11, 19).replace(/:/g, '') + '-' + x[1], だれ: '愛莉', 文: x[2], 時刻ms: Date.parse(x[0]) })); 門.共 = {}; const 三 = await 端末(門, w, h), t = await 三.開く(); await チャットへ(t); await t.waitForTimeout(3000); await 裏へ(t); await 写す(t, '掲_' + 幅名 + '_種0'); const n = await t.locator('.ur-スレ').count(); for (let i = 0; i < n; i++) { await t.locator('.ur-スレ').nth(i).click(); await t.waitForTimeout(300); await 写す(t, '掲_' + 幅名 + '_種' + (i + 1)); await t.locator('.ur-頭 .ch-頭の戻る').click(); await t.waitForTimeout(200); } await 札へ(t, '考えの帳'); await 写す(t, '掲_' + 幅名 + '_種考'); 見る(幅名 + ' 種: まちがいなし', !t.誤.length, t.誤); await 三.ctx.close(); }
     見る(幅名 + ' 掲: まちがいなし・⚠ 配線 なし', !p.誤.length && !q.誤.length && !await 配線(p), [p.誤, q.誤, await 配線(p)]); await 一.ctx.close(); await 二.ctx.close();
   }
+  // ---------- 全: 下のタブは どれも「初めの全体に戻る」ボタン（12-23 けんじ「ホームに戻るてきなかんじ。テニスのセットポジション」）
+  if (!組 || 組 === '全') for (const [幅名, w, h, 小窓] of [['スマホ', 390, 800], ['小さい小窓', 330, 560, true], ['パソコン', 1280, 800]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    const 門 = 門を作る(); 門.宿 = (組, d) => {
+      if (/木の中$/.test(組)) { const 道 = d.道 || []; return { 版: '1', 中: 道.length >= 2 ? [...Array(20)].map((_, i) => ({ 種: '本', 名: '本' + (i + 1) + '.md', 更新: '2026-12-22 10:00' })) : [{ 種: '棚', 名: '棚' + (道.length + 1), 更新: '2026-12-22 10:00' }].concat([...Array(18)].map((_, i) => ({ 種: '本', 名: '紙' + (i + 1) + '.md', 更新: '2026-12-21 10:00' }))) }; }
+      if (/木を読む$/.test(組)) return { 版: '1', 文: '# 見本の本\n\n' + '長い本の一行。\n\n'.repeat(60) };
+      if (/引き出しの質問$/.test(組)) return { 質問: [{ 元: '愛莉', 組: '冒険者の宿', Q: '1', 文: '見本の質問だよ。どっちがいい？', 案: [{ 字: 'こっち' }, { 字: 'あっち' }], クエスト: '冒険者の宿' }] }; return null;
+    };
+    const 一 = await 端末(門, w, h), p = await 一.開く(); if (小窓) await p.evaluate(() => { const r = document.documentElement; r.style.setProperty('--小窓-上', '30px'); r.setAttribute('data-小窓', ''); });
+    const 押 = async (n, ms) => { await p.locator('.土台-札たち>[data-ページ名="' + n + '"]').click(); await p.waitForTimeout(ms || 700); }, 今 = () => p.evaluate(() => { const 見 = e => !!e && !!e.offsetParent, g = s => document.querySelector(s); return { タブ: g('.土台-札たち>[aria-current="page"]').getAttribute('data-ページ名'), 一覧: 見(g('.ch-部屋一覧')), 探: g('.ch-さがす').value, 一覧上: Math.round(g('.ch-一覧の中').scrollTop), 進題: g('.shk-頭字').textContent, 進行: [...document.querySelectorAll('.shk-行')].filter(見).length, 進上: Math.round(g('.shk-巻').scrollTop), 開いた: [...document.querySelectorAll('.shk-紙')].filter(見).length, 顔: g('.土台-ページ[data-ページ="知識の書庫"]').getAttribute('data-顔'), 書札: (g('.土台-ページ[data-ページ="知識の書庫"] .部-札[aria-current]') || {}).textContent, 書上: Math.round(g('.土台-ページ[data-ページ="知識の書庫"] .部-中').scrollTop), 頁上: scrollY }; });
+    await チャットへ(p); await 部屋へ(p, '奈央'); await p.locator('.nyu-欄:visible').first().fill('書きかけの言葉');
+    // 進捗: 目標の中 → 書きかけ → 進捗
+    await 押('進捗', 1500); await p.locator('.shk-行', { hasText: '冒険者の宿' }).first().click(); await p.waitForTimeout(400); const 欄あり = await p.locator('.shk-書く欄').count(); if (!欄あり) await p.evaluate(() => { const b = [...document.querySelectorAll('.shk-紙 button')].find(e => /言葉で/.test(e.textContent)); if (b) b.click(); }); await p.waitForTimeout(300); const 書けた = await p.locator('.shk-書く欄').count(); if (書けた) await p.locator('.shk-書く欄').first().fill('途中の答え');
+    await p.evaluate(() => { const m = document.querySelector('.shk-巻'); m.scrollTop = 200; }); let v = await 今(); 見る(幅名 + ' 進捗の奥にいる（書く欄がある）', v.開いた === 1 && 書けた > 0, [v, 書けた]); await 写す(p, '全_' + 幅名 + '_1進捗の奥'); await 押('進捗'); v = await 今(); 見る(幅名 + ' 奥で「進捗」を押すと 1回で一覧へ', v.タブ === '進捗' && v.進題 === '進捗' && v.進行 >= 4 && !v.開いた && !v.進上, v);
+    await p.locator('.shk-行', { hasText: '冒険者の宿' }).first().click(); await p.waitForTimeout(400); 見る(幅名 + ' 進捗の書きかけの答えは 残っている', await p.evaluate(() => [...document.querySelectorAll('.shk-書く欄')].some(e => e.value === '途中の答え')));
+    // 書庫: 棚の奥 → 本 → 書庫
+    await 押('知識の書庫', 1200); v = await 今(); 見る(幅名 + ' 書庫は 最近 から始まる', v.顔 === '最近' && /最近/.test(v.書札), v); await p.locator('.土台-ページ[data-ページ="知識の書庫"] .部-札', { hasText: '資料室' }).click(); await p.waitForTimeout(500); for (const n of ['棚1', '棚2']) { await p.locator('.sk-紙 .部-行[data-名="' + n + '"]').click(); await p.waitForTimeout(500); }
+    await p.locator('.sk-絞り').fill('本1'); await p.locator('.sk-紙 .部-行[data-名="本1.md"]').click(); await p.waitForTimeout(600); await p.evaluate(() => { document.querySelector('.土台-ページ[data-ページ="知識の書庫"] .部-中').scrollTop = 400; }); v = await 今(); 見る(幅名 + ' 書庫の奥（本の途中）にいる', v.顔 === '本' && v.書上 > 100, v); await 押('知識の書庫'); v = await 今(); await 写す(p, '全_' + 幅名 + '_2書庫'); 見る(幅名 + ' 本の途中で「書庫」を押すと 1回で初めの全体へ', v.顔 === '最近' && /最近/.test(v.書札) && !v.書上, v);
+    await p.evaluate(() => { document.querySelector('.土台-ページ[data-ページ="知識の書庫"] .部-中').scrollTop = 300; }); const 前上 = (await 今()).書上; await 押('知識の書庫', 1000); 見る(幅名 + ' もう全体にいる時は いちばん上へ', !(await 今()).書上, 前上); await p.locator('.土台-ページ[data-ページ="知識の書庫"] .部-札', { hasText: '資料室' }).click(); await p.waitForTimeout(500); 見る(幅名 + ' そのあと 資料室 を押すと いちばん上の棚から・しぼりこみも空', await p.evaluate(() => [...document.querySelectorAll('.sk-道 button')].length === 1 && !document.querySelector('.sk-絞り').value));
+    // ほかのタブから来た時も 初めの全体
+    await p.locator('.sk-紙 .部-行[data-名="棚1"]').click(); await p.waitForTimeout(400); await 押('進捗'); v = await 今(); 見る(幅名 + ' 書庫の奥から「進捗」: 目標の中でなく 一覧から', v.進題 === '進捗' && !v.開いた, v); await 押('知識の書庫'); v = await 今(); 見る(幅名 + ' 進捗から「書庫」: 棚の奥でなく 最近から', v.顔 === '最近', v);
+    await 押('チャット'); v = await 今(); 見る(幅名 + ' 「チャット」: 部屋の一覧が見える', v.一覧 && !v.頁上, v); await p.locator('.ch-さがす').fill('奈央'); await p.waitForTimeout(400); await 押('チャット'); v = await 今(); 見る(幅名 + ' さがす字も 初めの形へ', !v.探 && await p.locator('.ch-部屋の行').count() >= 8, v); await 部屋へ(p, '奈央'); 見る(幅名 + ' チャットの書きかけは そのまま', await p.locator('.nyu-欄:visible').first().inputValue() === '書きかけの言葉');
+    // 知らせなどから開いた時は その場所のまま（タブを押した時だけ戻る）
+    見る(幅名 + ' 全: まちがいなし', !p.誤.length, p.誤); await 一.ctx.close();
+  }
   // ---------- 左: 左のメニュー（パソコンの左の棒と同じ物が スマホでも出る・いっしょに書く／ホワイトボード／メモ）
   if (!組 || 組 === '左') for (const [幅名, w, h, 小窓] of [['スマホ', 390, 800], ['小さい小窓', 330, 560, true], ['小窓', 390, 800, true], ['タブレット', 800, 1000], ['パソコン', 1280, 800], ['広いパソコン', 1920, 1000]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
     const 一 = await 端末(門を作る(), w, h), p = await 一.開く(), 狭 = w < 900; if (小窓) await p.evaluate(() => { const r = document.documentElement; r.style.setProperty('--小窓-上', '30px'); r.setAttribute('data-小窓', ''); });
@@ -328,6 +353,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     // 狭い画面（v62）: 下の棒のタブ3つは いつも出たまま。左の品は チャットの一覧の左だけ。☰ と 重ねて出す仕掛けは無い
     const 上変 = px => p.evaluate(px => document.documentElement.style.setProperty('--小窓-上', px + 'px'), px), 下棒 = v => v.棒[1] > h * 0.7 && v.棒[3] >= h - 1 && v.棒[0] <= v.板[0] + 4 && v.棒[2] === v.板[2] && v.タブ.length === 3 && !v.ボ;
     const 無し = v => 下棒(v) && !v.左棒 && !v.品.length, 組み = v => 下棒(v) && v.左棒 && v.左棒[0] <= v.板[0] + 4 && v.左棒[2] - v.左棒[0] === 76 && v.左棒[3] === v.棒[1] && v.一覧 && v.一覧[0] === v.左棒[2] && v.一覧[2] === v.板[2] && v.一覧[1] === v.左棒[1] && v.一覧[3] === v.棒[1] && v.品.map(x => x[0]).join() === 名々 && v.品.every(x => x[1] && x[2]);
+    const 並び = v => v.棒[2] === v.板[2] && v.棒[0] <= v.板[0] + 4 && v.棒[3] - v.棒[1] < 90 && v.タブ.length === 3 && !v.ボ && v.左棒 && v.左棒[2] - v.左棒[0] === 76 && v.左棒[3] === v.棒[1] && v.一覧 && v.一覧[0] === v.左棒[2] && v.一覧[2] - v.一覧[0] === 280 && v.板[2] - v.一覧[2] >= 380 && v.一覧[3] === v.棒[1] && v.品.map(x => x[0]).join() === 名々 && v.品.every(x => x[1] && x[2]) && v.部屋.length >= 8;
     const 据 = async なぜ => { const v = await 見え(); 見る(幅名 + ' ' + なぜ, 組み(v), v); return v; }, チャ = async () => { await p.locator('.土台-札たち>[data-ページ名="チャット"]').click(); await p.waitForTimeout(400); };
     if (狭) {
       見る(幅名 + ' 話の中: 下の棒はそのまま・左の棒と ☰ は無い', 無し(v), v); const 前 = await 泡(p);
@@ -342,8 +368,19 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
       await 部屋へ(p, '奈央'); 見る(幅名 + ' 話と書きかけはそのまま', (await 泡(p)).join() === 前.join() && await 欄の字() === '書きかけ', await 欄の字()); await p.locator('.ch-頭の戻る:visible').first().click(); await p.waitForTimeout(400); await 据('部屋の ‹ でも 一覧へ');
       if (小窓) { await 上変(56); await p.waitForTimeout(200); await 据('時計の帯が あとから高くなっても 左の3つは隠れない'); await 上変(0); await p.waitForTimeout(200); await 据('低くなっても 隠れない'); await 上変(30); }
       await p.evaluate(() => { document.querySelector('.土台-話す閉').click(); }); await p.waitForTimeout(500); 見る(幅名 + ' ✕ で閉じる', !(await 見え()).板); await p.evaluate(() => document.querySelector('.土台-灯').click()); await p.waitForTimeout(600); await 据('開き直すと 最初から この形');
-      await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForTimeout(400); v = await 見え(); 見る(幅名 + ' 画面が広くなったら パソコンの形', !v.左棒 && v.品.length === 3 && v.棒[2] - v.棒[0] === 76, v); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400); await 据('せまくもどしても この形');
-    } else { 見る(幅名 + ' 左の棒に いつも出ている・☰ は出ない', v.品.map(x => x[0]).join() === 名々 && v.品.every(x => x[1] && x[2]) && v.タブ.length === 3 && !v.ボ, v); await 写す(p, '左_' + 幅名); }
+      await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForTimeout(400); v = await 見え(); 見る(幅名 + ' 画面が広くなったら 同じ部品のまま 一覧と話が並ぶ', 並び(v), v); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400); await 据('せまくもどしても この形');
+    } else {
+      // 土台 v67: パソコンも 下の棒にタブ3つ・一覧の左に3つ・右に話。窓を細くすると スマホと同じ1列
+      見る(幅名 + ' スマホと同じ部品: 下にタブ3つ・一覧の左に3つ・右に話', 並び(v), v); await 写す(p, '左_' + 幅名);
+      見る(幅名 + ' 話の字の行は 長くなりすぎない', await p.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.offsetParent).every(e => e.getBoundingClientRect().width <= 642)));
+      for (const n of ['雑談', '円卓', '愛莉', '奈央']) { await 部屋へ(p, n); v = await 見え(); 見る(幅名 + ' ' + n + ' を開いても 一覧も左の3つも消えない', 並び(v), v); } 見る(幅名 + ' 書きかけはそのまま', await 欄の字() === '書きかけ');
+      await p.locator('.土台-札たち>[data-ページ名="進捗"]').click(); await p.waitForTimeout(400); v = await 見え(); 見る(幅名 + ' 進捗では 左の3つは出ない（スマホと同じ）', 無し(v), v); await チャ(); v = await 見え(); 見る(幅名 + ' もどると また並ぶ', 並び(v), v);
+      const 細 = async px => { await p.evaluate(px => { const e = document.querySelector('.土台-話す縁'), r = e.getBoundingClientRect(), o = { bubbles: true, pointerId: 1, button: 0, clientY: 300 }; e.setPointerCapture = () => { }; e.releasePointerCapture = () => { }; e.dispatchEvent(new PointerEvent('pointerdown', { ...o, clientX: r.left + 2 })); for (const t of [e, window]) { t.dispatchEvent(new PointerEvent('pointermove', { ...o, clientX: innerWidth - px })); } for (const t of [e, window]) t.dispatchEvent(new PointerEvent('pointerup', { ...o, clientX: innerWidth - px })); }, px); await p.waitForTimeout(500); return 見え(); };
+      v = await 細(500); 見る(幅名 + ' 板のへりを引いて細くすると スマホと同じ1列', 下棒(v) && v.板[2] - v.板[0] < 560 && (!v.一覧 !== !v.左棒 ? false : true) && await p.evaluate(() => !document.querySelector('.ch-duet').hasAttribute('data-広い')), v); await チャ(); await 据('細い板の「チャット」で 一覧'); await 部屋へ(p, '奈央'); v = await 見え(); 見る(幅名 + ' 細い板で話を開くと 一覧も左の3つも引っこむ', 無し(v) && !v.一覧, v);
+      const 揺 = await p.evaluate(async () => { const 箱 = document.querySelector('.ch-duet'), 根 = document.documentElement; let n = 0; const o = new MutationObserver(m => { n += m.length; }); o.observe(箱, { attributes: true, attributeFilter: ['data-広い'] }); o.observe(根, { attributes: true, attributeFilter: ['data-据え'] }); const 数 = []; for (const w of [740, 755, 756, 757, 800, 760, 750]) { n = 0; document.documentElement.style.setProperty('--話す幅', w + 'px'); await new Promise(f => setTimeout(f, 250)); 数.push(n); } o.disconnect(); 根.style.setProperty('--話す幅', '500px'); await new Promise(f => setTimeout(f, 300)); return 数; }); 見る(幅名 + ' 境目の幅で 行ったり来たりしない', 揺.every(n => n <= 2), 揺);
+      v = await 細(820); 見る(幅名 + ' 広くもどすと また並ぶ', 並び(v), v);
+      await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(400); await チャ(); v = await 見え(); 見る(幅名 + ' 窓をスマホの幅まで細くすると まったく同じ1列', v.棒[1] > 700 && v.左棒 && v.一覧[2] === v.板[2] && v.タブ.length === 3, v); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400); await 部屋へ(p, '奈央'); v = await 見え(); 見る(幅名 + ' 窓を広くもどすと また並ぶ', 並び(v), v);
+    }
     // 3つの品: 開く → 見える → 閉じる・‹ でチャットへもどる
     const 窓 = 頁 => p.evaluate(頁 => { const e = document.querySelector('.土台-ページ[data-ページ="' + 頁 + '"]'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), t2 = document.elementFromPoint(r.right - 60, r.top + r.height / 2); return { 当: e.contains(t) && e.contains(t2), 話: document.documentElement.hasAttribute('data-話す'), ボ: [...e.querySelectorAll('[data-面]')].filter(x => !x.hidden).map(x => x.getAttribute('data-面')).join() }; }, 頁);
     const 品を押す = async n => { await p.locator('.土台-左の品[data-品="' + ({ いっしょに書く: 'いっしょに書く/いっしょに書く', ホワイトボード: '仕事道具/ボード', メモ: '書く/書く' })[n] + '"]').click(); await p.waitForTimeout(900); };
