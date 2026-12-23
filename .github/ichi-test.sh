@@ -16,7 +16,9 @@ console.log(out.length?out[0][0]+' '+out[0][1]:'')"; }
 # 宿の中の灯のまん中（端末の点）と、頁の高さ
 naka() { cdp chat-koe "(function(){var e=document.querySelector('.土台-灯'),r=e.getBoundingClientRect(),d=devicePixelRatio;return Math.round((r.left+r.width/2)*d)+' '+Math.round((r.top+r.height/2)*d)+' 高 '+Math.round(innerHeight*d)+' 話す '+document.documentElement.hasAttribute('data-話す')})()" | sed 's/.*→ "//; s/"$//'; }
 kb() { adb shell dumpsys input_method | grep -oE 'mInputShown=(true|false)' | head -1 | cut -d= -f2; }
-n=0; mi() { n=$((n+1)); say "$(printf %02d $n) $1 | 灯 $(tou) | 宿の灯 $(naka) | キーボード $(kb)"; adb exec-out screencap -p > $O/$(printf %02d $n)_$1.png; }
+# 打つ欄の下のはし（端末の点）。キーボードの上に出ているか
+ranshita() { cdp chat-koe "(function(){var a=[].filter.call(document.querySelectorAll('textarea'),function(e){var r=e.getBoundingClientRect();return r.width>60&&r.height>10&&!e.closest('[data-窓]')});return a.length?''+Math.round(a[a.length-1].getBoundingClientRect().bottom*devicePixelRatio):'-'})()" | sed 's/.*→ "//; s/"$//'; }
+n=0; mi() { n=$((n+1)); say "$(printf %02d $n) $1 | 灯 $(tou) | 宿の灯 $(naka) | 打つ欄の下 $(ranshita) | キーボード $(kb)"; adb exec-out screencap -p > $O/$(printf %02d $n)_$1.png; }
 # 灯をつかんで、その高さへ
 drag() { local a=($(tou)); adb shell input swipe ${a[0]} ${a[1]} ${a[0]} $1 700; sleep 1.5; }
 nakadrag() { local a=($(naka)); adb shell input swipe ${a[0]} ${a[1]} ${a[0]} $1 700; sleep 1.5; }
@@ -34,9 +36,10 @@ start; say "画面 $W x $H 細かさ $DEN 版 $(adb shell dumpsys package $P | g
 mi はじめ
 say "== 設定を先に開いて閉じる（一度もチャットを開いていない）"; drag $((H*25/100)); mi 上に置いた
 M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}' | tr -d '\r'); adb shell input swipe $M $M 1200; sleep 3; mi 設定を開いた; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi 設定を閉じた
-say "== よそのアプリで打つ"; hoka; mi よそのアプリ; adb shell input tap $XY; sleep 2.5; mi よそのキーボード
-drag $((H*20/100)); mi 打ちながら上へ; adb shell input text abc; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; mi キーボードを閉じた; adb shell input tap $XY; sleep 2.5; mi また打つ; adb shell input keyevent KEYCODE_BACK; sleep 2; mi また閉じた
-drag $((H*85/100)); mi 下のほうへ; adb shell input tap $XY; sleep 2.5; mi 下のほうで打つ; adb shell input keyevent KEYCODE_BACK; sleep 2; mi 下のほうに戻る; drag $((H*30/100)); adb shell input keyevent KEYCODE_HOME; sleep 2; mi ホーム
+say "== さわらずに待つ（宿が裏で何か更新した時）"; drag $((H*25/100)); cdp chat-koe "(function(){var e=document.createElement('i');document.body.appendChild(e);e.hidden=true;return 1})()" >/dev/null; sleep 2; mi 裏の更新のあと
+say "== よそのアプリで打つ"; hoka; mi よそのアプリ; adb shell input tap $XY; sleep 1; [ $(kb) = true ] || adb shell input tap $XY; sleep 2; mi よそのキーボード
+drag $((H*20/100)); mi 打ちながら上へ; adb shell input text abc; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; mi キーボードを閉じた; adb shell input tap $XY; sleep 1; [ $(kb) = true ] || adb shell input tap $XY; sleep 2; mi また打つ; adb shell input keyevent KEYCODE_BACK; sleep 2; mi また閉じた
+drag $((H*85/100)); mi 下のほうへ; adb shell input tap $XY; sleep 1; [ $(kb) = true ] || adb shell input tap $XY; sleep 2; mi 下のほうで打つ; adb shell input keyevent KEYCODE_BACK; sleep 2; mi 下のほうに戻る; drag $((H*30/100)); adb shell input keyevent KEYCODE_HOME; sleep 2; mi ホーム
 say "== チャットで打つ"; akeru; heya; mi チャット; adb shell input tap $(ran); sleep 3; mi チャットのキーボード; nakadrag $((H*15/100)); mi 打ちながら上へ2
 adb shell input text konnichiwa; sleep 1.5; mi 打った; adb shell input keyevent KEYCODE_ENTER; sleep 7; mi 送って返事
 adb shell input keyevent KEYCODE_BACK; sleep 2; mi チャットのキーボードを閉じた; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi チャットを閉じた
@@ -44,4 +47,5 @@ for k in 1 2; do akeru; adb shell input tap $(ran); sleep 2.5; adb shell input k
 say "== 開いたまま、キーボードごと閉じる"; akeru; adb shell input tap $(ran); sleep 2.5; adb shell input tap $(naka | cut -d' ' -f1,2); sleep 2.5; mi 灯で閉じた
 say "== 横と縦"; hoka; mi 縦; adb shell settings put system user_rotation 1; sleep 4; mi 横; drag $((W*70/100)); mi 横で下へ; akeru; mi 横でチャット; adb shell settings put system user_rotation 0; sleep 4; mi チャットのまま縦に; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi 縦で閉じた; adb shell settings put system user_rotation 1; sleep 4; mi また横; adb shell settings put system user_rotation 0; sleep 4; mi また縦
 say "== 入れ直し"; adb shell input keyevent KEYCODE_HOME; sleep 1; start; mi 入れ直した; akeru; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi 入れ直して開け閉め
+say "== まるごとの宿で打つ"; adb shell am start -W -n $P/.MainActivity; sleep 4; cdp chat-koe "(function(){if(!document.documentElement.hasAttribute('data-話す'))document.querySelector('.土台-灯').click()})()" >/dev/null; sleep 1.5; heya; mi まるごと; adb shell input tap $(ran); sleep 3; mi まるごとで打つ; nakadrag $((H*20/100)); adb shell input keyevent KEYCODE_BACK; sleep 2; mi まるごとで閉じた; adb shell input keyevent KEYCODE_HOME; sleep 3; mi 小窓に戻った
 adb logcat -d | grep -cE 'FATAL EXCEPTION' | sed 's/^/落ちた数 /' >> $T; adb logcat -d -s KOMADO:V AndroidRuntime:E > $O/logcat.txt; true

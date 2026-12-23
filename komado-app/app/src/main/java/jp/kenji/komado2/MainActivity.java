@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
         host = new FrameLayout(this);
         host.setBackgroundColor(Color.parseColor("#2e1a0b"));
         setContentView(host);
+        FloatService.aboveKeyboard(host, () -> true); // Android 15 からは、ふつうの画面もキーボードの分を自分でよける（14 までは OS が先に縮めるので 0 が来る）
         askRuntime(getIntent().getBooleanExtra(EXTRA_ASK, false));
     }
 

@@ -1053,7 +1053,7 @@
       // v67（12-23 けんじ「小窓のチャット、ちょこちょこ下に戻っちゃう。移動した位置になるようにしたいな」）: 前は「いま見えている高さの何割」で覚えていたので、
       //   キーボードが出ている間に上へ動かすと、閉じて画面が高くなった時に下がった。覚えるのは キーボードの無い高さの何割 で、縦と横は別々。
       //   キーボードに隠れる時だけ見える所まで上げ、閉じたら覚えた所へ戻す
-      var 指の端末 = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), 全高 = {}, 鍵 = { 縦: '灯のy', 横: '灯のy横' }, 覚え = {};
+      var 指の端末 = !!window.YadoKomado || !!(window.matchMedia && matchMedia('(pointer:coarse)').matches), 全高 = {}, 鍵 = { 縦: '灯のy', 横: '灯のy横' }, 覚え = {};
       Object.keys(鍵).forEach(function (k) { var v = しまう読む(鍵[k], null); if (typeof v === 'number' && isFinite(v)) 覚え[k] = v; });
       function 全高さ() { var h = innerHeight || 640; if (!指の端末) return h; return (全高[innerWidth] = Math.max(全高[innerWidth] || 0, h)); }
       function 向き() { return innerWidth > 全高さ() ? '横' : '縦'; }

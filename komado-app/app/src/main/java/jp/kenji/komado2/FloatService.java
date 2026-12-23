@@ -436,6 +436,7 @@ public final class FloatService extends Service {
             @Override public android.view.ActionMode startActionModeForChild(View child, android.view.ActionMode.Callback cb) { return SelectBar.start(this, child, cb); }
         };
         webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        aboveKeyboard(webBox, () -> panelOpen);
         webLp = overlayLp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         webLp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         setPanelFlags(false);
@@ -444,6 +445,17 @@ public final class FloatService extends Service {
         webBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if ((b - t != ob - ot || r - l != or - ol) && lantern != null) { placeLantern(); if (panelOpen && pageReady) tellLantern(); }
             if (r - l != or - ol && mascot != null) mascot.post(() -> { dodgeFromY = Integer.MIN_VALUE; mascotLp.height = mascotH(); mascotLp.y = prefs.mascotY(mascotLp.y); mascotCx = prefs.mascotX(mascotLp.x) + standW() / 2f; fitMascot();
                 if (panelOpen) web.postDelayed(() -> { if (panelOpen) web.evaluateJavascript("(function(){var m=document.querySelector('.土台-メニュー');if(!m||m.hidden)return '';var r=m.getBoundingClientRect();return r.top+' '+r.bottom})()", at -> { try { String[] q = at.replace("\"", "").split(" "); dodgeMenu(Float.parseFloat(q[0]), Float.parseFloat(q[1])); } catch (Exception ignored) { } }); }, 400); }); // スマホを横に・縦にした時（メニューが出ていれば、新しい場所を聞いてよけ直す）
+        });
+    }
+
+    /** v3.1: 浮いている窓は、OS がキーボードの分を縮めてくれない（打つ欄がキーボードの下に隠れる）。キーボードの高さを受けとって、頁をその上で終わらせる。
+     *  頁へはキーボードの分を渡さない（頁とここで二重に上げない） */
+    static void aboveKeyboard(View box, java.util.function.BooleanSupplier on) {
+        if (Build.VERSION.SDK_INT < 30) return;
+        box.setOnApplyWindowInsetsListener((v, in) -> {
+            int k = android.view.WindowInsets.Type.ime(), b = on.getAsBoolean() ? in.getInsets(k).bottom : 0;
+            if (v.getPaddingBottom() != b) { v.setPadding(0, 0, 0, b); Log.i(TAG, "KOMADO_IME " + b); }
+            return new android.view.WindowInsets.Builder(in).setInsets(k, android.graphics.Insets.NONE).setVisible(k, false).build();
         });
     }
 
@@ -759,13 +771,13 @@ public final class FloatService extends Service {
         showFloats(false); // 灯を先に消す（同じ絵の中で窓が出る）。メニューのときはマスコットはそのまま（メニューの後ろならよける）
         if ("メニュー".equals(panelKind) && prefs.mascotShown()) { if (menuBottom > menuTop) dodgeMenu(menuTop, menuBottom); else if (openMenu && lastBottom > lastTop && lastW == areaW()) dodgeMenu(lastTop, lastBottom); }
         setPanelFlags(true); wm.updateViewLayout(webBox, webLp);
-        webBox.requestFocus();
+        webBox.requestFocus(); webBox.requestApplyInsets();
     }
 
     void closePanel() {
         if (!panelOpen || fullMode) return;
         panelOpen = false; picking = false;
-        undodge(); menuTop = menuBottom = -1;
+        undodge(); menuTop = menuBottom = -1; webBox.setPadding(0, 0, 0, 0);
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(true);
         lantern.post(this::logPositions);
