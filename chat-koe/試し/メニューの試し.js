@@ -44,7 +44,7 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
       if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
-    const 開く = async () => { const p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(3500); return p; };
+    const 開く = async () => { const p = await ctx.newPage(); p.誤 = []; p.setDefaultTimeout(8000); p.on('pageerror', e => p.誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(3500); return p; };
     return { ctx, 開く };
   }
   const メ = '.土台-メニュー';

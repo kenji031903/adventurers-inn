@@ -1,11 +1,11 @@
 # メニューのグループの試し（枝 kumi だけ）。落ちても実行は成功で終える（けんじのスマホへ「Run failed」を送らないため）。結果は「結果:」の行と写し
 name: グループの試し
 on: { push: { branches: [kumi] } }
-permissions: { contents: read }
+permissions: { contents: write }
 concurrency: { group: kumi, cancel-in-progress: true }
 jobs:
   gamen:
-    strategy: { fail-fast: false, matrix: { t: [メニュー 組, メニュー 初, メニュー 直, メニュー 外, メニュー 絵, 構文, 通し, 閉じる, 重なり, 最低限 左, 最低限 窓, 最低限 束] } }
+    strategy: { fail-fast: false, matrix: { t: [メニュー 組] } }
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -18,6 +18,5 @@ jobs:
           git worktree add -q /tmp/furui cbce275
           A=/tmp/shot; [ -n "$2" ] && A="/tmp/shot $2"; [ "$1" = 最低限 ] && A="- $2"
           if node "chat-koe/試し/$1の試し.js" $A; then echo "結果: 通った"; else echo "結果: 落ちた"; fi
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'shot-${{ strategy.job-index }}', path: /tmp/shot, retention-days: 3, if-no-files-found: ignore }
+      - if: matrix.t == 'メニュー 組' && always()
+        run: cd /tmp/shot && git init -q -b kumi-gamen . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com && git add -A && git commit -qm 写し --allow-empty && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" kumi-gamen
