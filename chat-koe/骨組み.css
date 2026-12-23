@@ -1868,7 +1868,7 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 /* 土台 v63 左のメニュー: 左の品（いっしょに書く・ホワイトボード・メモ）は、チャットの一覧の左の細い棒（下の棒のタブは出したまま） */
 .土台-左の品,.土台-左棒{display:none}
 .土台-左の品{order:10;flex:0 0 auto;width:62px;min-height:60px;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0;border:0;border-radius:10px;background:transparent;color:#f3e2c2;text-shadow:0 1px 2px #0008;font:inherit;font-size:10.5px;font-weight:700;line-height:1.2;text-align:center;position:relative;cursor:pointer}
-.土台-左の品 .土台-札の名{max-width:62px;word-break:keep-all;overflow-wrap:break-word}
+.土台-左の品 .土台-札の名{max-width:62px;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .土台-左の品 .土台-札の絵{font-size:21px;margin:0;font-weight:400}
 .土台-左の品:active{background:#ffffff26}
 @media (hover:hover){.土台-左の品:hover{background:#ffffff14}}
@@ -1878,8 +1878,14 @@ html[data-据え] .土台-話す[hidden][data-閉じ中]{display:grid} /* 12-23:
 html[data-据え] .土台-話す頭,html[data-据え] .土台-話す .土台-札たち{grid-column:1 / -1}
 html[data-据え] .土台-話す .土台-中{grid-column:2;grid-row:2;min-width:0}
 html[data-据え] .土台-話す .土台-札たち{grid-row:3}
-html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;box-sizing:border-box;border-right:2px solid var(--濃茶,#3b2412);background:var(--木の面,#6b4a2b);overflow-y:auto;overflow-x:hidden}
-.土台-左棒>.土台-左の品{display:flex}
+html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;box-sizing:border-box;border-right:2px solid var(--濃茶,#3b2412);background:var(--木の面,#6b4a2b);overflow:hidden}
+.土台-左の中{flex:0 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}
+.土台-左の中::-webkit-scrollbar{display:none}
+.土台-左の中>.土台-左の品{display:flex}
+.土台-左の画像{width:24px;height:24px;object-fit:contain}
+.土台-左の筆{flex:0 0 auto;width:44px;height:36px;margin-top:auto;padding:0;border:1px solid #f3e2c255;border-radius:10px;background:#00000026;color:#f3e2c2;font-size:16px;line-height:1;cursor:pointer}
+.mn-編む[data-左] .mn-絵欄,.mn-編む[data-左] .mn-名欄{display:none}
+.mn-編む[data-左]{display:block}.mn-編む[data-左] .mn-戻す{width:100%;white-space:nowrap}
 /* チャット v48: 部屋の一覧 → 話（広い時は横に並べる） */
 .ch-duet:not([hidden]){display:flex!important;flex-direction:row!important;height:100%;min-height:0}
 .ch-duet>.ch-部屋一覧{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--面)}
