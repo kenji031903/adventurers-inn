@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# 12-23 灯（チャットの口）の場所の試し（エミュレータ）。結果は out/場所.txt と写し。
+#  けんじ「移動した位置になるようにしたいな」: 指で置いた所に、キーボードが出ても閉じても・返事が来ても・閉じて開いても・横にして戻しても・入れ直しても居るか
+#  場所は本物の窓の枠（dumpsys window）で見る。宿の中の灯は頁の座標 × 細かさ
+P=jp.kenji.komado2; O=out; mkdir -p $O; T=$O/場所.txt; : > $T
+node --no-warnings .github/inn-server.mjs 8788 > $O/見本の宿.log 2>&1 & adb reverse tcp:8788 tcp:8788; sleep 1
+say() { echo "$*" | tee -a $T; }
+cdp() { PID=$(adb shell pidof $P | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null; timeout 20 node .github/cdp.js 9222 "$1" "$2"; }
+SZ=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SZ%x*}; H=${SZ#*x}; DEN=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
+# 灯の窓のまん中「x y」（32×60dp の窓）。出ていなければ空
+tou() { adb shell dumpsys window windows | node -e "
+const s=require('fs').readFileSync(0,'utf8'),k=$DEN/160,out=[];
+for(const w of s.split(/\n(?=  Window #)/)){ if(!/komado2/.test(w))continue; const m=/\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(w); if(!m)continue; const [l,t,r,b]=m.slice(1).map(Number);
+ if(Math.abs(r-l-32*k)<4&&Math.abs(b-t-60*k)<4) out.push([Math.round((l+r)/2),Math.round((t+b)/2),/isOnScreen=true|isVisible=true/.test(w)?'':'']);}
+console.log(out.length?out[0][0]+' '+out[0][1]:'')"; }
+# 宿の中の灯のまん中（端末の点）と、頁の高さ
+naka() { cdp chat-koe "(function(){var e=document.querySelector('.土台-灯'),r=e.getBoundingClientRect(),d=devicePixelRatio;return Math.round((r.left+r.width/2)*d)+' '+Math.round((r.top+r.height/2)*d)+' 高 '+Math.round(innerHeight*d)+' 話す '+document.documentElement.hasAttribute('data-話す')})()" | sed 's/.*→ "//; s/"$//'; }
+kb() { adb shell dumpsys input_method | grep -oE 'mInputShown=(true|false)' | head -1 | cut -d= -f2; }
+n=0; mi() { n=$((n+1)); say "$(printf %02d $n) $1 | 灯 $(tou) | 宿の灯 $(naka) | キーボード $(kb)"; adb exec-out screencap -p > $O/$(printf %02d $n)_$1.png; }
+# 灯をつかんで、その高さへ
+drag() { local a=($(tou)); adb shell input swipe ${a[0]} ${a[1]} ${a[0]} $1 700; sleep 1.5; }
+nakadrag() { local a=($(naka)); adb shell input swipe ${a[0]} ${a[1]} ${a[0]} $1 700; sleep 1.5; }
+akeru() { adb shell input tap $(tou); sleep 3; }
+ran() { cdp chat-koe "(function(){var a=[].filter.call(document.querySelectorAll('textarea'),function(e){var r=e.getBoundingClientRect();return r.width>60&&r.height>10&&!e.closest('[data-窓]')});if(!a.length)return '';var r=a[a.length-1].getBoundingClientRect(),d=devicePixelRatio;return Math.round((r.left+r.width/3)*d)+' '+Math.round((r.top+r.height/2)*d)})()" | sed 's/.*→ "//; s/"$//'; }
+start() { adb install -r -g $O/komado2-debug-mihon.apk; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb logcat -c
+  adb shell am start -W -n $P/.MainActivity; for t in $(seq 1 40); do adb logcat -d | grep -q KOMADO_WARM && break; sleep 1; done; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 4; }
+hoka() { adb shell am start -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact; sleep 5; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml $O/u.xml >/dev/null
+  XY=$(node -e "const s=require('fs').readFileSync('$O/u.xml','utf8');const m=[...s.matchAll(/<node[^>]*class=\"android.widget.EditText\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"/g)][0];if(m)console.log(Math.round((+m[1]+ +m[3])/2),Math.round((+m[2]+ +m[4])/2))"); say "よその欄 $XY"; }
+adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0
+start; say "画面 $W x $H 細かさ $DEN 版 $(adb shell dumpsys package $P | grep versionName | tr -d ' \r')"
+mi はじめ
+say "== 設定を先に開いて閉じる（一度もチャットを開いていない）"; drag $((H*25/100)); mi 上に置いた
+M=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}' | tr -d '\r'); adb shell input swipe $M $M 1200; sleep 3; mi 設定を開いた; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi 設定を閉じた
+say "== よそのアプリで打つ"; hoka; mi よそのアプリ; adb shell input tap $XY; sleep 2.5; mi よそのキーボード
+drag $((H*20/100)); mi 打ちながら上へ; adb shell input text abc; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; mi キーボードを閉じた; adb shell input tap $XY; sleep 2.5; mi また打つ; adb shell input keyevent KEYCODE_BACK; sleep 2; mi また閉じた
+drag $((H*85/100)); mi 下のほうへ; adb shell input tap $XY; sleep 2.5; mi 下のほうで打つ; adb shell input keyevent KEYCODE_BACK; sleep 2; mi 下のほうに戻る; drag $((H*30/100)); adb shell input keyevent KEYCODE_HOME; sleep 2; mi ホーム
+say "== チャットで打つ"; akeru; mi チャット; adb shell input tap $(ran); sleep 3; mi チャットのキーボード; nakadrag $((H*15/100)); mi 打ちながら上へ2
+adb shell input text konnichiwa; sleep 1.5; mi 打った; adb shell input keyevent KEYCODE_ENTER; sleep 7; mi 送って返事
+adb shell input keyevent KEYCODE_BACK; sleep 2; mi チャットのキーボードを閉じた; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi チャットを閉じた
+for k in 1 2; do akeru; adb shell input tap $(ran); sleep 2.5; adb shell input keyevent KEYCODE_BACK; sleep 1.5; adb shell input keyevent KEYCODE_BACK; sleep 2.5; done; mi 2回開け閉め
+say "== 開いたまま、キーボードごと閉じる"; akeru; adb shell input tap $(ran); sleep 2.5; adb shell input tap $(naka | cut -d' ' -f1,2); sleep 2.5; mi 灯で閉じた
+say "== 横と縦"; adb shell am start -a android.intent.action.MAIN -c android.intent.category.APP_CONTACTS; sleep 4; mi 縦; adb shell settings put system user_rotation 1; sleep 4; mi 横; drag $((W*70/100)); mi 横で下へ; akeru; mi 横でチャット; adb shell settings put system user_rotation 0; sleep 4; mi チャットのまま縦に; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi 縦で閉じた; adb shell settings put system user_rotation 1; sleep 4; mi また横; adb shell settings put system user_rotation 0; sleep 4; mi また縦
+say "== 入れ直し"; adb shell input keyevent KEYCODE_HOME; sleep 1; start; mi 入れ直した; akeru; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi 入れ直して開け閉め
+adb logcat -d | grep -cE 'FATAL EXCEPTION' | sed 's/^/落ちた数 /' >> $T; adb logcat -d -s KOMADO:V AndroidRuntime:E > $O/logcat.txt; true
