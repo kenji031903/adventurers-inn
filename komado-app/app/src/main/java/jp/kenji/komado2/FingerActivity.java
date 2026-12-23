@@ -31,7 +31,7 @@ public final class FingerActivity extends Activity {
     private static final byte[] SALT = "ishikoro-prf-v1".getBytes(StandardCharsets.UTF_8);
     static volatile boolean up;
     private final CancellationSignal cancel = new CancellationSignal();
-    private boolean sent; private int no; private String id;
+    private boolean sent, made, again; private int no; private String id;
 
     static boolean idOk(String id) { return id != null && id.matches("kb_[A-Za-z0-9_-]{16,40}"); }
 
@@ -57,8 +57,12 @@ public final class FingerActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); up = true;
-        no = getIntent().getIntExtra("no", 0); id = getIntent().getStringExtra("id"); boolean make = getIntent().getBooleanExtra("make", false);
+        no = getIntent().getIntExtra("no", 0); id = getIntent().getStringExtra("id"); made = getIntent().getBooleanExtra("make", false);
         if (b != null || Build.VERSION.SDK_INT < 28 || !idOk(id)) { send(b != null ? "stop" : "no", ""); return; }
+        ask(made);
+    }
+
+    private void ask(boolean make) {
         Mac mac;
         try {
             if (make) make(id);
@@ -67,10 +71,9 @@ public final class FingerActivity extends Activity {
             mac = Mac.getInstance("HmacSHA256"); mac.init(key);
         } catch (KeyPermanentlyInvalidatedException e) { forget(id); send("gone", ""); return;
         } catch (java.security.UnrecoverableKeyException e) { forget(id); send("gone", ""); return;
-        } catch (Exception e) { Log.w(FloatService.TAG, "指紋の鍵 " + e.getClass().getSimpleName()); if (make) forget(id); send("none".equals(state(this)) ? "none" : "no", ""); return; }
-        final boolean made = make;
-        BiometricPrompt.Builder p = new BiometricPrompt.Builder(this).setTitle(make ? "石ころに指紋を登録" : "石ころを開ける")
-            .setDescription(make ? "次から、この指紋で石ころを開けるようにするよ" : "登録した指紋で開けるよ")
+        } catch (Exception e) { Log.w(FloatService.TAG, "指紋の鍵 " + e.getClass().getSimpleName()); if (made) forget(id); send("none".equals(state(this)) ? "none" : "no", ""); return; }
+        BiometricPrompt.Builder p = new BiometricPrompt.Builder(this).setTitle(made ? "石ころに指紋を登録" : "石ころを開ける")
+            .setDescription(made ? "次から、この指紋で石ころを開けるようにするよ" : "登録した指紋で開けるよ")
             .setNegativeButton("やめる", getMainExecutor(), (d, w) -> { if (made) forget(id); send("stop", ""); });
         if (Build.VERSION.SDK_INT >= 29) p.setConfirmationRequired(false);
         if (Build.VERSION.SDK_INT >= 30) p.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG);
@@ -83,6 +86,9 @@ public final class FingerActivity extends Activity {
                     finally { if (v != null) java.util.Arrays.fill(v, (byte) 0); }
                 }
                 @Override public void onAuthenticationError(int code, CharSequence msg) {
+                    Log.i(FloatService.TAG, "KOMADO_YUBI 札が閉じた " + code);
+                    // 端末の都合で消えた札（ほかの画面が切りかわった時など）は、1回だけ出し直す。人がやめた時は出し直さない
+                    if (code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED && !again && !isFinishing() && !isDestroyed()) { again = true; getWindow().getDecorView().postDelayed(() -> { if (!sent && !isFinishing() && !isDestroyed()) ask(false); }, 500); return; }
                     if (made) forget(id);
                     send(code == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT || code == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT_PERMANENT ? "lock" : "stop", "");
                 }
