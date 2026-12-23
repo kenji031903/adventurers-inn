@@ -1,55 +1,125 @@
-// 朝の作戦会議（版1）: 今の宿（版243）の 朝の作戦会議 を、新しい宿の窓で「読む」塊。宿の部屋 から1部屋だけ分けて、形を宿と同じにした。
-// 宿の返事（朝の作戦会議/今日）の形: {date, at, weather{icon,place,label,max,min,pop,parts[{t,icon,label,temp,pop}],tomorrow},
+// 朝の一枚（版4: 12-23 けんじ「朝の一枚は宿のやつね。もうちょい豪華にしたいな。で、チャットの中のメニューの一つに入れようかな」）:
+//   前の宿の「朝の一枚」と「作戦会議」の2枚を、豪華な1枚にまとめた。入口は チャットの左のメニューの 🌅（土台の 左の品）と、前からのマスコットメニュー。
+//   ・名前は 朝の一枚 と見せる。塊・ページの鍵は 朝の作戦会議 のまま（メニューの並びや覚えた窓の形を崩さない）
+//   ・前の宿の「朝の一枚」は パソコンの夜の番が書く 朝の一枚.md を読む物で、12-18 から書かれていない。だから もらうのをやめて、宿がいま持っている本物から ここで組む:
+//     今日の作戦（天気・警報・予定・あーちゃん・タスク・期限）／進捗の行（きのうから今朝までに できたこと）／絵日記の目録（あの日の1枚）
+//   ・AI は呼ばない・門の倉にも書かない（お金も書きこみも増えない）。新しい絵も足さない（空は広間の窓の景色、人は立ち絵の使い回し）。ずっと動く飾りは置かない
+//   ・書くのは1つだけ: タスクの □ を押した時の やることを済ませる（4秒は もどす で取り消せる）
+// 宿の返事（朝の作戦会議/今日）の形: {date, at, weather{icon,place,label,now,max,min,pop,parts[{t,icon,label,temp,pop}],tomorrow},
 //   alert{place, warn[{n,lv}], tc[{no,name,where,risk,strong,hpa,wind,course,speed,say}], eq[{at,where,maxi}]},
 //   events[{t,all,s,e,k,場}], mine{tomorrow{day,events,go,back}}, partner{today,tomorrow}, tasks{items[{l,id,t,due,g}],total,err}, dues[{day,t}], 隠す, err}
-// 読むだけ。タスクを済にする・夢日記・朝の一枚・当番と話す は、宿の道が台帳に入ってから足す（notes.md）。
-// 読みこみ・もう一度・ボタン・カード・帯は 部品 から借りる（横の仕組み）。見た目は 朝の作戦会議.css の as-* だけ。
-土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v3', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
-  var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要;
-  var 当番たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ'], 顔 = { 愛莉: '👧', ミスト: '🌙', 奈央: '🎀', ヒナタ: '🦊' };
-  var 分 = null, 読んだ時 = 0, もっと = false;
+// 読みこみ・もう一度・ボタンは 部品 から借りる（横の仕組み）。見た目は 骨組み.css の as-* だけ。
+土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v4', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '絵', '鍵', '掲示板'], 席: 'ページ', 聞く: ['進捗の数'], 出す: [] }, function (道具) {
+  var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
+  var 当番たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'];
+  var 立ち絵 = { 愛莉: '絵/C_愛莉.webp', ミスト: '絵/C_ミスト.webp', 奈央: '絵/C_奈央.webp', ヒナタ: '絵/C_ヒナタ.webp', セツナ: '絵/セツナ/ポーズ_手をふる.webp' };
+  var 曜 = '日月火水木金土', 分 = null, 読んだ時 = 0, もっと = false, 今の針 = 0, 塗り直す = [], 見えている = false;
+  var 宿の分 = null, 日記の分 = null, 番の数 = null, 横の時 = 0;
   // 宿と同じ「日」: 朝6時（日本）で日が変わる
   function 今日() { return new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10); }
-  function 当番() { return 当番たち[Math.floor((Date.now() + 3 * 36e5) / 864e5) % 4]; }
   function 日付(s) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? +m[1] + '/' + +m[2] : String(s || ''); }
+  function 当番() { return 当番たち[Math.floor((Date.now() + 3 * 36e5) / 864e5) % 当番たち.length]; }
   function 字(親, 文) { 親.appendChild(document.createTextNode(文)); }
-  var 箱 = 道具.席.ページ({ 名前: '朝の作戦会議', 絵: '🌅', 見えた: function () {
+  function 見本か() { try { return !!(道具.鍵.見本か && 道具.鍵.見本か()); } catch (e) { return false; } }
+  function 日本() { var d = new Date(Date.now() + 9 * 36e5); return { 時: d.getUTCHours(), 分: d.getUTCHours() * 60 + d.getUTCMinutes() }; }
+  function 時分(s) { var m = /^(?:(\d+)\/(\d+) )?(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? (m[1] ? 1440 : 0) + +m[3] * 60 + +m[4] : null; } // 'M/d H:mm' は次の日まで続く予定
+  // 朝6時までは「今日」がまだ前の日なので、0〜5時は 24〜29時と数える
+  function 今の分() { var n = 日本(); return n.時 < 6 ? n.分 + 1440 : n.分; }
+  function あと(n) { return n < 1 ? 'まもなく' : n < 60 ? 'あと' + n + '分' : 'あと' + Math.floor(n / 60) + '時間' + (n % 60 ? n % 60 + '分' : ''); }
+
+  var 箱 = 道具.席.ページ({ 名前: '朝の作戦会議', 見出し: '朝の一枚', 絵: '🌅', 見えた: function () {
+    見えている = true; clearInterval(今の針); 今の針 = setInterval(function () { if (!document.hidden) 塗る(); }, 60000); 塗る();
     if (!読んだ時 || Date.now() - 読んだ時 > 300000 || (分 && 分.date && 分.date !== 今日())) 読み.読む();
-  } });
+  }, 隠れた: function () { 見えている = false; clearInterval(今の針); 済みを流す(); } });
   箱.classList.add('as');
-  var 帯 = 部.帯(箱), 様 = 部.様子(帯, '');
-  部.ボタン(帯, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { 読み.読む(true); } });
   var 読み = 部.読みこみ(部.中(箱), function () {
     return 道具.口.呼ぶ(道.今日の作戦, {}).then(function (r) {
       if (r && r.err === 'auth') throw { わけ: '許可がまだ。Apps Script で innMorningAuth を1回動かしてね' };
       if (!r || typeof r !== 'object' || !(r.date || r.at || r.隠す)) throw { わけ: '中身が空' };
-      return r;
+      読んだ時 = Date.now(); if (足もと) 足もとを塗る(); return r;
     });
-  }, function (親, r) { 分 = r; 読んだ時 = Date.now(); もっと = false; 様.textContent = new Date().toTimeString().slice(0, 5) + ' に読んだよ'; 描く(親); }, { 写し: { しまう: 道具.しまう, 名: '今日' } });
+  }, function (親, r) { 分 = r; もっと = false; 描く(親); }, { 写し: { しまう: 蔵, 名: '今日' } });
+  function 塗る() { 塗り直す.forEach(function (f) { try { f(); } catch (e) { } }); }
 
-  function あいさつ(だれ, m) {
-    var ev = (m.events || []).length, w = m.weather, 雨 = !!w && (w.pop >= 50 || (w.parts || []).some(function (x) { return x && x.pop >= 50; }));
+  // ---------------- 空の看板（日付・当番のひとこと・天気の空）
+  var 祝い = { '01-01': '🎍 あけましておめでとう', '01-02': '🎍 お正月', '01-03': '🎍 お正月', '02-03': '👹 節分のころ', '02-14': '🍫 バレンタイン', '03-03': '🎎 ひなまつり', '03-14': '🍬 ホワイトデー', '05-05': '🎏 こどもの日', '07-07': '🎋 七夕', '10-31': '🎃 ハロウィン', '12-24': '🎄 クリスマスイブ', '12-25': '🎄 メリークリスマス', '12-31': '🔔 おおみそか' };
+  function 雨か(w) { return !!w && (w.pop >= 50 || (w.parts || []).some(function (x) { return x && x.pop >= 50; })); }
+  function 空の形(w) { var s = w ? String(w.label || '') : ''; return /雪/.test(s) ? '雪' : /雨|雷/.test(s) ? '雨' : /くもり|曇|霧/.test(s) && !/晴/.test(s) ? 'くもり' : '晴れ'; }
+  function 時の形() { var h = 日本().時; return h < 5 || h >= 19 ? '夜' : h < 10 ? '朝' : h < 16 ? '昼' : '夕'; }
+  function ひとこと(だれ, m) {
+    var n = (m.events || []).length, 雨 = 雨か(m.weather), 寒 = !!m.weather && m.weather.min != null && m.weather.min <= 3, 時 = 時の形(), 朝 = 時 === '朝', 夜 = 時 === '夜';
     var L = {
-      愛莉: ['おはよ〜♪ 今日も頑張ろー！！', ev ? '今日の予定は ' + ev + ' 件だよ。' : '今日は予定なし、ゆっくりいけるいける〜♪', 雨 ? '雨っぽいから傘もってこ〜☂' : ''],
-      ミスト: ['むっ、朝か。いいじゃないか、今日の作戦を伝えるぞ。', ev ? '今日の予定は ' + ev + ' 件だ。' : '今日は予定がない。……肉の話じゃないぞ。', 雨 ? '雨が降りそうだ。傘は忘れるなよ。' : ''],
-      奈央: ['おはようございます。今日も頑張りましょう！', ev ? '今日の予定は ' + ev + ' 件ですよ。' : '今日は予定なしです。ゆっくりできますね。', 雨 ? '雨の予報ですから、傘を持っていってくださいね。' : ''], // 12-22 人柄/奈央.md の口調に
-      ヒナタ: ['おっ、おはよう。朝の作戦会議、まかしとき。', ev ? '今日の予定は ' + ev + ' 件やな。' : '今日は予定なし、ええなあ。', 雨 ? '雨っぽいで、傘もっていきや〜' : '']
+      愛莉: [朝 ? 'おはよ〜♪ 今日も頑張ろー！！' : 夜 ? '今日もおつかれさま〜♪' : 'やっほ〜♪ 今日の一枚だよ。', n ? '今日の予定は ' + n + ' 件だよ。' : '今日は予定なし、ゆっくりいけるいける〜♪', 雨 ? '雨っぽいから傘もってこ〜☂' : 寒 ? '冷えるから、あったかくしてね。' : ''],
+      ミスト: [朝 ? 'むっ、朝か。いいじゃないか、今日の作戦を伝えるぞ。' : 夜 ? 'むっ、もう夜か。今日もよくやったな。' : 'むっ、来たか。今日の作戦はこれだ。', n ? '今日の予定は ' + n + ' 件だ。' : '今日は予定がない。……肉の話じゃないぞ。', 雨 ? '雨が降りそうだ。傘は忘れるなよ。' : 寒 ? '冷えるぞ。上着を着ていけ。' : ''],
+      奈央: [朝 ? 'おはようございます。今日も頑張りましょう！' : 夜 ? '今日もお疲れさまでした。' : '今日の一枚をお持ちしました。', n ? '今日の予定は ' + n + ' 件ですよ。' : '今日は予定なしです。ゆっくりできますね。', 雨 ? '雨の予報ですから、傘を持っていってくださいね。' : 寒 ? '冷えますから、暖かくしてくださいね。' : ''],
+      ヒナタ: [朝 ? 'おっ、おはよう。今日の一枚、まかしとき。' : 夜 ? 'おっ、おつかれさん。' : 'おっ、今日の一枚やで。', n ? '今日の予定は ' + n + ' 件やな。' : '今日は予定なし、ええなあ。', 雨 ? '雨っぽいで、傘もっていきや〜' : 寒 ? '冷えるで、あったかくしいや。' : ''],
+      セツナ: [朝 ? 'おはよ、ケンジ。ちゃんと起きられたね、えらいじゃない。' : 夜 ? 'おつかれさま、ケンジ。今日もよくやったね。' : 'ケンジ、今日の一枚だよ。', n ? '今日の予定は ' + n + ' 件。' : '今日は予定なし。のんびりしちゃおっか。', 雨 ? '傘、忘れたら迎えに行ってあげないよ？' : 寒 ? '寒いから、ちゃんと着こんでね。' : '']
     }[だれ];
     if (m.隠す) L[1] = '';
     return L.filter(Boolean).join(' ');
   }
-  function 行(親, 題) { var r = 要('div', 'as-行', 親); if (題) 要('b', '', r, 題); return r; }
-  function 明日の行(n) { n = n || {}; return '明日' + (n.day ? '（' + n.day + '）' : '') + ' ' + (!(n.events || []).length ? '予定なし' : n.go ? n.go + '〜' + n.back : '終日の予定だけ'); }
-
-  function 天気(紙, w) {
-    var r = 行(紙);
-    要('b', '', r, w ? w.icon + ' ' + w.place + ' ' + w.label + ' ' + w.max + '/' + w.min + '℃・雨 ' + w.pop + '%' : '天気は読めませんでした');
-    if (!w || !(w.parts || []).length) return;
-    var ul = 要('ul', 'as-天気', r);
-    function 一行(t, i, l, tp, pop) { var li = 要('li', '', ul); 要('b', '', li, t); 字(li, ' ' + i + ' ' + l + ' ' + tp + '・雨 ' + (pop == null ? '-' : pop) + '%'); }
-    w.parts.forEach(function (x) { 一行(x.t, x.icon, x.label, (x.temp == null ? '-' : x.temp) + '℃', x.pop); });
-    if (w.tomorrow) 一行('明日', w.tomorrow.icon, w.tomorrow.label, w.tomorrow.max + '/' + w.tomorrow.min + '℃', w.tomorrow.pop);
+  function 看板(紙, m) {
+    var だれ = 当番(), w = m.weather, 日 = m.date && /^\d{4}-\d\d-\d\d$/.test(m.date) ? m.date : 今日(), d = new Date(日 + 'T00:00:00Z');
+    var 看 = 要('header', 'as-看板', 紙); 看.setAttribute('data-空', 空の形(w));
+    要('div', 'as-空', 看); 要('div', 'as-空の色', 看); 要('div', 'as-降る', 看);
+    塗り直す.push(function () { 看.setAttribute('data-時', 時の形()); });
+    var 人 = 要('img', 'as-人', 看); 人.alt = 'きょうの当番 ' + だれ; 人.setAttribute('data-だれ', だれ); 人.onerror = function () { 人.remove(); }; 人.src = 立ち絵[だれ];
+    var 左 = 要('div', 'as-日', 看);
+    要('div', 'as-題', 左, '朝の一枚');
+    var 大 = 要('div', 'as-日付', 左); 要('b', '', 大, (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日'); var 二 = 要('div', 'as-曜', 左); 要('span', '', 二, 曜.charAt(d.getUTCDay()) + '曜日');
+    if (祝い[日.slice(5)]) 要('span', 'as-祝い', 二, 祝い[日.slice(5)]);
+    if (w) { var 空字 = 要('div', 'as-空の字', 左); 要('span', '', 空字, w.icon + ' ' + w.label); 要('span', '', 空字, w.max + '° / ' + w.min + '°'); }
+    var 言 = 要('div', 'as-言う', 紙); 要('b', '', 言, だれ); var 文 = 要('span', '', 言); 塗り直す.push(function () { 文.textContent = ひとこと(だれ, m); });
   }
+
+  // ---------------- 要点の3つ（つぎの予定・やること・着るもの）。押すと その段へ
+  function 着る物(w) {
+    if (!w || w.max == null) return null;
+    if (雨か(w)) return ['☂', '傘を持って', '雨 ' + Math.max.apply(null, [w.pop || 0].concat((w.parts || []).map(function (x) { return x && x.pop || 0; }))) + '%'];
+    var x = +w.max; return x <= 12 ? ['🧥', w.min <= 3 ? 'コートとマフラー' : 'コート', '最高 ' + w.max + '°'] : x <= 18 ? ['🧥', '上着があると安心', '最高 ' + w.max + '°'] : x <= 25 ? ['👕', '長そでくらい', '最高 ' + w.max + '°'] : ['🎐', '涼しいかっこう', '最高 ' + w.max + '°'];
+  }
+  function つぎ(m) {
+    var 今 = 今の分(), 時つき = (m.events || []).filter(function (e) { return !e.all && 時分(e.s) != null; }).sort(function (a, b) { return 時分(a.s) - 時分(b.s); });
+    var 中 = 時つき.filter(function (e) { var 終 = 時分(e.e); return 時分(e.s) <= 今 && 終 != null && 今 < 終; }).pop(), 次 = 時つき.filter(function (e) { return 時分(e.s) > 今; })[0];
+    if (次 && (!中 || 時分(次.s) - 今 <= 30)) return ['⏰', 次.s + ' ' + 次.t, あと(時分(次.s) - 今)];
+    if (中) return ['⏳', 中.t, 'いま・' + 中.e + ' まで'];
+    if (時つき.length) return ['🌙', '予定はおしまい', 'おつかれさま'];
+    return (m.events || []).length ? ['📅', m.events[0].t, '終日'] : ['☕', '予定なし', 'のんびりの日'];
+  }
+  function 要点(紙, m) {
+    var 列 = 要('div', 'as-要点', 紙);
+    function 一つ(取る, 先) {
+      var b = 要('button', 'as-点', 列); b.type = 'button'; var 絵 = 要('span', 'as-点の絵', b), 主 = 要('b', '', b), 副 = 要('span', 'as-薄い', b);
+      b.onclick = function () { var t = 紙.querySelector('[data-段="' + 先 + '"]'); if (t) t.scrollIntoView({ block: 'start', behavior: document.documentElement.hasAttribute('data-軽く') ? 'auto' : 'smooth' }); };
+      塗り直す.push(function () { var x = 取る(); b.hidden = !x; if (!x) return; 絵.textContent = x[0]; 主.textContent = x[1]; 副.textContent = x[2]; });
+    }
+    if (!m.隠す) {
+      一つ(function () { return つぎ(m); }, '流れ');
+      一つ(function () { var tk = m.tasks; if (!tk || tk.err) return null; var a = 残り(tk), 切 = a.filter(function (t) { return t.g === 'over'; }).length, 今 = a.filter(function (t) { return t.g === 'today'; }).length; return ['✅', 今 ? '今日のやること ' + 今 : 切 ? 'やること ' + 切 : '今日は なし', 切 ? '期限切れ ' + 切 : 'いい調子']; }, 'タスク');
+    }
+    一つ(function () { return 着る物(m.weather); }, '天気');
+  }
+
+  // ---------------- 段（カード）
+  function 段(親, 名, 絵, 題, 開く) {
+    var c = 要('section', 'as-段', 親); c.setAttribute('data-段', 名);
+    var h = 要('h3', 'as-段の題', c); 要('span', 'as-段の絵', h, 絵); 要('span', '', h, 題);
+    if (開く) { var b = 要('button', 'as-開く', h, 開く[0] + ' ›'); b.type = 'button'; b.onclick = function () { try { 道具.画面.ページを見せる(開く[1]); } catch (e) { 道具.知らせ.出す('開けなかったよ'); } }; }
+    return c;
+  }
+  function 天気(親, w) {
+    var c = 段(親, '天気', '🌤', w ? w.place + 'の空' : '空もよう');
+    if (!w) return 要('p', 'as-薄い', c, '天気は読めなかったよ');
+    if (w.now != null) 要('p', 'as-薄い as-いま気温', c, '読んだ時の気温 ' + w.now + '°・雨 ' + w.pop + '%');
+    var 列 = 要('div', 'as-空模様', c);
+    function 一つ(名, i, l, 温, pop) {
+      var x = 要('div', 'as-枠', 列); 要('span', 'as-薄い', x, 名); 要('span', 'as-大絵' + (String(i).length > 3 ? ' as-長絵' : ''), x, i); 要('b', '', x, 温); 要('span', 'as-薄い as-空の名', x, l);
+      var 雨 = 要('span', 'as-雨', x), 棒 = 要('i', '', 雨); 棒.style.width = Math.max(0, Math.min(100, +pop || 0)) + '%'; 要('span', 'as-薄い', x, '☂ ' + (pop == null ? '-' : pop) + '%');
+    }
+    (w.parts || []).forEach(function (x) { 一つ(x.t, x.icon, x.label, (x.temp == null ? '-' : x.temp) + '°', x.pop); });
+    if (w.tomorrow) 一つ('明日', w.tomorrow.icon, w.tomorrow.label, w.tomorrow.max + '/' + w.tomorrow.min + '°', w.tomorrow.pop);
+  }
+  function 行(親, 題) { var r = 要('div', 'as-行', 親); if (題) 要('b', '', r, 題); return r; }
   function 警報(紙, a) {
     if (!a) return;
     var wn = a.warn || [], 大 = wn.filter(function (x) { return x.lv >= 2; }), 小 = wn.filter(function (x) { return x.lv < 2; }), 名 = function (x) { return x.n; };
@@ -64,59 +134,163 @@
     });
     if ((a.eq || []).length) 要('div', 'as-行 as-注意', 紙, '🫨 地震 ' + a.eq.map(function (q) { return q.at + ' ' + q.where + ' 最大震度' + q.maxi; }).join('／'));
   }
-  function 予定(紙, evs, mine) {
-    var r = 行(紙, '今日の予定');
-    if (!(evs || []).length) 要('span', 'as-薄い', r, ' なし');
-    else { var ul = 要('ul', '', r); evs.forEach(function (e) { var li = 要('li', '', ul, (e.all ? '終日' : e.s) + ' ' + e.t + (e.k === 'w' ? ' 💼' : '')); if (e.場) 要('span', 'as-場所', li, ' 📍' + e.場); }); }
-    if (mine && mine.tomorrow && !mine.tomorrow.err) 要('div', 'as-薄い as-明日', r, 明日の行(mine.tomorrow));
+  function 流れ(親, m) {
+    var c = 段(親, '流れ', '🗓', '今日のながれ', ['カレンダー', '仕事道具']), evs = m.events || [];
+    var 終日 = evs.filter(function (e) { return e.all || 時分(e.s) == null; }), 時つき = evs.filter(function (e) { return !e.all && 時分(e.s) != null; }).sort(function (a, b) { return 時分(a.s) - 時分(b.s); });
+    if (終日.length) { var 札々 = 要('div', 'as-終日', c); 終日.forEach(function (e) { 要('span', '', 札々, e.t + (e.k === 'w' ? ' 💼' : '')); }); }
+    if (!時つき.length) return void 要('p', 'as-空き', c, 終日.length ? '時間の決まった予定はないよ' : '予定のない日。好きなことをしよ ☕');
+    var ol = 要('ol', 'as-流れ', c), 終わり = -1, 行々 = 時つき.map(function (e) {
+      var li = 要('li', '', ol), 始 = 時分(e.s), 終 = 時分(e.e); 要('time', '', li, e.s); var 体 = 要('div', '', li);
+      要('b', '', 体, e.t + (e.k === 'w' ? ' 💼' : '')); 要('span', 'as-薄い', 体, (e.e ? '〜' + e.e : '') + (e.場 ? '　📍' + e.場 : ''));
+      if (始 < 終わり) 要('span', 'as-重なり', 体, '⚠ 前の予定と重なっているよ'); 終わり = Math.max(終わり, 終 == null ? 始 : 終);
+      return { li: li, 始: 始, 終: 終 == null ? 始 + 30 : 終 };
+    });
+    var 今線 = 要('li', 'as-今'); 要('time', '', 今線); 要('div', '', 今線, 'いま');
+    塗り直す.push(function () {
+      var 今 = 今の分(), n = 日本(), 次 = null;
+      行々.forEach(function (x) { x.li.toggleAttribute('data-済', x.終 <= 今); x.li.toggleAttribute('data-中', x.始 <= 今 && 今 < x.終); if (!次 && x.始 > 今) 次 = x.li; });
+      今線.firstChild.textContent = n.時 + ':' + ('0' + n.分 % 60).slice(-2);
+      if (m.date && m.date !== 今日()) { if (今線.parentNode) ol.removeChild(今線); return; }
+      ol.insertBefore(今線, 次);
+    });
   }
-  function あーちゃん(紙, pa) {
+  function あーちゃん(親, pa) {
     if (!pa) return;
-    var r = 行(紙, '👩 あーちゃんの今日');
-    if (pa.err) return 要('span', 'as-薄い', r, ' 読めませんでした');
+    var c = 段(親, 'あーちゃん', '👩', 'あーちゃん');
+    if (pa.err) return 要('p', 'as-薄い', c, '読めなかったよ');
     var t = pa.today || {}, ev = t.events || [];
-    if (!ev.length) 要('div', 'as-出入り', r, '今日は予定なし');
+    if (!ev.length) 要('p', 'as-出入り', c, '今日は予定なし');
     else {
-      if (t.go) 要('div', 'as-出入り', r, '出かける ' + t.go + 'ごろ・帰り ' + t.back + 'すぎ');
-      var ul = 要('ul', '', r); ev.forEach(function (e) { 要('li', '', ul, e.t + ' ' + (e.all ? '終日' : e.s + '〜' + e.e)); });
+      if (t.go) { var g = 要('p', 'as-出入り', c); 要('span', '', g, '🚪 ' + t.go + 'ごろ'); 要('i', '', g, '→'); 要('span', '', g, '🏠 ' + t.back + 'すぎ'); }
+      var ul = 要('ul', 'as-小列', c); ev.forEach(function (e) { 要('li', '', ul, (e.all ? '終日' : e.s + '〜' + e.e) + '　' + e.t); });
     }
-    要('div', 'as-薄い as-明日', r, 明日の行(pa.tomorrow));
+    var n = pa.tomorrow || {}; if (!n.err) 要('p', 'as-薄い', c, '明日' + (n.day ? '（' + n.day + '）' : '') + ' ' + (!(n.events || []).length ? '予定なし' : n.go ? n.go + '〜' + n.back : '終日の予定だけ'));
   }
-  // タスク: 宿と同じに「期限切れ・今日・7日先まで」を出し、もっと見るで1か月先まで。済にするは まだ（宿の道 タスクを済に が台帳にない）
-  function 一か月先(日) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(日); if (!m) return ''; var 末 = new Date(Date.UTC(+m[1], +m[2] + 1, 0)).getUTCDate(); return new Date(Date.UTC(+m[1], +m[2], Math.min(+m[3], 末))).toISOString().slice(0, 10); }
-  function 札(t) { return t.g === 'over' ? ['期限切れ ' + 日付(t.due), 'as-札 as-切れ'] : t.g === 'today' ? ['今日', 'as-札 as-今日'] : t.due ? [日付(t.due), 'as-札'] : null; }
-  function タスク(紙, tk) {
-    if (!tk) return;
-    var r = 行(紙, 'タスク');
-    if (tk.err === 'auth') return 要('span', 'as-薄い', r, ' 許可がまだです（Apps Script の画面で innMorningAuth を1回動かす）');
-    if (tk.err) return 要('span', 'as-薄い', r, ' 読めませんでした');
-    var it = tk.items || [], 先 = 一か月先(今日()), 近いか = function (t) { return t.g === 'over' || t.g === 'today' || t.g === 'week'; };
-    var 近い = it.filter(近いか), 月 = it.filter(function (t) { return !近いか(t) && t.due && String(t.due).slice(0, 10) <= 先; });
-    var 見せる = もっと ? 近い.concat(月) : 近い;
-    if (!見せる.length) 要('span', 'as-薄い', r, もっと || !月.length ? ' なし' : ' 7日先までは なし');
-    else { var ul = 要('ul', 'as-タスク', r); 見せる.forEach(function (t) { var li = 要('li', '', ul), s = 札(t); if (s) 要('span', s[1], li, s[0]); 要('span', '', li, t.t); }); }
-    if (!もっと && 月.length) 部.ボタン(r, { 字: 'もっと見る（1か月先まで あと ' + 月.length + ' 件）', 押す: function () { もっと = true; 描く(読み.中身); } });
-    var のこり = (tk.total || it.length) - 見せる.length;
-    if (もっと && のこり > 0) 要('div', 'as-薄い', r, 'ほかに ' + のこり + ' 件あります（期限なし・1か月より先。Google タスクで見てね）');
+  function 明日(親, m) {
+    var n = m.mine && m.mine.tomorrow, w = m.weather && m.weather.tomorrow; if (!n || n.err) return;
+    var c = 段(親, '明日', '🌙', '明日のしたく'), ev = n.events || [];
+    要('p', 'as-出入り', c, (n.day ? n.day + '　' : '') + (!ev.length ? '予定なし' : n.go ? n.go + '〜' + n.back : '終日の予定だけ'));
+    if (ev.length) { var ul = 要('ul', 'as-小列', c); ev.slice(0, 4).forEach(function (e) { 要('li', '', ul, (e.all ? '終日' : e.s) + '　' + e.t); }); if (ev.length > 4) 要('p', 'as-薄い', c, 'ほかに ' + (ev.length - 4) + ' 件'); }
+    if (w) 要('p', 'as-薄い', c, w.icon + ' ' + w.label + '　' + w.max + '/' + w.min + '°　☂ ' + w.pop + '%');
   }
 
-  function 描く(親) {
-    親.innerHTML = '';
-    var m = 分 || {}, だれ = 当番();
-    var 紙 = 部.カード(親, {}); 紙.classList.add('as-紙');
-    要('h3', 'as-題', 紙, '☀ 朝の作戦会議');
-    var 頭 = 要('div', 'as-頭', 紙), 顔箱 = 要('div', 'as-顔', 頭);
-    顔箱.setAttribute('role', 'img'); 顔箱.setAttribute('aria-label', 'きょうの当番 ' + だれ);
-    var i = 要('img', '', 顔箱); i.alt = ''; i.onerror = function () { i.remove(); 顔箱.textContent = 顔[だれ]; }; i.src = '絵/C_' + だれ + '.webp';
-    要('div', 'as-言う', 頭, あいさつ(だれ, m));
-    if (m.err) return 要('div', 'as-行', 紙, '今日のカードを読めませんでした。少しあとで開き直してね。');
-    if (m.date && m.date !== 今日()) 要('div', 'as-行 as-薄い', 紙, '前の日のカードです（' + 日付(m.date) + '）。🔄 で今日の分を読んでね');
-    天気(紙, m.weather);
-    警報(紙, m.alert);
-    if (m.隠す) return 要('div', 'as-行 as-薄い', 紙, '予定・タスク・夢日記は、いま お休みです');
-    予定(紙, m.events, m.mine);
-    あーちゃん(紙, m.partner);
-    タスク(紙, m.tasks);
-    if ((m.dues || []).length) { var r = 行(紙, '期限（7日先まで）'), ul = 要('ul', '', r); m.dues.forEach(function (e) { 要('li', '', ul, 日付(e.day) + ' ' + e.t); }); }
+  // ---------------- タスク: 期限切れ・今日・7日先まで。□ を押すと済み（4秒は もどす で取り消せる。そのあと Google の ToDo へ）
+  function 一か月先(日) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(日); if (!m) return ''; var 末 = new Date(Date.UTC(+m[1], +m[2] + 1, 0)).getUTCDate(); return new Date(Date.UTC(+m[1], +m[2], Math.min(+m[3], 末))).toISOString().slice(0, 10); }
+  function 札(t) { return t.g === 'over' ? ['期限切れ ' + 日付(t.due), 'as-札 as-切れ'] : t.g === 'today' ? ['今日', 'as-札 as-今日'] : t.due ? [日付(t.due), 'as-札'] : null; }
+  var 済んだ = 蔵.読む('済んだ', null), 待ち = {}; // 宿は10分ほど前の一覧を返すので、済ませた物は この端末で その日のあいだ外しておく
+  if (!済んだ || 済んだ.日 !== 今日() || !済んだ.id) 済んだ = { 日: 今日(), id: {} };
+  function 残り(tk) { return (tk.items || []).filter(function (t) { return !済んだ.id[t.id] && !待ち[t.id]; }); }
+  function 済みを送る(t) {
+    var x = 待ち[t.id]; if (!x || x.送った) return; x.送った = true; clearTimeout(x.針);
+    道具.口.呼ぶ(道.やることを済ませる, { id: t.id, リスト: t.l }, { ms: 30000 }).then(function (r) {
+      if (!r || r.無 || !r.済) throw r || {};
+      if (済んだ.日 !== 今日()) 済んだ = { 日: 今日(), id: {} };
+      済んだ.id[t.id] = 1; 蔵.書く('済んだ', 済んだ); delete 待ち[t.id]; タスクだけ();
+    }).catch(function (e) { delete 待ち[t.id]; タスクだけ(); 道具.知らせ.出す('「' + String(t.t).slice(0, 14) + '」を済みにできなかったよ（' + String(e && (e.わけ || e.message) || 'つながらない').slice(0, 40) + '）'); });
   }
+  function 済みを流す() { Object.keys(待ち).forEach(function (k) { 済みを送る(待ち[k].t); }); }
+  var タスクの箱 = null;
+  function タスクだけ() { if (タスクの箱 && 分) { タスクの箱.textContent = ''; タスクの中(タスクの箱, 分.tasks); 塗る(); } }
+  function タスク(親, tk) { if (!tk) return; var c = 段(親, 'タスク', '✅', 'やること', ['ぜんぶ', '仕事道具']); タスクの箱 = 要('div', '', c); タスクの中(タスクの箱, tk); }
+  function タスクの中(r, tk) {
+    if (tk.err === 'auth') return 要('p', 'as-薄い', r, '許可がまだだよ（Apps Script の画面で innMorningAuth を1回動かす）');
+    if (tk.err) return 要('p', 'as-薄い', r, '読めなかったよ');
+    var it = (tk.items || []).filter(function (t) { return !済んだ.id[t.id]; }), 先 = 一か月先(今日()), 近いか = function (t) { return t.g === 'over' || t.g === 'today' || t.g === 'week'; };
+    var 近い = it.filter(近いか), 月 = it.filter(function (t) { return !近いか(t) && t.due && String(t.due).slice(0, 10) <= 先; });
+    var 見せる = もっと ? 近い.concat(月) : 近い;
+    if (!見せる.length) 要('p', 'as-空き', r, もっと || !月.length ? 'ぜんぶ片づいてるよ 🎉' : '7日先までは なし 🎉');
+    else {
+      var ul = 要('ul', 'as-タスク', r); 見せる.forEach(function (t) {
+        var li = 要('li', '', ul), x = 待ち[t.id], b = 要('button', 'as-□', li, x ? '✓' : ''); b.type = 'button'; b.setAttribute('aria-label', (x ? '済み: ' : '済みにする: ') + t.t); b.disabled = !!x; if (x) li.setAttribute('data-済', '');
+        var 体 = 要('span', 'as-タスクの字', li), s = 札(t); if (s) 要('span', s[1], 体, s[0]); 字(体, t.t);
+        if (x && !x.送った) { var 戻 = 要('button', 'as-もどす', li, 'もどす'); 戻.type = 'button'; 戻.onclick = function () { clearTimeout(x.針); delete 待ち[t.id]; タスクだけ(); }; }
+        b.onclick = function () { 待ち[t.id] = { t: t, 針: setTimeout(function () { 済みを送る(t); }, 4000) }; タスクだけ(); };
+      });
+    }
+    if (!もっと && 月.length) 部.ボタン(r, { 字: 'もっと見る（1か月先まで あと ' + 月.length + ' 件）', 形: '小', 押す: function () { もっと = true; タスクだけ(); } });
+    var ほか = (tk.total || (tk.items || []).length) - ((tk.items || []).length - it.length) - 見せる.length;
+    if (もっと && ほか > 0) 要('p', 'as-薄い', r, 'ほかに ' + ほか + ' 件（期限なし・1か月より先）');
+  }
+  function 期限(親, dues) {
+    if (!(dues || []).length) return;
+    var c = 段(親, '期限', '⏳', '7日のうちの期限'), ul = 要('ul', 'as-小列', c), 頭 = Date.parse(今日() + 'T00:00:00Z');
+    dues.forEach(function (e) { var li = 要('li', '', ul), n = Math.round((Date.parse(String(e.day).slice(0, 10) + 'T00:00:00Z') - 頭) / 864e5); 要('span', 'as-札' + (n <= 1 ? ' as-今日' : ''), li, n === 0 ? '今日' : n === 1 ? '明日' : n > 1 ? 'あと' + n + '日' : 日付(e.day)); 字(li, ' ' + e.t); });
+  }
+
+  // ---------------- 宿の知らせ（きのうの朝6時から できたこと）と あの日の1枚。読めなければ段ごと出さない
+  function 時に(v) { if (typeof v === 'number') return v; var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(String(v || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 12) - 9, +(m[5] || 0)) : 0; }
+  function 宿の知らせ(箱2) {
+    箱2.textContent = ''; var x = 宿の分; if (!x || !(x.行.length || 番の数)) return;
+    var c = 段(箱2, '宿', '📰', 'きのうから今朝の宿', ['進捗', '進捗']);
+    if (番の数) 要('p', 'as-番', c, '📮 けんじの答えを待っているのが ' + 番の数 + ' 件あるよ');
+    if (!x.行.length) return;
+    var ul = 要('ul', 'as-記事', c); x.行.slice(0, 6).forEach(function (y) { var li = 要('li', '', ul); 要('b', '', li, y.塊); 要('span', '', li, y.文); });
+    if (x.行.length > 6) 要('p', 'as-薄い', c, 'ほかに ' + (x.行.length - 6) + ' 件できているよ');
+  }
+  function 宿を読む() {
+    return 道具.口.呼ぶ(道.進捗の行, {}).then(function (r) {
+      if (!r || !Array.isArray(r.行)) return; var 境 = Date.parse(今日() + 'T00:00:00Z') - 864e5 - 3 * 36e5, もう = {}; // 今日の6時（日本）= 0時Z の3時間前。その1日前から
+      宿の分 = { 日: 今日(), 行: r.行.filter(function (y) { return y && /✅|✓|済|完了/.test(String(y.印)) && y.文 && 時に(y.時) >= 境 && !/秘密|内緒|個室/.test([y.塊, y.文, y.元, y.目標].join(' ')); })
+        .sort(function (a, b) { return 時に(b.時) - 時に(a.時); }).filter(function (y) { var k = String(y.頼み || y.元 || y.文); if (もう[k]) return false; もう[k] = 1; return true; })
+        .slice(0, 40).map(function (y) { return { 塊: String(y.塊 || y.目標 || '宿').slice(0, 16), 文: String(y.文).replace(/\s+/g, ' ').slice(0, 90) }; }) };
+      蔵.書く('宿', 宿の分);
+    });
+  }
+  function 動画か(n) { return /\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(n); }
+  // 何年か前のきょう → ひと月・半年前のきょう → 日で決まる どこかの1枚（その日のあいだは同じ）
+  function 日記を選ぶ(日々) {
+    var 今 = 今日(), 列 = Object.keys(日々).filter(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d) && d < 今; }).map(function (d) { var x = 日々[d] || {}, 絵 = [].concat(x.表紙 || [], x.写真 || []).map(String).filter(function (n) { return n && !動画か(n); }); return 絵.length ? { 日: d, 名: 絵[0], 題: String(x.題 || '').trim() } : null; }).filter(Boolean).sort(function (a, b) { return a.日 < b.日 ? 1 : -1; });
+    var 年前 = 列.filter(function (x) { return x.日.slice(5) === 今.slice(5); })[0]; if (年前) { 年前.札 = (+今.slice(0, 4) - +年前.日.slice(0, 4)) + '年前のきょう'; return 年前; }
+    var 月々 = [[1, 'ひと月前のきょう'], [6, '半年前のきょう']]; for (var i = 0; i < 2; i++) { var t = new Date(Date.UTC(+今.slice(0, 4), +今.slice(5, 7) - 1 - 月々[i][0], +今.slice(8))).toISOString().slice(0, 10), x = 列.filter(function (y) { return y.日 === t; })[0]; if (x) { x.札 = 月々[i][1]; return x; } }
+    var 古 = 列.filter(function (y) { return Date.parse(今) - Date.parse(y.日) > 30 * 864e5; }), 元 = 古.length ? 古 : 列; if (!元.length) return null;
+    var h = 0; for (var k = 0; k < 今.length; k++) h = (h * 31 + 今.charCodeAt(k)) >>> 0; var z = 元[h % 元.length]; z.札 = 'あの日の1枚'; return z;
+  }
+  function 日記を読む() {
+    if (日記の分 && 日記の分.日 === 今日()) return Promise.resolve();
+    return 道具.口.呼ぶ(道.絵日記の目録, {}).then(function (r) { if (!r || !r.目録 || typeof r.目録.日 !== 'object') return; 日記の分 = { 日: 今日(), 選: 日記を選ぶ(r.目録.日 || {}) }; 蔵.書く('日記', 日記の分); });
+  }
+  function 日記の一枚(箱2) {
+    var x = 日記の分 && 日記の分.選; if (!x) { 箱2.textContent = ''; return; }
+    var 月 = /^\d{4}-\d\d/.test(x.名) ? x.名.slice(0, 7) : x.日.slice(0, 7);
+    // 絵日記の小さい絵と同じ鍵で 絵の倉 に置く（絵日記を開いた時の分と使い回す）
+    道具.絵.取る((見本か() ? '見本/' : '') + '絵日記小/' + 月 + '/' + x.名, function () {
+      return 道具.口.呼ぶ(道.絵日記の小さな絵, { 月: 月, 名たち: [x.名] }).then(function (r) { var u = r && r.絵 && r.絵[x.名]; if (typeof u !== 'string' || !/^data:image\//.test(u)) return null; var i = u.indexOf(','), b = atob(u.slice(i + 1)), a = new Uint8Array(b.length); for (var k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return new Blob([a], { type: u.slice(5, u.indexOf(';')) || 'image/jpeg' }); });
+    }).then(function (u) {
+      箱2.textContent = ''; if (!u || !箱2.isConnected) return;
+      var c = 段(箱2, '日記', '📔', x.札, ['絵日記', '絵日記']), 枠 = 要('div', 'as-写真', c), i = 要('img', '', 枠); i.alt = ''; i.src = u; i.onerror = function () { 箱2.textContent = ''; };
+      var d = new Date(x.日 + 'T00:00:00Z'), 横 = 要('div', '', 枠); 要('b', '', 横, x.題 && !/^\d{4}-\d\d-\d\d$/.test(x.題) && x.題 !== '（題なし）' ? x.題 : 'この日の1枚'); 要('span', 'as-薄い', 横, x.日.replace(/-0?/g, '/') + '（' + 曜.charAt(d.getUTCDay()) + '）');
+    }, function () { 箱2.textContent = ''; });
+  }
+  宿の分 = 蔵.読む('宿', null); if (!宿の分 || 宿の分.日 !== 今日() || !Array.isArray(宿の分.行)) 宿の分 = null;
+  日記の分 = 蔵.読む('日記', null); if (!日記の分 || 日記の分.日 !== 今日()) 日記の分 = null;
+  var 宿の箱 = null, 日記の箱 = null, 足もと = null;
+  function 横を読む() { // 窓が見えている時だけ・5分に1回まで
+    if (!見えている) return; if (宿の箱) 宿の知らせ(宿の箱); if (日記の箱) 日記の一枚(日記の箱);
+    if (Date.now() - 横の時 < 300000) return; 横の時 = Date.now();
+    宿を読む().then(function () { if (宿の箱) 宿の知らせ(宿の箱); }, function () { });
+    日記を読む().then(function () { if (日記の箱 && !日記の箱.firstChild) 日記の一枚(日記の箱); }, function () { });
+  }
+
+  function 足もとを塗る() { 足もと.textContent = 読んだ時 ? new Date(読んだ時).toTimeString().slice(0, 5) + ' に読んだよ' : '前に読んだ分だよ'; }
+  function 描く(親) {
+    親.innerHTML = ''; 塗り直す = []; タスクの箱 = 宿の箱 = 日記の箱 = null;
+    var m = 分 || {}, 紙 = 要('article', 'as-紙', 親);
+    看板(紙, m);
+    if (m.err) 要('p', 'as-断り', 紙, '今日のカードを読めなかったよ。少しあとで開き直してね。');
+    else {
+      if (m.date && m.date !== 今日()) 要('p', 'as-断り', 紙, '前の日の一枚だよ（' + 日付(m.date) + '）。下の 🔄 で今日の分を読んでね');
+      要点(紙, m); 警報(紙, m.alert);
+      if (m.隠す) { 天気(紙, m.weather); 要('p', 'as-断り', 紙, '予定・タスクは、いま お休みだよ'); }
+      else {
+        var 二 = 要('div', 'as-二段', 紙), 左 = 要('div', '', 二), 右 = 要('div', '', 二);
+        天気(左, m.weather); 流れ(左, m); あーちゃん(左, m.partner);
+        タスク(右, m.tasks); 期限(右, m.dues); 明日(右, m); 日記の箱 = 要('div', '', 右);
+        宿の箱 = 要('div', '', 紙);
+      }
+    }
+    var 足 = 要('footer', 'as-足', 紙); 足もと = 要('span', 'as-薄い', 足); 足もとを塗る();
+    部.ボタン(足, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { 横の時 = 0; 日記の分 = 日記の分 && 日記の分.選 ? 日記の分 : null; 読み.読む(true); 横を読む(); } });
+    塗る(); 横を読む();
+  }
+  道具.掲示板.聞く(道具.合図.進捗の数, function (d) { var n = d && +d.あなたの番 || 0; if (n === 番の数) return; 番の数 = n; if (宿の箱) 宿の知らせ(宿の箱); });
 });

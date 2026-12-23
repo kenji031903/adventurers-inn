@@ -180,7 +180,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .部-帯{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--枠)}
 .部-中{flex:1;min-height:0;overflow:auto;padding:8px}
 .部-空,.部-様子,.部-読みこみ{color:var(--薄い文字);font-size:13px;padding:6px 2px}
-.部-読みこみ{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.部-読みこみ{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.部-読みこみ[hidden]{display:none}
 .部-札たち{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;border-bottom:1px solid var(--枠)}
 .部-札{flex:0 0 auto;min-height:38px;padding:4px 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字)}
 .部-札[aria-current=page]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
@@ -333,40 +333,95 @@ span.nk-絵たち{display:flex}
 .nk .nk-札:active,.nk .nk-月の札:active,.nk-ミニ月 button:active:not(:disabled),.nk-ミニ日 button[data-ある]:active{transform:scale(.97)}
 html[data-軽く] .nk .nk-札:active,html[data-軽く] .nk .nk-月の札:active{transform:none}
 
-/* 朝の作戦会議（版1） */
-/* 朝の作戦会議（版1）: as-*。宿の 朝の作戦会議（am-*）の羊皮紙を、骨組みの変数だけで描く（着せ替えの色に付いてくる）。
-   金の窓枠・全画面の暗幕・背景の絵・大きい影・すりガラス・付けっぱなしの will-change は使わない */
-.as .部-中{padding:8px}
-.as-紙{max-width:520px;margin:0 auto;padding:14px 16px;background:linear-gradient(180deg,var(--面),var(--差し色2));color:var(--文字);border:1px solid var(--枠);border-radius:10px;line-height:1.5;overflow-wrap:anywhere;box-shadow:0 1px 3px #0002}
-.as-題{display:flex;gap:8px;align-items:center;margin:0 0 12px;font-family:"Kaisei Decol",serif;font-size:18px;font-weight:400;white-space:nowrap}
-.as-題::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--星),transparent)}
-.as-頭{display:flex;gap:10px;align-items:center}
-.as-顔{flex:none;width:72px;height:72px;border-radius:12px;border:3px solid var(--星);background:radial-gradient(circle,var(--面),var(--差し色2));display:flex;align-items:center;justify-content:center;font-size:34px;overflow:hidden}
-.as-顔 img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
-.as-言う{flex:1;min-width:0;font-size:14px;line-height:1.6}
-.as-行{margin-top:10px;font-size:13px}
-.as-行 ul{margin:4px 0 0;padding-left:18px}
-.as-薄い{color:var(--薄い文字);font-size:11px}
-.as-明日{margin-top:2px}
-.as-天気{padding-left:1.2em;line-height:1.5}
-.as-天気 b{display:inline-block;min-width:2.4em}
-.as-警報{background:var(--危ない);color:var(--差し色の上の字);font-weight:700;border-radius:8px;padding:6px 10px}
-.as-注意{color:var(--薄い文字);font-size:14px}
-.as-台風{border:1px solid var(--枠);border-radius:8px;padding:6px 10px}
-.as-台風.as-警報{border-color:transparent}
-.as-台風.as-警報 .as-薄い{color:inherit}
+/* 朝の作戦会議（版4）= 朝の一枚: as-*。空の看板 → 要点3つ → 段（カード）。広い窓では2列。
+   空は 広間の窓の景色（絵/広間/f17_sky_scenery_s.webp）を使い回し、天気と時刻の色を1枚重ねるだけ。ずっと動く飾り・すりガラス・will-change は使わない */
+.as .部-中{padding:0;container-type:inline-size}
+.as .部-読みこみ{padding:8px 14px}
+.as-紙{max-width:880px;margin:0 auto;padding-bottom:16px;color:var(--文字);line-height:1.5;overflow-wrap:anywhere}
+.as-紙 p,.as-紙 ul,.as-紙 ol,.as-紙 h3{margin:0;padding:0}.as-紙 ul,.as-紙 ol{list-style:none}
+.as-薄い{color:var(--薄い文字);font-size:12px}
+.as-看板{position:relative;height:216px;overflow:hidden;border-bottom:3px solid var(--星);color:#fff;isolation:isolate}
+.as-空,.as-空の色,.as-降る{position:absolute;inset:0;z-index:-1}
+.as-空{background:#7db4e6 url("絵/広間/f17_sky_scenery_s.webp") 38% 100%/auto 100%}
+.as-空の色{background:linear-gradient(100deg,#0b2a55b8 0,#0b2a5566 46%,#0b2a5500 74%)}
+.as-看板[data-時=朝] .as-空の色{background:linear-gradient(100deg,#3b2350b0 0,#6b3a5a66 46%,#0000 74%),linear-gradient(0deg,#ffb56b99,#ffd9a022 60%,#0000)}
+.as-看板[data-時=夕] .as-空の色{background:linear-gradient(100deg,#431f45c4 0,#7a344f77 50%,#0000 80%),linear-gradient(0deg,#ff7a3caa,#ff9e5c55 55%,#4a2a6a55)}
+.as-看板[data-時=夜] .as-空の色{background:radial-gradient(circle at 58% 20%,#fff9d8 0 13px,#fff3b055 14px 20px,#0000 34px),radial-gradient(1.5px 1.5px at 34% 14%,#fff,#0000),radial-gradient(1.5px 1.5px at 47% 34%,#fff,#0000),radial-gradient(2px 2px at 70% 10%,#fff,#0000),radial-gradient(1.5px 1.5px at 82% 26%,#fff,#0000),radial-gradient(1.5px 1.5px at 92% 12%,#fff,#0000),linear-gradient(180deg,#0a1236ee,#1b2a5fcc 60%,#33407ab8)}
+.as-看板[data-空=くもり] .as-空,.as-看板[data-空=雨] .as-空,.as-看板[data-空=雪] .as-空{filter:saturate(.35) brightness(.86)}
+.as-看板[data-空=雨] .as-降る{background:repeating-linear-gradient(102deg,#fff0 0 13px,#e4f0ff66 13px 14px,#fff0 14px 27px)}
+.as-看板[data-空=雪] .as-降る{background:radial-gradient(3px 3px at 20% 30%,#fff,#0000),radial-gradient(2px 2px at 60% 70%,#fff,#0000),radial-gradient(4px 4px at 80% 20%,#fffd,#0000),radial-gradient(2px 2px at 40% 90%,#fff,#0000);background-size:120px 110px}
+.as-人{position:absolute;right:-8px;top:10px;height:430px;width:auto;max-width:none;z-index:0;filter:drop-shadow(0 2px 5px #0006)}
+.as-人[data-だれ=セツナ]{height:400px;right:-34px}
+.as-日{position:absolute;left:18px;top:14px;max-width:62%;text-shadow:0 1px 3px #000a,0 0 12px #0006}
+.as-題{font-family:"Kaisei Decol",serif;font-size:15px;letter-spacing:.22em;padding-bottom:5px;border-bottom:1px solid #ffe3a0cc;display:inline-block;color:#ffeec2}
+.as-日付{margin-top:7px;font-family:"Kaisei Decol",serif;white-space:nowrap}
+.as-日付 b{font-size:36px;line-height:1.15;font-weight:700}
+.as-曜{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:15px;font-weight:700;white-space:nowrap}
+.as-祝い{padding:2px 10px;border-radius:999px;background:#a5281fe6;color:#fff;font-size:12.5px;font-weight:700;text-shadow:none}
+.as-空の字{display:flex;flex-direction:column;margin-top:6px;font-size:14px;font-weight:700}
+.as-言う{position:relative;margin:-22px 14px 0;padding:11px 14px;background:var(--面);border:1.5px solid var(--星);border-radius:14px;font-size:14.5px;line-height:1.6;box-shadow:0 2px 6px #0003;z-index:1}
+.as-言う b{display:inline-block;margin-right:8px;font-family:"Kaisei Decol",serif;font-weight:700}
+.as-言う::before{content:"";position:absolute;right:64px;top:-8px;width:13px;height:13px;background:var(--面);border:solid var(--星);border-width:1.5px 0 0 1.5px;transform:rotate(45deg)}
+.as-要点{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 14px 0}
+.as-点{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:9px 6px;border:1px solid var(--枠);border-radius:12px;background:linear-gradient(180deg,var(--面),var(--差し色2));color:inherit;font:inherit;text-align:center;cursor:pointer}
+.as-点[hidden]{display:none}
+.as-点の絵{font-size:22px;line-height:1.2}.as-点 b{font-size:13px;line-height:1.35;word-break:auto-phrase;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.as-断り,.as-紙>.as-行{margin:12px 14px 0!important;font-size:13.5px}
+.as-二段{display:grid;grid-template-columns:minmax(0,1fr)}
+.as-段{margin:12px 14px 0;padding:12px 14px 13px;background:var(--面);border:1px solid var(--枠);border-radius:14px;font-size:14px;box-shadow:0 1px 3px #0002;scroll-margin-top:8px}
+.as-段の題{display:flex;align-items:center;gap:7px;margin-bottom:9px!important;font-family:"Kaisei Decol",serif;font-size:16px;font-weight:700}
+.as-段の題::after{content:"";order:1;flex:1;height:1px;background:linear-gradient(90deg,var(--星),transparent)}
+.as-段の絵{font-size:18px}
+.as-開く{order:2;border:0;background:none;color:var(--薄い文字);font:inherit;font-family:system-ui,sans-serif;font-size:12.5px;font-weight:400;padding:8px 4px 8px 10px;margin:-8px -4px -8px 0;cursor:pointer}
+.as-空き{padding:6px 0!important;color:var(--薄い文字)}
+.as-いま気温{margin:-4px 0 8px!important}
+.as-空模様{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.as-枠{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:7px 3px;border-radius:10px;background:var(--差し色2);text-align:center}
+.as-枠:last-child{box-shadow:inset 0 0 0 1px var(--枠)}
+.as-大絵{font-size:27px;line-height:1.3;white-space:nowrap}.as-長絵{font-size:17px;line-height:35px}
+.as-枠 b{font-size:15px;white-space:nowrap}.as-空の名{line-height:1.3;min-height:2.6em;display:flex;align-items:center;font-size:11px}
+.as-雨{width:80%;height:5px;border-radius:9px;background:#0001;box-shadow:inset 0 0 0 1px #0001;overflow:hidden}.as-雨 i{display:block;height:100%;background:#4a90d9;border-radius:9px}
+.as-終日{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}.as-終日 span{padding:3px 10px;border-radius:999px;background:var(--差し色2);font-size:13px}
+.as-流れ li{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);gap:22px;padding:0 0 13px}
+.as-流れ li:last-child{padding-bottom:2px}
+.as-流れ time{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.as-流れ li::before{content:"";position:absolute;left:52px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--星);z-index:1}
+.as-流れ li:not(:last-child)::after{content:"";position:absolute;left:56px;top:10px;bottom:-8px;width:2px;background:var(--枠);opacity:.6}
+.as-流れ li>div{display:flex;flex-direction:column;min-width:0}
+.as-流れ li[data-済]{opacity:.5}
+.as-流れ li[data-中]>div{margin:-5px 0;padding:5px 10px;border-radius:10px;background:var(--差し色2);box-shadow:inset 3px 0 0 var(--星)}
+.as-流れ .as-今{color:var(--危ない);font-size:12.5px;font-weight:700}.as-流れ .as-今::before{background:var(--危ない);box-shadow:0 0 0 3px #c0392b33;top:5px}
+.as-重なり{color:var(--危ない);font-size:12px;font-weight:700}
+.as-小列 li{padding:3px 0;font-size:13.5px}.as-小列 li+li{border-top:1px dashed var(--枠)}
+.as-出入り{font-weight:700;margin-bottom:4px!important}.as-出入り i{margin:0 9px;color:var(--薄い文字);font-style:normal}
+.as-タスク li{display:flex;gap:4px;align-items:center;min-height:44px;line-height:1.45}
+.as-タスク li+li{border-top:1px dashed var(--枠)}
+.as-□{flex:none;width:44px;height:44px;margin-left:-10px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--星);cursor:pointer;display:grid;place-items:center;position:relative}
+.as-□::before{content:"";position:absolute;inset:11px;border:2px solid var(--星);border-radius:6px}
+.as-タスクの字{flex:1;min-width:0}
+.as-タスク li[data-済] .as-タスクの字{text-decoration:line-through;opacity:.55}
+.as-もどす{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--枠);border-radius:999px;background:var(--差し色2);color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
+.as-札{display:inline-block;font-size:12px;padding:0 7px;margin-right:6px;border-radius:6px;background:var(--差し色2);color:var(--文字);white-space:nowrap}
+.as-札.as-切れ{background:var(--危ない);color:#fff}.as-札.as-今日{background:var(--星);color:var(--差し色の上の字)}
+.as-写真{display:flex;align-items:center;gap:16px}
+.as-写真 img{width:132px;height:112px;object-fit:cover;background:#fff;border:6px solid #fff;border-bottom-width:16px;box-shadow:0 2px 7px #0005;transform:rotate(-2.5deg);margin:4px 0 4px 4px;flex:none}
+.as-写真 div{display:flex;flex-direction:column;min-width:0}
+.as-番{padding:7px 11px!important;margin-bottom:8px!important;border-radius:10px;background:var(--差し色2);font-weight:700;font-size:13.5px}
+.as-記事 li{padding:5px 0;font-size:13.5px}.as-記事 li+li{border-top:1px dashed var(--枠)}.as-記事 b{margin-right:8px;font-size:12px;color:var(--薄い文字)}
+.as-足{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 16px 0}
+.as-警報{background:var(--危ない);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px}
+.as-注意{color:var(--薄い文字)}
+.as-台風{border:1px solid var(--枠);border-radius:10px;padding:8px 12px}
+.as-台風.as-警報{border-color:transparent}.as-台風.as-警報 .as-薄い{color:inherit}
 .as-近い{color:var(--危ない);font-weight:700}
-.as-出入り{font-weight:700;margin:2px 0}
-.as-場所{color:var(--薄い文字);font-size:12px}
-.as-タスク{list-style:none;padding-left:0!important;margin:4px 0}
-.as-タスク li{display:flex;gap:6px;align-items:flex-start;padding:3px 0;line-height:1.4}
-.as-タスク li::before{content:"☐";flex:none;color:var(--星)}
-.as-札{display:inline-block;flex:none;font-size:12px;padding:0 6px;border-radius:6px;background:var(--差し色2);color:var(--文字);white-space:nowrap}
-.as-札.as-切れ{background:var(--危ない);color:var(--差し色の上の字)}
-.as-札.as-今日{background:var(--星);color:var(--差し色の上の字)}
-.as-紙 .部-ボ{width:100%;margin-top:6px}
-@media (max-width:400px){.as-紙{padding:12px}.as-顔{width:60px;height:60px;font-size:28px}}
-html[data-軽く] .as-紙{box-shadow:none;background:var(--面)}
+@container (min-width:640px){
+.as-看板{height:250px}.as-日{left:30px;top:20px}.as-日付 b{font-size:48px}.as-曜{font-size:17px}.as-空の字{flex-direction:row;gap:12px;font-size:15px}.as-言う::before{right:138px}.as-人{right:9%;height:520px}.as-人[data-だれ=セツナ]{right:5%;height:480px}.as-空{background-size:cover;background-position:50% 70%}
+.as-言う,.as-要点,.as-断り,.as-紙>.as-行{margin-left:24px!important;margin-right:24px!important}.as-紙>div>.as-段,.as-紙>.as-段{margin-left:24px;margin-right:24px}
+.as-二段{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 24px;align-items:start}.as-二段 .as-段{margin-left:0!important;margin-right:0!important}
+.as-足{margin:16px 26px 0}.as-記事{columns:2;column-gap:26px}.as-記事 li{break-inside:avoid}.as-記事 li+li{border-top:0}}
+@container (max-width:340px){.as-日付 b{font-size:30px}.as-人{right:-24px}.as-点 b{font-size:12px}.as-段,.as-言う,.as-要点{margin-left:8px;margin-right:8px}}
+html[data-軽く] .as-段,html[data-軽く] .as-言う{box-shadow:none}
+html[data-軽く] .as-人{filter:none}
 
 /* 宿の広間（版1） */
 /* 宿の広間（版1）: 新しい宿のいちばん後ろに描く1階の部屋。軽さがいちばん。
