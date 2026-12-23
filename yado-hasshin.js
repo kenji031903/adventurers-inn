@@ -12,7 +12,7 @@ export const 先々 = ['X', 'IG'];
 const 分 = 60e3, 時 = 3600e3, 日 = 864e5, 日本 = 9 * 時;
 export const 初めの予定 = { X: [0, 1, 2, 3, 4, 5, 6].map(n => [n, '20:00']), IG: [[0, '20:00']] }; // 仮（毎日20時）。0=日 … 6=土。画面で変えられる
 const 前の予定 = '[[2,"20:00"],[4,"20:00"],[6,"20:00"]]'; // 版1 の仮の予定。変えていなければ 毎日に上げる
-const 初めの決め = () => ({ 版: 2, 使う: ['X'], 予定: 初めの予定, 止: false, 自動: false, 目安: { X: 6, IG: 2 }, 狙い: '', 手本: [], 口: null, 口の異常: '', 作った日: '', 拾った時: 0, 最後の枠: { X: 0, IG: 0 }, 記録: '' });
+const 初めの決め = () => ({ 版: 2, 使う: ['X'], 予定: 初めの予定, 止: false, 自動: false, 目安: { X: 6, IG: 2 }, 狙い: '', 手本: [], 口: null, 口の異常: '', 作った日: '', 拾った時: 0, 最後の枠: { X: 0, IG: 0 }, 四コマ済: [], 記録: '' });
 const 早渡し = 10 * 分, 遅れ許し = 3 * 時;
 
 // ---------- 字の数え（X は 全角2・半角1、280まで。住所は23）
@@ -326,7 +326,7 @@ export async function 箱を見る(env, 倉, 箱) {
   }
   return { 数, 題材, わけ };
 }
-export async function 束を入れる(倉, 束) { // 狙い・題材・下書きを まとめて入れる
+export async function 束を入れる(倉, 束, 似てもよい) { // 狙い・題材・下書きを まとめて入れる
   const b = typeof 束 === 'string' ? JSONを読む(束) : 束; if (!b || typeof b !== 'object' || b.形 !== '発信の束') return { わけ: '束の形がちがうよ。最初の { から最後の } まで貼ってね' };
   if (b.狙い) await 倉.hasshin({ する: '決め', 入れる: { 狙い: 字(b.狙い, 1500) } });
   if (Array.isArray(b.手本)) await 倉.hasshin({ する: '決め', 入れる: { 手本: b.手本.slice(0, 10).filter(x => 先々.includes(x && x.先)).map(x => ({ 先: x.先, 中: 形にする(x.先, { ...x, 絵: null }) })) } });
@@ -335,7 +335,7 @@ export async function 束を入れる(倉, 束) { // 狙い・題材・下書き
   for (const x of (Array.isArray(b.下書き) ? b.下書き : []).slice(0, 60)) {
     if (!x || !先々.includes(x.先)) continue; const 絵 = [], 絵の印 = [];
     if (x.先 === 'X') for (const q of (Array.isArray(x.絵) ? x.絵 : []).slice(0, 4)) if (q && 絵の形.test(q.e || '') && q.e.length <= 1.5e6) { 絵.push(q.e); 絵の印.push({ 印: await 印(q.e), 替: q.替 }); }
-    const 中 = 形にする(x.先, x.先 === 'X' ? { 文: x.文, 絵: 絵の印 } : x), t = 全部の字(x.先, 中); if (!t || 前.some(y => y.先 === x.先 && 似ている(全部の字(y.先, y.中), t) > 0.9)) continue;
+    const 中 = 形にする(x.先, x.先 === 'X' ? { 文: x.文, 絵: 絵の印 } : x), t = 全部の字(x.先, 中); if (!t || !似てもよい && 前.some(y => y.先 === x.先 && 似ている(全部の字(y.先, y.中), t) > 0.9)) continue;
     const 気 = 見はる(x.先, 中, null, []); if (x.先 === 'X' && Array.isArray(x.絵) && x.絵.length !== 絵.length) 気.push('付くはずの絵が読めなかった');
     列.push({ 先: x.先, 中, 角: 字(x.角, 12), 気, 絵 });
   }
@@ -396,6 +396,10 @@ export async function 発信の口(d, env, 倉, 話を読む, 箱) {
   d = d && typeof d === 'object' ? d : {}; const 今 = Date.now();
   if (d.様子) { const a = await 倉.hasshin({ する: '全部' }), 次 = {}; for (const 先 of 先々) 次[先] = 枠々(a.決め.予定, 先, 今, 今 + 60 * 日).filter(t => t > (a.決め.最後の枠[先] || 0)).slice(0, 30); return Object.assign(a, { 鍵あり: !!(await 鍵つき(env, 倉)).BUFFER_KEY, 書ける: !!(env.GEMINI_KEY || env.GROQ_KEY), 次, 今 }); }
   if (d.束) return 束を入れる(倉, d.束);
+  if (d.四コマ) { // お外様スレ1本を絵にしたもの。同じスレは1回だけ（いらないにしても、もう来ない）
+    const q = d.四コマ, id = 字(q.id, 40), 済 = (await 倉.hasshin({ する: '決め' })).四コマ済 || []; if (!id || 済.includes(id)) return { 済: true, 下書き: 0 };
+    const r = await 束を入れる(倉, { 形: '発信の束', 下書き: [{ 先: 'X', 文: q.文, 角: 'お外様スレ', 絵: [{ e: q.絵, 替: q.替 }] }] }, true); if (r.わけ) return r; await 倉.hasshin({ する: '決め', 入れる: { 四コマ済: 済.concat(id).slice(-200) } }); return r;
+  }
   if (d.箱) return 箱を見る(env, 倉, 箱);
   if (d.絵を見る) return { 絵: await 倉.hasshin({ する: '付いた絵', id: d.絵を見る }) };
   if (d.使う) return 倉.hasshin({ する: '決め', 入れる: { 使う: 先々.filter(x => x === 'X' || (Array.isArray(d.使う) && d.使う.includes(x))) } });

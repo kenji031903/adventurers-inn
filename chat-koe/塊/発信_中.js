@@ -48,7 +48,7 @@ window.発信の中 = function (道具, 親) {
       '.hs-絵列{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 0 10px;padding-bottom:6px}.hs-絵列 canvas{flex:0 0 auto;width:min(68vw,250px);aspect-ratio:4/5;border-radius:8px;scroll-snap-align:start;border:1px solid var(--枠)}' +
       '.hs-押す{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.hs textarea,.hs input[type=text],.hs input[type=time],.hs select{width:100%;box-sizing:border-box;font-size:16px}.hs input[type=time],.hs select{width:auto;min-height:40px;padding:4px 8px;border:1px solid var(--枠);border-radius:8px;background:var(--面);color:var(--文字)}' +
       '.hs-段{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.hs-帯{padding:10px 12px;border-radius:var(--角);border:2px solid var(--差し色);background:var(--面);color:var(--文字);margin:0 0 12px;font-size:14px;line-height:1.6}.hs .部-見出し{margin:16px 0 8px}' +
-      '.hs-日{font-weight:700;font-size:15px}.hs-写{display:block;max-width:100%;max-height:70vh;margin:10px auto 0;border-radius:8px;border:1px solid var(--枠)}.hs-決{position:sticky;bottom:0;padding:10px 0;background:var(--床);z-index:2}.hs-決 button{width:100%;min-height:52px;font-size:16px}.hs details{margin:16px 0}.hs summary{cursor:pointer;padding:10px 0;font-weight:700;min-height:28px}.hs a{color:inherit;text-decoration:underline}.hs-順{margin:0 0 8px;padding-left:1.4em;line-height:1.9;font-size:15px}';
+      '.hs-日{font-weight:700;font-size:15px}.hs-写{display:block;max-width:100%;max-height:70vh;margin:10px auto 0;border-radius:8px;border:1px solid var(--枠)}.hs-決{padding:10px 0}.hs-決 button{width:100%;min-height:52px;font-size:16px}.hs details{margin:16px 0}.hs summary{cursor:pointer;padding:10px 0;font-weight:700;min-height:28px}.hs a{color:inherit;text-decoration:underline}.hs-順{margin:0 0 8px;padding-left:1.4em;line-height:1.9;font-size:15px}';
     document.head.appendChild(st);
   }
   var 台 = 要('div', 'hs', 親), 帯 = 要('div', 'hs-帯', 台), 今 = '今週', 物 = null, 見本 = false, 順 = [], 絵々の = {}, 箱見た = 0;
@@ -185,7 +185,19 @@ window.発信の中 = function (道具, 親) {
   function 見本の物() { var 今 = Date.now(), 始 = Math.floor((今 + 9 * 36e5) / 864e5) * 864e5 + 11 * 36e5, 枠 = [], 下 = [], 角 = ['うちの子たち', '作って直す', 'AIへの頼み方', '宿の一場面']; if (始 < 今) 始 += 864e5; for (var i = 0; i < 30; i++) 枠.push(始 + i * 864e5); for (i = 0; i < 10; i++) 下.push({ id: 100 - i, 先: 'X', 状: '下書き', 角: 角[i % 4], 中: { 文: '見本の' + (i + 1) + '本目だよ。\nここに、出す文の全部が並ぶの。\n\n読んで、いらないものは外してね。' }, 気: [], 題: 0 }); 下[3].中.絵 = [{ 印: 'mihon', 替: '見本の絵' }];
     return { 今: 今, 鍵あり: true, 決め: { 使う: ['X'], 予定: { X: [0, 1, 2, 3, 4, 5, 6].map(function (n) { return [n, '20:00']; }), IG: [[0, '20:00']] }, 口: { X: { id: 'mihon', 名: 'mihon' } }, 狙い: '見本', 自動: false, 止: false }, 次: { X: 枠, IG: [] }, 並び: [], 途中: [], 出た: [], 捨てた: [], 題材: [{ id: 1, 題: '見本の題材', 事実: 'ボタンの形をそろえた。', 角: '作って直す' }], 下書き: 下 }; }
   // 毎週の束が ドライブに届いていれば取りこむ（開いた時に見る。2分に1回まで）
-  function 箱を見る() { if (見本 || !物 || Date.now() - 箱見た < 120e3) return; 箱見た = Date.now(); 道具.口.発信({ 箱: true }).then(function (r) { if (r && r.数) { 道具.知らせ.出す('新しい下書きが' + r.数 + '本届いたよ'); 読む(); } else if (r && r.わけ && !物.下書き.length) 帯に(r.わけ); }, function () { }); }
+  function 箱を見る() { if (見本 || !物 || Date.now() - 箱見た < 120e3) return; 箱見た = Date.now(); 道具.口.発信({ 箱: true }).then(function (r) { if (r && r.数) { 道具.知らせ.出す('新しい下書きが' + r.数 + '本届いたよ'); return 読む(); } if (r && r.わけ && !物.下書き.length) 帯に(r.わけ); }, function () { }).then(四コマを足す); }
+  // 裏口の 🪟 お外様（外に見せるつもりの4コマ）のうち、まだ来ていない分を絵にして、下書きに足す。1回に2本まで
+  var 描き中 = false;
+  function 四コマを足す() {
+    var 列 = []; try { 列 = 道具.裏口.お外様() || []; } catch (e) { return; } var 済 = 物.決め.四コマ済 || []; 列 = 列.filter(function (y) { return 済.indexOf(y.id) < 0; }).slice(0, 2); if (!列.length || 描き中) return; 描き中 = true;
+    return 四コマの部品().then(function (四) { return 列.reduce(function (p, y) { return p.then(function (n) { var c = document.createElement('canvas'); return 四.描く(c, y, 絵を読む).then(function () { return 頼む({ 四コマ: { id: y.id, 文: '「' + y.題 + '」\n宿で本当にあった小さな話から。', 絵: c.toDataURL('image/jpeg', 0.88), 替: 四.替わりの字(y) } }); }).then(function (r) { return n + (r.下書き || 0); }); }); }, Promise.resolve(0)); }).then(function (n) { 描き中 = false; if (n) { 道具.知らせ.出す('4コマが' + n + '本届いたよ'); return 読む(); } }, function (e) { 描き中 = false; try { console.warn('[発信] 四コマ', e); } catch (x) { } });
+  }
+  function 絵を読む(道) { return new Promise(function (ok, ng) { var m = new Image(); m.onload = function () { ok(m); }; m.onerror = function () { ng(new Error('絵が読めない ' + 道)); }; m.src = 道; }); }
+  function 四コマの部品() {
+    var 字体 = new Promise(function (ok) { var l = document.getElementById('hs-丸'); if (!l) { l = 要('link'); l.id = 'hs-丸'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap'; l.onload = l.onerror = ok; document.head.appendChild(l); } else ok(); setTimeout(ok, 5000); }).then(function () { var 全 = ''; try { 全 = JSON.stringify(道具.裏口.お外様()); } catch (e) { } return document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Zen Maru Gothic"', 全 + '冒険者の宿で本当にあった小さな話から'), document.fonts.load('900 56px "Zen Maru Gothic"', 全 + '？♪zz')]), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(null, function () { }) : null; });
+    var 部 = window.四コマの絵 ? Promise.resolve() : new Promise(function (ok, ng) { var s = 要('script'); s.async = true; s.src = '塊/四コマ.js?v=' + encodeURIComponent(window.宿の版 || ''); s.onload = ok; s.onerror = function () { ng(new Error('四コマの部品が読めない')); }; document.head.appendChild(s); });
+    return Promise.all([字体, 部]).then(function () { return window.四コマの絵; });
+  }
   function 帯に(t) { 帯.textContent = '新しい分を取りに行けなかったよ（' + t + '）。もう一度開いてみてね'; 帯.hidden = false; }
   札.選ぶ('今週');
   return { 見えた: function () { if (!物) { 場.textContent = ''; 部.様子(場, '読んでいるよ…'); } 読む().then(箱を見る); } };
