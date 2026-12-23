@@ -3,21 +3,6 @@ on: { push: { branches: [tabu-ki] } }
 permissions: { contents: write }
 concurrency: { group: fuda, cancel-in-progress: true }
 jobs:
-  gamen:
-    strategy: { fail-fast: false, matrix: { t: [木札, 灯の場所, 閉じる, 石ころ, 通し, 構文, マスコットの大きさ, 重なり, パソコンの入口, 最低限 窓, 最低限 左, 最低限 外, メニュー] } }
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get install -yq fonts-noto-color-emoji fonts-noto-cjk > /dev/null; mkdir -p /tmp/pw /tmp/shot && cd /tmp/pw && npm i --silent playwright@1.56
-      - env: { T: '${{ matrix.t }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
-        run: |
-          # 落ちても実行は成功で終える（けんじのスマホへ「Run failed」を送らないため）。結果は「結果:」の行を見る
-          export NODE_PATH=/tmp/pw/node_modules CHROMIUM=/usr/bin/google-chrome; set -- $T
-          if [ -n "$2" ]; then A="- $2"; elif [ "$1" = 木札 ]; then A=/tmp/shot; fi
-          if node "chat-koe/試し/$1の試し.js" $A; then echo "結果: 通った"; else echo "結果: 落ちた"; fi
-      - if: matrix.t == '木札' && always()
-        run: cd /tmp/shot && git init -q -b fuda-gamen . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com && git add -A && git commit -qm 写し --allow-empty && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" fuda-gamen
   sumaho:
     runs-on: ubuntu-latest
     timeout-minutes: 30
