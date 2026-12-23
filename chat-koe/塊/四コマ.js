@@ -5,10 +5,15 @@
 //   ・グループチャット風: グループ(canvas, 本)   同じ。だれが言ったかと、表情の顔が左に並ぶ
 //   ・場面を描く(canvas, 場面) … 塊/場面の形.js の1つを、形を見て上のどれかで描く
 //   ・一場面(canvas, 名の列)         1200×675。みんなが並ぶ横長の絵
-//  ・線と形だけで描くので、絵のファイルは要らない・お金はかからない・毎回同じ顔で出る
+//  ・宿の5人は 塊/正装の顔.js（正装の立ち絵に、表情だけ描き足す。12-23 けんじ「全部正装がいいね」）。旅の3人と、絵が読めなかった時は 塊/漫画の顔.js（線と形だけの丸い絵）
+//  ・怒り・汗・？・♪ のような印は出さない（12-23 けんじ「位置がちょっと不自然…一旦なしに」）。お金はかからない・毎回同じ顔で出る
 //  ・本.作り話（または 種 が「作り話」で始まる・種が無い）なら、下の字を「ゆるい作り話」に。本当の出来事からの話と、混ぜて見せない
 (function (g0) {
   var 顔 = g0.漫画の顔; if (!顔 && typeof require === 'function') 顔 = require('./漫画の顔.js');
+  var 正 = g0.正装の顔; if (!正 && typeof require === 'function') 正 = require('./正装の顔.js');
+  function 正装か(n) { return !!(正 && 正.有る(n)); }
+  // 使う子の絵を読んでから描く
+  function 揃えて(名々, 中) { return (正 ? 正.用意(名々) : Promise.resolve()).then(中); }
   var 幅 = 1080, 高 = 1440, 線 = 顔.線, 塗 = 顔.塗, 引 = 顔.引, 丸 = 顔.丸, 字体 = '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Kosugi Maru","Noto Sans JP",sans-serif';
   var 名の色 = { 愛莉: '#2f7d5b', 奈央: '#33507f', ミスト: '#7b67a8', ヒナタ: '#6f7c1f', セツナ: '#2d7f95', ゴウ: '#b5452a', ロジ: '#46617a', スイ: '#8d7526' }, 旅 = { ゴウ: 1, ロジ: 1, スイ: 1 };
   function 書(g, t, x, y, 大, 色, 揃, 太) { g.font = (太 || 700) + ' ' + 大 + 'px ' + 字体; g.fillStyle = 色 || 線; g.textAlign = 揃 || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
@@ -70,12 +75,12 @@
   小物.テーブル = 机;
   function 家具(t) { return Object.keys(小物).filter(function (k) { return String(t || '').indexOf(k) >= 0; }).slice(0, 1).map(function (k) { return 小物[k]; }); }
   function コマを描く(g, 本, i, x, y, w, h) {
-    var k = 本.コマ[i], 言 = k.言.slice(0, 2), n = 言.length, 物 = 家具(k.絵)[0], 右向き = n === 1 && i === 2, 大 = n === 2 ? 82 : i === 2 ? 100 : 92; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    var k = 本.コマ[i], 言 = k.言.slice(0, 2), n = 言.length, 物 = 家具(k.絵)[0], 右向き = n === 1 && i === 2, 全 = 言.every(function (r) { return 正装か(r.だれ); }), 頭高 = n === 2 ? 218 : i === 2 ? 236 : 226, 大 = 全 ? 頭高 * 0.345 : n === 2 ? 82 : i === 2 ? 100 : 92; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
     // 人の場所: 右から左に読むので、1人目が右。1人だけのコマは、3コマ目だけ反対に置いて、並びに変化をつける
-    var 場所 = n === 2 ? [0.635, 0.365] : [右向き ? 0.74 : 物 ? 0.45 : 0.36], cy = y + 大 * 1.62 + (h > 300 ? 14 : 6), 中 = [x + w * (n === 2 ? 0.5 : 場所[0]), cy]; 背景(g, 本, k, i, x, y, w, h, 中);
+    var 場所 = n === 2 ? [0.635, 0.365] : [右向き ? 0.74 : 物 ? 0.45 : 0.36], cy = 全 ? y + 9 + 頭高 * 0.64 : y + 大 * 1.62 + (h > 300 ? 14 : 6), 中 = [x + w * (n === 2 ? 0.5 : 場所[0]), cy]; 背景(g, 本, k, i, x, y, w, h, 中);
     if (物) { g.save(); g.translate(x + w * (n === 2 ? 0.5 : 右向き ? 0.5 : 0.15), y + h - (n === 2 ? 0 : 22)); g.scale(1.12, 1.12); g.lineJoin = g.lineCap = 'round'; if (n === 2) g.translate(0, -30); 物(g); g.restore(); }
-    言.map(function (r, j) { return j; }).reverse().forEach(function (j) { var r = 言[j]; 顔.描く(g, r.だれ, r.表情, x + w * 場所[j], cy, 大, { 向: n === 2 ? (j ? 1 : -1) : 右向き ? -1 : 1 }); });
-    言.forEach(function (r, j) { var 左 = n === 2 ? j === 1 : 右向き, 残 = n === 2 ? w * 場所[1] - 大 * 1.42 : (左 ? w * (物 ? 0.41 : 場所[0] - 0.13) : w * (1 - 場所[0]) - 大 * 1.5), b = 吹き出しを測る(r.言葉, h - 26, 残 - 14), 口x = x + w * 場所[j] + (左 ? -1 : 1) * 大 * 1.3, bx = n === 2 ? (左 ? x + 14 : x + w - b.w - 14) : 左 ? Math.max(x + 16, 口x - 50 - b.w - (物 ? w * 0.2 : 30)) : Math.min(x + w - b.w - 16, 口x + 70 + Math.max(0, 残 - 14 - b.w) * 0.2), by = y + 13 + (n === 2 && !左 ? 0 : Math.max(0, (h - 26 - b.h) * 0.35)); if (n === 1 && 左 && 物) 口x = bx + b.w + 42;
+    言.map(function (r, j) { return j; }).reverse().forEach(function (j) { var r = 言[j], 向 = n === 2 ? (j ? 1 : -1) : 右向き ? -1 : 1; if (正装か(r.だれ)) 正.描く(g, r.だれ, r.表情, x + w * 場所[j], y + 9, 頭高, 向); else 顔.描く(g, r.だれ, r.表情, x + w * 場所[j], cy, 大, { 向: 向, 印: false }); });
+    言.forEach(function (r, j) { var 左 = n === 2 ? j === 1 : 右向き, 残 = n === 2 ? w * 場所[1] - 大 * (全 ? 1.72 : 1.42) : (左 ? w * (物 ? 0.41 : 場所[0] - 0.13) : w * (1 - 場所[0]) - 大 * 1.5), b = 吹き出しを測る(r.言葉, h - 26, 残 - 14), 口x = x + w * 場所[j] + (左 ? -1 : 1) * 大 * 1.3, bx = n === 2 ? (左 ? x + 14 : x + w - b.w - 14) : 左 ? Math.max(x + 16, 口x - 50 - b.w - (物 ? w * 0.2 : 30)) : Math.min(x + w - b.w - 16, 口x + 70 + Math.max(0, 残 - 14 - b.w) * 0.2), by = y + 13 + (n === 2 && !左 ? 0 : Math.max(0, (h - 26 - b.h) * 0.35)); if (n === 1 && 左 && 物) 口x = bx + b.w + 42;
       吹き出し(g, b, bx, by, 左 ? Math.max(bx + b.w + 20, Math.min(口x, bx + b.w + 60)) : Math.min(bx - 20, Math.max(口x, bx - 84)), cy + 大 * 0.62, r.表情); });
     g.restore(); g.lineWidth = 6; g.lineJoin = 'miter'; g.strokeStyle = 線; g.strokeRect(x, y, w, h);
   }
@@ -93,7 +98,7 @@
   // 掲示板風・グループチャット風: 言葉は 本.言（または 本.レス）[{だれ, 言葉, 表情, 返, 時}] があればそれ、無ければ4コマの言葉を順に並べる
   function レス々(本) { var a = 本.言 && 本.言.length ? 本.言 : 本.レス; return (a && a.length ? a : 本.コマ.reduce(function (a, k) { return a.concat(k.言); }, [])).slice(0, 10); }
   function 横の行(g, 文, 大, 幅さ) { g.font = '700 ' + 大 + 'px ' + 字体; return String(文).split('\n').reduce(function (a, t) { return a.concat(折る(function (x) { return g.measureText(x).width; }, t, 幅さ, 4) || 切る(t, Math.floor(幅さ / 大))); }, []); }
-  function 丸い顔(g, r, x, y, 半, 地) { g.save(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.fillStyle = 地; g.fill(); g.clip(); 顔.描く(g, r.だれ, r.表情 || 'ふつう', x, y + 半 * 0.1, 半 * 0.7, { 向: 1, 印: false }); g.restore(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.lineWidth = 5; g.strokeStyle = 名の色[r.だれ]; g.stroke(); }
+  function 丸い顔(g, r, x, y, 半, 地) { g.save(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.fillStyle = 地; g.fill(); g.clip(); if (正装か(r.だれ)) 正.描く(g, r.だれ, r.表情 || 'ふつう', x, y - 半 * 1.16, 半 * 2.06, 0); else 顔.描く(g, r.だれ, r.表情 || 'ふつう', x, y + 半 * 0.1, 半 * 0.7, { 向: 1, 印: false }); g.restore(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.lineWidth = 5; g.strokeStyle = 名の色[r.だれ]; g.stroke(); }
   // 高さが 1440（X で切れない上限の 3:4）に入るまで、字と間を少しずつ小さくする
   function 収める(測る) { for (var k = 1; ; k -= 0.04) { var m = 測る(k); if (m.高 <= 高 || k < 0.7) return m; } }
   function 掲示板(c, 本) {
@@ -121,9 +126,10 @@
   // 一場面: 広間に、名を挙げた子たちがそろって並ぶ横長の絵（1200×675）。だれ は 名前か [名前, 表情]
   function 一場面(c, だれ) {
     var W = 1200, H = 675, 中 = (だれ.length - 1) / 2, 間隔 = Math.min(228, 1100 / だれ.length), g; c.width = W; c.height = H; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.save(); g.scale(1.55, 1.55); 部屋(g, 0, 0, W / 1.55, H / 1.55, ['山', '村', '野原']); g.restore();
-    だれ.map(function (n, i) { return i; }).sort(function (a, b) { return Math.abs(b - 中) - Math.abs(a - 中); }).forEach(function (i) { var q = [].concat(だれ[i]); 顔.描く(g, q[0], q[1] || 'にこ', W / 2 + (i - 中) * 間隔, 395 + Math.abs(i - 中) * 10, 104, { 向: i < 中 ? 1 : i > 中 ? -1 : 0, 印: false }); }); return Promise.resolve(c);
+    だれ.map(function (n, i) { return i; }).sort(function (a, b) { return Math.abs(b - 中) - Math.abs(a - 中); }).forEach(function (i) { var q = [].concat(だれ[i]); if (正装か(q[0])) return 正.描く(g, q[0], q[1] || 'にこ', W / 2 + (i - 中) * 間隔, 262 + Math.abs(i - 中) * 12, 236, 0); 顔.描く(g, q[0], q[1] || 'にこ', W / 2 + (i - 中) * 間隔, 395 + Math.abs(i - 中) * 10, 104, { 向: i < 中 ? 1 : i > 中 ? -1 : 0, 印: false }); }); return Promise.resolve(c);
   }
   // 絵が見えない人のための説明（X の代わりの字）
   function 替わりの字(本, 型) { var 並 = 型 === true ? '掲示板' : 型 || 本.形, 横 = 並 === '掲示板' || 並 === 'グループ'; return ((並 === '掲示板' ? '掲示板の絵' : 並 === 'グループ' ? 'グループチャットの絵' : '4コマ漫画') + '「' + 本.題 + '」。' + (横 ? レス々(本).map(function (r) { return r.だれ + '「' + String(r.言葉).replace(/\n/g, '').replace(/「/g, '『').replace(/」/g, '』') + '」'; }).join(' ') : 本.コマ.map(function (k) { return k.言.map(function (r) { return r.だれ + '「' + r.言葉 + '」'; }).join(' '); }).join(' → '))).slice(0, 300); }
-  g0.四コマの絵 = { 描く: 描く, 掲示板: 掲示板, グループ: グループ, 場面を描く: 場面を描く, 一場面: 一場面, 替わりの字: 替わりの字, 作り話か: 作り話か, 小物: Object.keys(小物) }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
+  var 列の名 = function (本) { return (本.言 || []).concat(本.レス || [], (本.コマ || []).reduce(function (a, k) { return a.concat(k.言 || []); }, [])).map(function (r) { return r.だれ; }); }, 読んで = function (f) { return function (c, 本) { return 揃えて(列の名(本), function () { return f(c, 本); }); }; };
+  g0.四コマの絵 = { 描く: 読んで(描く), 掲示板: 読んで(掲示板), グループ: 読んで(グループ), 場面を描く: 読んで(場面を描く), 一場面: function (c, だれ) { return 揃えて(だれ.map(function (q) { return [].concat(q)[0]; }), function () { return 一場面(c, だれ); }); }, 替わりの字: 替わりの字, 作り話か: 作り話か, 小物: Object.keys(小物) }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -202,7 +202,7 @@ window.発信の中 = function (道具, 親) {
   function 四コマの部品(足す字) {
     var 字体 = new Promise(function (ok) { var l = document.getElementById('hs-丸'); if (!l) { l = 要('link'); l.id = 'hs-丸'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap'; l.onload = l.onerror = ok; document.head.appendChild(l); } else ok(); setTimeout(ok, 5000); }).then(function () { var 全 = 足す字 || ''; try { 全 += JSON.stringify(道具.裏口.お外様()); } catch (e) { } return document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Zen Maru Gothic"', 全 + '冒険者の宿で本当にあった小さな話からうちのAIたちの、ゆるい作り話です書いているのは宿みんなの掲示板レス宿の子旅の人けんじ不在と8（）一言から書いたゆるい話＞0123456789:・　'), document.fonts.load('900 56px "Zen Maru Gothic"', 全 + '？♪zz愛莉奈央ミストヒナタセツナゴウロジスイ宿と旅のみんな（5）')]), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(null, function () { }) : null; });
     var 足す = function (道) { return new Promise(function (ok, ng) { var e = 要('script'); e.async = true; e.src = '塊/' + 道 + '?v=' + encodeURIComponent(window.宿の版 || ''); e.onload = ok; e.onerror = function () { ng(new Error('四コマの部品が読めない')); }; document.head.appendChild(e); }); };
-    var 部 = window.四コマの絵 ? Promise.resolve() : (window.漫画の顔 ? Promise.resolve() : 足す('漫画の顔.js')).then(function () { return 足す('四コマ.js'); });
+    var 部 = window.四コマの絵 ? Promise.resolve() : (window.漫画の顔 ? Promise.resolve() : 足す('漫画の顔.js')).then(function () { return window.正装の顔 ? null : 足す('正装の顔.js'); }).then(function () { return 足す('四コマ.js'); });
     部 = 部.then(function () { return window.お外様の形 ? null : 足す('お外様の形.js'); }).then(function () { return window.場面の形 ? null : 足す('場面の形.js'); });
     return Promise.all([字体, 部]).then(function () { return window.四コマの絵; });
   }
