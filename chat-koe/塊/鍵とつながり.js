@@ -12,7 +12,7 @@
 // 鍵とつながり（版4: 灰色の字の秒を出すかの切りかえ）
 // 鍵とつながり（版3: ⏱ 速さを測る を足した。宿への往復とAIの返事を別々に秒で見せる）
 // 鍵とつながり（版2: 見本で試す 入/切 を足した）: 鍵があるか・どこから来たかだけを見せる（鍵そのものは見せない）。☰ のメニューに置く
-土台.塊を登録({ 名前: '鍵とつながり', 版: 'v18', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定', '小窓'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '鍵とつながり', 版: 'v19', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定', '小窓'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
   // 版5: 自分の窓をやめて、⚙ 設定の窓の1段になった（設定は1つ）。段が見えるたびに描き直す
   var 段 = 道具.設定.置く({ 名前: 'つながり', 絵: '🔌', 見えた: 開く }), 窓 = null;
   // ================= 版9: 🔌 つながり（12-22 ケンジ「接続はクロードみたいに設定にコネクト画面があると分かりやすい。繋がっている物、切れてる物が一目でわかるし、手動ですぐにつなぎ直せる」）
@@ -41,18 +41,23 @@
     return m;
   }
   function 帳から(名々) {
-    var 帳 = 道具.口.つながり(), ok = 0, ng = null;
-    名々.forEach(function (n) { var x = 帳[n]; if (!x) return; if (x.ok > ok) ok = x.ok; if (x.まちがい時 && (!ng || x.まちがい時 > ng.時)) ng = { 時: x.まちがい時, わけ: x.まちがい, 続けて: x.続けて }; });
+    var 帳 = 道具.口.つながり(), ok = 0, ng = null, 切れ = 0;
+    名々.forEach(function (n) { var x = 帳[n]; if (!x) return; if (x.ok > ok) ok = x.ok; 切れ += +x.切れて送り直し || 0; if (x.まちがい時 && (!ng || x.まちがい時 > ng.時)) ng = { 時: x.まちがい時, わけ: x.まちがい, 続けて: x.続けて }; });
     if (!ok && !ng) return null;
-    if (ng && ng.時 > ok) return { 状: '赤', 字: わけを言う(ng.わけ), 時: ng.時, 続けて: ng.続けて, ok: ok };
-    return { 状: '緑', 字: 'つながっているよ', 時: ok, ok: ok };
+    var 切れ字 = 切れ ? '（開いてから ' + 切れ + ' 回、門まで届かずに送り直したよ）' : ''; // v19: 線が切れても送り直しで通った数
+    if (ng && ng.時 > ok) return { 状: '赤', 字: わけを言う(ng.わけ) + 切れ字, 時: ng.時, 続けて: ng.続けて, ok: ok };
+    return { 状: '緑', 字: 'つながっているよ' + 切れ字, 時: ok, ok: ok };
   }
   function 道々(前) { return Object.keys(道具.道).filter(function (k) { return k.indexOf(前) === 0; }); }
   var 行々 = [
     { 鍵: '門', 名: '🚪 宿の門（Cloudflare）', 見る: ['本人確認', '話の帳', '揃え', '門の共', '答えの帳'],
       試す: function () {
         if (!道具.口.門がある()) return Promise.resolve({ 状: '黄', 字: 'いまの入口には門がないよ（古い入口か見本）。宿は門の住所から開いてね' });
-        return 道具.口.本人確認を見る().then(function (切れ) { return 切れ ? { 状: '赤', 字: 'メールの番号の本人確認が切れたよ' } : { 状: '緑', 字: '本人確認も通っているよ' }; });
+        // v19: 門まで届かなかった時（Failed to fetch）を「通っている」と言わない
+        return fetch('/_key', { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' }).then(function () { return 道具.口.本人確認を見る(); }, function () { return null; }).then(function (切れ) {
+          if (切れ === null) return { 状: '赤', 字: '門まで届かなかったよ（線が切れた。電波か、門が答えない）' };
+          return 切れ ? { 状: '赤', 字: 'メールの番号の本人確認が切れたよ' } : { 状: '緑', 字: '本人確認も通っているよ' };
+        });
       },
       直す: function () { location.reload(); return Promise.resolve(); }, 直す字: '開き直す',
       手順: '押すと宿を開き直すよ。Cloudflare の画面が出たら、① メールアドレス（いつもの Gmail）を入れて「Send me a code」 → ② Gmail に届いた6けたの番号を入れる → 宿に戻る。番号のメールが来ない時は迷惑メールも見てね。毎回聞かれる時は、Cloudflare の kenji-mail の Session Duration を「1 month」に。' },
@@ -145,6 +150,8 @@
     var 頭 = document.createElement('div'); 頭.className = 'kg-頭'; 箱.appendChild(頭);
     var 数 = document.createElement('b'); 頭.appendChild(数);
     var 全 = document.createElement('button'); 全.type = 'button'; 全.textContent = '🔄 全部確かめる'; 頭.appendChild(全);
+    var 窓 = document.createElement('div'); 窓.className = 'kg-説'; 箱.appendChild(窓); // v19: どの窓で確かめたか（アプリとして入れた宿か、ブラウザのタブか、小窓か）
+    try { 窓.textContent = 'この窓: ' + (window.YadoKomado ? '小窓' : (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 'アプリとして入れた宿' : 'ブラウザのタブ') + '・' + (/Android|iPhone|iPad/.test(navigator.userAgent) ? 'スマホ' : 'パソコン') + '・宿 ' + (土台.版 || '') ; } catch (e) { }
     var 表 = document.createElement('div'); 表.className = 'kg-表'; 箱.appendChild(表);
     function 描く() {
       表.innerHTML = '';
