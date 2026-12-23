@@ -104,7 +104,7 @@
     document.getElementById('宿-入り直す').onclick = function () { try { sessionStorage.removeItem('chat-koe-入り直し'); } catch (e) { } location.replace(行き先('入り直し')); };
   }
   // このページ自体が古い写しなら（版がちがえば）その場で1回だけ読み直す。戻るボタンで出た古い画面（bfcache）も同じ
-  var この版 = '1224-0405';
+  var この版 = '1224-0725';
   function 版を見る(はじめ) {
     return fetch('版.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var v = String(j.版 || '');
