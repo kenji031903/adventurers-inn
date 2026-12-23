@@ -106,6 +106,12 @@ cdp "String(window.__話した||'まだ')"
 cdp "(window.__ykListenEnd=function(w){window.__聞き終わり=w;},window.__ykHeard=function(t){window.__聞いた=t;},typeof YadoKomado.listenStart+':'+String(YadoKomado.listenStart('ja-JP')))"; sleep 5
 cdp "String(window.__聞き終わり||'まだ聞いている')+' / '+String(window.__聞いた||'')"
 cdp "String(YadoKomado.listenStop())"
+# 12-23 v3.4 マイク: 様子が返る・聞いている途中に宿を読み直しても 握ったままにしない（すぐ押し直しても始まる）
+cdp "'マイクの様子 '+String(YadoKomado.micState())"
+cdp "(YadoKomado.listenStart('ja-JP'),YadoKomado.listenStop(),YadoKomado.listenStart('ja-JP'),window.__目=0,window.__ykLevel=function(){window.__目++;},'押し直し')"; sleep 3
+cdp "'押し直しのあと '+String(YadoKomado.micState())+' 目もり '+window.__目+' 終わり '+String(window.__聞き終わり||'なし')"
+cdp "(setTimeout(function(){location.reload();},50),'読み直す')"; sleep 9
+cdp "'読み直したあと '+String(YadoKomado.micState())"
 # 12-21 v2.6 コピーした画像: clipImage がある（クリップボードが空なら わけ が返る）
 cdp "(typeof YadoKomado.clipImage)+':'+String(YadoKomado.clipImage()).slice(0,80)"
 adb logcat -d | grep -E 'KOMADO_(TOGGLE|MOTION|TTS|LISTEN|HEARD)' >> $O/実行の試し.txt

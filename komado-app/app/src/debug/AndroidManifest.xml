@@ -3,5 +3,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application android:usesCleartextTraffic="true" tools:replace="android:usesCleartextTraffic">
         <receiver android:name=".FakeLine" android:exported="true" />
+        <service android:name=".FakeListen" android:exported="true"><intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter></service>
     </application>
 </manifest>
