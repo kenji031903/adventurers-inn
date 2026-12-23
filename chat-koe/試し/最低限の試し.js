@@ -413,13 +413,16 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
       v = await 細(820); 見る(幅名 + ' 広くもどすと また並ぶ', 並び(v), v);
       await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(400); await チャ(); v = await 見え(); 見る(幅名 + ' 窓をスマホの幅まで細くすると まったく同じ1列', v.棒[1] > 700 && v.左棒 && v.一覧[2] === v.板[2] && v.タブ.length === 3, v); await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400); await 部屋へ(p, '奈央'); v = await 見え(); 見る(幅名 + ' 窓を広くもどすと また並ぶ', 並び(v), v);
     }
-    // 3つの品: 開く → 見える → 閉じる・‹ でチャットへもどる
+    // 3つの品: 開く → 見える → ✕ は閉じるだけ（12-23）・‹ でチャットへもどる
     const 窓 = 頁 => p.evaluate(頁 => { const e = document.querySelector('.土台-ページ[data-ページ="' + 頁 + '"]'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), t2 = document.elementFromPoint(r.right - 60, r.top + r.height / 2); return { 当: e.contains(t) && e.contains(t2), 話: document.documentElement.hasAttribute('data-話す'), ボ: [...e.querySelectorAll('[data-面]')].filter(x => !x.hidden).map(x => x.getAttribute('data-面')).join() }; }, 頁);
     const 品を押す = async n => { await p.locator('.土台-左の品[data-品="' + ({ いっしょに書く: 'いっしょに書く/いっしょに書く', ホワイトボード: '仕事道具/ボード', メモ: '書く/書く' })[n] + '"]').click(); await p.waitForTimeout(900); };
     for (const [品, 頁] of [['いっしょに書く', 'いっしょに書く'], ['ホワイトボード', '仕事道具'], ['メモ', '書く']]) {
       await 品を押す(品); let k = await 窓(頁); await 写す(p, '左_' + 幅名 + '_' + 品); 見る(幅名 + ' ' + 品 + ' が開いて見える', k && k.当 && (頁 !== '仕事道具' || k.ボ === 'ボード'), k);
+      const 開いていた = await p.evaluate(() => document.documentElement.hasAttribute('data-話す'));
       if (品 === 'メモ') await p.locator('.土台-ページ[data-ページ="書く"] textarea:visible').first().fill('見本のメモ');
-      await p.locator('.土台-ページ[data-ページ="' + 頁 + '"] ' + (品 === 'いっしょに書く' ? '.wk-閉' : '.wk-戻る')).click(); await p.waitForTimeout(700); k = await 窓(頁); 見る(幅名 + ' ' + 品 + ' を閉じると チャットにもどる', !k && (!狭 || 組み(await 見え())) && await p.evaluate(() => document.documentElement.hasAttribute('data-話す')) && await p.evaluate(() => document.querySelector('.土台-メニュー').hidden) && (狭 || await 欄の字() === '書きかけ'), [k, await 見え()]);
+      await p.locator('.土台-ページ[data-ページ="' + 頁 + '"] ' + (品 === 'いっしょに書く' ? '.wk-閉' : '.wk-戻る')).click(); await p.waitForTimeout(700); k = await 窓(頁);
+      if (品 === 'いっしょに書く') { 見る(幅名 + ' ' + 品 + ' を ✕ で閉じると チャットは開き直らない', !k && await p.evaluate(() => document.documentElement.hasAttribute('data-話す')) === 開いていた); if (!開いていた) { await p.locator('.土台-灯').click(); await p.waitForTimeout(700); } }
+      見る(幅名 + ' ' + 品 + (品 === 'いっしょに書く' ? ' のあと チャットを開くと 元のまま' : ' から ‹ で チャットにもどる'), !k && (!狭 || 組み(await 見え())) && await p.evaluate(() => document.documentElement.hasAttribute('data-話す')) && await p.evaluate(() => document.querySelector('.土台-メニュー').hidden) && (狭 || await 欄の字() === '書きかけ'), [k, await 見え()]);
     }
     // マスコットメニューから開いた窓は 今までどおり（メモは同じ物・閉じてもチャットは開かない）
     await p.evaluate(() => { document.querySelector('.土台-話す閉').click(); }); await p.waitForTimeout(500); await p.evaluate(() => document.querySelector('.土台-三').click()); await p.waitForTimeout(700); await p.evaluate(() => { const b = [...document.querySelectorAll('.土台-メニュー button')].find(e => /ひらく/.test(e.textContent)); if (b) b.click(); }); await p.waitForTimeout(400);
