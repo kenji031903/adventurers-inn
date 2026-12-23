@@ -90,7 +90,7 @@
   function 組を開く(親, 元, o) {
     var 幕 = 要('div', '部-組の幕', 親), 札 = 要('div', '部-組の札', 幕), 出た = Date.now(), 外 = 親 === document.body; if (外) 幕.setAttribute('data-外', '');
     幕.setAttribute('data-払いなし', ''); 札.setAttribute('role', 'dialog'); 札.setAttribute('aria-label', 'グループ ' + (o.名 || '')); if (o.初めて !== false) 札.setAttribute('data-初', '');
-    要('div', '部-組の名', 札, o.名 || 'グループ'); var 並 = タイルたち(札);
+    要('div', '部-組の名', 札, o.名 || 'グループ'); var 閉 = 要('button', '部-組の閉', 札, '✕'); 閉.type = 'button'; 閉.setAttribute('aria-label', 'グループを閉じる'); 閉.onclick = function () { 閉じる(); }; var 並 = タイルたち(札);
     (o.品々 || []).forEach(function (p) { タイル(並, { 絵: String(p.絵).slice(0, 4), 画像: p.画像 || '', 字: p.名前, 押す: function () { if (o.初めて !== false && Date.now() - 出た < 350) return; if (外) 閉じる(); p.押す(); } }).setAttribute('data-品', p.鍵 || ''); });
     var 地 = 幕.getBoundingClientRect(), r = 元.getBoundingClientRect(), 高 = 札.offsetHeight, 幅 = 札.offsetWidth;
     札.style.top = Math.max(8, Math.min(地.height - 高 - 8, r.top - 地.top)) + 'px'; 札.style.left = Math.max(8, Math.min(地.width - 幅 - 8, r.left - 地.left + r.width / 2 - 幅 / 2)) + 'px';

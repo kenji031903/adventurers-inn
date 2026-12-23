@@ -2216,7 +2216,8 @@ html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) +
 .部-組の札[data-初]{animation:部-組 .16s ease-out;transform-origin:50% 0}
 html[data-軽く] .部-組の札[data-初]{animation:none}
 @keyframes 部-組{from{opacity:0;transform:scale(.92)}}
-.部-組の名{font-size:14px;font-weight:700;text-align:center;margin:0 0 6px;overflow-wrap:anywhere}
+.部-組の閉{position:absolute;right:2px;top:0;width:40px;height:34px;padding:0;border:0;background:none;font:inherit;font-size:16px;color:inherit}
+.部-組の名{font-size:14px;font-weight:700;text-align:center;margin:0 34px 6px;overflow-wrap:anywhere}
 .部-組の札 .部-タイルたち{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:58px;gap:6px}
 .部-組の札 .部-タイル{min-width:0;height:58px;min-height:0;padding:2px;gap:2px}
 .部-組の札 .部-タイルの絵{font-size:20px}

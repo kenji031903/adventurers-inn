@@ -141,7 +141,7 @@ html[data-軽く] .mn-頭 .部-札,html[data-軽く] .mn-盤 .部-ボ,html[data-
 .土台-メニュー[data-板]{border-radius:20px;background:linear-gradient(#fbf1dc,#f2e2bf);border:2px solid var(--金枠)}
 .mn-盤 .部-タイル,.部-組の札 .部-タイル{border-radius:12px}
 .部-組の札{background:linear-gradient(#fbf1dc,#ecd9ae);border:2.5px solid #c9a24a;box-shadow:0 0 0 1.5px #2e1a0b,0 6px 18px #000a}
-.部-組の名{color:#3b2a18}
+.部-組の名,.部-組の閉{color:#3b2a18}
 
 .nyu-会{color:#ff7a5a}
 .nyu-荷の選びの札,.nyu-荷の品{border:1px solid #d8c08c;background:#fff6e0;color:var(--茶字)}
