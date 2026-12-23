@@ -21,9 +21,9 @@ const 使う名 = 木 => { const o = new Set(); 歩く(木, (n, 親) => { if (n.
 
 // ---- 源を集める（本館と塊のサーバー。元の下書き・写し・試しは見ない）
 const 紙 = []; (function 見る(d) { fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1).forEach(x => { const p = path.join(d, x.name); if (x.isDirectory()) { if (!/^(node_modules|\.|写し|古い|控え)/.test(x.name)) 見る(p); } else if (/\.(gs|js|server_js)$/.test(x.name)) 紙.push(p); }); })(源);
-const 前物 = new Map(), 重 = new Map(), 足した = []; let 足し先 = 0;
+const 前物 = new Map(), 重 = new Map(), 足した = []; let 足し先 = 0, 進捗の先 = 0;
 紙.forEach(p => {
-  let s = fs.readFileSync(p, 'utf8'); try { const a = 足す(s); s = a.文; if (a.当たり) 足し先++; 足した.push(...a.足した); } catch (e) { 止める(path.basename(p) + ': ' + e.message); }
+  let s = fs.readFileSync(p, 'utf8'); try { const a = 足す(s); s = a.文; if (a.当たり) 足し先++; if (a.進捗) 進捗の先++; 足した.push(...a.足した); } catch (e) { 止める(path.basename(p) + ': ' + e.message); }
   if (!/^(function|var|const|let)\s+(honkan|塊_|HONKAN|MORNING|morning|inn)/m.test(s)) return;
   const 木 = 読む木(s, path.basename(p));
   木.body.forEach(n => {
@@ -35,6 +35,7 @@ const 前物 = new Map(), 重 = new Map(), 足した = []; let 足し先 = 0;
   });
 });
 if (!前物.has('honkanVault_') || !前物.has('honkanPhoneKeyOk_')) 止める('本館の源が見つからない（honkanVault_ がない）: ' + 源);
+if (!進捗の先) 止める('進捗の行（honkanProgressRows_）が 源に見つからない（足す物.js の仕分けの足し先がない）');
 if (!足し先) 止める('株の見張りの会社の一覧が 源に見つからない（足す物.js の足し先がない）');
 
 // ---- 頭と、差しかえる関数
