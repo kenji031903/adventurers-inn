@@ -5,11 +5,12 @@ const 根 = path.resolve(__dirname, '..', '..'); let 失 = 0; const 見る = (�
 (async () => {
   // 門をそのまま動かす（Cloudflare だけの物は つくり物に）
   const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'mon-')); fs.readdirSync(根).filter(f => /^yado-.*\.js$/.test(f)).map(f => f.slice(0, -3)).forEach(n => {
-    let s = fs.readFileSync(path.join(根, n + '.js'), 'utf8').replace(/from '\.\/(yado-[a-z]+)\.js'/g, "from './$1.mjs'").replace(/import \{ DurableObject \} from 'cloudflare:workers';/, 'class DurableObject { constructor(c, e) { this.ctx = c; this.env = e; } }');
+    let s = fs.readFileSync(path.join(根, n + '.js'), 'utf8').replace(/from '\.\/(yado-[a-z-]+)\.js'/g, "from './$1.mjs'").replace(/import \{ DurableObject \} from 'cloudflare:workers';/, 'class DurableObject { constructor(c, e) { this.ctx = c; this.env = e; } }');
     if (n === 'yado-gate') { const 前 = s; s = s.replace('async function 通った人か(req) {', "async function 通った人か(req) { return '人';"); if (s === 前) throw new Error('門の形が変わった'); } fs.writeFileSync(path.join(仮, n + '.mjs'), s); });
   const 門 = (await import(pathToFileURL(path.join(仮, 'yado-gate.mjs')))).default, 日々 = await import(pathToFileURL(path.join(仮, 'yado-hibi.mjs')));
   const 記 = { 前: [], 新: [] }; let 様 = 'よい';
   const 立てる = 名 => new Promise(ok => { const s = http.createServer((q, r) => { let a = []; q.on('data', c => a.push(c)).on('end', () => { const m = JSON.parse(Buffer.concat(a)); 記[名].push(m.塊 + '/' + m.すること); r.setHeader('content-type', 'application/json');
+    if (名 === '前' && m.塊 === '石ころ' && Buffer.concat(a).toString().length > 20000) return r.end('{"まちがい":"大きすぎる"}'); // 本物の前の道と同じ上限
     if (名 === '前') return r.end(JSON.stringify({ どこ: '前', 鍵: m.鍵 === 'かぎ' }));
     if (様 === '一度だけ') { 様 = 'よい'; return q.socket.destroy(); } if (様 === '切れる') return q.socket.destroy(); if (様 === '500') { r.statusCode = 500; return r.end('<html>'); } if (様 === 'ログイン') { r.statusCode = 403; return r.end('<html>'); } if (様 === '変') return r.end('<!DOCTYPE html><html>エラー'); if (様 === '道がない') return r.end('{"道がない":true,"まちがい":"この口にはない道"}'); if (様 === '鍵') return r.end('{"まちがい":"鍵がちがう"}'); if (様 === '空') return r.end('null');
     r.end(JSON.stringify({ どこ: '新', 鍵: m.鍵 === 'かぎ', データ: m.データ })); }); }).listen(0, () => ok(s)); });
@@ -42,6 +43,12 @@ const 根 = path.resolve(__dirname, '..', '..'); let 失 = 0; const 見る = (�
   const 口2 = await import(pathToFileURL(path.join(仮, 'yado-hibi.mjs')) + '?2'); 様 = 'よい'; 記.前 = []; 記.新 = []; const 直 = async e => JSON.parse(new TextDecoder().decode((await 口2.日々の口で(e || env, 'いっしょに書く', 'ドキュメントにする', JSON.stringify({ 鍵: 'かぎ', 塊: 'いっしょに書く', すること: 'ドキュメントにする', データ: { 題: 'a' } }))).中));
   let q2 = await 直(); 見る('ドキュメントにする は新しい口へ届く', q2.どこ === '新' && q2.データ.題 === 'a', JSON.stringify(q2)); 様 = '道がない'; for (let i = 0; i < 4; i++) q2 = await 直(); 見る('口がまだ古い版なら「道がない」と返る（前の宿は呼ばない）', q2.道がない === true && !記.前.length && 口2.日々の数.戻した === 0, JSON.stringify([q2, 記.前, 口2.日々の数]));
   様 = 'よい'; 見る('住所が無くても 前の宿は呼ばない', (await 直(Object.assign({}, env, { HIBI_URL: '' }))).道がない === true && !記.前.length); r = await 呼ぶ('いっしょに書く', 'ドキュメントにする', { 題: 'b' }, Object.assign({}, env, { HIBI_URL: '' })); 見る('門を通しても同じ', r.j.道がない === true && !記.前.length, JSON.stringify(r));
+  // 石ころ: 小さい間は前の道のまま。前の道の2万字をこえる分だけ新しい口へ。口がまだ古い間は 今までと同じに断られる（何も書かれない）。大きさは前の道の数え方（鍵や道の名も入れた全部の字数）で
+  const 石 = async n => { 記.前 = []; 記.新 = []; return (await 呼ぶ('石ころ', 'ふくろを書く', { 前の版: 1, 本: { iv: 'aa', 暗: 'A'.repeat(n) } })).j; };
+  様 = 'よい'; r = await 石(7000); 見る('石ころは 小さい間は前の道', r.どこ === '前' && !記.新.length, JSON.stringify(r)); r = await 呼ぶ('石ころ', 'ふくろを読む'); 見る('石ころを読むのは前の道', r.j.どこ === '前');
+  for (const n of [18800, 18900, 19000, 19850, 19900, 20000, 20100, 690000]) { r = await 石(n); 見る('石ころ ' + n + '字は どちらかの道で通る（あいだに穴がない）', r.どこ === '前' || r.どこ === '新' && r.データ.本.暗.length === n, JSON.stringify(r).slice(0, 200)); if (n >= 19000) 見る('石ころ ' + n + '字は新しい口', r.どこ === '新' && !記.前.length); }
+  様 = '道がない'; r = await 石(30000); 見る('口がまだ古い版なら、大きい分は 今までと同じに「大きすぎる」と返る', r.まちがい === '大きすぎる', JSON.stringify(r)); r = await 石(7000); 見る('そのあいだも 小さい分は通る', r.どこ === '前');
+  様 = 'よい'; await 石(30000); 様 = '切れる'; r = await 石(30000); 見る('大きい分の返事が切れた時は、前の道で送り直さず「届いたか分からない」と返す', /口につながらない/.test(r.まちがい) && 記.新.length === 1 && !記.前.length, JSON.stringify(r)); 様 = 'よい';
   // 門の表と 口の表が同じ
   const 頭 = fs.readFileSync(path.join(根, 'hibi-no-kuchi', '頭.gs'), 'utf8'), 口の表 = new Function(/var HIBI_道 = \{[\s\S]*?\n\};/.exec(頭)[0] + 'return HIBI_道')(); 見る('門の表と口の表が同じ', JSON.stringify(口の表) === JSON.stringify(日々.日々の道));
   fs.rmSync(仮, { recursive: true, force: true }); 前鯖.close(); 新鯖.close(); process.exit(失 ? 1 : 0);

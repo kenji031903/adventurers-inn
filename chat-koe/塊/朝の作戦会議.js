@@ -9,7 +9,7 @@
 //   alert{place, warn[{n,lv}], tc[{no,name,where,risk,strong,hpa,wind,course,speed,say}], eq[{at,where,maxi}]},
 //   events[{t,all,s,e,k,場}], mine{tomorrow{day,events,go,back}}, partner{today,tomorrow}, tasks{items[{l,id,t,due,g}],total,err}, dues[{day,t}], 隠す, err}
 // 読みこみ・もう一度・ボタンは 部品 から借りる（横の仕組み）。見た目は 骨組み.css の as-* だけ。
-土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v4', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '絵', '鍵', '掲示板'], 席: 'ページ', 聞く: ['進捗の数'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v5', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '絵', '鍵', '掲示板', '動く絵'], 席: 'ページ', 聞く: ['進捗の数'], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 当番たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'];
   var 立ち絵 = { 愛莉: '絵/C_愛莉.webp', ミスト: '絵/C_ミスト.webp', 奈央: '絵/C_奈央.webp', ヒナタ: '絵/C_ヒナタ.webp', セツナ: '絵/セツナ/ポーズ_手をふる.webp' };
@@ -63,7 +63,7 @@
     var 看 = 要('header', 'as-看板', 紙); 看.setAttribute('data-空', 空の形(w));
     要('div', 'as-空', 看); 要('div', 'as-空の色', 看); 要('div', 'as-降る', 看);
     塗り直す.push(function () { 看.setAttribute('data-時', 時の形()); });
-    var 人 = 要('img', 'as-人', 看); 人.alt = 'きょうの当番 ' + だれ; 人.setAttribute('data-だれ', だれ); 人.onerror = function () { 人.remove(); }; 人.src = 立ち絵[だれ];
+    var 人 = 要('img', 'as-人', 看); 人.alt = 'きょうの当番 ' + だれ; 人.setAttribute('data-だれ', だれ); 人.onerror = function () { 人.remove(); }; 人.src = だれ === 'セツナ' && 道具.動く絵.着た絵(だれ) || 立ち絵[だれ]; // 版5: 試着室で立ち絵を着せていたら、その絵
     var 左 = 要('div', 'as-日', 看);
     要('div', 'as-題', 左, '朝の一枚');
     var 大 = 要('div', 'as-日付', 左); 要('b', '', 大, (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日'); var 二 = 要('div', 'as-曜', 左); 要('span', '', 二, 曜.charAt(d.getUTCDay()) + '曜日');

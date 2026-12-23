@@ -44,6 +44,8 @@ function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '�
   白(); r = await 口({ 子: 'Gemma', 場: '雑談', 本文: 'スイは？', 前: [{ だれ: 'けんじ', 文: 'やあ' }, { だれ: 'Qwen', 文: '知るか' }] }); 見る('ほかの旅の子の言葉は 見せる名で渡る', /ゴウ: 知るか/.test(JSON.stringify(CF)) && !/Qwen: /.test(JSON.stringify(CF)), CF[0]);
   const 読 = f => fs.readFileSync(path.join(根, 'chat-koe/塊', f), 'utf8'), 室 = 読('招待の部屋.js'), 泡 = 読('泡.js'); for (const [n, x] of Object.entries(m.お客たち)) { const k = n.includes('-') ? "'" + n + "'" : n; 見る('名前が3か所でそろう: ' + x.名, 室.includes(k + ": { 名: '" + x.名 + "'") && 泡.includes(k + ": '" + x.名 + "'") && fs.existsSync(path.join(根, 'chat-koe/絵', x.名, '顔.webp'))); }
   見る('ゴウは 突き放さない・いたわる（12-23 22:35）', (t => /突き放さない/.test(t) && /素直にいたわる/.test(t) && !/知るか|遠慮なく/.test(t))(m.頼む文('Qwen', '円卓', [], '冬の休み')[0].content) && /遠慮なく/.test(m.頼む文('Gemma', '1対1', [], 'やあ')[0].content));
+  見る('ゴウは 頼まれたことに必ず答える・コードは枠で', (t => /必ずその返事の中で中身を答える/.test(t) && /もらえなくてもちゃんと答える/.test(t) && /``` で囲んで/.test(t))(m.頼む文('Qwen', '1対1', [], 'やあ')[0].content));
+  白(); const 枠 = 'ほらよ。\n```python\n# 足す\nprint(sum(range(1, 11)))\n# ' + 'a'.repeat(1200) + '\n```'; 返 = [枠]; r = await 口({ 子: 'Qwen', 本文: 'コード書いて' }); 見る('コードは そのまま届く（# も長さも・言い直しもさせない）', r.文 === 枠 && G.length === 1 && G[0][1].max_completion_tokens === 1500, [r, G.length]); 返 = 'うん、いいね。それ、おもしろそう。';
   // 上限
   for (let i = 0; i < 90; i++) await 口({ 子: 'Qwen', 本文: 'やあ' }); r = await 口({ 子: 'Qwen', 本文: 'やあ' }); 見る('Groq の子は1日80回で止まる', r.いっぱい && (await 倉.e({ 招待: { する: '枠' } })).回.Qwen === 80, [r, await 倉.e({ 招待: { する: '枠' } })]);
   await Promise.all(Array.from({ length: 700 }, () => 口({ 子: 'Gemma', 本文: 'やあ' }))); const w = await 倉.e({ 招待: { する: '枠' } }); 見る('一度にたくさん来ても 3,000 を超えない', w.量 <= m.招待の上限, w);
