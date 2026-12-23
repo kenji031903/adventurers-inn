@@ -1937,6 +1937,11 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .ur-案内.ur-残り{margin:2px 2px 4px}
 .ur-類{display:inline-block;margin:0 6px 0 0;padding:0 6px;border-radius:5px;background:#e9e2d6;color:#4a3a24;font-size:11.5px;line-height:19px;font-weight:700;white-space:nowrap;vertical-align:2px}
 .ur-類[data-種類="ノーツ"]{background:#fbe0b8;color:#5e3700}.ur-類[data-種類="よその板"]{background:#d3e8dc;color:#1d4a34}.ur-類[data-種類="ニュース"]{background:#d6e3f4;color:#1f3f66}
+.ur-類[data-種類="お外様"]{background:#f6d6dc;color:#7a2438}
+.ur-様の札{margin:4px 0 8px;padding:8px 12px;border-radius:10px;background:#f6d6dc;color:#5c1b2a;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}.ur-様の札[data-だめ]{background:#f3e3b5;color:#5a3a00}
+.ur-種.ur-場{margin:0 2px 6px}
+.ur-コマ{margin:0 0 10px;padding:8px 10px 2px;border:2px solid var(--枠);border-radius:10px;background:#0000000a}.ur-コマ .ur-レス:last-child{border-bottom:0}
+.ur-コマの頭{display:flex;align-items:baseline;gap:8px;margin:0;font-size:13px;line-height:1.55;color:var(--薄い文字,#8a6f50);overflow-wrap:anywhere}.ur-コマの頭 b{flex:0 0 auto;font-size:14px;color:var(--差し色,#b5722e)}
 .ur-ノの頭{display:block;font-size:14px}
 .ur-直し{padding:2px 0}
 .ur-直しの字{margin:4px 0 0;font-size:15.5px;line-height:1.6;overflow-wrap:anywhere}.ur-直し .ur-直しの字{margin:0;padding-left:1em;text-indent:-1em}.ur-直し .ur-直しの所,.ur-直し .ur-直しの版{padding-left:1em}
