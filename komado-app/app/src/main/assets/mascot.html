@@ -134,7 +134,7 @@ function ひと休み(m) {
   if (止め) return; if (!節電) { 次(); return; }
   if (m === '歩く') { 見せる('立つ', function (ok) { if (ok) 時計 = setTimeout(function () { ひと休み('立つ'); }, 1500); else 時計 = setTimeout(次, 3000); }); return; }
   var v = 箱[表].v, 残り = v.duration > 0 ? (v.duration - v.currentTime) * 1000 - 60 : 0;
-  時計 = setTimeout(function () { if (止め) return; 休み中 = true; v.pause(); 時計 = setTimeout(function () { 休み中 = false; 次(); }, 25000 + Math.random() * 20000); }, Math.max(0, Math.min(残り, 12000)));
+  時計 = setTimeout(function () { if (止め) return; if (!節電) { 次(); return; } 休み中 = true; v.pause(); 時計 = setTimeout(function () { 休み中 = false; 次(); }, 25000 + Math.random() * 20000); }, Math.max(0, Math.min(残り, 12000)));
 }
 window.__eco = function (b) { b = !!b; if (b === 節電) return; 節電 = b; if (!b && 休み中 && !止め) { 休み中 = false; clearTimeout(時計); 箱[表].v.play().catch(function () { }); 時計 = setTimeout(次, 3000); } };
 window.__face = function (d) { document.body.setAttribute('data-向き', d < 0 ? '-1' : '1'); };

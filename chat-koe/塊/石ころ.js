@@ -77,6 +77,7 @@
   }
   function 見えた() { 時を見る(); 窓 = '開'; 開けておく = 0; 最後 = Date.now(); 読み直す(); }
   function 隠れた(わけ) {
+    if (わけ === '戻った') { 窓 = '戻'; 最後 = Date.now(); return; } // ‹・払って戻った: 進んで帰れるように、鍵はそのまま（5分・画面が隠れたら 今までどおり閉じる）
     if (わけ === '小さくした') { 窓 = '小'; if (鍵) 開けておく = Date.now(); return; }
     窓 = '閉'; 開けておく = 0; 閉じる('窓を閉じたので、鍵を閉じたよ', function () { return 窓 === '閉'; });
   }
@@ -92,7 +93,7 @@
   }
   function 封じる(k, 文) { var iv = crypto.getRandomValues(new Uint8Array(12)); return 暗.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(文)).then(function (c) { return { iv: b64へ(iv), 暗: b64へ(c) }; }); }
   function 開ける(k, x) { return 暗.decrypt({ name: 'AES-GCM', iv: b64から(x.iv) }, k, b64から(x.暗)).then(function (p) { return new TextDecoder().decode(p); }); }
-  function 開けてよいか() { return 窓 === '小' || 窓 === '開' && !document.hidden; }
+  function 開けてよいか() { return 窓 === '小' || (窓 === '開' || 窓 === '戻') && !document.hidden; }
   // まだ: しまっている途中に頼まれた時、終わったあとも閉じてよいかを見る口（もう開き直していたら閉じない）
   function 閉じる(わけ, まだ) {
     if (!鍵) return;

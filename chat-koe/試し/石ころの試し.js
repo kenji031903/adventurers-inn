@@ -137,6 +137,9 @@ const 合 = '試しの合言葉1234';
       await 押す('長い店'); await ある('お気に入り'); await 押す('直す'); await 待(300); 言(await メモ() === 長, 名('長い字も 1字も欠けずに読める')); await 押す('やめる'); await 押す('戻る'); await ある('足す'); }
     // 6) 閉じる決まり
     await 押す('最小化'); await 宿(() => { __ず += 31 * 60e3; }); await 札(); 言(await ある('マスターパスワード'), 名('小さくして30分たつと 閉じている（時刻で比べる）')); await 鍵で開く(); 言(await ある('足す'), 名('鍵で開ける'));
+    // 戻る・進む（土台の 歩み。窓.隠す = わけ '戻った'）: 見えなくなっても鍵はそのまま。そのまま画面が隠れたら閉じる
+    if (!前) { const 鼠 = b => p.evaluate(b => document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: b })), b), 見 = () => p.evaluate(箱 => { const e = document.querySelector(箱); return [!e.hidden, e.innerText.includes('🔒')]; }, 箱); await 待(900); const い = await 見(); await 鼠(3); await 待(900); const ろ = await 見(); await 鼠(4); await 待(1200); const は = await 見(); 言(い.join() === 'true,true' && !ろ[0] && は.join() === 'true,true', 名('戻って 進むと、鍵は開いたまま'), [い, ろ, は]);
+      await 鼠(3); await 待(700); await 宿(() => __隠す(true)); await 待(300); await 宿(() => __隠す(false)); await 鼠(4); 言(await ある('マスターパスワード'), 名('戻ったまま ほかのアプリへ行くと、鍵は閉じる')); await 鍵で開く(); await ある('足す'); }
     await p.evaluate(箱 => [...document.querySelectorAll(箱 + ' .部-ボ')].find(e => e.innerText.includes('🔒')).click(), 箱); 言(await ある('マスターパスワード'), 名('🔒 で閉じる')); await 鍵で開く(); await p.evaluate(箱 => document.querySelector(箱 + ' .wk-閉').click(), 箱); await 待(200); await 開く(); 言(await ある('マスターパスワード'), 名('✕ で閉じる'));
     await 鍵で開く(); await 宿(() => __隠す(true)); await 待(200); await 宿(() => __隠す(false)); 言(await ある('マスターパスワード'), 名('開いて見ている時に画面が隠れたら 閉じる（前のまま）')); await 鍵で開く(); await ある('足す'); await 宿(() => { __ず += 6 * 60e3; }); 言(await ある('マスターパスワード'), 名('開いたまま5分さわらないと 閉じる（前のまま）'));
     // 7) 開いている間は 新しい版への読み直しを待つ

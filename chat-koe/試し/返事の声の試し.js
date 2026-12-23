@@ -80,7 +80,7 @@ const A = 'a'.repeat(16), B = 'b'.repeat(16), C = 'c'.repeat(16), G = 'd'.repeat
   await 忘れる(p); await 早送り(p, 6); await p.evaluate(A => __来た(A, true, true), A); await p.waitForTimeout(4500); 見る('自分が返した分では言わない', !(await 読(p)).length, await 読(p));
   await 早送り(p, 6); await p.evaluate(([A, B, C]) => { __来た(A, false, true); __来た(B, false, true); __来た(C, false, true); }, [A, B, C]); 見る('同時に来たら1つにまとめる', await まで(p, 'LINE', 7000) && (await p.waitForTimeout(4000), (await 読(p)).join() === '見本 花子さんと見本の家族からLINEが来てるよ'), await 読(p));
   await 忘れる(p); await 早送り(p, 6); await p.evaluate(A => { localStorage.setItem('チャットと声/共/音:LINE', 'false'); __来た(A, false, true); }, A); await p.waitForTimeout(4500); 見る('⚙ で切れば言わない', !(await 読(p)).length, await 読(p)); await p.evaluate(() => localStorage.setItem('チャットと声/共/音:LINE', 'true'));
-  見る('名前も文も、宿の外へ1文字も出ていない', !p.出.some(x => /花子|三郎|見本の家族|さくらもち|LINEが来てる/.test(x)), p.出.filter(x => /花子|三郎|見本の家族|さくらもち|LINEが来てる/.test(x)).map(x => x.slice(0, 120)));
+  const 外 = p.出.filter(x => /花子|三郎|見本の家族|さくらもち|LINEが来てる/.test(x)); 見る('外へ出たのは 選んだ人の名前だけ・声だけの道だけ（文と、選んでいない人の名前は出ない）', 外.every(x => { const d = JSON.parse(x); return d.種類 === '声だけ' && /^(見本 花子さん|見本の家族)からラインが来てるよ$/.test(d.本文); }), 外.map(x => x.slice(0, 160)));
   見る('端末の覚え（話の帳・記録）にも残していない', !/花子|三郎|さくらもち|LINEが来てるよ/.test(await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)))));
 
   // 独り言: 前の「入」が残っていても、声は出ない・字もまれ
