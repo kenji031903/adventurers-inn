@@ -7,9 +7,9 @@
 // ・招待した子は文を返すだけ。道具・記録・宿の道は渡していない（返事の中に何が書いてあっても、ここでは文として返すだけ）
 // ・送った文が学習に使われるか（2026-12-23 に公式の頁で確認）: Cloudflare Workers AI は使わない（workers-ai/platform/privacy）。Groq も使わない（Services Agreement 4.2。不具合や悪用の調べで30日まで残ることはある: docs/your-data）
 export const 招待の上限 = 3000, 共の上限 = 6000, Groqの日の上限 = 80;
+// 12-23 18:22 に 本物の8人へ同じ6つの問いを出して選んだ（作り物の問いだけ）。Kimi は無料では呼べず（11-20 に終わった型）、GLM は説明がずれる・遅い時があったので見送り
 // 入・出 = 100万トークンあたりのニューロン（公式の料金表 2026-12-23）
 export const お客たち = {
-  GLM: { 作: 'Z.ai（智譜AI）', 口: 'CF', 型: '@cf/zai-org/glm-4.7-flash', 入: 5500, 出: 36400, 余: { chat_template_kwargs: { enable_thinking: false } } },
   Gemma: { 作: 'Google', 口: 'CF', 型: '@cf/google/gemma-4-26b-a4b-it', 入: 9091, 出: 27273, 余: { chat_template_kwargs: { enable_thinking: false } } },
   Qwen: { 作: 'Alibaba', 口: 'Groq', 型: 'qwen/qwen3.8-27b', 余: { reasoning_effort: 'none' } },
   'GPT-OSS': { 作: 'OpenAI', 口: 'Groq', 型: 'openai/gpt-oss-120b', 余: { reasoning_effort: 'low', include_reasoning: false } }
@@ -59,6 +59,7 @@ export function 頼む文(子, 場, 前, 本文, 念) {
 export function 返事を洗う(t, 子, 場) {
   t = String(t || '').replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, '').replace(/<\|[^|>]*\|>/g, '').replace(/\*\*|^#{1,6}\s+/gm, '').trim();
   t = t.replace(new RegExp('^\\s*[【（(「]?' + 子.replace(/[-]/g, '\\-') + '[】）)」]?\\s*[:：]\\s*', 'i'), '').trim();
+  if (場 === '雑談') t = t.split('\n').filter(l => !/^\s*[【（(]?(?:愛莉|ミスト|奈央|ヒナタ|セツナ|けんじ|主さん)[】）)]?\s*[:：]/.test(l)).join('\n').trim(); // ほかの人のせりふを代わりに書いた行は出さない
   const 上 = 場 === '1対1' ? 900 : 場 === '円卓' ? 300 : 200;
   if (t.length > 上) { const s = t.slice(0, 上), 終 = Math.max(s.lastIndexOf('。'), s.lastIndexOf('！'), s.lastIndexOf('？'), s.lastIndexOf('\n')); t = 終 > 上 * 0.4 ? s.slice(0, 終 + 1).trim() : s; }
   return t;

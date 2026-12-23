@@ -13,29 +13,30 @@ function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '�
   const 取る = async (u, o) => { G.push([u, JSON.parse(o.body)]); if (番 !== 200) return new Response('{}', { status: 番, headers: 待 ? { 'retry-after': 待 } : {} }); return new Response(JSON.stringify({ choices: [{ message: { content: Array.isArray(返) ? 返.shift() : 返 } }], usage: { prompt_tokens: 300, completion_tokens: 50 } })); };
   const 口 = d => m.招待の口(d, env, 倉, 取る), 白 = () => { CF = []; G = []; };
   let r = await 口({ 様子: true }); console.log('   はじめの残り:', JSON.stringify(Object.fromEntries(Object.entries(r.子).map(([k, v]) => [k, v.残り])))); 見る('様子: みんなの残りが出る', Object.values(r.子).every(x => x.残り > 20), r);
-  r = await 口({ 子: 'GLM', 本文: 'けんじだよ、はじめまして', 前: [] }); 見る('GLM が返す・残りが減る', /はじめまして/.test(r.文) && r.残り > 0, r);
+  r = await 口({ 子: 'Gemma', 本文: 'けんじだよ、はじめまして', 前: [] }); 見る('Gemma が返す・残りが減る', /はじめまして/.test(r.文) && r.残り > 0, r);
   見る('名前は渡さない', !/けんじ|ケンジ/.test(JSON.stringify(CF)), CF); 見る('考える時間は切ってある', CF[0][1].chat_template_kwargs.enable_thinking === false);
-  見る('使った量は 本当の量に直る', Math.abs((await 倉.e({ 招待: { する: '枠' } })).量 - (400 * 5500 + 100 * 36400) / 1e6) < 0.01, await 倉.e({ 招待: { する: '枠' } }));
-  見る('絵の残りにも 同じ財布として入る', (await 倉.e({ する: '枠' })).使った === Math.ceil((400 * 5500 + 100 * 36400) / 1e6), await 倉.e({ する: '枠' }));
+  見る('使った量は 本当の量に直る', Math.abs((await 倉.e({ 招待: { する: '枠' } })).量 - (400 * 9091 + 100 * 27273) / 1e6) < 0.01, await 倉.e({ 招待: { する: '枠' } }));
+  見る('絵の残りにも 同じ財布として入る', (await 倉.e({ する: '枠' })).使った === Math.ceil((400 * 9091 + 100 * 27273) / 1e6), await 倉.e({ する: '枠' }));
   白(); r = await 口({ 子: 'Qwen', 本文: 'やあ' }); 見る('Qwen は Groq へ・ニューロンは使わない', G.length === 1 && !CF.length && G[0][1].model === 'qwen/qwen3.8-27b' && r.残り === 79, [r, G]);
-  白(); for (const t of ['利用者さんの山田さんがね', '電話は03-1234-5678だよ', '要介護3の人の話']) { r = await 口({ 子: 'GLM', 本文: t }); 見る('仕事の人の話は送らない: ' + t, r.止めた && !CF.length, r); }
-  r = await 口({ 子: 'GLM', 本文: '続きは？', 前: [{ だれ: 'けんじ', 文: 'ケアマネの会議がね' }, { だれ: 'GLM', 文: 'うん' }, { だれ: 'けんじ', 文: '猫が好き' }] }); 見る('前の話の中の 仕事の行は外す', !/ケアマネ/.test(JSON.stringify(CF)) && /猫が好き/.test(JSON.stringify(CF)), CF[0]);
+  白(); for (const t of ['利用者さんの山田さんがね', '電話は03-1234-5678だよ', '要介護3の人の話']) { r = await 口({ 子: 'Gemma', 本文: t }); 見る('仕事の人の話は送らない: ' + t, r.止めた && !CF.length, r); }
+  r = await 口({ 子: 'Gemma', 本文: '続きは？', 前: [{ だれ: 'けんじ', 文: 'ケアマネの会議がね' }, { だれ: 'Gemma', 文: 'うん' }, { だれ: 'けんじ', 文: '猫が好き' }] }); 見る('前の話の中の 仕事の行は外す', !/ケアマネ/.test(JSON.stringify(CF)) && /猫が好き/.test(JSON.stringify(CF)), CF[0]);
   見る('はじめは user から・同じ役が続かない', CF[0][1].messages.slice(1).every((x, i, L) => (i || x.role === 'user') && (!i || L[i - 1].role !== x.role)), CF[0][1].messages.slice(1));
-  白(); 返 = ['<think>hmm</think>GLM：**こんにちは**、いい夜だね。']; r = await 口({ 子: 'GLM', 本文: 'やあ' }); 見る('考えた跡・名札・飾りは出ない', r.文 === 'こんにちは、いい夜だね。', r);
-  白(); 返 = ['你好，我是一个人工智能助手，很高兴认识你。', 'こんにちは。よろしくね、ゆっくり話そう。']; r = await 口({ 子: 'GLM', 本文: 'やあ' }); 見る('中国語で返ったら 1回だけ言い直させる', CF.length === 2 && /よろしくね/.test(r.文), r);
-  白(); 返 = ''; r = await 口({ 子: 'GLM', 本文: 'やあ' }); 見る('からっぽなら わけを返す', /からっぽ/.test(r.わけ), r); 返 = 'うん、いいね。それ、おもしろそう。';
+  白(); 返 = ['<think>hmm</think>Gemma：**こんにちは**、いい夜だね。']; r = await 口({ 子: 'Gemma', 本文: 'やあ' }); 見る('考えた跡・名札・飾りは出ない', r.文 === 'こんにちは、いい夜だね。', r);
+  白(); 返 = ['你好，我是一个人工智能助手，很高兴认识你。', 'こんにちは。よろしくね、ゆっくり話そう。']; r = await 口({ 子: 'Gemma', 本文: 'やあ' }); 見る('中国語で返ったら 1回だけ言い直させる', CF.length === 2 && /よろしくね/.test(r.文), r);
+  白(); 返 = ''; r = await 口({ 子: 'Gemma', 本文: 'やあ' }); 見る('からっぽなら わけを返す', /からっぽ/.test(r.わけ), r); 返 = 'うん、いいね。それ、おもしろそう。';
   const 前量 = (await 倉.e({ 招待: { する: '枠' } })).量; 誤 = '3040: Capacity temporarily exceeded'; r = await 口({ 子: 'Gemma', 本文: 'やあ' }); 見る('混雑: 使った分は返す', /混んで/.test(r.わけ) && Math.abs((await 倉.e({ 招待: { する: '枠' } })).量 - 前量) < 0.01, r);
   誤 = '4006: you have used up your daily free allocation of 10,000 neurons'; r = await 口({ 子: 'Gemma', 本文: 'やあ' }); 見る('無料の分が尽きたら やさしく', r.いっぱい && /きょうはここまで/.test(r.わけ), r); 誤 = '5035: This model requires the Workers Paid plan'; r = await 口({ 子: 'Gemma', 本文: 'やあ' }); 見る('有料になった型は 来られないと言う', r.来られない, r); 誤 = null;
   番 = 429; 待 = '7'; r = await 口({ 子: 'Qwen', 本文: 'やあ' }); 見る('Groq の1分の混雑', /混んで/.test(r.わけ) && !r.いっぱい, r); 待 = '5000'; r = await 口({ 子: 'Qwen', 本文: 'やあ' }); 見る('Groq の1日の使い切り', r.いっぱい, r); 番 = 200;
   for (const n of ['愛莉', '../x', 'constructor', '']) { r = await 口({ 子: n, 本文: 'やあ' }); 見る('招待していない名前は断る: ' + n, !!r.わけ && !r.文, r); }
   白(); r = await 口({ 子: 'Gemma', 場: '雑談', 本文: 'Gemmaはどう思う？', 前: [{ だれ: '愛莉', 文: 'けんじ、鍋がいいよ〜♪' }] }); 見る('雑談: だれの言葉か分かる・名前は主さん', /愛莉: 主さん、鍋/.test(JSON.stringify(CF)) && /グループチャット/.test(CF[0][1].messages[0].content), CF[0]);
+  白(); 返 = ['ミスト: むっ、肉だ\nわたしは味噌がいいな。']; r = await 口({ 子: 'Gemma', 場: '雑談', 本文: '鍋は？' }); 見る('ほかの子のせりふは出さない', r.文 === 'わたしは味噌がいいな。', r); 返 = 'うん、いいね。それ、おもしろそう。';
   // 上限
   for (let i = 0; i < 90; i++) await 口({ 子: 'Qwen', 本文: 'やあ' }); r = await 口({ 子: 'Qwen', 本文: 'やあ' }); 見る('Groq の子は1日80回で止まる', r.いっぱい && (await 倉.e({ 招待: { する: '枠' } })).回.Qwen === 80, [r, await 倉.e({ 招待: { する: '枠' } })]);
-  await Promise.all(Array.from({ length: 700 }, () => 口({ 子: 'GLM', 本文: 'やあ' }))); const w = await 倉.e({ 招待: { する: '枠' } }); 見る('一度にたくさん来ても 3,000 を超えない', w.量 <= m.招待の上限, w);
-  for (let i = 0; i < 400; i++) await 口({ 子: 'GLM', 本文: 'やあ' }); const w2 = await 倉.e({ 招待: { する: '枠' } }); r = await 口({ 子: 'GLM', 本文: 'やあ' }); 見る('使い切ったら きょうはここまで', r.いっぱい && w2.量 > 2900 && w2.量 <= 3000, [w2, r]);
+  await Promise.all(Array.from({ length: 700 }, () => 口({ 子: 'Gemma', 本文: 'やあ' }))); const w = await 倉.e({ 招待: { する: '枠' } }); 見る('一度にたくさん来ても 3,000 を超えない', w.量 <= m.招待の上限, w);
+  for (let i = 0; i < 400; i++) await 口({ 子: 'Gemma', 本文: 'やあ' }); const w2 = await 倉.e({ 招待: { する: '枠' } }); r = await 口({ 子: 'Gemma', 本文: 'やあ' }); 見る('使い切ったら きょうはここまで', r.いっぱい && w2.量 > 2900 && w2.量 <= 3000, [w2, r]);
   見る('絵と合わせて 6,000 まで（声の 4,000 には触らない）', (await 倉.e({ する: '取る', 値: 3200 })).いっぱい === true && !(await 倉.e({ する: '取る', 値: 2900 })).いっぱい);
-  db.exec('DELETE FROM maneki'); 見る('絵で使い切った日は 招待も止まる', (await (async () => { await 倉.e({ する: '取る', 値: 3090 }); return 口({ 子: 'GLM', 本文: 'やあ' }); })()).いっぱい === true);
-  倉止 = true; const 列 = []; for (let i = 0; i < 12; i++) 列.push(await 口({ 子: 'GLM', 本文: 'やあ' })); 見る('数える所が止まっている日は 10回まで', 列.filter(x => x.文).length === 10 && 列[11].いっぱい, 列.map(x => x.わけ || 'ok')); 見る('止まっていても 様子は返る', (await 口({ 様子: true })).子.GLM.残り === null); 倉止 = false;
+  db.exec('DELETE FROM maneki'); 見る('絵で使い切った日は 招待も止まる', (await (async () => { await 倉.e({ する: '取る', 値: 3090 }); return 口({ 子: 'Gemma', 本文: 'やあ' }); })()).いっぱい === true);
+  倉止 = true; const 列 = []; for (let i = 0; i < 12; i++) 列.push(await 口({ 子: 'Gemma', 本文: 'やあ' })); 見る('数える所が止まっている日は 10回まで', 列.filter(x => x.文).length === 10 && 列[11].いっぱい, 列.map(x => x.わけ || 'ok')); 見る('止まっていても 様子は返る', (await 口({ 様子: true })).子.Gemma.残り === null); 倉止 = false;
   const 門 = fs.readFileSync(path.join(根, 'yado-gate.js'), 'utf8'), 設 = fs.readFileSync(path.join(根, 'wrangler.jsonc'), 'utf8'); 見る('合鍵（機械）は入れない・入口が3か所そろう', 門.indexOf("'合鍵はここに入れない'") < 門.indexOf("u.pathname === '/_shoutai'") && /u\.pathname !== '\/_shoutai'/.test(門) && /"\/_shoutai"/.test(設));
   見る('有料の型を使っていない', Object.values(m.お客たち).every(x => !/deepseek|kimi|glm-5|inkling/.test(x.型)));
   console.log(落ち ? '❌ 落ちた ' + 落ち + ' 件' : '✅ ぜんぶ通った'); process.exit(落ち ? 1 : 0);
