@@ -67,7 +67,7 @@
   // 後で読む塊: [版, ファイル]。大きいゲームと占い・デザイン帳は、起動のときには読まない（窓を開いた時か、聞く合図が来た時に読む）
   var 後で読む = {
     'ミストの伝説': ['v2', '塊/ミストの伝説.js'], '星降りの陣': ['v7', '塊/星降りの陣.js'], 'カードの塔': ['v12', '塊/カードの塔.js'],
-    '占い': ['v3', '塊/占い.js'], 'デザイン帳': ['v13', '塊/デザイン帳.js'], '株の見張り': ['v11', '塊/株の見張り.js'], '目標100': ['v12', '塊/目標100.js'],
+    '占い': ['v3', '塊/占い.js'], 'デザイン帳': ['v13', '塊/デザイン帳.js'], '株の見張り': ['v11', '塊/株の見張り.js'], '目標100': ['v13', '塊/目標100.js'],
     '受け渡し箱': ['v19', '塊/受け渡し箱.js']
   };
   // 後で読む塊のメニューの絵・分類（中身を読む前にメニューに出すので、ここに書く。古い宿と同じ絵）
@@ -90,6 +90,13 @@
     }
     return 一度();
   }
+  // 12-23 夜 けんじ「重さと速さ」: 後で読む物を、宿が落ち着いてから 手のあいた時に1つずつ端末へ取っておく（動かしはしない）。はじめて押した時に 読みこみを待たない。中身が変わった物だけ 次も取る。通信量をおさえる端末ではしない
+  function 先に取る() {
+    var c = navigator.connection || {}; if (c.saveData || /2g/.test(c.effectiveType || '') || navigator.onLine === false || !window.宿の住所) return;
+    var 列 = Object.keys(後で読む).map(function (n) { return 後で読む[n][1]; }).concat(['塊/発信_中.js', '塊/お絵かき_中.js', '塊/いっしょに書く_中.js', '塊/文書の直し.js', '塊/動画を服に_中.js']);
+    (function 次() { var f = 列.shift(); if (!f) return; var l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = window.宿の住所(f); l.onload = l.onerror = function () { l.remove(); setTimeout(次, 150); }; document.head.appendChild(l); })();
+  }
+  setTimeout(function () { if (typeof requestIdleCallback === 'function') requestIdleCallback(先に取る, { timeout: 10000 }); else 先に取る(); }, 12000);
   var 品の分類 = {};
   // 席が なし の古い塊（ほかの塊から合図で開くゲーム）は、メニューから押したとき この合図を自分に入れて開く
   var 席なし = { 'ミストの伝説': 1 };
@@ -367,7 +374,7 @@
       読み中 = true;
       if (頁 && 頁.開き) 頁.根.innerHTML = '<p style="margin:16px;font:15px sans-serif;color:#7a6450">読みこみ中…</p>';
       var s = document.createElement('script'); s.async = true;
-      s.src = 後で読む[名][1] + '?v=' + encodeURIComponent(window.宿の版 || '');
+      s.src = 宿の住所(後で読む[名][1]);
       s.onerror = function () { 読み中 = false; 待ち合図 = []; if (頁) 頁.根.innerHTML = '<p style="margin:16px;font:15px sans-serif;color:#a33">読みこめなかったよ。窓を閉じて、もう一度開いてね</p>'; };
       document.head.appendChild(s);
     }

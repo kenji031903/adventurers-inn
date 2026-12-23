@@ -2289,3 +2289,5 @@ html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-
 .qh-様{font-size:12px;color:var(--薄い文字)}.qh-様[data-種=読]{color:#4f7d5b;font-weight:700}
 .qh-落ち{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:#a2442f}.qh-落ち button{min-height:32px;padding:0 10px;border:1px solid currentColor;border-radius:9px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .qh-閉{font-size:12.5px;color:var(--薄い文字)}
+/* 12-23 夜 けんじ「重さと速さ」: 長い一覧は、見えている行だけ並べて描く（見た目は同じ） */
+[data-ページ="地図"] .部-行{content-visibility:auto;contain-intrinsic-size:auto 46px}

@@ -16,8 +16,8 @@
 //  ・セツナからの頼み: ドライブの マイドライブ直下「セツナからの頼み.json」を宿のサーバーが読む（道 セツナの頼み）。✓ と中止は「セツナからの頼み_宿の印.json」に足す（道 セツナの頼みに印）。
 //    サーバーの道ができるまでは、セツナの行は出ない（読めなかったら静かに飛ばす）。印は端末にためて、道ができたら送る
 //  ・速さ: 出どころごとに前回の中身を端末に置き、開いた瞬間にそれで描く。4つの出どころは同時に読み、届いた順に描き直す
-土台.塊を登録({ 名前: '質問箱', 版: 'v10', 道具: ['席', '口', '入力', 'しまう', '知らせ', '鍵', '画面', '掲示板', '部品', '話'], 席: 'ページ', 聞く: ['質問に答える'], 出す: ['やることを話す'] }, function (道具) {
-  var 箱 = 道具.席.ページ({ 名前: '質問箱', 絵: '❓', 見えた: function () { if (Date.now() - 読んだ時 > 30e3) 読む(); }, 隠れた: function () { } });
+土台.塊を登録({ 名前: '質問箱', 版: 'v11', 道具: ['席', '口', '入力', 'しまう', '知らせ', '鍵', '画面', '掲示板', '部品', '話'], 席: 'ページ', 聞く: ['質問に答える'], 出す: ['やることを話す'] }, function (道具) {
+  var 箱 = 道具.席.ページ({ 名前: '質問箱', 絵: '❓', 見えた: function () { if (描き残し) 描く(); if (Date.now() - 全部読んだ時 > 30e3) 読む(); }, 隠れた: function () { } });
   var 蔵 = 道具.しまう;
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   function 蔵物(名, 既) { var v = 蔵.読む(名, 既); return v && typeof v === 'object' ? v : 既; }
@@ -41,7 +41,7 @@
   var 週 = 7 * 864e5;
 
   // ---------------- 出どころ（4つを同時に読む）
-  var 読んだ時 = 0, 読み中 = 0, 質問の便り = null, 済も見る = false; // 版7: 宿から質問が何件来たか・わけ（出ないときに見せる）
+  var 読んだ時 = 0, 全部読んだ時 = 0, 読み中 = 0, 質問の便り = null, 済も見る = false; // 版7: 宿から質問が何件来たか・わけ（出ないときに見せる）
   function 小さな印(t) { var h = 0; t = String(t || ''); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function 試しか(q) { var 案 = Array.isArray(q.案) ? q.案 : []; return q.種類 === '試し' || /^試し・/.test(String(q.組 || '')) || (案.length === 2 && /⭕/.test(案[0].字 || '') && /❌/.test(案[1].字 || '')); }
   var 読み方 = {
@@ -50,10 +50,11 @@
     俺のタスク: [function () { return 道具.道.やることの一覧; }, function (r) { return Array.isArray(r.やること) ? r.やること.slice(0, 80) : []; }],
     セツナ: [function () { return 道具.道.セツナの頼み; }, function (r) { return { 頼み: Array.isArray(r.頼み) ? r.頼み : (Array.isArray(r.tasks) ? r.tasks : []), 印: Array.isArray(r.印) ? r.印 : [] }; }]
   };
-  function 読む() {
+  function 読む(質問だけ) {
+    質問だけ = 質問だけ === true && 箱.hidden;
     if (!道具.鍵.使える()) { 様子.textContent = '鍵がまだないよ（☰ → 🔑）'; 描く(); return; }
-    読んだ時 = Date.now();
-    Object.keys(読み方).forEach(function (名) {
+    読んだ時 = Date.now(); if (!質問だけ) 全部読んだ時 = 読んだ時;
+    (質問だけ ? ['質問'] : Object.keys(読み方)).forEach(function (名) {
       var m = 読み方[名]; 読み中++; 様子.textContent = '読んでるよ…';
       道具.口.呼ぶ(m[0](), {}, { ms: 60000 }).then(function (r) {
         var v = m[1](r || {}); 源[名] = v; 蔵.書く('源', 源);
@@ -115,8 +116,11 @@
   }
 
   // ---------------- 描く
+  // 版11（12-23 夜 けんじ「重さと速さ」）: 窓が見えていない間は 形を作らず、開いた時に描く。裏での読み直しは 知らせを出す 質問 だけ（ほかの3つは 開いた時に読む）
+  var 描き残し = false;
   function 描く() {
-    目標を描く();
+    if (箱.hidden) { 描き残し = true; 行たち(); return; }
+    描き残し = false; 目標を描く();
     var 全 = 行たち(), 今 = Date.now(), 起き = [], 寝 = [], 問い起き = [], 問い寝 = [];
     全.forEach(function (x) { var 問 = x.元 === '質問' || x.元 === '試し', 古 = 今 - (触[x.鍵] || 今) > 週; (問 ? (古 ? 問い寝 : 問い起き) : (古 ? 寝 : 起き)).push(x); });
     var 問い = 並べる(問い起き).concat(並べる(問い寝)); // 版5: 質問と試しは1問ずつのカード（部品.問いのカード）。列には並べない
@@ -350,6 +354,6 @@
 
   再.onclick = 読む;
   描く();
-  setInterval(function () { if (!document.hidden && 道具.鍵.使える()) 読む(); }, 120e3);
-  setTimeout(function () { if (道具.鍵.使える()) 読む(); }, 1500);
+  setInterval(function () { if (!document.hidden && 道具.鍵.使える()) 読む(true); }, 120e3);
+  setTimeout(function () { if (道具.鍵.使える()) 読む(true); }, 1500);
 });

@@ -9,7 +9,7 @@
     if (面) return 面.見えた();
     if (読み中) return; 読み中 = true;
     中.textContent = ''; 道具.部品.空(中, '画材を出しているよ…');
-    var s = document.createElement('script'); s.async = true; s.src = '塊/お絵かき_中.js?v=' + encodeURIComponent(window.宿の版 || '');
+    var s = document.createElement('script'); s.async = true; s.src = 宿の住所('塊/お絵かき_中.js');
     s.onload = function () { 読み中 = false; if (typeof window.お絵かきの中 !== 'function') return だめ(); 中.textContent = ''; 面 = window.お絵かきの中(道具, 中); 面.見えた(); };
     s.onerror = function () { 読み中 = false; だめ(); };
     document.head.appendChild(s);

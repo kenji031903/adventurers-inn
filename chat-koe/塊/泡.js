@@ -25,7 +25,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v32', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v33', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -359,6 +359,20 @@
       待ち: 待ちにする, 届き: 届きを書く
     };
   }
+  // 版33（12-23 夜 けんじ「見た目と動きそのままで、重さと速さ」）: 長い話は 見えている下の方を先に出し、上の古い泡は 開く動きが終わってから（さわったらすぐ）少しずつ足す。見えている所は動かさない
+  //   品 = 古い順の行。一つ(仮の列, 行) が泡を1つ足す。まだ() が偽になったら（ほかの部屋へ移った・描き直した）やめる
+  function 上へ足す(列, 品, 一つ, まだ, 仕上げ) { // 仕上げ() = 列へ入れる直前（既読などで高さが変わる物は ここで）
+    var 残 = 品.slice(), 隙 = typeof requestIdleCallback === 'function' ? function (f) { requestIdleCallback(f, { timeout: 250 }); } : function (f) { setTimeout(f, 30); };
+    function 次() {
+      if (!残.length || !まだ()) return;
+      var 仮 = document.createElement('div'), 片 = document.createDocumentFragment(); 残.splice(-16).forEach(function (x) { 一つ(仮, x); }); if (仕上げ) 仕上げ(); while (仮.firstChild) 片.appendChild(仮.firstChild);
+      var 見 = 列.clientHeight > 0, 高 = 見 ? 列.scrollHeight : 0, 上 = 見 ? 列.scrollTop : 0; 列.style.overflowAnchor = 'none'; 列.insertBefore(片, 列.firstChild);
+      if (見) 列.scrollTop = 上 + 列.scrollHeight - 高; 列.style.overflowAnchor = '';
+      if (残.length) 隙(次);
+    }
+    var 始 = false, 針 = setTimeout(始める, 700); function 始める() { if (始) return; 始 = true; clearTimeout(針); ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (n) { 列.removeEventListener(n, 始める, { passive: true }); }); 隙(次); }
+    ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (n) { 列.addEventListener(n, 始める, { passive: true }); });
+  }
   // 版11: 顔の絵を貸す（円卓の会議など。チャットと同じ顔・同じ服）。けんじ は自分で入れた写真（なければ空）
-  道具.泡.預ける(Object.freeze({ 字を置く: 字を置く, 足す: 足す, 本の札: 本の札, 読み上げを追う: 読み上げを追う, 追いをやめる: 追いをやめる, 顔の丸: 顔の丸, 顔の絵: function (だれ) { if (だれ === 自分) return 自分の顔(); var f = 顔の服(だれ); return f ? f.絵 : ''; } }));
+  道具.泡.預ける(Object.freeze({ 字を置く: 字を置く, 足す: 足す, 上へ足す: 上へ足す, 本の札: 本の札, 読み上げを追う: 読み上げを追う, 追いをやめる: 追いをやめる, 顔の丸: 顔の丸, 顔の絵: function (だれ) { if (だれ === 自分) return 自分の顔(); var f = 顔の服(だれ); return f ? f.絵 : ''; } }));
 });

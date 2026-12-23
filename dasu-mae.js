@@ -23,4 +23,16 @@ try { // 帳面・読む物・版の番号がそろっているか
   }
 } catch (x) { だめ.push('index.html・帳面を読めない: ' + x.message); }
 if (だめ.length) { console.error('❌ 出さない\n' + だめ.join('\n')); process.exit(1); }
+// 部品の印（12-23 夜 けんじ「重さと速さ」）: 部品ごとの中身の印を index.html の 印の表 に書きこむ。変わっていない部品は 端末の写しがそのまま使われる（前は版が上がるたびに全部読み直していた）。
+//   書くのは Cloudflare の組み立ての中だけ（WORKERS_CI）。手もとや main には書かない: 古い印が残ると、直したのに前の部品が使われてしまうため。試す時は 写しの置き場で KUMITATE=1
+{
+  const 頁の道 = path.join(宿, 'index.html'), 頁 = 読む(頁の道), 所 = '{/*部品の印*/}', 形 = /(var 印の表 = )\{[^\n]*\}(;\n)/, 組 = process.env.WORKERS_CI === '1' || process.env.KUMITATE === '1';
+  if (!形.test(頁) || (!組 && 頁.split(所).length !== 2)) { console.error('❌ 出さない\nindex.html に 部品の印 を書く所（' + 所 + '）が1つない。印の入った index.html を main に入れていないか見てね'); process.exit(1); }
+  if (組) {
+    const 表 = {};
+    for (const [d, 頭] of [[宿, ''], [path.join(宿, '塊'), '塊/']]) for (const n of fs.readdirSync(d).sort()) if (/\.(js|css)$/.test(n) && n !== 'sw.js') 表[頭 + n] = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(d, n))).digest('hex').slice(0, 10);
+    fs.writeFileSync(頁の道, 頁.replace(形, (_, a, b) => a + JSON.stringify(表) + b));
+    console.log('部品の印 ' + Object.keys(表).length + 'こ');
+  }
+}
 console.log('✅ 出してよい');

@@ -25,7 +25,7 @@
   var 中 = document.createElement('div'); 中.className = 'ik'; 箱.appendChild(中);
   function 一つ読む(f) {
     return new Promise(function (ok, ng) {
-      var s = document.createElement('script'); s.async = true; s.src = f + '?v=' + encodeURIComponent(window.宿の版 || '') + (読み直し ? '&r=' + 読み直し : '');
+      var s = document.createElement('script'); s.async = true; s.src = 宿の住所(f) + (読み直し ? '&r=' + 読み直し : '');
       s.onload = ok; s.onerror = function () { ng(new Error('読めなかった')); }; document.head.appendChild(s);
     });
   }

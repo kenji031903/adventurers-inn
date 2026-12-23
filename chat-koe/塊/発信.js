@@ -9,7 +9,7 @@
     if (面) return 面.見えた();
     if (読み中) return; 読み中 = true;
     中.textContent = ''; 道具.部品.空(中, '下書きを出しているよ…');
-    var s = document.createElement('script'); s.async = true; s.src = '塊/発信_中.js?v=' + encodeURIComponent(window.宿の版 || '');
+    var s = document.createElement('script'); s.async = true; s.src = 宿の住所('塊/発信_中.js');
     s.onload = function () { 読み中 = false; if (typeof window.発信の中 !== 'function') return だめ(); 中.textContent = ''; 面 = window.発信の中(道具, 中); 面.見えた(); };
     s.onerror = function () { 読み中 = false; だめ(); };
     document.head.appendChild(s);
