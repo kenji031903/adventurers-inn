@@ -26,7 +26,7 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
       const 元 = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { __鳴.push(this.context.state); return 元.apply(this, arguments); };
       const 偽 = { speak: u => { if (String(u.text).trim()) __端末.push(u.text); setTimeout(() => u.onend && u.onend(), 50); }, cancel() { }, getVoices: () => [], addEventListener() { }, pause() { }, resume() { } };
       Object.defineProperty(window, 'speechSynthesis', { value: 偽, configurable: true });
-      const 時 = window.setInterval; window.setInterval = function (f, ms, ...a) { if (ms === 45000) { window.__つぶやく = () => { const r = Math.random; let 初 = true; Math.random = () => 初 ? (初 = false, 0.1) : r(); try { f(); } finally { Math.random = r; } }; } return 時(f, ms, ...a); };
+      const 時 = window.setInterval; window.setInterval = function (f, ms, ...a) { if (ms === 45000) { window.__つぶやく = () => { localStorage.setItem('チャットと声/マスコット/前のひとりごと', '1'); const r = Math.random; let 初 = true; Math.random = () => 初 ? (初 = false, 0.01) : r(); try { f(); } finally { Math.random = r; } }; } return 時(f, ms, ...a); };
     });
     if (押す前) await p.addInitScript(() => { const g = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state').get; window.__押した = false; Object.defineProperty(BaseAudioContext.prototype, 'state', { get() { return window.__押した ? g.call(this) : 'suspended'; }, configurable: true }); }); // evaluate は押した扱いになるので、押す前をまねる
     if (子) await p.addInitScript(子 => localStorage.setItem('チャットと声/揃え', JSON.stringify({ 'マスコット/子': { 値: 子, 時: 1 }, 'マスコット/子は設定で': { 値: true, 時: 1 } })), 子);
@@ -59,7 +59,9 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
   await p.evaluate(() => document.documentElement.setAttribute('data-話す', '')); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await p.waitForTimeout(400);
   await p.evaluate(() => __つぶやく()); await p.waitForTimeout(1200); let r = await 数(p);
   見る(!r.鳴.length && !r.端末.length, '画面をまだ押していない: ひとりごとは黙る（溜めない）', JSON.stringify(r));
-  await p.evaluate(() => { __押した = true; }); await p.mouse.click(180, 4); await p.waitForTimeout(300); await p.evaluate(() => __つぶやく()); await p.waitForTimeout(1500); r = await 数(p);
+  await p.evaluate(() => { __押した = true; }); await p.mouse.click(180, 4); await p.waitForTimeout(300); await p.evaluate(() => __つぶやく()); await p.waitForTimeout(1200); r = await 数(p);
+  見る(!r.鳴.length && !r.端末.length && await p.evaluate(() => (e => !!e && !e.hidden && e.textContent.length > 3)(document.querySelector('.ma-ひとこと'))), 'ひとりごと: 初めは字だけで、声は出ない', JSON.stringify(r));
+  await p.evaluate(() => localStorage.setItem('チャットと声/共/音:ひとりごとの声', 'true')); await p.evaluate(() => __つぶやく()); await p.waitForTimeout(1500); r = await 数(p);
   見る(r.鳴.length === 2 && r.鳴.every(x => x === 'running') && !r.端末.length, 'ひとりごと: その子の声で鳴り、端末の声は使わない', JSON.stringify(r));
   { // ⚙ → 🎧 声 の中の 🔊 声の見本: 本物の見本の音が、押した物だけ全部鳴る
     const 件 = await p.evaluate(async () => { const 眠 = ms => new Promise(f => setTimeout(f, ms)); document.documentElement.removeAttribute('data-話す'); [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('設定')).click(); await 眠(500); const 札 = [...document.querySelectorAll('.st-帯 .板札')].find(e => e.textContent.endsWith('声')); if (!札) return { わけ: '札が無い' }; 札.click(); await 眠(900); const ボ = [...document.querySelectorAll('.部-ボ')].filter(e => e.textContent.startsWith('▶') && e.getClientRects().length), 出 = []; for (const b of ボ) { const 前 = __鳴.length; b.click(); await 眠(700); 出.push(__鳴.length - 前); } await 眠(5500); return { ボ: ボ.length, 出, 全: __鳴.length, 端末: __端末.length }; });
@@ -87,6 +89,6 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
   p = await 開く(360, 640); await p.mouse.click(180, 4);
   await さわる(p, 'ミスト'); await p.waitForTimeout(800); r = await 数(p); 見る(!r.鳴.length && !r.端末.length, '音が無い: さわった時は字だけ（端末の声を使わない）', JSON.stringify(r));
   await p.evaluate(() => document.documentElement.setAttribute('data-話す', '')); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await p.waitForTimeout(400);
-  await p.evaluate(() => __つぶやく()); await p.waitForTimeout(800); r = await 数(p); 見る(!r.鳴.length && r.端末.length === 1, '音が無い: ひとりごとは今までどおり端末の声', JSON.stringify(r));
+  await p.evaluate(() => { localStorage.setItem('チャットと声/共/音:ひとりごとの声', 'true'); __つぶやく(); }); await p.waitForTimeout(800); r = await 数(p); 見る(!r.鳴.length && r.端末.length === 1, '音が無い: ひとりごとは今までどおり端末の声', JSON.stringify(r));
   await b.close(); 鯖.close(); console.log(落ち ? '❌ 落ちた ' + 落ち : '✅ ぜんぶ通った'); process.exit(落ち ? 1 : 0);
 })().catch(e => { console.log('❌ ' + e.stack); process.exit(1); });

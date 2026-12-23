@@ -5,13 +5,13 @@ permissions: { contents: write }
 concurrency: { group: kumi, cancel-in-progress: true }
 jobs:
   gamen:
-    strategy: { fail-fast: false, matrix: { t: [メニュー 組, メニュー 初, メニュー 直, メニュー 外, メニュー 絵, 構文, 通し, 閉じる, 重なり, 最低限 左, 最低限 窓, 最低限 束, 最低限 子, 雑談, 木札] } }
+    strategy: { fail-fast: false, matrix: { t: [メニュー 組, メニュー 初, メニュー 直, メニュー 外, メニュー 絵, アプリの知らせ, 構文, 通し, 閉じる, 重なり, 最低限 左, 最低限 窓, 最低限 束, 最低限 子, 雑談, 木札] } }
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - run: sudo apt-get install -yq fonts-noto-color-emoji fonts-noto-cjk > /dev/null; mkdir -p /tmp/pw /tmp/shot && cd /tmp/pw && npm i --silent playwright@1.56
+      - run: timeout 90 sudo apt-get install -yq fonts-noto-color-emoji fonts-noto-cjk > /dev/null || true; mkdir -p /tmp/pw /tmp/shot && cd /tmp/pw && npm i --silent playwright@1.56
       - env: { T: '${{ matrix.t }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
         run: |
           export NODE_PATH=/tmp/pw/node_modules CHROMIUM=/usr/bin/google-chrome FURUI=/tmp/furui; set -- $T

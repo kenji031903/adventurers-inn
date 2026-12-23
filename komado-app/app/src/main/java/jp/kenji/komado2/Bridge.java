@@ -166,7 +166,15 @@ final class Bridge {
     @JavascriptInterface public boolean lineGone(String k, String json) { if (!key(k)) return false; try { line().gone(new org.json.JSONObject(json)); return true; } catch (Exception e) { return false; } }
     @JavascriptInterface public boolean lineOpen(String k, String id) { if (!key(k)) return false; ui(() -> { String r = line().open(id); android.util.Log.i("KOMADO", "KOMADO_LINE open " + r); if (r.isEmpty()) s.tell("LINE が開けなかったよ"); else s.closePanel(); }); return true; }
     @JavascriptInterface public boolean lineAccess(String k) { if (!key(k)) return false; ui(s::openLineAccess); return true; }
-    // まだ無いもの（昔の小窓にあった通知・テレビ・通話の帯）。宿は「無い」と受け取って、ブラウザと同じ動きをする
+    // ---------- 12-23 v3.4 🔔 知らせるアプリ（中身は NotiBox。スマホの中だけ）。どれも1つ目は LINE と同じ合言葉。許可の画面は lineAccess
+    private NotiBox noti() { return NotiBox.get(s); }
+    @JavascriptInterface public String notiState(String k) { return key(k) ? noti().state() : ""; }
+    @JavascriptInterface public String notiRead(String k) { return key(k) ? noti().read() : ""; }
+    @JavascriptInterface public boolean notiPick(String k, String pkg) { return key(k) && noti().pick(pkg); }
+    @JavascriptInterface public boolean notiDrop(String k, String pkg) { return key(k) && pkg != null && noti().drop(pkg); }
+    @JavascriptInterface public boolean notiClear(String k) { return key(k) && noti().clear(); }
+    @JavascriptInterface public boolean notiOpen(String k, String id) { if (!key(k)) return false; ui(() -> { String r = noti().open(id); android.util.Log.i("KOMADO", "KOMADO_NOTI open " + r); if (r.isEmpty()) s.tell("そのアプリが開けなかったよ"); else s.closePanel(); }); return true; }
+    // まだ無いもの（昔の小窓にあったテレビ・通話の帯）と、合言葉のない昔の通知の口（いつも空）。宿は「無い」と受け取って、ブラウザと同じ動きをする
     @JavascriptInterface public String notiList() { return "[]"; }
     @JavascriptInterface public boolean notiAllowed() { return false; }
     @JavascriptInterface public boolean tvAvailable() { return false; }

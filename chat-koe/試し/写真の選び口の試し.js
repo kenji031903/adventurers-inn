@@ -38,7 +38,7 @@ const 幅 = +process.argv[2] || 0, 置き場 = fs.mkdtempSync(path.join(os.tmpdi
     await 段('同じ写真をもう一度選んでも 二重にならない', async () => { await もどる(); await 選ぶ(道.slice(1, 4)); return 出た('どれももう送ってあったよ', 30000); });
     await 段('選んで2秒で読めなくなっても 全部入る', async () => { await p.evaluate(() => { window.__寿命 = 2000; }); await もどる(); await 選ぶ(道.slice(51, 63)); return 出た('12枚 置いたよ', 60000); });
     await 段('「撮る」が無い・字つきのボタンが つぶれない', async () => {
-      await 開く('絵日記'); await p.waitForTimeout(500);
+      await 開く('絵日記'); await p.waitForTimeout(500); await p.waitForFunction(() => [...document.querySelectorAll('.nk .部-ボ')].some(e => e.offsetParent && /書く/.test(e.textContent)), null, { timeout: 8000 }).catch(() => { });
       const 悪 = await p.evaluate(() => [...document.querySelectorAll('.nk .部-ボ')].filter(e => e.offsetParent && e.querySelector('.部-ボの字')).map(e => { const b = e.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(e.querySelector('.部-ボの字')); const 行 = new Set([...g.getClientRects()].map(x => Math.round(x.top / 6))).size; return e.textContent + (行 > 1 ? ' 割れ' : '') + (e.dataset.形 === '丸' ? ' 丸' : ''); }));
       if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '_日_' + W + '.png' });
       if (悪.some(x => /撮る| 割れ| 丸/.test(x)) || !悪.some(x => /書く/.test(x))) throw new Error(悪.join('・')); return true;
