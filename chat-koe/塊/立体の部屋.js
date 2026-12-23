@@ -1,3 +1,4 @@
+// 版8（12-23 電池）: o.外の刻み … 歩きを CSS の動きにせず、使う塊が 1秒に何回か 場.進める() を呼んだ時だけ動かす（子の絵の写しと同じ瞬間にまとめて描くため）。進める() は動いている板があれば true
 // 立体の部屋（版7 12-23 ケンジ「家具も回転してるから重いのかな？」）: 箱を置く({x, y, 幅, 奥, 高, 前, 横, 後, 上}) … 棚やカウンターのように厚みのある家具。部屋に据えつけで、こちらを向かない（回しても置き直しの計算がない）
 //  ・歩きは1秒に30回に刻む（60回描き直さない）。回している間と惰性の間は o.回し中(true/false) で知らせる
 // 立体の部屋（版4 12-23 ケンジ「愛理ちょっと浮いてる」）: 姿勢(板, {上, 前, 影}) … 板を ほかの板（ベッドなど）の上に載せる・影の幅を姿に合わせる。影は板と同じ向きに回る
@@ -20,7 +21,7 @@
 //    → 場 = { 根, 床, 壁:{奥,手前,左,右}, 置く(要素, {x,y,z,高さ,幅,影}) → 板, 動かす(板, x, y, 秒), 大きさ(板, 倍), 姿勢(板, {上, 前, 影}), 板の今(板),
 //             寄る(板), 戻す(), 寄せ中(), 見方(), 回す(角), 合わせる(), 消す() }   （x, y は 0〜1 の割合）
 // 版6（12-23 重さ）: 板の場所は left/top ではなく translate で。歩いている間も置き直しの計算と塗り直しが起きない
-土台.塊を登録({ 名前: '立体の部屋', 版: 'v7', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '立体の部屋', 版: 'v8', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   'use strict';
   function 要(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
   function 挟む(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -76,10 +77,16 @@
     function 動かす(板, x, y, 秒) {
       var 今 = 板の今(板), nx = x * W, ny = y * D, ms = Math.max(0, (+秒 || 0) * 1000);
       var t = ms > 0 ? 'translate ' + (ms / 1000).toFixed(2) + 's steps(' + Math.max(1, Math.round(ms * .03)) + ')' : 'none';
-      [板, 板.影].forEach(function (e) { if (!e) return; e.style.transition = t; e.style.translate = nx + 'px ' + ny + 'px'; });
+      if (o.外の刻み && ms > 0) { if (動く板.indexOf(板) < 0) 動く板.push(板); }
+      else { 動く板 = 動く板.filter(function (b) { return b !== 板; }); [板, 板.影].forEach(function (e) { if (!e) return; e.style.transition = t; e.style.translate = nx + 'px ' + ny + 'px'; }); }
       板.動き = t === 'none' ? null : { x0: 今.x, y0: 今.y, x1: nx, y1: ny, t0: performance.now(), ms: ms };
       板.位 = { x: nx, y: ny };
       if (寄せ && 寄せ.板 === 板) 走らせる();
+    }
+    var 動く板 = [];
+    function 進める() {
+      動く板 = 動く板.filter(function (板) { var q = 板の今(板), v = q.x.toFixed(1) + 'px ' + q.y.toFixed(1) + 'px'; 板.style.translate = v; if (板.影) 板.影.style.translate = v; return !!板.動き; });
+      if (寄せ && !寄せ.寄り && 寄せ.板 && 寄せ.板.動き) 一こま(); return 動く板.length > 0;
     }
     // 歩いている板の今の場所（transition の途中を計算で出す。DOM は読まない）
     function 板の今(板) {
@@ -121,11 +128,12 @@
     function 走らせる() { if (!寄せの番) 寄せの番 = requestAnimationFrame(一こま); }
     function 一こま() {
       寄せの番 = 0; if (!寄せ) return;
-      var p = 寄せ.板 ? 板の今(寄せ.板) : 寄せ.点, tx = W / 2 - p.x, ty = D / 2 - p.y, k = 軽いか() ? 1 : .16;
+      var p = 寄せ.板 ? 板の今(寄せ.板) : 寄せ.点, tx = W / 2 - p.x, ty = D / 2 - p.y, k = 軽いか() ? 1 : o.外の刻み && !寄せ.寄り && 寄せ.板 && 寄せ.板.動き ? .34 : .16;
       視.x += (tx - 視.x) * k; 視.y += (ty - 視.y) * k;
       if (寄せ.寄り) 見.寄り += (寄せ.寄り - 見.寄り) * k;
       視を挟む(); 当てる();
       var 着いた = Math.abs(tx - 視.x) < .5 && Math.abs(ty - 視.y) < .5 && (!寄せ.寄り || Math.abs(寄せ.寄り - 見.寄り) < .005);
+      if (o.外の刻み && !寄せ.寄り && 寄せ.板 && 寄せ.板.動き) return; // ついていく間は 進める() が呼ぶ
       if (!着いた || (寄せ.板 && 寄せ.板.動き)) { 寄せの番 = requestAnimationFrame(一こま); return; }
       if (寄せ.寄り) 見.寄り = 寄せ.寄り;
       if (寄せ.戻り) { 寄せ = null; 根.removeAttribute('data-寄せ'); }
@@ -204,7 +212,7 @@
     if (ro) ro.observe(根); else window.addEventListener('resize', 合わせる);
     合わせる(); 当てる();
     return {
-      根: 根, 床: 床, 壁: 壁たち, 置く: 置く, 箱を置く: 箱を置く, 動かす: 動かす, 大きさ: 大きさ, 姿勢: 姿勢, 板の今: function (板) { var p = 板の今(板); return { x: p.x / W, y: p.y / D }; },
+      根: 根, 床: 床, 壁: 壁たち, 置く: 置く, 箱を置く: 箱を置く, 動かす: 動かす, 進める: 進める, 大きさ: 大きさ, 姿勢: 姿勢, 板の今: function (板) { var p = 板の今(板); return { x: p.x / W, y: p.y / D }; },
       寄る: 寄る, 戻す: 戻す, 寄せ中: function () { return !!寄せ && !寄せ.戻り; }, 合わせる: 合わせる,
       見方: function () { return { 角: 見.角, 傾き: 見.傾き, 寄り: 見.寄り }; },
       回す: function (角) { 見.角 = +角 || 0; 描く(); },

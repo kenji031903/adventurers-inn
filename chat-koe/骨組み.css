@@ -2035,6 +2035,7 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .広3-火{position:absolute;left:36%;right:36%;bottom:0;height:52%;pointer-events:none;background:radial-gradient(ellipse at 50% 78%,#ffb54a66,#ff8a2a22 45%,#0000 70%);opacity:.85}
 .広3-床の続き{position:absolute;transform:translateZ(-2px);left:-900px;top:-900px;width:3170px;height:2800px;pointer-events:none}
 .広-根 .立-板,.広-根 .立-立つ{pointer-events:none}
+.広-根[data-立体] .広-子[data-歩] .広-体{animation:none}
 .立-立つ>.広3-家{height:100%;width:100%;pointer-events:none}
 .立-立つ>.広3-家.広-押せる{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .立-立つ>.広-子{left:50%;top:100%}

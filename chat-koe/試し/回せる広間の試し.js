@@ -59,12 +59,25 @@ let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.lo
       await t.広(`(window.__役 = [], (function () { var f = 家具を押した; 家具を押した = function (id) { __役.push(id); return f(id); }; })(), window.__合 = [], ['秘密の入口', 'みんなと話す'].forEach(function (n) { if (道具.合図[n]) { var f = 道具.掲示板.出す; if (!window.__出) { window.__出 = 1; 道具.掲示板.出す = function (g, d) { __合.push([g === 道具.合図.秘密の入口 ? '秘密の入口' : g === 道具.合図.みんなと話す ? 'みんなと話す' : '', d && d.主]); return f.apply(this, arguments); }; } } }), 1)`);
       await t.p.evaluate(() => { const e = document.querySelector('.広-根 .立-地'); }); await t.広(`(立.場.見方(), 1)`); for (let i = 0; i < 9; i++) { await t.p.mouse.move(200, 500); await t.p.mouse.wheel(0, 200); } await t.p.waitForTimeout(300);
       見る('ライトを押すと暗くなる', await 押す('[data-家具=lamp]') && await t.広(`暗い`)); 見る('窓は1回であく', await 押す('.広3-壁[data-壁=奥]') && await t.広(`窓あき`)); await t.p.waitForTimeout(700); 見る('窓が開くのが見える（戸が動いた）', await t.広(`戸の今 === 1`));
-      await t.p.waitForTimeout(400); await 押す('.広3-壁[data-壁=奥]', 2, 160); 見る('続けて2回でも1回ぶん（閉まる）', await t.広(`!窓あき`)); await t.p.waitForTimeout(800); await 押す('.広3-壁[data-壁=奥]', 2, 160); 見る('続けて2回でもあく', await t.広(`窓あき`));
+      await t.p.waitForTimeout(400); await t.p.evaluate(() => { const e = document.querySelector('.広3-壁[data-壁=奥] .広3-ガラス'); e.click(); e.click(); }); 見る('続けて2回でも1回ぶん（閉まる）', await t.広(`!窓あき`)); await t.p.waitForTimeout(800); await t.p.evaluate(() => { const e = document.querySelector('.広3-壁[data-壁=奥] .広3-ガラス'); e.click(); e.click(); }); 見る('続けて2回でもあく', await t.広(`窓あき`));
       for (const [id, 主] of [['shelf', '愛莉'], ['island', 'セツナ']]) { await t.広(`__合.length = 0`); 見る('窓をあけて暗くして ' + id + ' を3回 → ' + 主 + ' の部屋の入口', await 押す('[data-家具=' + id + ']', 3, 200) && await t.広(`__合.some(function (x) { return x[0] === '秘密の入口' && x[1] === '${主}'; })`), await t.広(`__合`)); await t.p.waitForTimeout(500); await t.p.evaluate(() => { document.querySelectorAll('.sd-閉じる').forEach(e => e.click()); }); await t.広(`本棚をずらす(false)`); await t.p.waitForTimeout(400); }
       見る('ひもでスクリーン', await 押す('[data-家具=cord]') && await t.広(`根.hasAttribute('data-幕')`)); await t.広(`スクリーンを閉じる()`); await t.p.waitForTimeout(500);
       見る('机を押すと みんなと話す', await 押す('[data-家具=table]') && await t.広(`__役.indexOf('table') >= 0`)); await t.p.waitForTimeout(600); await t.広(`(道具.画面.ホームへ(), 1)`); await t.p.waitForTimeout(500); await t.p.reload(); await t.p.waitForTimeout(2200); await t.広(`(次の行い = function () { }, 子表.forEach(function (c) { clearTimeout(c.時計); その場で止める(c); c.x = 300; c.y = 1700; 動かす(c, c.x, c.y, 0); }), 1)`);
       見る('植木を5回で石ころ', await 押す('[data-家具=plant]', 5, 150) && await t.p.waitForFunction(() => /石ころ/.test(document.body.innerText), null, { timeout: 3000 }).then(() => true, () => false));
       見る('指で押す: まちがいなし', !t.誤.length, t.誤); await t.c.close();
+    })()
+    ,(async () => { // 12-23 けんじ「スマホのバッテリー消費が急激に上がった」: 隠れている間・触っていない間は休み、戻ればすぐ動く
+      const t = await 開く(); await t.p.tap('[data-広3-替]'); await t.p.waitForTimeout(2500);
+      見る('部屋が見えている間は休まない', await t.広(`!休むか()`));
+      const 空 = () => t.広(`立.空.帯.style.transform`), 進む = async () => { const a = await 空(); await t.p.waitForTimeout(1300); return a !== await 空(); };
+      await t.広(`(次の行い = function () { }, 1)`); await t.p.mouse.move(200, 760); 見る('空は少しずつ流れる', await 進む());
+      await t.広(`(触った時 = Date.now() - 31000, 休みを見る(), 1)`); 見る('30秒さわらないと 空が止まる・動くのは1人まで', !(await 進む()) && await t.広(`子表.filter(function (c) { return c.台 && !c.休; }).length <= 1`));
+      await t.広(`(触った時 = Date.now() - 181000, 休みを見る(), 1)`); await t.p.waitForTimeout(400); 見る('3分さわらないと ぜんぶ休む', await t.広(`眠 && 休むか() && 根.hasAttribute('data-止') && !子表.some(function (c) { return c.台 && !c.休; })`));
+      await t.p.touchscreen.tap(200, 640); 見る('触ると すぐ起きる', await t.広(`!眠 && !休むか() && !根.hasAttribute('data-止')`) && await 進む());
+      await t.p.evaluate(() => document.querySelector('.土台-灯').click()); await t.p.waitForTimeout(3000); 見る('チャットの後ろでは休む', await t.広(`後ろ && 休むか()`) && !(await 進む()));
+      await t.p.evaluate(() => document.querySelector('.土台-灯').click()); await t.p.waitForTimeout(2200); 見る('閉じると また動く', await t.広(`!休むか()`) && await 進む());
+      await t.p.tap('[data-広3-替]'); await t.p.waitForTimeout(900); 見る('今までの部屋へ戻すと 刻みは止まる', await t.広(`!立 && !写す && !刻みの針`));
+      見る('休み: まちがいなし', !t.誤.length, t.誤); await t.c.close();
     })()
   ]);
   await b.close(); s.close(); process.exit(落ち ? 1 : 0);

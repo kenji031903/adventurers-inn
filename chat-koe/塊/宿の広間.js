@@ -53,7 +53,7 @@
 //   ・窓: あけたことを端末に覚えない。部屋を切りかえた時と、あけて3分たった時に閉まる。花びらは あけてから25秒でやむ（前は あいている間ずっと12枚が舞い、部屋ぜんぶを1秒60回描き直していた）
 //   ・回せる部屋の子: 動くのは一度に2人まで（話す・歩く が先。ほかの子は6秒ずつ順番に動き、待つ間は最後の絵のまま）。回している間はみんな止まる。動画は 動く絵 の 布 で出す
 //   ・回せる部屋の家具: 部屋の絵と同じ描き方の絵（絵/広間/立体/）。棚とカウンターは据えつけの箱（こちらを向かない）、敷物は床の絵と1枚に。動かしていない家具は この部屋に合う場所（立の席）に置き、歩く道・行き先も そこに合わせる
-土台.塊を登録({ 名前: '宿の広間', 版: 'v36', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v37', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -61,7 +61,7 @@
   var 元 = '絵/広間/';
   var W = 1664, 部屋幅 = 832, H = 1848;
   var 歩く速さ = 112;   // 部屋の px / 秒（遠近の倍をかける）。宿の SPEED 150 × 走りの上限 0.75
-  function 流れの刻み(幅, 歩) { return 'steps(' + Math.round(幅 / (歩 || .4)) + ')'; } // 12-23 重さ: 空は1秒に3px しか動かないのに、1秒に60回描き直していた。0.4px ずつ（1秒に8回）進める。見た目は同じ
+  function 流れの刻み(幅) { return 'steps(' + Math.round(幅 / .4) + ')'; } // 12-23 重さ: 空は1秒に3px しか動かないのに、1秒に60回描き直していた。0.4px ずつ（1秒に8回）進める。見た目は同じ
   var 流れの速さ = 3.2; // 空の流れ（部屋の px / 秒）。宿と同じ
   var html = document.documentElement;
 
@@ -608,11 +608,31 @@
   function 後ろを見る() { var b = 後ろか(); if (b === 後ろ) return; 後ろ = b; 動きの番(); if (b) みんな止まる(false); else みんな動く(); }
   function 止まるか() { return 後ろ || 消すか(); }
   function 消すか() { return document.hidden || 軽いか() || html.hasAttribute('data-秘密') || 調整中 || html.hasAttribute('data-小窓'); } // 版15: 秘密の部屋の間・ゲージの間も止まる
-  function 止めの印() { if (止まるか()) 根.setAttribute('data-止', ''); else 根.removeAttribute('data-止'); }
+  // 版37（ケンジ「スマホのバッテリー消費が急激に上がった」）: 触っていない間も休む（隠れている間は 版36 の 後ろ）。休む間は 最後の絵のまま（止まった絵には替えない）
+  //   静 = 30秒さわっていない（空は止まり、新しく歩きださず、動くのは1人ずつ）。眠 = 3分さわっていない（ぜんぶ止まる。触ればすぐ起きる）
+  var 静 = false, 眠 = false, 触った時 = Date.now();
+  function 休むか() { return 止まるか() || 眠; }
+  function 休みを見る() {
+    if (document.hidden) return; if (話し手) 触った時 = Date.now(); var 前 = 休むか(), 前静 = 静, 秒 = (Date.now() - 触った時) / 1000; 静 = 秒 > 30; 眠 = 秒 > 180;
+    var 今 = 休むか(); if (前 !== 今) { if (今) みんな止まる(false); else みんな動く(); } else if (前静 && !静 && !今) みんな動く(); if (前 !== 今 || 立) 動きの番(); 空を進める();
+  }
+  ['pointerdown', 'keydown'].forEach(function (k) { window.addEventListener(k, function () { var 起 = 静 || 眠; 触った時 = Date.now(); if (起) 休みを見る(); }, { passive: true, capture: true }); });
+  // 回せる部屋の刻み（ここ1つだけ）: 子の絵・歩き・空の流れを 同じ瞬間にまとめて動かす＝画面を描くのは その回数だけ。
+  //   話す・歩く子がいれば1秒24回、立つ・座るだけなら12回、だれも動かなければ 空のために4回。前は それぞれが別々に動いて、合わせて1秒60回 部屋ぜんぶを描いていた
+  var 刻みの針 = 0, 写す = null, 空の時 = 0;
+  function 空を進める() { if (!刻みの針 && 立 && 写す && !document.hidden) 刻みの針 = setTimeout(function () { requestAnimationFrame(刻む); }, 1); }
+  function 刻む() {
+    刻みの針 = 0; if (!立 || !写す || document.hidden) return;
+    var 今 = performance.now(), 歩 = 立.場.進める(), 絵 = 写す(), 休 = 休むか(), 流 = !休 && !静 && !html.hasAttribute('data-ひかえめ') && 立.空;
+    子表.forEach(function (c) { var 弾 = c.e.hasAttribute('data-歩') && !c.e.hasAttribute('data-動く') && !休; if (弾 || c.弾んだ) { c.弾んだ = 弾; c.体.style.transform = 弾 ? 'translateY(' + (-3.2 * Math.abs(Math.sin(今 / 190))).toFixed(1) + 'px)' : ''; if (弾) 歩 = true; } });
+    if (流 && 今 - 空の時 >= 240) { 空の時 = 今; if (!立.回し中 && Math.cos(立.場.見方().角 * Math.PI / 180) > -.1) { 流.x = (流.x + 流れの速さ / 4) % 流.幅; 流.帯.style.transform = 'translateX(' + (-流.x).toFixed(1) + 'px)'; } }
+    if (歩 || 絵 || 流) 刻みの針 = setTimeout(function () { requestAnimationFrame(刻む); }, 歩 || 絵 === 2 ? 33 : 絵 ? 74 : 242);
+  }
+  function 止めの印() { if (休むか()) 根.setAttribute('data-止', ''); else 根.removeAttribute('data-止'); }
 
   // ---------------- 歩く（1区切り = transition 1回。毎フレームの JS はない）
   function 動かす(c, x, y, 秒) {
-    if (立 && c.板) { var q = 立の点(x, y); 立.場.動かす(c.板, q.x, q.y, 秒); c.e.style.transition = 'none'; c.e.style.transform = 'scale(' + (立の倍 * (c.大 || 1)).toFixed(3) + ')'; return; }
+    if (立 && c.板) { var q = 立の点(x, y); 立.場.動かす(c.板, q.x, q.y, 秒); if (秒 > 0) 空を進める(); c.e.style.transition = 'none'; c.e.style.transform = 'scale(' + (立の倍 * (c.大 || 1)).toFixed(3) + ')'; return; }
     var S = 倍(x, y) * (c.hm || 1) * (c.大 || 1);
     c.e.style.transition = 秒 > 0 ? 'transform ' + 秒.toFixed(2) + 's steps(' + Math.max(1, Math.round(秒 * 30)) + ')' : 'none'; // 版36: 1秒30こま（前は画面の速さ＝60〜120回で描き替えていた。絵のほうは1秒24こま）
     c.e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + S.toFixed(3) + ')';
@@ -632,7 +652,7 @@
   }
   function 待つ(c, 秒, 次) {
     clearTimeout(c.時計);
-    c.時計 = setTimeout(function () { c.時計 = null; if (止まるか() || c.話し中 || 配置中) { c.再開 = 次; return; } 次(); }, 秒 * 1000);
+    c.時計 = setTimeout(function () { c.時計 = null; if (休むか() || c.話し中 || 配置中) { c.再開 = 次; return; } 次(); }, 秒 * 1000);
   }
   // hm0: 入口から入るときの大きさの倍（歩くにつれて 1 にもどる。v243 の hm）
   function 歩く(c, 行き, 次, hm0) {
@@ -711,14 +731,14 @@
   function しぐさ(c, 字) { c.印.textContent = 字 || ''; c.印.hidden = !字; }
   function 次の行い(c) {
     c.再開 = null;
-    if (止まるか() || c.話し中 || 配置中) { c.再開 = function () { 次の行い(c); }; return; }
+    if (休むか() || 立 && 静 || c.話し中 || 配置中) { c.再開 = function () { 次の行い(c); }; return; }
     var 手 = c.台本 && c.台本.length ? 台本の手(c.台本) : 流れ表[流れを選ぶ()], i = 0;
     c.台本 = null;
     放す(c);
     (function 次() {
       if (i >= 手.length) {
         しぐさ(c, ''); c.座 = false; c.e.removeAttribute('data-座');
-        待つ(c, 待ちを決める(c, 4, 8), function () { 次の行い(c); }); return;
+        待つ(c, 待ちを決める(c, 4, 8) * (立 ? 2 : 1), function () { 次の行い(c); }); return;
       }
       var s = 手[i++];
       if (s.点) { 放す(c); しぐさ(c, ''); 歩く(c, s.点, 次); }
@@ -813,7 +833,7 @@
   道具.掲示板.聞く(道具.合図.台本で暮らす, function (d) {
     var c = 子を探す(String(d && d.だれ || '')); if (!c || !Array.isArray(d.手順) || !d.手順.length) return;
     c.台本 = d.手順.slice(0, 12);
-    if (c.話し中 || 配置中 || 止まるか() || c.e.hasAttribute('data-入る')) { c.再開 = function () { 次の行い(c); }; return; } // 今の用が済んだら台本へ
+    if (c.話し中 || 配置中 || 休むか() || c.e.hasAttribute('data-入る')) { c.再開 = function () { 次の行い(c); }; return; } // 今の用が済んだら台本へ
     その場で止める(c); しぐさ(c, ''); c.座 = false; c.e.removeAttribute('data-座'); 放す(c);
     待つ(c, 0.5 + Math.random() * 3, function () { 次の行い(c); }); // 4人が同じ瞬間に動きださないように少しずらす
   });
@@ -848,23 +868,24 @@
     if (!c.台) c.台 = 道具.動く絵.重ねない台(c.動箱, c.e, '広-動層', function () { return !!立; });
     c.動いた = false;
     if (!ポ) { c.台.空に(); return; }
-    動きの番(); c.台.替える(ポ, g[ポ].動く, function () { c.動いた = true; var f = c.動いたら; c.動いたら = null; if (f) f(); });
+    動きの番(); c.台.替える(ポ, g[ポ].動く, function () { c.動いた = true; 空を進める(); var f = c.動いたら; c.動いたら = null; if (f) f(); });
   }
   function みんなの動き() { 子表.forEach(姿の動き); 動きの番(); }
   // 版34: 回せる部屋で いま動いていい子。話す・歩く は3人まで、立つ・座る は合わせて2人になるまで6秒ずつ順番に。見えない子・回している間は休み
   function 動きの番() {
     var 動く = [], 順に = !!立 || html.hasAttribute('data-ひかえめ');
-    if (順に && !後ろ && !(立 && 立.回し中)) {
+    if (順に && !休むか() && !(立 && 立.回し中)) {
       var 幅 = window.innerWidth, 待 = []; 子表.forEach(function (c) { if (!c.台 || !c.今ポ || c.隠) return; var r = c.e.getBoundingClientRect(); if (r.left < -40 || r.left > 幅 + 40) return; if (c.今ポ === '話す' || c.今ポ === '歩く') 動く.push(c); else 待.push(c); });
-      動く.sort(function (a, b) { return (b.話し中 ? 1 : 0) - (a.話し中 ? 1 : 0); }); 動く = 動く.slice(0, 3);
-      for (var n = Math.floor(Date.now() / 6000), i = 0; i < 待.length && 動く.length < 2; i++) 動く.push(待[(n + i) % 待.length]);
+      動く.sort(function (a, b) { return (b.話し中 ? 1 : 0) - (a.話し中 ? 1 : 0); }); 動く = 動く.slice(0, 静 ? 2 : 3);
+      for (var n = Math.floor(Date.now() / 6000), i = 0; i < 待.length && 動く.length < (静 ? 1 : 2); i++) 動く.push(待[(n + i) % 待.length]);
     }
-    子表.forEach(function (c) { var 休 = 後ろ || 順に && 動く.indexOf(c) < 0; if (c.台 && c.休 !== 休) { c.休 = 休; c.台.休む(休); } });
+    子表.forEach(function (c) { var 休 = 休むか() || 順に && 動く.indexOf(c) < 0; if (c.台 && c.休 !== 休) { c.休 = 休; c.台.休む(休); } });
+    空を進める();
   }
   子表.forEach(function (c) { try { new MutationObserver(function () { 姿の動き(c); }).observe(c.e, { attributes: true, attributeFilter: ['data-歩', 'data-座', 'data-話', 'data-隠'] }); } catch (e) { } });
   // 版19（ケンジ「愛莉が二重。マスコットが重なってる？」）: 部屋のマスコットの知らせは 6秒ごとに言い直す（取りこぼしても浮いている体が残らない）
   var 言い直し = 0;
-  setInterval(function () { 後ろを見る(); みんなの動き(); if (++言い直し % 4 === 0) { 知らせた = null; 役を見直す(false); } }, 1500); // 部屋を替えた・隠れた・軽くした を拾う（比べるだけ）
+  setInterval(function () { if (!document.hidden) { 後ろを見る(); 休みを見る(); } みんなの動き(); if (++言い直し % 4 === 0) { 知らせた = null; 役を見直す(false); } }, 1500); // 部屋を替えた・隠れた・軽くした を拾う（比べるだけ）
   function 姿を替える(c, 服) {
     服 = 道具.動く絵.整える(服, c.名); // 版30: 出さないことにした動きを抜く
     組を決める(c, 服);
@@ -994,7 +1015,7 @@
   // ---------------- 始める・止める・また動く
   子表.forEach(function (c) { var p = 近い空き(c.x, c.y); c.x = p.x; c.y = p.y; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); });
   function みんな動く() {
-    止めの印(); if (止まるか() || 配置中) return;
+    止めの印(); if (休むか() || 配置中) return;
     // また動くときも、ひとりずつ間をあけて（板を閉じた・画面にもどった時に4人が一度に歩きださない）
     子表.forEach(function (c) { if (c.話し中) return; var f = c.再開; c.再開 = null; if (!f && c.時計) return; 待つ(c, 待ちを決める(c, 0.4, 7), f || function () { 次の行い(c); }); });
   }
@@ -1087,9 +1108,9 @@
   function 立の壁(名, 画, 空あり, 流れる) {
     var e = 立.場.壁[名]; e.classList.add('広3-壁');
     if (空あり) { // 窓の外: 今までの空。奥の壁だけ流す（ほかの壁は止まった絵で軽く）
-      var 空3 = 作る('div', '広3-空', e), 帯 = 作る('div', 流れる ? '広-軌 広3-軌' : '広3-軌', 空3), 幅 = Math.round(1719 * 620 / 409);
+      var 空3 = 作る('div', '広3-空', e), 帯 = 作る('div', '広3-軌', 空3), 幅 = Math.round(1719 * 620 / 409);
       for (var n = 0; n < (流れる ? 2 : 1); n++) { var g = 絵('f17_sky_scenery_s.webp', '', 帯); g.style.width = 幅 + 'px'; }
-      if (流れる) { 帯.style.setProperty('--p', 幅 + 'px'); 帯.style.animationDuration = Math.round(幅 / 流れの速さ) + 's'; 帯.style.animationTimingFunction = 流れの刻み(幅, .8); } else 帯.style.transform = 'translateX(' + (名 === '左' ? -900 : -300) + 'px)';
+      if (流れる) 帯.style.willChange = 'transform'; if (流れる) 立.空 = { 帯: 帯, 幅: 幅, x: Date.now() / 1000 * 流れの速さ % 幅 }; else 帯.style.transform = 'translateX(' + (名 === '左' ? -900 : -300) + 'px)';
       作る('div', '広-空色', 空3); 作る('div', '広3-ガラス', 空3);
       e.addEventListener('click', 窓を押した);
     }
@@ -1097,7 +1118,7 @@
     絵を待つ([画], function (i) { if (!i[0].naturalWidth) return; 布.width = i[0].naturalWidth; 布.height = i[0].naturalHeight; 板.絵 = i[0]; 壁を描く(板, 戸の今); 布.setAttribute('data-済', ''); });
   }
   // 版35: 窓の戸（1つの窓に2枚。壁の絵の中の窓の枠の内がわ）。あけると左右に開くのが見える。壁の絵と同じ1枚の布に描く
-  var 戸の所 = { 奥: [[185, 258, 226, 386], [671, 247, 260, 397], [1191, 258, 226, 386]], 左: [[55, 235, 205, 352], [909, 235, 206, 352]] }, 戸の今 = 0, 戸の番 = 0, 窓の押し = 0;
+  var 戸の所 = { 奥: [[185, 258, 226, 386], [671, 247, 260, 397], [1191, 258, 226, 386]], 左: [[55, 235, 205, 352], [909, 235, 206, 352]] }, 戸の今 = 0, 戸の番 = 0, 窓の押し = -9999;
   function 壁を描く(板, 開) {
     if (!板.絵) return; var x = 板.布.getContext('2d'); x.clearRect(0, 0, 板.布.width, 板.布.height); x.drawImage(板.絵, 0, 0);
     板.戸.forEach(function (r) {
@@ -1116,12 +1137,12 @@
     (function 一こま() { if (番 !== 戸の番) return; var u = Math.min(1, (performance.now() - t0) / 420), e2 = 1 - Math.pow(1 - u, 3); 戸の今 = 前 + (先 - 前) * e2; if (立) 立.壁の絵.forEach(function (b) { if (b.戸.length) 壁を描く(b, 戸の今); }); if (u < 1) requestAnimationFrame(一こま); })();
   }
   // 回せる部屋の窓: 1回押せばあく・もう1回で閉まる。前からの「続けて2回」で押しても、同じように1回ぶん（0.7秒の間の次の押しは数えない）
-  function 窓を押した() { var 今 = Date.now(); if (今 - 窓の押し < 700) return; 窓の押し = 今; 窓を切る(); }
+  function 窓を押した(e) { var 今 = e && e.timeStamp || performance.now(); if (今 - 窓の押し < 700) return; 窓の押し = 今; 窓を切る(); }
   function 立体にする() {
     if (立 || !道具.立体 || 配置中) return; 窓を閉める();
     子表.forEach(function (c) { その場で止める(c); });
     var 初角 = -14, 狭 = (根.clientWidth || window.innerWidth) < 640, 初 = 狭 ? 2.6 : 1.45, 見 = 道具.しまう.読む('立体の見方', null) || {};
-    var 場 = 道具.立体.作る(根, { 幅: 立W, 奥: 立D, 高さ: 立H, 角: isFinite(見.角) ? 見.角 : 初角, 傾き: isFinite(見.傾き) ? 見.傾き : 66, 寄り: isFinite(見.寄り) ? 見.寄り : 初, はじめの寄り: 初, 変わった: function (v) { 道具.しまう.書く('立体の見方', v); }, 回し中: function (b) { if (立) { 立.回し中 = b; 動きの番(); } } });
+    var 場 = 道具.立体.作る(根, { 幅: 立W, 奥: 立D, 高さ: 立H, 角: isFinite(見.角) ? 見.角 : 初角, 傾き: isFinite(見.傾き) ? 見.傾き : 66, 寄り: isFinite(見.寄り) ? 見.寄り : 初, はじめの寄り: 初, 変わった: function (v) { 道具.しまう.書く('立体の見方', v); }, 回し中: function (b) { if (立) { 立.回し中 = b; 動きの番(); 空を進める(); } }, 外の刻み: true }); 写す = 道具.動く絵.写しを任せる(true);
     立 = { 場: 場, 家: {}, 扉: null, 壁の絵: [] }; 根.insertBefore(場.根, 舞台); 根.setAttribute('data-立体', '');
     立.続き = 画布('広3-床の続き', 場.床, 951, 840); 絵を待つ([立の画 + '床_続き.webp'], function (i) { // 部屋の手前と横にも床が続いて見える（端は暗がりへ）
       var x = 立.続き.getContext('2d'); x.scale(.3, .3); for (var m = 0; m * 333 < 2800; m++) for (var n = -1; n < 3; n++) x.drawImage(i[0], 900 + n * 1370, 1900 - 333 * 6 + m * 333, 1370, 333);
@@ -1149,6 +1170,7 @@
   function 立体をやめる() {
     if (!立) return; 窓を閉める(); 子表.forEach(function (c) { その場で止める(c); });
     var 前 = 立; 子表.forEach(function (c) { 舞台.appendChild(c.e); c.板 = null; }); 立 = null;
+    道具.動く絵.写しを任せる(false); 写す = null; clearTimeout(刻みの針); 刻みの針 = 0;
     前.場.消す(); 前.空気.remove(); 根.removeAttribute('data-立体');
     塞ぎを作る(); 並べる(); 子表.forEach(function (c) { if (塞がり(c.x, c.y)) { var 空き = 近い空き(c.x, c.y); c.x = 空き.x; c.y = 空き.y; } 動かす(c, c.x, c.y, 0); 重なり(c, c.y); c.今ポ = null; 姿の動き(c); if (!c.再開 && !c.時計) c.再開 = function () { 次の行い(c); }; });
     札3を描く(); if (!配置中) { みんなを見る部屋へ(); みんな動く(); }
