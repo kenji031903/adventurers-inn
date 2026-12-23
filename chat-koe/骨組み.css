@@ -51,9 +51,14 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .宿マ svg{width:22px;height:22px;display:block;pointer-events:none}
 .宿マ .宿マ-止,.宿マ[data-録る="1"] .宿マ-絵{display:none}
 .宿マ[data-録る="1"] .宿マ-止{display:block}
-button.宿マ.宿マ[data-録る="1"]{background:#c0392b!important;border-color:#7a1f16!important;color:#fff!important;animation:宿マ-脈 1.6s ease-in-out infinite}
-@keyframes 宿マ-脈{50%{box-shadow:0 0 0 5px #c0392b55}}
-html[data-軽く] .宿マ[data-録る="1"]{animation:none}
+button.宿マ.宿マ[data-録る="1"]{background:#c0392b!important;border-color:#7a1f16!important;color:#fff!important;box-shadow:0 0 0 calc(var(--声,0)*10px) #c0392b66!important;transition:box-shadow .12s linear} /* 輪は 声が本当に入っている時だけ動く（--声 は 入力欄 の 光る） */
+button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!important;border-color:#5a4630!important} /* 音が届いていない: 赤くしない */
+.宿マ[data-開く="1"]{opacity:.6;outline:2px dashed #c0392b;outline-offset:2px}
+.土台-声の札{display:flex;align-items:center;gap:8px;flex:1 0 100%;box-sizing:border-box;margin:4px 0;padding:6px 10px;border-radius:8px;border:1px solid #c8ab6c;background:#fff8e6;color:#4a3520;font-size:13px;line-height:1.45}
+.土台-声の札[hidden],.土台-声の札 .部-ボ[hidden]{display:none!important}
+.土台-声の札>span{flex:1;min-width:0}
+.土台-声の札 .部-ボ{flex:none;min-height:40px}
+.土台-声の札.dm-札{position:fixed;z-index:2147483000;width:276px;margin:0;box-shadow:0 2px 6px #0003}
 .nyu-マ,.nyu-送,.nyu-会,.nyu-荷{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
 .nyu-送{margin-left:auto}
 .nyu-状{font-size:13px;color:var(--薄い文字)}
