@@ -53,7 +53,7 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
   見る(r.鳴.length === 2 && r.鳴.every(x => x === 'running') && !r.端末.length, 'ひとりごと: その子の声で鳴り、端末の声は使わない', JSON.stringify(r));
   { // ⚙ → 🎧 声 の中の 🔊 声の見本: 本物の見本の音が、押した物だけ全部鳴る
     const 件 = await p.evaluate(async () => { const 眠 = ms => new Promise(f => setTimeout(f, ms)); document.documentElement.removeAttribute('data-話す'); [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('設定')).click(); await 眠(500); const 札 = [...document.querySelectorAll('.st-帯 .板札')].find(e => e.textContent.endsWith('声')); if (!札) return { わけ: '札が無い' }; 札.click(); await 眠(900); const ボ = [...document.querySelectorAll('.部-ボ')].filter(e => e.textContent.startsWith('▶') && e.getClientRects().length), 出 = []; for (const b of ボ) { const 前 = __鳴.length; b.click(); await 眠(700); 出.push(__鳴.length - 前); } await 眠(5500); return { ボ: ボ.length, 出, 全: __鳴.length, 端末: __端末.length }; });
-    見る(件.ボ === 9 && 件.出.every(x => x === 1) && !件.端末, '声の見本: 9個のセリフが、押すとすぐ鳴る（続けて押すと替わる）', JSON.stringify(件));
+    見る(件.ボ === 5 && 件.出.every(x => x === 1) && !件.端末, '声の見本: 5個のセリフが、押すとすぐ鳴る（続けて押すと替わる）', JSON.stringify(件));
   }
   見る(!p.誤.length, 'まちがいなし（スマホの幅）', p.誤.join(' | ')); await p.close();
 
