@@ -22,6 +22,13 @@ const 空の帳 = o => Object.assign({ 設定: { 元手: 200000, 安定: 5, 商�
 const 注文 = (番号, コード, 名, 株, 額, 日, 予定) => ({ 番号, 取引: '買', コード, 名, 種: '安定', 株, 種類: 'S株', 口座: '特定', 理由: '分からない', 出した: '2026-12-23 00:00', 予定日: 日, 予定, 拘束: 額, 持ちid: '' });
 const 持 = (id, コード, 名, 買値, 株, 日) => ({ id, コード, 名, 種: '安定', 買値, 株, 買った日: 日, 理由: '分からない', 口座: '特定', 売り中: 0 });
 const 約 = (番号, 取引, コード, 名, 株, 値, 日) => ({ 番号, 取引, コード, 名, 株, 種類: 'S株', 値, 額: 値 * 株, 日, 時: '寄付', 受け渡し: 日, 注: '' });
+// 門の アメリカの株の帳（yado-beikabu.js と yado-kabu.js を そのまま動かす。倉は 物1つ）
+const 米の門 = async () => {
+  const os = require('os'), { pathToFileURL } = require('url'), 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); for (const n of ['yado-kabu.js', 'yado-shirabe.js', 'yado-beikabu.js']) fs.copyFileSync(path.join(根, n), path.join(仮, n));
+  const m = await import(pathToFileURL(path.join(仮, 'yado-beikabu.js'))), 倉中 = {}; let 率 = 155.25;
+  const 倉 = { kabu: async d => { if (d.読む) return Object.fromEntries(d.読む.filter(k => 倉中[k] || k === '為替').map(k => k === '為替' ? [k, [JSON.stringify({ 率, 日: '2026-12-22' }), 9e15]] : [k, [倉中[k], 1]])); if (d.替える) { const [k, 前, v] = d.替える; if ((倉中[k] ? JSON.parse(倉中[k]).版 : 0) !== 前) return { 済: false }; 倉中[k] = v; } else d.書く.forEach(x => { 倉中[x[0]] = x[1]; }); return { 済: true }; } };
+  return { 口: async (d, 値, 今) => JSON.parse(JSON.stringify(await m.米の口(d, {}, 倉, async () => 値, 今))), 帳: () => JSON.parse(倉中['米の帳'] || '{"持ち":[],"注文":[]}'), 為替: r => { 率 = r; } };
+};
 const 様子 = (帳, 後, 字) => ({ 見立て: {}, 見張る: 社.map(c => ({ コード: c[0], 名: c[1], 業: c[2], 種: c[3], 言葉: c[1] })), 日々: 日々を作る(後), 取った: 1, 取り: null, 帳, 今日: 字.slice(0, 10), 今: { 日: 字.slice(0, 10), 分: 0, 字 }, 休み });
 
 async function 宿(b, 幅, 高, 時, 答え, t知) {
@@ -118,14 +125,21 @@ if (require.main === module) (async () => {
       if (幅 === 1280) for (const [今, 形] of 時々) { await t.p.clock.setSystemTime(new Date(今)); await t.押す('業種:🤖 AI'); const 字 = await t.字('アメリカの時間') || ''; 見る('AI: 時間 ' + 今.slice(0, 16), 形.test(字.replace(/（[日月火水木金土]）/g, '')), 字); }
       見る(幅 + ' まちがいなし（AI）', !t.誤.length, t.誤); await t.終();
     }
-    { // 1.8) アメリカの値段が届いた時（日々の口 hibi-3 から）
-      const 外 = { 日々: { '2026-12-19': {}, '2026-12-21': { ANT: { 値: 148.5, 率: null }, NVDA: { 値: 133, 率: null } }, '2026-12-22': { ANT: { 値: 137.85, 率: -7.17 }, NVDA: { 値: 134.93, 率: 1.45 } }, '2026-12-23': { NVDA: { 値: 136, 率: 0.79, 時: '00:10' } } }, 今: 1 }; let 聞 = 0;
-      const t = await 宿(b, 幅, 高, '2026-12-24T00:12:00+09:00', async する => する === '様子' ? 様子(空の帳(), null, '2026-12-23 15:40') : null, async d => d.外の値 ? (聞++, 外) : d.為替 ? { 率: 155.25, 日: '2026-12-22' } : { 答え: {}, 待ち: {}, 探せる: true });
-      await t.開く(); 見る(幅 + ' 外の値: AIを開くまでは聞かない', 聞 === 0, 聞); await t.押す('AIへ'); await t.p.waitForTimeout(300);
-      const 頭 = await t.字('AIの頭') || ''; 見る(幅 + ' 外の値: 行にドルと率', /\$137\.85/.test(await t.字('行:ANT') || '') && /-7\.2%/.test(await t.字('行:ANT') || '') && /\$136\.00/.test(await t.字('行:NVDA') || ''), await t.字('行:ANT')); 見る(幅 + ' 外の値: 頭の字が 準備中 から変わる・何度も聞かない', /20分ほど遅れる/.test(頭) && 聞 === 1, [頭, 聞]);
-      await t.押す('行:ANT'); const 札 = await t.字('AIの札:ANT') || ''; 見る(幅 + ' 外の値: 円のめやす・終わりの日', /だいたい 21,401円/.test(札) && /アメリカの 12\/22.*の終わりの値段/.test(札) && !/準備中/.test(札), 札); await t.写す('9_AIの値'); await 端(t, 幅 + ' 外の値');
-      await t.押す('行:NVDA'); 見る(幅 + ' 外の値: 途中の値は日本の時刻', /日本の 00:10 ごろの値段/.test(await t.字('AIの札:NVDA') || ''), await t.字('AIの札:NVDA')); await t.押す('行:MSFT'); 見る(幅 + ' 外の値: 届いていない会社だけ 準備中', /準備中/.test(await t.字('値段は準備中') || ''));
-      見る(幅 + ' まちがいなし（外の値）', !t.誤.length, t.誤); await t.終();
+    { // 1.8) アメリカの値段と練習の売り買い（帳と計算は門の yado-beikabu.js を本物のまま動かす。値段と為替だけ にせ物）
+      const 米 = await 米の門(), 値 = { 日々: { '2026-12-21': { ANT: { 値: 148.5, 率: null }, NVDA: { 値: 133, 率: null } }, '2026-12-22': { ANT: { 値: 137.85, 率: -7.17 }, NVDA: { 値: 134.93, 率: 1.45 } }, '2026-12-23': { NVDA: { 値: 136, 率: 0.79, 時: '00:10', 始: 135 }, ANT: { 値: 138, 率: 0.1, 時: '00:10', 始: 138 } } } }; let 今 = Date.parse('2026-12-24T00:12:00+09:00'), 来 = [];
+      const t = await 宿(b, 幅, 高, '2026-12-24T00:12:00+09:00', async する => する === '様子' ? 様子(空の帳(), null, '2026-12-23 15:40') : null, async d => { if (d.米) { 来.push(d); return 米.口(d, 値, 今); } return d.為替 ? { 率: 155.25, 日: '2026-12-22' } : { 答え: {}, 待ち: {}, 探せる: true }; });
+      await t.開く(); 見る(幅 + ' 米: AIを開くまでは聞かない', !来.length, 来); await t.押す('AIへ'); await t.p.waitForTimeout(300);
+      const 頭 = await t.字('AIの頭') || ''; 見る(幅 + ' 米: 行にドルと率', /\$136\.00/.test(await t.字('行:NVDA') || '') && /0\.8%/.test(await t.字('行:NVDA') || ''), await t.字('行:NVDA')); 見る(幅 + ' 米: 頭の字・使えるお金・1回だけ聞く', /20分ほど遅れる/.test(頭) && /200,000円/.test(頭) && 来.length === 1, [頭, 来.length]);
+      await t.押す('行:MSFT'); 見る(幅 + ' 米: 値段が届いていない会社は 準備中・買うボタンなし', /準備中/.test(await t.字('値段は準備中') || '') && !(await t.数('米の買:MSFT')));
+      await t.押す('行:NVDA'); 見る(幅 + ' 米: 途中の値は日本の時刻・円のめやす', /日本の 00:10 ごろの値段/.test(await t.字('AIの札:NVDA') || '') && /だいたい 21,114円/.test(await t.字('AIの札:NVDA') || ''), await t.字('AIの札:NVDA'));
+      await t.押す('米の買:NVDA'); await t.押す('米:増やす'); 見る(幅 + ' 米: 2株・NISA・概算と いつ決まるか', (await t.字('米:株')) === '2株' && /42,228円（\$272\.00）/.test(await t.字('米:概算') || '') && /すぐ決まる/.test(await t.字('米:いつ') || ''), [await t.字('米:概算'), await t.字('米:いつ')]);
+      await t.押す('米:口座:特定'); 見る(幅 + ' 米: 特定は手数料が入る', /42,437円/.test(await t.字('米:概算') || ''), await t.字('米:概算')); await t.押す('米:口座:NISA'); await t.写す('9_米の注文'); await 端(t, 幅 + ' 米の注文');
+      await t.押す('米:決める'); 見る(幅 + ' 米: 1回目は確かめるだけ', 来.length === 1 && /2株、練習で買うよ/.test(await t.字('米の返事') || ''), await t.字('米の返事')); await t.押す('米:決める'); await t.p.waitForTimeout(300); 見る(幅 + ' 米: 2回目で買えた', 来.length === 2 && /買えたよ/.test(await t.字('米の返事') || '') && 米.帳().持ち.length === 1 && 米.帳().手元 === 200000 - 42228, [await t.字('米の返事'), 米.帳()]);
+      今 += 6 * 3600e3 + 40 * 60e3; 値.日々['2026-12-23'] = { NVDA: { 値: 140, 率: 3.76, 始: 135 }, ANT: { 値: 138, 率: 0.1 } }; await t.p.clock.setSystemTime(new Date(今)); 米.為替(156);
+      await t.押す('タブ:口座'); await t.p.waitForTimeout(300); 見る(幅 + ' 米: 買った株に 別のまとまりで出る・株の動きと円の動き', /別の練習のお金/.test(await t.字('米の頭') || '') && /＋1,452円|\+1,452円/.test(await t.字('米の損得') || '') && /株の動きで ▲ ＋1,242円、円の動きで ▲ ＋210円/.test(await t.字('米の内わけ') || ''), [await t.字('米の損得'), await t.字('米の内わけ')]);
+      await t.押す('米持ち:NVDA'); await t.写す('9_米の持ち'); await 端(t, 幅 + ' 米の持ち'); const 売り = '米の売:' + 米.帳().持ち[0].id; await t.押す(売り); await t.押す('米:減らす'); 見る(幅 + ' 米: 閉まっている時は 次の始まり', /23:30 の始まりの値段/.test(await t.字('米:いつ') || ''), await t.字('米:いつ')); await t.押す('米:決める'); await t.押す('米:決める'); await t.p.waitForTimeout(300);
+      見る(幅 + ' 米: 注文中に出る・日本の帳へは何も送らない', (await t.数('米の注文中')) === 1 && 米.帳().注文.length === 1 && 来.every(d => d.米), 米.帳()); await t.押す('米の取消'); await t.p.waitForTimeout(300); 見る(幅 + ' 米: 取り消せる', (await t.数('米の注文中')) === 0 && 米.帳().持ち[0].売り中 === 0, 米.帳());
+      見る(幅 + ' まちがいなし（米）', !t.誤.length, t.誤); await t.終();
     }
     if (幅 !== 1280) { // 1.9) 日本のAIの会社が 見張りの名簿に入った時: 円の値と、いつもの札（注文へ）が そのまま出る
       const 四 = [['9984', 'ソフトバンクグループ'], ['3778', 'さくらインターネット'], ['3993', 'PKSHA'], ['5574', 'ABEJA']], 様 = 様子(空の帳(), null, '2026-12-23 15:40'), 日 = Object.keys(様.日々).sort();

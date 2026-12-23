@@ -66,6 +66,11 @@ export function 株の帳(sql, d, 覚え) {
     if (!覚え.片 || Date.now() - 覚え.片 > 日) { 覚え.片 = Date.now(); sql.exec("DELETE FROM kabu WHERE k LIKE 's:%' AND t < ?", Date.now() - 120 * 日); }
     return { 済: true };
   }
+  if (d.替える) { // [鍵, 前の版, 新しい字]: 今ある字の「版」が 前の版 と同じ時だけ替える（同時に書いて片方が消えないように）
+    const [k, 前, v] = d.替える, r = sql.exec('SELECT v FROM kabu WHERE k = ?', k).toArray()[0]; let 今の版 = 0; if (r) 今の版 = +JSON.parse(r.v).版 || 0;
+    if (今の版 !== 前) return { 済: false };
+    sql.exec('INSERT INTO kabu (k, v, t) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, t = excluded.t', k, v, Date.now()); return { 済: true };
+  }
   return {};
 }
 const 開く = (r, k, 無) => { try { return r[k] ? JSON.parse(r[k][0]) : 無; } catch (e) { return 無; } };

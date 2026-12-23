@@ -6,7 +6,7 @@
 本館.塊を登録(
   {
     名前: "株の見張り",
-    版: "v8",
+    版: "v9",
     頭: "kmh",
     道具: ["席", "画面", "サーバー", "知らせ", "掲示板", "モード"],
     席: "メニュー",
@@ -169,7 +169,7 @@
       "8591": ["リースから広がった会社", "機械や車を長く貸す「リース」から始まり、いろいろな商売に広がった会社。生命保険、レンタカー、不動産、空港や水族館の運営、ほかの会社への投資など、多くの仕事でかせぐ。", "https://www.orix.co.jp/grp/pdf/company/ir/library/annual_report/AR2026J.pdf"],
     };
     // 🤖 AI のまとまり（12-23 けんじ「AI 関連の企業も… アンソロピックとか」）。上場していることを公式で確かめた会社だけ。並びは良し悪しではない
-    // ・アメリカの会社の値段は 宿のサーバーの「外の値」から（道ができるまでは 準備中）。練習の売り買いは その後
+    // ・アメリカの会社の値段は 宿のサーバーの「外の値」から（道ができるまでは 準備中）。練習の売り買いは 門の 米の帳（日本の株とは別のお金）
     //   よその埋めこみ（TradingView）は使わない: 開くたびに 宿の住所がよそへ伝わり、伝えない形では断られた（12-23）
     var AIの会社 = [
       { コード: "ANT", 名: "アンソロピック", 国: "米", 紹介: ["会話するAI「クロード」の会社", "人と会話して、文章やプログラム作りを手伝うAI「Claude（クロード）」の会社。毎月の利用料や、使った量に応じた料金でかせぐ。", "https://www.anthropic.com/company"] },
@@ -186,6 +186,8 @@
     ];
     AIの会社.forEach(function (x) { 会社の紹介[x.コード] = x.紹介; });
     var 外 = { 状: "まだ", 日々: {}, 今: null, 取った: 0 };
+    // アメリカの株の練習の帳（日本の株とは お金も記録も別。中身は門の yado-beikabu.js）。注 = いま開いている 買う・売る の中身
+    var 米 = { 状: "まだ", 帳: null, 余力: 0, 回: null, 取った: 0, 文: "", 注: null, 口座: "NISA", 忙: false };
     var 為替 = null; // {率, 日} 1ドル＝何円か（1日1回・ヨーロッパの中央銀行のめやす）
     // アメリカの取引の休みと、早く終わる日（ニューヨーク証券取引所とナスダックの公式の表）
     var 米の休み = ["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"],
@@ -1005,17 +1007,127 @@
       }
       return "";
     }
-    /** アメリカの会社の値（ドル）。宿のサーバーが Google の表の関数で取る（株の見張り/外の値）。道がまだ無い間は 準備中 と出す */
-    function kmh外を読む() {
-      if (外.状 === "取っている" || (外.取った && Date.now() - 外.取った < 20 * 60e3)) return;
-      外.状 = "取っている";
-      (道具.サーバー.知らせ ? 道具.サーバー.知らせ({ 外の値: true }) : Promise.reject(new Error("口がない"))).then(
+    /** アメリカの会社の値（ドル）と 練習の帳。門の /_kabu {米}。値段の道がまだ無い間は 準備中 と出す。軽く = 買った物が無ければ 値段は聞かない */
+    function kmh外を読む(軽く) {
+      if (米.状 === "取っている" || !道具.サーバー.知らせ || (外.取った && Date.now() - 外.取った < 20 * 60e3) || (軽く && 米.取った && Date.now() - 米.取った < 20 * 60e3)) return;
+      米.状 = "取っている";
+      道具.サーバー.知らせ({ 米: "様子", 軽く: !!軽く }).then(function (r) { 米.状 = "来た"; if (!軽く) 外.取った = Date.now(); kmh米を受ける(r); }).catch(function () { 米.状 = "まだ"; if (!軽く) 外.取った = Date.now(); 米.取った = Date.now(); });
+    }
+    function kmh米を受ける(r) {
+      if (!r || !r.帳) return;
+      米.帳 = r.帳; 米.余力 = r.余力; 米.回 = r.回; 米.取った = Date.now();
+      if (r.為替 && r.為替.率 > 0) 為替 = { 率: r.為替.率, 日: r.為替.日 };
+      if (r.日々 && Object.keys(r.日々).length) 外 = { 状: "来た", 日々: r.日々, 今: r.今 || null, 取った: Date.now() };
+      if (場 && ((タブ === "今日" && 業種 === "🤖 AI") || タブ === "口座") && !kmh字を打っている()) kmh描く();
+    }
+    function kmh米を呼ぶ(d, 済んだ文) {
+      if (米.忙) return;
+      米.忙 = true; 米.文 = "決めているよ…"; kmh描く();
+      道具.サーバー.知らせ(d).then(
         function (r) {
-          if (!r || !r.日々 || !Object.keys(r.日々).length) throw new Error((r && r.わけ) || "返事が空");
-          外 = { 状: "来た", 日々: r.日々, 今: r.今 || null, 取った: Date.now() };
-          if (場 && 業種 === "🤖 AI" && タブ === "今日" && !kmh字を打っている()) kmh描く();
+          米.忙 = false; 米.文 = !r || !r.帳 ? (r && (r.できない || r.わけ)) || "返事が読めなかった。もう一度開いて確かめてね" : r.できない ? r.できない : 済んだ文(r);
+          if (r && r.帳 && !r.できない) 米.注 = null;
+          kmh米を受ける(r); if (場) kmh描く();
         },
-        ).catch(function () { 外.状 = "まだ"; 外.取った = Date.now(); });
+        function (e) { 米.忙 = false; 米.取った = 0; 外.取った = 0; 米.文 = "つながらなかった（" + String((e && e.message) || e).slice(0, 60) + "）。決まったか分からないので、買った株 で確かめてね"; if (場) kmh描く(); },
+      );
+    }
+    function kmh米の名(コード) { var x = AIの会社.filter(function (y) { return y.コード === コード; })[0]; return x ? x.名 : コード; }
+    /** 注文がいつ・いくらで決まるか */
+    function kmh米のいつ() {
+      var 回 = 米.回; if (!回) return "";
+      return Date.now() >= 回.始 + 20 * 60e3 ? "いま取引の時間中。上の値段ですぐ決まる" : "日本の " + kmh時の字(回.始) + " の始まりの値段で決まる（寝ていても大丈夫）";
+    }
+    /** 買う・売る の箱。持 があれば売り */
+    function kmh米の注文(c, コード, 値, 持) {
+      var 鍵 = 持 ? "売:" + 持.id : "買:" + コード, 上 = 持 ? 持.株 - (持.売り中 || 0) : 10000, 操 = kmh要素("div", "kmh-操作", c);
+      if (!米.注 || 米.注.鍵 !== 鍵) {
+        var b = kmhボタン(持 ? "💴 練習で売る" : "🛒 練習で買う", 操, function () { 米.注 = { 鍵: 鍵, 株: 持 ? 上 : 1, 二: false }; 米.文 = ""; kmh描く(); }, "米の" + 鍵);
+        b.disabled = 米.忙 || !為替 || 上 < 1;
+        if (米.文) kmh要素("p", "", c, 米.文).setAttribute("data-kmh", "米の返事");
+        return;
+      }
+      var 注 = 米.注, 箱 = kmh要素("div", "kmh-札", c); 操.remove(); 箱.setAttribute("data-kmh", "米の注文");
+      var 段 = kmh要素("div", "kmh-段", 箱), 変える = function (n) { return function () { 注.株 = Math.max(1, Math.min(上, 注.株 + n)); 注.二 = false; 米.文 = ""; kmh描く(); }; };
+      kmhボタン("−", 段, 変える(-1), "米:減らす").disabled = 注.株 <= 1;
+      kmh要素("span", "kmh-数", 段, 注.株 + "株").setAttribute("data-kmh", "米:株");
+      kmhボタン("＋", 段, 変える(1), "米:増やす").disabled = 注.株 >= 上;
+      if (!持) {
+        var 口 = kmh要素("div", "kmh-操作", 箱);
+        ["NISA", "特定"].forEach(function (k) { kmh選ぶボタン(口, k, 米.口座 === k, function () { 米.口座 = k; 注.二 = false; kmh描く(); }, "米:口座:" + k); });
+      }
+      var 口座 = 持 ? 持.口座 : 米.口座, ドル = 値 * 注.株, 額 = ドル * 為替.率, 手 = 口座 === "NISA" ? 0 : Math.min(ドル * 0.00495, 22) * 為替.率;
+      kmh要素("p", "", 箱, (持 ? "だいたい受け取るお金 " : "だいたい払うお金 ") + kmh円(持 ? 額 - 手 : 額 + 手) + "（" + kmhドル(ドル) + "）").setAttribute("data-kmh", "米:概算");
+      kmh要素("p", "kmh-小", 箱, "手数料 " + kmh円(手) + (口座 === "NISA" ? "（NISA は0円）" : "（0.495%）") + (持 ? "" : "・使えるお金 " + kmh円(米.余力)));
+      kmh要素("p", "kmh-小", 箱, kmh米のいつ()).setAttribute("data-kmh", "米:いつ");
+      if (米.文) kmh要素("p", "", 箱, 米.文).setAttribute("data-kmh", "米の返事");
+      var 押 = kmh要素("div", "kmh-操作", 箱), する = 持 ? "売る" : "買う";
+      kmhボタン(注.二 ? "はい、" + 注.株 + "株を" + する : "この内容で" + する, 押, function () {
+        if (!注.二) { 注.二 = true; 米.文 = kmh米の名(コード) + "を " + 注.株 + "株、練習で" + する + "よ。いい？"; return void kmh描く(); }
+        var 前の数 = ((米.帳 || {}).注文 || []).length;
+        kmh米を呼ぶ({ 米: "注文", 取引: 持 ? "売" : "買", コード: コード, 株: 注.株, 口座: 口座, 持ちid: 持 ? 持.id : "" }, function (r) { 注.二 = false; return r.帳.注文.length > 前の数 ? "注文を入れたよ。始まりの値段で決まったら、👛 買った株 に出るよ" : する === "買う" ? "買えたよ。👛 買った株 に入れたよ" : "売れたよ。記録に残したよ"; });
+        注.二 = false;
+      }, "米:決める").disabled = 米.忙;
+      kmhボタン("やめる", 押, function () { 米.注 = null; 米.文 = ""; kmh描く(); }, "米:やめる").disabled = 米.忙;
+    }
+    function kmh米の評価(p) {
+      var 列 = kmh外の列(p.コード), 末 = 列[列.length - 1] || null, 率 = 為替 ? 為替.率 : null, 元 = p.買値 * p.株 * p.率 + (p.手数 || 0), 今額 = 末 && 率 ? 末.値 * p.株 * 率 : null;
+      return { p: p, 列: 列, 末: 末, 元: 元, 今額: 今額, 損: 今額 == null ? null : 今額 - 元, 株分: 今額 == null ? null : (末.値 - p.買値) * p.株 * p.率, 円分: 今額 == null ? null : 末.値 * p.株 * (率 - p.率) };
+    }
+    /** 👛 買った株 の中の アメリカの株。買ったことが無ければ 何も出さない */
+    function kmh米の株() {
+      kmh外を読む(true);
+      var 帳 = 米.帳; if (!帳 || !(帳.持ち.length || 帳.注文.length || 帳.済み.length || 帳.取り消し.length)) return;
+      kmh要素("p", "kmh-見出し", 場, "アメリカの株（日本の株とは別の練習のお金）").setAttribute("data-kmh", "米の頭");
+      var 評 = 帳.持ち.map(kmh米の評価), 元 = 0, 今 = 0, 株分 = 0, 円分 = 0, 抜 = 0;
+      評.forEach(function (x) { 元 += x.元; 今 += x.今額 == null ? x.元 : x.今額; 株分 += x.株分 || 0; 円分 += x.円分 || 0; if (x.今額 == null) 抜++; });
+      var c = kmh要素("div", "本館部品-紙のカード kmh-札", 場); c.setAttribute("data-kmh", "米のまとめ");
+      if (評.length) {
+        kmh要素("p", "kmh-矢", c, "買った合計 " + kmh円(元) + " → 今 " + kmh円(今));
+        kmh色(kmh要素("p", "kmh-大", c, kmh損得の字(今 - 元, 元 > 0 ? (今 / 元 - 1) * 100 : null)), 今 - 元).setAttribute("data-kmh", "米の損得");
+        if (!抜) kmh要素("p", "", c, "株の動きで " + kmh印の数(Math.round(株分), kmh円) + "、円の動きで " + kmh印の数(Math.round(円分), kmh円)).setAttribute("data-kmh", "米の内わけ");
+        else kmh要素("p", "kmh-小", c, 抜 + "社は値段がまだ届いていない");
+        kmh円のめやす(c);
+      }
+      kmh要素("p", "kmh-小", c, "現金 " + kmh円(帳.手元) + "・使えるお金 " + kmh円(米.余力)).setAttribute("data-kmh", "米の現金");
+      if (米.文 && !米.注) kmh要素("p", "", c, 米.文).setAttribute("data-kmh", "米の返事2");
+      帳.注文.forEach(function (o) {
+        var r = kmh要素("div", "kmh-記録", c); r.setAttribute("data-kmh", "米の注文中"); kmh要素("span", "", r, o.取引 === "買" ? "買う" : "売る");
+        var 右 = kmh要素("div", "", r), t = kmh米の時間(o.予定日); kmh要素("b", "", 右, kmh米の名(o.コード) + " " + o.株 + "株（注文中）");
+        kmh要素("p", "kmh-小", 右, t && Date.now() >= t.始 + 25 * 60e3 ? "始まりの時間は過ぎた。値段が届いたら決まる" : t ? "日本の " + kmh時の字(t.始) + " の始まりの値段で決まる" : "");
+        kmhボタン("取り消す", kmh要素("div", "kmh-操作", 右), function () { kmh米を呼ぶ({ 米: "取消", id: o.id }, function () { return "取り消したよ"; }); }, "米の取消").disabled = 米.忙;
+      });
+      帳.取り消し.slice(-3).forEach(function (o) { kmh要素("p", "kmh-小", c, "※ " + kmh日の字(o.日) + " " + kmh米の名(o.コード) + " " + o.株 + "株: " + o.わけ); });
+      評.forEach(function (x) {
+        var p = x.p, 鍵 = "米持ち:" + p.id, 開 = !!開いた札[鍵], 行 = kmh要素("button", "kmh-株の行", 場);
+        行.type = "button"; 行.setAttribute("data-kmh", "米持ち:" + p.コード); 行.setAttribute("aria-expanded", 開 ? "true" : "false");
+        kmh要素("b", "", 行, kmh米の名(p.コード) + "　" + p.株 + "株");
+        kmh色(kmh要素("span", "kmh-右", 行, x.損 == null ? "値段がまだ" : kmh印の数(Math.round(x.損), kmh円)), x.損);
+        kmh要素("span", "kmh-小", 行, "1株 " + kmhドル(p.買値) + "で買った（" + kmh日の字(p.買った日) + "）→ 今 " + (x.末 ? kmhドル(x.末.値) : "—"));
+        kmh色(kmh要素("span", "kmh-右 kmh-小", 行, (x.末 ? kmh率((x.末.値 / p.買値 - 1) * 100) : "") + (開 ? " ▾" : " ▸")), x.末 ? x.末.値 - p.買値 : 0);
+        行.onclick = function () { 開いた札[鍵] = !開いた札[鍵]; 米.注 = null; 米.文 = ""; kmh描く(); };
+        if (!開) return;
+        var d = kmh要素("div", "本館部品-紙のカード kmh-札", 場); d.setAttribute("data-kmh", "米持ちの札:" + p.コード);
+        if (x.列.length > 1) {
+          var 窓 = x.列.slice(-30);
+          kmhグラフ(d, 窓.map(function (v) { return { 日: v.日, 値: v.値, 基: v.日 >= p.買った日 ? p.買値 : null }; }), { 低: true, 基を全幅: p.買値, 説明: kmh米の名(p.コード) + " の値動きの線（ドル）。点線は買った値段" });
+          kmh目盛り2(d, [kmh日の字(窓[0].日), kmh日の字(窓[窓.length - 1].日)]);
+          kmh要素("p", "kmh-小", d, "── 1株の値段　┄┄ 買った値段（" + kmhドル(p.買値) + "）");
+        }
+        kmh要素("p", "", d, "払ったお金 " + kmh円(x.元) + " → 今 " + kmh円(x.今額));
+        kmh要素("p", "kmh-小", d, "買った時は1ドル " + Math.round(p.率 * 100) / 100 + "円。" + (p.手数 ? "手数料 " + kmh円(p.手数) + "。" : "") + p.口座);
+        if (x.末) kmh米の注文(d, p.コード, x.末.値, p);
+      });
+      var 記 = 帳.約定.filter(function (q) { return q.取引 === "買"; }).map(function (q) { return { 日: q.日, 字: "🟢 買った　" + kmh米の名(q.コード), 中: q.株 + "株 × " + kmhドル(q.値) + " ＝ " + kmh円(q.額 + q.手数), 注: q.注 }; })
+        .concat(帳.済み.map(function (q) { return { 日: q.売った日, 字: "🔴 売った　" + kmh米の名(q.コード), 中: q.株 + "株 × " + kmhドル(q.売値) + " ＝ " + kmh円(q.額), 損: q.損益, 注: q.注 }; }));
+      if (記.length) {
+        var d2 = kmh段を作る("📒 アメリカの株の記録", "米の記録", 記.length + "件");
+        記.sort(function (a, b) { return a.日 < b.日 ? 1 : a.日 > b.日 ? -1 : 0; }).slice(0, 60).forEach(function (q) {
+          var r = kmh要素("div", "kmh-記録", d2); r.setAttribute("data-kmh", "米の記録"); kmh要素("span", "", r, kmh日の字(q.日)); var 右 = kmh要素("div", "", r); kmh要素("b", "", 右, q.字); kmh要素("p", "", 右, q.中);
+          if (q.損 != null) kmh色(kmh要素("p", "", 右, kmh印の数(Math.round(q.損), kmh円) + (q.損 > 0 ? " の得" : q.損 < 0 ? " の損" : "")), q.損); if (q.注) kmh要素("p", "kmh-小", 右, "※ " + q.注);
+        });
+      }
+      kmh要素("p", "kmh-注", 場, "税金・NISA の枠・為替の手数料は数えていない。円は1日1回のめやすで直している。");
     }
     /** その会社のドルの値の列 [{日（ニューヨークの日付）, 値, 率, 時（日本の時刻の字。その日の途中なら）}] */
     function kmh外の列(コード) {
@@ -1048,10 +1160,10 @@
       頭.setAttribute("data-kmh", "AIの頭");
       kmh要素("p", "", 頭, kmh米の様子(Date.now())).setAttribute("data-kmh", "アメリカの時間");
       kmh円のめやす(頭);
-      kmh要素("p", "kmh-小", 頭, 外.状 === "来た" ? "値段は20分ほど遅れることがある。練習の売り買いは、まだ準備中。" : "いまは、どんな会社かを見るだけ。値段と練習の売り買いは準備中。");
+      kmh要素("p", "kmh-小", 頭, 外.状 !== "来た" ? "いまは、どんな会社かを見るだけ。値段と練習の売り買いは準備中。" : "値段は20分ほど遅れることがある。" + (米.帳 ? "アメリカの会社を押すと、練習で買えるよ。使えるお金 " + kmh円(米.余力) + "（日本の株とは別の練習のお金）" : ""));
       kmh要素("p", "kmh-見出し", 一, "アメリカ（値段はドル）");
-      var 米 = AIの会社.filter(function (x) { return x.国 === "米"; });
-      米.forEach(function (x) { kmhAIの行(一, x); });
+      var 米社 = AIの会社.filter(function (x) { return x.国 === "米"; });
+      米社.forEach(function (x) { kmhAIの行(一, x); });
       kmh要素("p", "kmh-見出し", 一, "日本（値段は円）");
       AIの会社.filter(function (x) { return x.国 === "日"; }).forEach(function (x) { kmhAIの行(一, x); });
       kmh要素("p", "kmh-注", 一, "OpenAI（ChatGPT の会社）は、まだ株を売り出していない（2026/12/20 の時点）。並びは良し悪しではなく、AI が仕事のまん中にある会社を選んだだけ。");
@@ -1075,6 +1187,7 @@
       行.onclick = function () {
         Object.keys(開いた札).forEach(function (k) { if (k.indexOf("AI:") === 0 && k !== 鍵) 開いた札[k] = false; });
         開いた札[鍵] = !開;
+        米.注 = null; 米.文 = "";
         kmh描く();
       };
       if (!開) return;
@@ -1094,6 +1207,7 @@
           kmh目盛り2(c, [kmh日の字(窓[0].日), kmh日の字(窓[窓.length - 1].日)]);
         }
         kmh円のめやす(c);
+        if (米.帳) kmh米の注文(c, x.コード, ド今.値, null);
       } else {
         kmh要素("p", "", c, "値段をここに出すのは、いま準備中。今の値段は、下の「チャート」で見られるよ。").setAttribute("data-kmh", "値段は準備中");
         if (x.国 === "米") kmh円のめやす(c);
@@ -1936,6 +2050,8 @@
       kmh買った記録(帳);
       // 6) 練習のお金
       kmh練習のお金(帳, 計);
+      // 7) アメリカの株（べつの帳）
+      kmh米の株();
     }
     function kmh今日の動き(c, 持, 計) {
       var 大 = 持.reduce(function (a, x) {
