@@ -19,11 +19,11 @@ const 橋 = () => { window.__K = []; window.YadoKomado = { getSettings: () => '{
   const 中 = async (p, 名) => (await 姿(p, 名) || {}).中;
   const 引く = async (p, 名, y) => { const a = await p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, 選(名)); await p.mouse.move(a[0], a[1]); await p.mouse.down(); await p.mouse.move(a[0] + 5, (a[1] + y) / 2, { steps: 4 }); await p.mouse.move(a[0] + 9, y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(500); };
   const 大きさ = async (p, w, h) => { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(350); };
-  const 甲 = 'デザイン帳', 乙 = '書く';
+  const 甲 = 'デザイン帳', 乙 = 'メモ';
   for (const [形, アプリ, w, h, 携帯] of [['スマホ', false, 390, 800, true], ['小窓', true, 390, 800, true], ['パソコン', false, 1300, 800, false]]) {
     console.log('== ' + 形); const p = await 開く(アプリ, w, h, 携帯);
     if (アプリ) await p.evaluate(() => __ykOpen('メニュー', 0.44, 800)); await p.waitForTimeout(500); if (アプリ) await p.evaluate(() => __画.メニューを開く(false));
-    見る('窓を2つしまう', [await しまう(p, 甲), await しまう(p, 乙)], [true, true]);
+    見る('窓を2つしまう', [await しまう(p, 甲), await しまう(p, '書く')], [true, true]);
     const 灯 = await 姿(p), 札 = await 姿(p, 甲); 見る('タブは ランタンと同じ木・同じ大きさ・同じ縁', 同じ(札), 同じ(灯)); 見る('大きさ', [札.幅, 札.高, 札.木目], [32, 60, true]); 見る('左のはし・右のはし', [札.左, 灯.右], [0, 0]);
     見る('2つは重ならない', Math.abs(await 中(p, 甲) - await 中(p, 乙)) >= 60, true); await 写す(p, 形 + '_しまった');
     const 前 = [await 姿(p, 甲), await 姿(p, 乙), await 姿(p)];
