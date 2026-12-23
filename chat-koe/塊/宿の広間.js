@@ -53,7 +53,7 @@
 //   ・窓: あけたことを端末に覚えない。部屋を切りかえた時と、あけて3分たった時に閉まる。花びらは あけてから25秒でやむ（前は あいている間ずっと12枚が舞い、部屋ぜんぶを1秒60回描き直していた）
 //   ・回せる部屋の子: 動くのは一度に2人まで（話す・歩く が先。ほかの子は6秒ずつ順番に動き、待つ間は最後の絵のまま）。回している間はみんな止まる。動画は 動く絵 の 布 で出す
 //   ・回せる部屋の家具: 部屋の絵と同じ描き方の絵（絵/広間/立体/）。棚とカウンターは据えつけの箱（こちらを向かない）、敷物は床の絵と1枚に。動かしていない家具は この部屋に合う場所（立の席）に置き、歩く道・行き先も そこに合わせる
-土台.塊を登録({ 名前: '宿の広間', 版: 'v41', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v42', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -628,6 +628,21 @@
   }
   // 開く動きの間は、板の左はしを追って切る（部屋と板の両方を まるごと持つ瞬間を作らない）。1こま遅れても 板の下に残るだけで すき間は出ない。閉じる時は 先に部屋をもどす
   function 切りながら開く() { var 終 = performance.now() + 520; (function 追う() { 切り落とす(); if (performance.now() < 終 && html.hasAttribute('data-話す')) requestAnimationFrame(追う); })(); }
+  // 版42: 窓（設定・書く など。上と下に部屋がのぞく）は 切り落とせないので、窓に すっぽり隠れた物（家具の面・子・影・下に重なった窓）だけを伏せる。見える所は1つも変えない
+  //   窓が動く・閉じる・小さくなる時は、画面に出る前に（MutationObserver は描く前に来る）起こす。落ち着いたら伏せ直す
+  var 伏せた = [], 伏せの枠 = '', 伏せの針 = 0;
+  function 開いた窓() { return Array.prototype.filter.call(document.querySelectorAll('.土台-窓置き>[data-窓]:not([hidden])'), 隠しているか).sort(function (a, b) { return (+b.style.zIndex || 0) - (+a.style.zIndex || 0); }); }
+  function 枠の字(a) { return a.map(function (e) { var r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join() + '/' + e.style.zIndex; }).join('|'); }
+  function 起こす() { 伏せの枠 = ''; 伏せた.splice(0).forEach(function (e) { e.removeAttribute('data-伏'); }); }
+  function 伏せる() {
+    if (document.hidden) return; var 窓 = html.hasAttribute('data-小窓') ? [] : 開いた窓(), k = 枠の字(窓); if (k === 伏せの枠) return; 起こす(); if (!窓.length) return; 伏せの枠 = k;
+    var w = 窓[0].getBoundingClientRect(), 幅 = window.innerWidth, 高 = window.innerHeight, 中 = function (r) { return r.right <= 0 || r.left >= 幅 || r.bottom <= 0 || r.top >= 高 || (Math.max(0, r.left) >= w.left - 1 && Math.min(幅, r.right) <= w.right + 1 && r.top >= w.top && r.bottom <= w.bottom); };
+    var 物 = 窓.slice(1).filter(function (e) { return 中(e.getBoundingClientRect()); });
+    根.querySelectorAll('.立-面,.立-影,.立-箱影,img,canvas,.広-影').forEach(function (e) { if (e.matches('.広3-壁の絵,.広3-床の絵,.広3-床の続き')) return; var r = e.getBoundingClientRect(); if (r.width >= 1 && r.height >= 1 && 中(r)) 物.push(e); });
+    物.forEach(function (e) { e.setAttribute('data-伏', ''); }); 伏せた = 物;
+  }
+  function 窓が変わった() { if (伏せの枠 && 枠の字(開いた窓()) !== 伏せの枠) 起こす(); clearTimeout(伏せの針); 伏せの針 = setTimeout(伏せる, 260); }
+  setTimeout(function () { var o = document.querySelector('.土台-窓置き'); if (o && typeof MutationObserver === 'function') new MutationObserver(function (l) { if (l.some(function (m) { return m.target.parentNode === o || m.type === 'childList'; })) 窓が変わった(); }).observe(o, { attributes: true, attributeFilter: ['hidden', 'style'], subtree: true }); }, 0);
   function 止まるか() { return 後ろ || 消すか(); }
   function 消すか() { return document.hidden || 軽いか() || html.hasAttribute('data-秘密') || 調整中 || html.hasAttribute('data-小窓'); } // 版15: 秘密の部屋の間・ゲージの間も止まる
   // 版37（ケンジ「スマホのバッテリー消費が急激に上がった」）: 触っていない間も休む（隠れている間は 版36 の 後ろ）。休む間は 最後の絵のまま（止まった絵には替えない）
@@ -925,7 +940,7 @@
   子表.forEach(function (c) { try { new MutationObserver(function () { 姿の動き(c); }).observe(c.e, { attributes: true, attributeFilter: ['data-歩', 'data-座', 'data-話', 'data-隠'] }); } catch (e) { } });
   // 版19（ケンジ「愛莉が二重。マスコットが重なってる？」）: 部屋のマスコットの知らせは 6秒ごとに言い直す（取りこぼしても浮いている体が残らない）
   var 言い直し = 0;
-  setInterval(function () { if (!document.hidden) { 切り落とす(); 後ろを見る(); 休みを見る(); } みんなの動き(); if (++言い直し % 4 === 0) { 知らせた = null; 役を見直す(false); } }, 1500); // 部屋を替えた・隠れた・軽くした を拾う（比べるだけ）
+  setInterval(function () { if (!document.hidden) { 切り落とす(); 伏せる(); 後ろを見る(); 休みを見る(); } みんなの動き(); if (++言い直し % 4 === 0) { 知らせた = null; 役を見直す(false); } }, 1500); // 部屋を替えた・隠れた・軽くした を拾う（比べるだけ）
   function 姿を替える(c, 服) {
     服 = 道具.動く絵.整える(服, c.名); // 版30: 出さないことにした動きを抜く
     組を決める(c, 服);

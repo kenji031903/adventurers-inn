@@ -420,7 +420,7 @@ html[data-軽く] .as-紙{box-shadow:none;background:var(--面)}
 .広-吹[hidden]{display:none}
 
 /* 止まる: 隠れている間・軽くする間は、動きを全部止める */
-.広-根[data-おろす]{visibility:hidden}.広-根[data-おろす] *{visibility:hidden!important;animation-play-state:paused!important}
+[data-伏],[data-伏] *{visibility:hidden!important}.広-根[data-おろす]{visibility:hidden}.広-根[data-おろす] *{visibility:hidden!important;animation-play-state:paused!important}
 .広-根[data-止] *,.広-根[data-止] *::after{animation-play-state:paused!important}
 html[data-ひかえめ] .広-軌{animation-play-state:paused!important}
 html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!important;transition:none!important}
