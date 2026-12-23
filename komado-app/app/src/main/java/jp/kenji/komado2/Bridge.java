@@ -172,7 +172,15 @@ final class Bridge {
     @JavascriptInterface public String saveChunk(String k, String id, String at, String b64) { return key(k) ? save.chunk(id, at, b64) : "!宿の頁からだけ"; }
     @JavascriptInterface public String saveEnd(String k, String id) { return key(k) ? save.end(id) : "!宿の頁からだけ"; }
     @JavascriptInterface public boolean saveDrop(String k, String id) { return key(k) && save.drop(id); }
-    // まだ無いもの（昔の小窓にあった通知・テレビ・通話の帯）。宿は「無い」と受け取って、ブラウザと同じ動きをする
+    // ---------- 12-23 v3.4 🔔 知らせるアプリ（中身は NotiBox。スマホの中だけ）。どれも1つ目は LINE と同じ合言葉。許可の画面は lineAccess
+    private NotiBox noti() { return NotiBox.get(s); }
+    @JavascriptInterface public String notiState(String k) { return key(k) ? noti().state() : ""; }
+    @JavascriptInterface public String notiRead(String k) { return key(k) ? noti().read() : ""; }
+    @JavascriptInterface public boolean notiPick(String k, String pkg) { return key(k) && noti().pick(pkg); }
+    @JavascriptInterface public boolean notiDrop(String k, String pkg) { return key(k) && pkg != null && noti().drop(pkg); }
+    @JavascriptInterface public boolean notiClear(String k) { return key(k) && noti().clear(); }
+    @JavascriptInterface public boolean notiOpen(String k, String id) { if (!key(k)) return false; ui(() -> { String r = noti().open(id); android.util.Log.i("KOMADO", "KOMADO_NOTI open " + r); if (r.isEmpty()) s.tell("そのアプリが開けなかったよ"); else s.closePanel(); }); return true; }
+    // まだ無いもの（昔の小窓にあったテレビ・通話の帯）と、合言葉のない昔の通知の口（いつも空）。宿は「無い」と受け取って、ブラウザと同じ動きをする
     @JavascriptInterface public String notiList() { return "[]"; }
     @JavascriptInterface public boolean notiAllowed() { return false; }
     @JavascriptInterface public boolean tvAvailable() { return false; }

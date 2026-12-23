@@ -34,7 +34,6 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .nyu-欄{border:1.5px solid var(--金枠);border-radius:10px;background:var(--白紙);color:var(--茶字)}
 .nyu-欄:focus{outline:none;border-color:var(--木枠);box-shadow:0 0 0 2px #e0b04066}
 .nyu-マ,.nyu-送,.nyu-会,.nyu-荷,.nyu-横のボ{border:2px solid var(--濃茶);color:var(--生成り);text-shadow:0 1px 2px #000;background:linear-gradient(#ffffff26,#00000040),var(--本館-木目) center/220px,var(--木板);box-shadow:inset 0 1px 0 #ffffff40,inset 0 -2px 0 #0000004d,0 2px 0 var(--濃茶)}
-.nyu-マ[data-光る="1"]{background:var(--赤);border-color:#6e1a12;box-shadow:0 0 10px #ff6a4a99}
 .nyu-送{background:linear-gradient(#ffffff40,#00000026),#c9902c;border-color:#5a3a10;box-shadow:inset 0 1px 0 #ffffff60,0 2px 0 #5a3a10,0 0 8px #e0b04099}
 .nyu-状{color:var(--木枠)}
 /* 声で話す */
@@ -132,6 +131,10 @@ html[data-小窓] .木札{box-shadow:inset 0 1px 0 #ffffff40}
 .mn-頭 .mn-えらぶ[aria-pressed=true]{background:linear-gradient(#f3d58f,#b98d45);color:#3b2a18;text-shadow:none}
 .mn-絵欄,.mn-名欄,.mn-自分 .部-欄の中{background:var(--白紙);border:2px solid var(--金枠);border-radius:8px;color:var(--茶字);font-family:inherit}
 .mn-段,.mn-説{color:var(--茶板);font-weight:700}
+.部-アプリ,.部-アプリ絞り,.部-アプリ無し{background:var(--白紙);border:1.5px solid var(--金枠);color:var(--濃茶)}
+.部-アプリのパ{color:var(--茶字)}
+.mn-盤 .ak-行{color:var(--濃茶)}.mn-盤 .ak-アプリ,.mn-盤 .ak-行 .部-行の横{color:var(--茶板)}
+.部-アプリ[aria-pressed=true]{background:#fbeec4;border-color:var(--光金);box-shadow:inset 0 0 0 1.5px var(--光金)}
 .mn-盤[data-えらぶ] .部-タイル[data-星="1"]{outline:3px solid var(--赤);opacity:1}
 .mn-盤[data-えらぶ] .部-タイル[data-星="0"]{opacity:.7}
 .mn-行 .部-ボ[aria-pressed=true]{outline:2px solid var(--光金)}
@@ -242,7 +245,6 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .nk-タグたち .部-ボ[data-済]{background:#e9d6a6;font-weight:700}
 .部-見る-他{background:rgba(40,28,14,.85);color:#f6ecd2;border:1.5px solid #c8ab6c99;font-size:15px}
 /* 品（12-18）: 書くの紙は羊皮紙の色 */
-.品-書く欄{background:var(--白紙);border:1.5px solid var(--金枠);color:var(--茶字)}
 /* 問いのカード（前の宿の羊皮紙と金の枠・赤い封蝋の印） */
 .部-問{background:linear-gradient(#fffdf6,#fbf0d6);border:1.5px solid var(--金枠);box-shadow:0 3px 8px #5a3c1c33,inset 0 0 0 3px #fffdf6,inset 0 0 0 4px #c8ab6c66;color:var(--茶字)}
 .部-問の頭{background:linear-gradient(#ffffff1a,#0000002e),var(--本館-木目) center/220px,var(--木板);color:var(--生成り);text-shadow:0 1px 2px #000;border-bottom:2px solid var(--濃茶)}
@@ -304,7 +306,7 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 /* 12-19 ボードの便箋の線を字の行にそろえる（字の高さも線の間も 28px・上の余白の分だけ線を下げる） */
 .sd-ボードの紙{font-size:16px;line-height:28px;padding:8px 14px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,#e9dcc0 27px,#e9dcc0 28px);background-position:0 8px}
 .sd-ボードの下 .sd-ボードのマ{margin-right:auto}
-.sd-板 .土台-欄の仮,.品-書く .土台-欄の仮{margin:4px 2px 0;padding:4px 10px;font-size:14px}
+.sd-板 .土台-欄の仮{margin:4px 2px 0;padding:4px 10px;font-size:14px}
 .部-ボ[data-録る="1"]{background:var(--赤,#c0392b);border-color:#6e1a12;box-shadow:0 0 10px #ff6a4a99;color:#fff}
 .部-問の小[data-中止]{opacity:.8}
 /* 12-19 🎨 カレンダーの着せ替え「スレート」（ケンジの見本: 暗い板が奥へ並ぶ・横に大きな年と月・飾りは少なく） */

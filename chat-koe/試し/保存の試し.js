@@ -1,4 +1,4 @@
-// 「💾 保存」（部品 版19・小窓の橋 版31・絵の倉 版4・門の /_hozon）の試し（12-23 セツナ）。けんじ「これ、動画とか写真とかダウンロードできるようにできるかな」
+// 「💾 保存」（部品 版22・小窓の橋 版32・絵の倉 版4・門の /_hozon）の試し（12-23 セツナ）。けんじ「これ、動画とか写真とかダウンロードできるようにできるかな」
 //   使い方: NODE_PATH=… CHROMIUM=<ブラウザ> node chat-koe/試し/保存の試し.js [写す先か -] [390|330|1280]
 // ・本物の宿・鍵・書庫・Cloudflare には触らない。絵と動画は宿にもとからある物と、ここで作った物だけ。CHROMIUM が無い時は 門の預かり所だけ見る
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), { pathToFileURL } = require('url'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';

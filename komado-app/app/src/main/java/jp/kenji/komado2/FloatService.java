@@ -165,6 +165,7 @@ public final class FloatService extends Service {
     private void speakNow(String text, float pitch, float rate, String tag) {
         tts.setPitch(pitch > 0 ? Math.max(0.5f, Math.min(2f, pitch)) : 1f);
         tts.setSpeechRate(rate > 0 ? Math.max(0.5f, Math.min(2f, rate)) : 1f);
+        Log.i(TAG, "KOMADO_TTS say " + text.length() + (BuildConfig.DEBUG ? " [" + text + "]" : "")); // 言った字は、試しの版だけ
         if (tts.speak(text.length() > 3900 ? text.substring(0, 3900) : text, android.speech.tts.TextToSpeech.QUEUE_ADD, null, tag) != android.speech.tts.TextToSpeech.SUCCESS) spoke(tag);
     }
     void stopSpeak() { ttsWait.clear(); if (tts != null) try { tts.stop(); } catch (Exception ignored) { } }
@@ -1015,9 +1016,11 @@ public final class FloatService extends Service {
     // ---------- 12-22 v2.8 LINE（NotiService・LineBox）: 橋の line… は、宿の頁そのものにだけ渡す合言葉（__ykLineKey）がないと答えない。
     //   橋は中の枠（別のサイトの埋めこみ）からも見えるので、人の言葉をそちらへ渡さないため
     final String lineKey = java.util.UUID.randomUUID().toString();
+    private static boolean innUrl(String url) { Uri u = Uri.parse(url == null ? "" : url), inn = Uri.parse(BuildConfig.INN_URL); return u.getScheme() != null && u.getScheme().equals(inn.getScheme()) && u.getHost() != null && u.getHost().equals(inn.getHost()); }
+    /** いま出ている頁が宿か（ログインの頁などに合図を渡さない） */
+    boolean atInn() { return web != null && pageReady && innUrl(web.getUrl()); }
     private void lineReady(String url) {
-        Uri u = Uri.parse(url), inn = Uri.parse(BuildConfig.INN_URL);
-        if (inn.getScheme() == null || !inn.getScheme().equals(u.getScheme()) || u.getHost() == null || !u.getHost().equals(inn.getHost())) return;
+        if (!innUrl(url)) return;
         web.evaluateJavascript("window.__ykLineKey=" + jsStr(lineKey) + ";window.__ykLine&&__ykLine()", null);
         LineBox.get(this).flush(); // 本人確認が通ったところ: ためていた分を届ける
     }

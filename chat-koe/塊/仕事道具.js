@@ -1,3 +1,4 @@
+// 仕事道具 版19（12-23 けんじ「ホワイトボードとメモ、2ついらない。オフラインのメモも必要」）: ホワイトボード1つに。電波がなくても書けて、つながったら自分で送る・ぶつかったら行ごとに合わせて両方残す・前のメモは 🗒 から
 // 仕事道具 版16（12-22 ケンジの写真「（見本）ケンジ・（見本）宿の予定 の2個で0件」）: 本当のわけ = この端末の予定の控えに、見本で動いていた時のカレンダーの一覧（id 見本・見本2）が残り、
 //   本物の宿にそのカレンダーの予定を聞いていた（一覧はもう手元にあるので 暦の始め を呼ばなかった）。控えを本物と見本で分け、見本の id は本物では捨てる。
 //   0件で届いた時の読み直しは カレンダーの一覧から取り直す。控えの一覧は1日たったら取り直す
@@ -6,6 +7,7 @@
 //   見本の時は、見本だと必ず出す（小窓では上の 🧪 の帯が見えない）。⏰ の窓に 📡 読みの様子。🔄 はいつも門の写しを通さない
 // 版12（12-22 ケンジ「小窓でカレンダーの中身が消えた」）: 空の返事で手元の予定を消さない・門の写しを通さず1回読み直す・全部のカレンダーを隠していたら知らせる
 // 版8（12-19）: カレンダーは盤の中で縦に巻かない（見る時間で高さが決まる）。自然の着せ替えに下地
+// 版18（12-23）: ボードの 🎤 は宿じゅう同じ形（部品.マイク）に
 // 版7（12-19）: ボードの紙に data-マイクあり（どこでもマイクの 🎤 を重ねない）
 // 版6（12-19 ケンジ）: 札（タブ）をやめて カレンダー＋下にやること の1枚に・📝 で ボード・日の立体は上下にずっと続く・🎨 着せ替え スレート
 // 版5（12-19 ケンジ）: 📝 ボードに 🎤（話しているそばから灰色の字）・便箋の線を字の行に合わせた（px でそろえる）
@@ -21,7 +23,7 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v17', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v19', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵', '掲示板'], 席: 'ページ', 聞く: ['メモに足す'], 出す: ['前のメモを聞く'] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
   // 版6（12-19 ケンジ「タスクは下に表示してくれたんだね。使い易いからそのまま。タブも消してカレンダーに統合」「ホワイトボードは出ないまま」）:
   //   札（タブ）はやめて、1枚に カレンダー → その下に やること。📝 ボードは カレンダーの頭の 📝 から開く（ボードの下の帯の 📅 で戻る）
@@ -942,92 +944,219 @@
     return { 読む: function () { 読む(); } };
   }
 
-  // ---- 📝 ボード（本館の ホワイトボード と同じ: 書いたら1.5秒で Google ドキュメントへ。書きかけは端末に残す。ほかで書いたら5秒で入る）
+  // ---- 📝 ボード（本館の ホワイトボード と同じ: 書いたら1.5秒で Google ドキュメントへ。ほかで書いたら5秒で入る）
+  // 版19（12-23 けんじ「ホワイトボードとメモ、2ついらない」「オフラインのメモも必要」）: ホワイトボード1つに。
+  //   ・書いた字は打つそばから端末に残し、送れるまで消さない。電波がもどった時・宿を開いた時に、ボードを開いていなくても自分で送る（だめなら 15秒〜5分おき）
+  //   ・送る間にドキュメントが変わっていたら 上書きせず、行ごとに合わせて両方残す。同じ所を両方で直した時は、向こうの行・こっちの行の順に並べる
+  //   ・前のメモ（塊 書く の紙）は 🗒 から読むだけ。押した1枚だけボードに足す。長い録音・前の録音も 🗒 の中から
+  // 合わせ:始め（3つの字の合わせ。もと・こっち・向こう → { 文, 重 }。重 = 同じ所を両方が直した）
+  function 行々に(t) { t = String(t || ''); return t === '' ? [] : t.split('\n'); }
+  function ちがう所(a, b) { // a → b の直し [{始, 終, 行}]（始〜終 は a の行）
+    var 頭 = 0, 尻 = 0, 出 = []; while (頭 < a.length && 頭 < b.length && a[頭] === b[頭]) 頭++;
+    while (尻 < a.length - 頭 && 尻 < b.length - 頭 && a[a.length - 1 - 尻] === b[b.length - 1 - 尻]) 尻++;
+    var n = a.length - 頭 - 尻, m = b.length - 頭 - 尻, i, j; if (!n && !m) return 出;
+    if (!n || !m || n * m > 1e6) return [{ 始: 頭, 終: 頭 + n, 行: b.slice(頭, 頭 + m) }];
+    var 表 = []; for (i = n; i >= 0; i--) { 表[i] = new Uint32Array(m + 1); if (i < n) for (j = m - 1; j >= 0; j--) 表[i][j] = a[頭 + i] === b[頭 + j] ? 表[i + 1][j + 1] + 1 : Math.max(表[i + 1][j], 表[i][j + 1]); }
+    var 今の = null; i = j = 0; function 開く() { if (!今の) { 今の = { 始: 頭 + i, 終: 頭 + i, 行: [] }; 出.push(今の); } }
+    while (i < n || j < m) {
+      if (i < n && j < m && a[頭 + i] === b[頭 + j]) { i++; j++; 今の = null; }
+      else if (j >= m || (i < n && 表[i + 1][j] >= 表[i][j + 1])) { 開く(); i++; 今の.終 = 頭 + i; }
+      else { 開く(); 今の.行.push(b[頭 + j]); j++; }
+    }
+    return 出;
+  }
+  function 続きにあるか(長, 短) { if (!短.length) return true; for (var i = 0; i + 短.length <= 長.length; i++) { for (var j = 0; j < 短.length && 長[i + j] === 短[j]; j++); if (j === 短.length) return true; } return false; }
+  function 両方残す(こ, む) { // 同じ所: 片方がもう片方をふくんでいれば長い方。ちがえば 向こう → こっち（前と後ろの同じ行は1回だけ）
+    if (続きにあるか(こ, む)) return こ; if (続きにあるか(む, こ)) return む;
+    var 頭 = 0, 尻 = 0, 短 = Math.min(こ.length, む.length); while (頭 < 短 && こ[頭] === む[頭]) 頭++; while (尻 < 短 - 頭 && こ[こ.length - 1 - 尻] === む[む.length - 1 - 尻]) 尻++;
+    return む.slice(0, む.length - 尻).concat(こ.slice(頭));
+  }
+  function 三つを合わせる(もと, こっち, 向こう) {
+    if (こっち === 向こう || 向こう === もと) return { 文: こっち, 重: false }; if (こっち === もと) return { 文: 向こう, 重: false };
+    var a = 行々に(もと), 並 = ちがう所(a, 行々に(こっち)).map(function (x) { x.側 = 0; return x; }).concat(ちがう所(a, 行々に(向こう)).map(function (x) { x.側 = 1; return x; }));
+    並.sort(function (x, y) { return x.始 - y.始 || x.終 - y.終 || y.側 - x.側; });
+    var 出 = [], 位 = 0, 重 = false, i = 0;
+    while (i < 並.length) {
+      var 組 = [並[i]], 始 = 並[i].始, 終 = 並[i].終; i++;
+      while (i < 並.length && (並[i].始 < 終 || (並[i].始 === 始 && 並[i].終 === 始 && 終 === 始))) { 終 = Math.max(終, 並[i].終); 組.push(並[i]); i++; }
+      出 = 出.concat(a.slice(位, 始)); 位 = 終;
+      var 形 = [0, 1].map(function (側) { var r = [], p = 始, 有 = false; 組.forEach(function (x) { if (x.側 !== 側) return; 有 = true; r = r.concat(a.slice(p, x.始), x.行); p = x.終; }); return 有 ? r.concat(a.slice(p, 終)) : null; });
+      if (!形[0] || !形[1]) 出 = 出.concat(形[0] || 形[1]);
+      else { if (始 < 終 && 形[0].join('').trim() && 形[1].join('').trim() && 形[0].join('\n') !== 形[1].join('\n')) 重 = true; 出 = 出.concat(両方残す(形[0], 形[1])); }
+    }
+    return { 文: 出.concat(a.slice(位)).join('\n'), 重: 重 };
+  }
+  function へだたり(a, b) { return ちがう所(行々に(a), 行々に(b)).reduce(function (n, x) { return n + (x.終 - x.始) + x.行.length; }, 0); }
+  // 合わせ:終わり
   function ボードを作る(面) {
     面.classList.add('sd-板');
+    var 見本で = false; try { 見本で = !!(道具.鍵.見本か && 道具.鍵.見本か()); } catch (e) { }
+    function 鍵名(k) { return 見本で ? k + '/見本' : k; } // 見本で動いている間の字を、本物の控え・書きかけに混ぜない
     var 様 = 部.様子(面, '');
     var 紙 = 要('textarea', 'sd-ボード sd-ボードの紙', 面);
-    紙.placeholder = 'ここに書くと、そのままボードに残るよ（パソコンのボイスメモと同じドキュメント）';
+    紙.placeholder = 'ここに書くと、そのままボードに残るよ（Google ドキュメントにも入る）。電波がなくても書けて、つながったら自動で送るよ';
     紙.setAttribute('aria-label', 'ボード'); 紙.setAttribute('data-マイクあり', '');
     var 下 = 部.帯(面); 下.classList.add('sd-ボードの下');
     // 版5（12-19 ケンジ「ホワイトボードにも宿のマイク」）: 下の帯の左に 🎤（入力欄の 声を付ける を借りる。字が入ると input が鳴って いつもどおり1.5秒でしまう）
-    var 声 = null, マ = 部.ボタン(下, { 絵: '🎤', 形: '丸', 題: '声で書く', 押す: function () { if (!声) 声 = 道具.入力.声を付ける(紙, マ); 声.押す(); } }); マ.classList.add('sd-ボードのマ');
+    var 声 = null, マ = 部.マイク(下, { 押す: function () { if (!声) 声 = 道具.入力.声を付ける(紙, マ); 声.押す(); } }); マ.classList.add('sd-ボードのマ');
     // 版11（12-21 ケンジ「キーボードが出ていても下の帯が見えるように」「なるべく一列・字は削ってアイコンだけ・ボタンは部品で統一」「全消しが欲しい」）:
     //   下の帯は 紙の下に貼りつく（sticky）。ボタンはどれも 部品 の丸。📄 は リンク（a）をやめて丸ボタンに（小窓では外で開く）
     部.ボタン(下, { 絵: '📅', 形: '丸', 題: 'カレンダーにもどる', 押す: function () { 面を見せる(false); } }).classList.add('sd-ボードの戻');
+    部.ボタン(下, { 絵: '🗒', 形: '丸', 題: '前のメモ・長い録音', 押す: function () { 前のメモを見せる(true); } }).classList.add('sd-ボードのメ');
     var リ = { href: '', hidden: true };
     var 開くボ = 部.ボタン(下, { 絵: '📄', 形: '丸', 題: 'ドキュメントで開く', 押す: function () { if (!リ.href) return; if (!(道具.小窓 && 道具.小窓.外で開く && 道具.小窓.外で開く(リ.href))) window.open(リ.href, '_blank', 'noopener'); } }); 開くボ.hidden = true;
-    部.ボタン(下, { 絵: '🔄', 形: '丸', 題: '読み直す', 押す: function () { 読む(true); } });
+    部.ボタン(下, { 絵: '🔄', 形: '丸', 題: '読み直す', 押す: function () { 読む(); } });
     var 消した = null, 消した時計 = 0;
     var 消すボ = 部.ボタン(下, { 絵: '🧹', 形: '丸', 題: 'ぜんぶ消す（10秒は元に戻せる）', 押す: function () {
-      if (消した != null) { 紙.value = 消した; 消した = null; clearTimeout(消した時計); 消すボの見た目(); 打った = Date.now(); し.書く('ボードの書きかけ', 紙.value); 見せる(); 予約する(1500); return; }
+      if (消した != null) { 紙.value = 消した; 消したをやめる(); 書きかけを残す(); 見せる(); 予約する(1500); return; }
       if (!紙.value) return;
-      消した = 紙.value; 紙.value = ''; 消すボの見た目(); 打った = Date.now(); し.書く('ボードの書きかけ', ''); 見せる(); 予約する(10500);
-      clearTimeout(消した時計); 消した時計 = setTimeout(function () { 消した = null; 消すボの見た目(); }, 10000);
+      消した = 紙.value; 紙.value = ''; 消すボの見た目(); 書きかけを残す(); 見せる(); 予約する(10500);
+      clearTimeout(消した時計); 消した時計 = setTimeout(消したをやめる, 10000);
     } });
+    function 消したをやめる() { 消した = null; clearTimeout(消した時計); 消すボの見た目(); 見せる(); }
     function 消すボの見た目() { var e = 消すボ.querySelector('.部-ボの絵'); if (e) e.textContent = 消した != null ? '↩' : '🧹'; 消すボ.title = 消した != null ? '元に戻す' : 'ぜんぶ消す（10秒は元に戻せる）'; 消すボ.setAttribute('data-戻す', 消した != null ? '1' : ''); }
     var 時字 = 要('span', 'sd-ボードの時', 下);
     var 向こう帯 = 要('div', 'sd-ボードの向こう', 面); 向こう帯.hidden = true;
-    var 今 = { 有: false, 文: '', 印: '', 更新: '' }, 動き = false, 予約 = 0, 打った = 0, わけ = '', 見張り中 = false, 見た = 0;
-    var 控 = し.読む('ボードの控え', null), 書きかけ = し.読む('ボードの書きかけ', null);
-    if (控 && typeof 控.文 === 'string') { 今.文 = 控.文; 今.印 = String(控.印 || ''); 今.更新 = String(控.更新 || ''); 今.有 = true; if (/^https:\/\/docs\.google\.com\//.test(控.リンク || '')) { リ.href = 控.リンク; リ.hidden = false; 開くボ.hidden = false; } }
-    紙.value = typeof 書きかけ === 'string' ? 書きかけ : 今.文;
+    var 今 = { 有: false, 文: '', 印: '', 更新: '' }, 動き = false, 予約 = 0, 打った = 0, わけ = '', 見張り中 = false, 見た = 0, 失敗 = 0, 変換中 = false, 端末満 = false, 届いた = null, 届いた時計 = 0;
+    var 送った = し.読む(鍵名('ボードの送り'), null), 書番 = 0; // {印, 文々}: 送ったけれど 届いたか分からない字（返事の前に電波が切れた時、自分の字を ほかで書かれた字と取りちがえないため）
+    function 控えから() {
+      var 控 = し.読む(鍵名('ボードの控え'), null), 書きかけ = し.読む(鍵名('ボードの書きかけ'), null);
+      if (控 && typeof 控.文 === 'string') { 今.文 = 控.文; 今.印 = String(控.印 || ''); 今.更新 = String(控.更新 || ''); 今.有 = true; リンクを置く(控.リンク); }
+      紙に置く(typeof 書きかけ === 'string' ? 書きかけ : 今.文);
+    }
+    function リンクを置く(u) { if (/^https:\/\/docs\.google\.com\//.test(String(u || ''))) { リ.href = String(u); リ.hidden = false; 開くボ.hidden = false; } }
+    // 字を入れかえても、カーソルは同じ言葉の所に置いたまま
+    function 紙に置く(文) {
+      var 前 = 紙.value; if (前 === 文) return; var 始 = 紙.selectionStart, 終 = 紙.selectionEnd, 巻 = 紙.scrollTop, 頭 = 0, 尻 = 0, 短 = Math.min(前.length, 文.length);
+      while (頭 < 短 && 前[頭] === 文[頭]) 頭++; while (尻 < 短 - 頭 && 前[前.length - 1 - 尻] === 文[文.length - 1 - 尻]) 尻++;
+      function 移す(p) { return p <= 頭 ? p : p >= 前.length - 尻 ? 文.length - (前.length - p) : Math.min(p, 文.length - 尻); }
+      紙.value = 文; try { 紙.setSelectionRange(移す(始), 移す(終)); 紙.scrollTop = 巻; } catch (e) { }
+    }
     function 書きかけか() { return 紙.value !== 今.文; }
+    function 圏外か() { return typeof navigator !== 'undefined' && navigator.onLine === false; }
+    function 待ちか() { return !見本で && 書きかけか() && 消した == null && (失敗 > 0 || 圏外か()); }
     function 見せる() {
-      時字.textContent = 今.更新 ? '🕒 ' + 今.更新 : '';
-      様.textContent = 消した != null ? '全部消したよ。10秒のうちに ↩ で元に戻せるよ' : わけ ? わけ : 動き ? '保存しているよ…' : 書きかけか() ? '書きかけ（すぐ保存するよ）' : !今.有 ? '読んでいるよ…' : '';
+      var 待 = 待ちか();
+      面.toggleAttribute('data-待ち', 待); if (typeof document !== 'undefined') document.documentElement.toggleAttribute('data-板待ち', 待); // 左のメニューとマスコットメニューの ホワイトボード に小さい点（骨組み.css）
+      時字.textContent = 待 ? '📴 未送信' : 今.更新 || '';
+      様.textContent = 端末満 ? '⚠ この端末がいっぱいで、字を残せなかったよ。閉じる前に、ほかの所へ写してね' : 消した != null ? '全部消したよ。10秒のうちに ↩ で元に戻せるよ'
+        : 待 ? '書いた字はこの端末に残してあるよ。つながったら自動で送るね' + (!圏外か() && わけ ? '（' + わけ + '）' : '')
+          : わけ ? わけ : 動き ? '保存しているよ…' : 書きかけか() ? '書きかけ（すぐ保存するよ）' : !今.有 ? '読んでいるよ…' : '';
     }
-    function しまう() { し.書く('ボードの控え', { 文: 今.文, 印: 今.印, 更新: 今.更新, リンク: リ.hidden ? '' : リ.href }); し.書く('ボードの書きかけ', 書きかけか() ? 紙.value : null); }
-    function 読む(強く) {
-      return 道具.口.呼ぶ(道.ホワイトボード, { 作る: false }, { ms: 30000 }).then(function (r) {
+    function 書きかけを残す() { 打った = Date.now(); 端末満 = !し.書く(鍵名('ボードの書きかけ'), 書きかけか() || !今.有 ? 紙.value : null); }
+    function しまう() {
+      var a = し.書く(鍵名('ボードの控え'), { 文: 今.文, 印: 今.印, 更新: 今.更新, リンク: リ.hidden ? '' : リ.href });
+      端末満 = !(し.書く(鍵名('ボードの書きかけ'), 書きかけか() ? 紙.value : null) && a);
+    }
+    function 打っていない() { return !変換中 && 消した == null && Date.now() - 打った > 1200; }
+    // 読んだ字・ぶつかった字を紙に入れるのは ここ1か所。打っている間は待ってから入れる
+    function 受ける(r) {
+      clearTimeout(届いた時計); 届いた = r;
+      if (!打っていない()) { 届いた時計 = setTimeout(function () { 受ける(届いた); }, 400); return; }
+      届いた = null; リンクを置く(r.リンク);
+      var 向 = String(r.文 || '').replace(/\n+$/, ''), こ = 紙.value, 汚 = 書きかけか(), もと = 今.文, 前の印 = 今.印, 初 = !今.有;
+      今.有 = true; 今.文 = 向; 今.印 = String(r.更新の印 || ''); 今.更新 = String(r.更新 || 今.更新); わけ = ''; 失敗 = 0;
+      if (初 && こ === '') 汚 = false; // 初めてこの端末で開いた（空の紙は「全部消した」ではない）
+      if (!汚) 紙に置く(向);
+      else if (こ.replace(/\n+$/, '') === 向) 今.文 = こ;
+      else {
+        if (送った && Array.isArray(送った.文々) && 前の印 === 送った.印) 送った.文々.forEach(function (t) { if (へだたり(String(t), 向) < へだたり(もと, 向)) もと = String(t); }); // さっき送った自分の字が もう入っている
+        もと = もと.replace(/\n+$/, '');
+        var 合 = 三つを合わせる(もと, こ, 向); 紙に置く(合.文);
+        if (合.重) { var 前後 = { 時: Date.now(), こ: こ, 向: 向 }; し.書く(鍵名('ボードの合わせ前'), 前後); 向こうを見せる(前後); }
+      }
+      送りを忘れる(); しまう(); 見せる(); if (書きかけか()) 予約する(300);
+    }
+    function 送りを忘れる() { if (!送った) return; 送った = null; し.書く(鍵名('ボードの送り'), null); }
+    function 送りを覚える(文) { 送った = { 印: 今.印, 文々: (送った && 送った.印 === 今.印 && Array.isArray(送った.文々) ? 送った.文々.filter(function (t) { return t !== 文; }) : []).concat([文]).slice(-3) }; し.書く(鍵名('ボードの送り'), 送った); }
+    function 見本が変わったか() { try { return !!(道具.鍵.見本か && 道具.鍵.見本か()) !== 見本で; } catch (e) { return false; } } // 開いたまま見本に切りかえた間は、本物の字を見本へ送らない
+    function 読む() {
+      if (見本が変わったか()) return Promise.resolve();
+      var 番 = 書番; return 道具.口.呼ぶ(道.ホワイトボード, { 作る: false }, { ms: 30000 }).then(function (r) {
         if (!r || r.無 || r.わけ) throw r || {};
-        if (!r.有) { わけ = 'ボードのドキュメントがまだ無いよ'; return; }
-        var 文 = String(r.文 || '').replace(/\n+$/, '');
-        var 打ち中 = Date.now() - 打った < 3000 || 動き;
-        if (/^https:\/\/docs\.google\.com\//.test(String(r.リンク || ''))) { リ.href = r.リンク; リ.hidden = false; 開くボ.hidden = false; }
-        var 前の文 = 今.文;
-        今.有 = true; 今.印 = String(r.更新の印 || ''); 今.更新 = String(r.更新 || ''); わけ = '';
-        if (紙.value === 前の文 && !打ち中) { 今.文 = 文; 紙.value = 文; }
-        else if (紙.value !== 前の文 && 文 !== 前の文 && 文 !== 紙.value) { 今.文 = 文; 向こうを見せる(文); 予約する(1500); }
-        else { 今.文 = 文; if (紙.value !== 文) 予約する(1500); }
-        しまう();
-      }).catch(function (e) { わけ = 今.有 ? '新しい分を読めなかったよ（' + わけを(e) + '）。前の分を出しているよ' : '読めなかったよ（' + わけを(e) + '）'; }).then(見せる);
+        if (!r.有) { わけ = 'ボードのドキュメントがまだ無いよ'; 失敗++; if (書きかけか()) 予約する(300000); return; }
+        if (動き || 番 !== 書番) { 見た = 0; if (書きかけか()) 予約する(1500); return; } // 読んでいる間に送った時は、この字は古いかもしれない（次の見張りで読み直す）
+        受ける(r);
+      }).catch(function (e) { わけ = 今.有 ? '新しい分を読めなかったよ（' + わけを(e) + '）。前の分を出しているよ' : '読めなかったよ（' + わけを(e) + '）'; if (書きかけか()) また後で(); }).then(見せる);
     }
-    function 向こうを見せる(文) {
+    // 同じ所を両方で直した時だけ出す帯。閉じるまで残る（宿を開き直しても）
+    function 向こうを見せる(x) {
       向こう帯.hidden = false; 向こう帯.textContent = '';
-      要('div', 'sd-ボードの向こうの頭', 向こう帯, 'ほかで書かれた字があったよ。紙はこっちの字のままにして、向こうの字はここに置いておくね');
-      要('div', 'sd-ボードの向こうの字', 向こう帯, 文);
-      部.ボタン(向こう帯, { 字: 'わかった', 形: '小', 押す: function () { 向こう帯.hidden = true; } });
+      要('div', 'sd-ボードの向こうの頭', 向こう帯, 'ほかでも同じ所が書きかえられていたから、両方の字を並べて残したよ。いらない方を消してね');
+      var d = 要('details', '', 向こう帯); 要('summary', '', d, '合わせる前の字を見る');
+      要('div', 'sd-ボードの向こうの頭', d, 'ほかで書かれていた字'); 要('div', 'sd-ボードの向こうの字', d, x.向); 要('div', 'sd-ボードの向こうの頭', d, 'この端末で書いた字'); 要('div', 'sd-ボードの向こうの字', d, x.こ);
+      部.ボタン(向こう帯, { 字: 'わかった', 形: '小', 押す: function () { 向こう帯.hidden = true; し.書く(鍵名('ボードの合わせ前'), null); } });
     }
     function 予約する(ms) { clearTimeout(予約); 予約 = setTimeout(書く, ms); }
-    function 書く(上書き) {
-      if (動き || !今.有) return;
-      if (!書きかけか()) { しまう(); 見せる(); return; }
-      var 文 = 紙.value; 動き = true; 見せる();
-      道具.口.呼ぶ(道.ボードを書く, { 文: 文, 前の更新の印: 今.印, 上書き: !!上書き }, { ms: 30000 }).then(function (r) {
+    function また後で() { 失敗++; 予約する([15000, 30000, 60000, 120000, 300000][Math.min(失敗 - 1, 4)]); }
+    function 書く() {
+      if (動き || 届いた) return;
+      if (消した != null || 変換中) { 予約する(1000); return; }
+      if (見本が変わったか()) { 予約する(60000); return; }
+      if (!書きかけか()) { if (今.有) しまう(); 失敗 = 0; 見せる(); return; }
+      if (!今.有) { 読む(); return; } // まだ一度も読めていない端末: 先に読んで、合わせてから送る
+      var 文 = 紙.value; 動き = true; 書番++; 送りを覚える(文); 見せる();
+      道具.口.呼ぶ(道.ボードを書く, { 文: 文, 前の更新の印: 今.印, 上書き: false }, { ms: 30000 }).then(function (r) {
         if (!r || r.無 || r.わけ) throw r || {};
-        if (r.ぶつかり) { 向こうを見せる(String(r.文 || '').replace(/\n+$/, '')); 今.印 = String(r.更新の印 || 今.印); 動き = false; 書く(true); return; }
-        今.文 = 文; 今.印 = String(r.更新の印 || ''); 今.更新 = String(r.更新 || 今.更新); わけ = ''; 見た = Date.now();
-        動き = false; しまう();
+        動き = false;
+        if (r.ぶつかり) { 送った.文々 = 送った.文々.filter(function (t) { return t !== 文; }); 受ける(r); return; } // 今送った字は入っていない。前に送った字は入っているかもしれない
+        今.文 = 文; 今.印 = String(r.更新の印 || ''); 今.更新 = String(r.更新 || 今.更新); わけ = ''; 失敗 = 0; 見た = Date.now();
+        送りを忘れる(); しまう();
         if (書きかけか()) 予約する(1500);
       }).catch(function (e) {
-        動き = false; わけ = '保存できなかったよ（' + わけを(e) + '）。書きかけは端末に残してあるよ。少ししたら、もう一度ためすね';
-        しまう(); 予約する(15000);
+        動き = false; わけ = 'まだ保存できていないよ: ' + わけを(e);
+        しまう(); また後で();
       }).then(見せる);
     }
-    紙.addEventListener('input', function () { if (消した != null) { 消した = null; clearTimeout(消した時計); 消すボの見た目(); } 打った = Date.now(); し.書く('ボードの書きかけ', 紙.value); 見せる(); 予約する(1500); });
+    紙.addEventListener('compositionstart', function () { 変換中 = true; }); 紙.addEventListener('compositionend', function () { 変換中 = false; }); 紙.addEventListener('blur', function () { 変換中 = false; });
+    紙.addEventListener('input', function () { if (消した != null) 消したをやめる(); 書きかけを残す(); 見せる(); 予約する(1500); });
+    // 送り残し: 宿を開いた時・電波がもどった時・画面にもどった時に、ボードを開いていなくても送る
+    function すぐ送る() { if (書きかけか() && !動き) 予約する(300); 見せる(); }
+    window.addEventListener('online', function () { 失敗 = 0; すぐ送る(); }); window.addEventListener('offline', 見せる);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && 書きかけか() && !動き && 失敗) 予約する(1000); });
+    // 同じ端末のもう1つの窓で書いた・送った字を取りこむ
+    window.addEventListener('storage', function (e) { if (!/仕事道具\/ボードの(控え|書きかけ)(\/見本)?$/.test(String(e.key || '')) || /\/見本$/.test(e.key) !== 見本で || 動き || 届いた || !打っていない()) return; 控えから(); 見せる(); if (書きかけか()) 予約する(20000); });
     // 見張り: 見えていて3秒打っていないとき、5秒ごとに印だけ見る。変わっていたら読む
     setInterval(function () {
       if (面.hidden || 見張り中 || 動き || !今.有 || 書きかけか() || Date.now() - 打った < 3000 || Date.now() - 見た < 5000) return;
-      if (typeof document !== 'undefined' && document.hidden) return;
+      if (圏外か() || (typeof document !== 'undefined' && document.hidden)) return;
       if (!面.offsetParent && 面.getClientRects && !面.getClientRects().length) return;
       見た = Date.now(); 見張り中 = true;
       道具.口.呼ぶ(道.ボードの印, {}, { ms: 15000 }).then(function (r) {
         if (r && !r.無 && r.有 && String(r.更新の印 || '') !== 今.印) return 読む();
       }).catch(function () {}).then(function () { 見張り中 = false; });
     }, 1000);
+    // ほかの塊からの「メモに足す {文}」（雑談のお願いなど）は、ボードのいちばん下に足す
+    function 足す(文) {
+      文 = String(文 || '').trim(); if (!文) return false; if (消した != null) 消したをやめる();
+      var 前 = 紙.value.replace(/\n+$/, ''); 紙に置く(前 ? 前 + '\n' + 文 : 文); 書きかけを残す(); 見せる(); 予約する(1500); return !端末満;
+    }
+    道具.掲示板.聞く(道具.合図.メモに足す, function (d) { 足す(String(d && d.文 || '').slice(0, 4000)); });
+    // ---- 🗒 前のメモ（前の「メモ」の紙。読むだけ・押した1枚だけボードに足す）
+    var メ面 = 要('div', 'sd-前のメモ', 面); メ面.hidden = true;
+    function 前のメモを見せる(b) {
+      面.toggleAttribute('data-前のメモ', b); メ面.hidden = !b; メ面.textContent = ''; if (!b) return;
+      var 帯 = 部.帯(メ面), 紙々 = [];
+      部.ボタン(帯, { 絵: '‹', 字: 'ホワイトボードにもどる', 形: '小', 押す: function () { 前のメモを見せる(false); } });
+      部.ボタン(帯, { 絵: '🎙', 字: '長い録音・前の録音', 形: '小', 押す: function () { 道具.画面.ページを見せる('メモ'); } });
+      道具.掲示板.出す(道具.合図.前のメモを聞く, { 受ける: function (並) { 紙々 = Array.isArray(並) ? 並 : []; } });
+      部.様子(メ面, 紙々.length ? '前に「メモ」に書いた ' + 紙々.length + '枚。この端末だけにあるよ。「足す」を押した分だけ、ホワイトボードに入るよ' : 'この端末には、前のメモはないよ');
+      var 列 = 部.一覧(メ面);
+      紙々.forEach(function (x) {
+        var 文 = String(x && x.文 || ''), d = new Date(+x.時 || 0), 中 = null;
+        var 行 = 部.行(列, { 絵: '🗒', 題: (文.split('\n').filter(function (s) { return s.trim(); })[0] || '（白い紙）').slice(0, 40), 横: +x.時 ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : '', 押す: function () {
+          if (中) { 中.hidden = !中.hidden; 行.setAttribute('aria-expanded', 中.hidden ? 'false' : 'true'); return; }
+          中 = 要('div', 'sd-前のメモの中'); 列.insertBefore(中, 行.nextSibling); 行.setAttribute('aria-expanded', 'true');
+          要('div', 'sd-前のメモの字', 中, 文);
+          if (文.trim()) var ボ = 部.ボタン(中, { 絵: '＋', 字: 'ホワイトボードに足す', 形: '小', 押す: function () { if (!足す(文)) return; ボ.disabled = true; ボ.textContent = '✓ 足したよ'; } });
+        } });
+        行.setAttribute('aria-expanded', 'false');
+      });
+    }
+    控えから(); var 前後 = し.読む(鍵名('ボードの合わせ前'), null); if (前後 && typeof 前後.向 === 'string') 向こうを見せる(前後);
+    if (書きかけか()) 予約する(3000);
     見せる();
-    return { 読む: function () { 読む(); }, 見えた: function () { if (書きかけか() && !動き) 予約する(300); } };
+    return { 読む: function () { if (!動き && !届いた) 読む(); }, 見えた: function () { 前のメモを見せる(false); if (書きかけか() && !動き) 予約する(300); } };
   }
 
   面を見せる(false); // 前と同じく、始めにカレンダーとやることを出しておく

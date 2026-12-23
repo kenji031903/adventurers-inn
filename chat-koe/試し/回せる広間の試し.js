@@ -72,9 +72,10 @@ let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.lo
       見る('部屋が見えている間は休まない', await t.広(`!休むか()`));
       const 空 = () => t.広(`立.空.x`), 進む = async () => { const a = await 空(); await t.p.waitForTimeout(1300); return a !== await 空(); };
       await t.広(`(次の行い = function () { }, 1)`); await t.p.mouse.move(200, 760); 見る('空は少しずつ流れる', await 進む());
-      await t.広(`(触った時 = Date.now() - 31000, 休みを見る(), 1)`); 見る('30秒さわらないと 空が止まる・動くのは1人まで', !(await 進む()) && await t.広(`子表.filter(function (c) { return c.台 && !c.休; }).length <= 1`));
-      await t.広(`(触った時 = Date.now() - 181000, 休みを見る(), 1)`); await t.p.waitForTimeout(400); 見る('3分さわらないと ぜんぶ休む', await t.広(`眠 && 休むか() && 根.hasAttribute('data-止') && !子表.some(function (c) { return c.台 && !c.休; })`));
-      await t.p.touchscreen.tap(200, 640); 見る('触ると すぐ起きる', await t.広(`!眠 && !休むか() && !根.hasAttribute('data-止')`) && await 進む());
+      await t.広(`(触った時 = Date.now() - 600000, 休みを見る(), 1)`); await t.p.waitForTimeout(400); 見る('10分さわらなくても 見えている子はみんな動く・空も流れる', await 進む() && await t.広(`!眠 && !静 && !根.hasAttribute('data-止') && 子表.filter(function (c) { return c.台 && c.今ポ && !c.隠; }).every(function (c) { var r = c.e.getBoundingClientRect(); return !c.休 || r.left < -40 || r.left > innerWidth + 40; })`));
+      await t.広(`(html.setAttribute('data-ひかえめ', '1'), 触った時 = Date.now() - 31000, 休みを見る(), 1)`); 見る('ひかえめ: 30秒さわらないと 空が止まる・動くのは1人まで', !(await 進む()) && await t.広(`子表.filter(function (c) { return c.台 && !c.休; }).length <= 1`));
+      await t.広(`(触った時 = Date.now() - 181000, 休みを見る(), 1)`); await t.p.waitForTimeout(400); 見る('ひかえめ: 3分さわらないと ぜんぶ休む', await t.広(`眠 && 休むか() && 根.hasAttribute('data-止') && !子表.some(function (c) { return c.台 && !c.休; })`));
+      await t.広(`(html.removeAttribute('data-ひかえめ'), 触った時 = Date.now() - 1900000, 休みを見る(), 1)`); 見る('ふだんも 30分さわらなければ休む', await t.広(`眠 && 休むか()`)); await t.p.touchscreen.tap(200, 640); 見る('触ると すぐ起きる', await t.広(`!眠 && !休むか() && !根.hasAttribute('data-止')`) && await 進む());
       await t.p.evaluate(() => document.querySelector('.土台-灯').click()); await t.p.waitForTimeout(3000); 見る('チャットの後ろでは休む', await t.広(`後ろ && 休むか()`) && !(await 進む()));
       await t.p.evaluate(() => document.querySelector('.土台-灯').click()); await t.p.waitForTimeout(2200); 見る('閉じると また動く', await t.広(`!休むか()`) && await 進む());
       await t.p.tap('[data-広3-替]'); await t.p.waitForTimeout(900); 見る('今までの部屋へ戻すと 刻みは止まる', await t.広(`!立 && !写す && !刻みの針`));

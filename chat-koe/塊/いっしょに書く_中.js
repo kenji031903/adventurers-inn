@@ -33,7 +33,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
       '.ik-ここ字{white-space:nowrap;color:var(--薄い文字)}.ik-返 img{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none}.ik-返>span{white-space:pre-wrap;max-height:8em;overflow-y:auto;color:var(--文字);font-size:14px}' +
       '.ik-頼{margin:6px 0 10px;padding:8px;border:1px solid var(--枠);border-radius:10px;display:flex;flex-direction:column;gap:6px}.ik-頼 textarea{box-sizing:border-box;width:100%;min-height:96px;font:inherit;font-size:16px;line-height:1.6;padding:8px 10px;border:1px solid var(--枠);border-radius:8px;background:var(--面);color:var(--文字);resize:vertical}' +
       '.ik-欄{flex:1;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.45;padding:9px 10px;border:1px solid var(--枠);border-radius:12px;background:var(--面);color:var(--文字);resize:none;max-height:8em;min-height:44px}' +
-      '.ik-マ[data-録る="1"]{background:#c0392b;color:#fff;border-color:#7a1f16}.ik-棚{background:var(--面);flex:1 1 0;min-height:0;overflow-y:auto;padding:8px}.ik-空{padding:10px 8px;color:var(--薄い文字);font-size:14px;line-height:1.6}';
+      '.ik-棚{background:var(--面);flex:1 1 0;min-height:0;overflow-y:auto;padding:8px}.ik-空{padding:10px 8px;color:var(--薄い文字);font-size:14px;line-height:1.6}';
     document.head.appendChild(st);
   }
 
@@ -94,7 +94,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   var ここ列 = 要('div', 'ik-列', 下), ここ字 = 要('span', 'ik-ここ字', ここ列), 外すボ = 部.ボタン(ここ列, { 字: '✕', 形: '小', 題: '選んだ所を外す', 押す: function () { 選 = null; 固定 = null; 描く(); } });
   var 仮 = 要('div', '土台-仮', 下); 仮.hidden = true;
   var 打列 = 要('div', 'ik-列', 下);
-  var マ = 部.ボタン(打列, { 絵: '🎤', 形: '丸', 題: '話して直す', 押す: function () { 話す入切(); } }); マ.classList.add('ik-マ');
+  var マ = 部.マイク(打列, { 題: '話して直す', 押す: function () { 話す入切(); } }); マ.classList.add('ik-マ');
   var 欄 = 要('textarea', 'ik-欄', 打列); 欄.rows = 1; 欄.placeholder = '例: ここをもっと短く'; 欄.setAttribute('data-マイクあり', ''); 欄.setAttribute('aria-label', '頼み');
   var 送ボ = 部.ボタン(打列, { 絵: '➤', 形: '丸', 題: '頼む', 押す: function () { 送る(); } }); 送ボ.setAttribute('data-形', '丸');
   function 欄の丈() { 欄.style.height = 'auto'; 欄.style.height = Math.min(130, Math.max(44, 欄.scrollHeight + 2)) + 'px'; }
@@ -227,9 +227,10 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   function 編集を開く(始, 終, 足し) {
     編集を閉じる(true); var P = 紙;
     var 最 = P.前[P.前.length - 1]; if (!最 || (最.文 !== P.文 && Date.now() - 最.時 > 120000)) 前へ残す(P, '自分で直す前');
-    var 箱 = 要('div', 'ik-編'), t = 要('textarea', '', 箱); t.value = P.文.slice(始, 終); t.setAttribute('aria-label', '自分で直す');
+    var 箱 = 要('div', 'ik-編'), t = 要('textarea', '', 箱); t.value = P.文.slice(始, 終); t.setAttribute('aria-label', '自分で直す'); t.setAttribute('data-マイクあり', '');
     編集 = { 始: 始, 終: 終, 箱: 箱, 欄: t }; 固定 = null; 選 = null;
-    var 列 = 要('div', 'ik-札', 箱); 要('span', '', 列, '打つそばから覚えるよ'); 部.ボタン(列, { 絵: '✓', 字: 'できた', 押す: function () { 編集を閉じる(); } });
+    var 列 = 要('div', 'ik-札', 箱), 声 = null, 書マ = 部.マイク(列, { 押す: function () { if (!声) 声 = 道具.入力.声を付ける(t, 書マ); 声.押す(); } }); 要('span', '', 列, '打つそばから覚えるよ'); 部.ボタン(列, { 絵: '✓', 字: 'できた', 押す: function () { if (!声 || !声.忙しいか()) { 編集を閉じる(); return; } 声.止める(); 声.待つ(12000).then(function () { if (編集 && 編集.欄 === t) 編集を閉じる(); }); } }); // 話した字が入ってから閉じる
+    編集.黙る = function () { if (声) 声.止める(); };
     function 丈() { t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; }
     t.addEventListener('input', function () {
       var 前 = P.文.slice(編集.始, 編集.終), v = t.value.replace(/\r\n?/g, '\n'), d = 芯.字の差(前, v), s = 編集.始;
@@ -241,7 +242,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   }
   function 下に足す(b) { 前へ残す(紙, '足す前'); var p = b.終; 替える(紙, p, p, b.種 === '箇条' ? '\n- ' : '\n\n'); 編集を開く(p + (b.種 === '箇条' ? 1 : 2), p + (b.種 === '箇条' ? 3 : 2)); }
   function 編集を閉じる(描かない) {
-    if (!編集) return; var c = 編集, P = 紙; 編集 = null; c.箱.remove();
+    if (!編集) return; var c = 編集, P = 紙; 編集 = null; if (c.黙る) c.黙る(); c.箱.remove();
     if (/^\s*([-*+]\s*)?$/.test(P.文.slice(c.始, c.終))) { // 何も書かずに閉じた段は、足した空きごと片づける
       var a = c.始, z = c.終; while (a > 0 && P.文.charAt(a - 1) === '\n') a--; while (z < P.文.length && P.文.charAt(z) === '\n') z++;
       替える(P, a, z, a > 0 && z < P.文.length ? '\n\n' : '');
@@ -384,13 +385,14 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
     if (切.残り() != null && !待ち見せ) { 待ち見せ = true; 仮を出す('👂 続けて話していいよ。話し終わったら送るね'); }
   }, 150); }
   function 続きを足す(前, 文) { 前 = 前.trim(); return !前 ? 文 : 前 + (/[。、！？!?.,\n]$/.test(前) ? '' : /[A-Za-z0-9]$/.test(前) && /^[A-Za-z0-9]/.test(文) ? ' ' : '、') + 文; }
-  function 話の見た目() { マ.setAttribute('data-録る', 話し中 ? '1' : ''); マ.title = 話し中 ? '聞くのをやめる' : '話して直す'; マ.setAttribute('aria-pressed', 話し中 ? 'true' : 'false'); 欄.placeholder = 話し中 ? '聞いてるよ。直したいことを話してね' : '例: ここをもっと短く'; }
+  function 話の見た目() { マ.setAttribute('data-録る', 話し中 ? '1' : ''); if (!話し中) マ.setAttribute('data-届かず', ''); マ.title = 話し中 ? '聞くのをやめる' : '話して直す'; マ.setAttribute('aria-pressed', 話し中 ? 'true' : 'false'); 欄.placeholder = 話し中 ? '聞いてるよ。直したいことを話してね' : '例: ここをもっと短く'; }
   function 話す入切() {
     if (話し中) { 話を止める(true); return; } if (開け中) return; 開け中 = true; if (編集) 編集を閉じる(); var 私 = ++世;
     道具.マイク.借りる({
       黙りms: 1100, 最長ms: 25000,
       さえぎる: function () { },
-      大きさ: function (v, 声) { if (声 && !道具.声.鳴っているか()) 切.声(); },
+      大きさ: function (v, 声) { マ.style.setProperty('--声', (+v || 0).toFixed(2)); if (声 && !道具.声.鳴っているか()) 切.声(); },
+      届き: function (b, わけ) { if (私 !== 世 || !話し中) return; マ.setAttribute('data-届かず', b ? '' : '1'); 仮を出す(b ? '🎧 聞いてるよ' : '🔇 ' + わけ); },
       聞き始め: function () { 待ち見せ = false; 仮を出す('🟢 聞いてるよ…'); },
       仮の字: function (文) { 仮を出す('🗣 ' + 文); },
       送りはじめ: function () { if (私 !== 世) return; 切.片を出した(); 見張る(); if (!欄.value.trim()) 仮を出す('✍ 字にしてるよ…'); },
@@ -556,21 +558,21 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   function 仮の名を付ける(P) { // 名前を決めていない紙は、はじめの行を名前に（⋯ で名前を変えたら そのまま）
     if (!P || !P.仮名) return; var l = P.文.split('\n').map(function (x) { return x.replace(/^\s*(#{1,6}\s+|[-*+]\s+(\[.\]\s*)?|\d+[.)]\s+|>\s*)/, '').replace(/[*`=~]{1,2}/g, '').trim(); }).filter(Boolean)[0]; if (l) P.名 = l.slice(0, 40);
   }
-  function 紙を出して(d) { // 書庫の表紙から: {id} か {新しく: '紙' | '頼み'}
+  function 紙を出して(d) { // 「何を作る？」の札・書庫の表紙から: {id} か {新しく: '紙' | '表' | 'スライド' | '頼み'} か {一覧: true}
     if (紙) { 編集を閉じる(true); 話を止める(false); 覚える(紙); }
-    if (d.新しく === '紙') 白い紙();
+    if (d.一覧) 棚を見せる();
+    else if (d.新しく === '紙') 白い紙();
     else if (ひな形[d.新しく]) 形の紙(d.新しく);
     else if (d.新しく === '頼み') { 頼み開く = true; 棚を見せる(); var t = 棚面.querySelector('.ik-頼 textarea'); if (t) t.focus(); }
     else { var P = d.id && 取る(String(d.id)); if (P) 紙を出す(P); else { 棚を見せる(); 道具.知らせ.出す('その紙は、もうこの端末に無いよ'); } }
   }
   function 棚を見せる() {
     if (紙) { 編集を閉じる(true); 話を止める(false); 覚える(紙); } 紙 = null; 固定 = 選 = null; 蔵.書く('今の紙', ''); 紙面.hidden = true; 紙面.style.display = 'none'; 棚面.hidden = false; 棚面.textContent = '';
-    部.見出し(棚面, '📝 いっしょに書く'); 要('div', 'ik-空', 棚面, '文書を開いたまま「ここをもっと短く」と話すと、' + 相手() + 'がその場で直すよ。相手は、いま選んでいるマスコットだよ。');
+    部.見出し(棚面, '📝 いっしょに作る'); 要('div', 'ik-空', 棚面, '文書を開いたまま「ここをもっと短く」と話すと、' + 相手() + 'がその場で直すよ。相手は、いま選んでいるマスコットだよ。');
     var 列 = 要('div', 'ik-列', 棚面); 列.style.flexWrap = 'wrap';
+    (設.作る品 || []).forEach(function (x) { 部.ボタン(列, { 絵: x.字, 字: x.名, 押す: x.種 === '頼み' ? function () { 頼み欄.hidden = !頼み欄.hidden; 頼み開く = false; if (!頼み欄.hidden) 一覧欄.focus(); } : function () { 紙を出して({ 新しく: x.種 }); } }); }); // 「何を作る？」の札と同じ並び
     部.ボタン(列, { 絵: '📚', 字: '書庫の本を開く', 押す: function () { 道具.画面.ページを見せる('知識の書庫'); 道具.知らせ.出す('本を開いて、上の「✏ いっしょに直す」を押してね'); } });
-    部.ボタン(列, { 絵: '＋', 字: '新しい紙', 押す: 白い紙 });
     部.ボタン(列, { 絵: '🖍', 字: 'れんしゅうの紙', 押す: function () { var P = 新しい紙('れんしゅうの紙', れんしゅう, null); 目次.filter(function (x) { return x.名 === 'れんしゅうの紙'; }).forEach(function (x) { 蔵.書く('紙/' + x.id, null); delete 手元[x.id]; 目次 = 目次.filter(function (y) { return y !== x; }); }); 置く(P); 紙を出す(P); } });
-    部.ボタン(列, { 絵: '📝', 字: '下書きをお願い', 押す: function () { 頼み欄.hidden = !頼み欄.hidden; 頼み開く = false; if (!頼み欄.hidden) 一覧欄.focus(); } });
     // 下書きをまとめてお願い: 1行が1枚。書いているあいだも、できた順に下の一覧へ
     var 頼み欄 = 要('div', 'ik-頼', 棚面); 頼み欄.hidden = !頼みかけ && !頼み開く; 要('div', '', 頼み欄, '1行に1枚ずつ書いてね（10枚まで）。できた順に下に並ぶよ。'); 頼み欄.firstChild.style.cssText = 'font-size:13px;color:var(--薄い文字)';
     var 一覧欄 = 要('textarea', '', 頼み欄); 一覧欄.placeholder = '北海道1泊2日の旅のしおり\n忘年会のお知らせ'; 一覧欄.setAttribute('aria-label', '下書きの一覧'); 一覧欄.value = 頼みかけ; 一覧欄.addEventListener('input', function () { 頼みかけ = 一覧欄.value; });
@@ -597,7 +599,9 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
 
   var 見えてる = false; 話の見た目();
   return {
-    見えた: function () { 見えてる = true; if (紙) { 描く(); return; } var id = 蔵.読む('今の紙', ''), P = id && 取る(id); if (P) 紙を出す(P); else 棚を見せる(); },
+    見えた: function () { 見えてる = true; if (紙) { 描く(); return; } var id = 蔵.読む('今の紙', ''), P = id && 取る(id), x = 目次.filter(function (y) { return y.id === id; })[0];
+      if (P && 道具.画面.一つ窓か() && x && Date.now() - x.時 > 30 * 60e3) P = null; // 小窓の1つ窓は「何を作る？」の札を通らないので、間があいたら はじめの一覧（同じ4つと前の紙）から
+      if (P) 紙を出す(P); else 棚を見せる(); },
     隠れた: function () { 見えてる = false; 頼み開く = false; if (紙) { 編集を閉じる(true); 覚える(紙); } if (話し中 || 切.途中か()) { var 残 = 切.途中か(); 話を止める(残); } },
     相手が替わった: function () { if (!紙 && !棚面.hidden && 見えてる) 棚を見せる(); },
     下書きを置く: 下書きを置く, 下書きを開く: 下書きを開く, 下書きが動いた: function () { if (!紙 && !棚面.hidden && 列箱 && 列箱.isConnected) 下書き列を描く(); },
