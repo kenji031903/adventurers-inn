@@ -30,7 +30,7 @@
 //    → 場 = { 根, 床, 壁:{奥,手前,左,右}, 置く(要素, {x,y,z,高さ,幅,影}) → 板, 動かす(板, x, y, 秒), 大きさ(板, 倍), 姿勢(板, {上, 前, 影}), 板の今(板),
 //             寄る(板), 戻す(), 寄せ中(), 見方(), 回す(角), 合わせる(), 消す() }   （x, y は 0〜1 の割合）
 // 版6（12-23 重さ）: 板の場所は left/top ではなく translate で。歩いている間も置き直しの計算と塗り直しが起きない
-土台.塊を登録({ 名前: '立体の部屋', 版: 'v12', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '立体の部屋', 版: 'v13', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   'use strict';
   function 要(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
   function 挟む(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -53,16 +53,34 @@
     var 番 = c._焼 = (c._焼 || 0) + 1;
     return createImageBitmap(元).then(function (b) { if (番 !== c._焼) { b.close(); return c; } if (c.width !== b.width) c.width = b.width; if (c.height !== b.height) c.height = b.height; c.getContext('bitmaprenderer').transferFromImageBitmap(b); return c; });
   }
+  // 版13（12-24 けんじ「読み込みをとにかく極力早く」）: 絵の大きさは ファイルの頭の字だけで分かる。前は大きさを知るためだけに 元の大きさで1回ほどき、もう1回 小さくほどいていた。同じ絵で同じ大きさの面（箱の左右など）も1回で済ませる
+  var 寸たち = {}, 小たち = {};
+  function 寸を読む(画) {
+    return 寸たち[画] = 寸たち[画] || 束を読む(画).then(function (b) { return b.slice(0, 32).arrayBuffer(); }).then(function (a) {
+      var d = new DataView(a), 字 = function (i) { return String.fromCharCode(d.getUint8(i), d.getUint8(i + 1), d.getUint8(i + 2), d.getUint8(i + 3)); }, w = 0, h = 0;
+      if (a.byteLength >= 30 && 字(0) === 'RIFF' && 字(8) === 'WEBP') {
+        if (字(12) === 'VP8X') { w = 1 + d.getUint16(24, true) + (d.getUint8(26) << 16); h = 1 + d.getUint16(27, true) + (d.getUint8(29) << 16); }
+        else if (字(12) === 'VP8 ') { w = d.getUint16(26, true) & 0x3fff; h = d.getUint16(28, true) & 0x3fff; }
+        else if (字(12) === 'VP8L') { var v = d.getUint32(21, true); w = (v & 0x3fff) + 1; h = (v >>> 14 & 0x3fff) + 1; }
+      }
+      if (!w || !h) throw new Error('寸'); return { naturalWidth: w, naturalHeight: h };
+    }).catch(function () { delete 寸たち[画]; return 絵を読む(画); });
+  }
+  function 小さく読む(画, q) {
+    var k = 画 + '|' + q; if (小たち[k]) return 小たち[k];
+    var p = 小たち[k] = 束を読む(画).then(function (b) { return createImageBitmap(b, { resizeWidth: q[0], resizeHeight: q[1], resizeQuality: 'high' }); });
+    p.then(function (b) { setTimeout(function () { delete 小たち[k]; b.close(); }, 4000); }, function () { delete 小たち[k]; }); return p;
+  }
   function 絵布(cls, 親, 画, 横, 縦, 暗) {
     var 見せる = 要('canvas', cls, 親), c = document.createElement('canvas'); 見せる.width = 見せる.height = 1; 見せる.setAttribute('data-画', 画);
     function 大きさ(i) { var k = Math.min(1.6, i.naturalWidth / 横, 4096 / Math.max(横, 縦)); if (k * 横 < 24) k = 24 / 横; return [Math.max(2, Math.round(横 * k)), Math.max(2, Math.round(縦 * k))]; }
     function 済んだ() { c.width = c.height = 0; 見せる.setAttribute('data-済', ''); }
     function 暗く(x) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(12,5,0,' + 暗 + ')'; x.fillRect(0, 0, c.width, c.height); }
-    絵を読む(画).then(function (i) {
+    (裏で ? 寸を読む(画) : 絵を読む(画)).then(function (i) {
       if (!i) return; var q = 大きさ(i);
       function ここで描く(元) { c.width = q[0]; c.height = q[1]; var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(元, 0, 0, q[0], q[1]); if (暗) 暗く(x); 焼く(見せる, c).then(済んだ); }
       if (!裏で) { ここで描く(i); return; }
-      束を読む(画).then(function (b) { return createImageBitmap(b, { resizeWidth: q[0], resizeHeight: q[1], resizeQuality: 'high' }); }).then(function (小) { if (暗) { ここで描く(小); 小.close(); return; } 見せる.width = 小.width; 見せる.height = 小.height; 見せる.getContext('bitmaprenderer').transferFromImageBitmap(小); 済んだ(); }).catch(function () { ここで描く(i); });
+      小さく読む(画, q).then(function (小) { if (暗) { ここで描く(小); return; } return createImageBitmap(小).then(function (写) { 見せる.width = 写.width; 見せる.height = 写.height; 見せる.getContext('bitmaprenderer').transferFromImageBitmap(写); 済んだ(); }); }).catch(function () { 絵で読む(画).then(function (g) { if (g) ここで描く(g); }); });
     });
     return 見せる;
   }
