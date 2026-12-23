@@ -231,6 +231,13 @@ textarea.部-欄の中{resize:vertical}
 /* 絵日記・石ころ（版1） */
 .is-石{font-size:72px;text-align:center;margin:24px 0 8px;line-height:1}
 .is .部-対 .部-ボ{flex:none}
+.is-案内{text-align:center;font-size:14px;margin:12px 0 4px}
+.is-板{position:relative;width:min(260px,80%);aspect-ratio:1;margin:6px auto 12px;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer;border-radius:16px;background:rgba(122,79,31,.08)}
+.is-板 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.is-板 polyline{fill:none;stroke:#b9772b;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.is-点{width:18px;height:18px;border-radius:50%;background:#7a4f1f;pointer-events:none}
+.is-点[data-済]{background:#d08a2f;box-shadow:0 0 0 9px rgba(208,138,47,.28)}
+.is-板[data-止]{opacity:.5;pointer-events:none}
 /* 動く絵・試着室（版1） */
 .動-絵[hidden],.動-静止[hidden]{display:none!important}
 .動-絵,.動-静止{display:block;max-width:100%;max-height:100%;margin:0 auto;object-fit:contain}

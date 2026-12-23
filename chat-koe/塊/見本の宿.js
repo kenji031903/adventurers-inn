@@ -16,7 +16,7 @@
 // 版3: 宿の部屋（読むだけ）の見本にも答える。
 // 版2: 質問箱（質問と🧪試し）・🔑 API の残り・ストックのまとめにも答える。
 // 本物の宿には何も書かない。ここで足した話は、この端末の中だけに残る。
-土台.塊を登録({ 名前: '見本の宿', 版: 'v22', 道具: ['口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '見本の宿', 版: 'v23', 道具: ['口'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 見本の予定 = null, 見本の板 = null;
   function 見本の月(m) {
     function 二(n) { return ('0' + n).slice(-2); }
@@ -164,6 +164,8 @@
     ふくろを読む: function () { return 見本ふくろ ? { 有: true, ふくろ: JSON.parse(JSON.stringify(見本ふくろ)) } : { 有: false }; },
     ふくろを作る: function (d) { 見本ふくろ = { 反復: d.反復, 塩: d.塩, 確かめ: d.確かめ, 本: d.本, 版: 1, 指: [] }; return { 版: 1 }; },
     ふくろを書く: function (d) { if (!見本ふくろ) return { 無: true, わけ: 'ふくろがない' }; if (d.前の版 !== 見本ふくろ.版) return { ぶつかった: true }; 見本ふくろ.本 = d.本; 見本ふくろ.版++; return { 版: 見本ふくろ.版 }; },
+    指を預ける: function (d) { if (!見本ふくろ) return { 無: true, わけ: 'ふくろがない' }; 見本ふくろ.指 = 見本ふくろ.指.filter(function (x) { return x.id !== d.id; }).concat([{ id: d.id, 名: d.名, iv: d.iv, 暗: d.暗 }]).slice(-6); return { 数: 見本ふくろ.指.length }; },
+    指を外す: function (d) { if (!見本ふくろ) return { 数: 0 }; 見本ふくろ.指 = 見本ふくろ.指.filter(function (x) { return x.id !== d.id; }); return { 数: 見本ふくろ.指.length }; },
     絵日記の目録: function () { var 日 = {}, 升 = {}; [0, 1, 3].forEach(function (n, i) { var d = 時(n * 24).slice(0, 10), 写 = i === 2 ? [] : i === 0 ? [d + '_120000.webp', d + '_120500.webp'] : [d + '_120000.webp']; 日[d] = { 題: ['（見本）宿の新しい窓', '（見本）散歩', '（見本）雨の日'][i], 写真: 写, 表紙: 写[0] || '', 初め: '今日は新しい宿の窓を開いてみたよ。', タグ: ['日記', '見本'], 天気: ['晴れ', 'くもり', '雨'][i], 更新: 1765900000000 + n }; if (写[0]) 升[d] = { 名: 写[0], u: 'data:image/svg+xml;base64,' + 見本の絵(写[0], 48) }; }); Object.keys(見本の日記).forEach(function (d) { 日[d] = { 題: d, 写真: 見本の写真(見本の日記[d]), 初め: 見本の日記[d].replace(/^---[\s\S]*?---\n?/, '').slice(0, 40), 更新: 見本の日記[d].length }; }); return { 目録: { 日: 日 }, at: 時(0), 升: 升 }; },
     絵日記の1日: function (d) { var 日 = String(d.日 || ''), 前 = 時(24).slice(0, 10); if (見本の日記[日] != null) return { 文: 見本の日記[日], 更新: 見本の日記[日].length }; return { 文: '---\ntitle: ' + 日 + '\ntags: [日記, 見本]\nweather: 晴れ\nmood: ふつう\n---\n# （見本）' + 日 + '\n今日は新しい宿の窓を開いてみたよ。\n思ったより==🟢速かった==。\n\n![[' + 日 + '_120000.webp]]\n![[' + 日 + '_120500.webp]]\n\n- **散歩** した\n- [x] 写真を2枚\n\n> 前の日は [[' + 前 + ']]\n\nまた明日。', 更新: 1765900000000 }; },
     絵日記の写真: function (d) { var b = 見本の絵(String(d.名 || ''), 200); if (d.長さ) return { b64: b, mime: 'image/svg+xml', 全体: atob(b).length, 次: -1 }; var 半 = Math.ceil(b.length / 8) * 4, 始 = +d.始め || 0; return 始 ? { b64: b.slice(半), mime: 'image/svg+xml', 次: null } : { b64: b.slice(0, 半), mime: 'image/svg+xml', 次: 1 }; },
