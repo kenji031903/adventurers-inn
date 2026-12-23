@@ -93,29 +93,38 @@ public final class FloatService extends Service {
         buildLantern();
         login = new LoginKeep(this);
         registerReceiver(screenOn, new android.content.IntentFilter(Intent.ACTION_USER_PRESENT)); // 画面のロックを外した時
-        android.content.IntentFilter pf = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF); pf.addAction(Intent.ACTION_SCREEN_ON); pf.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
-        pf.addAction(Intent.ACTION_BATTERY_LOW); pf.addAction(Intent.ACTION_BATTERY_OKAY); pf.addAction(Intent.ACTION_POWER_CONNECTED); pf.addAction(Intent.ACTION_POWER_DISCONNECTED);
-        registerReceiver(power, pf); checkEco();
+        android.content.IntentFilter pf = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF); pf.addAction(Intent.ACTION_SCREEN_ON); pf.addAction(Intent.ACTION_BATTERY_CHANGED);
+        battery(registerReceiver(power, pf)); checkEco(); // 電池の知らせは、登録した時に今の量が返る
         login.restoreThen(() -> { refreshNote(); web.loadUrl(BuildConfig.INN_URL); }); // 閉じても、ログインの印を戻してから宿を開く
     }
     private LoginKeep login;
 
     // ---------- v3.2 電池（12-23 けんじ「スマホのバッテリー消費が急激に上がった」）: 画面が消えている間は動く子も止める。
-    //   節電（⚙ 小窓の「🔋 節電」か、スマホの省電力か、充電していなくて20％以下）の間は、動く子は ときどきだけ動く
     private boolean screenOff;
     private final android.content.BroadcastReceiver power = new android.content.BroadcastReceiver() {
         @Override public void onReceive(android.content.Context c, Intent i) {
             String a = i.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(a) || Intent.ACTION_SCREEN_ON.equals(a)) { screenOff = Intent.ACTION_SCREEN_OFF.equals(a); main.removeCallbacks(letGoMic); if (screenOff) { stopWalk(); main.postDelayed(letGoMic, 20000); } mascotState(lastFloats); Log.i(TAG, "KOMADO_SCREEN " + (screenOff ? "off" : "on")); }
+            if (Intent.ACTION_BATTERY_CHANGED.equals(a)) battery(i);
             checkEco();
         }
     };
-    private void checkEco() {
-        boolean e = prefs.eco(), save = false, low = false;
-        try { save = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode(); } catch (Exception ignored) { }
-        try { android.os.BatteryManager b = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE); int p = b.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY); low = p > 0 && p <= 20 && !b.isCharging(); } catch (Exception ignored) { }
-        boolean on = e || save || low; if (mascot != null) mascot.eco(on); Log.i(TAG, "KOMADO_ECO " + on + " (" + e + " " + save + " " + low + ")");
+    // v3.4（12-23 けんじ「1ループを終えたら止まっちゃってる。ループするようにしたい」「20%以下で効くよとかそういう設定もできるように」）:
+    //   休むのは ⚙ 設定 → 🔋 節電 の「マスコットを ときどき休ませる」で選んだ時だけ。off = ずっとくり返す（はじめ）・low = 充電していなくて ecoPct％以下・always = いつも。スマホの省電力では休まない
+    private int batLevel = -1; private boolean batPlugged, ecoOn;
+    private void battery(Intent i) {
+        if (i == null) return; int l = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), m = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+        if (l >= 0 && m > 0) batLevel = Math.round(l * 100f / m); batPlugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
     }
+    private void checkEco() {
+        String m = prefs.ecoMode(); int pct = prefs.ecoPct();
+        boolean on = "always".equals(m) || "low".equals(m) && batLevel >= 0 && batLevel <= pct && !batPlugged;
+        if (mascot != null) mascot.eco(on);
+        if (on != ecoOn || batLogged == null || !batLogged.equals(m + pct)) { ecoOn = on; batLogged = m + pct; Log.i(TAG, "KOMADO_ECO " + on + " (" + m + " " + pct + "% / " + batLevel + "% " + batPlugged + ")"); }
+    }
+    private String batLogged;
+    /** 宿の 🔋 節電 の画面へ: 今の電池と、休んでいるか */
+    String ecoState() { return "{\"level\":" + batLevel + ",\"charging\":" + batPlugged + ",\"on\":" + ecoOn + "}"; }
 
     @Override public int onStartCommand(Intent i, int flags, int startId) {
         if (i != null && i.getBooleanExtra("picked", false)) return START_REDELIVER_INTENT; // 選んだ写真を読む許しを受けとるだけ（PickActivity）
@@ -814,7 +823,7 @@ public final class FloatService extends Service {
         if ("mascot".equals(k) || "mascotImage".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }
         if ("mascotScale".equals(k)) scaleFromInn();
         if ("mascotMotion".equals(k)) applyMotion();
-        if ("eco".equals(k)) checkEco();
+        if ("ecoMode".equals(k) || "ecoPct".equals(k)) checkEco();
         if ("mascotShown".equals(k)) showFloats(!panelOpen && !fullMode);
     }
 

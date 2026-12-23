@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v32', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v33', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -42,6 +42,8 @@
       if (橋() && 呼ぶ('copy', [String(t)]) !== undefined) return Promise.resolve(true);
       return navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(String(t)).then(function () { return true; }, function () { return false; }) : Promise.resolve(false);
     },
+    // 電池（12-23 小窓 v3.4 の ecoState）: {量, 充電}。まだない小窓・ブラウザでは null
+    電池: function () { var v = 読む(呼ぶ('ecoState'), null); return v && +v.level > 0 ? { 量: +v.level, 充電: v.charging === true } : null; },
     // 閉じる: 一つ窓（小窓の浮く窓）で ✕ を押したとき。小窓を後ろへ下げる
     閉じる: function () { return 呼ぶ('close') !== undefined; },
     // 🔔 知らせるアプリ（12-23 小窓 v3.4 の NotiBox）。使うのは アプリの知らせ の塊だけ。LINE と同じ合言葉を1つ目に付ける。中身はスマホの中だけ
@@ -168,7 +170,7 @@
   // ⚙ 設定の「小窓」の段: 小窓アプリの設定も、宿の設定の窓1つから変える（鍵は橋の一覧の getSetting / setSetting）
   var 部 = 道具.部品;
   var 段 = 道具.設定.置く({ 名前: '小窓', 絵: '📱', 見えた: 小窓の段を描く });
-  var 入切 = [['hanashi', '🗨 おしゃべり'], ['handsFree', '🎙 ハンズフリー'], ['earOnly', '🎧 イヤホンのときだけ鳴らす'], ['eco', '🔋 節電（浮かぶ子は ときどきだけ動く。小窓 v3.2 から）']];
+  var 入切 = [['hanashi', '🗨 おしゃべり'], ['handsFree', '🎙 ハンズフリー'], ['earOnly', '🎧 イヤホンのときだけ鳴らす']];
   // 版16（12-21 ケンジ「宿で音が出ない。設定では鳴る様にしてあるはず」）: 🎵 BGM・🔊 声で読む・💭 ひとりごと は、前は小窓アプリの設定に書くだけで
   //   宿のどこも読んでいなかった。宿じゅうの入り切り（しまう 共/音:BGM・音:読む・音:ひとりごと）にして、BGM・チャット・マスコットが読む。
   //   ブラウザ（Chrome）でもこの段に出す。小窓では、アプリに覚えていた入り切りを開いた時に1回うつす（決めた物が宿でも効く）
@@ -256,15 +258,14 @@
   function 小窓の段を描く() {
     段.innerHTML = '';
     音の段(段);
-    if (!橋()) { 部.空(段, '小窓アプリの中で開くと、ここで小窓の設定（浮かぶ子の数や大きさ・節電）も変えられるよ。'); return; }
+    if (!橋()) { 部.空(段, '小窓アプリの中で開くと、ここで小窓の設定（浮かぶ子や大きさ）も変えられるよ。'); return; }
     var 今 = 道具.小窓.設定ぜんぶ() || {};
     部.見出し(段, '入れる・切る');
     入切.forEach(function (x) { 部.スイッチ(段, { 字: x[1], 値: !!今[x[0]], 変わる: function (b) { 道具.小窓.設定を書く(x[0], b); } }); });
+    部.ボタン(段, { 字: '節電（マスコットの動きなど）', 絵: '🔋', 押す: function () { 道具.設定.開く('節電'); } });
     部.見出し(段, '浮かぶ子');
     var 子の帯 = 部.帯(段);
     ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].forEach(function (n) { var b = 部.ボタン(子の帯, { 字: n, 形: '小', 押す: function () { 道具.小窓.設定を書く('mascot', n); 動く子にする(覚えた服(n)); 小窓の段を描く(); } }); if (今.mascot === n) b.setAttribute('aria-current', 'true'); });
-    var 数の帯 = 部.帯(段); 部.様子(数の帯, '数');
-    [1, 2, 3, 4].forEach(function (n) { var b = 部.ボタン(数の帯, { 字: String(n), 形: '小', 押す: function () { 道具.小窓.設定を書く('mascotCount', n); 小窓の段を描く(); } }); if (+今.mascotCount === n) b.setAttribute('aria-current', 'true'); });
     var 大の帯 = 部.帯(段); 部.様子(大の帯, '大きさ ' + Math.round((今.mascotScale || 1) * 100) + '%（🎀 マスコットの大きさと同じ）');
     [['小さく', -0.25], ['大きく', 0.25]].forEach(function (x) { 部.ボタン(大の帯, { 字: x[0], 形: '小', 押す: function () { var v = Math.max(0.7, Math.min(4, Math.round(((+今.mascotScale || 1) + x[1]) * 100) / 100)); 道具.小窓.設定を書く('mascotScale', v); 宿へ大きさ(v); } }); });
     // 版14（12-21 ケンジ「マスコットを動くモーションの子から選べるように。たまに歩いたり寝たり」）: 動く子（絵/動く服 の透明な動画）

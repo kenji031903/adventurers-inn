@@ -20,6 +20,8 @@ final class Bridge {
     @JavascriptInterface public boolean komadoMode() { return !s.isFullMode(); }
     @JavascriptInterface public String getSetting(String k) { return s.prefs.getJson(k); }
     @JavascriptInterface public String getSettings() { return s.prefs.all().toString(); }
+    /** v3.4 🔋 節電: {level, charging, on}。これがある小窓は ecoMode・ecoPct で決まる */
+    @JavascriptInterface public String ecoState() { return s.ecoState(); }
     @JavascriptInterface public boolean setSetting(String k, String json) { s.prefs.put(k, json); ui(() -> s.settingChanged(k)); return true; }
     @JavascriptInterface public boolean close() { ui(s::closePanel); return true; }
     /** 宿をまるごと開く（小窓のメニューの「ホーム」）。重ね窓を閉じて、小窓のアプリの画面を前に出す */
