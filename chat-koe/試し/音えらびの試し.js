@@ -63,6 +63,7 @@ async function 宿(b, 声ある) {
     await t.秘(`手ぶら.開いた=false;手ぶら.話した=0;ささやく(false)`); 見る('愛莉のはじめは 前の宿のささやき', !!await t.鳴る(x => x.長 > 10 && x.長 < 12) && t.品.includes('ささやき.mp3'), await t.音()); await t.秘(`地.言う間=0;ふぅー(false)`); 見る('愛莉の短い ふぅー', !!await t.鳴る(x => x.長 > .9 && x.長 < 1.2) && t.品.includes('吐息_短.mp3'));
     await t.押す('.秘-バー [data-秘-音えらび]'); 見る('愛莉の部屋の棚は4つ', await t.p.locator('[data-音棚]').count() === 4); await t.押す('[data-音棚="ささ"]'); await t.消す(); await t.押す('[data-音品="息"]'); 見る('愛莉の新しいささやき', !!await t.鳴る(x => x.長 > 3.5 && x.長 < 6 && x.右 > x.左 * 8, 12000)); await t.撮('7_愛莉');
     await t.押す('[data-音もどる]'); await t.押す('[data-音棚="ふぅ"]'); await t.押す('[data-音品="声短"]'); 見る('まだ無い声は わけを言う', await t.p.waitForFunction(() => /パソコン/.test(document.querySelector('.部-選びの様子').textContent), null, { timeout: 5000 }).then(() => true, () => false)); await t.撮('8_まだ');
+    await t.秘(`えらびを閉じる();閉じる()`); await t.秘(`開く('セツナ')`); await t.秘(`clearTimeout(愛.時計);添い寝を始める('耳かき')`); await t.p.waitForTimeout(500); await t.消す(); await t.秘(`手ぶら.開いた=false;手ぶら.話した=0;ささやく(false)`); 見る('パソコンが寝ていても、セツナは もう声のあるセリフをささやく', !!await t.鳴る(x => x.長 > 3.5 && x.長 < 6 && x.右 > x.左 * 8, 12000) && /がんばりすぎてない/.test(await t.秘(`吹.textContent`)), await t.音());
     await t.秘(`おやすみ画面()`); 見る('おやすみで札も閉じる', await t.秘(`!えらび && 地===null`)); 見る('愛莉: まちがいなし', !t.誤.length, t.誤); await t.c.close();
   })()]);
   await b.close(); console.log(落ち ? '落ち ' + 落ち : 'ぜんぶ通った'); process.exit(落ち ? 1 : 0);
