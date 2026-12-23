@@ -40,6 +40,8 @@ final class Bridge {
     @JavascriptInterface public boolean stopSpeak() { ui(s::stopSpeak); return true; }
     /** 12-21 v2.5 Android の音声認識（ボイスメモが混んだ時のスマホの文字起こし）。字は window.__ykHeard(字, 決まりか)、終わりは __ykListenEnd(わけ) */
     @JavascriptInterface public boolean listenStart(String lang) { ui(() -> s.listenStart(lang)); return true; }
+    /** 12-23 v3.4 マイクの様子（JSON {call, silenced, recs, fg, listening}）。声が届かない時の わけ に使う */
+    @JavascriptInterface public String micState() { return s.micState(); }
     @JavascriptInterface public boolean listenStop() { ui(s::listenStop); return true; }
     /** 12-21 v2.6 コピーした画像を読む（浮いている窓の WebView は貼りつけで画像を渡さないため）。{"type","b64","name"} か {"わけ"} */
     @JavascriptInterface public String clipImage() {
