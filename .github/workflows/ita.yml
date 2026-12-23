@@ -1,0 +1,49 @@
+# 板の下が透ける形の試し（12-23）。結果は ita-（回せる部屋）と ita-0（ふつうの部屋）の枝
+name: 小窓の板の試し
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ita.yml', '.github/ita-test.sh']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: ita, cancel-in-progress: true }
+jobs:
+  ichi:
+    strategy: { fail-fast: false, matrix: { include: [ { ban: ita-1, api: 34 }, { ban: ita-0, api: 34 } ] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: matrix.ban == 'mae'
+        run: git checkout 2eb73be -- komado-app chat-koe
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: 組み立て
+        working-directory: komado-app
+        run: |
+          gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line
+          mkdir -p ../out && cp app/build/outputs/apk/debug/*.apk ../out/komado2-debug-mihon.apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: エミュレータで試す
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: RITTAI=$([ '${{ matrix.ban }}' = ita-0 ] && echo 0 || echo 1) timeout 900 bash .github/ita-test.sh || true
+      - name: 枝に置く
+        if: always()
+        run: |
+          cd out && git init -q -b ${{ matrix.ban }} . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          rm -f *.apk; echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > 元.txt
+          git add -A && git commit -qm "小窓の場所の試し ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ${{ matrix.ban }}
