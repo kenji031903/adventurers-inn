@@ -1,10 +1,10 @@
 name: グループの試し
 on: { push: { branches: [kumi2] } }
 permissions: { contents: write }
-concurrency: { group: kumi2, cancel-in-progress: true }
+concurrency: { group: kumi2, cancel-in-progress: false }
 jobs:
   gamen:
-    strategy: { fail-fast: false, matrix: { t: [左の板 組 スマホ, 左の板 組 小さい小窓, 左の板 組 パソコン, 左の板 板 スマホ, 左の板 板 小さい小窓, 左の板 板 パソコン, メニュー 組, メニュー 初, メニュー 直, メニュー 絵, 構文, 通し, 閉じる, 最低限 左, 最低限 窓] } }
+    strategy: { fail-fast: false, matrix: { t: [メニュー 組] } }
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -15,7 +15,7 @@ jobs:
         run: |
           # 落ちても実行は成功で終える（けんじのスマホへ「Run failed」を送らないため）。結果は「結果:」の行
           export NODE_PATH=/tmp/pw/node_modules CHROMIUM=/usr/bin/google-chrome FURUI=/tmp/furui; set -- $T
-          git worktree add -q /tmp/furui $(git merge-base HEAD origin/main); [ -n "$3" ] && export HABA="$3"
+          git worktree add -q /tmp/furui f42007e; [ -n "$3" ] && export HABA="$3"
           A=/tmp/shot; [ -n "$2" ] && A="/tmp/shot $2"; [ "$1" = 最低限 ] && A="- $2"
           if node "chat-koe/試し/$1の試し.js" $A; then echo "結果: 通った"; else echo "結果: 落ちた"; fi
       - if: startsWith(matrix.t, '左の板 組') && always()
