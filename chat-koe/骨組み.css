@@ -51,9 +51,14 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .宿マ svg{width:22px;height:22px;display:block;pointer-events:none}
 .宿マ .宿マ-止,.宿マ[data-録る="1"] .宿マ-絵{display:none}
 .宿マ[data-録る="1"] .宿マ-止{display:block}
-button.宿マ.宿マ[data-録る="1"]{background:#c0392b!important;border-color:#7a1f16!important;color:#fff!important;animation:宿マ-脈 1.6s ease-in-out infinite}
-@keyframes 宿マ-脈{50%{box-shadow:0 0 0 5px #c0392b55}}
-html[data-軽く] .宿マ[data-録る="1"]{animation:none}
+button.宿マ.宿マ[data-録る="1"]{background:#c0392b!important;border-color:#7a1f16!important;color:#fff!important;box-shadow:0 0 0 calc(var(--声,0)*10px) #c0392b66!important;transition:box-shadow .12s linear} /* 輪は 声が本当に入っている時だけ動く（--声 は 入力欄 の 光る） */
+button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!important;border-color:#5a4630!important} /* 音が届いていない: 赤くしない */
+.宿マ[data-開く="1"]{opacity:.6;outline:2px dashed #c0392b;outline-offset:2px}
+.土台-声の札{display:flex;align-items:center;gap:8px;flex:1 0 100%;box-sizing:border-box;margin:4px 0;padding:6px 10px;border-radius:8px;border:1px solid #c8ab6c;background:#fff8e6;color:#4a3520;font-size:13px;line-height:1.45}
+.土台-声の札[hidden],.土台-声の札 .部-ボ[hidden]{display:none!important}
+.土台-声の札>span{flex:1;min-width:0}
+.土台-声の札 .部-ボ{flex:none;min-height:40px}
+.土台-声の札.dm-札{position:fixed;z-index:2147483000;width:276px;margin:0;box-shadow:0 2px 6px #0003}
 .nyu-マ,.nyu-送,.nyu-会,.nyu-荷{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
 .nyu-送{margin-left:auto}
 .nyu-状{font-size:13px;color:var(--薄い文字)}
@@ -1931,12 +1936,16 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .sd-暦の全文の行{font-size:13px;line-height:1.5;opacity:.88;overflow-wrap:anywhere}
 .yb[data-着せ=スレート] .sd-暦の全文{background:#ffffff10}
 
-/* メニュー v9（12-22）: 📲 入っているアプリから選ぶ */
-.mn-絞り{display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid #0003;font:inherit;font-size:14px;background:#fffdf6;color:#2e1a0b}
-.mn-アプリ表{max-height:280px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
-.mn-アプリの行{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:7px 10px;border-radius:10px;border:1px solid #ffffff2e;background:#ffffff1a;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.mn-アプリの名{font-size:14px;font-weight:700}
-.mn-アプリのパ{font-size:10.5px;opacity:.65;word-break:break-all}
+/* 部品 v19（12-23）: アプリ選び（メニューの 📲 入っているアプリから選ぶ・🔔 知らせるアプリを選ぶ）。地は透かさない。字は薄くしない */
+.部-アプリ絞り{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--枠);font:inherit;font-size:16px;background:var(--面);color:var(--文字)}
+.部-アプリ表{max-height:300px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:5px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
+.部-アプリ{flex:0 0 auto;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 10px;border-radius:10px;border:1px solid var(--枠);background:var(--面);color:var(--文字);font:inherit;text-shadow:none;text-align:left;cursor:pointer}
+.部-アプリの絵{flex:0 0 32px;height:32px;font-size:24px;line-height:32px;text-align:center}.部-アプリの絵 img{display:block;width:32px;height:32px;object-fit:contain}
+.部-アプリの体{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.部-アプリの名{font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.部-アプリのパ{font-size:11px;line-height:1.3;word-break:break-all}
+.部-アプリの印{flex:none;font-size:13px;font-weight:700;white-space:nowrap}
+.部-アプリ無し{padding:8px 10px;border-radius:10px;background:var(--面);color:var(--文字)}
 /* ボイスメモ v6: どの道で字にしたかの小さな印（⚡ Groq・☁ Cloudflare・📱 スマホ・🏠 宿のサーバー） */
 .vm-道{margin-left:6px;font-size:11px;opacity:.55;vertical-align:middle}
 /* 窓の枠 v12: ‹ 戻る */
@@ -2196,7 +2205,7 @@ html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) +
 .awa-届下[data-種=不]{color:#a2442f}
 .awa-届下 button{min-height:32px;padding:0 10px;border:1px solid currentColor;border-radius:9px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
 .awa-届下 button:disabled{opacity:.5}
-/* グループ（部品 版20・メニュー 版12）: 重ね絵 = 中の先頭2つの絵を少しずらして重ねた印。大きさは字の大きさ（em）で決まる */
+/* グループ（部品 版21・メニュー 版13）: 重ね絵 = 中の先頭2つの絵を少しずらして重ねた印。大きさは字の大きさ（em）で決まる */
 .部-重ね{position:relative;display:inline-block;flex:0 0 auto;width:1.55em;height:1.4em;font-size:26px;line-height:1}
 .部-重ねの絵{position:absolute;width:1em;height:1em;display:flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;overflow:visible}
 .部-重ねの絵 img{width:100%;height:100%;object-fit:contain;display:block}
