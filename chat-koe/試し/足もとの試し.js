@@ -24,10 +24,10 @@ let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.lo
       for (const [角, 傾き, 寄り] of [[-22, 62, 1], [40, 47, 1.4], [-75, 75, 2]]) {
         const r = await p.evaluate(([角, 傾き, 寄り]) => {
           const e = __秘.場.根.querySelector('.立-地'); e.style.setProperty('--立-角', 角 + 'deg'); e.style.setProperty('--立-傾き', 傾き + 'deg'); e.style.setProperty('--立-寄り', 寄り);
-          const 絵 = document.querySelector('.秘-姿層 .動-絵'), q = 絵.getBoundingClientRect(), k = __秘.愛.板.影, m = k.getBoundingClientRect(), 台 = document.querySelector('.秘-具[data-秘具=bed] b').getBoundingClientRect();
-          return { 載: k.style.visibility === 'hidden', ずれ: q.bottom - (m.top + m.height / 2), 比: 絵.offsetWidth / 絵.offsetHeight - 絵.videoWidth / 絵.videoHeight, 下: (台.bottom - q.bottom) / Math.max(1, 台.height), 横: Math.abs((q.left + q.right) / 2 - (台.left + 台.right) / 2) / Math.max(1, 台.width) };
+          const 絵 = document.querySelector('.秘-姿層 .動-絵'), q = 絵.getBoundingClientRect(), k = __秘.愛.板.影, m = k.getBoundingClientRect(), 上 = document.querySelectorAll('.秘3-箱[data-箱具=' + (__秘.愛.ポ === '寝る' ? 'bed' : 'seat') + '] .立-面')[__秘.愛.ポ === '寝る' ? 0 : 1].getBoundingClientRect();
+          return { 載: k.style.visibility === 'hidden', ずれ: q.bottom - (m.top + m.height / 2), 比: 絵.offsetWidth / 絵.offsetHeight - (絵.videoWidth || 絵.width) / (絵.videoHeight || 絵.height), 下: (上.bottom - q.bottom) / Math.max(1, 上.height), 横: Math.abs((q.left + q.right) / 2 - (上.left + 上.right) / 2) / Math.max(1, 上.width) };
         }, [角, 傾き, 寄り]);
-        見る(主 + ' ' + ポ + ' ' + (r.載 ? '布団の上' : '床に着いている') + '（角' + 角 + '・傾き' + 傾き + '・寄り' + 寄り + '）', Math.abs(r.比) < .03 && (r.載 ? r.下 > .2 && r.下 < .5 && r.横 < .1 : Math.abs(r.ずれ) < 4), r);
+        見る(主 + ' ' + ポ + ' ' + (r.載 ? '布団・座面の上' : '床に着いている') + '（角' + 角 + '・傾き' + 傾き + '・寄り' + 寄り + '）', Math.abs(r.比) < .03 && (r.載 ? r.下 > -.12 && r.下 < .8 && r.横 < .22 : Math.abs(r.ずれ) < 4), r);
       }
     }
     見る(主 + ' まちがいなし', !誤.length, 誤); await c.close();

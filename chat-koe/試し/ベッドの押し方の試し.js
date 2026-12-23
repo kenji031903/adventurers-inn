@@ -12,14 +12,14 @@ let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.lo
     r.end(b);
   });
   await new Promise(r => s.listen(0, r));
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const 組 = [['愛莉', 1], ['愛莉', 0], ['セツナ', 1], ['セツナ', 0]].filter((x, i) => !process.argv[2] || process.argv[2].includes(i)); // 例: 01 = 愛莉だけ
   for (const [主, 三] of 組) {
     const c = await b.newContext({ viewport: { width: 412, height: 840 }, serviceWorkers: 'block', hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), p = await c.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e)));
     const cd = await c.newCDPSession(p), 秘 = x => p.evaluate(x => __秘(x), x), 名 = 主 + (三 ? ' 3D ' : ' 2D ');
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/'); await p.evaluate(() => { document.addEventListener('pointerdown', e => { window.__down = e.timeStamp; }, true); document.addEventListener('pointerup', e => { window.__up = e.timeStamp; }, true); }); await p.waitForTimeout(1200); await 秘(`蔵.書く('立体','${三}');開く('${主}')`); await p.waitForTimeout(2000);
     if (await 秘(`!!場`) !== !!三) await 秘(三 ? `立体にする()` : `立体をやめる()`);
-    const 所 = () => p.evaluate(() => { const e = [...document.querySelectorAll('.秘-具[data-秘具="bed"],.秘-寝床,.秘3-押し場')].filter(e => { const r = e.getBoundingClientRect(); return !e.hidden && r.width > 20 && r.height > 20 && (e.className !== '秘3-押し場' || /ベッド/.test(e.getAttribute('aria-label'))); })[0]; const r = (e.querySelector('b') || e).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .62]; });
+    const 所 = () => p.evaluate(() => { const 箱 = document.querySelector('.秘3-ベッド .立-面'), e = 箱 || [...document.querySelectorAll('.秘-具[data-秘具="bed"],.秘-寝床')].filter(e => { const r = e.getBoundingClientRect(); return !e.hidden && r.width > 20 && r.height > 20; })[0]; const r = (箱 || e.querySelector('b') || e).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .62]; }); // 3D は ベッドの箱の布団の面（v17）
     const 指 = async (x, y, ぶれ, ms) => { const T = (type, q) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: q }); await T('touchStart', [{ x, y }]); const n = Math.max(1, Math.round(ms / 40)); for (let i = 1; i <= n; i++) { await p.waitForTimeout(ms / n); if (ぶれ) await T('touchMove', [{ x: x + ぶれ * i / n, y: y + ぶれ * .3 * i / n }]); } await T('touchEnd', []); return p.evaluate(() => [Math.round(__up - __down), !!document.querySelector('.部-ゲージ,[data-ゲージ]')]); };
     const 窓 = () => p.evaluate(() => { const w = [...document.querySelectorAll('.部-選び')], r = w[0] && w[0].getBoundingClientRect(); return [w.length, r ? Math.round(r.left) + ',' + Math.round(r.top) : '']; });
     const 閉 = async () => { await 秘(`寝室の窓を閉じる()`); await p.evaluate(() => document.querySelectorAll('.部-ゲージ,[data-ゲージ]').forEach(e => e.remove())); await p.waitForTimeout(60); };

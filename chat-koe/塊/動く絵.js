@@ -40,7 +40,7 @@
 //   描き写す時も、次のこままで何もしない（前は1秒に60回起きていた）
 // 版24（12-23 ケンジ「ミストが常に点滅」「重すぎたり」）: 布 … 立体の部屋では、透明な動画を 部屋の中に何枚も置かず、部屋の外で流して <canvas> に写す。
 //   写し終わった絵は いつも残るので、くり返しの継ぎ目・入れ替え・読みこみ待ちで 消えない。みんなの写しは1つの刻みでまとめて（話す・歩く が いれば1秒24回、立つ・座る だけなら12回）。休ませた子は最後の絵のまま止まる
-土台.塊を登録({ 名前: '動く絵', 版: 'v27', 道具: ['動く絵', '絵', 'しまう', '口', '掲示板'], 席: 'なし', 聞く: [], 出す: ['服がふえた'] }, function (道具) {
+土台.塊を登録({ 名前: '動く絵', 版: 'v28', 道具: ['動く絵', '絵', 'しまう', '口', '掲示板'], 席: 'なし', 聞く: [], 出す: ['服がふえた'] }, function (道具) {
   var 高さの上 = 640, 間 = 1000 / 15, 頭を飛ばす = 0.3;
   var 決めた色 = { 緑: [0, 255, 0], 青: [0, 0, 255], マゼンタ: [255, 0, 255], 白: [255, 255, 255], 黒: [0, 0, 0] };
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
@@ -158,9 +158,10 @@
   // 版24: 布の写し。動いている布だけを、まとめて1回で描く
   var 布たち = [], 写しの針 = 0;
   var 写しは外 = false; // 版26: 写しを任せる(true) … 刻みを使う塊が持つ（部屋の歩きや空と同じ瞬間に描く）。返りの fn を呼ぶと1回写し、動いている布があるかを返す
-  function 写しを任せる(b) { 写しは外 = !!b; if (!b) 写しを起こす(); return function () { var 動 = 0; 布たち.forEach(function (n) { if (n.動くか()) { 動 = Math.max(動, n.速い ? 2 : 1); n.描く(); } }); return 動; }; }
+  var 外を起こす = null; // 版28: 写しを任せる(true, 起こす) … 刻みが止まっている時に、新しい動く絵が出たら 起こす() で知らせる（秘密の部屋の子が 1こま目のまま止まらないように）
+  function 写しを任せる(b, 起こす) { 写しは外 = !!b; 外を起こす = b && 起こす || null; if (!b) 写しを起こす(); return function () { var 動 = 0; 布たち.forEach(function (n) { if (n.動くか()) { 動 = Math.max(動, n.速い ? 2 : 1); n.描く(); } }); return 動; }; }
   var 写しの前 = 0;
-  function 写しを起こす() { if (写しは外) return; if (!写しの針) 写しの針 = setTimeout(function () { requestAnimationFrame(写す); }, Math.max(4, (布たち.some(function (n) { return n.速い && n.動くか(); }) ? 28 : 76) - (performance.now() - 写しの前))); }
+  function 写しを起こす() { if (写しは外) { if (外を起こす) 外を起こす(); return; } if (!写しの針) 写しの針 = setTimeout(function () { requestAnimationFrame(写す); }, Math.max(4, (布たち.some(function (n) { return n.速い && n.動くか(); }) ? 28 : 76) - (performance.now() - 写しの前))); }
   function 写す(t) { 写しの針 = 0; 写しの前 = t || performance.now(); if (document.hidden || 写しは外) return; var 動 = false; 布たち.forEach(function (n) { if (n.動くか()) { 動 = true; n.描く(); } }); if (動) 写しを起こす(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) 写しを起こす(); });
   // 版25（12-23 けんじ「スマホのバッテリー消費が急激に上がった」「全力で軽くできるとこ考えてほしい」）: 詰め … 色を上・透明の濃さを下に並べた ふつうの動画（絵/動く服/詰/、作るのは 道具/詰める.js）。
@@ -211,7 +212,7 @@
     function 布に描く() {
       if (!v || v.readyState < 2) return false; var 番 = 詰 ? Math.floor(v.currentTime * 詰.こま + .02) : v.currentTime; if (番 === 写した時) return false;
       var 高 = 詰 ? v.videoHeight / 2 : v.videoHeight; if (詰 && !合わせ機()) { 詰をやめる(); return false; } 写した時 = 番;
-      if (!布) { 布 = document.createElement('canvas'); 布.className = '動-絵'; var 見た高 = 親.getBoundingClientRect().height * Math.min(3, window.devicePixelRatio || 1) * 1.25, 比 = o.布 ? Math.min(1, Math.max(300, 見た高) / (高 || 1)) : 1; 布.width = Math.round(v.videoWidth * 比); 布.height = Math.round(高 * 比); 筆 = 布.getContext('2d'); 親.appendChild(布); }
+      if (!布) { 布 = document.createElement('canvas'); 布.className = '動-絵'; var 見た高 = 親.getBoundingClientRect().height * Math.min(3, window.devicePixelRatio || 1) * 1.25, 比 = o.布 && o.布 !== '全' ? Math.min(1, Math.max(300, 見た高) / (高 || 1)) : 1; 布.width = Math.round(v.videoWidth * 比); 布.height = Math.round(高 * 比); 筆 = 布.getContext('2d'); 親.appendChild(布); }
       if (詰) { try { if (合わせ機().描く(v, 筆, 布.width, 布.height)) return true; } catch (e) { 機だめ = true; 機 = null; } 詰をやめる(); return false; }
       筆.clearRect(0, 0, 布.width, 布.height); 筆.drawImage(v, 0, 0, 布.width, 布.height); return true;
     }

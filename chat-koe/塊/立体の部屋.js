@@ -1,3 +1,7 @@
+// 版11（12-23 ケンジ「窓の外が全部同じ景色なのと、奥行き出せる？べたっと、壁感あるからさー」「秘密の部屋も同じ作りでお願い！」）: 壁・窓の外・床を貼る仕事を この塊に集めた（みんなの部屋も 秘密の部屋も 同じ部品）
+//   場.壁を貼る(名, {画, 景色: {遠, 近, 流れる}, 窓: [[x,y,幅,高]]（壁の絵の画素）, 色() , 開(), 火, 木: [明,中,暗], 押す, 額: {画, 所:[x,y,幅,高]}}) → 板 { 描く(), 空() }
+//     窓の外は 遠い景色と すぐ外の木・花の2枚。見る人の目の場所から、遠いものほど大きくずらし、窓枠の厚み（横と下）も見せる。描き直すのは 見える壁の小さい布だけ・回している間は1秒に15回まで
+//   場.床を貼る({画, 続き, 物: [{src,x,y,w,h}], 端}) … 床・敷物を1枚に、部屋の外へ続く床をもう1枚に
 // 版10（12-23 ケンジ「まだまだ重いかも」・スマホでソファの面やチャットの白い地が抜けた）: 部屋の中の絵は どれも 決まった画素の <canvas> にする。
 //   前は CSS の絵だったので、寄る・回すたびにスマホが いまの大きさで塗り直した写しをため、絵の置き場（タイル）があふれて、塗れない面が抜けていた。canvas は1枚ずつ決まった大きさで、増えない
 //   絵布(cls, 親, 画, 横, 縦, 暗) … その絵を描いた canvas。同じ絵は1回だけ読む
@@ -26,7 +30,7 @@
 //    → 場 = { 根, 床, 壁:{奥,手前,左,右}, 置く(要素, {x,y,z,高さ,幅,影}) → 板, 動かす(板, x, y, 秒), 大きさ(板, 倍), 姿勢(板, {上, 前, 影}), 板の今(板),
 //             寄る(板), 戻す(), 寄せ中(), 見方(), 回す(角), 合わせる(), 消す() }   （x, y は 0〜1 の割合）
 // 版6（12-23 重さ）: 板の場所は left/top ではなく translate で。歩いている間も置き直しの計算と塗り直しが起きない
-土台.塊を登録({ 名前: '立体の部屋', 版: 'v10', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '立体の部屋', 版: 'v11', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   'use strict';
   function 要(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
   function 挟む(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -133,6 +137,84 @@
     function 大きさ(板, k) { 板.倍 = +k || 1; 形を当てる(板); }
     // 姿勢: 上 = 台の上の高さ（px。0 なら床）、前 = 台より手前へ（px）、影 = 影の幅（0 なら はじめの幅）
     function 姿勢(板, o) { o = o || {}; 板.載 = +o.上 > 0 ? { 上: +o.上, 前: +o.前 || 0 } : null; 板.影幅 = +o.影 || 0; 形を当てる(板); }
+    // ---- 壁と窓の外（版11）
+    var 貼った = [], 紙 = null, 景の時 = 0, 景の待ち = 0, 空の割 = 620 / 771;
+    var 壁の向き = { 奥: [W / 2, 1, 0, 0, 1, D / 2, W], 手前: [W / 2, -1, 0, 0, -1, D / 2, W], 左: [D / 2, 0, -1, 1, 0, W / 2, D], 右: [D / 2, 0, 1, -1, 0, W / 2, D] }; // まん中, 目の横＝x*a+y*b, 目の前後＝x*c+y*d, 中心からの遠さ, 幅
+    // 目の場所を壁から見る: 横 = 右へどれだけ寄って見ているか, 縦 = どれだけ上から見ているか, 表 = 部屋の中を向いて見えているか
+    function 目(名) {
+      var q = 壁の向き[名], θ = 見.角 * Math.PI / 180, φ = 見.傾き * Math.PI / 180, 遠 = 1500 / Math.max(.2, 見.寄り * 合う), ex = 遠 * Math.sin(φ) * Math.sin(θ) - 視.x, ey = 遠 * Math.sin(φ) * Math.cos(θ) - 視.y;
+      var 前後 = ex * q[3] + ey * q[4] + q[5]; return { 横: 挟む((ex * q[1] + ey * q[2]) / Math.max(200, 前後), -1.3, 1.3), 縦: 挟む(遠 * Math.cos(φ) / Math.max(200, 前後), .1, 1.4), 表: 前後 > 0 };
+    }
+    function 空を描く(板) {
+      var c = 板.空布; if (!c || !板.遠) return; var m = 目(板.名), x = c.getContext('2d'), w = c.width, h = c.height, k = w / 板.幅, 開 = 板.o.開 ? 板.o.開() : 0; 板.前 = m;
+      function 層(絵, 倍, ずれ, 上, 流) { var H2 = h * 倍, W2 = 絵.naturalWidth * H2 / 絵.naturalHeight, l = (w - W2) / 2 + ずれ * k; if (流) { l = (ずれ * k - 流 * k) % W2; if (l > 0) l -= W2; for (; l < w; l += W2) x.drawImage(絵, l, 上, W2, H2); } else x.drawImage(絵, l, 上, W2, H2); }
+      x.clearRect(0, 0, w, h); 層(板.遠, 1.1, m.横 * 230, -h * (.02 + .05 * m.縦), 板.流れる ? (板.x || 0) + 1 : 0);
+      if (板.近) 層(板.近, 1.12, m.横 * 70, -h * (.14 + .04 * m.縦), 0);
+      var 色 = 板.o.色 && 板.o.色(); if (色) { x.fillStyle = 色; x.fillRect(0, 0, w, h); }
+      if (開 < .99) { x.fillStyle = 'rgba(255,255,255,' + (.13 * (1 - 開)).toFixed(3) + ')'; 板.窓.forEach(function (r) { var l = r[0] * k, b = r[2] * k; x.beginPath(); x.moveTo(l + b * .2, 0); x.lineTo(l + b * .5, 0); x.lineTo(l + b * .15, h); x.lineTo(l - b * .15, h); x.fill(); }); }
+      // 窓枠の厚み: 目と反対がわの横と、下の台が見える
+      var 木 = 板.o.木 || ['#8a5a2c', '#5e3a1a', '#2c180a'];
+      板.窓.forEach(function (r) {
+        var l = r[0] * k, b = r[2] * k, 厚 = r[2] * .22, t = (r[1] - r[2] * .6) * k, u = (r[1] + r[3]) * k, j = Math.abs(m.横) * 厚 * k + 3 * k, 下 = m.縦 * 厚 * k + 4 * k, 左 = m.横 > 0, 縁 = 左 ? l : l + b, 内 = 左 ? l + j : l + b - j, g = x.createLinearGradient(縁, 0, 内, 0);
+        g.addColorStop(0, 木[1]); g.addColorStop(.8, 木[0]); g.addColorStop(1, 木[2]); x.fillStyle = g; x.beginPath(); x.moveTo(縁, t); x.lineTo(内, t); x.lineTo(内, u - 下); x.lineTo(縁, u); x.fill();
+        g = x.createLinearGradient(0, u, 0, u - 下); g.addColorStop(0, 木[1]); g.addColorStop(.75, 木[0]); g.addColorStop(1, 木[2]); x.fillStyle = g; x.beginPath(); x.moveTo(l, u + 6); x.lineTo(l + b, u + 6); x.lineTo(l + b, u); x.lineTo(左 ? l + b : 内, u - 下); x.lineTo(左 ? 内 : l, u - 下); x.lineTo(l, u); x.fill();
+        g = x.createLinearGradient(0, t, 0, t + 60 * k); g.addColorStop(0, 'rgba(0,0,0,.4)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(l, t, b, 60 * k);
+      });
+    }
+    // 回した・寄った時: 見える壁で、目がはっきり動いた分だけ描き直す
+    function 景色を追う() {
+      if (!貼った.length) return; var 今 = performance.now(); if (今 - 景の時 < 66) { if (!景の待ち) 景の待ち = setTimeout(function () { 景の待ち = 0; 景色を追う(); }, 70); return; }
+      var 描 = 0; 貼った.forEach(function (b) { if (!b.空布 || !b.遠) return; var m = 目(b.名), 前 = b.前; if (!m.表 || 前 && Math.abs(m.横 - 前.横) < .012 && Math.abs(m.縦 - 前.縦) < .03) return; 空を描く(b); 描 = 1; }); if (描) 景の時 = 今;
+    }
+    // 壁の絵: 窓の戸・暖炉の光・額の絵を1枚に描いて、焼いて見せる。戸が動く時だけ描き直す
+    function 壁を描く(板) {
+      var i = 板.絵; if (!i) return Promise.resolve(); if (!紙) 紙 = document.createElement('canvas'); var kx = 板.幅 / i.naturalWidth * 1.05, ky = H / i.naturalHeight * 1.05; kx = Math.min(1, kx); ky = Math.min(1, ky); 紙.width = Math.round(i.naturalWidth * kx); 紙.height = Math.round(i.naturalHeight * ky);
+      var x = 紙.getContext('2d'), 開 = 板.o.開 ? 板.o.開() : 0, 木 = 板.o.木 || ['#6b4320', '#5a3719', '#180b03']; x.setTransform(kx, 0, 0, ky, 0, 0); x.drawImage(i, 0, 0);
+      if (板.o.火) { var fw = i.naturalWidth, fh = i.naturalHeight, 光 = x.createRadialGradient(fw / 2, fh * .88, 0, fw / 2, fh * .88, fh * .3); 光.addColorStop(0, 'rgba(255,181,74,.34)'); 光.addColorStop(.5, 'rgba(255,138,42,.11)'); 光.addColorStop(1, 'rgba(255,138,42,0)'); x.fillStyle = 光; x.fillRect(0, 0, fw, fh); }
+      if (板.額絵) { var q = 板.o.額.所, a = 板.額絵, 比 = q[2] / q[3], sw = Math.min(a.naturalWidth, a.naturalHeight * 比), sh = sw / 比; x.drawImage(a, (a.naturalWidth - sw) / 2, Math.max(0, (a.naturalHeight - sh) * .38), sw, sh, q[0], q[1], q[2], q[3]); x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 5; x.strokeRect(q[0] + 2, q[1] + 2, q[2] - 4, q[3] - 4); }
+      if (板.o.開) 板.戸.forEach(function (r) {
+        [0, 1].forEach(function (右) {
+          var 半 = r[2] / 2, w = 半 * (1 - 開 * .8), h = r[3], 太 = 9 * (1 - 開 * .35); x.save(); x.translate(右 ? r[0] + r[2] : r[0], r[1]); if (右) x.scale(-1, 1);
+          var g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(255,238,200,' + (.2 + 開 * .2) + ')'); g.addColorStop(.45, 'rgba(200,220,255,.07)'); g.addColorStop(1, 'rgba(255,238,200,.16)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+          x.fillStyle = 開 > .5 ? 木[0] : 木[1]; x.fillRect(0, 0, w, 太); x.fillRect(0, h - 太, w, 太); x.fillRect(0, 0, 太, h); x.fillRect(w - 太, 0, 太, h); [1, 2].forEach(function (n) { x.fillRect(0, h * n / 3 - 3, w, 6); });
+          x.fillStyle = 'rgba(24,11,3,.75)'; x.fillRect(w - 1.5, 0, 1.5, h); x.fillRect(太, 太, w - 太 * 2, 2); x.fillStyle = 'rgba(255,205,130,.35)'; x.fillRect(1, 太, 1.5, h - 太 * 2);
+          if (開 < .3) { x.fillStyle = '#c99a4a'; x.fillRect(w - 太 + 2, h * .5 - 14, 太 - 4, 28); }
+          x.restore();
+        });
+      });
+      return 焼く(板.布, 紙);
+    }
+    function 壁を貼る(名, o2) {
+      var e = 壁たち[名], 幅 = 壁の向き[名][6], 板 = { 名: 名, o: o2, 幅: 幅, 窓: [], 戸: o2.窓 || [], 流れる: !!(o2.景色 && o2.景色.流れる), x: 0 };
+      板.空布 = o2.景色 ? 要('canvas', '立-空', e) : null; 板.布 = 要('canvas', '立-壁絵', e); 板.布.width = 板.布.height = 2;
+      if (板.空布) { 板.空布.width = Math.round(幅 * .66); 板.空布.height = Math.round(H * 空の割 * .66); 板.空布.style.height = 空の割 * 100 + '%'; }
+      if (o2.押す) e.addEventListener('click', o2.押す);
+      板.描く = function () { return 壁を描く(板); }; 板.空 = function () { 空を描く(板); };
+      板.額 = function (画) { if (!画) { 板.額絵 = null; return 壁を描く(板); } return 絵を読む(画).then(function (i) { 板.額絵 = i; return 壁を描く(板); }); };
+      貼った.push(板);
+      if (o2.景色) Promise.all([絵を読む(o2.景色.遠), o2.景色.近 ? 絵を読む(o2.景色.近) : null]).then(function (a) { 板.遠 = a[0]; 板.近 = a[1]; 空を描く(板); });
+      絵を読む(o2.画).then(function (i) {
+        if (!i) return; 板.絵 = i; var kx = 幅 / i.naturalWidth, ky = H / i.naturalHeight; 板.窓 = 板.戸.map(function (r) { return [r[0] * kx, r[1] * ky, r[2] * kx, r[3] * ky]; });
+        空を描く(板); 壁を描く(板).then(function () { 板.布.setAttribute('data-済', ''); });
+      });
+      return 板;
+    }
+    // 床: 敷物も1枚に描く。もう1度呼べば 物 だけ替えて描き直す。続き = 部屋の外へ続く床（端は暗がりへ）
+    var 床布 = null, 床の番 = 0;
+    function 床を貼る(o2) {
+      var 番 = ++床の番; if (!床布) { 床布 = 要('canvas', '立-床絵'); 床.insertBefore(床布, 床.firstChild); 床布.width = 床布.height = 2; }
+      if (o2.続き) { var 続 = 要('canvas', '立-床続き'), 外 = 900, LW = W + 外 * 2, LH = D + 外 * 2; 床.insertBefore(続, 床布); 続.style.cssText = 'left:' + -外 + 'px;top:' + -外 + 'px;width:' + LW + 'px;height:' + LH + 'px';
+        絵を読む(o2.続き).then(function (i) {
+          if (!i) return; var 描 = document.createElement('canvas'); 描.width = LW * .3; 描.height = LH * .3; var x = 描.getContext('2d'), w = 1370, h = 333; x.scale(.3, .3);
+          for (var m = -Math.ceil((外 + D) / h) - 1; m * h < LH; m++) for (var n = -2; n < 4; n++) x.drawImage(i, 外 + n * w, 外 + D + m * h, w, h);
+          x.setTransform(1, 0, 0, LH / LW, 0, 0); var c = LW * .15, g = x.createRadialGradient(c, c, c * .57, c, c, c * .96); g.addColorStop(0, (o2.端 || '#1c1009') + '00'); g.addColorStop(1, o2.端 || '#1c1009'); x.globalCompositeOperation = 'source-over'; x.fillStyle = g; x.fillRect(0, 0, c * 2, c * 2); 焼く(続, 描);
+        }); }
+      Promise.all([絵を読む(o2.画)].concat((o2.物 || []).map(function (m) { return 絵を読む(m.src); }))).then(function (a) {
+        if (番 !== 床の番) return; var 描 = document.createElement('canvas'), 細 = Math.min(1, 1370 / W); 描.width = W * 細; 描.height = D * 細; var x = 描.getContext('2d'); x.scale(細, 細); if (a[0]) x.drawImage(a[0], 0, 0, W, D);
+        (o2.物 || []).forEach(function (m, n) { if (!a[n + 1]) return; x.shadowColor = '#1a0c04b0'; x.shadowBlur = 14; x.drawImage(a[n + 1], m.x, m.y, m.w, m.h); });
+        焼く(床布, 描).then(function () { 描.width = 描.height = 0; 床布.setAttribute('data-済', ''); });
+      });
+    }
     // 見方を当てる（1回の書きこみだけ: CSS の変数5つ）
     var 描く待ち = 0;
     function 当てる() {
@@ -142,6 +224,7 @@
       地.style.setProperty('--立-寄り', String(見.寄り * 合う));
       地.style.setProperty('--立-x', 視.x.toFixed(1) + 'px');
       地.style.setProperty('--立-y', 視.y.toFixed(1) + 'px');
+      景色を追う();
     }
     function 描く() { if (!描く待ち) 描く待ち = requestAnimationFrame(当てる); }
     function 視を挟む() { 視.x = 挟む(視.x, -W / 2, W / 2); 視.y = 挟む(視.y, -D / 2, D / 2); }
@@ -243,11 +326,11 @@
     if (ro) ro.observe(根); else window.addEventListener('resize', 合わせる);
     合わせる(); 当てる();
     return {
-      根: 根, 床: 床, 壁: 壁たち, 置く: 置く, 箱を置く: 箱を置く, 動かす: 動かす, 進める: 進める, 大きさ: 大きさ, 姿勢: 姿勢, 板の今: function (板) { var p = 板の今(板); return { x: p.x / W, y: p.y / D }; },
+      根: 根, 床: 床, 壁: 壁たち, 壁を貼る: 壁を貼る, 床を貼る: 床を貼る, 置く: 置く, 箱を置く: 箱を置く, 動かす: 動かす, 進める: 進める, 大きさ: 大きさ, 姿勢: 姿勢, 板の今: function (板) { var p = 板の今(板); return { x: p.x / W, y: p.y / D }; },
       寄る: 寄る, 戻す: 戻す, 寄せ中: function () { return !!寄せ && !寄せ.戻り; }, 合わせる: 合わせる,
       見方: function () { return { 角: 見.角, 傾き: 見.傾き, 寄り: 見.寄り }; },
       回す: function (角) { 見.角 = +角 || 0; 描く(); },
-      消す: function () { cancelAnimationFrame(惰性); cancelAnimationFrame(寄せの番); 寄せ = null; if (ro) ro.disconnect(); else window.removeEventListener('resize', 合わせる); 根.remove(); }
+      消す: function () { 貼った = []; clearTimeout(景の待ち); cancelAnimationFrame(惰性); cancelAnimationFrame(寄せの番); 寄せ = null; if (ro) ro.disconnect(); else window.removeEventListener('resize', 合わせる); 根.remove(); }
     };
   }
   道具.立体.預ける({ 作る: 作る, 絵布: 絵布, 影布: 影布, 焼く: 焼く, 絵を読む: 絵を読む });

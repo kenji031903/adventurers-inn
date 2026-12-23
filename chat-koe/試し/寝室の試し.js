@@ -6,7 +6,10 @@ let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.lo
 // 20秒の無音でない音（wav）を作る: 昔の宿の音に頼らない
 function 音(秒) { const n = 8000 * 秒, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin(i / 5) * 6000), 44 + i * 2); return b; }
 const 動画 = fs.readFileSync(path.join(根, 'chat-koe/絵/動く服/セツナ_立つ.webm'));
+// 同時に開くのは2つまで（回せる部屋を いくつも並べると、試しの機械が追いつかず 音や動画の時間が狂う）
+let 空き = 2; const 列 = []; const 席を取る = () => 空き > 0 ? (空き--, Promise.resolve()) : new Promise(r => 列.push(r)), 席を返す = () => { const r = 列.shift(); if (r) r(); else 空き++; };
 async function 宿(b, 始めの倉) {
+  await 席を取る();
   const 倉 = 始めの倉 || {}, 上げ = {}, 呼 = [];
   const s = http.createServer((q, r) => {
     const u = new URL(q.url, 'http://x'), p = decodeURIComponent(u.pathname), j = x => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(x)); };
@@ -30,7 +33,7 @@ async function 宿(b, 始めの倉) {
   await c.addInitScript(() => { window.__音 = []; const o = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { __音.push([Date.now(), Math.round(this.buffer.duration * 10) / 10]); return o.apply(this, arguments); }; });
   const p = await c.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e)));
   await p.goto('http://localhost:' + s.address().port + '/chat-koe/'); await p.waitForTimeout(1200);
-  return { p, 誤, 呼, 倉, 秘: x => p.evaluate(x => __秘(x), x), 待: (x, ms) => p.waitForFunction(x => __秘(x), x, { timeout: ms || 15000 }).then(() => true, () => false), 終: async () => { await c.close(); s.close(); } };
+  return { p, 誤, 呼, 倉, 秘: x => p.evaluate(x => __秘(x), x), 待: (x, ms) => p.waitForFunction(x => __秘(x), x, { timeout: ms || 15000 }).then(() => true, () => false), 終: async () => { await c.close(); s.close(); 席を返す(); } };
 }
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
@@ -71,7 +74,7 @@ async function 宿(b, 始めの倉) {
       await t.秘(`clearTimeout(愛.時計);window.__済=0;キス(false,function(){window.__済=Date.now()})`); 見る('キスの動画が出る', await t.待(`!!(キス箱 && キス箱.hasAttribute('data-出た'))`)); const t0 = Date.now();
       await t.p.waitForFunction(() => window.__済, null, { timeout: 20000 }).catch(() => { }); const 長 = (Date.now() - t0) / 1000; 見る('キスの動画は最後まで1回流れる（6秒の動画）', 長 > 5 && 長 < 8, 長);
       await t.秘(`添い寝を始める('添い寝')`); 見る('添い寝は画面いっぱいの動画の窓・部屋は丸ごと消える', await t.待(`!!(映窓 && 映窓.箱.hasAttribute('data-出た') && 映窓.描き.層.querySelector('video') && 部屋.style.display === 'none')`));
-      見る('消えた部屋の動画は止まっている', await t.秘(`Array.prototype.every.call(愛莉.querySelectorAll('video'), function (v) { return v.paused; })`));
+      見る('消えた部屋の動画は止まっている', await t.秘(`Array.prototype.every.call(愛莉.querySelectorAll('video'), function (v) { return v.paused; }) && (!写す || !写す())`));
       await t.秘(`window.__済=0;キス(true,function(){window.__済=Date.now()})`); 見る('添い寝のキスは同じ窓に重なり、下の動画は休む', await t.待(`!!(キス箱 && キス箱.hasAttribute('data-出た') && 映窓.描き.層.querySelector('video').paused)`)); await t.p.waitForFunction(() => window.__済, null, { timeout: 15000 }).catch(() => { });
       見る('キスが終わると添い寝に戻る', await t.待(`!キス箱 && !映窓.箱.hasAttribute('data-キス中') && !映窓.描き.層.querySelector('video').paused`, 4000));
       見る('📂: まちがいなし', !t.誤.length, t.誤); await t.終();
