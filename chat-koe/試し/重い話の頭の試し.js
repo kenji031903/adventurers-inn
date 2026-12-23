@@ -62,7 +62,7 @@ let 落ち = 0; const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log(
     const 回す = async o => { すぐ送る('話', [], '行', o); await new Promise(ok => setTimeout(ok, 5)); return [送.pop(), 様子.textContent]; };
     const 重 = await 回す({ 雑談: false, 名: 'ヒナタ' }), 軽 = await 回す({ 雑談: true, 名: '愛莉' }), 二 = await 回す({ 二段: true, 名: '愛莉' });
     見る('画面: ヒナタへの重い話だけ 強い頭 で送る・出る字に（Sonnet）', 重[0].強い頭 === true && 重[0].重さ === '重い' && /（Sonnet）/.test(重[1]) && 軽[0].強い頭 === false && !/Sonnet/.test(軽[1]) && 二[0].強い頭 === false && 二[0].重さ === '重い' && 直.length === 3, [重, 軽, 二]);
-    const つ = fs.readFileSync(path.join(根, 'chat-koe/塊/鍵とつながり.js'), 'utf8'), 式 = /\(r\.門のAI && r\.門のAI\.今日の回数 \? [^\n]*? : ''\)(?= \+ \(r\.門のAI && r\.門のAI\.ジェミニの今日)/.exec(つ)[0], 字 = a => new Function('r', 'return ' + 式)({ 門のAI: a });
+    const つ = fs.readFileSync(path.join(根, 'chat-koe/塊/鍵とつながり.js'), 'utf8'), 式 = /if \(A && A\.今日の回数\) 行\(([^\n]*), 詳\);\n/.exec(つ)[1], 字 = a => new Function('A', 'return ' + 式)(a);
     見る('つながりの画面: Sonnet の回数・お金・平均の秒が出る（使っていない週は出ない）', /うち Sonnet（重い話）: 今週 2 回・\$0\.022・返事まで 平均 7\.3秒/.test(字({ 今日の回数: 5, 週の額: 0.05, 週の上限: 10, 強: { 数: 2, 額: 0.022, 秒: 7.26 } })) && !/Sonnet/.test(字({ 今日の回数: 5, 週の額: 0.05, 週の上限: 10, 強: null })), 字({ 今日の回数: 5, 週の額: 0.05, 週の上限: 10, 強: { 数: 2, 額: 0.022, 秒: 7.26 } }));
   }
   fs.rmSync(仮, { recursive: true, force: true }); console.log(落ち ? '❌ 落ちた ' + 落ち + ' 件' : '✅ ぜんぶ通った'); process.exit(落ち ? 1 : 0);

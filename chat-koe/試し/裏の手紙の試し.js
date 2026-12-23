@@ -14,7 +14,7 @@ const 道具 = new Proxy({
   しまう: { 読む: (k, d) => (k in 手元 ? 手元[k] : d), 書く: (k, v) => { 手元[k] = v; }, そろえて読む: (k, d) => d, そろえて書く: () => true, そろったら: () => { } },
   話: { 足す: (だれ, 文, o) => { const id = 'w' + 行々.length; 行々.push(Object.assign({ id, だれ, 文 }, o || {})); return id; }, 直す: (id, v) => { const y = 行々.find(r => r.id === id); if (y) Object.assign(y, v); return !!y; }, 全部: () => 行々.slice(), 前: () => [], 差し込む: (n) => { n.forEach(x => 行々.push(Object.assign({ id: 'w' + 行々.length }, x))); } },
   鍵: { 使える: () => true, 見本か: () => false },
-  口: { 門がある: () => false, 呼ぶ: (道, d) => { 呼んだ.push([道, d]); return Promise.resolve(手紙の答え); }, 預ける: (頼, 荷札, o) => { 呼んだ.push([頼, 荷札]); return Promise.resolve(手紙の答え); }, 手紙: () => Promise.resolve({}), 順に送る: () => Promise.resolve({}), 送り箱に手を置く: () => { }, 門の帳: () => Promise.resolve({}) },
+  口: { 門がある: () => false, 知らせを聞く() { }, 動いたか: () => true, 線か: () => false, さわってから: () => 0, 閉じ中か: () => false, 呼ぶ: (道, d) => { 呼んだ.push([道, d]); return Promise.resolve(手紙の答え); }, 預ける: (頼, 荷札, o) => { 呼んだ.push([頼, 荷札]); return Promise.resolve(手紙の答え); }, 手紙: () => Promise.resolve({}), 順に送る: () => Promise.resolve({}), 送り箱に手を置く: () => { }, 門の帳: () => Promise.resolve({}) },
   道: new Proxy({}, { get: (_, k) => String(k) }),
   画面: { 毎: () => { }, ページを見せる: () => { } },
 }, { get: (t, k) => (k in t ? t[k] : P) });

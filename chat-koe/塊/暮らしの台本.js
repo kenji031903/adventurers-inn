@@ -6,7 +6,7 @@
 //  ・新しい台本が来たら、検めてから流す: 手順は合図「台本で暮らす」{だれ, 手順}、会話は時刻になったら「台本で言う」{だれ, 相手, 文, 間}。
 //    動き・吹き出しを描くのは 宿の広間（ここは決めるだけ）。台本が無い・古い・止め のときは何もしない＝広間のいつもの動きのまま。
 //  ・検め（v243 の塊と同じ）: 形と版・長さ・鍵や URL の混ざり・年の話・呼び方（ヒナタは「さん」づけ など）。
-土台.塊を登録({ 名前: '暮らしの台本', 版: 'v1', 道具: ['口', '掲示板', '鍵'], 席: 'なし', 聞く: [], 出す: ['台本で暮らす', '台本で言う'] }, function (道具) {
+土台.塊を登録({ 名前: '暮らしの台本', 版: 'v2', 道具: ['口', '掲示板', '鍵'], 席: 'なし', 聞く: [], 出す: ['台本で暮らす', '台本で言う'] }, function (道具) {
   'use strict';
   if (道具.画面 && 道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
   var 顔 = ['愛莉', 'ミスト', '奈央', 'ヒナタ'];
@@ -69,7 +69,7 @@
   }
   function 呼べるか() { try { return !!道具.鍵.見本か() || !!道具.鍵.ある(); } catch (e) { return false; } }
   function もらう() {
-    if (document.hidden || !呼べるか()) return;
+    if (document.hidden || !呼べるか() || 置きっぱなし() || Date.now() - もらった時 < 170e3) return; もらった時 = Date.now();
     道具.口.呼ぶ(道具.道.暮らしの台本, {}, { ms: 30000 }).then(function (r) {
       if (!r || !r.有) return;
       var t = 検める(r.台本, Date.now());
@@ -77,8 +77,10 @@
       最後の台本 = t.作った; 流す(t);
     }).catch(function () { });
   }
+  var 印の時 = 0, もらった時 = 0;
+  function 置きっぱなし() { return 道具.口.閉じ中か() || Date.now() - 最後の操作 > 10 * 60e3; } // 12-24: さわっていない・小窓を閉じている間は 台本を取りに行かない（印は20分に1回）
   function 印() {
-    if (document.hidden || !呼べるか()) return;
+    if (document.hidden || !呼べるか() || Date.now() - 印の時 < (置きっぱなし() ? 20 * 60e3 : 110e3)) return; 印の時 = Date.now();
     道具.口.呼ぶ(道具.道.暮らしの印, { 操作: 最後の操作 }, { ms: 30000 }).catch(function () { });
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach(function (e) { window.addEventListener(e, function () { 最後の操作 = Date.now(); }, { capture: true, passive: true }); });

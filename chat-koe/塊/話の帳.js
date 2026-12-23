@@ -1,3 +1,4 @@
+// 話の帳 版19（12-24 けんじ「門を通るのは なるべく一回」）: 倉から「話が変わったよ」と知らせが来た時だけ合わせる（線が無い時は 今までどおり45秒ごと）。届けられなかった行の印を 端末に残し、閉じても 次に開いた時に送る
 // 話の帳 版18（12-23 夜 けんじ「重さと速さ。徹底的に」）: 裏の行か の見分けを行ごとに覚える（全部() を呼ぶたびに 千行の字を見直していた）。端末へのしまいは 手のあいた時に（画面を隠す・閉じる時はすぐ）
 // 話の帳 版16（12-23 既読）: 行に 元（けんじのどの言葉への待ち・返事か）と 早（受けとっただけの早い返事）。けんじの行の 読（だれが いつ読んだか）は、ほかの端末の行と合わせても消さない
 // 話の帳 版15（12-23 招待したAI）: 部屋 '招待/名前' の行は別に数えて300まで（仕事の話の500行を押し出さない）。同じ短い言葉でも id がちがえば別の行
@@ -16,7 +17,7 @@
 // 話の帳（版2: 行に 部屋（開発・株・副業・日常・API）をしまう。前の話は同じ部屋だけ。部屋のない古い行は 開発）
 // 話の帳（版1）: チャットも声で話すも、話はここ1か所にしまう（横）。ほかの塊は 道具.話 から借りる
 // 話の帳（版6: 12-21 差し込む行にも 宛先・鈴（セツナの帳の手紙 id）を持たせる。どの入口でも同じセツナの話を出すため）
-土台.塊を登録({ 名前: '話の帳', 版: 'v18', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた', '文書の返事'] }, function (道具) {
+土台.塊を登録({ 名前: '話の帳', 版: 'v19', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた', '文書の返事'] }, function (道具) {
   var 上限 = 500, 雑談の上限 = 200, 招待の上限 = 300, 裏の上限 = 200; // 裏の行は別に数える（本当の話の500行を押し出さない）
   // 裏の行か: パソコンの愛莉の会話の写しに混ざる、仕組みの文。写しで入った行（道 '写し'）だけを見る。けんじが宿で打った言葉には当てない
   var 裏の知らせ = /^📨 /, 裏の頼み = /^\s*(?:(?:（返事の形[^）]*）\s*)?【文書の窓】|あなたは(?:メイン|話す係)の愛莉(?:（このチャットの名前は|が裏で建てた)|（自動[）・]|続き。\s*node 塊\/|<task-notification|\[SYSTEM NOTIFICATION|This session is being continued)/, 裏の英語 = /which you asked to be notified about,\s*is idle now|automated notice|not a message from a person/i;
@@ -41,7 +42,10 @@
   function 書く() { 書き残し = true; clearTimeout(書く時計); 書く時計 = setTimeout(function () { if (typeof requestIdleCallback === 'function') requestIdleCallback(今書く, { timeout: 800 }); else 今書く(); }, 200); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) 今書く(); }); window.addEventListener('pagehide', 今書く);
   // ---- 版7: 門の正本と合わせる
-  var 合 = { から: +道具.しまう.読む('門から', 0) || 0, 出し待ち: {}, 針: 0, 中: false, 全部出す: !道具.しまう.読む('門と合わせた', false), 休み: 0, 失敗: 0 };
+  var 合 = { から: +道具.しまう.読む('門から', 0) || 0, 出し待ち: {}, 針: 0, 中: false, 前: 0, もう一度: false, 全部出す: !道具.しまう.読む('門と合わせた', false), 休み: 0, 失敗: 0 };
+  (道具.しまう.読む('出し残し', []) || []).forEach(function (id) { 合.出し待ち[id] = 1; }); // 前に届けられないまま閉じた分
+  function 残しを書く() { var L = Object.keys(合.出し待ち).slice(-800); 道具.しまう.書く('出し残し', L); 合.残しあり = !!L.length; }
+  合.残しあり = !!Object.keys(合.出し待ち).length;
   function 中身(x) { return String(x && x.文 || '').trim(); }
   function 同じ行か(a, b) { // id がちがっても、同じ部屋・同じ文・10分以内なら同じ話（写しやお知らせを2つの入口が別々に入れた分）
     if (a.部屋 === '雑談' || 招待か(a)) return false;
@@ -73,7 +77,9 @@
   }
   function 合わせる() {
     clearTimeout(合.針);
-    if (合.中 || Date.now() < 合.休み) { 予約(3000); return; }
+    if (合.中) { 合.もう一度 = true; return; }
+    if (Date.now() < 合.休み) { 予約(Math.max(3000, 合.休み - Date.now())); return; }
+    var 始め = Date.now();
     // 版18: 初めの1回の「全部出す」は、全部に印を付けて 250行ずつ減らしていく（前は 毎回 頭の250行から出し直していて、手元の話が250行をこえる端末では 1.5秒おきに いつまでも送り続けていた）
     if (合.全部出す && !合.全部に印) { 合.全部に印 = true; 行々.forEach(function (x) { 合.出し待ち[x.id] = 1; }); }
     var 出す = 行々.filter(function (x) { return 合.出し待ち[x.id]; });
@@ -81,21 +87,25 @@
     今回.forEach(function (x) { 出した[x.id] = 1; delete 合.出し待ち[x.id]; });
     合.中 = true;
     道具.口.門の帳({ 話: { 出す: 今回, から: 合.から } }).then(function (r) {
-      合.中 = false; 合.失敗 = 0;
+      合.中 = false; 合.失敗 = 0; 合.前 = 始め;
       if (!r || !Array.isArray(r.行々)) throw new Error('形');
       if (合.全部出す && 残り <= 0) { 合.全部出す = false; 道具.しまう.書く('門と合わせた', true); }
       受け入れる(r.行々);
       if (+r.今) { 合.から = +r.今 - 3000; 道具.しまう.書く('門から', 合.から); }
-      if (Object.keys(合.出し待ち).length) 予約(1500);
+      if (合.残しあり) 残しを書く();
+      if (Object.keys(合.出し待ち).length || 合.もう一度) 予約(1500); 合.もう一度 = false;
     }).catch(function (e) {
-      合.中 = false; Object.keys(出した).forEach(function (id) { 合.出し待ち[id] = 1; });
+      合.中 = false; 合.もう一度 = false; Object.keys(出した).forEach(function (id) { 合.出し待ち[id] = 1; });
       if (/門がない/.test(String(e && e.message || e))) { 合.休み = Date.now() + 864e5; return; } // github.io・見本: 端末だけで動く
+      残しを書く();
       合.失敗++; 合.休み = Date.now() + Math.min(300000, 5000 * Math.pow(2, 合.失敗));
     });
   }
-  // 見ている間は20秒ごと・戻ってきたらすぐ。隠れている間は呼ばない
-  setInterval(function () { if (!document.hidden) 合わせる(); }, 45000); // 12-22 門の倉の読み取りを減らす（20秒→45秒。変わっていなければ門は読まない）
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) 予約(300); });
+  // 倉から知らせが来たら合わせる。線が無い間は45秒ごと・戻ってきたらすぐ。隠れている間は呼ばない
+  function 要るなら(ms) { if (!document.hidden && (Object.keys(合.出し待ち).length || 道具.口.動いたか('話', 合.前))) { if (ms) 予約(ms); else 合わせる(); } }
+  道具.口.知らせを聞く('話', function () { 要るなら(120); });
+  setInterval(function () { 要るなら(0); }, 45000); // 12-22 門の倉の読み取りを減らす（20秒→45秒。変わっていなければ門は読まない）
+  document.addEventListener('visibilitychange', function () { 要るなら(300); });
   予約(800);
 
   道具.話.預ける(Object.freeze({

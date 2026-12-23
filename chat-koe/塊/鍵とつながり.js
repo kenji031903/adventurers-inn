@@ -1,3 +1,4 @@
+// 鍵とつながり 版23（12-24 けんじ「無料の回数使い切っちゃう作りだとちょっと困りそう」）: 今日の使った分を 読む・書く・門・倉 の4本の棒で（無料の枠の何割か・きのうの分も）。倉が止まっている間は 端末に控えた最後の数を出す。くわしく の空の白い箱を出さない
 // 鍵とつながり 版17（12-23 けんじ「Cloudflare の1日の上限に引っかからないように」）: 門の倉の行を ぜんぶの倉の合計に。内わけ・休んでいる物・門が受けた呼び出しの数
 // 鍵とつながり 版16（12-22 夜 ケンジ「鍵2つ入れた」）: つながりの画面に、AI の鍵が本当に通るか（お金のかからない型の一覧で確かめる）と、ヒナタ（Gemini）の今日の回数を出す
 // 鍵とつながり 版15（12-22 夜）: 門の倉の行に、門が直に呼んだ AI の今週の額と今日の回数
@@ -12,7 +13,7 @@
 // 鍵とつながり（版4: 灰色の字の秒を出すかの切りかえ）
 // 鍵とつながり（版3: ⏱ 速さを測る を足した。宿への往復とAIの返事を別々に秒で見せる）
 // 鍵とつながり（版2: 見本で試す 入/切 を足した）: 鍵があるか・どこから来たかだけを見せる（鍵そのものは見せない）。☰ のメニューに置く
-土台.塊を登録({ 名前: '鍵とつながり', 版: 'v22', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定', '小窓'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '鍵とつながり', 版: 'v23', 道具: ['鍵', '口', '知らせ', '掲示板', 'マイク', '設定', '小窓'], 席: 'なし', 聞く: ['鍵が変わった', '見本が変わった'], 出す: [] }, function (道具) {
   // 版5: 自分の窓をやめて、⚙ 設定の窓の1段になった（設定は1つ）。段が見えるたびに描き直す
   var 段 = 道具.設定.置く({ 名前: 'つながり', 絵: '🔌', 見えた: 開く }), 窓 = null;
   // ================= 版9: 🔌 つながり（12-22 ケンジ「接続はクロードみたいに設定にコネクト画面があると分かりやすい。繋がっている物、切れてる物が一目でわかるし、手動ですぐにつなぎ直せる」）
@@ -24,8 +25,8 @@
   function 分前(t) { if (!t) return ''; var s = Math.round((Date.now() - t) / 1000); if (s < 60) return 'さっき'; if (s < 3600) return Math.round(s / 60) + '分前'; if (s < 86400) return Math.round(s / 3600) + '時間前'; return Math.round(s / 86400) + '日前'; }
   // ふつうの言葉に直す（わけの中身は消さずに添える）
   // v11（12-22 ケンジ「6つ切れてる」）: 門の倉が Cloudflare の無料の1日の上限に当たった時は、どの行も同じわけ。1つにまとめて、直し方の手順は出さない
-  function 倉がいっぱいか(m) { return /Exceeded allowed rows|Durable Objects free tier|exceeded.*(rows|limit)/i.test(String(m || '')); }
-  var 倉の字 = '宿の門の倉（Cloudflare の無料の分）が、今日の書きこみの上限に当たって止まっているよ。毎朝9時に自分で戻るよ。それまで話は端末にためておいて、戻ったら送るよ。ログインや開き直しでは直らないので、何もしなくて大丈夫';
+  function 倉がいっぱいか(m) { return /Exceeded allowed rows|Durable Objects free tier|exceeded.*(rows|limit)|無料の分を使い切|朝9時に(自分で)?戻る/i.test(String(m || '')); }
+  var 倉の字 = '宿の門の倉が、今日の無料の分（Cloudflare）を使い切ってお休み中だよ。毎朝9時に自分で戻るよ。それまで話は端末にためておいて、戻ったら送るよ。ログインや開き直しでは直らないので、何もしなくて大丈夫';
   function わけを言う(m) {
     m = String(m || '');
     if (倉がいっぱいか(m)) return '門の倉が今日の上限で止まっているよ（朝9時に戻る）';
@@ -146,6 +147,42 @@
   function 全部試す() { return Promise.all(行々.filter(function (x) { return x.試す; }).map(行を試す)); }
   function 赤の数() { return 行々.filter(function (x) { return 行の様子(x).状 === '赤'; }).length; }
   function 点を置く() { document.documentElement.classList.toggle('土台-つながり切れ', 赤の数() > 0); }
+  // ---- 今日の使った分（版23）
+  var 種の名 = { 話: 'チャットの話', 手紙: '手紙と返事', 鈴: 'セツナの呼び鈴', 写し: '本館の写し', 索引: '書庫の索引', 共: '決めとメーター', 答え: '質問の答え', 株: '株の帳', 注文: '株の注文', 予約: '株の予約', AI: 'AI の数え', 絵: '絵', 発信: '発信', 秘密: '秘密の部屋', 保存: '保存', 招待: '招待した AI', 数: '数える手間', 他: 'その他' };
+  function 大きい数(n) { n = +n || 0; return n >= 10000 ? (n / 10000).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, '') + '万' : Math.round(n).toLocaleString(); }
+  function 割(n, 上) { var p = (+n || 0) / 上 * 100; return p > 0 && p < 1 ? '1%より下' : Math.round(p) + '%'; }
+  function 内わけの字(o, 名々) { return Object.keys(o || {}).filter(function (k) { return o[k] >= 1; }).slice(0, 5).map(function (k) { return ((名々 || {})[k] || k) + ' ' + 大きい数(o[k]); }).join('・'); }
+  function 使った分を描く(表, r, 満) {
+    if (r && typeof r.書いた行 !== 'number') r = null;
+    var 今日 = new Date().toISOString().slice(0, 10), 控え = 道具.口.倉の枠(), 上 = (r && r.上) || { 書: 100000, 読: 5000000, 門: 100000, 倉: 100000 };
+    if (控え && 控え.日 !== 今日) 控え = null;
+    var 今の = r && !r.不明 ? { 読: r.読んだ行, 書: r.書いた行, 門: r.門を呼んだ, 倉: r.倉を呼んだ } : 控え, 切 = !!(満 || (r && r.枠切れ)), 昨 = r && r.きのう;
+    var e = 表.querySelector('.kg-倉の数') || document.createElement('div'); e.className = 'kg-説 kg-倉の数'; e.innerHTML = '';
+    function 行(字, 親, 種) { var d = document.createElement('div'); d.className = 種 || 'kg-枠字'; d.textContent = 字; (親 || e).appendChild(d); return d; }
+    行('🏪 今日の使った分（無料の枠・毎朝9時に 0 へ戻る）', e, 'kg-枠頭');
+    if (切) 行('⛔ 今日の分を使い切ったので、朝9時までお休み中', e);
+    if (!今の) { 行(切 ? 'この端末には、今日の数がまだ控えてないよ。9時に戻ったら出るよ' : 'いまは数を聞けなかったよ。少ししてからもう一度開いてね', e); 表.appendChild(e); return; }
+    [['読', '📖 読む', '行'], ['書', '✏️ 書く', '行'], ['門', '🚪 門を通る', '回'], ['倉', '🗄 倉を呼ぶ', '回']].forEach(function (x) {
+      var n = +今の[x[0]] || 0, p = Math.min(100, n / 上[x[0]] * 100), b = document.createElement('div'); b.className = 'kg-枠'; b.setAttribute('data-段', p >= 92 ? '赤' : p >= 50 ? '黄' : '緑'); e.appendChild(b);
+      行(x[1], b, 'kg-枠名'); var 溝 = 行('', b, 'kg-枠溝'), 中 = 行('', 溝, 'kg-枠中'); 中.style.width = Math.max(n ? 1.5 : 0, p).toFixed(1) + '%';
+      行(割(n, 上[x[0]]), b, 'kg-枠割');
+      行(大きい数(n) + ' / ' + 大きい数(上[x[0]]) + x[2] + (昨 && 昨[x[0]] !== undefined && !昨.前の数え方 ? '（きのうは ' + 割(昨[x[0]], 上[x[0]]) + '）' : ''), b, 'kg-枠数');
+    });
+    if (!(r && !r.不明)) { 行('※ ' + new Date(今の.時).toLocaleTimeString('ja-JP', { hour: 'numeric', minute: '2-digit' }) + ' に この端末が控えた数だよ', e); }
+    if (r && !切 && +r.段) 行(['', '半分をこえたので、写し・絵・発信 は休んでいるよ', '7割5分をこえたので、LINE・メーターも休んで、チャットと手紙を先にしているよ', '枠ぎりぎりなので、チャットと手紙だけにしているよ'][+r.段] || '', e);
+    if (r) {
+      var 詳 = document.createElement('details'), 頭 = document.createElement('summary'); 頭.textContent = '何に使ったか（くわしく）'; 詳.appendChild(頭); 詳.className = 'kg-枠詳'; e.appendChild(詳);
+      var 読わ = 内わけの字(r.読みの内わけ, 種の名), 書わ = 内わけの字(r.内わけ, 種の名);
+      if (読わ) 行('📖 読む: ' + 読わ, 詳); if (書わ) 行('✏️ 書く: ' + 書わ, 詳);
+      if (typeof r.宿を呼んだ === 'number') 行('📞 門から宿のサーバー（Google）: 今日 ' + r.宿を呼んだ.toLocaleString() + ' 回（1日2万回まで）', 詳);
+      var A = r.門のAI;
+      if (A && A.今日の回数) 行('🤖 門が直に呼んだ AI: 今週 $' + (+A.週の額 || 0).toFixed(2) + '（上限 $' + A.週の上限 + '）・今日 ' + A.今日の回数 + ' 回' + (A.強 ? '。うち Sonnet（重い話）: 今週 ' + A.強.数 + ' 回・$' + (+A.強.額 || 0).toFixed(3) + '・返事まで 平均 ' + (+A.強.秒 || 0).toFixed(1) + '秒' : ''), 詳);
+      if (A && A.ジェミニの今日) 行('🍊 ヒナタ（Gemini・無料の枠）: 今日 ' + A.ジェミニの今日 + ' 回（' + A.ジェミニの上限 + ' 回まで）', 詳);
+      if (r.鍵の様子) 行('🔑 AI の鍵: Anthropic ' + (typeof r.鍵の様子.Anthropic === 'string' ? r.鍵の様子.Anthropic : '？') + '・Gemini ' + (typeof r.鍵の様子.Gemini === 'string' ? r.鍵の様子.Gemini : '？'), 詳);
+      行(道具.口.線か() ? '🔗 いまは倉と1本の線でつながっているよ（門を通るのは開いた時の1回）' : '🔗 いまは線なしで、1回ずつ門を通っているよ', 詳);
+    }
+    表.appendChild(e);
+  }
   function つながりを描く(箱) {
     箱.innerHTML = '';
     var 頭 = document.createElement('div'); 頭.className = 'kg-頭'; 箱.appendChild(頭);
@@ -179,10 +216,8 @@
         if ((m.状 === '赤' || m.状 === '黄') && 行.手順 && !/門の倉が今日の上限/.test(m.字)) { var 手 = document.createElement('div'); 手.className = 'kg-手順'; 手.textContent = '👉 ' + 行.手順; r.appendChild(手); }
       });
       数.textContent = (赤 ? '🔴 ' + 赤 + ' つ切れているよ' : '🟢 ' + 緑 + ' つつながっているよ') + (倉で.length ? '・🟡 門の倉が今日いっぱい（朝9時に戻る）' : '');
-      // v11: 今日 門の倉に何行書いたか（無料の分は1日10万行。7万行を超えたら 写しは書かないようにしてある）
-      if (道具.口.門がある()) 道具.口.門の帳({ 倉の数: true }).then(function (r) { if (r && typeof r.書いた行 === 'number') { var e = 表.querySelector('.kg-倉の数') || document.createElement('div'); e.className = 'kg-説 kg-倉の数'; var 段の字 = ['', '。多いので 写し・絵・秘密の部屋の引っ越し・発信 は休んでいるよ', '。とても多いので LINE・メーターなども休んで、チャットと手紙だけ書いているよ', '。枠ぎりぎりなので AI の数えも休んで、チャットと手紙だけ書いているよ'][+r.段 || 0] || '';
-        var 各 = r.倉ごと ? Object.keys(r.倉ごと).filter(function (k) { return r.倉ごと[k]; }).map(function (k) { return k.replace('の倉', '') + ' ' + r.倉ごと[k].toLocaleString(); }).join('・') : '';
-        e.textContent = '🏪 門の倉（ぜんぶ）: 今日 ' + r.書いた行.toLocaleString() + ' 行書いたよ（無料は1日10万行・朝9時に戻る）' + (各 ? '\n　内わけ: ' + 各 : '') + (r.枠切れ ? '\n⛔ 今日の無料の分を使い切ったので、朝9時まで書きこみは休み（読むのはできる）' : 段の字) + (r.門を呼んだ ? '\n🚪 門が受けた呼び出し: 今日 ' + r.門を呼んだ.toLocaleString() + ' 回（目安。無料は1日10万回）' : '') + (r.倉を呼んだ ? '\n🏪 門から倉への呼び出し: 今日 ' + r.倉を呼んだ.toLocaleString() + ' 回（目安。無料は1日10万回）' : '') + (typeof r.宿を呼んだ === 'number' ? '\n📞 門から宿のサーバー（Google）を呼んだ数: 今日 ' + r.宿を呼んだ.toLocaleString() + ' 回（目安。Google は1日2万回まで）' : '') + (r.門のAI && r.門のAI.今日の回数 ? '\n🤖 門が直に呼んだ AI: 今週 $' + (+r.門のAI.週の額 || 0).toFixed(2) + '（上限 $' + r.門のAI.週の上限 + '）・今日 ' + r.門のAI.今日の回数 + ' 回' + (r.門のAI.強 ? '\n　うち Sonnet（重い話）: 今週 ' + r.門のAI.強.数 + ' 回・$' + (+r.門のAI.強.額 || 0).toFixed(3) + '・返事まで 平均 ' + (+r.門のAI.強.秒 || 0).toFixed(1) + '秒' : '') : '') + (r.門のAI && r.門のAI.ジェミニの今日 ? '\n🍊 ヒナタ（Gemini・無料の枠）: 今日 ' + r.門のAI.ジェミニの今日 + ' 回（' + r.門のAI.ジェミニの上限 + ' 回まで）' : '') + (r.鍵の様子 ? '\n🔑 AI の鍵: Anthropic ' + (typeof r.鍵の様子.Anthropic === 'string' ? r.鍵の様子.Anthropic : '？') + '・Gemini ' + (typeof r.鍵の様子.Gemini === 'string' ? r.鍵の様子.Gemini : '？') : ''); e.style.whiteSpace = 'pre-line'; 表.appendChild(e); } }, function () { });
+      // 版23: 今日の使った分。倉に聞けない時（使い切って止まっている間）は、この端末が控えた最後の数
+      if (道具.口.門がある()) 道具.口.門の帳({ 倉の数: true }).then(function (r) { 使った分を描く(表, r); }, function (e) { 使った分を描く(表, null, 倉がいっぱいか(e && e.message)); });
       点を置く();
     }
     全.onclick = function () { 全.disabled = true; 全.textContent = '確かめているよ…'; 全部試す().then(function () { 全.disabled = false; 全.textContent = '🔄 全部確かめる'; 描く(); }); };

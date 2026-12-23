@@ -103,6 +103,16 @@ button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!imp
 /* 鍵とつながり */
 .kg-中{background:var(--面);border:1px solid var(--枠);border-radius:10px;padding:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;line-height:1.7}
 .kg-中 h2{margin:0 0 6px;font-size:18px}
+.kg-中 p:empty,.kg-中 .kg-説:empty{display:none}
+.kg-枠頭{font-weight:700;margin-bottom:4px}
+.kg-枠{display:grid;grid-template-columns:7.2em 1fr 5em;align-items:center;gap:0 8px;margin:5px 0}
+.kg-枠溝{height:10px;border-radius:5px;background:#0000001f;overflow:hidden}
+.kg-枠中{height:100%;border-radius:5px;background:#5b8f4e}
+.kg-枠[data-段="黄"] .kg-枠中{background:#d09a2c}
+.kg-枠[data-段="赤"] .kg-枠中{background:#b8432f}
+.kg-枠割{text-align:right;font-weight:700}
+.kg-枠数{grid-column:2/4;font-size:12px;opacity:.85}
+.kg-枠詳{margin-top:4px}
 .kg-中 button{font-size:15px;padding:8px 12px;margin:4px 4px 4px 0;border:1px solid var(--枠);border-radius:8px;background:var(--面)}
 .kg-中 .kg-控え{font-size:13px;color:var(--薄い文字)}
 .kg-説{font-size:14px;border:1px solid var(--枠);border-radius:8px;padding:10px;margin:8px 0}
