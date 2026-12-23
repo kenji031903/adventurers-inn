@@ -16,7 +16,8 @@ const 前仕込み = () => {
     読む: async function () { await 待(this.遅); if (this.読めない) throw new Error('口につながらない'); return this.ふ ? { 有: true, ふくろ: 写(this.ふ) } : { 有: false }; },
     指: async function (d, 足) { await 待(this.遅); if (足) this.送 = 写(d); this.ふ.指 = this.ふ.指.filter(x => x.id !== d.id).concat(足 ? [{ id: d.id, 名: d.名, iv: d.iv, 暗: d.暗 }] : []); return { 数: this.ふ.指.length }; },
     作る: async function (d) { await 待(this.遅); this.ふ = { 反復: d.反復, 塩: d.塩, 確かめ: d.確かめ, 本: d.本, 版: 1, 指: [] }; return { 版: 1 }; },
-    書く: async function (d) { const 仕 = this.次.shift() || ''; await 待(this.遅); this.書いた++;
+    上限: 0, // 0 = なし。前の道は 2万字をこえる手紙を「大きすぎる」と断る
+    書く: async function (d) { const 仕 = this.次.shift() || ''; await 待(this.遅); this.書いた++; if (this.上限 && JSON.stringify(d).length > this.上限) throw new Error('大きすぎる');
       if (仕 === '届かない') throw new Error('口につながらない'); if (/^だめ:/.test(仕)) throw new Error(仕.slice(3));
       if (d.前の版 !== this.ふ.版) return { ぶつかった: true, 版: this.ふ.版 };
       this.ふ.本 = d.本; this.ふ.版++; const 版 = this.ふ.版; if (仕 === '切れる') throw new Error('口につながらない'); return { 版 }; } };
@@ -46,6 +47,9 @@ const 合 = '試しの合言葉1234';
       const なぞる = async 並 => { const 板 = p.locator(箱 + ' .is-板'); await 板.scrollIntoViewIfNeeded(); const q = await 板.boundingBox(), 点 = n => [q.x + q.width * (n % 3 * 2 + 1) / 6, q.y + q.height * (Math.floor(n / 3) * 2 + 1) / 6]; await p.mouse.move(...点(並[0])); await p.mouse.down(); for (const n of 並.slice(1)) await p.mouse.move(...点(n), { steps: 2 }); await p.mouse.up(); };
       const 覚 = k => p.evaluate(k => { const x = Object.keys(localStorage).find(n => n.includes(k)); return x ? localStorage.getItem(x) : null; }, k), 撮 = async n => { if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/' + 幅名 + '_' + n + '.png' }); };
       await 押す('足す'); await 欄('名前').fill('作り話の店'); await 押す('しまう'); await ある('お気に入り'); await 押す('戻る'); await ある('足す');
+      // 登録への案内: 一覧にも鍵の画面にも出る。鍵の画面から押すと、1回開けただけで登録の画面まで行く。見本へ戻る入口は無い
+      言(/指紋・パターンで開けるようにする/.test(await 字()), 名('一覧に 登録への案内が出る')); await 撮('一覧'); await 錠(); await ある('マスターパスワード'); 言(/指紋・パターンで開けるようにする/.test(await 字()), 名('鍵の画面に 登録への案内が出る')); 言(!/見本/.test((await 字()).replace(/^.*本物の石ころ（宿のふくろ）.*$/m, '')), 名('本物につないだら 見本へ戻る入口が無い'), await 字()); await 撮('鍵の画面');
+      await 押す('指紋・パターンで開けるようにする'); await ある('先にマスターパスワードで1回'); await 欄('マスターパスワード').fill(合); await 押す('開く'); 言(await ある('入れてあるよ') && await 欄('マスターパスワード').inputValue() === 合, 名('案内から来たら、開けてすぐ登録の画面（打ち直しなし）'), await 字()); await 押す('戻る'); await ある('足す');
       // 指紋の無い所（小窓・古い端末）: パターンだけ
       await 押す('開け方'); 言(await ある('下のパターンを使ってね'), 名('指紋の無い所では パターンをすすめる'), await 字()); await 撮('開け方');
       await 押す('パターンを決める'); 言(await ある('先に、上の欄へ'), 名('合言葉なしでは登録できない')); await 欄('マスターパスワード').fill('ちがう合言葉99'); await 押す('パターンを決める'); await なぞる([0, 1, 2, 5]); 言(await ある('短いよ'), 名('4つは短いと言う'));
@@ -92,6 +96,16 @@ const 合 = '試しの合言葉1234';
     await 押す('足す'); await 欄('名前').fill('先の端末'); await 押す('しまう'); await ある('お気に入り'); const 新 = await 宿(() => JSON.stringify(__宿.ふ)); await 押す('消す'); await 押す('もう一度押すと消すよ'); await ある('足す'); await 待(300); 言(!/先の端末/.test(await 字()), 名('消せる'));
     await 押す('最小化'); await p.evaluate(新 => { const v = __宿.ふ.版; __宿.ふ = JSON.parse(新); __宿.ふ.版 = v + 1; }, 新); await 札(); 言(await ある('先の端末'), 名('ほかの端末の直しが、開き直すと出る'), await 字());
     await 押す('足す'); await 欄('名前').fill('あとの端末'); await 押す('しまう'); await ある('お気に入り'); await 押す('戻る'); await 待(200); 言(/先の端末/.test(await 字()) && /あとの端末/.test(await 字()), 名('そのあと しまっても、ほかの端末の分が消えない'), await 字());
+    // 5の2) 前の道の2万字をこえる → 断られても書いた字も前の分も残る → 口が新しくなったら同じ「しまう」で入る。大きい分の返事が切れても 失わない・二重にしない
+    { const 長 = '作り話の長いメモ、上限の試し。'.repeat(700) + 'おわり', メモ = () => 欄('メモ').inputValue({ timeout: 900 }).catch(() => '（無い）'), 版は = () => 宿(() => __宿.ふ.版); await 宿(() => { __宿.上限 = 20000; });
+      await 押す('足す'); await 欄('名前').fill('長い店'); await 欄('メモ').fill(長); const v = await 版は(); await 押す('しまう'); 言(await ある('大きさを超えた') && await メモ() === 長, 名('大きすぎると断られても、書いた字は全部残る'), (await 字()).slice(-300)); 言(await 版は() === v, 名('断られた時は 前の分に触らない'));
+      await 押す('最小化'); await 待(300); await 札(); 言(await メモ() === 長, 名('小さくして開き直しても 残っている')); await p.evaluate(箱 => document.querySelector(箱 + ' .wk-閉').click(), 箱); await 待(200); await 開く();
+      { 言(await ある('マスターパスワード'), 名('しまえなかった分があっても ✕ で鍵は閉じる')); 言(await p.evaluate(() => !/作り話の長いメモ/.test(JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)) + JSON.stringify(__宿.ふ) + document.body.innerHTML)), 名('閉じている間、書きかけは 端末にも宿にも画面にも無い')); await 鍵で開く(); }
+      言(await ある('まだしまえてい') && await メモ() === 長 && await 欄('名前').inputValue() === '長い店', 名('✕ で閉じて開き直しても、書いた字がそのまま戻る'), (await 字()).slice(0, 200));
+      await 欄('ID').fill('あとで足した'); await 宿(() => __隠す(true)); await 待(200); await 宿(() => __隠す(false)); await ある('マスターパスワード'); await 鍵で開く(); 言(await ある('まだしまえてい') && await メモ() === 長 && await 欄('ID').inputValue() === 'あとで足した', 名('ほかのアプリへ行って鍵が閉じても、直した分まで戻る'), (await 字()).slice(0, 200));
+      await 宿(() => { __宿.上限 = 0; __宿.次 = ['切れる']; }); await 押す('しまう'); 言(await ある('お気に入り', 9000) && await 版は() === v + 1, 名('口が大きい分も通す形になったら、そのまましまえる（返事が切れても1回だけ）'), await 版は()); 言(await 宿(() => __宿.ふ.本.暗.length) > 20000, 名('しまった物は本当に2万字より大きい'));
+      await 押す('戻る'); await ある('足す'); await p.evaluate(箱 => [...document.querySelectorAll(箱 + ' .部-ボ')].find(e => e.innerText.includes('🔒')).click(), 箱); await ある('マスターパスワード'); await 鍵で開く(); await ある('長い店'); 言(/先の端末/.test(await 字()) && /あとの端末/.test(await 字()), 名('大きくなったあとも 前の分がそのまま開く'), (await 字()).slice(0, 300));
+      await 押す('長い店'); await ある('お気に入り'); await 押す('直す'); await 待(300); 言(await メモ() === 長, 名('長い字も 1字も欠けずに読める')); await 押す('やめる'); await 押す('戻る'); await ある('足す'); }
     // 6) 閉じる決まり
     await 押す('最小化'); await 宿(() => { __ず += 31 * 60e3; }); await 札(); 言(await ある('マスターパスワード'), 名('小さくして30分たつと 閉じている（時刻で比べる）')); await 鍵で開く(); 言(await ある('足す'), 名('鍵で開ける'));
     await p.evaluate(箱 => [...document.querySelectorAll(箱 + ' .部-ボ')].find(e => e.innerText.includes('🔒')).click(), 箱); 言(await ある('マスターパスワード'), 名('🔒 で閉じる')); await 鍵で開く(); await p.evaluate(箱 => document.querySelector(箱 + ' .wk-閉').click(), 箱); await 待(200); await 開く(); 言(await ある('マスターパスワード'), 名('✕ で閉じる'));

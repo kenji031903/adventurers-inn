@@ -1,0 +1,110 @@
+// マイクの試し（12-23 けんじ「マイクは同じ機能なのに部品違いがいろんなところにある・1回書いた後 2回目が出ない」の戻り止め）
+//   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/マイクの試し.js [写しの置き場か -] [組: 出|形|声|端|日|文|パ]
+//   にせの門とにせの声（4秒鳴って2秒黙る）。本物の宿・鍵・AI には触らない
+const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..');
+const 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
+let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)).slice(0, 500))); }
+const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json' };
+function 声の音() { const Hz = 16000, n = Hz * 6, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(Hz, 24); b.writeUInt32LE(Hz * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) if (i / Hz < 4) b.writeInt16LE(Math.round(9000 * Math.sin(i * 2 * Math.PI * 300 / Hz)), 44 + i * 2); const f = path.join(require('os').tmpdir(), 'maiku-no-koe-' + process.pid + '.wav'); fs.writeFileSync(f, b); return f; }
+const 日記の答え = (道, d) => 道 === '絵日記/目録' ? { 目録: { 日: { '2026-12-20': { 題: '試しの日', 写真: [] } } }, at: '2026-12-23 06:00' } : 道 === '絵日記/1日' ? (d.日 === '2026-12-20' ? { 文: '---\ndate: 2026-12-20\n---\n# 試しの日\n\n一つ目の文です。\n\n二つ目の文です。\n', 更新: '1' } : { 文: '', 更新: '' }) : /^絵日記/.test(道) ? { 済: true, 更新: '2', 読んだ: 0, 並び: [] } : null;
+(async () => {
+  const 音 = 声の音(), { chromium } = require('playwright'), b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + 音] });
+  async function 開く(門, w, h) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: w < 700 });
+    await ctx.addInitScript(端 => {
+      window.SpeechRecognition = undefined; window.webkitSpeechRecognition = 端 ? function () { const r = this; window.__耳 = r; r.start = () => { r.動 = true; }; r.stop = () => { r.動 = false; }; r.言う = (t, 決) => r.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: !!決 })] }); } : undefined;
+    }, !!門.端末);
+    await ctx.route(/.*/, async r => {
+      const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort(); const 道 = decodeURIComponent(u.pathname), 体 = r.request().postData() || '';
+      if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
+      if (道 === '/_kotae') return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
+      if (道 === '/_listen') { const 仮 = !!r.request().headers()['x-kari']; if (!仮) 門.聞 = (門.聞 || 0) + 1; const n = 門.聞; if (!仮) await new Promise(f => setTimeout(f, 門.字秒 || 300)); return r.fulfill({ json: 仮 ? { 文: 'はなしている途中' } : 門.だめ && 門.だめ(n) ? { 文: '', わけ: '混んでいる', 混雑: true, 待つ秒: 60 } : { 文: '声' + n + '。' } }); }
+      if (道 === '/_saki') { let d = {}; try { d = JSON.parse(体 || '{}') || {}; } catch (e) { } d = d.データ || d; const 名 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), a = 日記の答え(名, d); (門.呼 = 門.呼 || []).push([名, d]); return r.fulfill(a ? { json: a } : { status: 502, json: { わけ: '試し' } }); }
+      if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
+      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+    });
+    const p = await ctx.newPage(); p.setDefaultTimeout(6000); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 300))); p.on('dialog', d => d.accept());
+    await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(2600);
+    p.窓へ = async n => { await p.evaluate(n => [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.replace(/[^ぁ-んァ-ヶ一-龠ー]/g, '') === n).click(), n); await p.waitForTimeout(900); };
+    p.写 = async n => { if (先) await p.screenshot({ path: path.join(先, w + '_' + n + '.png') }); };
+    p.玉 = () => p.evaluate(() => { const e = document.querySelector('.dm-玉'); if (!e || e.hidden || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, 録: e.getAttribute('data-録る') === '1' }; });
+    p.終 = async 名 => { 見る(名 + ' まちがい・配線の⚠ なし', !p.誤.length && !(await p.evaluate(() => { const e = document.querySelector('.土台-警告'); return e && !e.hidden; })), p.誤); await ctx.close(); };
+    return p;
+  }
+  const 欄を置く = (p, 影) => p.evaluate(影 => { const d = document.createElement('div'); d.id = '試'; d.style.cssText = 'position:fixed;left:10px;top:180px;width:330px;height:220px;overflow:auto;background:#fffaf0;z-index:99999'; const 根 = 影 ? d.attachShadow({ mode: 'open' }) : d; 根.innerHTML = '<textarea class="甲" style="width:290px;height:90px"></textarea><input class="乙" style="width:290px;height:40px;box-sizing:border-box"><input class="絵" style="width:52px"><input class="日" type="date"><input class="密" type="password"><div style="height:1500px"></div>'; document.body.appendChild(d); }, 影);
+  const 中か = (g, r) => !!g && g.x >= r.x - 1 && g.x + g.w <= r.x + r.width + 1 && g.y >= r.y - 3 && g.y + g.h <= r.y + r.height + 3;
+
+  // ---------- 出: いつでも呼び出せる（前の版で落ちた所）
+  if (!組 || 組 === '出') for (const 影 of [false, true]) {
+    const 名 = 影 ? '出（影の中）: ' : '出: ', p = await 開く({}, 390, 780); await 欄を置く(p, 影); const 甲 = p.locator('#試 .甲'), 乙 = p.locator('#試 .乙'), 巻 = n => p.evaluate(n => { const d = document.querySelector('#試'); d.scrollTop = n; }, n);
+    await 甲.tap(); await p.waitForTimeout(400); 見る(名 + '欄をさわると 欄の右下に 44px で出る', 中か(await p.玉(), await 甲.boundingBox()) && (await p.玉()).w === 44, [await p.玉(), await 甲.boundingBox()]);
+    await 巻(900); await p.waitForTimeout(500); 見る(名 + '欄が巻いて見えない間は しまう', !(await p.玉())); await 巻(0); await p.waitForTimeout(500); 見る(名 + '欄が戻ると、さわらなくても戻る（前はここで二度と出なかった）', 中か(await p.玉(), await 甲.boundingBox()), await p.玉());
+    await p.evaluate(() => { const e = document.querySelector('#試').shadowRoot ? document.querySelector('#試').shadowRoot.activeElement : document.activeElement; e.blur(); }); await p.waitForTimeout(700); 見る(名 + '目が離れても、欄が見えている間は出たまま', 中か(await p.玉(), await 甲.boundingBox()));
+    await 乙.tap(); await p.waitForTimeout(400); 見る(名 + 'となりの欄をさわると そっちへ移る', 中か(await p.玉(), await 乙.boundingBox()), [await p.玉(), await 乙.boundingBox()]);
+    await 甲.tap(); await p.waitForTimeout(400); for (const c of ['絵', '日', '密']) await p.locator('#試 .' + c).focus(); await p.waitForTimeout(300); 見る(名 + 'せまい欄・日付・合言葉には付かない', 中か(await p.玉(), await 甲.boundingBox()), await p.玉());
+    if (!影) {
+      await p.setViewportSize({ width: 390, height: 260 }); await p.waitForTimeout(500); let g = await p.玉(); 見る(名 + 'キーボードで画面が低くなっても、見えている所に出る', g && g.y + g.h <= 262, g); await p.setViewportSize({ width: 390, height: 780 }); await p.waitForTimeout(500); 見る(名 + 'もどすと 元の右下', 中か(await p.玉(), await 甲.boundingBox()));
+      await p.evaluate(() => { const d = document.createElement('div'); d.id = '幕'; d.style.cssText = 'position:fixed;inset:0;background:#333;z-index:199999'; document.body.appendChild(d); }); await p.waitForTimeout(500); 見る(名 + 'ほかの窓がかぶさったら その上には浮かない', !(await p.玉())); await p.evaluate(() => document.querySelector('#幕').remove()); await p.waitForTimeout(500); 見る(名 + '窓がどくと戻る', !!(await p.玉()));
+      for (let i = 1; i <= 3; i++) { await p.locator('.dm-玉').tap(); await p.waitForTimeout(1600); const 録 = await p.玉(); await p.locator('.dm-玉').tap(); await p.waitForTimeout(700); const v = await 甲.inputValue(); 見る(名 + i + '回目も 録れて 字が入る・🎤 は出たまま・目は欄のまま', 録 && 録.録 && v.includes('声' + i + '。') && !!(await p.玉()) && await p.evaluate(() => document.activeElement.className !== 'dm-玉'), [録, v]); }
+    } else { await p.locator('.dm-玉').tap(); await p.waitForTimeout(1500); await p.locator('.dm-玉').tap(); await p.waitForTimeout(700); 見る(名 + '影の中の欄にも字が入る', (await 甲.inputValue()) === '声1。', await 甲.inputValue()); }
+    await p.終(名);
+  }
+
+  // ---------- 形: どの画面も同じ形と大きさ・となりのボタンと同じ色
+  if (!組 || 組 === '形' || 組 === 'パ') for (const [w, h] of 組 === 'パ' ? [[1280, 800]] : 組 ? [[390, 780], [360, 640], [280, 480]] : [[390, 780], [1280, 800]]) {
+    const p = await 開く({}, w, h), N = '形 ' + w + ': ', 形 = {};
+    const 測る = s => p.evaluate(s => { const e = [...document.querySelectorAll(s)].find(e => e.getClientRects().length); if (!e) return null; const c = getComputedStyle(e), r = e.getBoundingClientRect(), 列 = [...e.parentNode.children].filter(x => x !== e && x.tagName === 'BUTTON' && x.getClientRects().length), 隣 = 列.map(x => getComputedStyle(x)); return { w: r.width, h: r.height, 丸: c.borderRadius, 線: !!e.querySelector('svg.宿マ-絵'), 色: c.color, 地: c.backgroundColor + c.backgroundImage.length, 隣: 隣.map(x => [x.color, x.backgroundColor + x.backgroundImage.length]), 次: e.nextElementSibling && e.nextElementSibling.textContent, 頭: e.parentNode.firstElementChild === e, 出: r.right <= innerWidth + 1 && r.left >= -1 }; }, s);
+    const 良い = m => m && m.w === 44 && m.h === 44 && m.丸 === '50%' && m.線 && m.出, なじむ = m => m && m.隣.some(x => x[0] === m.色 && x[1] === m.地);
+    await p.窓へ('絵日記'); await p.locator('[data-nk="今日を書く"]').click(); await p.waitForTimeout(800); 形.日記 = await 測る('.nk-下 .宿マ'); 見る(N + '絵日記: 写真 のすぐ左・列と同じ色', 良い(形.日記) && /写真/.test(形.日記.次) && なじむ(形.日記), 形.日記); 見る(N + '絵日記: 欄のすみの 🎤 と二重にならない', !(await p.玉())); await p.写('日記');
+    if (w < 700) { await p.setViewportSize({ width: w, height: 430 }); await p.waitForTimeout(400); await p.写('日記_キーボード'); 見る(N + '絵日記: キーボードが出ていても 押せる所にある', await p.evaluate(() => { const r = document.querySelector('.nk-下 .宿マ').getBoundingClientRect(), t = document.elementFromPoint(r.x + 22, r.y + 22); return !!(t && t.closest('.宿マ')); })); await p.setViewportSize({ width: w, height: h }); }
+    await p.窓へ('ホワイトボード'); if (await p.locator('.sd-ボードの下 .宿マ').filter({ visible: true }).count()) { 形.ボード = await 測る('.sd-ボードの下 .宿マ'); 見る(N + 'ホワイトボード: 帯の左はし', 良い(形.ボード) && 形.ボード.頭 && なじむ(形.ボード), 形.ボード); await p.写('ボード'); } else 見る(N + 'ホワイトボードが開く', false);
+    await p.窓へ('いっしょに書く'); await p.waitForTimeout(500); await p.evaluate(() => [...document.querySelectorAll('.ik button')].find(e => /れんしゅう/.test(e.textContent)).click()); await p.waitForTimeout(400); 形.文書 = await 測る('.ik-マ'); 見る(N + 'いっしょに書く: となりの ➤ と同じ色で浮かない', 良い(形.文書) && 形.文書.頭 && なじむ(形.文書), 形.文書); await p.写('文書');
+    await p.locator('.ik-段').nth(1).click(); await p.locator('.ik-段').nth(1).click(); await p.waitForTimeout(300); if (!(await p.locator('.ik-編').count())) await p.locator('.ik button', { hasText: '自分で直す' }).first().click(); await p.waitForTimeout(300); 形.直 = await 測る('.ik-編 .宿マ'); 見る(N + 'いっしょに書く: 自分で直す欄にも', 良い(形.直) && なじむ(形.直) && !(await p.玉()), 形.直); await p.写('文書_直す');
+    await p.窓へ('ホワイトボード'); 形.板 = await 測る('.sd-ボードの下 .宿マ'); 見る(N + 'ホワイトボード: 帯の左はし', 良い(形.板) && 形.板.頭 && なじむ(形.板), 形.板); await p.写('ボード');
+    await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(700); await p.evaluate(() => { const e = document.querySelector('.ch-部屋の行[data-部屋="愛莉"]'); if (e && e.getClientRects().length) e.click(); }); await p.waitForTimeout(500); 形.話 = await 測る('.nyu-マ'); 見る(N + 'チャット: 同じ形・木の丸の色', 良い(形.話) && なじむ(形.話), 形.話); await p.写('チャット');
+    await p.終(N);
+  }
+
+  // ---------- 声: チャットの欄（録って送る・待ってから送る・だめだった声のやり直し）
+  if (!組 || 組 === '声') {
+    const 門 = { 字秒: 900 }, p = await 開く(門, 390, 780); await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(700); await p.evaluate(() => { const e = document.querySelector('.ch-部屋の行[data-部屋="愛莉"]'); if (e && e.getClientRects().length) e.click(); }); await p.waitForTimeout(500);
+    const マ = p.locator('.nyu-マ:visible').first(), 欄 = p.locator('.nyu-欄:visible').first(), 送 = p.locator('.nyu-送:visible').first(), 泡 = () => p.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.getClientRects().length).map(e => e.textContent).join('|'));
+    await 欄.fill('打った字'); await マ.tap(); await p.waitForTimeout(3600); 見る('声: 話しているそばから灰色の字', await p.evaluate(() => [...document.querySelectorAll('.nyu .土台-仮')].some(e => !e.hidden && /途中/.test(e.textContent)))); 見る('声: 欄から目が離れない（キーボードが閉じない）', await p.evaluate(() => document.activeElement.classList.contains('nyu-欄')));
+    await マ.tap(); await p.waitForTimeout(1500); 見る('声: 止めると、打った字のうしろに入る', (await 欄.inputValue()) === '打った字声1。', await 欄.inputValue());
+    await マ.tap(); await p.waitForTimeout(1500); await 送.tap(); await p.waitForTimeout(250); 見る('声: 録ったまま ➤ なら、字になるまで待つ', (await 欄.inputValue()) === '打った字声1。'); await p.waitForTimeout(1500); 見る('声: 字になってから 1通で送る', /打った字声1。声2。/.test(await 泡()) && (await 欄.inputValue()) === '', [await 泡(), await 欄.inputValue()]);
+    門.だめ = n => n === 3 || n === 4; await マ.tap(); await p.waitForTimeout(1500); await マ.tap(); await p.waitForTimeout(5600); const ボ = p.locator('.nyu .土台-声のやり直し:visible'); 見る('声: 混んで字にならなかった声は 🔁 で残る', await ボ.count() === 1, 門.聞); await ボ.tap(); await p.waitForTimeout(1500); 見る('声: 🔁 で字になって入る', (await 欄.inputValue()) === '声5。' && !(await ボ.count()), await 欄.inputValue()); await p.終('声:');
+    // 欄が片づけられたあとの声は ホワイトボード へ
+    const q = await 開く({ 字秒: 800 }, 390, 780); await 欄を置く(q); await q.locator('#試 .甲').tap(); await q.waitForTimeout(300); await q.locator('.dm-玉').tap(); await q.waitForTimeout(1500); await q.evaluate(() => document.querySelector('#試').remove()); await q.waitForTimeout(2200); 見る('声: 話している間に欄が閉じても、字は ホワイトボード に残る', await q.evaluate(() => /声1。/.test(document.querySelector('.sd-ボードの紙').value)), await q.evaluate(() => document.querySelector('.sd-ボードの紙').value)); 見る('声: マイクは止まっている', !(await q.玉())); await q.終('声:');
+  }
+
+  // ---------- 端: スマホの文字起こしがある入口（チャットと同じ道を どの欄でも）
+  if (!組 || 組 === '端') {
+    const 門 = { 端末: true }, p = await 開く(門, 390, 780); await 欄を置く(p); const 甲 = p.locator('#試 .甲'); await 甲.fill('前後'); await 甲.focus(); await 甲.evaluate(e => e.setSelectionRange(1, 1)); await p.locator('.dm-玉').tap(); await p.waitForTimeout(200);
+    await p.evaluate(() => __耳.言う('まん')); 見る('端: 灰色の字が出る', await p.evaluate(() => { const e = document.querySelector('.dm-吹'); return !e.hidden && e.textContent === 'まん'; })); await p.写('灰色'); await p.evaluate(() => __耳.言う('まんなか', true)); 見る('端: カーソルの所に入る', (await 甲.inputValue()) === '前まんなか後', await 甲.inputValue());
+    await p.evaluate(() => __耳.言う('のこり')); await p.locator('.dm-玉').tap(); await p.waitForTimeout(200); 見る('端: 止めた時、灰色のままの字も入る', (await 甲.inputValue()) === '前まんなかのこり後' && !(await p.evaluate(() => __耳.動)), await 甲.inputValue());
+    await p.locator('.dm-玉').tap(); await p.waitForTimeout(200); await p.evaluate(() => __耳.言う('二回目', true)); await p.locator('#試 .乙').tap(); await p.waitForTimeout(400); 見る('端: 録っている間に ほかの欄をさわっても、■ は録っている欄に', 中か(await p.玉(), await 甲.boundingBox()) && (await p.玉()).録); await p.evaluate(() => { document.querySelector('#試').scrollTop = 900; }); await p.waitForTimeout(500); 見る('端: 録っている間は、欄が見えなくなっても ■ は消えない', !!(await p.玉()) && (await p.玉()).録); await p.evaluate(() => { document.querySelector('#試').scrollTop = 0; }); await p.waitForTimeout(400);
+    await p.locator('.dm-玉').tap(); await p.waitForTimeout(500); 見る('端: 止めたら、さっきさわった欄へ移る', 中か(await p.玉(), await p.locator('#試 .乙').boundingBox()), await p.玉()); 見る('端: 2回目の字も入っている・宿の聞きとりは使わない', (await 甲.inputValue()).includes('二回目') && !門.聞, await 甲.inputValue()); await p.終('端:');
+  }
+
+  // ---------- 日: 絵日記（しまう・もどる は 字になるのを待つ）
+  if (!組 || 組 === '日') {
+    const 門 = { 字秒: 1200 }, p = await 開く(門, 390, 780); await p.窓へ('絵日記'); await p.locator('[data-nk="今日を書く"]').click(); await p.waitForTimeout(800); const 欄 = p.locator('.nk-書く欄'), マ = p.locator('.nk-下 .宿マ'), 書いた = () => (門.呼 || []).filter(x => x[1] && typeof x[1].文 === 'string' && /絵日記\//.test(x[0])).map(x => x[1].文);
+    await マ.tap(); await p.waitForTimeout(3600); 見る('日: 灰色の字が 下の帯に見える', await p.evaluate(() => { const e = document.querySelector('.nk-仮'); return !e.hidden && /途中/.test(e.textContent) && e.getBoundingClientRect().bottom < innerHeight; })); await p.写('日記_録る'); await マ.tap(); await p.waitForTimeout(1800); 見る('日: 1回目が入る', /声1。/.test(await 欄.inputValue()), await 欄.inputValue());
+    await マ.tap(); await p.waitForTimeout(1500); await マ.tap(); await p.waitForTimeout(1800); 見る('日: 2回目も入る', /声2。/.test(await 欄.inputValue()));
+    await マ.tap(); await p.waitForTimeout(1500); await p.locator('[data-nk="書くをしまう"]').tap(); await p.waitForTimeout(300); 見る('日: 録ったまま しまう → まだしまわない', !書いた().length); await p.waitForTimeout(2200); 見る('日: 字になってから しまう（声3 も入る）', 書いた().length === 1 && /声1。声2。声3。/.test(書いた()[0]), 書いた());
+    await p.終('日:');
+    const q = await 開く({ 字秒: 700 }, 390, 780); await q.窓へ('絵日記'); await q.evaluate(() => { const e = [...document.querySelectorAll('.nk *')].filter(e => e.getClientRects().length && /試しの日/.test(e.textContent)).pop(); (e.closest('button,[role=button]') || e).click(); }); await q.waitForTimeout(900);
+    const 開け = await q.evaluate(() => { const e = [...document.querySelectorAll('.nk *')].filter(e => e.getClientRects().length && e.textContent.trim() === '一つ目の文です。').pop(); if (e) e.click(); return !!e; }); await q.waitForTimeout(400); 見る('日: その場で直す欄が開く', 開け && await q.locator('.nk-直しの欄').count() === 1);
+    if (await q.locator('.nk-直しの欄').count()) { 見る('日: その場で直す欄にも 写真 のすぐ左に', await q.evaluate(() => { const e = document.querySelector('.nk-直す .宿マ'); return !!e && /写真/.test(e.nextElementSibling.textContent); })); await q.写('日記_直す'); await q.locator('.nk-直す .宿マ').tap(); await q.waitForTimeout(1500); await q.locator('.nk-直す .宿マ').tap(); await q.waitForTimeout(1200); 見る('日: 直す欄にも声が入る', (await q.locator('.nk-直しの欄').inputValue()) === '一つ目の文です。声1。', await q.locator('.nk-直しの欄').inputValue()); }
+    await q.終('日:');
+  }
+
+  // ---------- 文: いっしょに書く の 自分で直す欄・ホワイトボード
+  if (!組 || 組 === '文') {
+    const p = await 開く({ 字秒: 900 }, 390, 780); await p.窓へ('いっしょに書く'); await p.waitForTimeout(500); await p.evaluate(() => [...document.querySelectorAll('.ik button')].find(e => /れんしゅう/.test(e.textContent)).click()); await p.waitForTimeout(400); await p.locator('.ik-段').nth(1).click(); await p.locator('.ik-段').nth(1).click(); await p.waitForTimeout(300);
+    await p.locator('.ik-編 .宿マ').tap(); await p.waitForTimeout(1500); await p.locator('.ik-編 button', { hasText: 'できた' }).tap(); await p.waitForTimeout(1900); 見る('文: 録ったまま できた → 字が入ってから閉じる', await p.evaluate(() => !document.querySelector('.ik-編') && /声1。/.test(document.querySelector('.ik-本').textContent)), await p.evaluate(() => document.querySelector('.ik-本').textContent.slice(0, 200)));
+    await p.窓へ('ホワイトボード'); await p.locator('.sd-ボードの紙').fill('一枚目'); await p.locator('.sd-ボードの下 .宿マ').tap(); await p.waitForTimeout(1500); await p.locator('.sd-ボードの下 .宿マ').tap(); await p.waitForTimeout(1900); 見る('文: ホワイトボードで録って止める → 書いた字のうしろに声が入る', await p.evaluate(() => /^一枚目\n?声2。/.test(document.querySelector('.sd-ボードの紙').value)), await p.evaluate(() => document.querySelector('.sd-ボードの紙').value)); await p.終('文:');
+  }
+  await b.close(); try { fs.unlinkSync(音); } catch (e) { }
+  console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
+})().catch(e => { console.error('❌ 途中で止まった', e); process.exit(1); });

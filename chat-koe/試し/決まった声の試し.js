@@ -18,7 +18,7 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
 (async () => {
   await new Promise(r => 鯖.listen(0, r));
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox', '--autoplay-policy=user-gesture-required'] });
-  async function 開く(幅, 高, 押す前) {
+  async function 開く(幅, 高, 押す前, 子, 小窓) {
     const p = await (await b.newContext({ viewport: { width: 幅, height: 高 } })).newPage(), 誤 = []; p.誤 = 誤; p.on('pageerror', e => 誤.push(String(e).slice(0, 200)));
     await p.route(/^https:/, r => r.abort());
     await p.addInitScript(() => {
@@ -29,6 +29,8 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
       const 時 = window.setInterval; window.setInterval = function (f, ms, ...a) { if (ms === 45000) { window.__つぶやく = () => { const r = Math.random; let 初 = true; Math.random = () => 初 ? (初 = false, 0.1) : r(); try { f(); } finally { Math.random = r; } }; } return 時(f, ms, ...a); };
     });
     if (押す前) await p.addInitScript(() => { const g = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state').get; window.__押した = false; Object.defineProperty(BaseAudioContext.prototype, 'state', { get() { return window.__押した ? g.call(this) : 'suspended'; }, configurable: true }); }); // evaluate は押した扱いになるので、押す前をまねる
+    if (子) await p.addInitScript(子 => localStorage.setItem('チャットと声/揃え', JSON.stringify({ 'マスコット/子': { 値: 子, 時: 1 }, 'マスコット/子は設定で': { 値: true, 時: 1 } })), 子);
+    if (小窓) await p.addInitScript(名 => { const 設 = { mascot: 名 }; window.YadoKomado = { komadoMode: () => true, panelKind() { }, close() { }, lanternAt() { }, menuRect() { }, tabs() { }, getSettings: () => JSON.stringify(設), getSetting: k => JSON.stringify(設[k]), setSetting: (k, v) => { 設[k] = JSON.parse(v); return true; } }; }, 小窓);
     await p.goto('http://localhost:' + 鯖.address().port + '/chat-koe/'); await p.waitForTimeout(1500); return p;
   }
   const 数 = p => p.evaluate(() => ({ 鳴: __鳴.slice(), 端末: __端末.slice() }));
@@ -43,6 +45,14 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
   await p.mouse.click(640, 5); await p.waitForTimeout(200); // 1回押す（音の許し）
   for (const 名 of ['ミスト', '奈央', 'ヒナタ', 'セツナ']) { const 前 = (await 数(p)).鳴.length; await さわる(p, 名); await p.waitForTimeout(1600); const 後 = await 数(p); 見る(後.鳴.length === 前 + 2 && !後.端末.length, 'さわる: ' + 名 + ' の声が鳴る（2片）', 後.鳴.length - 前 + '片 端末' + 後.端末.length); }
   { const 前 = (await 数(p)).鳴.length; await さわる(p, '奈央'); await p.waitForTimeout(150); await さわる(p, 'ミスト'); await p.waitForTimeout(1900); const 後 = await 数(p); 見る(後.鳴.length === 前 + 3 && !後.端末.length, '続けてさわる: 前の声を止めて次の子に替わる', (後.鳴.length - 前) + '片'); }
+  { // 12-23 けんじ「声が再生されないー！」: マスコットの子は、部屋にいても さわるとメニューだけで黙っていた。5人とも、声もメニューも出る
+    for (const 名 of ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ']) {
+      const q = await 開く(1280, 850, false, 名); await q.mouse.click(640, 5); await q.waitForTimeout(1500); // マスコットの子が部屋に入るのを待つ
+      const 部屋 = await q.evaluate(() => { const e = document.querySelector('.広-子[data-役]'); return e ? e.getAttribute('data-だれ') : ''; }); if (部屋) await さわる(q, 部屋); await q.waitForFunction(() => __鳴.length >= 2, null, { timeout: 5000 }).catch(() => { }); await q.waitForTimeout(400);
+      const 後 = await 数(q), 開 = await q.evaluate(() => !document.querySelector('.土台-メニュー').hidden); 見る(部屋 === 名 && 後.鳴.length === 2 && !後.端末.length && 開, '部屋のマスコットをさわる: ' + 名 + ' の声が鳴って、メニューも開く', 部屋 + ' ' + 後.鳴.length + '片 メニュー' + 開);
+      if (名 === '愛莉') await q.screenshot({ path: '/tmp/部屋.png' }); 見る(!q.誤.length, 'まちがいなし（' + 名 + '）', q.誤.join(' | ')); await q.close();
+    }
+  }
   見る(!p.誤.length, 'まちがいなし（広い画面）', p.誤.join(' | ')); await p.close();
 
   p = await 開く(360, 640, true); // スマホの幅: 話す板で部屋が隠れ、マスコットは浮いている
@@ -56,6 +66,22 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
     見る(件.ボ === 5 && 件.出.every(x => x === 1) && !件.端末, '声の見本: 5個のセリフが、押すとすぐ鳴る（続けて押すと替わる）', JSON.stringify(件));
   }
   見る(!p.誤.length, 'まちがいなし（スマホの幅）', p.誤.join(' | ')); await p.close();
+
+  p = await 開く(360, 640); await p.mouse.click(180, 4);
+  await p.evaluate(() => { document.documentElement.setAttribute('data-秘密', ''); }); await p.waitForTimeout(800); // 秘密の部屋の間は、マスコットが部屋の子にならず浮いている
+  { // 浮いているマスコットをさわる（スマホの幅）。もう一度さわって閉じる時は黙る。⚙ で切れば メニューだけ
+    const 指 = async () => { const o = await p.evaluate(() => { const e = document.querySelector('.ma-子').getBoundingClientRect(); return [e.left + e.width / 2, e.top + e.height / 2]; }); await p.mouse.click(o[0], o[1]); await p.waitForTimeout(1500); }, 開 = () => p.evaluate(() => !document.querySelector('.土台-メニュー').hidden);
+    let 前 = (await 数(p)).鳴.length; await 指(); let 後 = await 数(p); 見る(後.鳴.length === 前 + 2 && !後.端末.length && await 開(), '浮いているマスコットをさわる: 声が鳴って、メニューも開く', (後.鳴.length - 前) + '片'); await p.screenshot({ path: '/tmp/浮く.png' });
+    前 = 後.鳴.length; await p.evaluate(() => { document.querySelector('.土台-メニュー').hidden = true; 0; }); await 指(); 後 = await 数(p); 見る(後.鳴.length === 前 + 2, '何回さわっても鳴る', (後.鳴.length - 前) + '片');
+    前 = 後.鳴.length; await p.evaluate(() => { document.querySelector('.土台-メニュー').hidden = true; localStorage.setItem('チャットと声/共/音:さわった', 'false'); }); await 指(); 後 = await 数(p); 見る(後.鳴.length === 前 && await 開(), '⚙ で「さわった時に声で言う」を切ると、メニューだけ', (後.鳴.length - 前) + '片');
+    await p.evaluate(() => { document.querySelector('.土台-メニュー').hidden = true; localStorage.removeItem('チャットと声/共/音:さわった'); document.documentElement.removeAttribute('data-秘密'); });
+    見る(!p.誤.length, 'まちがいなし（浮いている）', p.誤.join(' | ')); await p.close();
+  }
+
+  for (const 名 of ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ']) { // 小窓アプリ: 浮かぶ子をさわると、アプリが __ykOpen('メニュー') を呼ぶ
+    p = await 開く(390, 800, false, 名, 名); const 呼 = await p.evaluate(名 => { const 元 = window.fetch; window.__道 = []; window.fetch = function (u) { if (/声\/%|声\/[^目]/.test(decodeURI(String(u)))) __道.push(String(u)); return 元.apply(this, arguments); }; const ok = typeof __ykOpen === 'function'; if (ok) __ykOpen('メニュー'); return ok; }, 名); await p.waitForTimeout(2000);
+    const 後 = await 数(p), 番 = await p.evaluate(() => __道.map(u => +/試し\/(\d+)_/.exec(decodeURIComponent(u))[1])), 主 = [...new Set(番.map(i => 全[i].名))].join(); 見る(呼 && 後.鳴.length === 2 && !後.端末.length && 主 === 名, '小窓の子をさわる: ' + 名 + ' の声が鳴る', 後.鳴.length + '片 ' + 主); 見る(!p.誤.length, 'まちがいなし（小窓 ' + 名 + '）', p.誤.join(' | ')); await p.close();
+  }
 
   目録 = { 形: '決まった声1', 声: {}, クレジット: [] }; // 音がまだ1つも無い
   p = await 開く(360, 640); await p.mouse.click(180, 4);

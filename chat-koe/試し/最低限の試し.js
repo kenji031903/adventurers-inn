@@ -1,4 +1,4 @@
-// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|押|三|司|司声|切|外|窓|裏|束|左|約|設|卓|会|既|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|姿|話|押|三|司|司声|切|外|窓|裏|束|左|約|設|卓|会|既|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
 // ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
@@ -44,6 +44,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
       }
       let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (門.古い && 道.endsWith('/帽子の会議.js')) f = 門.古い; // 前の版で作った会議を 新しい版で開く試し
       if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { 門.無い絵.push(道); return r.fulfill({ status: 404, body: '' }); }
+      const 覗 = 門.のぞく && /塊\/(秘密の部屋|宿の広間|小部屋|朝の作戦会議)\.js$/.exec(道); if (覗) return r.fulfill({ body: fs.readFileSync(f, 'utf8').replace(/(塊を登録\(\{[^\n]*function \(道具\) \{)/, '$1 (window.__覗 = window.__覗 || {})["' + 覗[1] + '"] = function (x) { return eval(x); };'), contentType: 型['.js'] });
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const 開く = async () => { const p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(3000); return p; };
@@ -76,6 +77,35 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     await 子を選ぶ(q, '愛莉'); await 着せる(q, '愛莉', 'いつもの'); await q.waitForTimeout(500); const 戻 = await 浮く姿(q); 見る(幅名 + ' いつもの服に戻せる', !戻.動 && /愛莉/.test(戻.絵), 戻);
     見る(幅名 + ' 無い絵を取りに行っていない', !門.無い絵.length, [...new Set(門.無い絵)]); 見る(幅名 + ' 最後までまちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤));
     await 一.ctx.close(); await 二.ctx.close();
+  }
+  // ---------- 姿: 止まった立ち絵を着せたら、歩く・話す・座る・開き直し・別の端末でも その1枚のまま（12-23 けんじ「一枚の立ち絵だけでいい」）。いつもの へ戻すと 動く姿に戻る
+  if (!組 || 組 === '姿') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    const 門 = 門を作る(), 一 = await 端末((門.のぞく = true, 門), w, h), 頭 = 幅名 + ' 立ち絵: ', 名 = '試着_セツナ_正装の立ち絵_立つ.webp'; let p = await 一.開く();
+    const のぞく = (p, 塊, 文) => p.evaluate(([k, x]) => __覗[k](x), [塊, 文]);
+    const 広間 = p => p.evaluate(() => { const e = document.querySelector('.広-子[data-だれ="セツナ"]'), t = e.querySelector('.広-体'); return { 絵: decodeURIComponent(t.src).split('/').pop(), 動: !!e.querySelector('.広-動層'), 比: t.naturalWidth / t.naturalHeight - parseFloat(t.style.width) / parseFloat(t.style.height), 高: parseFloat(t.style.height) }; });
+    const 浮き = p => p.evaluate(() => { const e = document.querySelector('.ma-子'), i = e.querySelector('img'); return { 絵: decodeURIComponent(i.src).split('/').pop(), 出: !i.hidden, 動: !!e.querySelector('.動-絵,.動-静止') }; });
+    const 前高 = (await 広間(p)).高, 他 = () => p.evaluate(() => [...document.querySelectorAll('.広-子')].filter(e => e.getAttribute('data-だれ') !== 'セツナ').map(e => decodeURIComponent(e.querySelector('.広-体').src)).join()), 他前 = await 他();
+    await 子を選ぶ(p, 'セツナ'); const だめ = await 着せる(p, 'セツナ', '正装の立ち絵'); 見る(頭 + '試着室で選べる', !だめ, だめ); await p.waitForTimeout(1200);
+    const 確かめる = async (p, 頭) => {
+      let v = await 広間(p); 見る(頭 + '部屋の子がその絵・ゆがまない・背は前と同じ', v.絵 === 名 && !v.動 && Math.abs(v.比) < .02 && v.高 === 前高, v);
+      for (const 印 of ['data-歩', 'data-座', 'data-話']) { await p.evaluate(k => document.querySelector('.広-子[data-だれ="セツナ"]').setAttribute(k, ''), 印); if (印 === 'data-話') await のぞく(p, '宿の広間', '(function () { var c = 子を探す("セツナ"); c.話し中 = true; 姿の動き(c); })()'); await p.waitForTimeout(900); v = await 広間(p); 見る(頭 + 印 + ' でも その絵のまま', v.絵 === 名 && !v.動, v); await p.evaluate(k => document.querySelector('.広-子[data-だれ="セツナ"]').removeAttribute(k), 印); }
+      await のぞく(p, '宿の広間', '子を探す("セツナ").話し中 = false'); v = await 浮き(p); 見る(頭 + '宿の上の子も その絵', v.絵 === 名 && v.出 && !v.動, v);
+    };
+    await 確かめる(p, 頭 + '着せたすぐ: '); 見る(頭 + 'ほかの子は変わらない', await 他() === 他前, await 他()); await 写す(p, '姿_' + 幅名 + '_部屋');
+    await p.evaluate(() => { document.querySelector('.ma-子').style.setProperty('--ma-大', 3); document.querySelector('.ma-子').removeAttribute('data-部屋'); }); await 写す(p, '姿_' + 幅名 + '_宿の上');
+    await p.waitForTimeout(2300); await p.close(); p = await 一.開く(); await p.waitForTimeout(2500); await 確かめる(p, 頭 + '開き直し: ');
+    const 二 = await 端末(門, w === 390 ? 1280 : 390, 800), q = await 二.開く(); await q.waitForTimeout(3000); let v = await 広間(q); 見る(頭 + '別の端末でも その絵', v.絵 === 名 && !v.動, v); await 二.ctx.close();
+    // 朝の一枚・小部屋・秘密の部屋
+    await のぞく(p, '朝の作戦会議', '当番 = function () { return "セツナ"; }'); v = await のぞく(p, '朝の作戦会議', '(function () { var d = document.createElement("div"); 看板(d, {}); return decodeURIComponent(d.querySelector(".as-人").src).split("/").pop(); })()'); 見る(頭 + '朝の一枚も その絵', v === 名, v);
+    v = await のぞく(p, '小部屋', '(function () { var c = 子("セツナ"), r = []; ["歩く", "座る", "立つ", "寝る"].forEach(function (x) { 着せる(c, "セツナ", x); r.push(decodeURIComponent(c.querySelector(".kb-絵").src).split("/").pop() + c.hasAttribute("data-動く") + c.querySelectorAll(".kb-動層").length); }); return r; })()'); 見る(頭 + '小部屋も その絵', v.every(x => x === 名 + 'false0'), v);
+    const 秘 = x => のぞく(p, '秘密の部屋', x), 秘姿 = () => p.evaluate(() => [...document.querySelectorAll('.秘-姿層')].map(e => (e.querySelector('.動-絵') ? '動画 ' : '') + decodeURIComponent((e.querySelector('img') || {}).src || '').split('/').pop()));
+    await 秘('開く("セツナ")'); await p.waitForTimeout(1500); for (const ポ of ['立つ', '歩く', '座る', '寝る', '話す']) { await 秘('姿("' + ポ + '")'); await p.waitForTimeout(500); const a = await 秘姿(); 見る(頭 + '秘密の部屋: ' + ポ + ' でも その絵', a.length === 1 && a[0] === 名, a); } await 写す(p, '姿_' + 幅名 + '_秘密の部屋');
+    // いつもの へ戻す
+    await 着せる(p, 'セツナ', 'いつもの'); await p.waitForTimeout(3500); let a = await 秘姿(); 見る(頭 + 'いつもの に戻すと 秘密の部屋も動く姿', a.length === 1 && /動き2_セツナ/.test(a[0]), a); await 写す(p, '姿_' + 幅名 + '_秘密の部屋_いつもの');
+    await p.waitForTimeout(2300); await p.close(); p = await 一.開く(); await p.waitForTimeout(3500); v = await 広間(p); 見る(頭 + 'いつもの に戻すと 部屋も動く姿', /動き2_セツナ/.test(v.絵) && v.動, v);
+    v = await のぞく(p, '小部屋', '(function () { var c = 子("セツナ"); c.今ポ = ""; 着せる(c, "セツナ", "立つ"); return decodeURIComponent(c.querySelector(".kb-絵").src).split("/").pop() + c.querySelectorAll(".kb-動層").length; })()'); 見る(頭 + 'いつもの に戻すと 小部屋も動く姿', /^動き2_セツナ_立つ.webp1$/.test(v), v);
+    見る(頭 + '前の 立ち絵 も選べるまま', !(await 着せる(p, 'セツナ', '立ち絵'))); await p.waitForTimeout(800); v = await 広間(p); 見る(頭 + '前の 立ち絵 もその絵', v.絵 === '試着_セツナ_立ち絵_立つ.webp' && !v.動, v);
+    見る(頭 + '無い絵を取りに行っていない', !門.無い絵.length, [...new Set(門.無い絵)]); 見る(頭 + '最後までまちがいなし', !p.誤.length, p.誤); await 一.ctx.close();
   }
   // ---------- 1対1
   const チャットへ = async p => { await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(700); await p.evaluate(() => { const f = [...document.querySelectorAll('.土台-札')].find(e => /チャット/.test(e.textContent)); if (f) f.click(); }); await p.waitForTimeout(400); };

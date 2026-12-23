@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { pathToFi
 const 根 = path.resolve(__dirname, '..', '..'); let 失 = 0; const 見る = (名, ok, 補) => { if (!ok) 失++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : '  ← ' + JSON.stringify(補 === undefined ? '' : 補))); };
 (async () => {
   const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'mon-')); fs.readdirSync(根).filter(f => /^yado-.*\.js$/.test(f)).map(f => f.slice(0, -3)).forEach(n => {
-    let s = fs.readFileSync(path.join(根, n + '.js'), 'utf8').replace(/from '\.\/(yado-[a-z]+)\.js'/g, "from './$1.mjs'").replace(/import \{ DurableObject \} from 'cloudflare:workers';/, 'class DurableObject { constructor(c, e) { this.ctx = c; this.env = e; } }');
+    let s = fs.readFileSync(path.join(根, n + '.js'), 'utf8').replace(/from '\.\/(yado-[a-z-]+)\.js'/g, "from './$1.mjs'").replace(/import \{ DurableObject \} from 'cloudflare:workers';/, 'class DurableObject { constructor(c, e) { this.ctx = c; this.env = e; } }');
     if (n === 'yado-gate') { const 前 = s; s = s.replace('async function 通った人か(req) {', "async function 通った人か(req) { return '人';"); if (s === 前) throw new Error('門の形が変わった'); } fs.writeFileSync(path.join(仮, n + '.mjs'), s); });
   const 門 = (await import(pathToFileURL(path.join(仮, 'yado-gate.mjs')))).default; let 様 = 'よい', 呼 = 0, 守 = { ok: true }, 記 = 0;
   globalThis.fetch = async u => { if (!/api\.anthropic\.com/.test(String(u))) throw new Error('外へは出ない'); 呼++; await new Promise(f => setTimeout(f, 400)); if (様 === '切れる') throw new Error('切れた'); return new Response(JSON.stringify(様 === 'よい' ? { content: [{ type: 'text', text: 'えへへ、おつかれさま' }], usage: {} } : {}), { status: 様 === 'よい' ? 200 : 529 }); };

@@ -45,8 +45,16 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .nyu{border-top:1px solid var(--枠);padding:6px 6px calc(env(safe-area-inset-bottom) + 8px)}
 .nyu-欄{width:100%;resize:none;font:inherit;font-size:16px;line-height:1.45;padding:7px 8px;border:1px solid var(--枠);border-radius:8px;max-height:min(calc(5.8em + 17px),24vh)}
 .nyu-帯{display:flex;align-items:center;gap:8px;margin-top:6px}
+/* 宿のマイク（部品.マイク・12-23 けんじ「部品違いがいろんなところにある」「色は浮かないように」）: 形と大きさは宿じゅうここだけ。色は その画面のボタンの色のまま（部-ボ・nyu-マ・dm-玉） */
+.宿マ{flex:none;box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.宿マ[hidden]{display:none!important}
+.宿マ svg{width:22px;height:22px;display:block;pointer-events:none}
+.宿マ .宿マ-止,.宿マ[data-録る="1"] .宿マ-絵{display:none}
+.宿マ[data-録る="1"] .宿マ-止{display:block}
+button.宿マ.宿マ[data-録る="1"]{background:#c0392b!important;border-color:#7a1f16!important;color:#fff!important;animation:宿マ-脈 1.6s ease-in-out infinite}
+@keyframes 宿マ-脈{50%{box-shadow:0 0 0 5px #c0392b55}}
+html[data-軽く] .宿マ[data-録る="1"]{animation:none}
 .nyu-マ,.nyu-送,.nyu-会,.nyu-荷{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
-.nyu-マ[data-光る="1"]{background:var(--危ない);color:var(--差し色の上の字)}
 .nyu-送{margin-left:auto}
 .nyu-状{font-size:13px;color:var(--薄い文字)}
 /* 声で話す */
@@ -1095,7 +1103,9 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .nk-下書き{margin-top:8px}
 .部-見る-他{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;min-width:44px;height:44px;border-radius:22px;z-index:2}
 .部-見る-他+.部-見る-他{left:104px}
-.nk [data-光る="1"]{outline:2px solid var(--nk-赤);outline-offset:1px}
+.nk-下{align-items:center}
+.nk-仮{flex:1 0 100%;box-sizing:border-box;max-height:4.6em;overflow-y:auto;padding:5px 10px;border-radius:8px;background:#fffaf0;color:#7a6a55;font-size:14px;line-height:1.5}
+.nk-仮[hidden]{display:none}
 /* 品（12-18 古い宿のメニューの品を戻した）: 古い塊の器（影の箱）・よそのアプリの窓・書く */
 .wk-中>.品-よその窓{flex:1 1 auto;display:block;width:100%;min-height:440px;border:0;border-radius:10px;background:#fff}
 /* 会議（12-18）: セツナと愛莉とケンジ。LINE の形・3人の顔（ビデオ通話の形） */
@@ -1405,18 +1415,19 @@ html[data-鍵盤] body{height:calc(100dvh - var(--鍵盤,0px))}
 .nyu-欄{overflow-y:auto}
 html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .nyu-帯{flex:0 0 auto}
-/* どこでもマイク（12-19）: 触れた欄の右下にだけ出る小さな 🎤。録っている間は光る */
-.dm-玉{position:fixed;z-index:2147483000;width:26px;height:26px;padding:0;border-radius:13px;border:1px solid var(--枠);background:var(--面);opacity:.72;font-size:14px;line-height:24px;text-align:center;box-shadow:0 1px 3px #0003}
-.dm-玉[hidden]{display:none!important}
-.dm-玉[data-録る="1"]{opacity:1;background:#c0392b;border-color:#7a1f16;animation:dm-脈 1.2s ease-in-out infinite}
-@keyframes dm-脈{50%{box-shadow:0 0 0 5px #c0392b44}}
-.dm-吹.土台-仮{position:fixed;z-index:2147483000;max-width:180px;padding:4px 8px;border-radius:8px;background:var(--面);border:1px solid var(--枠);font-size:13px;color:var(--薄い文字);box-shadow:0 2px 6px #0003;pointer-events:none;max-height:4.4em;overflow:hidden;line-height:1.4}
+/* どこでもマイク（12-19・版2 12-23）: 自分の 🎤 を持たない欄にさわると、欄の見えている所の右下に。形は 宿マ、色は欄の色を写す */
+.dm-玉{position:fixed;z-index:2147483000;border:1px solid var(--枠);background:var(--面);color:var(--文字);box-shadow:0 1px 4px #0003}
+.dm-吹.土台-仮{position:fixed;z-index:2147483000;max-width:260px;padding:4px 8px;border-radius:8px;background:var(--面);border:1px solid var(--枠);font-size:13px;color:var(--薄い文字);box-shadow:0 2px 6px #0003;pointer-events:none;max-height:4.4em;overflow:hidden;line-height:1.4}
 .dm-吹[hidden]{display:none!important}
+body>.土台-声のやり直し{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:2147483000;max-width:92vw}
+.土台-声のやり直し[hidden],.nyu[data-会話] .土台-声のやり直し{display:none!important}
 /* 入力欄 v17: 📋 送らずに写す（字があるときだけ・控えめ） */
 .nyu-写{width:30px;height:30px;padding:0;border:0;background:transparent;font-size:15px;opacity:.6;margin-left:auto}
 .nyu-写:hover,.nyu-写:focus-visible{opacity:1}
 .nyu-写[hidden]{display:none!important}
 .nyu-写:not([hidden])+.nyu-送{margin-left:0}
+.nyu-マ{flex:0 1 auto;min-width:0}
+@media (max-width:320px){.nyu-帯{gap:3px}.nyu-状:empty{display:none}} /* 小さい小窓: 丸がつぶれて縦長にならないように */
 /* 入力欄 版27: 送るの左の丸（送ると同じ大きさ） */
 .nyu-横{display:flex;gap:8px;margin-left:auto}
 .nyu-横~.nyu-写,.nyu-横~.nyu-送{margin-left:0}
@@ -2191,3 +2202,4 @@ html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) +
 .sd-板[data-待ち] .sd-ボードの時{opacity:1;font-weight:700}
 :root[data-板待ち] [data-品="仕事道具/ボード"]{position:relative}
 :root[data-板待ち] [data-品="仕事道具/ボード"]::after{content:"";position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#e08a2c;box-shadow:0 0 0 2px #fff8}
+@media (max-width:345px){.sd-ボードの下{flex-wrap:wrap}} /* 小さい小窓: 6つのボタンと「未送信」の字が切れないように2段に */

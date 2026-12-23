@@ -33,7 +33,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
       '.ik-ここ字{white-space:nowrap;color:var(--薄い文字)}.ik-返 img{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none}.ik-返>span{white-space:pre-wrap;max-height:8em;overflow-y:auto;color:var(--文字);font-size:14px}' +
       '.ik-頼{margin:6px 0 10px;padding:8px;border:1px solid var(--枠);border-radius:10px;display:flex;flex-direction:column;gap:6px}.ik-頼 textarea{box-sizing:border-box;width:100%;min-height:96px;font:inherit;font-size:16px;line-height:1.6;padding:8px 10px;border:1px solid var(--枠);border-radius:8px;background:var(--面);color:var(--文字);resize:vertical}' +
       '.ik-欄{flex:1;min-width:0;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.45;padding:9px 10px;border:1px solid var(--枠);border-radius:12px;background:var(--面);color:var(--文字);resize:none;max-height:8em;min-height:44px}' +
-      '.ik-マ[data-録る="1"]{background:#c0392b;color:#fff;border-color:#7a1f16}.ik-棚{background:var(--面);flex:1 1 0;min-height:0;overflow-y:auto;padding:8px}.ik-空{padding:10px 8px;color:var(--薄い文字);font-size:14px;line-height:1.6}';
+      '.ik-棚{background:var(--面);flex:1 1 0;min-height:0;overflow-y:auto;padding:8px}.ik-空{padding:10px 8px;color:var(--薄い文字);font-size:14px;line-height:1.6}';
     document.head.appendChild(st);
   }
 
@@ -94,7 +94,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   var ここ列 = 要('div', 'ik-列', 下), ここ字 = 要('span', 'ik-ここ字', ここ列), 外すボ = 部.ボタン(ここ列, { 字: '✕', 形: '小', 題: '選んだ所を外す', 押す: function () { 選 = null; 固定 = null; 描く(); } });
   var 仮 = 要('div', '土台-仮', 下); 仮.hidden = true;
   var 打列 = 要('div', 'ik-列', 下);
-  var マ = 部.ボタン(打列, { 絵: '🎤', 形: '丸', 題: '話して直す', 押す: function () { 話す入切(); } }); マ.classList.add('ik-マ');
+  var マ = 部.マイク(打列, { 題: '話して直す', 押す: function () { 話す入切(); } }); マ.classList.add('ik-マ');
   var 欄 = 要('textarea', 'ik-欄', 打列); 欄.rows = 1; 欄.placeholder = '例: ここをもっと短く'; 欄.setAttribute('data-マイクあり', ''); 欄.setAttribute('aria-label', '頼み');
   var 送ボ = 部.ボタン(打列, { 絵: '➤', 形: '丸', 題: '頼む', 押す: function () { 送る(); } }); 送ボ.setAttribute('data-形', '丸');
   function 欄の丈() { 欄.style.height = 'auto'; 欄.style.height = Math.min(130, Math.max(44, 欄.scrollHeight + 2)) + 'px'; }
@@ -227,9 +227,10 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   function 編集を開く(始, 終, 足し) {
     編集を閉じる(true); var P = 紙;
     var 最 = P.前[P.前.length - 1]; if (!最 || (最.文 !== P.文 && Date.now() - 最.時 > 120000)) 前へ残す(P, '自分で直す前');
-    var 箱 = 要('div', 'ik-編'), t = 要('textarea', '', 箱); t.value = P.文.slice(始, 終); t.setAttribute('aria-label', '自分で直す');
+    var 箱 = 要('div', 'ik-編'), t = 要('textarea', '', 箱); t.value = P.文.slice(始, 終); t.setAttribute('aria-label', '自分で直す'); t.setAttribute('data-マイクあり', '');
     編集 = { 始: 始, 終: 終, 箱: 箱, 欄: t }; 固定 = null; 選 = null;
-    var 列 = 要('div', 'ik-札', 箱); 要('span', '', 列, '打つそばから覚えるよ'); 部.ボタン(列, { 絵: '✓', 字: 'できた', 押す: function () { 編集を閉じる(); } });
+    var 列 = 要('div', 'ik-札', 箱), 声 = null, 書マ = 部.マイク(列, { 押す: function () { if (!声) 声 = 道具.入力.声を付ける(t, 書マ); 声.押す(); } }); 要('span', '', 列, '打つそばから覚えるよ'); 部.ボタン(列, { 絵: '✓', 字: 'できた', 押す: function () { if (!声 || !声.忙しいか()) { 編集を閉じる(); return; } 声.止める(); 声.待つ(12000).then(function () { if (編集 && 編集.欄 === t) 編集を閉じる(); }); } }); // 話した字が入ってから閉じる
+    編集.黙る = function () { if (声) 声.止める(); };
     function 丈() { t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; }
     t.addEventListener('input', function () {
       var 前 = P.文.slice(編集.始, 編集.終), v = t.value.replace(/\r\n?/g, '\n'), d = 芯.字の差(前, v), s = 編集.始;
@@ -241,7 +242,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   }
   function 下に足す(b) { 前へ残す(紙, '足す前'); var p = b.終; 替える(紙, p, p, b.種 === '箇条' ? '\n- ' : '\n\n'); 編集を開く(p + (b.種 === '箇条' ? 1 : 2), p + (b.種 === '箇条' ? 3 : 2)); }
   function 編集を閉じる(描かない) {
-    if (!編集) return; var c = 編集, P = 紙; 編集 = null; c.箱.remove();
+    if (!編集) return; var c = 編集, P = 紙; 編集 = null; if (c.黙る) c.黙る(); c.箱.remove();
     if (/^\s*([-*+]\s*)?$/.test(P.文.slice(c.始, c.終))) { // 何も書かずに閉じた段は、足した空きごと片づける
       var a = c.始, z = c.終; while (a > 0 && P.文.charAt(a - 1) === '\n') a--; while (z < P.文.length && P.文.charAt(z) === '\n') z++;
       替える(P, a, z, a > 0 && z < P.文.length ? '\n\n' : '');
