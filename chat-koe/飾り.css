@@ -141,6 +141,8 @@ html[data-小窓] .木札{box-shadow:inset 0 1px 0 #ffffff40}
 .mn-盤 .部-ボ[data-形=危]{color:#ffd2cc}
 .mn-頭 .部-札:active,.mn-盤 .部-ボ:active,.mn-盤 .部-タイル:active,.mn-下 .部-ボ:active{transform:translateY(2px);box-shadow:none}
 html[data-軽く] .mn-頭 .部-札,html[data-軽く] .mn-盤 .部-ボ,html[data-軽く] .mn-盤 .部-タイル,html[data-軽く] .mn-下 .部-ボ{background:var(--木板)}
+/* 12-23 軽くしている時（小窓）も、選んだ札の地は金のまま。地だけ木に戻って、濃い茶の字が読めなかった */
+html[data-軽く] .mn-頭 .部-札[aria-current=page],html[data-軽く] .mn-頭 .mn-えらぶ[aria-pressed=true]{background:linear-gradient(#f3d58f,#b98d45)}
 /* マスコットのメニュー（版2）: 生成りの紙の角を大きく丸く。影は小さいまま（ちらつき直しの教え） */
 .土台-メニュー[data-板]{border-radius:20px;background:linear-gradient(#fbf1dc,#f2e2bf);border:2px solid var(--金枠)}
 .mn-盤 .部-タイル{border-radius:12px}
