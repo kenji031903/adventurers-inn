@@ -1,0 +1,45 @@
+# 小窓のマイクの試し（12-23）。前の版と今の版を並べる。落ちても実行は成功で終える（けんじのスマホへ Run failed を送らないため）。結果は枝 maiku-mae / maiku-ima
+name: 小窓のマイクの試し
+on: { push: { branches: [maiku-tameshi] } }
+permissions: { contents: write }
+concurrency: { group: maiku, cancel-in-progress: true }
+jobs:
+  sumaho:
+    strategy: { fail-fast: false, matrix: { t: [mae, ima] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: matrix.t == 'mae'
+        run: git checkout 5123108 -- komado-app/app/src/main chat-koe
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - id: kumu
+        continue-on-error: true
+        working-directory: komado-app
+        run: |
+          mkdir -p ../out; gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line > ../out/組み立て.txt 2>&1
+          cp app/build/outputs/apk/debug/*.apk ../out/komado2-debug-mihon.apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: steps.kumu.outcome == 'success'
+        continue-on-error: true
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            timeout 900 bash .github/maiku-test.sh || true
+      - if: always()
+        run: |
+          cd out && rm -f *.apk && echo "${GITHUB_SHA}" > 元.txt && tail -30 組み立て.txt > k && mv k 組み立て.txt; git init -q -b maiku-${{ matrix.t }} . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          git add -A && git commit -qm 写し && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" maiku-${{ matrix.t }}; true
