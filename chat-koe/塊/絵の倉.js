@@ -6,7 +6,7 @@
 // 置き場は ブラウザの Cache Storage（スマホなら スマホの中）。使えないときは、開いている間だけの覚えにする。
 // 同じ絵は同じ blob URL を使い回す（ちらつきの決まり: 作り直さない）。
 // ほかの塊は 道具.絵.取る(鍵, 作る) だけを使う。作る() は Blob を返す Promise（宿から読むのは呼ぶ側の仕事）。
-土台.塊を登録({ 名前: '絵の倉', 版: 'v4', 道具: ['絵', '設定', '部品', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '絵の倉', 版: 'v5', 道具: ['絵', '設定', '部品', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 倉の名 = 'chat-koe-絵', 頭 = 'https://絵の倉.invalid/';
   var 覚え = {}, 作り中 = {}, 目次 = 道具.しまう.読む('目次', []) || [];
   function 上限MB() { return +道具.しまう.読む('上限', 80) || 80; }
@@ -160,7 +160,7 @@
     }).catch(誤り);
     return function () { if (やめた) return; やめた = true; if (番号) delete 流し中[番号]; if (集) 集.進み = null; try { v.pause(); } catch (e) { } v.removeAttribute('src'); try { v.load(); } catch (e) { } };
   }
-  function 様子() { function 量(名) { return Math.round(合計(名) / 104857.6) / 10; } return { 棚: { 絵: 量('絵'), 服: 量('服'), 動画: 量('動画') }, 数: 目次.length, 大きさMB: Math.round(合計() / 104857.6) / 10, 上限MB: 上限MB(), 端末に置ける: !!window.caches }; }
+  function 様子(前) { function 量(名) { return Math.round(合計(名) / 104857.6) / 10; } return { 棚: { 絵: 量('絵'), 服: 量('服'), 動画: 量('動画') }, 数: 目次.length, 大きさMB: Math.round(合計() / 104857.6) / 10, 上限MB: 上限MB(), 端末に置ける: !!window.caches, 鍵たち: 前 ? 目次.map(function (x) { return x[0]; }).filter(function (k) { return k.indexOf(前) === 0; }) : undefined }; } // 前（鍵の頭）を渡すと、その頭で始まる鍵も返す（版4: 絵日記の抜けた写真を探す）
   function 空にする() {
     Object.keys(覚え).forEach(function (k) { try { URL.revokeObjectURL(覚え[k]); } catch (e) { } });
     覚え = {}; 目次 = []; 目次を書く();
