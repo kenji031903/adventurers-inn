@@ -19,7 +19,7 @@ import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（
 import { 日々の口で } from './yado-hibi.js'; // 12-22 毎日使う道具は 前の宿を通さず 新しい口へ（住所が入るまでは何も変わらない）
 import { 絵の口, 絵の帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
 import { 発信の口, 発信の帳, 発信の時計 } from './yado-hasshin.js'; // 12-23 X とインスタの発信（/_hasshin と 5分ごとの時計）。中身は yado-hasshin.js だけが知っている
-import { 米の口, 米の時計 } from './yado-beikabu.js'; // 12-23 アメリカの株の練習の帳（/_kabu の 米 と 時計）
+import { 米の口, 米の時計, 日の口, 日の時計 } from './yado-beikabu.js'; // 12-23 アメリカの株の練習の帳（/_kabu の 米 と 時計）
 import { 株の口, 株の帳, 株の時計 } from './yado-kabu.js'; // 12-23 株の「動いた理由」（/_kabu と 5分ごとの時計）。中身は yado-kabu.js だけが知っている
 import { 秘密の口, 秘密の帳, 少しずつ移す } from './yado-himitsu.js'; // 12-23 秘密の部屋の音・絵・動画の倉（/_himitsu）。中身は yado-himitsu.js だけが知っている
 import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示板の外の話（1日1回）。中身は yado-yosoita.js だけが知っている
@@ -474,6 +474,8 @@ function 呼びを送る(env, ctx, 急ぐ) {
   if (束.倉種) 束.倉種['宿の倉.yobi_tasu'] = (束.倉種['宿の倉.yobi_tasu'] || 0) + 1;
   ctx.waitUntil(Promise.resolve().then(() => 倉(env).yobi_tasu(束)).catch(() => { }));
 }
+// 日本の株の練習の注文を取り消す（前からある 株の見張り/取消 の道。時計だけが使う）
+async function 日本の注文を取り消す(env, 番号) { const h = await 日々の口で(env, '株の見張り', '取消', JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊: '株の見張り', すること: '取消', データ: { 番号 } })); const j = h ? JSON.parse(new TextDecoder().decode(h.中)) : null; return j && (j.帳 || j.できない) ? j : null; }
 // アメリカの株のドルの値。日々の口（hibi-3 から）にだけある道。まだ無い間は null → 画面は「準備中」
 async function 外の値を聞く(env) { const h = await 日々の口で(env, '外の株', '値', JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊: '外の株', すること: '値', データ: {} })); const j = h ? JSON.parse(new TextDecoder().decode(h.中)) : null; return j && !j.道がない ? j : null; }
 async function 宿を呼ぶ(env, 口, 塊, する, データ文, AI) {
@@ -768,7 +770,7 @@ async function 索引を進める(env) {
 export default {
   // 12-22 夜: 倉がある時は 温める が 根幹 の道を呼ぶので、本館を起こす は重ねない（宿を呼ぶ数を減らす）。終わったら数を倉へ
   // 12-23 発信は別の時計（*/5 の回は 宿を呼ぶ数が多く、1回に呼べる数の上限に近いので分ける）
-  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { ctx.waitUntil(発信の時計(env, 発信の倉(env), から => 倉(env).hanashi_yomu(から)).catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); ctx.waitUntil(米の時計(env, 株の倉(env), () => 外の値を聞く(env)).catch(() => { })); ctx.waitUntil(よその板の時計(env, よその倉(env), (名, 物) => 上げ口に置く(env, 名, 物)).catch(() => { })); } return; } ctx.waitUntil(Promise.all([(env.KURA ? Promise.resolve() : 本館を起こす(env)).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { }), (env.KURA ? 鈴を確かめる(env, false) : Promise.resolve()).catch(() => { })]).then(() => 呼びを送る(env, ctx, true))); },
+  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { ctx.waitUntil(発信の時計(env, 発信の倉(env), から => 倉(env).hanashi_yomu(から)).catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); ctx.waitUntil(米の時計(env, 株の倉(env), () => 外の値を聞く(env)).catch(() => { })); ctx.waitUntil(日の時計(株の倉(env), 番号 => 日本の注文を取り消す(env, 番号)).catch(() => { })); ctx.waitUntil(よその板の時計(env, よその倉(env), (名, 物) => 上げ口に置く(env, 名, 物)).catch(() => { })); } return; } ctx.waitUntil(Promise.all([(env.KURA ? Promise.resolve() : 本館を起こす(env)).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { }), (env.KURA ? 鈴を確かめる(env, false) : Promise.resolve()).catch(() => { })]).then(() => 呼びを送る(env, ctx, true))); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_e' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami' && u.pathname !== '/_himitsu' && u.pathname !== '/_kabu') return env.ASSETS.fetch(req);
@@ -817,6 +819,7 @@ export default {
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
       try {
         if (d && d.外の値) return 返す(await 外の値を聞く(env) || { 道がない: true }, 200); // アメリカの株のドルの値だけ
+        if (d && d.日) return 返す(await 日の口(d, 株の倉(env)), 200); // 日本の株の取り消しの控えと 取消中
         if (d && d.米) return 返す(await 米の口(d, env, 株の倉(env), () => 外の値を聞く(env)), 200);
         return 返す(await 株の口(d, env, 株の倉(env)), 200);
       } catch (e) { return 返す({ わけ: '門で止まった（株の知らせ: ' + String(e && e.message || e).slice(0, 80) + '）', 門: true }, 502); }
