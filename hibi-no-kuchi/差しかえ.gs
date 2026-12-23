@@ -39,7 +39,7 @@ function hibiDocument_(d) {
   } catch (e) { try { DriveApp.getFileById(doc.getId()).setTrashed(true); } catch (x) { } return { 無: true, わけ: '途中で止まった: ' + String(e && e.message || e).slice(0, 80) }; } // 自分が今作った 書きかけの1枚だけを片づける
 }
 /** 外の株の値（2026-12-23 セツナ・けんじ「AI 関連の企業も」。本館には無い、この口だけの働き）
- *   {} → { 日々: { アメリカの日付: { コード: { 値, 率, 時 } } }, 今, 取った, わけ }。時 は取引の途中の値だけに付く（取った日本の時刻。値は20分ほど遅れることがある）
+ *   {} → { 日々: { アメリカの日付: { コード: { 値, 率, 始, 時 } } }, 今, 取った, わけ }。始 はその日の始まりの値段（取れた時だけ。練習の売り買いが使う）。時 は取引の途中の値だけに付く（取った日本の時刻。値は20分ほど遅れることがある）
  *   ・値は Google の表の関数 GOOGLEFINANCE（株の見張りが前から使っている 計算の表）。新しい許可・鍵・契約は要らない
  *   ・読みに行くのは 画面で AI のまとまりを開いた時だけ・20分に1回まで。取引が終わった後の値を1回取ったら、次に始まるまで読みに行かない
  *   ・書くのは 株の見張りの引き出しの「外の値の帳.json」だけ。練習の帳・値の帳は 開きも書きもしない */
@@ -61,13 +61,13 @@ function hibiSotoNoKabu_() {
   if (!日 || 帳.済 === 日 || 今 - (帳.試した || 0) < 遅れ) return 返す();
   var 終わった = 今 >= 間.終 + 遅れ, 数 = 0, 待ち = 0;
   try {
-    var 表 = honkanCalcSheet_('株の見張り', HIBI_外の株.map(function (c) { return [c].concat(['price', 'closeyest', 'changepct'].map(function (k) { return '=IFERROR(GOOGLEFINANCE("NASDAQ:' + c + '","' + k + '"),"")'; })); }));
+    var 表 = honkanCalcSheet_('株の見張り', HIBI_外の株.map(function (c) { return [c].concat(['price', 'closeyest', 'changepct', 'priceopen'].map(function (k) { return '=IFERROR(GOOGLEFINANCE("NASDAQ:' + c + '","' + k + '"),"")'; })); }));
     待ち = 表.待ち || 0;
     (表.行 || []).forEach(function (r) {
-      var c = String(r[0] || ''), 値 = 塊_株の見張り_数(r[1]), 前 = 塊_株の見張り_数(r[2]), 率 = 塊_株の見張り_数(r[3]); if (HIBI_外の株.indexOf(c) < 0 || !(値 > 0)) return;
-      var 品 = { 値: 値, 率: 率 }; if (!終わった) 品.時 = Utilities.formatDate(new Date(今), 'Asia/Tokyo', 'HH:mm');
+      var c = String(r[0] || ''), 値 = 塊_株の見張り_数(r[1]), 前 = 塊_株の見張り_数(r[2]), 率 = 塊_株の見張り_数(r[3]), 始 = 塊_株の見張り_数(r[4]); if (HIBI_外の株.indexOf(c) < 0 || !(値 > 0)) return;
+      var 品 = { 値: 値, 率: 率 }; if (始 > 0) 品.始 = 始; if (!終わった) 品.時 = Utilities.formatDate(new Date(今), 'Asia/Tokyo', 'HH:mm');
       (帳.日々[日] = 帳.日々[日] || {})[c] = 品; 数++;
-      if (前 > 0 && 前日) { var p = 帳.日々[前日] = 帳.日々[前日] || {}; p[c] = { 値: 前, 率: p[c] && !p[c].時 ? p[c].率 : null }; } // 見ていなかった日も、前の日の終わりの値で埋まる
+      if (前 > 0 && 前日) { var p = 帳.日々[前日] = 帳.日々[前日] || {}; var 古 = p[c]; p[c] = { 値: 前, 率: 古 && !古.時 ? 古.率 : null }; if (古 && 古.始 > 0) p[c].始 = 古.始; } // 見ていなかった日も、前の日の終わりの値で埋まる
     });
   } catch (e) { わけ = String(e && e.message || e).slice(0, 80); }
   帳.試した = 数 && !待ち ? 今 : 今 - 17 * 60000; // 取れなかった時・読みこみ中の時は 3分あとにまた取る
