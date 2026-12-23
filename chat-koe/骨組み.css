@@ -1941,6 +1941,9 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .ur-直しの字{margin:4px 0 0;font-size:15.5px;line-height:1.6;overflow-wrap:anywhere}.ur-直し .ur-直しの字{margin:0}
 .ur-直しの所{margin:2px 0 0;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
 .ur-直しの版{margin:2px 0 0;font-size:12px;color:var(--薄い文字,#8a6f50)}
+.ur-レス[data-だ]{padding-left:8px;border-left:3px solid transparent}
+.ur-レス[data-だ="愛莉"]{border-left-color:#4a78c2}.ur-レス[data-だ="奈央"]{border-left-color:#9a6bb0}.ur-レス[data-だ="ミスト"]{border-left-color:#7d8fa1}.ur-レス[data-だ="ヒナタ"]{border-left-color:#5c9a4c}.ur-レス[data-だ="セツナ"]{border-left-color:#cf5a86}
+.ur-追記{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--差し色,#b5722e);text-align:center}
 .ur-試し{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:#0000000d}
 .ur-試しの字{margin:0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
 .ur-試しの列{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}

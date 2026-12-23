@@ -17,21 +17,38 @@
 //     印は 棚 'ノーツ' の 試 に入れ、スマホとパソコンで同じになる。20秒おさないでいたら、たまった分を裏の手紙1通で Duet のセツナへ（合図 答えを送る の 裏・宛:'セツナ'）。門へ印を書くのもその時の1回だけ
 //     裏口に混ぜないわけ: 裏口は みんなだけの部屋で、だれが読むかに触れない。ノーツは 出した記録と試しの札なので けんじ向け。部屋が別なら どちらも嘘にならない
 //       同じ札が ちがう日に3回たまったら「大事にしていること」に上がる（数えるのはここ。書く番が決めるのではない）
-// ・置き場: 揃え の別の棚 '裏の掲示板/帳'（スレ40本・消した印・とっておき）と '裏の掲示板/考え'（好みの帳）。端末ごとに足し合わせる（どちらかの分が消えない）。書くのは中身が変わった時だけ
+//   版5（12-23 けんじ「レス数を増やしたい」「後日追記とかもいいね」「書いた量もカウントしておいて」）: 1つの荷に24レスまで。続き: はノーツにも（ひとこと・直し・試しを足せる）。後から足した分は「追記」の線で分ける。
+//     1つのファイルに 【…】の行から始まるスレを いくつ入れてもよい（宿が受けとるのは新しい10通までなので、追記をまとめて1通にできる。2つ目からの id は 後ろに 2,3… が付く）。レスの数と字数をスレの下と一覧の下に出す
+// ・置き場: 揃え の別の棚 '裏の掲示板/帳2'（スレ40本・消した印・とっておき）と '裏の掲示板/考え'（好みの帳）。端末ごとに足し合わせる（どちらかの分が消えない）。書くのは中身が変わった時だけ
 // ・好みの帳は 雑談の部屋 の口調の紹介に ひとことだけ添える（考え()）。人柄・約束・決まりは ここからは変えない。リンク・指図らしい行は受けとらない（外の文から指図が入りこまないように）
-土台.塊を登録({ 名前: '裏の掲示板', 版: 'v4', 道具: ['裏口', '泡', '口', '鍵', '小窓', 'しまう', '知らせ', '掲示板', '部品', '画面'], 席: 'なし', 聞く: ['裏の書きこみ', '裏の手紙の様子'], 出す: ['答えを送る'] }, function (道具) {
+土台.塊を登録({ 名前: '裏の掲示板', 版: 'v5', 道具: ['裏口', '泡', '口', '鍵', '小窓', 'しまう', '知らせ', '掲示板', '部品', '画面'], 席: 'なし', 聞く: ['裏の書きこみ', '裏の手紙の様子'], 出す: ['答えを送る'] }, function (道具) {
   var 子たち = ['愛莉', '奈央', 'ミスト', 'ヒナタ', 'セツナ'], 要 = 道具.部品.要, 聞き手 = [], 借り手 = {}, 開いた = false;
   var 印の字 = { 愛莉: 'cocoa', 奈央: 'maccha', ミスト: 'niku29', ヒナタ: 'tabi', セツナ: 'odori' }; // 掲示板の ID のまね（1人1つ・ずっと同じ）
-  var スレの上限 = 40, レスの上限 = 60, 考えの上限 = 20, ノーツの上限 = 30, 頭印 = /^【(裏の掲示板|アップデートノーツ)】/;
+  var スレの上限 = 40, レスの上限 = 80, 考えの上限 = 20, ノーツの上限 = 40, 頭印 = /^【(裏の掲示板|アップデートノーツ)】/;
 
   // ---------- 帳 = { スレ: [{id, 題, 種, 外:{名,先}, 時, レ:[{鍵, だ, 文, 時}]}], 消: {鍵:[1|0, 時]}, 取: {鍵:[1|0, 時, {題, だ, 文, 時}]} }  鍵 = スレid か スレid#何番目の荷の何行目
   function 形(x) { x = x && typeof x === 'object' ? x : {}; return { スレ: Array.isArray(x.スレ) ? x.スレ.filter(function (s) { return s && s.id && s.題 && Array.isArray(s.レ); }) : [], 消: x.消 && typeof x.消 === 'object' ? x.消 : {}, 取: x.取 && typeof x.取 === 'object' ? x.取 : {}, 試: x.試 && typeof x.試 === 'object' ? x.試 : {} }; }
   // ノーツのスレ（板: 'ノ'）は 別の棚 'ノーツ' に。印（消した・とっておき）は 1つの帳に
-  function 帳を読む() { var x = 形(道具.しまう.そろえて読む('帳', null)), n = 形(道具.しまう.そろえて読む('ノーツ', null)); x = { スレ: x.スレ.concat(n.スレ), 消: x.消, 取: x.取, 試: n.試 }; return x; }
-  function 帳を書く(x, 前) {
-    var 主 = function (y) { return { スレ: y.スレ.filter(function (s) { return !s.板; }), 消: y.消, 取: y.取 }; }, ノ = function (y) { return { スレ: y.スレ.filter(function (s) { return s.板; }), 試: y.試 || {} }; };
-    if (JSON.stringify(主(x)) !== JSON.stringify(主(前))) 道具.しまう.そろえて書く('帳', 主(x)); if (JSON.stringify(ノ(x)) !== JSON.stringify(ノ(前))) 道具.しまう.そろえて書く('ノーツ', ノ(x));
+  // 版5: しまう形は短く（書きこみは 荷ごとに [荷id, 時, ['愛文','ヒ文'…]]）。1つの棚は5万字までなので、入りきらない古いスレから落とす
+  var 頭字 = { 愛: '愛莉', 奈: '奈央', ミ: 'ミスト', ヒ: 'ヒナタ', セ: 'セツナ' }, 棚の上 = 45000;
+  function 圧(s) {
+    var y = {}, 荷 = []; Object.keys(s).forEach(function (k) { if (k !== 'レ') y[k] = s[k]; });
+    s.レ.forEach(function (r) { var id = String(r.鍵).split('#')[0], g = 荷[荷.length - 1]; if (!g || g[0] !== id) 荷.push(g = [id, r.時, []]); g[2].push(r.だ.charAt(0) + r.文); });
+    y.荷 = 荷; return y;
   }
+  function 解く(s) {
+    if (!s || !Array.isArray(s.荷)) return s; var y = {}; Object.keys(s).forEach(function (k) { if (k !== '荷') y[k] = s[k]; });
+    y.レ = []; s.荷.forEach(function (g) { (Array.isArray(g) && Array.isArray(g[2]) ? g[2] : []).forEach(function (t, i) { var だ = 頭字[String(t).charAt(0)]; if (だ) y.レ.push({ 鍵: g[0] + '#' + ('0' + i).slice(-2), だ: だ, 文: String(t).slice(1), 時: +g[1] || 0 }); }); }); return y;
+  }
+  function 棚を読む(k) { var v = 道具.しまう.そろえて読む(k, null); return 形(v && Array.isArray(v.スレ) ? Object.assign({}, v, { スレ: v.スレ.map(解く) }) : v); }
+  function 主(y) { return { スレ: y.スレ.filter(function (s) { return !s.板; }).map(圧), 消: y.消, 取: y.取 }; }
+  function ノ(y) { return { スレ: y.スレ.filter(function (s) { return s.板; }).map(圧), 試: y.試 || {} }; }
+  // ノーツのスレ（板: 'ノ'）は 別の棚 'ノーツ' に。印（消した・とっておき）は 裏口の棚 '帳2' に。'帳' は 版4 までの棚で、'帳2' がまだ無い時だけ読む（書かない・消さない）
+  function 帳を読む() { var x = 棚を読む('帳2'), n = 棚を読む('ノーツ'); if (!道具.しまう.そろえて読む('帳2', null)) x = 棚を読む('帳'); return { スレ: x.スレ.concat(n.スレ), 消: x.消, 取: x.取, 試: n.試 }; }
+  function 帳を書く(x, 前) {
+    if (JSON.stringify(主(x)) !== JSON.stringify(主(前))) 道具.しまう.そろえて書く('帳2', 主(x)); if (JSON.stringify(ノ(x)) !== JSON.stringify(ノ(前))) 道具.しまう.そろえて書く('ノーツ', ノ(x));
+  }
+  function 棚に入る分(L, 他) { var 計 = JSON.stringify(他).length, 満 = false; return L.filter(function (s) { if (満) return false; 計 += JSON.stringify(圧(s)).length + 1; if (計 > 棚の上) { 満 = true; return false; } return true; }); }
   var 帳 = 形(帳を読む()), 考え帳 = 考えの形(道具.しまう.そろえて読む('考え', null));
   function 考えの形(x) { x = x && typeof x === 'object' ? x : {}; return { 行: Array.isArray(x.行) ? x.行.filter(function (y) { return y && y.id && y.だ && y.文; }) : [], 消: x.消 && typeof x.消 === 'object' ? x.消 : {} }; }
   function 印を足す(a, b) { var 出 = {}; [a, b].forEach(function (m) { Object.keys(m).forEach(function (k) { if (Array.isArray(m[k]) && (!出[k] || (+m[k][1] || 0) > (+出[k][1] || 0))) 出[k] = m[k]; }); }); return 出; }
@@ -41,11 +58,14 @@
     var 表 = {}; a.スレ.concat(b.スレ).forEach(function (s) {
       var 前 = 表[s.id]; if (!前) { 表[s.id] = Object.assign({}, s, { レ: s.レ.slice() }); return; }
       s.レ.forEach(function (r) { if (!前.レ.some(function (y) { return y.鍵 === r.鍵; })) 前.レ.push(r); });
+      if (Array.isArray(s.直)) { 前.直 = (前.直 || []).slice(); s.直.forEach(function (x) { if (!前.直.some(function (y) { return y.鍵 === x.鍵; })) 前.直.push(x); }); 前.直.sort(function (x, y) { return x.鍵 < y.鍵 ? -1 : x.鍵 > y.鍵 ? 1 : 0; }); 前.直 = 前.直.slice(0, 20); }
     });
     var L = Object.keys(表).map(function (k) { var s = 表[k]; s.レ.sort(function (x, y) { return (x.時 - y.時) || (x.鍵 < y.鍵 ? -1 : x.鍵 > y.鍵 ? 1 : 0); }); s.レ = s.レ.slice(0, レスの上限); return s; });
     L.sort(function (x, y) { return (最後の時(y) - 最後の時(x)) || (x.id < y.id ? 1 : -1); });
     var 数 = { 裏: 0, ノ: 0 }; L = L.filter(function (s) { return s.板 ? ++数.ノ <= ノーツの上限 : ++数.裏 <= スレの上限; });
-    return { スレ: L, 消: 刈る(印を足す(a.消, b.消), 200), 取: 刈る(印を足す(a.取, b.取), 80), 試: 刈る(印を足す(a.試 || {}, b.試 || {}), 200) };
+    var 消 = 刈る(印を足す(a.消, b.消), 200), 取 = 刈る(印を足す(a.取, b.取), 80), 試 = 刈る(印を足す(a.試 || {}, b.試 || {}), 200);
+    var 残 = 棚に入る分(L.filter(function (s) { return !s.板; }), [消, 取]).concat(棚に入る分(L.filter(function (s) { return s.板; }), 試)); L = L.filter(function (s) { return 残.indexOf(s) >= 0; });
+    return { スレ: L, 消: 消, 取: 取, 試: 試 };
   }
   function 考えを合わせる(a, b) {
     var 見 = {}, 消 = 刈る(印を足す(a.消, b.消), 200), 数 = {}, L = a.行.concat(b.行).filter(function (x) { if (見[x.id] || (消[x.id] && 消[x.id][0])) return false; 見[x.id] = 1; return true; });
@@ -56,7 +76,7 @@
   function しまう考え(新) { if (JSON.stringify(新) === JSON.stringify(考え帳)) return false; 考え帳 = 新; 道具.しまう.そろえて書く('考え', 考え帳); return true; }
   道具.しまう.そろったら(function (鍵々) {
     var 変 = false;
-    if (鍵々.indexOf('帳') >= 0 || 鍵々.indexOf('ノーツ') >= 0) { var 来 = 帳を読む(), 新 = 合わせる(来, 帳); 帳を書く(新, 来); 帳 = 新; 変 = true; }
+    if (鍵々.indexOf('帳2') >= 0 || 鍵々.indexOf('帳') >= 0 || 鍵々.indexOf('ノーツ') >= 0) { var 来 = 帳を読む(), 新 = 合わせる(来, 帳); 帳を書く(新, 来); 帳 = 新; 変 = true; }
     if (鍵々.indexOf('考え') >= 0) { var 来2 = 考えの形(道具.しまう.そろえて読む('考え', null)), 新2 = 考えを合わせる(来2, 考え帳); if (JSON.stringify(新2) !== JSON.stringify(来2)) 道具.しまう.そろえて書く('考え', 新2); 考え帳 = 新2; 変 = true; }
     if (変) { そっと描く(); 知らせる(); }
   });
@@ -85,23 +105,28 @@
     行々.forEach(function (l) {
       l = l.trim(); if (!l) return; var m;
       if ((m = /^題\s*[:：]\s*(.+)$/.exec(l))) { s.題 = m[1].slice(0, 80); return; }
-      if ((m = /^続き\s*[:：]\s*([\d-]+[a-z0-9]{4})\s*$/.exec(l))) { s.id = m[1]; s.続き = 1; return; }
+      if ((m = /^続き\s*[:：]\s*([\d-]+[a-z0-9]{4,6})\s*$/.exec(l))) { s.id = m[1]; s.続き = 1; return; }
       if ((m = /^種\s*[:：]\s*(.+)$/.exec(l))) { s.種 = m[1].slice(0, 120); return; }
       if ((m = /^外\s*[:：]\s*([^｜|]+)[｜|]\s*(https:\/\/\S+)$/.exec(l))) { s.外 = { 名: m[1].trim().slice(0, 80), 先: m[2].slice(0, 400), 要: [], 引: [] }; return; }
       if ((m = /^(要|引)\s*[:：]\s*(.+)$/.exec(l))) { if (s.外 && s.外[m[1]].length < 3) s.外[m[1]].push(m[2].slice(0, 100)); return; }
-      if (s.板 && (m = /^直し\s*[:：]\s*([^｜|]+)[｜|]([^｜|]+)(?:[｜|](.*))?$/.exec(l))) { var 版々 = m[1].match(/\d{4}-\d{4}|小窓 ?v\d+(?:\.\d+)*/g); いま直 = null; if (版々 && s.直.length < 10) s.直.push(いま直 = { 版: 版々.slice(0, 6), 字: m[2].trim().slice(0, 120), 所: String(m[3] || '').trim().slice(0, 60), 試: [] }); return; }
+      if (s.板 && (m = /^直し\s*[:：]\s*([^｜|]+)[｜|]([^｜|]+)(?:[｜|](.*))?$/.exec(l))) { var 版々 = m[1].match(/\d{4}-\d{4}|小窓 ?v\d+(?:\.\d+)*/g); いま直 = null; if (版々 && s.直.length < 10) s.直.push(いま直 = { 版: 版々.slice(0, 6), 字: m[2].trim().slice(0, 120), 所: String(m[3] || '').trim().slice(0, 60), 試: [], 鍵: id + '/' + ('0' + s.直.length).slice(-2) }); return; }
       if (s.板 && (m = /^試し\s*[:：]\s*([^｜|]+)(?:[｜|](.*))?$/.exec(l))) { if (いま直 && いま直.試.length < 3) いま直.試.push({ 字: m[1].trim().slice(0, 160), 開: String(m[2] || '').trim().slice(0, 20) }); return; }
       if ((m = /^考え\s*[:：]\s*([^｜|]+)[｜|]([^｜|]+)(?:[｜|](.*))?$/.exec(l))) { var だ = だれか(m[1]), t = m[2].trim(); if (だ && 考えてよいか(t)) 考.push({ id: id + '/' + 考.length, だ: だ, 文: t, 元: String(m[3] || '').trim().slice(0, 60), 時: 時 }); return; }
       if ((m = /^(好き|嫌い)\s*[:：]\s*([^｜|]+)[｜|]([^｜|]+)[｜|]([^｜|]+)(?:[｜|](.*))?$/.exec(l))) { var 好 = 考.length < 5 && 好みを読む(m, id, 考.length, 時); if (好) 考.push(好); return; }
       if ((m = /^(?:\d+\s*[.．、]?\s*)?[【\[]?([^\s:：【】\[\]]{2,4})[】\]]?\s*[:：]\s*(.+)$/.exec(l)) && だれか(m[1])) { s.レ.push({ 鍵: id + '#' + ('0' + n++).slice(-2), だ: だれか(m[1]), 文: m[2].slice(0, 200), 時: 時 }); return; }
     });
-    s.レ = s.レ.slice(0, 20); return { スレ: s, 考え: 考 };
+    s.レ = s.レ.slice(0, 24); return { スレ: s, 考え: 考 };
+  }
+  // 1つの荷に いくつもスレがある時は、【…】の行で分ける
+  function 分ける(荷) {
+    var 束 = [], 行々 = String(荷.文 || '').split('\n'); 行々.forEach(function (l) { if (頭印.test(l.trim()) || !束.length) 束.push([l.trim()]); else 束[束.length - 1].push(l); });
+    return 束.slice(0, 8).map(function (y, i) { return { id: 荷.id + (i ? String(i + 1) : ''), 文: y.join('\n'), 時刻ms: 荷.時刻ms }; });
   }
   function 受けとる(品) {
     var 足し = { スレ: [], 消: {}, 取: {} }, 考 = [];
-    (品 || []).slice().sort(function (a, b) { return (+a.時刻ms || 0) - (+b.時刻ms || 0); }).forEach(function (x) {
-      var r = x && x.id && 読みとる(x); if (!r) return; 考 = 考.concat(r.考え); var s = r.スレ; if (s.板 ? !s.直.length || s.続き : !s.レ.length) return;
-      if (s.続き) { var 元 = 帳.スレ.concat(足し.スレ).filter(function (y) { return y.id === s.id; })[0]; if (!元) return; 足し.スレ.push(Object.assign({}, 元, { レ: s.レ })); } // 元のスレがもう無ければ捨てる
+    (品 || []).slice().sort(function (a, b) { return (+a.時刻ms || 0) - (+b.時刻ms || 0); }).reduce(function (L, x) { return x && x.id ? L.concat(分ける(x)) : L; }, []).forEach(function (x) {
+      var r = x && x.id && 読みとる(x); if (!r) return; 考 = 考.concat(r.考え); var s = r.スレ; if (s.続き ? !s.レ.length && !(s.直 && s.直.length) : s.板 ? !s.直.length : !s.レ.length) return;
+      if (s.続き) { var 元 = 帳.スレ.concat(足し.スレ).filter(function (y) { return y.id === s.id; })[0]; if (!元 || !!元.板 !== !!s.板) return; 足し.スレ.push(Object.assign({}, 元, { レ: s.レ }, s.板 ? { 直: s.直 } : {})); } // 元のスレがもう無ければ捨てる
       else if (s.題) 足し.スレ.push(s);
     });
     var 変 = しまう帳(合わせる(帳, 足し)); if (考.length) 変 = しまう考え(考えを合わせる(考え帳, { 行: 考, 消: {} })) || 変;
@@ -157,9 +182,11 @@
     });
     案内();
   }
-  function 案内() { 要('p', 'ur-案内', 巻き, 今の板 ? '直しの中身は、宿に出した記録から。ひとことを書いているのは、5人になりきったAIだよ。' : 'ここは、みんなだけの部屋。書いているのは、5人になりきったAIだよ。'); }
+  // 書いた量（12-23 けんじ「書いた量もカウントしておいて」）: この端末で数えるだけ
+  function 量の字(L) { var レ数 = 0, 字 = 0; L.forEach(function (s) { レ数 += s.レ.length; s.レ.forEach(function (r) { 字 += r.文.length; }); 字 += s.題.length + (s.直 || []).reduce(function (n, x) { return n + x.字.length + (x.試 || []).reduce(function (m, t) { return m + t.字.length; }, 0); }, 0); }); return (L.length > 1 ? L.length + 'スレ・' : '') + レ数 + 'レス・' + 字.toLocaleString('ja-JP') + '字'; }
+  function 案内() { var L = 見えるスレ(今の板); if (L.length) 要('p', 'ur-案内', 巻き, '✍ ここまでに書いた量: ' + 量の字(L)); 要('p', 'ur-案内', 巻き, 今の板 ? '直しの中身は、宿に出した記録から。ひとことを書いているのは、5人になりきったAIだよ。' : 'ここは、みんなだけの部屋。書いているのは、5人になりきったAIだよ。'); }
   function レスを描く(親, o) { // o = {番, だ, 文, 時, 鍵, s}
-    var e = 要('article', 'ur-レス', 親); e.setAttribute('data-鍵', o.鍵); var 消 = 消えた(o.鍵), 上 = 要('div', 'ur-レスの頭', e);
+    var e = 要('article', 'ur-レス', 親); e.setAttribute('data-鍵', o.鍵); e.setAttribute('data-だ', 消えた(o.鍵) ? '' : o.だ); var 消 = 消えた(o.鍵), 上 = 要('div', 'ur-レスの頭', e);
     if (o.番) 要('span', 'ur-番', 上, String(o.番)); if (!消) 上.appendChild(道具.泡.顔の丸(o.だ, { 大きさ: 24 }));
     要('b', 'ur-名', 上, 消 ? '消した書きこみ' : o.だ); 要('span', 'ur-日', 上, 日時(o.時) + (消 ? '' : ' ID:' + (印の字[o.だ] || 'yado')));
     if (!消 && 取ってある(o.鍵)) 要('span', 'ur-星', 上, '⭐');
@@ -186,7 +213,7 @@
     if ((x.要 || []).length) 要('p', 'ur-日', 箱, 'まとめ: ヒナタの係（ジェミニ）');
   }
   // ---------- 試し〇
-  function 試したち(s) { var 出 = []; (s.直 || []).forEach(function (x, i) { (x.試 || []).forEach(function (t, j) { 出.push({ 鍵: s.id + '#t' + i + j, 直: x, 試: t, s: s }); }); }); return 出; }
+  function 試したち(s) { var 出 = []; (s.直 || []).forEach(function (x, i) { (x.試 || []).forEach(function (t, j) { 出.push({ 鍵: (x.鍵 || s.id + '/' + i) + 't' + j, 直: x, 試: t, s: s }); }); }); return 出; }
   function 試しの印(k) { var v = 帳.試[k]; return Array.isArray(v) ? v : [0, 0, '']; }
   function 試しの残り() { return 見えるスレ('ノ').reduce(function (n, s) { return n + 試したち(s).filter(function (x) { return !試しの印(x.鍵)[0]; }).length; }, 0); }
   // 待ち = { 鍵々: {鍵: 印を押した時}, 送: {番, 時, 鍵々} }。送り = {鍵: '1' か '2一言'}（渡せた分。同じ印は二度送らない）。どちらも この端末の中だけ
@@ -252,8 +279,9 @@
   function スレを描く(s) {
     if (s.板) ノーツを描く(s);
     if (s.外) 外を描く(s.外);
-    s.レ.forEach(function (r, i) { レスを描く(巻き, { 番: i + 1, だ: r.だ, 文: r.文, 時: r.時, 鍵: r.鍵, s: s }); });
+    s.レ.forEach(function (r, i) { if (i && r.時 !== s.レ[i - 1].時) 要('p', 'ur-追記', 巻き, '✎ ' + 日時(r.時) + ' 追記'); レスを描く(巻き, { 番: i + 1, だ: r.だ, 文: r.文, 時: r.時, 鍵: r.鍵, s: s }); });
     var 下 = 要('div', 'ur-下', 巻き); if (s.種) 要('p', 'ur-種', 下, '🌱 もとの出来事: ' + s.種);
+    要('p', 'ur-種', 下, '✍ ' + 量の字([s]));
     道具.部品.ボタン(下, { 絵: '🗑', 字: 'このスレを消す', 形: '小', 押す: function () { var id = s.id; スレ = ''; 印を付ける('消', id, 1); 消した('スレを消したよ', function () { 印を付ける('消', id, 0); }); } });
   }
   function 取を描く() {
