@@ -44,9 +44,9 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
     await p.click('.土台-灯'); await p.waitForTimeout(1000);
     // （頼み67）入力欄はみんなの部屋にもあって、見えている欄が最初とは限らない。見えているものだけを使う
     const 見え = s => p.locator(s + ':visible').first();
-    // 今の宿は 部屋の一覧（🗨 チャットの形）から始まる。💬 チャットの札 → 司令室 を押してから（12-22: 前の MAX の札は今の形では隠れている）
+    // 今の宿は 部屋の一覧（🗨 チャットの形）から始まる。💬 チャットの札 → 愛莉 を押してから（12-22: 前の MAX の札は今の形では隠れている）
     await p.evaluate(() => { const f = [...document.querySelectorAll('.土台-札')].find(e => /チャット/.test(e.textContent)); if (f) f.click(); }); await p.waitForTimeout(400);
-    if (await 見え('.ch-部屋の行[data-部屋="みんな"]').count()) await 見え('.ch-部屋の行[data-部屋="みんな"]').click(); await p.waitForTimeout(1200);
+    if (await 見え('.ch-部屋の行[data-部屋="愛莉"]').count()) await 見え('.ch-部屋の行[data-部屋="愛莉"]').click(); await p.waitForTimeout(1200);
     見る(幅名 + ' チャットが開く（入力欄）', await 見え('.nyu-欄').count());
     await 見え('.nyu-欄').fill('通しの試し: 今日の予定を教えて'); await 見え('.nyu-送').click(); await p.waitForTimeout(2500);
     見る(幅名 + ' 送ると自分の泡が出る', await p.$('.awa[data-だれ=自分]'));
@@ -121,7 +121,7 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
     見る(幅名 + ' 戻り止め12-3: 待ち中の字が薄すぎない（#9a8462 でない）', 待ち色 !== 'rgb(154, 132, 98)', 待ち色);
 
     // 戻り止め 頼み12-4: 🔊 もう一度 → 読んでいる文が光る
-    if (await 見え('.ch-部屋の行[data-部屋="みんな"]').count()) { await 見え('.ch-部屋の行[data-部屋="みんな"]').click(); await p.waitForTimeout(600); }
+    if (await 見え('.ch-部屋の行[data-部屋="愛莉"]').count()) { await 見え('.ch-部屋の行[data-部屋="愛莉"]').click(); await p.waitForTimeout(600); }
     // 部屋がいくつもあるので、見えている相手の泡を1つ選んで印を付ける
     await p.evaluate(() => { const e = [...document.querySelectorAll('.awa-行[data-だれ="相手"]')].find(e => e.offsetParent && e.querySelector('.awa-声')); if (e) e.setAttribute('data-試す', ''); });
     const 本 = await p.$('[data-試す] .awa-文');

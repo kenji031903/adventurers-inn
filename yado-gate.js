@@ -508,6 +508,7 @@ const AIの人柄 = {
   奈央: '奈央: 頼れるメイドさん。冷静でしっかり者。まじめで頑張り屋。内心いろいろ考えているが表には出さない。敬語（です・ます）だけど距離は遠すぎない。返事はシンプル。けんじの冗談には気楽に返す（けんじは〇〇ですからね）。好きなものや感想、ちょっとしたつっこみも少し出す。',
   ヒナタ: 'ヒナタ: 糸目の青年。旅の情報屋で、お店やうわさにくわしい。最近宿に来た新入りで、愛莉・ミスト・奈央を先輩として立てる。おだやかで少し関西っぽい。！はあまり使わない。口ぐせは「おっ」「まかしとき」「〜やん」「〜やなあ」。お金の計算にはちょっときびしい。'
 };
+const 会議の頭 = 'あなたは、少しファンタジーな冒険者の宿の仲間の1人を演じる。だれなのか・話し方・役は、送られてきた文のはじめの（ ）の中にある。その子の話し方を、はじめから終わりまで崩さない。** や箇条書きは使わない。知らない数字や事実は作らない。';
 const AIのみんな = ['愛莉', 'ミスト', '奈央', 'ヒナタ'];
 const AIの台本の決まり = '今回は「みんな」と話す: 2〜4人のかけあいを、1行に1人「名前: セリフ」で3〜5行書く（1行20〜80字）。名前は 愛莉・ミスト・奈央・ヒナタ のどれか。同じ子が続けて話さない。';
 function AI字(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n); }
@@ -546,13 +547,14 @@ async function 門のAI(env, 組, データ文) {
   if ((!env.ANTHROPIC_KEY && !env.GEMINI_KEY) || !env.KURA || !門で話す組[組]) return null;
   let d = null; try { d = JSON.parse(データ文 || 'null'); } catch (e) { return null; }
   d = d && typeof d === 'object' ? d : {};
-  const 本文 = AI字(d.本文, 1000); if (!本文) return { 無: true, わけ: '本文がからっぽ' };
+  const 会議 = d.会議 === true; // 12-23 円卓の会議: 話し方は 本文に入っている（人柄の塊の1か所）。頭に別の子（愛莉）の人柄を重ねない・4人分の意見が入るので長めに読む
+  const 本文 = AI字(d.本文, 会議 ? 2400 : 1000); if (!本文) return { 無: true, わけ: '本文がからっぽ' };
   const 速 = 組 === 'チャット/話す';
   const 前 = (Array.isArray(d.前) ? d.前 : []).slice(速 ? -4 : -12).map(x => x && x.だれ === 'けんじ' ? { role: 'user', content: AI字(x.文, 500) } : { role: 'assistant', content: AI字((x && x.だれ) || '愛莉', 10) + ': ' + AI字(x && x.文, 400) }).filter(m => m.content && !/: $/.test(m.content));
   const msgs = [];
   前.concat([{ role: 'user', content: 本文 }]).forEach(m => { if (!msgs.length && m.role !== 'user') return; if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += '\n' + m.content; else msgs.push(m); });
   const だれ = AIのみんな.indexOf(d.子) >= 0 ? d.子 : AIのみんな.indexOf(d.宛先) >= 0 ? d.宛先 : '愛莉'; // 12-22 夜: 画面が 子 を送る（1対1の窓の子の人柄で返す）
-  const 頭 = 速 ? AIの人柄[だれ]
+  const 頭 = 速 ? (会議 ? 会議の頭 : AIの人柄[だれ])
     : ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットする4人の仲間を演じる。けんじとは昔からの仲間で、呼ぶときは「けんじ」。'].concat(AIのみんな.map(n => AIの人柄[n])).concat(['決まり: ** や「」の記号、箇条書きは使わない。年の数字や年をとった話はしない。', AIの台本の決まり]).join('\n');
   const 時刻 = '今は ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + '（日本）。';
   const 主 = 倉(env);
@@ -579,8 +581,8 @@ async function 門のAI(env, 組, データ文) {
   const t = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
   if (!t) return { 無: true, わけ: 'API の返事がからっぽ' };
   if (速) {
-    let 文 = AI字(t.replace(new RegExp('^\\s*' + だれ + '\\s*[:：]\\s*'), '').replace(/\*\*/g, ''), 150);
-    if (t.length > 150) { const 終 = Math.max(文.lastIndexOf('。'), 文.lastIndexOf('！'), 文.lastIndexOf('？')); if (終 >= 29) 文 = 文.slice(0, 終 + 1); }
+    let 文 = AI字(t.replace(new RegExp('^\\s*' + だれ + '\\s*[:：]\\s*'), '').replace(/\*\*/g, ''), 会議 ? 400 : 150);
+    if (t.length > (会議 ? 400 : 150)) { const 終 = Math.max(文.lastIndexOf('。'), 文.lastIndexOf('！'), 文.lastIndexOf('？')); if (終 >= 29) 文 = 文.slice(0, 終 + 1); }
     if (!文) return { 無: true, わけ: '返事がからっぽ' };
     return { だれ, 文, 道: '門' };
   }

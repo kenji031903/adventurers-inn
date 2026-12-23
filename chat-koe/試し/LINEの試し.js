@@ -72,7 +72,7 @@ const A = 'a'.repeat(16), B = 'b'.repeat(16), C = 'c'.repeat(16), 秘 = 'ひみ�
   見る('開いたまま新しい文が出る', (await 字(p, '.li-泡')).pop() === 'いま着いたよ');
   await 押す(p, 'LINE で開く'); 見る('LINE で開く が橋に届く', await p.evaluate(A => __橋.開[0] === A, A));
   await 押す(p, '‹ 戻る'); 見る('読んだら未読が消える', (await 字(p, '.li-行 .ch-部屋の数')).length === 1);
-  await 押す(p, '司令室'); 見る('司令室は今までどおり開く', (await 字(p, '.ch-列')).length === 1 && (await 字(p, '.li-面')).length === 0);
+  await p.evaluate(() => document.querySelector('.ch-部屋の行[data-部屋="愛莉"]').click()); await p.waitForTimeout(300); 見る('愛莉の部屋は今までどおり開く', (await 字(p, '.ch-列')).length === 1 && (await 字(p, '.li-面')).length === 0);
   // ③ 混ざらない
   await p.locator('.ch-右 .nyu-欄:visible').first().fill('試しの手紙'); await p.locator('.ch-右 .nyu-送:visible').first().click(); await p.waitForTimeout(3000);
   見る('手紙は出ている', p.出.some(x => x.includes('試しの手紙')), p.出.map(x => x.slice(0, 90))); 見る('出ていく物のどこにも LINE の文がない', !p.出.some(x => x.includes('さくらもち') || x.includes('夕飯どうする')));

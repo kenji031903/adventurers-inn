@@ -1,6 +1,6 @@
 // 雑談の部屋と円卓の試し（12-22）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/雑談の試し.js [写す先] [話|形|願]（組を書くと その組だけ。2つを同時に走らせられる）
 // ・にせの門（宿の入口の決まり = 本文1000字・前12件・台本は4人だけ を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
-// ・見る所: 呼ぶのは1回だけ／呼ばれた子が必ず出る／司令室と混ざらない／2つの端末で同じ／門へ書く行は1行1回／円卓は1つの物が2か所から開く／形（小窓・スマホ・広い）
+// ・見る所: 呼ぶのは1回だけ／呼ばれた子が必ず出る／1対1と混ざらない／2つの端末で同じ／門へ書く行は1行1回／円卓は1つの物が2か所から開く／形（小窓・スマホ・広い）
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] || '', 組 = process.argv[3] || '';
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.webmanifest': 'application/json' };
@@ -27,7 +27,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
           雑.push(d); const t = 返し(d); await new Promise(f => setTimeout(f, 400)); if (t === null) return r.fulfill({ json: { 無: true, わけ: 'API につながらない' } });
           const 台 = 台本に(t); return r.fulfill({ json: { 台本: 台, 文: 台.length ? '' : t.replace(/[*「」『』]/g, '').slice(0, 600), だれ: '愛莉' } });
         }
-        if (道 === 'チャット/話す') { すぐ.push(d); return r.fulfill({ json: { 文: /おすすめ/.test(d.本文) && /青い帽子/.test(d.本文) ? 'おすすめ: 土曜に行く\n質問: 何時がいい？' : '試しの返事だよ。', だれ: '愛莉' } }); }
+        if (道 === 'チャット/話す') { すぐ.push(d); return r.fulfill({ json: { 文: /おすすめ/.test(d.本文) && /まとめ役/.test(d.本文) ? 'おすすめ: 土曜に行く\n質問: 何時がいい？' : '試しの返事だよ。', だれ: '愛莉' } }); }
         if (/^カレンダー\//.test(道)) { 宿.push([道, d]); if (道.endsWith('/始め')) return r.fulfill({ json: { 済: true, 暦: [{ id: 'hoka', 名: 'ほか' }, { id: 'omo', 名: 'ケンジ', 主: true }], 月の予定: { 済: true, 予定: {} } } }); return r.fulfill({ json: 宿.だめ ? { 済: false, わけ: '試しのだめ' } : { 済: true, id: 't1' } }); }
         if (/預けた手紙/.test(道)) { 預.push(d); return r.fulfill({ json: { 受けた: true, 答え: { id: '20261222-120000-abcd' } } }); }
         return r.fulfill({ status: 502, json: { わけ: '試し' } });
@@ -54,7 +54,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
   let p = await 開く(390, 800);
   見る('読みこみでまちがいなし', !p.誤.length, p.誤); 見る('⚠ 配線 が出ていない', !(await 配線(p)), await 配線(p));
   await p.evaluate(() => { const m = [...document.querySelectorAll('.ch-頭の戻る')].find(e => e.offsetParent); if (m) m.click(); }); await p.waitForTimeout(200);
-  const 一 = await 字(p, '.ch-部屋の名'); 見る('一覧に みんなの雑談 と 円卓の会議 がある', 一.includes('みんなの雑談') && 一.includes('円卓の会議') && 一.includes('司令室'), 一); await 写す(p, '1_一覧');
+  const 一 = await 字(p, '.ch-部屋の名'); 見る('一覧に みんなの雑談 と 円卓の会議 がある', 一.includes('みんなの雑談') && 一.includes('円卓の会議') && !一.includes('司令室'), 一); await 写す(p, '1_一覧');
   await 部屋へ(p, '雑談'); 見る('はじめの案内が出る', (await 字(p, '.zd-空')).length === 1); await 写す(p, '2_空');
   返し = () => '【奈央】: おかえりなさい。寒かったですか\n【セツナ】: ふふ、けんじくん。鼻が赤いよ';
   await 話す(p, '.zd-面', 'ただいまー、寒かった');
@@ -76,9 +76,9 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
   返し = () => '【愛莉】: 聞こえてるよ〜♪'; await p.locator('.zd-もう一度').click(); await p.waitForTimeout(1800); 見る('もう一度で返事が来る・言葉は二重にならない', (await 泡(p)).slice(-2).join('|') === 'けんじ:きこえる？|愛莉:聞こえてるよ〜♪' && !(await 字(p, '.zd-様')).length, (await 泡(p)).slice(-3));
   const 回 = 雑.length; await p.waitForTimeout(6000); 見る('話しかけない間は 勝手に呼ばない', 雑.length === 回);
   // 混ざらない
-  await 部屋へ(p, 'みんな'); 見る('司令室に雑談が出ない', !(await 字(p, '.ch-右 .awa')).some(t => /寒かった|焼肉/.test(t))); await 話す(p, '.ch-右', '@愛莉 宿の設定を直して', 8000);
-  見る('司令室の手紙に雑談が入らない', 預.length + すぐ.length > 0 && !JSON.stringify([預, すぐ]).match(/寒かった|焼肉|ねむい/), [預.length, すぐ.length]);
-  雑.length = 0; 返し = () => '【奈央】: はい'; await 部屋へ(p, '雑談'); await 話す(p, '.zd-面', 'お茶ちょうだい', 2500); 見る('雑談の頼みに司令室の話が入らない', 雑.length === 1 && !JSON.stringify(雑).includes('宿の設定を直して')); 見る('前の雑談は渡っている', JSON.stringify(雑[0].前).includes('焼肉'));
+  await 部屋へ(p, '愛莉'); 見る('愛莉の部屋に雑談が出ない', !(await 字(p, '.ch-右 .awa')).some(t => /寒かった|焼肉/.test(t))); await 話す(p, '.ch-右', '宿の設定を直して', 8000);
+  見る('愛莉の手紙に雑談が入らない', 預.length + すぐ.length > 0 && !JSON.stringify([預, すぐ]).match(/寒かった|焼肉|ねむい/), [預.length, すぐ.length]);
+  雑.length = 0; 返し = () => '【奈央】: はい'; await 部屋へ(p, '雑談'); await 話す(p, '.zd-面', 'お茶ちょうだい', 2500); 見る('雑談の頼みに愛莉との話が入らない', 雑.length === 1 && !JSON.stringify(雑).includes('宿の設定を直して')); 見る('前の雑談は渡っている', JSON.stringify(雑[0].前).includes('焼肉'));
   // 門へ書く行は 1行1回
   await p.waitForTimeout(2500); const 雑行 = [...帳.values()].map(v => v.x).filter(x => x.部屋 === '雑談'); 見る('雑談の行は 門へ1回ずつ', 雑行.length > 8 && 雑行.every(x => 書[x.id] === 1), 雑行.map(x => 書[x.id]));
 
@@ -91,8 +91,8 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
   見る('🎩 で円卓が開き、議題の欄に入る（まだ始まらない）', (await p.locator('.et-面 .nyu-欄').inputValue()) === 'ただいまー、寒かった' && !(await 字(p, '.et-面 .bk-札')).length); await 写す(p, '6_円卓の議題');
   すぐ.length = 0; await 話す(p, '.et-面', '土曜の過ごし方', 900); await 話す(p, '.et-面', 'のんびりしたい', 1500);
   見る('会議が進んで まとめが出る', /おすすめ: 土曜に行く/.test((await 字(p, '.et-面 .bk-巻物')).join()) && すぐ.length === 5, すぐ.length); await 写す(p, '7_まとめ');
-  const 預前 = 預.length; await p.evaluate(() => [...document.querySelectorAll('.et-面 .bk-下 button')].find(e => /司令室/.test(e.textContent)).click()); await p.waitForTimeout(500);
-  見る('司令室の欄に書くだけ（送らない）', /円卓の会議のまとめ[\s\S]*土曜の過ごし方[\s\S]*土曜に行く/.test(await p.locator('.ch-右 .nyu-欄').inputValue()) && 預.length === 預前); await 写す(p, '8_司令室へ');
+  const 預前 = 預.length; await p.evaluate(() => [...document.querySelectorAll('.et-面 .bk-下 button')].find(e => /個別のチャットへ/.test(e.textContent)).click()); await p.waitForTimeout(300); await p.locator('.部-選びの品', { hasText: 'ミスト' }).click(); await p.waitForTimeout(500);
+  見る('選んだ子の欄に書くだけ（送らない）', /円卓の会議のまとめ[\s\S]*土曜の過ごし方[\s\S]*土曜に行く/.test(await p.locator('.ch-右 .nyu-欄').inputValue()) && 預.length === 預前); await 写す(p, '8_個別へ');
   await p.evaluate(() => [...document.querySelectorAll('.土台-メニューの品')].find(e => /円卓の会議/.test(e.textContent)).click()); await p.waitForTimeout(700);
   見る('メニューの窓からも 同じ会議が開く', await p.evaluate(() => document.querySelectorAll('.bk-箱').length === 1 && !!document.querySelector('.bk-頁>.bk-箱') && /土曜に行く/.test(document.querySelector('.bk-頁').innerText))); await 写す(p, '9_窓の円卓');
   await p.evaluate(() => { const x = document.querySelector('.bk-頁').closest('[data-窓]') || document; const c = x.querySelector('.wk-閉') || document.querySelector('.bk-頁 .wk-閉'); if (c) c.click(); }); await p.waitForTimeout(300);
