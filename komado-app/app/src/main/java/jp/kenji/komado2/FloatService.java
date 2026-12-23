@@ -93,29 +93,38 @@ public final class FloatService extends Service {
         buildLantern();
         login = new LoginKeep(this);
         registerReceiver(screenOn, new android.content.IntentFilter(Intent.ACTION_USER_PRESENT)); // 画面のロックを外した時
-        android.content.IntentFilter pf = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF); pf.addAction(Intent.ACTION_SCREEN_ON); pf.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
-        pf.addAction(Intent.ACTION_BATTERY_LOW); pf.addAction(Intent.ACTION_BATTERY_OKAY); pf.addAction(Intent.ACTION_POWER_CONNECTED); pf.addAction(Intent.ACTION_POWER_DISCONNECTED);
-        registerReceiver(power, pf); checkEco();
+        android.content.IntentFilter pf = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF); pf.addAction(Intent.ACTION_SCREEN_ON); pf.addAction(Intent.ACTION_BATTERY_CHANGED);
+        battery(registerReceiver(power, pf)); checkEco(); // 電池の知らせは、登録した時に今の量が返る
         login.restoreThen(() -> { refreshNote(); web.loadUrl(BuildConfig.INN_URL); }); // 閉じても、ログインの印を戻してから宿を開く
     }
     private LoginKeep login;
 
     // ---------- v3.2 電池（12-23 けんじ「スマホのバッテリー消費が急激に上がった」）: 画面が消えている間は動く子も止める。
-    //   節電（⚙ 小窓の「🔋 節電」か、スマホの省電力か、充電していなくて20％以下）の間は、動く子は ときどきだけ動く
     private boolean screenOff;
     private final android.content.BroadcastReceiver power = new android.content.BroadcastReceiver() {
         @Override public void onReceive(android.content.Context c, Intent i) {
             String a = i.getAction();
-            if (Intent.ACTION_SCREEN_OFF.equals(a) || Intent.ACTION_SCREEN_ON.equals(a)) { screenOff = Intent.ACTION_SCREEN_OFF.equals(a); if (screenOff) stopWalk(); mascotState(lastFloats); Log.i(TAG, "KOMADO_SCREEN " + (screenOff ? "off" : "on")); }
+            if (Intent.ACTION_SCREEN_OFF.equals(a) || Intent.ACTION_SCREEN_ON.equals(a)) { screenOff = Intent.ACTION_SCREEN_OFF.equals(a); main.removeCallbacks(letGoMic); if (screenOff) { stopWalk(); main.postDelayed(letGoMic, 20000); } mascotState(lastFloats); Log.i(TAG, "KOMADO_SCREEN " + (screenOff ? "off" : "on")); }
+            if (Intent.ACTION_BATTERY_CHANGED.equals(a)) battery(i);
             checkEco();
         }
     };
-    private void checkEco() {
-        boolean e = prefs.eco(), save = false, low = false;
-        try { save = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode(); } catch (Exception ignored) { }
-        try { android.os.BatteryManager b = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE); int p = b.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY); low = p > 0 && p <= 20 && !b.isCharging(); } catch (Exception ignored) { }
-        boolean on = e || save || low; if (mascot != null) mascot.eco(on); Log.i(TAG, "KOMADO_ECO " + on + " (" + e + " " + save + " " + low + ")");
+    // v3.4（12-23 けんじ「1ループを終えたら止まっちゃってる。ループするようにしたい」「20%以下で効くよとかそういう設定もできるように」）:
+    //   休むのは ⚙ 設定 → 🔋 節電 の「マスコットを ときどき休ませる」で選んだ時だけ。off = ずっとくり返す（はじめ）・low = 充電していなくて ecoPct％以下・always = いつも。スマホの省電力では休まない
+    private int batLevel = -1; private boolean batPlugged, ecoOn;
+    private void battery(Intent i) {
+        if (i == null) return; int l = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), m = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+        if (l >= 0 && m > 0) batLevel = Math.round(l * 100f / m); batPlugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
     }
+    private void checkEco() {
+        String m = prefs.ecoMode(); int pct = prefs.ecoPct();
+        boolean on = "always".equals(m) || "low".equals(m) && batLevel >= 0 && batLevel <= pct && !batPlugged;
+        if (mascot != null) mascot.eco(on);
+        if (on != ecoOn || batLogged == null || !batLogged.equals(m + pct)) { ecoOn = on; batLogged = m + pct; Log.i(TAG, "KOMADO_ECO " + on + " (" + m + " " + pct + "% / " + batLevel + "% " + batPlugged + ")"); }
+    }
+    private String batLogged;
+    /** 宿の 🔋 節電 の画面へ: 今の電池と、休んでいるか */
+    String ecoState() { return "{\"level\":" + batLevel + ",\"charging\":" + batPlugged + ",\"on\":" + ecoOn + "}"; }
 
     @Override public int onStartCommand(Intent i, int flags, int startId) {
         if (i != null && i.getBooleanExtra("picked", false)) return START_REDELIVER_INTENT; // 選んだ写真を読む許しを受けとるだけ（PickActivity）
@@ -165,6 +174,7 @@ public final class FloatService extends Service {
     private void speakNow(String text, float pitch, float rate, String tag) {
         tts.setPitch(pitch > 0 ? Math.max(0.5f, Math.min(2f, pitch)) : 1f);
         tts.setSpeechRate(rate > 0 ? Math.max(0.5f, Math.min(2f, rate)) : 1f);
+        Log.i(TAG, "KOMADO_TTS say " + text.length() + (BuildConfig.DEBUG ? " [" + text + "]" : "")); // 言った字は、試しの版だけ
         if (tts.speak(text.length() > 3900 ? text.substring(0, 3900) : text, android.speech.tts.TextToSpeech.QUEUE_ADD, null, tag) != android.speech.tts.TextToSpeech.SUCCESS) spoke(tag);
     }
     void stopSpeak() { ttsWait.clear(); if (tts != null) try { tts.stop(); } catch (Exception ignored) { } }
@@ -173,33 +183,81 @@ public final class FloatService extends Service {
     // v2.5（12-21 ケンジ「ボイスメモが 混んでいる でよく字にできない。スマホの文字起こしへ」）: Android の音声認識。
     //   宿が listenStart で始め、listenStop で止める。字は window.__ykHeard(字, 決まりか)、終わりは __ykListenEnd(わけ)。
     //   1回の認識は黙ると切れるので、止められるまで すぐ始め直す（音は残らず字だけ）
-    private android.speech.SpeechRecognizer rec; private boolean listening; private String recLang = "ja-JP"; private int recFails;
+    // v3.4（12-23 けんじ「押すと赤くは光るんだけど、録音がされない」「Gボードの音声入力も、同じ時に録れない」）:
+    //   ・聞き始めるたびに番号（recNo）を付け、前の聞きとりの遅れた知らせや予約（again・600ミリ秒後）が、新しい方をこわさないようにした
+    //   ・宿が止めるのを忘れても、マイクを握ったままにしない: 宿のページが変わる・画面が消えて20秒・何も聞こえないまま90秒（一度でも聞こえたあとは3分）で 自分から離す
+    //   ・音の目もり（__ykLevel）とマイクの様子（Bridge.micState）を宿に渡す。宿は、声が入っている時だけ光らせ、来ていない時は わけを出す
+    //   ・聞いている間は 端末の声を止め、ほかのアプリの音楽などには静かにしてもらう（音の順番 AudioFocus）。止めたら返す
+    private android.speech.SpeechRecognizer rec; private volatile boolean listening; private String recLang = "ja-JP"; private int recFails, recNo; private long recHeardAt, recLevelAt; private boolean recAnyHeard; private Object recFocus;
     void listenStart(String lang) {
         if (lang != null && !lang.isEmpty()) recLang = lang;
         if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) { listenEnd("この端末に音声認識がないよ"); return; }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { listenEnd("マイクの許可がないよ"); return; }
-        listening = true; recFails = 0; recOnce();
-        Log.i(TAG, "KOMADO_LISTEN start");
+        ensureMicFg(); stopSpeak(); focus(true);
+        listening = true; recFails = 0; recAnyHeard = false; recHeardAt = SystemClock.uptimeMillis(); recNo++;
+        main.removeCallbacks(recWatch); main.postDelayed(recWatch, 5000);
+        recOnce(recNo);
+        Log.i(TAG, "KOMADO_LISTEN start " + recNo + " " + micState());
     }
-    private void recOnce() {
+    /** 長く何も聞こえなければ、宿が言わなくても離す */
+    private final Runnable recWatch = new Runnable() { @Override public void run() {
         if (!listening) return;
-        try { if (rec != null) rec.destroy(); } catch (Exception ignored) { }
-        rec = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+        if (SystemClock.uptimeMillis() - recHeardAt > (recAnyHeard ? 180000 : 90000)) { listenEnd("しばらく声が聞こえなかったから、止めたよ"); return; }
+        main.postDelayed(this, 5000);
+    } };
+    /** 宿のページが変わる・画面が消えた時に離す（小窓を閉じた時は 宿の側が離す。ボイスメモの長い録音は続けたいので） */
+    private final Runnable letGoMic = () -> letGoMicNow("画面を離れたから、止めたよ");
+    void letGoMicNow(String why) { if (listening) { Log.i(TAG, "KOMADO_LISTEN letgo"); listenEnd(why); } }
+    private void focus(boolean on) {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE); if (am == null) return;
+        try {
+            if (on && recFocus == null) {
+                android.media.AudioFocusRequest q = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                        .setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANT).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                        .setOnAudioFocusChangeListener(c -> { }, main).build();
+                am.requestAudioFocus(q); recFocus = q;
+            } else if (!on && recFocus != null) { am.abandonAudioFocusRequest((android.media.AudioFocusRequest) recFocus); recFocus = null; }
+        } catch (Exception e) { Log.w(TAG, "音の順番", e); }
+    }
+    /** マイクの様子: call＝通話中・silenced＝無音を渡されている録音の数（Android がほかのアプリに取られた時にする）・fg＝小窓がマイクを使える印を持っているか */
+    String micState() {
+        boolean call = false; int silenced = 0, recs = 0;
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            int m = am.getMode(); call = m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION;
+            for (android.media.AudioRecordingConfiguration c : am.getActiveRecordingConfigurations()) { recs++; if (Build.VERSION.SDK_INT >= 29 && c.isClientSilenced()) silenced++; }
+        } catch (Exception ignored) { }
+        return "{\"call\":" + call + ",\"silenced\":" + silenced + ",\"recs\":" + recs + ",\"fg\":" + micFg + ",\"listening\":" + listening + "}";
+    }
+    private static String recWhy(int e) {
+        switch (e) {
+            case android.speech.SpeechRecognizer.ERROR_AUDIO: return "マイクの音をとれなかったよ。ほかのアプリが使っているかも";
+            case android.speech.SpeechRecognizer.ERROR_NETWORK: case android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT: case android.speech.SpeechRecognizer.ERROR_SERVER: return "スマホの文字起こしにつながらなかったよ";
+            case android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY: return "スマホの文字起こしが、ほかで使われたままみたい。少し待って、もう一度押してね";
+            default: return "スマホの文字起こしがうまく動かなかったよ（" + e + "）";
+        }
+    }
+    private void recOnce(final int no) {
+        if (!listening || no != recNo) return;
+        recDrop();
+        final android.speech.SpeechRecognizer me = rec = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
         rec.setRecognitionListener(new android.speech.RecognitionListener() {
-            @Override public void onReadyForSpeech(android.os.Bundle b) { }
+            private boolean mine() { return listening && no == recNo && me == rec; }
+            @Override public void onReadyForSpeech(android.os.Bundle b) { if (mine()) Log.i(TAG, "KOMADO_LISTEN ready"); }
             @Override public void onBeginningOfSpeech() { }
-            @Override public void onRmsChanged(float v) { }
+            @Override public void onRmsChanged(float v) { long t = SystemClock.uptimeMillis(); if (!mine() || t - recLevelAt < 100 || web == null) return; recLevelAt = t; web.evaluateJavascript("window.__ykLevel&&__ykLevel(" + v + ")", null); }
             @Override public void onBufferReceived(byte[] b) { }
             @Override public void onEndOfSpeech() { }
             @Override public void onEvent(int t, android.os.Bundle b) { }
-            @Override public void onPartialResults(android.os.Bundle b) { heard(b, false); }
-            @Override public void onResults(android.os.Bundle b) { recFails = 0; heard(b, true); again(); }
+            @Override public void onPartialResults(android.os.Bundle b) { if (mine()) heard(b, false); }
+            @Override public void onResults(android.os.Bundle b) { if (!mine()) return; recFails = 0; heard(b, true); again(no, 150); }
             @Override public void onError(int e) {
-                if (!listening) return;
+                if (!mine()) return;
                 if (e == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { listenEnd("マイクの許可がないよ"); return; }
-                if (e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { again(); return; }
-                if (++recFails > 5) { listenEnd("音声認識がうまく動かない（" + e + "）"); return; }
-                main.postDelayed(FloatService.this::recOnce, 600);
+                if (e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { recFails = 0; again(no, 150); return; }
+                Log.i(TAG, "KOMADO_LISTEN error " + e + " " + recFails + " " + micState());
+                if (++recFails > 5) { listenEnd(recWhy(e)); return; }
+                recDrop(); again(no, 400L * recFails); // 混んでいる時は、離してから だんだん長く待つ
             }
         });
         Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -211,14 +269,16 @@ public final class FloatService extends Service {
         it.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
         try { rec.startListening(it); } catch (Exception ex) { listenEnd("音声認識を始められなかった"); }
     }
-    private void again() { if (listening) main.postDelayed(this::recOnce, 150); }
+    private void again(int no, long ms) { if (listening && no == recNo) main.postDelayed(() -> recOnce(no), ms); }
+    private void recDrop() { android.speech.SpeechRecognizer x = rec; rec = null; if (x != null) try { x.cancel(); x.destroy(); } catch (Exception ignored) { } }
     private void heard(android.os.Bundle b, boolean fin) {
         java.util.ArrayList<String> l = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
         if (l == null || l.isEmpty() || l.get(0) == null || l.get(0).trim().isEmpty() || web == null) return;
+        recAnyHeard = true; recHeardAt = SystemClock.uptimeMillis();
         if (fin) Log.i(TAG, "KOMADO_HEARD " + l.get(0).length());
         web.evaluateJavascript("window.__ykHeard&&__ykHeard(" + jsStr(l.get(0)) + "," + fin + ")", null);
     }
-    void listenStop() { listening = false; try { if (rec != null) { rec.cancel(); rec.destroy(); } } catch (Exception ignored) { } rec = null; }
+    void listenStop() { listening = false; recNo++; main.removeCallbacks(recWatch); main.removeCallbacks(letGoMic); recDrop(); focus(false); }
     private void listenEnd(String why) { boolean was = listening; listenStop(); if (web != null) web.evaluateJavascript("window.__ykListenEnd&&__ykListenEnd(" + jsStr(why) + ")", null); Log.i(TAG, "KOMADO_LISTEN end " + why + " " + was); }
 
     @Override public void onDestroy() {
@@ -388,7 +448,7 @@ public final class FloatService extends Service {
                 getSystemService(android.app.DownloadManager.class).enqueue(r);
                 Log.i(TAG, "KOMADO_DOWNLOAD " + name);
                 if (panelOpen) closePanel();
-                say("小窓", name + " を落としているよ。終わったらお知らせを押して入れてね");
+                say("小窓", name + (name.endsWith(".apk") ? " を落としているよ。終わったらお知らせを押して入れてね" : " をダウンロードに入れているよ。終わるとお知らせが出るよ"));
             } catch (Exception e) { Log.w(TAG, "落とせない", e); openOutside(url); }
         });
         web.setWebViewClient(new WebViewClient() {
@@ -398,7 +458,7 @@ public final class FloatService extends Service {
                 openOutside(u.toString()); closePanel(); return true;
             }
             @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
-                loadFailed = false; trail(url, ""); lastStartAt = SystemClock.uptimeMillis();
+                letGoMicNow("宿を読み直したから、止めたよ"); loadFailed = false; trail(url, ""); lastStartAt = SystemClock.uptimeMillis();
                 // ログインの途中（宿の外のページ）に出たら、宿の側の印を「よそから戻ってきても送る」形に付け直す。
                 // Access は戻ってきたときに宿の側の印（CF_AppSession）を見て本人か確かめるが、
                 // アプリの WebView はよそから戻る道でその印を送らないことがあり、ログインが何度もやり直しになる（v1.4 の実機）
@@ -763,7 +823,7 @@ public final class FloatService extends Service {
         if ("mascot".equals(k) || "mascotImage".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }
         if ("mascotScale".equals(k)) scaleFromInn();
         if ("mascotMotion".equals(k)) applyMotion();
-        if ("eco".equals(k)) checkEco();
+        if ("ecoMode".equals(k) || "ecoPct".equals(k)) checkEco();
         if ("mascotShown".equals(k)) showFloats(!panelOpen && !fullMode);
     }
 
@@ -1015,11 +1075,9 @@ public final class FloatService extends Service {
     // ---------- 12-22 v2.8 LINE（NotiService・LineBox）: 橋の line… は、宿の頁そのものにだけ渡す合言葉（__ykLineKey）がないと答えない。
     //   橋は中の枠（別のサイトの埋めこみ）からも見えるので、人の言葉をそちらへ渡さないため
     final String lineKey = java.util.UUID.randomUUID().toString();
-    /** 宿の頁そのものか（よその頁・ログインの途中でない）。INN_URL は配る版では https */
-    private static boolean isInn(String url) {
-        Uri u = Uri.parse(url == null ? "" : url), inn = Uri.parse(BuildConfig.INN_URL);
-        return inn.getScheme().equals(u.getScheme()) && inn.getHost().equals(u.getHost()) && inn.getPort() == u.getPort();
-    }
+    private static boolean innUrl(String url) { Uri u = Uri.parse(url == null ? "" : url), inn = Uri.parse(BuildConfig.INN_URL); return u.getScheme() != null && u.getScheme().equals(inn.getScheme()) && u.getHost() != null && u.getHost().equals(inn.getHost()) && inn.getPort() == u.getPort(); }
+    /** いま出ている頁が宿か（ログインの頁などに合図を渡さない） */
+    boolean atInn() { return web != null && pageReady && innUrl(web.getUrl()); }
     // ---------- 12-23 石ころの指紋（FingerActivity）: 橋の yubi… も同じ合言葉つき。値は、頼んだ時の宿の頁が まだそのまま開いている時だけ、頁の本体へ渡す（中の枠からは見えない）
     private long yubiPage;
     boolean yubiStart(boolean make, String id, int no) {
@@ -1032,11 +1090,11 @@ public final class FloatService extends Service {
         return true;
     }
     void yubiDone(int no, String state, String id, String v) {
-        if (web == null || lastStartAt != yubiPage || !isInn(web.getUrl())) return;
+        if (web == null || lastStartAt != yubiPage || !innUrl(web.getUrl())) return;
         web.evaluateJavascript("window.__ykYubi&&__ykYubi(" + no + "," + jsStr(state) + "," + jsStr(id) + "," + jsStr(v) + ")", null);
     }
     private void lineReady(String url) {
-        if (!isInn(url)) return;
+        if (!innUrl(url)) return;
         web.evaluateJavascript("window.__ykLineKey=" + jsStr(lineKey) + ";window.__ykLine&&__ykLine()", null);
         LineBox.get(this).flush(); // 本人確認が通ったところ: ためていた分を届ける
     }

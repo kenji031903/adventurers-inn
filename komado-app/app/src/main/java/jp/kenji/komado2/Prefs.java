@@ -48,6 +48,8 @@ final class Prefs {
     /** 12-21 着替え: 宿の試着室で着せた服の止まった絵（"絵/試着_愛莉_○○_立つ.webp"）。空なら いつもの ちびの絵 */
     String mascotImage() { String p = all().optString("mascotImage", ""); return p.matches("絵/[^/\\\\?#%]{1,80}\\.webp") ? p : ""; }
     double mascotScale() { double s = all().optDouble("mascotScale", 1.0); return Double.isNaN(s) ? 1.0 : Math.max(0.5, Math.min(5, s)); }
-    boolean eco() { return all().optBoolean("eco", false); }
+    /** マスコットの節電: off / low / always。まだ選んでいなければ、前の「🔋 節電」（eco）が入なら always、ほかは off */
+    String ecoMode() { JSONObject o = all(); String m = o.optString("ecoMode", ""); return m.matches("off|low|always") ? m : o.optBoolean("eco", false) ? "always" : "off"; }
+    int ecoPct() { return Math.max(5, Math.min(95, all().optInt("ecoPct", 20))); }
     boolean mascotShown() { return all().optBoolean("mascotShown", true); }
 }

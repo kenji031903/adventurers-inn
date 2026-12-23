@@ -1,3 +1,5 @@
+// 部品 版22（12-23 けんじ「グループは他のやつと同じ見た目で、アイコンがちょっとずれて被る感じ」）: 重ね絵（グループの印）と 組を開く（中のボタンを、押した所に出す札）。メニューとチャットの左の板が借りる
+// 部品 版20（12-23 けんじ「入ってるアプリから選ぶ、字が薄透明でめっちゃ見づらい」）: アプリ選び（スマホに入っているアプリの一覧・絞りこみ・絵・印）を1か所に。メニューの 📲 と 🔔 が借りる。字は白い紙に濃い茶
 // 部品 版19（12-23 けんじ「マイクボタンって同じ機能なんだけど、部品違いがいろんなところにある。色は浮かないように」）: マイク（声で書くボタン）の形をここ1か所に。形と大きさは宿じゅう同じ、色はその画面のボタンの色
 // 部品 版15（12-23）: 文を整える は 】 で終わる返事も言い切りと見る（【約束の候補: …】で終わる早い返事が削られて、📜 の札が出なかった）
 // 部品 版12（12-22）: 文の飾り（Markdown の行の中: **太**・==印==・~~消し~~・`符`・[[つなぎ]]・![[絵]]）を1か所に。知識の書庫 と いっしょに書く が借りる
@@ -13,7 +15,7 @@
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v19', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v23', 道具: ['部品', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -74,10 +76,34 @@
     return c;
   }
   function タイルたち(親) { return 要('div', '部-タイルたち', 親); }
-  // タイル: o = {絵, 画像, 字, 押す}
+  // 重ね絵（版22）: グループの印。中の先頭2つの絵を、少しずらして重ねる（12-23 けんじ「2個並ぶんじゃなくて、ちょっとずれて被るぐらい」）。1つしか無い時は、後ろに白紙の札を敷く
+  //   品々 = [{絵, 画像}]。大きさは字の大きさ（em）で決まる。先頭が手前（右下）、2つ目が後ろ（左上）
+  function 重ね絵(親, 品々) {
+    var e = 要('span', '部-重ね', 親); e.setAttribute('aria-hidden', 'true'); 品々 = 品々 || [];
+    [品々[1], 品々[0]].forEach(function (p, n) {
+      var c = 要('span', '部-重ねの絵', e); c.setAttribute('data-面', n ? '手前' : '後ろ');
+      if (!p) c.setAttribute('data-空', ''); else if (p.画像) { var i = 要('img', '', c); i.src = p.画像; i.alt = ''; } else c.textContent = Array.from(String(p.絵 || '・')).slice(0, 4).join('');
+    });
+    return e;
+  }
+  // 組を開く（版22）: グループの中のボタンを、押した所（元）に重ねて出す札。親 = 札を置く箱（メニューの板）か document.body。外を押す・Esc で閉じる。
+  //   o = {名, 品々:[{鍵, 名前, 絵, 画像, 押す}], 初めて（開く動きを付ける）, 閉じた()}。出てすぐの0.35秒は押したを受けない（続けて2回さわった指で、中のボタンが開かないように）
+  function 組を開く(親, 元, o) {
+    var 幕 = 要('div', '部-組の幕', 親), 札 = 要('div', '部-組の札', 幕), 出た = Date.now(), 外 = 親 === document.body; if (外) 幕.setAttribute('data-外', '');
+    幕.setAttribute('data-払いなし', ''); 札.setAttribute('role', 'dialog'); 札.setAttribute('aria-label', 'グループ ' + (o.名 || '')); if (o.初めて !== false) 札.setAttribute('data-初', '');
+    要('div', '部-組の名', 札, o.名 || 'グループ'); var 閉 = 要('button', '部-組の閉', 札, '✕'); 閉.type = 'button'; 閉.setAttribute('aria-label', 'グループを閉じる'); 閉.onclick = function () { 閉じる(); }; var 並 = タイルたち(札);
+    (o.品々 || []).forEach(function (p) { タイル(並, { 絵: String(p.絵).slice(0, 4), 画像: p.画像 || '', 字: p.名前, 押す: function () { if (o.初めて !== false && Date.now() - 出た < 350) return; if (外) 閉じる(); p.押す(); } }).setAttribute('data-品', p.鍵 || ''); });
+    var 地 = 幕.getBoundingClientRect(), r = 元.getBoundingClientRect(), 高 = 札.offsetHeight, 幅 = 札.offsetWidth;
+    札.style.top = Math.max(8, Math.min(地.height - 高 - 8, r.top - 地.top)) + 'px'; 札.style.left = Math.max(8, Math.min(地.width - 幅 - 8, r.left - 地.left + r.width / 2 - 幅 / 2)) + 'px';
+    function 閉じる() { document.removeEventListener('keydown', 鍵, true); if (幕.parentNode) 幕.parentNode.removeChild(幕); if (o.閉じた) { var f = o.閉じた; o.閉じた = null; f(); } }
+    function 鍵(e) { if (!幕.isConnected) { document.removeEventListener('keydown', 鍵, true); return; } if (e.key === 'Escape') { e.stopPropagation(); 閉じる(); } }
+    幕.addEventListener('click', function (e) { if (e.target === 幕 && Date.now() - 出た >= 350) 閉じる(); }); document.addEventListener('keydown', 鍵, true);
+    return { 閉じる: 閉じる };
+  }
+  // タイル: o = {絵, 画像, 重ね（グループ: 中の品々）, 字, 押す}
   function タイル(親, o) {
     var b = 要('button', '部-タイル', 親); b.type = 'button';
-    if (o.画像) { var i = 要('img', '部-タイルの画像', b); i.src = o.画像; i.alt = ''; i.loading = 'lazy'; }
+    if (o.重ね) 重ね絵(b, o.重ね); else if (o.画像) { var i = 要('img', '部-タイルの画像', b); i.src = o.画像; i.alt = ''; i.loading = 'lazy'; }
     else 要('span', '部-タイルの絵', b, o.絵 || '・');
     要('span', '部-タイルの字', b, o.字 || '');
     if (o.押す) b.onclick = function () { o.押す(b); };
@@ -190,6 +216,18 @@
     var 閉 = ボタン(幕, { 字: 'とじる', 絵: '✖', 形: '小', 押す: function () { 閉じる(); } }); 閉.classList.add('部-見る-閉');
     // 版6: o.ボタン = [{字, 絵, 押す(今の番, 閉じる)}]。左上に並ぶ（絵日記の 🗑 消す など）
     (o.ボタン || []).forEach(function (x) { var b = ボタン(幕, { 字: x.字, 絵: x.絵, 形: '小', 押す: function () { x.押す(i, 閉じる); } }); b.classList.add('部-見る-他'); });
+    // 版23（12-23 けんじ「これ、動画とか写真とかダウンロードできるようにできるかな」）: o.保存(i) → {名, 取る(進み)?} か null。左上に「💾 保存」。取る が無ければ 見せている絵そのもの。
+    //   しまう所は 道具.小窓.端末に保存 の1つ（小窓・ブラウザのちがいは そこだけが知っている）。閉じても裏で続け、終わったら知らせる
+    var 保 = null, 保の字 = null, 保中 = false, 知 = null, 知の針 = 0;
+    if (typeof o.保存 === 'function') { 保 = ボタン(幕, { 字: '保存', 絵: '💾', 形: '小', 押す: function () { 保存する(i); } }); 保.classList.add('部-見る-他'); 保.setAttribute('data-保存', ''); 保の字 = 保.lastChild; }
+    function 知る(字, だめ) { if (!開) return 道具.知らせ.出す((だめ ? '' : '💾 ') + 字); if (!知) { 知 = 要('div', '部-見る-知', 幕); 知.setAttribute('role', 'status'); } 知.textContent = 字; 知.hidden = false; clearTimeout(知の針); 知の針 = setTimeout(function () { 知.hidden = true; }, 6000); }
+    function 保存する(k) {
+      if (保中) return; var x = null; try { x = o.保存(k); } catch (e) { } if (!x) return 知る('これは保存できないよ', true);
+      保中 = true; 保.setAttribute('aria-busy', 'true'); function 割(p) { 保の字.textContent = Math.round(p * 100) + '%'; } 割(0);
+      function 済(字) { 保中 = false; 保.removeAttribute('aria-busy'); 保の字.textContent = 字; }
+      Promise.resolve().then(function () { return x.取る ? x.取る(function (p) { 割(p * 0.8); }) : o.取る(k); }).then(function (中) { 割(0.8); return 道具.小窓.端末に保存({ 名: x.名, 中: 中, 進み: function (p) { 割(0.8 + p * 0.2); } }); })
+        .then(function (r) { 済('保存'); 知る(r.字); }, function (e) { 済('保存'); 知る('保存できなかったよ（' + (わけの字(e) || 'わけは分からない') + '）', true); });
+    }
     var 前 = null, 次 = null, 字 = null;
     if (数 > 1) {
       var 下 = document.createElement('div'); 下.className = '部-見る-帯'; 幕.appendChild(下);
@@ -325,7 +363,7 @@
     札を閉じる(); o = o || {};
     var 中央 = o.所 === 'まん中', 出た時 = 中央 ? Infinity : 0, 押した時 = 0, 地 = 中央 ? 要('div', '部-選びの地', document.body) : null;
     var 札 = 要('div', '部-選び', document.body); 札.地 = 地; 札.setAttribute('role', 'dialog'); if (o.題) { 要('div', '部-選びの題', 札, o.題); 札.setAttribute('aria-label', o.題); }
-    if (o.色) 札.setAttribute('data-色', o.色); if (中央) 札.setAttribute('data-所', 'まん中');
+    if (o.色) 札.setAttribute('data-色', o.色); if (o.左) 札.setAttribute('data-左', ''); if (中央) 札.setAttribute('data-所', 'まん中');
     var 列 = 要('div', '部-選びの列', 札), 様 = null;
     if (中央) { // 押し始めが 画面に出てから0.35秒より後の押しただけを受ける（端末が重くて出るのが遅れても、待ちきれずにもう1度押した指で閉じない）
       requestAnimationFrame(function () { requestAnimationFrame(function () { 出た時 = performance.now(); }); });
@@ -336,11 +374,12 @@
     function 候補を替える(a) {
       列.textContent = '';
       (a || []).forEach(function (x) {
+        if (x.見出し) { 要('div', '部-選びの見出し', 列, x.見出し); return; } // 版19: 候補の間の小さな見出し
         var b = 要('button', '部-選びの品' + (x.小 ? ' 部-選びの小' : ''), 列); b.type = 'button'; if (x.今) b.setAttribute('aria-pressed', 'true');
         if (x.印) Object.keys(x.印).forEach(function (k) { b.setAttribute(k, x.印[k]); });
         if (x.絵) { var im = 要('img', '', b); im.alt = ''; im.src = x.絵; } else if (x.字) 要('span', '部-選びの字', b, x.字);
         要('span', '部-選びの名', b, x.名);
-        b.onclick = function (ev) { ev.stopPropagation(); if (!o.残す || x.閉じる) 札を閉じる(); if (o.選んだ) o.選んだ(x.名); };
+        b.onclick = function (ev) { ev.stopPropagation(); if (!o.残す || x.閉じる) 札を閉じる(); if (o.選んだ) o.選んだ(x.名, x); };
       });
     }
     候補を替える(o.候補);
@@ -436,5 +475,27 @@
       else 字(親, s);
     });
   }
-  道具.部品.預ける({ 文の飾り: 文の飾り, 選ぶ札: 選ぶ札, 文を整える: 文を整える, 問いのカード: 問いのカード, 大きさゲージ: 大きさゲージ, 長押し: 長押し, 大きく見る: 大きく見る, ボタン: ボタン, マイク: マイク, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, スイッチ: スイッチ, 欄: 欄, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
+  // アプリ選び: o = {一覧: [{label, pkg}], 押す(ap), 印(pkg) → 右に出す字（無ければ ''）, 絵(pkg) → data:URL, 絞り, 絞った(字)}。絵は見えた行の分だけもらう（全部いちどにもらうと開くのが遅い）
+  function 正す(t) { return String(t || '').normalize('NFKC').toLowerCase().replace(/[\s・_-]/g, '').replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
+  function アプリ選び(親, o) {
+    var 絞 = 要('input', '部-アプリ絞り', 親); 絞.type = 'search'; 絞.placeholder = '🔍 名前の一部で絞る（例: クラウド）'; 絞.value = o.絞り || ''; 絞.setAttribute('aria-label', 'アプリを名前で絞る');
+    var 表 = 要('div', '部-アプリ表', 親), 見張り = null;
+    function 絵を入れる(b) { var d = ''; try { d = o.絵 ? o.絵(b.getAttribute('data-pkg')) : ''; } catch (e) { } if (d) { var i = 要('img', '', null); i.alt = ''; i.src = d; b.firstChild.textContent = ''; b.firstChild.appendChild(i); } }
+    if (window.IntersectionObserver) 見張り = new IntersectionObserver(function (L) { L.forEach(function (x) { if (x.isIntersecting) { 見張り.unobserve(x.target); 絵を入れる(x.target); } }); }, { root: 表, rootMargin: '120px' });
+    function 並べる() {
+      if (見張り) 見張り.disconnect(); 表.textContent = ''; var q = 正す(絞.value), n = 0;
+      (o.一覧 || []).forEach(function (ap) {
+        if (q && 正す(ap.label).indexOf(q) < 0 && ap.pkg.toLowerCase().indexOf(q) < 0) return; n++;
+        var b = 要('button', '部-アプリ', 表); b.type = 'button'; b.setAttribute('data-pkg', ap.pkg); 要('span', '部-アプリの絵', b, '📱');
+        var 体 = 要('span', '部-アプリの体', b); 要('span', '部-アプリの名', 体, ap.label); 要('span', '部-アプリのパ', 体, ap.pkg);
+        var 印 = o.印 ? o.印(ap.pkg) : null; if (印 != null) { 要('span', '部-アプリの印', b, 印); b.setAttribute('aria-pressed', 印 ? 'true' : 'false'); }
+        b.onclick = function () { o.押す(ap); if (o.印 && b.isConnected) { var s = o.印(ap.pkg); b.lastChild.textContent = s; b.setAttribute('aria-pressed', s ? 'true' : 'false'); } };
+        if (見張り) 見張り.observe(b);
+      });
+      if (!n) 要('div', '部-アプリ無し', 表, '見つからないよ');
+    }
+    絞.oninput = function () { if (o.絞った) o.絞った(絞.value); 並べる(); };
+    並べる(); return { 並べる: 並べる };
+  }
+  道具.部品.預ける({ アプリ選び: アプリ選び, 文の飾り: 文の飾り, 選ぶ札: 選ぶ札, 文を整える: 文を整える, 問いのカード: 問いのカード, 大きさゲージ: 大きさゲージ, 長押し: 長押し, 大きく見る: 大きく見る, ボタン: ボタン, マイク: マイク, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, 重ね絵: 重ね絵, 組を開く: 組を開く, スイッチ: スイッチ, 欄: 欄, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
 });

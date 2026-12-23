@@ -1,4 +1,4 @@
-// 石ころの試し（12-23 ケンジ「最小化した後に開き直したら、また閉じちゃう」「しまえなかったっていうのも出た」）: node chat-koe/試し/石ころの試し.js [鍵]
+// 石ころの試し（12-23 ケンジ「最小化した後に開き直したら、また閉じちゃう」「しまえなかったっていうのも出た」）: node chat-koe/試し/石ころの試し.js [鍵・速さ]
 //  「鍵」を付けると 開け方の組（指紋・パターン。指紋は Chromium のにせの指紋の部品）
 //  値はどれも作り話。本物のふくろには触らない（にせの宿を画面の中に作り、遅い返事・切れた返事・ぶつかりを起こす）。
 //  R=<前の版の置き場> を付けると、前の版で同じことを起こせる（直す前に落ちるのを確かめた）
@@ -44,6 +44,25 @@ const 合 = '試しの合言葉1234';
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); await p.waitForFunction(() => window.__画 && document.querySelector('.土台-灯'), null, { timeout: 30000 }); await 待(前 ? 4000 : 1500);
     await 開く(); await ある('本物の石ころにつなぐ'); await 押す('本物の石ころにつなぐ'); await 待(100); await 押す('もう一度押すとつなぐ'); await ある('石ころを作る');
     await 欄('マスターパスワード').fill(合); await 欄('もう一度').fill(合); await 押す('作る'); 言(await ある('足す'), 名('作って開く'));
+    if (process.argv[2] === '速さ') { // 12-23 ケンジ「石ころ開く速さもうちょっとだけ速くしたいかも」: 箱を先に取っておく・鍵の画面をすぐ出す
+      const 覚 = () => 宿(() => sessionStorage.setItem('__試し', JSON.stringify(__宿.ふ))), 灯 = async () => { await p.waitForFunction(() => window.__画 && document.querySelector('.土台-灯'), null, { timeout: 30000 }); };
+      await c.addInitScript(() => { try { const x = JSON.parse(sessionStorage.getItem('__試し')); if (x) { __宿.ふ = x; __宿.遅 = +sessionStorage.getItem('__遅') || 30; } } catch (e) { } const 元 = __宿.読む; __宿.読 = 0; __宿.読む = function () { __宿.読++; return 元.call(__宿); }; });
+      const 起こし直す = async (遅, 前に) => { await p.evaluate(遅 => sessionStorage.setItem('__遅', 遅), 遅); await p.evaluate(箱 => document.querySelector(箱 + ' .wk-閉').click(), 箱); await 待(200); if (前に) await 宿(前に); await p.reload(); await 灯(); };
+      const 出るまで = async () => p.evaluate(async 箱 => { const t = performance.now(); __画.ページを見せる('石ころ'); for (;;) { const i = document.querySelector(箱 + ' input[type=password]'); if (i && i.getClientRects().length) return Math.round(performance.now() - t); if (performance.now() - t > 9000) return 9999; await new Promise(requestAnimationFrame); } }, 箱);
+      await 押す('足す'); await 欄('名前').fill('作り話の店'); await 押す('しまう'); await ある('お気に入り'); await 覚();
+      await 起こし直す(6000); let t = await 出るまで(); 言(t < 700, 名('箱がまだ来ていなくても、押したらすぐ鍵の画面（' + t + 'ms）'), t); await 欄('マスターパスワード').fill(合); await 押す('開く'); 言(await ある('箱を取っている', 600), 名('待っているわけを言う'), await 字()); 言(await ある('作り話の店', 9000), 名('箱が着きしだい開く'), await 字());
+      await 起こし直す(2500); await p.waitForFunction(() => __宿.読 > 0, null, { timeout: 12000 }); await 待(3000); t = await 出るまで(); const 前 = Date.now(); await 欄('マスターパスワード').fill(合); await 押す('開く'); 言(await ある('作り話の店', 2000) && t < 700, 名('先に取ってあれば、待たずに開く（画面 ' + t + 'ms・入れてから ' + (Date.now() - 前) + 'ms）'), await 字());
+      言(await p.evaluate(() => { const x = JSON.parse(sessionStorage.getItem('__試し')); return !JSON.stringify(Object.assign({}, localStorage)).includes(x.本.暗.slice(0, 40)); }), 名('先に取った箱は 端末にしまわない'));
+      // 打っている途中に箱が着いて 画面が変わっても（指紋が外れていた・登録し直し）、字とカーソルはそのまま
+      await 起こし直す(6000, () => { const k = Object.keys(localStorage).find(n => /石ころ\/箱を見た$/.test(n)); localStorage.setItem(k.replace('箱を見た', '絵がら-本物'), JSON.stringify({ 型: 1, 塩: 'ちがう塩', 残り: 5 })); }); await 出るまで(); 言(await p.locator(箱 + ' .is-板').count() === 1, 名('箱を待つ間も パターンの板が出る')); await 欄('マスターパスワード').click(); await p.keyboard.type(合.slice(0, 5)); await ある('登録し直してね', 9000); 言(await 欄('マスターパスワード').inputValue() === 合.slice(0, 5) && await p.evaluate(() => document.activeElement.type === 'password'), 名('箱が着いて描き直しても、打っている字が残る'), await 欄('マスターパスワード').inputValue()); await p.keyboard.type(合.slice(5)); await p.keyboard.press('Enter'); 言(await ある('作り話の店'), 名('続けて打って開く'), await 字());
+      // 電波が無い時: 字は残り、つながったら同じ「開く」で開く
+      await 起こし直す(30); await 宿(() => { __宿.読めない = true; }); await 出るまで(); await ある('つながらなかった'); await 欄('マスターパスワード').fill(合); await 押す('開く'); 言(await ある('つながらなかった') && await 欄('マスターパスワード').inputValue() === 合, 名('電波が無い時は わけを言って、字は残す'), await 字()); await 宿(() => { __宿.読めない = false; }); await 待(100); await 押す('開く'); 言(await ある('作り話の店'), 名('つながったら 同じ「開く」で開く'), await 字());
+      // 手元の箱が古い（ほかの端末でパスワードを替えた）: 新しい合言葉で そのまま開く
+      const 新合 = 'あたらしい合言葉5678'; await p.evaluate(箱 => document.querySelector(箱 + ' .wk-閉').click(), 箱); await 待(200);
+      await p.evaluate(async 合 => { const S = crypto.subtle, b = x => btoa(String.fromCharCode(...new Uint8Array(x))), 塩 = crypto.getRandomValues(new Uint8Array(16)), k = await S.deriveKey({ name: 'PBKDF2', salt: 塩, iterations: 600000, hash: 'SHA-256' }, await S.importKey('raw', new TextEncoder().encode(合), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt']), 封 = async t => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: b(iv), 暗: b(await S.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(t))) }; }; __宿.ふ = { 反復: 600000, 塩: b(塩), 確かめ: await 封('いしころの確かめ'), 本: await 封(JSON.stringify({ 項目: [{ id: 'z', タイトル: '替えたあとの店' }] })), 版: 9, 指: [] }; __宿.遅 = 1500; }, 新合);
+      await 開く(); await 欄('マスターパスワード').fill(新合); await 押す('開く'); 言(await ある('替えたあとの店', 6000), 名('手元の箱が古くても、新しい合言葉でそのまま開く'), await 字()); await p.evaluate(箱 => document.querySelector(箱 + ' .wk-閉').click(), 箱); await 待(200); await 開く(); await 欄('マスターパスワード').fill('ちがう合言葉99'); await 押す('開く'); 言(await ある('ちがうみたい', 6000), 名('ちがう合言葉では開かない'), await 字());
+      言(!誤.length, 名('あやまりなし'), 誤); await c.close(); return;
+    }
     if (process.argv[2] === '鍵') {
       const 錠 = async () => { if (!/🔒/.test(await 字())) { await 押す('戻る'); await ある('🔒'); } await p.evaluate(箱 => { const e = [...document.querySelectorAll(箱 + ' .部-ボ')].find(e => e.innerText.includes('🔒')); if (e) e.click(); }, 箱); };
       const なぞる = async 並 => { const 板 = p.locator(箱 + ' .is-板'); await 板.scrollIntoViewIfNeeded(); const q = await 板.boundingBox(), 点 = n => [q.x + q.width * (n % 3 * 2 + 1) / 6, q.y + q.height * (Math.floor(n / 3) * 2 + 1) / 6]; await p.mouse.move(...点(並[0])); await p.mouse.down(); for (const n of 並.slice(1)) await p.mouse.move(...点(n), { steps: 2 }); await p.mouse.up(); };

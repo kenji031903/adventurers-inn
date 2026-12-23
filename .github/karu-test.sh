@@ -16,12 +16,20 @@ adb shell "echo '_ --disable-fre --no-default-browser-check --no-first-run' > /d
 say "Android $(adb shell getprop ro.build.version.release) / 芯 $(adb shell nproc)"; hakaru 何もしない 20
 # （Chrome での4本くらべは 12-23 の1回目で済み。karu-a の前の結果: 透明つき webm = VpxVideoDecoder（計算）、詰め = MediaCodecVideoDecoder（回路））
 adb install -r -g $O/komado2-debug-mihon.apk; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb logcat -c; adb shell am start -W -n $P/.MainActivity; for t in $(seq 1 40); do adb logcat -d | grep -q KOMADO_WARM && break; sleep 1; done; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 5
+# v3.4（12-23 けんじ「1ループを終えたら止まっちゃってる」）: 電池10%・充電なし・スマホの省電力でも、節電が切なら ずっとくり返す。「減ったら」は選んだ％から
+sita() { cdp komado.invalid "'節電 '+節電"; }; toki() { N=0; for i in $(seq 1 20); do V="$(cdp komado.invalid "[箱[表].v.paused,休み中].join()")"; [ "$V" = "false,false" ] || N=$((N+1)); sleep 2; done; echo "20回見て 止まっていた $N 回"; }
+put mascot "'愛莉'"; put mascotMotion "'愛莉_星空ドレス_'"; sleep 15
+adb shell dumpsys battery unplug; adb shell dumpsys battery set level 10; adb shell settings put global low_power 1; sleep 4; say "電池10%・省電力・節電は初めのまま: $(sita) / $(toki)"; say "橋: $(cdp chat-koe "YadoKomado.ecoState()")"
+hakaru "愛莉 ずっとくり返す（電池10%）" 60
+put ecoMode "'low'"; sleep 3; say "減ったら・10%: $(sita)"; adb shell dumpsys battery set level 24; sleep 3; say "減ったら・24%: $(sita)"; put ecoPct 25; sleep 3; say "減ったら25%から・24%: $(sita)"; adb shell dumpsys battery set ac 1; sleep 3; say "減ったら・充電中: $(sita)"; adb shell dumpsys battery unplug; adb shell dumpsys battery set level 80; sleep 2
+put ecoMode "'always'"; sleep 45; say "いつも: $(sita) / $(toki)"; hakaru "愛莉 ときどき休む" 90; put ecoMode "'off'"; sleep 4; say "切るに戻す: $(sita) / $(toki)"; adb shell settings put global low_power 0; adb shell dumpsys battery reset
+adb logcat -d | grep KOMADO_ECO | cut -c1-160 >> $T
 put mascot "'セツナ'"; put mascotMotion "''"; sleep 5; hakaru "小窓 止まった絵" 30
 put mascotShown false; sleep 3; hakaru "小窓 マスコットなし（宿だけ裏にいる）" 30; put mascotShown true
 put mascotMotion "'セツナ_'"; sleep 15; timeout 15 node .github/karu/media.js 9222 '!chat-koe' >> $T; hakaru "小窓 動く子" 60
 adb exec-out screencap -p > $O/動く子.png; adb logcat -d | grep -E "KOMADO_(MOTION|STORE|ECO)" | tail -12 | cut -c1-160 >> $T
 for m in 歩く 座る 寝る 話す 立つ; do cdp komado.invalid "(clearTimeout(時計),見せる('$m',function(){}),1)" > /dev/null; sleep 4; adb exec-out screencap -p > $O/動き_$m.png; say "$m $(cdp komado.invalid "今+' '+箱[表].見.tagName+' '+箱[表].v.videoWidth+'x'+箱[表].v.videoHeight+' '+箱[表].v.paused")"; done; cdp komado.invalid "(次(),1)" >/dev/null
-put eco true; sleep 45; hakaru "小窓 動く子・節電" 60; adb exec-out screencap -p > $O/節電.png; put eco false; sleep 3; cdp komado.invalid "'節電 '+節電" >> $T
+put ecoMode "'always'"; sleep 45; hakaru "小窓 動く子・節電" 60; adb exec-out screencap -p > $O/節電.png; put ecoMode "'off'"; sleep 3; cdp komado.invalid "'節電 '+節電" >> $T
 adb shell input keyevent KEYCODE_SLEEP; sleep 5; hakaru "小窓 動く子・画面を消した" 30; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
 adb shell am start -W -n $P/.MainActivity; sleep 15; adb exec-out screencap -p > $O/宿.png; timeout 15 node .github/karu/media.js 9222 chat-koe >> $T; hakaru "宿をまるごと開いた" 30
 rm -rf karu_tmp; adb logcat -d -s KOMADO:V AndroidRuntime:E > $O/logcat.txt; true

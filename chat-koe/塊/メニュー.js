@@ -1,3 +1,11 @@
+// メニュー 版17（12-23 けんじ「グルーピングお願いしちゃおうかな」の続き）: 左の板でも 🗂 グループ。左だけのグループを作る・マスコットメニューのグループをそのまま置く（どちらで直しても同じ）
+// メニュー 版16（12-23 けんじ「このチャットの木の板に縦に並ぶメニュー、自分で編集できるようにしたいな。マスコットメニューみたいにさ」）: 4つ目の札「左の板」（種 '左'）。
+//   えらぶ・並び順・前のメニュー・そろえる は ⭐ や 📱 の札と同じ物を使う。マスコットメニューの札には出さず、チャットの左の板の ✏ からだけ開く。決めは門の別の鍵 'メニュー/左の板'（古い版の宿が ひとつ を書いても消えない）
+// メニュー 版15（12-23 けんじ「グルーピングお願いしちゃおうかな」「4つのアイコンが並ぶとかじゃなくて、他のやつと同じ見た目がいい。ちょっとずれて被るぐらい」「グループ名は編集できる感じ」）: 🗂 グループ。
+//   ✏ → 🗂 グループに分ける で、ボタンを選んで1つにまとめる。名前・中の順・外へ出す・とく も同じ所。押すとその場で開く。持ち上げて重ねる作り方は、まちがえて動きそうなので作っていない
+//   ・勝手には分けない　・グループの中にグループは作らない　・グループは札ごと　・ボタンは 印 に残したままなので、何があっても消えない（わけは 組を洗う の所）
+// メニュー 版14（12-23 けんじ「通知のボタンから設定できるように」）: 🔔 の盤を アプリの知らせ の塊に任せた（前の小窓向けの案内の文を外した）
+// メニュー 版12（12-23 けんじ「字が薄透明でめっちゃ見づらい」）: 📲 入っているアプリから選ぶ の一覧は 部品 の アプリ選び（白い紙に濃い茶の字・アプリの絵つき）
 // メニュー 版11（12-23 朝 ケンジ「クラウドワークスとかアイコンそのままな件」）: 📱 アプリのボタンは、いつもそのアプリの絵で出す。
 //   前は ①絵文字が付いているボタン（よく使うアプリの LINE など・前に足した物）は絵文字が勝つ ②アプリの絵が大きすぎて名前が隠れる
 //   ③絵を1回もらえないと、開き直すまで聞かない ④✏ の並びでは 📱 のまま、だった。
@@ -21,12 +29,13 @@
 // 縦: 品の表（どの塊が何を置いたか）は土台が持つ。ここは並べ方と見せ方だけ（土台に「描く」口を預ける）。
 // 横: ボタン・札・タイル・欄は 部品 のもの。アプリを開くのは 小窓 の橋（なければ intent: のリンク）。
 // 決めたこと（札・中身・並び順・自分のボタン）は、宿の門に1つ（版10）。アプリの絵だけは この端末の しまう。
-土台.塊を登録({ 名前: 'メニュー', 版: 'v11', 道具: ['画面', '部品', 'しまう', '知らせ', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: 'メニュー', 版: 'v17', 道具: ['画面', '部品', 'しまう', '知らせ', '小窓', 'アプリの知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, し = 道具.しまう;
-  var 既定 = [{ 種: 'よく使う', 名前: 'よく使う', 絵: '⭐' }, { 種: 'アプリ', 名前: 'アプリ', 絵: '📱' }, { 種: '設定', 名前: '設定', 絵: '⚙' }];
-  var 最大 = 12, 自分の最大 = 30;
+  var 既定 = [{ 種: 'よく使う', 名前: 'よく使う', 絵: '⭐' }, { 種: 'アプリ', 名前: 'アプリ', 絵: '📱' }, { 種: '設定', 名前: '設定', 絵: '⚙' }, { 種: '左', 名前: '左の板', 絵: '🪵' }], 初めの左 = [];
+  function 板のほか(札) { return 札.filter(function (t) { return t.種 !== '左'; }); }
+  var 最大 = 12, 自分の最大 = 30, 組の最大 = 40;
   // 品が別の塊へ引っ越したときの古い鍵 → 新しい鍵（札に選んでいた品が消えないように）
-  var 引っ越した = { '宿の部屋/仕事道具': '仕事道具/仕事道具' };
+  var 引っ越した = { '宿の部屋/仕事道具': '仕事道具/仕事道具', '書く/書く': '仕事道具/ボード' }; // 12-23: メモは ホワイトボードに1つ
   // v243 の よく使うアプリ（スマホに入っているアプリを intent で開く。ないときは Play ストアへ）
   function パッケージをリンクに(p) { return ('intent://#Intent;package=' + p + ';S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/store/apps/details?id=' + p) + ';end').slice(0, 1000); }
   var よく使うアプリ = [
@@ -68,16 +77,34 @@
       var o = { id: String(x.id).slice(0, 20), 名前: 文(x.名前, 10), リンク: String(x.リンク), 種: x.種 === 'アプリ' || アプリのリンクか(x.リンク) ? 'アプリ' : 'リンク' }; var e = 絵を整える(x.絵); if (e) o.絵 = e; if (e && x.絵文字で === true && o.種 === 'アプリ') o.絵文字で = true; return o;
     });
   }
-  function 束を洗う(x) { return { 版: 1, 札: 札を洗う(x && x.札), 自分: 自分を洗う(x && x.自分), 見た: x && Array.isArray(x.見た) ? x.見た.map(String).slice(-500) : null }; }
-  function 同じ束(a, b) { return JSON.stringify([a.札, a.自分]) === JSON.stringify([b.札, b.自分]); }
-  function 手を入れた束か(x) { return x.自分.length > 0 || x.札.some(function (t, i) { return !!t.印 || t.名前 !== 既定[i].名前 || t.絵 !== 既定[i].絵; }); }
+  // グループ（版15）: { id, 札（どの札の）, 名前, 中:[品の鍵] }。中のボタンは 札の 印 にそのまま残っていて、ここは「まとめて見せる」だけの重ね書き。
+  //   だから、グループの分が消えても・古い版の宿が編集しても、ボタンは1つも消えない（古い版ではばらばらに並ぶだけ）。並び順も 印 の順が ただ1つの元
+  function 組を洗う(a) {
+    var id々 = {}, 使った = {};
+    return (Array.isArray(a) ? a : []).map(function (g) {
+      if (!g || !g.id || !Array.isArray(g.中)) return null; var id = String(g.id).slice(0, 20), 札 = 文(g.札, 20) || 'よく使う'; if (id々[id]) return null; id々[id] = 1;
+      var 中 = g.中.map(function (k) { k = String(k); return 引っ越した[k] || k; }).filter(function (k) { var m = 札 + '|' + k; if (使った[m] || /^グループ\//.test(k)) return false; return (使った[m] = true); });
+      return 中.length ? { id: id, 札: 札, 名前: 文(g.名前, 10) || 'グループ', 中: 中.slice(0, 80) } : null;
+    }).filter(Boolean).slice(0, 組の最大);
+  }
+  function 束を洗う(x) { return { 版: 1, 札: 札を洗う(x && x.札), 自分: 自分を洗う(x && x.自分), 見た: x && Array.isArray(x.見た) ? x.見た.map(String).slice(-500) : null, 組: 組を洗う(x && x.組) }; }
+  function 同じか(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function 同じ束(a, b) { return 同じか([a.札, a.自分, a.組], [b.札, b.自分, b.組]); }
+  function 手を入れた束か(x) { return x.自分.length > 0 || (x.組 || []).length > 0 || x.札.some(function (t, i) { return !!t.印 || t.名前 !== 既定[i].名前 || t.絵 !== 既定[i].絵; }); }
   var 小窓か = false; try { 小窓か = !!道具.小窓.ある(); } catch (e) { }
   var スマホか = 小窓か || /Android/i.test(navigator.userAgent || ''), どこ = 小窓か ? 'スマホ' : スマホか ? 'スマホのブラウザ' : 'パソコン';
-  var まとめる間 = 15000, 決め, 自分々, 見た, 自分で変えた = false, 編集の印 = false;
-  function 束() { return { 版: 1, 札: 決め, 自分: 自分々, 見た: 見た, 編集: どこ }; }
+  var まとめる間 = 15000, 決め, 自分々, 見た, 組々 = [], 自分で変えた = false, 編集の印 = false;
+  function 束() { return { 版: 1, 札: 決め, 自分: 自分々, 見た: 見た, 編集: どこ, 組: 組々 }; }
   function 写しの束() { return JSON.parse(JSON.stringify(束())); }
-  function 使う(x) { x = 束を洗う(x); 決め = x.札; 自分々 = x.自分; 見た = x.見た; }
-  function ひとつ() { var x = し.そろえて読む('ひとつ'); return x && Array.isArray(x.札) ? x : null; }
+  function 使う(x) { x = 束を洗う(x); 決め = x.札; 自分々 = x.自分; 見た = x.見た; 組々 = x.組; }
+  // 門に置く形は2つ: ひとつ（前からの束。形は前のまま）と グループ（別の鍵。古い版の宿が ひとつ を書いても、グループは消えない）
+  function 門の束() { var x = 写しの束(); delete x.組; x.札 = 板のほか(x.札); return x; }
+  function 門の左() { return { 版: 1, 印: 決め[番('左')].印 }; }
+  function 門の組() { return { 版: 1, 組: 組を洗う(組々) }; }
+  function ひとつ() {
+    var x = し.そろえて読む('ひとつ'), g = し.そろえて読む('グループ'), 左 = し.そろえて読む('左の板'); if (!x || !Array.isArray(x.札)) return null;
+    return { 札: 板のほか(x.札).concat([{ 種: '左', 印: 左 && 左.印 || null }]), 自分: x.自分, 見た: x.見た, 組: g && g.組 || [] };
+  }
   // 版9までの置き方（札の決め = 揃え の 'タブ'、自分のボタンと見た品 = この端末だけ）を束の形で読む
   var 前の見た = し.読む('見た品', null);
   function 前の形() { return し.読む('手元', null) || { 札: し.そろえて読む('タブ') || し.読む('タブ', null), 自分: し.読む('自分のボタン', []), 見た: 前の見た }; }
@@ -95,26 +122,35 @@
     var 元 = 写しの束(); 元.時 = Date.now(); し.書く('そろえる前', 元);
     if (手を入れた束か(元)) し.そろえて読む('控え-' + どこ, 元);
   }
-  if (!ひとつ() && 小窓か && (Array.isArray(前の見た) || 手を入れた束か(束()))) し.そろえて読む('ひとつ', 写しの束());
+  if (!ひとつ() && 小窓か && (Array.isArray(前の見た) || 手を入れた束か(束()))) { if (組々.length) し.そろえて読む('グループ', 門の組()); し.そろえて読む('ひとつ', 門の束()); }
   // 編集してよいか: 宿に置いてある / 小窓で、門に無いと分かった / 門のない所（見本）。それまでは 'まだ'
   function 置き方() {
     if (ひとつ()) return '宿'; var y = し.そろえの様子();
     if (y === 'まだ') return 'まだ';
     return y === '読めた' && 小窓か ? '宿' : 'この端末';
   }
+  // 変わった方の鍵だけ書く（グループの名前を変えただけで、ほかの端末の並びの編集を上書きしない）
   function 書く() {
     自分で変えた = true;
-    if (置き方() === '宿') し.そろえて書く('ひとつ', 写しの束(), まとめる間); else し.書く('手元', 写しの束());
+    if (置き方() === '宿') 門へ置く(); else し.書く('手元', 写しの束());
+    左を塗る();
+  }
+  function 門へ置く() {
+    var 前 = し.そろえて読む('ひとつ'), 前組 = し.そろえて読む('グループ'), x = 門の束(), g = 門の組(), 洗 = 前 && Array.isArray(前.札) ? 束を洗う(前) : null;
+    if (!洗 || !同じか([板のほか(洗.札), 洗.自分, 洗.見た], [x.札, x.自分, x.見た])) し.そろえて書く('ひとつ', x, まとめる間);
+    if (!同じか(組を洗う(前組 && 前組.組), g.組)) し.そろえて書く('グループ', g, まとめる間);
+    var 前左 = し.そろえて読む('左の板'), 左 = 門の左(); if (!同じか(前左 && 前左.印 || null, 左.印)) し.そろえて書く('左の板', 左, まとめる間);
   }
   // ほかの入口の編集が届いた
   function 届いた() {
     var x = ひとつ(); if (!x) return; var 新 = 束を洗う(x);
     if (同じ束(新, 束())) { 見た = 新.見た; return; }
     控える(自分で変えた ? 'この端末で変えた分' : '編集が届く前', 自分で変えた); 自分で変えた = false; 編集の印 = false;
-    使う(x); 描き直す();
+    使う(x); 描き直す(); 左を塗る();
   }
-  し.そろったら(function (鍵々) { if (鍵々.indexOf('ひとつ') >= 0) 届いた(); });
-  し.そろえが読めたら(function () { if (!ひとつ() && 小窓か && し.読む('手元', null)) し.そろえて書く('ひとつ', 写しの束()); 描き直す(); });
+  し.そろったら(function (鍵々) { if (鍵々.indexOf('ひとつ') >= 0 || 鍵々.indexOf('グループ') >= 0 || 鍵々.indexOf('左の板') >= 0) 届いた(); });
+  し.そろえが読めたら(function () { if (!ひとつ() && 小窓か && し.読む('手元', null)) 門へ置く(); 描き直す(); 左を塗る(); });
+  function 左を塗る() { if (道具.画面.左の板を塗る) 道具.画面.左の板を塗る(); }
   // 字を打っている間は描き直さない（打ち終えたら描く）
   function 描き直す() {
     if (!箱) return; var e = document.activeElement;
@@ -123,8 +159,9 @@
   }
   function 番(種) { for (var i = 0; i < 決め.length; i++) if (決め[i].種 === 種) return i; return 0; }
   // 変える前に1回: 前の形を控え、見せるだけだった新しい品を束に入れる
+  function 控えて始める() { if (!編集の印) { 控える('編集の前'); 編集の印 = true; } }
   function 変える前() {
-    if (!編集の印) { 控える('編集の前'); 編集の印 = true; }
+    控えて始める();
     決め.forEach(function (t) { if (t.印) t.印 = t.印.concat(新しい品(t.種).map(function (p) { return p.鍵; })); });
     var 鍵々 = 土台の品.map(function (p) { return p.鍵; }); 見た = (見た || []).filter(function (k) { return 鍵々.indexOf(k) < 0; }).concat(鍵々).slice(-500);
   }
@@ -161,17 +198,22 @@
   // スマホでない端末で隠すボタン: https・http・mailto のほか（intent: line: tel: など）はアプリがいる
   function 隠すか(b) { return !スマホか && !/^(https?|mailto):/i.test(b.リンク); }
   // ---- 品: 土台の品（ホーム・各塊）＋ 自分のボタン
-  var 箱 = null, 土台の品 = [], 全部 = [], 鍵の品 = {};
-  var 今 = { タブ: 'よく使う', えらぶ: false, 並べる: false, 自分: false, 知らせ: false, 前の: false, 開く: {} }, 注意 = '', 開いた時 = 0;
+  var 箱 = null, 土台の品 = [], 全部 = [], 鍵の品 = {}, よその組 = [];
+  var 今 = { タブ: 'よく使う', えらぶ: false, 並べる: false, 自分: false, 知らせ: false, 前の: false, 分ける: false, 選: [], 直す組: null, 組: null, 開く: {} }, 注意 = '', 開いた時 = 0;
   var 下書き = { 種: 'リンク', 名: '', リンク: '', 絵: '', 絵文字で: false, 直す: null, 消す: null, 候補: null, 探し中: false, 一覧: null, 絞り: '' };
   function 下書きを空に() { 下書き.名 = ''; 下書き.リンク = ''; 下書き.絵 = ''; 下書き.絵文字で = false; 下書き.直す = null; 下書き.候補 = null; 下書き.一覧 = null; 下書き.絞り = ''; }
   function 自分の品(b) { return { 鍵: '自分/' + b.id, 名前: b.名前, 絵: b.絵 || (b.種 === 'アプリ' ? '📱' : '🔗'), 画像: ボタンの絵(b), 分類: '自分', 隠す: 隠すか(b), 押す: function () { if (Date.now() - 開いた時 < 450) return; 道具.画面.メニューを開く(false); 自分のを開く(b); } }; }
   function 品をそろえる() {
     全部 = 土台の品.concat(自分々.map(自分の品)); 鍵の品 = {};
     全部.forEach(function (p) { 鍵の品[p.鍵] = p; });
+    // マスコットメニューのグループは、左の板にも 1つの品として置ける（左の 印 に グループ/id と書く。中身は写さないので、どちらで直しても同じグループ）
+    よその組 = []; 板のほか(既定).forEach(function (d) { if (組々.some(function (g) { return g.札 === d.種; })) 単位(d.種).forEach(function (u) {
+      if (!u.組) return; var 中 = u.中.map(function (k) { return 鍵の品[k]; }).filter(function (p) { return p && !p.隠す; }), p = 組の品(u.組, 中); p.隠す = !中.length; 鍵の品[p.鍵] = p; よその組.push(p);
+    }); });
   }
   function 自動の品(種) {
     if (種 === 'アプリ') return 全部.filter(function (p) { return p.分類 === '自分'; });
+    if (種 === '左') return 初めの左.map(function (k) { return 鍵の品[k]; }).filter(Boolean);
     if (種 === '設定') return 全部.filter(function (p) { return p.分類 === '設定'; });
     return 全部.filter(function (p) { return p.分類 === '道具'; });
   }
@@ -183,6 +225,55 @@
   function タブの全品(種) { var t = 決め[番(種)]; return t.印 ? t.印.map(function (k) { return 鍵の品[k]; }).filter(Boolean).concat(新しい品(種)) : 自動の品(種); }
   function タブの品(種) { return タブの全品(種).filter(function (p) { return !p.隠す; }); }
   function 印にする(種) { var t = 決め[番(種)]; if (!t.印) t.印 = タブの全品(種).map(function (p) { return p.鍵; }); return t.印; }
+  // ---- グループ（版15）: 札の並び（印）を 単位（1つのボタン か 1つのグループ）の列にして見る。グループは、中のボタンの中でいちばん前にある物の所に出る
+  function 組は(id) { return 組々.filter(function (g) { return g.id === id; })[0] || null; }
+  function 組の中(種, k) { return 組々.filter(function (g) { return g.札 === 種 && g.中.indexOf(k) >= 0; })[0] || null; }
+  function 単位(種) {
+    var t = 決め[番(種)], 鍵々 = t.印 ? t.印.concat(新しい品(種).map(function (p) { return p.鍵; })) : 自動の品(種).map(function (p) { return p.鍵; }), 出た = {}, 列 = [];
+    鍵々.forEach(function (k) {
+      var g = 組の中(種, k); if (!g) { 列.push({ 鍵: k, 組: null, 中: [k] }); return; }
+      if (出た[g.id]) 出た[g.id].中.push(k); else 列.push(出た[g.id] = { 鍵: 'グループ/' + g.id, 組: g, 中: [k] });
+    });
+    return 列;
+  }
+  function 並べた鍵(列) { return 列.reduce(function (a, u) { return a.concat(u.中); }, []); }
+  // グループを1つの品の形に（ほかのボタンと同じ所に並べる・チャットの左の板からも借りる）
+  function 組の品(g, 中) { return { 鍵: 'グループ/' + g.id, 名前: g.名前, 絵: '🗂', 画像: '', 分類: 'グループ', 組: g.id, 中: 中, 押す: function () { 今.組 = g.id; 描く(); } }; }
+  // この札に見せる物（この端末で開けないボタンは外す。中が1つも見えないグループは出さないだけで、消さない）
+  function 見せる品(種) {
+    return 単位(種).map(function (u) {
+      var 中 = u.中.map(function (k) { return 鍵の品[k]; }).filter(function (p) { return p && !p.隠す; });
+      return !中.length ? null : u.組 ? 組の品(u.組, 中) : 中[0];
+    }).filter(Boolean);
+  }
+  function 単位を入れかえる(種, x, y) {
+    var 列 = 単位(種), i = -1, j = -1; 列.forEach(function (u, n) { if (u.鍵 === x) i = n; if (u.鍵 === y) j = n; }); if (i < 0 || j < 0) return;
+    var u = 列[i]; 列[i] = 列[j]; 列[j] = u; 決め[番(種)].印 = 並べた鍵(列);
+  }
+  // 選んだボタンを、いちばん前にあった物の所でグループにする
+  function 組を作る(種, 鍵々) {
+    if (組々.length >= 組の最大) { 注意 = 'グループは' + 組の最大 + 'こまでだよ'; return; }
+    変える前(); 印にする(種); 鍵々 = 単位(種).filter(function (u) { return !u.組 && 鍵々.indexOf(u.鍵) >= 0; }).map(function (u) { return u.鍵; }); if (!鍵々.length) return;
+    var 名々 = 組々.map(function (g) { return g.名前; }), 名 = 'グループ', n = 1; while (名々.indexOf(名) >= 0) 名 = 'グループ' + (++n);
+    var g = { id: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), 札: 種, 名前: 名, 中: 鍵々 };
+    組々 = 組々.concat([g]); 決め[番(種)].印 = 並べた鍵(単位(種)); 書く(); 今.選 = []; 今.直す組 = g.id;
+  }
+  function 組に入れる(g, k) {
+    変える前(); 印にする(g.札); var 列 = 単位(g.札).filter(function (u) { return u.鍵 !== k; }); // グループの場所は動かさず、中のいちばん後ろへ
+    列.forEach(function (u) { if (u.組 === g) u.中.push(k); }); 決め[番(g.札)].印 = 並べた鍵(列); g.中 = g.中.concat([k]); 書く();
+  }
+  // 外へ出したボタンは、グループのすぐ後ろへ。中が空になったグループだけ無くなる
+  function 組から出す(g, k) {
+    変える前(); 印にする(g.札); var 列 = 単位(g.札), 新 = [];
+    列.forEach(function (u) { if (u.組 !== g) { 新.push(u); return; } u.中 = u.中.filter(function (x) { return x !== k; }); if (u.中.length) 新.push(u); 新.push({ 鍵: k, 組: null, 中: [k] }); });
+    決め[番(g.札)].印 = 並べた鍵(新); 組から抜く(k, g.札); 書く();
+  }
+  // なくなるグループを左の板にも置いていたら、そこには中のボタンを残す
+  function 左にも残す(g) {
+    var t = 決め[番('左')], i = t.印 ? t.印.indexOf('グループ/' + g.id) : -1; if (i < 0) return;
+    var 中 = (単位(g.札).filter(function (u) { return u.組 === g; })[0] || { 中: [] }).中.filter(function (k) { return t.印.indexOf(k) < 0; }); t.印 = t.印.slice(0, i).concat(中, t.印.slice(i + 1));
+  }
+  function 組から抜く(k, 種) { 組々.forEach(function (g) { if (!種 || g.札 === 種) g.中 = g.中.filter(function (x) { return x !== k; }); }); 組々 = 組々.filter(function (g) { if (!g.中.length) 決め.forEach(function (t) { if (t.印) t.印 = t.印.filter(function (x) { return x !== 'グループ/' + g.id; }); }); return g.中.length; }); }
   // 2つの場所を入れかえる（間に隠れた物・今は無い物があっても、その場所は動かさない）
   function 入れかえる(列, x, y) { var i = 列.indexOf(x), j = 列.indexOf(y); if (i >= 0 && j >= 0) { 列[i] = y; 列[j] = x; } }
   // ---- アプリ・リンクを開く（小窓なら橋、ブラウザなら新しいタブ／intent のリンク）
@@ -195,104 +286,137 @@
     if (!ok) 道具.知らせ.出す('開けなかったよ。もう一度押してね');
   }
   // ---- 描く
+  function 分けるを閉じる() { 今.分ける = false; 今.選 = []; 今.直す組 = null; }
   function ボ(親, 字, 押す, 形, 印) { var b = 部.ボタン(親, { 字: 字, 形: 形, 押す: function () { 押す(); 描く(); } }); if (印) b.classList.add(印); return b; }
   var 前の形 = '';
   function 描く() {
     if (!箱) return;
     絵をそろえる(); 品をそろえる();
     // 12-19 ケンジ「編集で1つ選ぶ毎に一番上にスクロールしちゃう」: 同じ札・同じ形で描き直すときは、盤（と箱）の巻きを残す
-    var 形の鍵 = 今.タブ + '/' + (今.自分 ? '自分' : 今.えらぶ ? 'えらぶ' : 今.知らせ ? '知らせ' : '並び'), 前の盤 = 箱.querySelector('.mn-盤');
+    var 形の鍵 = 今.タブ + '/' + (今.自分 ? '自分' : 今.えらぶ ? (今.分ける ? 'グループ' + (今.直す組 || '') : 'えらぶ') : 今.知らせ ? '知らせ' : '並び'), 前の盤 = 箱.querySelector('.mn-盤');
     var 上たち = [箱, 箱.parentNode, 箱.parentNode && 箱.parentNode.parentNode].filter(function (e) { return e && e.nodeType === 1; });
     var 巻き = 形の鍵 === 前の形 && 前の盤 ? { 盤: 前の盤.scrollTop, 上: 上たち.map(function (e) { return e.scrollTop; }) } : null; 前の形 = 形の鍵;
     箱.innerHTML = '';
     var 頭 = 要('div', 'mn-頭', 箱);
-    var 札 = 部.札たち(頭, 決め.map(function (t) { return { 名: t.名前, 絵: t.絵 }; }));
+    var 左か = 今.タブ === '左', 札 = 部.札たち(頭, (左か ? [決め[番('左')]] : 板のほか(決め)).map(function (t) { return { 名: t.名前, 絵: t.絵 }; }));
     Array.prototype.forEach.call(札.帯.children, function (b, i) {
-      var 種 = 決め[i].種; b.setAttribute('data-タブ', 種);
+      var 種 = 左か ? '左' : 決め[i].種; b.setAttribute('data-タブ', 種);
       if (種 === 今.タブ) b.setAttribute('aria-current', 'page');
-      b.onclick = function () { 今.タブ = 種; 今.えらぶ = false; 今.並べる = false; 今.自分 = false; 今.知らせ = false; 注意 = ''; 描く(); };
+      b.onclick = function () { 今.タブ = 種; 今.えらぶ = false; 今.並べる = false; 今.自分 = false; 今.知らせ = false; 分けるを閉じる(); 今.組 = null; 注意 = ''; if (左か) 今.えらぶ = true; 描く(); };
     });
-    var 筆 = ボ(頭, 今.えらぶ || 今.自分 ? '✔' : '✏', function () { 今.えらぶ = !(今.えらぶ || 今.自分); 今.自分 = false; 今.並べる = false; 今.前の = false; 注意 = ''; if (!今.えらぶ) { 編集の印 = false; し.そろえ直す(true); } }, '', 'mn-えらぶ');
+    var 筆 = ボ(頭, 今.えらぶ || 今.自分 ? '✔' : '✏', function () { 今.えらぶ = !(今.えらぶ || 今.自分); 今.自分 = false; 今.並べる = false; 今.前の = false; 分けるを閉じる(); 今.組 = null; 注意 = ''; if (!今.えらぶ) { 編集の印 = false; し.そろえ直す(true); if (左か) 道具.画面.メニューを開く(false); } }, '', 'mn-えらぶ');
     筆.setAttribute('aria-pressed', 今.えらぶ || 今.自分 ? 'true' : 'false'); 筆.setAttribute('aria-label', 今.えらぶ || 今.自分 ? 'できた' : 'えらぶ（名前・絵・中身・並び順を変える）');
     var 盤 = 要('div', 'mn-盤', 箱);
     if ((今.自分 || 今.えらぶ) && 置き方() === 'まだ') { 盤.setAttribute('data-待ち', '1'); 部.空(盤, '宿に置いてあるメニューを、まだ読めていないよ。つながったら編集できるようになるから、少し待ってね（今編集すると、前のメニューを消してしまうかもしれないの）'); }
     else if (今.自分) { 盤.setAttribute('data-えらぶ', '1'); 自分を描く(盤); }
     else if (今.えらぶ && 今.前の) { 盤.setAttribute('data-えらぶ', '1'); 前のを描く(盤); }
+    else if (今.えらぶ && 今.分ける) { 盤.setAttribute('data-えらぶ', '1'); 分けるを描く(盤); }
     else if (今.えらぶ) { 盤.setAttribute('data-えらぶ', '1'); えらぶを描く(盤); }
     else if (今.知らせ) { 盤.setAttribute('data-知らせ', '1'); 知らせを描く(盤); }
     else 並びを描く(盤);
     if (巻き) { 盤.scrollTop = 巻き.盤; 上たち.forEach(function (e, i) { e.scrollTop = 巻き.上[i]; }); }
-    var 下 = 要('div', 'mn-下', 箱), よそ = し.読む('装い', 'ふだん') === 'よそ行き', 鈴 = し.読む('鈴', true) !== false;
+    var 下 = 要('div', 'mn-下', 箱), よそ = し.読む('装い', 'ふだん') === 'よそ行き', 鈴 = 道具.アプリの知らせ.鳴るか();
     部.ボタン(下, { 絵: '🏠', 題: 'ホーム', 押す: function () { if (window.__ykHome && window.__ykHome()) return; 道具.画面.ホームへ(); } }); // 小窓の中では、まるごとの宿を開く
     部.ボタン(下, { 絵: よそ ? '🎩' : '🌸', 字: よそ ? 'よそ行き' : 'ふだん', 押す: function () { し.書く('装い', よそ ? 'ふだん' : 'よそ行き'); 道具.知らせ.出す(よそ ? 'ふだんに戻したよ' : 'よそ行きにしたよ'); 描く(); } }).setAttribute('data-装い', よそ ? 'よそ行き' : 'ふだん');
-    // 版4: 🔔 お知らせ は押すと、盤に スマホの通知（LINE など許可したアプリ）が並ぶ。もう一度押すと元の並びへ
-    部.ボタン(下, { 絵: 鈴 ? '🔔' : '🔕', 題: 'お知らせ', 押す: function () { 今.知らせ = !今.知らせ; 今.えらぶ = false; 今.自分 = false; 描く(); } }).setAttribute('aria-pressed', 今.知らせ ? 'true' : 'false');
+    // 🔔 は押すと、盤に 選んだアプリの通知が並ぶ（アプリの知らせ の塊）。もう一度押すと元の並びへ。🔕 は声を切ってある印
+    部.ボタン(下, { 絵: 鈴 ? '🔔' : '🔕', 題: 'お知らせ', 押す: function () { 今.知らせ = !今.知らせ; if (今.知らせ) 道具.アプリの知らせ.はじめから(); 今.えらぶ = false; 今.自分 = false; 分けるを閉じる(); 今.組 = null; 描く(); } }).setAttribute('aria-pressed', 今.知らせ ? 'true' : 'false');
     部.ボタン(下, { 絵: '✕', 題: 'とじる', 押す: function () { 道具.画面.メニューを開く(false); } });
+    開いた組を描く(盤);
   }
-  function 絵つきの名(親, 画像, 絵, 名) {
-    var e = 要('span', 'mn-並び名', 親); if (画像) { var i = 要('img', 'mn-小さい絵', e); i.src = 画像; i.alt = ''; e.appendChild(document.createTextNode(' ' + 名)); } else e.textContent = 絵 + ' ' + 名;
+  // 開いているグループ: 押したタイルの所に、中のボタンの札を重ねる（形は 部品 の 組を開く。外を押すと閉じる）
+  var 描いた組 = null;
+  function 開いた組を描く(盤) {
+    var 元 = 今.組 && !今.えらぶ && !今.自分 && !今.知らせ ? 盤.querySelector('[data-品="グループ/' + 今.組 + '"]') : null; if (!元) { 今.組 = null; 描いた組 = null; return; }
+    var p = 見せる品(今.タブ).filter(function (x) { return x.組 === 今.組; })[0], 初 = 描いた組 !== 今.組; 描いた組 = 今.組;
+    部.組を開く(箱, 元, { 名: p.名前, 品々: p.中, 初めて: 初, 閉じた: function () { 今.組 = null; 描いた組 = null; } });
+  }
+  function 絵つきの名(親, 画像, 絵, 名, 重ね) {
+    var e = 要('span', 'mn-並び名', 親); if (重ね) { 部.重ね絵(e, 重ね); e.appendChild(document.createTextNode(' ' + 名)); } else if (画像) { var i = 要('img', 'mn-小さい絵', e); i.src = 画像; i.alt = ''; e.appendChild(document.createTextNode(' ' + 名)); } else e.textContent = 絵 + ' ' + 名;
     return e;
   }
-  function タイル(親, p, 押す) { var b = 部.タイル(親, { 絵: String(p.絵).slice(0, 4), 画像: p.画像 || '', 字: p.名前, 押す: 押す }); b.setAttribute('data-品', p.鍵); return b; }
+  function タイル(親, p, 押す) { var b = 部.タイル(親, { 絵: String(p.絵).slice(0, 4), 画像: p.画像 || '', 重ね: p.組 ? p.中 : null, 字: p.名前, 押す: 押す }); b.setAttribute('data-品', p.鍵); if (p.組) b.setAttribute('aria-label', 'グループ ' + p.名前 + '（' + p.中.length + 'こ）'); return b; }
   function 並びを描く(盤) {
-    var 品 = タブの品(今.タブ), 開く = !!今.開く[今.タブ];
+    var 品 = 見せる品(今.タブ), 開く = !!今.開く[今.タブ];
     if (!品.length) { 部.空(盤, 今.タブ === 'アプリ' ? (タブの全品('アプリ').length ? '📱 アプリを開くボタンは、スマホのメニューに出るよ' : '上の ✏ で、ここに出す物を選んでね（🔗 自分のボタン・📱 アプリ も ✏ から足せるよ）') : '上の ✏ で、ここに出す物を選んでね'); return; }
     var 並 = 部.タイルたち(盤);
     品.forEach(function (p, i) { if (i < 最大 || 開く) タイル(並, p, function () { p.押す(); }); });
     if (品.length > 最大) ボ(盤, 開く ? '▲ とじる' : '▼ ひらく（あと' + (品.length - 最大) + 'こ）', function () { 今.開く[今.タブ] = !開く; }, '小', 'mn-広');
   }
-  // お知らせ（今の宿・小窓と同じ）: 通知を拾うのも、届いたときに愛莉が声で「○○さんからラインが来てるよ」と言うのも小窓アプリ（NotiService）。
-  //   宿は 小窓の橋 から一覧を読んで並べ、押したら そのアプリの通知を開くだけ。中身はスマホの中だけで、どこへも送らない
   function 知らせの時(ms) { var d = new Date(+ms || 0), n = new Date(); if (!(+ms)) return ''; var 時 = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); return d.toDateString() === n.toDateString() ? 時 : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + 時; }
-  function 知らせを描く(盤) {
-    var し = 道具.しまう, 鈴 = し.読む('鈴', true) !== false;
-    if (!道具.小窓.ある()) 部.空(盤, '📱 スマホの小窓アプリで開くと、LINE など許可したアプリの通知がここに並ぶよ。届いたときは愛莉が声で知らせてくれる');
-    else if (道具.小窓.通知の許可() === false) { 部.空(盤, '通知を読む許可がまだだよ。小窓の画面で「通知へのアクセス」を入れて、拾うアプリを選んでね'); ボ(盤, '🔐 小窓の許可の画面を開く', function () { 道具.小窓.小窓の設定(); }, '小'); }
-    else {
-      var a = 道具.小窓.通知の一覧(); a = Array.isArray(a) ? a : [];
-      if (!a.length) 部.空(盤, 'まだ何も届いていないよ');
-      else {
-        // 版6（12-19 ケンジ「副業の通知も宿に」）: ココナラ・クラウドワークス・ランサーズなど副業のアプリの通知は 💼 で上にまとめる（並びの番号は小窓のまま）
-        var 副 = /ココナラ|coconala|クラウドワークス|crowdworks|ランサーズ|lancers|SUZURI|suzuri|ストアカ|street-academy|ミンネ|minne/i;
-        var 並 = a.slice(0, 30).map(function (x, i) { return { x: x, i: i, 副: 副.test(String(x.app || '') + ' ' + String(x.pkg || x.package || '')) }; });
-        var 副の = 並.filter(function (y) { return y.副; }), ほか = 並.filter(function (y) { return !y.副; });
-        function 並べる(親, 列) { var l = 部.一覧(親); 列.forEach(function (y) { var x = y.x; 部.行(l, { 絵: y.副 ? '💼' : '💬', 題: (x.title ? x.title + '　' : '') + String(x.text || ''), 横: String(x.app || '') + ' ' + 知らせの時(x.when), 押す: function () { 道具.小窓.通知を開く(y.i, x.when); 道具.画面.メニューを開く(false); } }); }); }
-        if (副の.length) { 部.空(盤, '💼 副業（' + 副の.length + '）'); 並べる(盤, 副の); }
-        if (ほか.length) { if (副の.length) 部.空(盤, '💬 ほかのアプリ'); 並べる(盤, ほか); }
-      }
-      ボ(盤, '🔄 読み直す', function () { }, '小');
-      ボ(盤, '📱 知らせるアプリを選ぶ', function () { 道具.小窓.小窓の設定(); }, '小'); // 12-18 ケンジ「通知を呼ぶアプリも選べる」: 選ぶ画面は小窓アプリの設定（notiApps）
-    }
-    ボ(盤, 鈴 ? '🔔 宿の中のお知らせ：入' : '🔕 宿の中のお知らせ：切', function () { し.書く('鈴', !鈴); 道具.知らせ.出す(鈴 ? 'お知らせを切ったよ' : 'お知らせを入れたよ'); }, '小');
-  }
+  // 🔔 の盤の中身は アプリの知らせ の塊が描く（選んだアプリの通知・アプリ選び・声の入り切り）
+  function 知らせを描く(盤) { 道具.アプリの知らせ.描く(盤, function () { if (今.知らせ) 描く(); }, function () { 道具.画面.メニューを開く(false); }); }
   function えらぶを描く(盤) {
-    var t = 決め[番(今.タブ)], d = 既定[番(今.タブ)];
-    var 行 = 要('div', 'mn-編む', 盤);
+    var t = 決め[番(今.タブ)], d = 既定[番(今.タブ)], 左か = d.種 === '左';
+    var 行 = 要('div', 'mn-編む', 盤); if (左か) 行.setAttribute('data-左', '1');
     var 絵欄 = 要('input', 'mn-絵欄', 行); 絵欄.type = 'text'; 絵欄.maxLength = 4; 絵欄.value = t.絵; 絵欄.setAttribute('aria-label', '札の絵');
     var 名欄 = 要('input', 'mn-名欄', 行); 名欄.type = 'text'; 名欄.maxLength = 8; 名欄.value = t.名前; 名欄.setAttribute('aria-label', '札の名前');
     絵欄.onchange = 名欄.onchange = function () { 変える前(); var t = 決め[番(d.種)]; t.絵 = 文(絵欄.value, 4) || d.絵; t.名前 = 文(名欄.value, 8) || d.名前; 書く(); 描く(); };
-    ボ(行, '↺ もとに戻す', function () { 変える前(); var t = 決め[番(d.種)]; t.絵 = d.絵; t.名前 = d.名前; t.印 = null; 書く(); }, '小', 'mn-戻す');
+    ボ(行, '↺ もとに戻す', function () { 変える前(); var t = 決め[番(d.種)]; t.絵 = d.絵; t.名前 = d.名前; 組々.forEach(function (g) { if (g.札 === d.種) 左にも残す(g); }); t.印 = null; 組々 = 組々.filter(function (g) { return g.札 !== d.種; }); 書く(); }, '小', 'mn-戻す');
     if (置き方() === 'この端末' && し.そろえの様子() === '読めた') 要('div', 'mn-説', 盤, 'スマホの小窓で宿を1回開くと、スマホのメニューにそろうよ。それまでの編集は、この端末だけ（🕘 前のメニュー に残るよ）');
     var 隠れ = 自分々.filter(隠すか).length; if (隠れ) 要('div', 'mn-説', 盤, '📱 アプリを開くボタン ' + 隠れ + 'こは、スマホにだけ出るよ（ここで並べかえても消えないよ）');
     ボ(盤, '🔗 自分のボタン・📱 アプリを足す', function () { 今.自分 = true; 今.並べる = false; 注意 = ''; }, '大', 'mn-自分へ');
     if (注意) { 要('div', 'mn-注意', 盤, 注意); 注意 = ''; }
-    var 並 = タブの品(今.タブ);
-    if (並.length > 1) ボ(盤, 今.並べる ? '▲ 並び順をとじる' : '↕ 並び順をかえる（' + 並.length + 'こ）', function () { 今.並べる = !今.並べる; }, '大', 'mn-並びへ');
-    if (今.並べる) 並.forEach(function (p, i) {
+    var 並 = タブの品(今.タブ), 見 = 見せる品(今.タブ);
+    if (並.length > 1) ボ(盤, '🗂 グループに分ける', function () { 今.分ける = true; 今.選 = []; 今.直す組 = null; 今.並べる = false; }, '大', 'mn-分けるへ');
+    if (見.length > 1) ボ(盤, 今.並べる ? '▲ 並び順をとじる' : '↕ 並び順をかえる（' + 見.length + 'こ）', function () { 今.並べる = !今.並べる; }, '大', 'mn-並びへ');
+    if (今.並べる) 見.forEach(function (p, i) {
       var r = 要('div', 'mn-並び品', 盤); r.setAttribute('data-品', p.鍵);
-      function 動かす(差) { 変える前(); 入れかえる(印にする(今.タブ), p.鍵, 並[i + 差].鍵); 書く(); }
+      function 動かす(差) { 変える前(); 印にする(今.タブ); 単位を入れかえる(今.タブ, p.鍵, 見[i + 差].鍵); 書く(); }
       ボ(r, '▲', function () { 動かす(-1); }, '小').disabled = i === 0;
-      絵つきの名(r, p.画像, String(p.絵).slice(0, 4), p.名前);
-      ボ(r, '▼', function () { 動かす(1); }, '小').disabled = i === 並.length - 1;
+      絵つきの名(r, p.画像, String(p.絵).slice(0, 4), p.名前, p.組 ? p.中 : null);
+      ボ(r, '▼', function () { 動かす(1); }, '小').disabled = i === 見.length - 1;
     });
     // 全部のボタン。押すと、この札に出す・出さないが切りかわる（出すものは赤い枠）
+    if (左か && よその組.some(function (p) { return !p.隠す; })) {
+      要('div', 'mn-段', 盤, '🗂 マスコットメニューのグループ（押すと、同じグループを左の板にも出す・外す）'); var 組棚 = 部.タイルたち(盤);
+      よその組.forEach(function (p) { if (!p.隠す) タイル(組棚, p, function () { 星を切りかえる(p); 描く(); }).setAttribute('data-星', 並.indexOf(p) >= 0 ? '1' : '0'); });
+    }
     [['道具', '🔧 道具'], ['自分', '🔗 自分のボタン・📱 アプリ'], ['設定', '⚙ 設定']].forEach(function (段) {
       var 品 = 全部.filter(function (p) { return p.分類 === 段[0] && !p.隠す; }); if (!品.length) return;
-      要('div', 'mn-段', 盤, 段[1]);
+      要('div', 'mn-段', 盤, 段[1] + (左か && 段[0] === '道具' ? '（押すと、左の板に出す・外す）' : ''));
       var 並び = 部.タイルたち(盤);
       品.forEach(function (p) { タイル(並び, p, function () { 星を切りかえる(p); 描く(); }).setAttribute('data-星', 並.indexOf(p) >= 0 ? '1' : '0'); });
     });
     ボ(盤, '🕘 前のメニュー', function () { 今.前の = true; }, '', 'mn-広');
+  }
+  // 🗂 グループに分ける（版15）。12-23 けんじ「編集画面でグルーピングできるのが楽かな」「グループ名は編集できる感じ」: ボタンを選んで「グループにする」。グループを押すと、名前・中身を直せる
+  function 分けるを描く(盤) {
+    var g = 今.直す組 && 組は(今.直す組); if (g && 単位(g.札).some(function (u) { return u.組 === g; })) { 組を直す画面(盤, g); return; }
+    今.直す組 = null; var 見 = 見せる品(今.タブ), 単 = 見.filter(function (p) { return !p.組; }).map(function (p) { return p.鍵; });
+    今.選 = 今.選.filter(function (k) { return 単.indexOf(k) >= 0; }); var n = 今.選.length;
+    要('div', 'mn-段', 盤, '🗂 まとめたいボタンを押して選んでね' + (見.length > 単.length ? '（グループを押すと、名前と中身を直せるよ）' : ''));
+    if (注意) { 要('div', 'mn-注意', 盤, 注意); 注意 = ''; }
+    ボ(盤, n < 2 ? '🗂 グループにする（' + (n ? 'あと1つ選んでね' : '2つから') + '）' : '🗂 グループにする（' + n + 'こ）', function () { 組を作る(今.タブ, 今.選.slice()); }, '', 'mn-組にする').disabled = n < 2;
+    var 並 = 部.タイルたち(盤);
+    見.forEach(function (p) {
+      var i = 今.選.indexOf(p.鍵), b = タイル(並, p, function () { if (p.組) 今.直す組 = p.組; else if (i >= 0) 今.選.splice(i, 1); else 今.選.push(p.鍵); 描く(); });
+      if (!p.組) { b.setAttribute('data-星', i >= 0 ? '1' : '0'); b.setAttribute('aria-pressed', i >= 0 ? 'true' : 'false'); }
+    });
+    ボ(盤, '← 編集へもどる', function () { 分けるを閉じる(); 注意 = ''; }, '', 'mn-広');
+  }
+  function 組を直す画面(盤, g) {
+    var 種 = g.札, 中 = (見せる品(種).filter(function (p) { return p.組 === g.id; })[0] || { 中: [] }).中, 隠れ = 単位(種).filter(function (u) { return u.組 === g; })[0].中.filter(function (k) { return 鍵の品[k] && 鍵の品[k].隠す; }).length;
+    要('div', 'mn-段', 盤, '🗂 グループの名前');
+    var 行 = 要('div', 'mn-組の名行', 盤); 部.重ね絵(行, 中);
+    var 欄 = 要('input', 'mn-名欄 mn-組の名', 行); 欄.type = 'text'; 欄.maxLength = 10; 欄.value = g.名前; 欄.setAttribute('aria-label', 'グループの名前');
+    // 打つそばから しまう。ここでは描き直さない（打ったあとに押したボタンが、描き直しで空ぶりしないように）
+    欄.oninput = 欄.onchange = function () { var 今の = 組は(g.id), 名 = 文(欄.value, 10); if (今の && 名 && 名 !== 今の.名前) { 控えて始める(); 今の.名前 = 名; 書く(); } };
+    if (注意) { 要('div', 'mn-注意', 盤, 注意); 注意 = ''; }
+    if (種 !== 今.タブ) 要('div', 'mn-説', 盤, 'マスコットメニューと同じグループだよ。ここで直すと、両方が変わるよ');
+    要('div', 'mn-段', 盤, '中のボタン');
+    中.forEach(function (p, i) {
+      var r = 要('div', 'mn-並び品', 盤); r.setAttribute('data-品', p.鍵);
+      function 動かす(差) { 変える前(); var 列 = 単位(種); 列.forEach(function (u) { if (u.組 === g) 入れかえる(u.中, p.鍵, 中[i + 差].鍵); }); 決め[番(種)].印 = 並べた鍵(列); 書く(); }
+      ボ(r, '▲', function () { 動かす(-1); }, '小').disabled = i === 0;
+      絵つきの名(r, p.画像, String(p.絵).slice(0, 4), p.名前);
+      ボ(r, '▼', function () { 動かす(1); }, '小').disabled = i === 中.length - 1;
+      ボ(r, '外へ出す', function () { 組から出す(g, p.鍵); }, '小');
+    });
+    if (隠れ) 要('div', 'mn-説', 盤, '📱 スマホにだけ出るボタンも ' + 隠れ + 'こ入っているよ');
+    var ほか = 見せる品(種).filter(function (p) { return !p.組; });
+    if (ほか.length) { 要('div', 'mn-段', 盤, '＋ 押すと、このグループに入るよ'); var 並 = 部.タイルたち(盤); ほか.forEach(function (p) { タイル(並, p, function () { 組に入れる(g, p.鍵); 描く(); }).setAttribute('data-足す', '1'); }); }
+    ボ(盤, 'グループをとく（中のボタンは残るよ）', function () { 変える前(); 印にする(種); 決め[番(種)].印 = 並べた鍵(単位(種)); 左にも残す(g); 組々 = 組々.filter(function (x) { return x !== g; }); 書く(); 今.直す組 = null; 注意 = '「' + g.名前 + '」をといたよ。中のボタンは、そのまま並んでいるよ'; }, '', 'mn-広').setAttribute('data-とく', '');
+    ボ(盤, '← グループの一覧へもどる', function () { 今.直す組 = null; }, '', 'mn-広');
   }
   // 🕘 前のメニュー: この端末の控え と、門に残した「そろえる前」の スマホ・パソコン の分。戻すのも編集（両方の端末がそろう）。戻す前の形も控える
   function 前のたち() {
@@ -305,14 +429,14 @@
     if (!列.length) 部.空(盤, 'まだ控えはないよ');
     列.forEach(function (x) {
       var c = 束を洗う(x.束), r = 要('div', 'mn-自分の品 mn-前の品', 盤);
-      要('span', 'mn-並び名', r, 知らせの時(x.時) + ' ' + x.名 + '（' + c.札.map(function (t) { return t.名前; }).join('・') + '／自分のボタン ' + c.自分.length + 'こ）');
+      要('span', 'mn-並び名', r, 知らせの時(x.時) + ' ' + x.名 + '（' + c.札.map(function (t) { return t.名前; }).join('・') + '／自分のボタン ' + c.自分.length + 'こ' + (c.組.length ? '／グループ ' + c.組.length + 'こ' : '') + '）');
       ボ(r, '戻す', function () { 控える('戻す前', true); 使う(x.束); 書く(); 今.前の = false; 注意 = '戻したよ'; }, '小');
     });
     ボ(盤, '← 編集へもどる', function () { 今.前の = false; }, '', 'mn-広');
   }
   function 星を切りかえる(p) {
     変える前(); var t = 決め[番(今.タブ)], a = 印にする(今.タブ).slice(), i = a.indexOf(p.鍵);
-    if (i >= 0) a.splice(i, 1);
+    if (i >= 0) { a.splice(i, 1); 組から抜く(p.鍵, 今.タブ); }
     else a.push(p.鍵);
     t.印 = a; 書く();
   }
@@ -372,20 +496,8 @@
           下書き.一覧 = a; 下書き.絞り = ''; 注意 = '';
         }, '', 'mn-広');
         if (下書き.一覧) {
-          var 絞 = 要('input', 'mn-絞り', 箱2); 絞.type = 'search'; 絞.placeholder = '🔍 名前の一部で絞る（例: クラウド）'; 絞.value = 下書き.絞り; 絞.setAttribute('aria-label', 'アプリを名前で絞る');
-          var 表 = 要('div', 'mn-アプリ表', 箱2);
-          function 並べる() {
-            表.textContent = ''; var q = 正す(絞.value), n = 0;
-            下書き.一覧.forEach(function (ap) {
-              if (q && 正す(ap.label).indexOf(q) < 0 && ap.pkg.toLowerCase().indexOf(q) < 0) return; n++;
-              var b = 要('button', 'mn-アプリの行', 表); b.type = 'button';
-              要('span', 'mn-アプリの名', b, ap.label); 要('span', 'mn-アプリのパ', b, ap.pkg);
-              b.onclick = function () { var 名 = 文(名欄.value, 10) || ap.label.slice(0, 10); 下書き.一覧 = null; 保存する(名, パッケージをリンクに(ap.pkg), 絵を整える(絵欄.value), 'アプリ'); 注意 = '「' + 名 + '」を足したよ'; 描く(); };
-            });
-            if (!n) 要('div', 'mn-説', 表, '見つからないよ');
-          }
-          絞.oninput = function () { 下書き.絞り = 絞.value; 並べる(); };
-          setTimeout(並べる, 0);
+          部.アプリ選び(箱2, { 一覧: 下書き.一覧, 絞り: 下書き.絞り, 絞った: function (q) { 下書き.絞り = q; }, 絵: function (p) { return 道具.小窓.アプリの絵 ? 道具.小窓.アプリの絵(p) : ''; },
+            押す: function (ap) { var 名 = 文(名欄.value, 10) || ap.label.slice(0, 10); 下書き.一覧 = null; 保存する(名, パッケージをリンクに(ap.pkg), 絵を整える(絵欄.value), 'アプリ'); 注意 = '「' + 名 + '」を足したよ'; 描く(); } });
         }
       }
       要('div', 'mn-説', 箱2, 'ないアプリは、アプリの名前（一部でもいい・小窓の中だけ）・アプリのリンク（line://… など）・パッケージ名（jp.naver.line.android など。名前と絵は自動で入る）を入れてね');
@@ -430,7 +542,7 @@
         if (下書き.消す !== b.id) { 下書き.消す = b.id; return; }
         下書き.消す = null; if (下書き.直す === b.id) 下書きを空に();
         変える前(); var k = '自分/' + b.id; 決め.forEach(function (t) { if (t.印) t.印 = t.印.filter(function (x) { return x !== k; }); });
-        自分々 = 自分々.filter(function (x) { return x.id !== b.id; }); 書く();
+        組から抜く(k); 自分々 = 自分々.filter(function (x) { return x.id !== b.id; }); 書く();
       }, '小'); 消.setAttribute('data-形', '危');
     });
     ボ(箱2, '← ボタンの一覧へもどる', function () { 今.自分 = false; 下書き.消す = null; 注意 = ''; }, '', 'mn-広');
@@ -439,8 +551,14 @@
   道具.画面.メニューを預ける({
     描く: function (b, 品々, 開けた) {
       箱 = b; 土台の品 = 品々.slice();
-      if (開けた) { 開いた時 = Date.now(); 今.タブ = 'よく使う'; 今.えらぶ = false; 今.並べる = false; 今.自分 = false; 今.前の = false; 注意 = ''; 編集の印 = false; 絵を聞いた = {}; 下書きを空に(); 下書き.消す = null; し.そろえ直す(); }
+      if (開けた) { 開いた時 = Date.now(); 今.タブ = 'よく使う'; 今.えらぶ = false; 今.並べる = false; 今.自分 = false; 今.前の = false; 分けるを閉じる(); 今.組 = null; 注意 = ''; 編集の印 = false; 絵を聞いた = {}; 下書きを空に(); 下書き.消す = null; し.そろえ直す(); }
       描く();
+    },
+    // 左の板（版16）: 土台の左棒が借りる。品々(土台の品, 初めの鍵々) = 出す品を順に（この端末で開けないボタンは外す）／編集() = ✏。もうメニューは開いている
+    //   グループ（組・中 のある品）は、土台が 部品 の 重ね絵 と 組を開く で出す。左の板だけのグループも、マスコットメニューのグループ（鍵 グループ/id）も同じ形で返る
+    左の板: {
+      品々: function (品々, 初め) { 土台の品 = 品々.slice(); 初めの左 = 初め.slice(); 絵をそろえる(); 品をそろえる(); return 見せる品('左').map(function (p) { return { 鍵: p.鍵, 名前: p.名前, 絵: p.絵, 画像: p.画像 || '', 分類: p.分類, 組: p.組, 中: p.中, 押す: p.押す }; }); },
+      編集: function () { 今.タブ = '左'; 今.えらぶ = true; 描く(); }
     }
   });
 });

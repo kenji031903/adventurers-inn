@@ -1,5 +1,5 @@
 // マイクの試し（12-23 けんじ「マイクは同じ機能なのに部品違いがいろんなところにある・1回書いた後 2回目が出ない」の戻り止め）
-//   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/マイクの試し.js [写しの置き場か -] [組: 出|形|声|端|日|文|パ]
+//   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/マイクの試し.js [写しの置き場か -] [組: 出|形|声|端|日|文|無|離|パ]
 //   にせの門とにせの声（4秒鳴って2秒黙る）。本物の宿・鍵・AI には触らない
 const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..');
 const 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
@@ -11,6 +11,7 @@ const 日記の答え = (道, d) => 道 === '絵日記/目録' ? { 目録: { 日
   const 音 = 声の音(), { chromium } = require('playwright'), b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + 音] });
   async function 開く(門, w, h) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', hasTouch: w < 700 });
+    if (門.仕込み) await ctx.addInitScript(門.仕込み);
     await ctx.addInitScript(端 => {
       window.SpeechRecognition = undefined; window.webkitSpeechRecognition = 端 ? function () { const r = this; window.__耳 = r; r.start = () => { r.動 = true; }; r.stop = () => { r.動 = false; }; r.言う = (t, 決) => r.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: !!決 })] }); } : undefined;
     }, !!門.端末);
@@ -21,11 +22,11 @@ const 日記の答え = (道, d) => 道 === '絵日記/目録' ? { 目録: { 日
       if (道 === '/_listen') { const 仮 = !!r.request().headers()['x-kari']; if (!仮) 門.聞 = (門.聞 || 0) + 1; const n = 門.聞; if (!仮) await new Promise(f => setTimeout(f, 門.字秒 || 300)); return r.fulfill({ json: 仮 ? { 文: 'はなしている途中' } : 門.だめ && 門.だめ(n) ? { 文: '', わけ: '混んでいる', 混雑: true, 待つ秒: 60 } : { 文: '声' + n + '。' } }); }
       if (道 === '/_saki') { let d = {}; try { d = JSON.parse(体 || '{}') || {}; } catch (e) { } d = d.データ || d; const 名 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), a = 日記の答え(名, d); (門.呼 = 門.呼 || []).push([名, d]); return r.fulfill(a ? { json: a } : { status: 502, json: { わけ: '試し' } }); }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); let 体2 = fs.readFileSync(f); if (/\/土台\.js$/.test(道)) 体2 = String(体2).replace('window.土台 = Object.freeze(', 'window.__声の口 = 声の口; window.__休み = 宿の休み; window.土台 = Object.freeze('); return r.fulfill({ body: 体2, contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const p = await ctx.newPage(); p.setDefaultTimeout(6000); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 300))); p.on('dialog', d => d.accept());
     await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(2600);
-    p.窓へ = async n => { await p.evaluate(n => [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.replace(/[^ぁ-んァ-ヶ一-龠ー]/g, '') === n).click(), n); await p.waitForTimeout(900); };
+    p.窓へ = async n => { await p.evaluate(n => [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.replace(/[^ぁ-んァ-ヶ一-龠ー]/g, '') === n).click(), n); await p.waitForTimeout(900); if (n === 'いっしょに作る') { await p.locator('.部-選びの品', { hasText: 'ぜんぶ見る' }).click(); await p.waitForTimeout(700); } };
     p.写 = async n => { if (先) await p.screenshot({ path: path.join(先, w + '_' + n + '.png') }); };
     p.玉 = () => p.evaluate(() => { const e = document.querySelector('.dm-玉'); if (!e || e.hidden || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, 録: e.getAttribute('data-録る') === '1' }; });
     p.終 = async 名 => { 見る(名 + ' まちがい・配線の⚠ なし', !p.誤.length && !(await p.evaluate(() => { const e = document.querySelector('.土台-警告'); return e && !e.hidden; })), p.誤); await ctx.close(); };
@@ -57,8 +58,8 @@ const 日記の答え = (道, d) => 道 === '絵日記/目録' ? { 目録: { 日
     const 良い = m => m && m.w === 44 && m.h === 44 && m.丸 === '50%' && m.線 && m.出, なじむ = m => m && m.隣.some(x => x[0] === m.色 && x[1] === m.地);
     await p.窓へ('絵日記'); await p.locator('[data-nk="今日を書く"]').click(); await p.waitForTimeout(800); 形.日記 = await 測る('.nk-下 .宿マ'); 見る(N + '絵日記: 写真 のすぐ左・列と同じ色', 良い(形.日記) && /写真/.test(形.日記.次) && なじむ(形.日記), 形.日記); 見る(N + '絵日記: 欄のすみの 🎤 と二重にならない', !(await p.玉())); await p.写('日記');
     if (w < 700) { await p.setViewportSize({ width: w, height: 430 }); await p.waitForTimeout(400); await p.写('日記_キーボード'); 見る(N + '絵日記: キーボードが出ていても 押せる所にある', await p.evaluate(() => { const r = document.querySelector('.nk-下 .宿マ').getBoundingClientRect(), t = document.elementFromPoint(r.x + 22, r.y + 22); return !!(t && t.closest('.宿マ')); })); await p.setViewportSize({ width: w, height: h }); }
-    await p.窓へ('メモ'); if (await p.locator('.品-書く .宿マ').filter({ visible: true }).count()) { 形.メモ = await 測る('.品-書く .宿マ'); 見る(N + 'メモ: 帯の左はし', 良い(形.メモ) && 形.メモ.頭 && なじむ(形.メモ), 形.メモ); await p.写('メモ'); } else 見る(N + 'メモが開く', false);
-    await p.窓へ('いっしょに書く'); await p.waitForTimeout(500); await p.evaluate(() => [...document.querySelectorAll('.ik button')].find(e => /れんしゅう/.test(e.textContent)).click()); await p.waitForTimeout(400); 形.文書 = await 測る('.ik-マ'); 見る(N + 'いっしょに書く: となりの ➤ と同じ色で浮かない', 良い(形.文書) && 形.文書.頭 && なじむ(形.文書), 形.文書); await p.写('文書');
+    await p.窓へ('ホワイトボード'); if (await p.locator('.sd-ボードの下 .宿マ').filter({ visible: true }).count()) { 形.ボード = await 測る('.sd-ボードの下 .宿マ'); 見る(N + 'ホワイトボード: 帯の左はし', 良い(形.ボード) && 形.ボード.頭 && なじむ(形.ボード), 形.ボード); await p.写('ボード'); } else 見る(N + 'ホワイトボードが開く', false);
+    await p.窓へ('いっしょに作る'); await p.waitForTimeout(500); await p.evaluate(() => [...document.querySelectorAll('.ik button')].find(e => /れんしゅう/.test(e.textContent)).click()); await p.waitForTimeout(400); 形.文書 = await 測る('.ik-マ'); 見る(N + 'いっしょに書く: となりの ➤ と同じ色で浮かない', 良い(形.文書) && 形.文書.頭 && なじむ(形.文書), 形.文書); await p.写('文書');
     await p.locator('.ik-段').nth(1).click(); await p.locator('.ik-段').nth(1).click(); await p.waitForTimeout(300); if (!(await p.locator('.ik-編').count())) await p.locator('.ik button', { hasText: '自分で直す' }).first().click(); await p.waitForTimeout(300); 形.直 = await 測る('.ik-編 .宿マ'); 見る(N + 'いっしょに書く: 自分で直す欄にも', 良い(形.直) && なじむ(形.直) && !(await p.玉()), 形.直); await p.写('文書_直す');
     await p.窓へ('ホワイトボード'); 形.板 = await 測る('.sd-ボードの下 .宿マ'); 見る(N + 'ホワイトボード: 帯の左はし', 良い(形.板) && 形.板.頭 && なじむ(形.板), 形.板); await p.写('ボード');
     await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(700); await p.evaluate(() => { const e = document.querySelector('.ch-部屋の行[data-部屋="愛莉"]'); if (e && e.getClientRects().length) e.click(); }); await p.waitForTimeout(500); 形.話 = await 測る('.nyu-マ'); 見る(N + 'チャット: 同じ形・木の丸の色', 良い(形.話) && なじむ(形.話), 形.話); await p.写('チャット');
@@ -73,8 +74,8 @@ const 日記の答え = (道, d) => 道 === '絵日記/目録' ? { 目録: { 日
     await マ.tap(); await p.waitForTimeout(1500); 見る('声: 止めると、打った字のうしろに入る', (await 欄.inputValue()) === '打った字声1。', await 欄.inputValue());
     await マ.tap(); await p.waitForTimeout(1500); await 送.tap(); await p.waitForTimeout(250); 見る('声: 録ったまま ➤ なら、字になるまで待つ', (await 欄.inputValue()) === '打った字声1。'); await p.waitForTimeout(1500); 見る('声: 字になってから 1通で送る', /打った字声1。声2。/.test(await 泡()) && (await 欄.inputValue()) === '', [await 泡(), await 欄.inputValue()]);
     門.だめ = n => n === 3 || n === 4; await マ.tap(); await p.waitForTimeout(1500); await マ.tap(); await p.waitForTimeout(5600); const ボ = p.locator('.nyu .土台-声のやり直し:visible'); 見る('声: 混んで字にならなかった声は 🔁 で残る', await ボ.count() === 1, 門.聞); await ボ.tap(); await p.waitForTimeout(1500); 見る('声: 🔁 で字になって入る', (await 欄.inputValue()) === '声5。' && !(await ボ.count()), await 欄.inputValue()); await p.終('声:');
-    // 欄が片づけられたあとの声は メモ へ
-    const q = await 開く({ 字秒: 800 }, 390, 780); await 欄を置く(q); await q.locator('#試 .甲').tap(); await q.waitForTimeout(300); await q.locator('.dm-玉').tap(); await q.waitForTimeout(1500); await q.evaluate(() => document.querySelector('#試').remove()); await q.waitForTimeout(2200); await q.窓へ('メモ'); 見る('声: 話している間に欄が閉じても、字は メモ に残る', await q.evaluate(() => [...document.querySelectorAll('.品-書く')].some(e => /声1。/.test(e.textContent + [...e.querySelectorAll('textarea')].map(t => t.value).join()))), await q.evaluate(() => (document.querySelector('.品-書く') || {}).textContent)); 見る('声: マイクは止まっている', !(await q.玉())); await q.終('声:');
+    // 欄が片づけられたあとの声は ホワイトボード へ
+    const q = await 開く({ 字秒: 800 }, 390, 780); await 欄を置く(q); await q.locator('#試 .甲').tap(); await q.waitForTimeout(300); await q.locator('.dm-玉').tap(); await q.waitForTimeout(1500); await q.evaluate(() => document.querySelector('#試').remove()); await q.waitForTimeout(2200); 見る('声: 話している間に欄が閉じても、字は ホワイトボード に残る', await q.evaluate(() => /声1。/.test(document.querySelector('.sd-ボードの紙').value)), await q.evaluate(() => document.querySelector('.sd-ボードの紙').value)); 見る('声: マイクは止まっている', !(await q.玉())); await q.終('声:');
   }
 
   // ---------- 端: スマホの文字起こしがある入口（チャットと同じ道を どの欄でも）
@@ -99,11 +100,43 @@ const 日記の答え = (道, d) => 道 === '絵日記/目録' ? { 目録: { 日
     await q.終('日:');
   }
 
-  // ---------- 文: いっしょに書く の 自分で直す欄・メモの紙
+  // ---------- 文: いっしょに書く の 自分で直す欄・ホワイトボード
   if (!組 || 組 === '文') {
-    const p = await 開く({ 字秒: 900 }, 390, 780); await p.窓へ('いっしょに書く'); await p.waitForTimeout(500); await p.evaluate(() => [...document.querySelectorAll('.ik button')].find(e => /れんしゅう/.test(e.textContent)).click()); await p.waitForTimeout(400); await p.locator('.ik-段').nth(1).click(); await p.locator('.ik-段').nth(1).click(); await p.waitForTimeout(300);
+    const p = await 開く({ 字秒: 900 }, 390, 780); await p.窓へ('いっしょに作る'); await p.waitForTimeout(500); await p.evaluate(() => [...document.querySelectorAll('.ik button')].find(e => /れんしゅう/.test(e.textContent)).click()); await p.waitForTimeout(400); await p.locator('.ik-段').nth(1).click(); await p.locator('.ik-段').nth(1).click(); await p.waitForTimeout(300);
     await p.locator('.ik-編 .宿マ').tap(); await p.waitForTimeout(1500); await p.locator('.ik-編 button', { hasText: 'できた' }).tap(); await p.waitForTimeout(1900); 見る('文: 録ったまま できた → 字が入ってから閉じる', await p.evaluate(() => !document.querySelector('.ik-編') && /声1。/.test(document.querySelector('.ik-本').textContent)), await p.evaluate(() => document.querySelector('.ik-本').textContent.slice(0, 200)));
-    await p.窓へ('メモ'); await p.locator('.品-書く欄').fill('一枚目'); await p.locator('.品-書く .宿マ').tap(); await p.waitForTimeout(1500); await p.locator('.品-書く button', { hasText: '新しい紙' }).tap(); await p.waitForTimeout(1900); 見る('文: メモを録ったまま 新しい紙 → 声は前の紙に入る', await p.evaluate(() => document.querySelector('.品-書く欄').value === '' && /一枚目声2。/.test(document.querySelector('.品-書く').textContent)), await p.evaluate(() => [document.querySelector('.品-書く欄').value, document.querySelector('.品-書く').textContent])); await p.終('文:');
+    await p.窓へ('ホワイトボード'); await p.locator('.sd-ボードの紙').fill('一枚目'); await p.locator('.sd-ボードの下 .宿マ').tap(); await p.waitForTimeout(1500); await p.locator('.sd-ボードの下 .宿マ').tap(); await p.waitForTimeout(1900); 見る('文: ホワイトボードで録って止める → 書いた字のうしろに声が入る', await p.evaluate(() => /^一枚目\n?声2。/.test(document.querySelector('.sd-ボードの紙').value)), await p.evaluate(() => document.querySelector('.sd-ボードの紙').value)); await p.終('文:');
+  }
+  // ---------- 無: 赤く光るのに声が来ない（12-23 けんじ）。小窓の橋のまね（前の版＝目もりなし・新しい版＝目もりあり）と、無音の線
+  const 橋 = 新 => `(() => { const 記 = window.__記 = []; window.YadoKomado = { listenStart: () => { 記.push(['始', Date.now()]); return true; }, listenStop: () => { 記.push(['止', Date.now()]); return true; }, speak: (t, a, b, 印) => { 記.push(['読', t]); setTimeout(() => window.__ykSpoke && __ykSpoke(印), window.__読む長さ || 300); return true; }, stopSpeak: () => { 記.push(['黙']); return true; }, getSetting: () => null, getSettings: () => '{}', setSetting: () => true, komadoMode: () => false, micAllowed: () => true, hideOverlay: () => true${新 ? ", micState: () => JSON.stringify(window.__様 || { call: false, silenced: 0, fg: true })" : ''} }; })()`;
+  const 札 = p => p.evaluate(() => { const e = [...document.querySelectorAll('.土台-声の札')].find(e => e.getClientRects().length); const g = document.querySelector('.dm-玉'); return { 字: e ? e.querySelector('span').textContent : '', ボ: !!(e && [...e.querySelectorAll('button')].find(b => b.getClientRects().length)), 録: g.getAttribute('data-録る') === '1', 届かず: g.getAttribute('data-届かず') === '1', 声: +g.style.getPropertyValue('--声') || 0 }; });
+  if (!組 || 組 === '無') await Promise.all([
+    (async () => { // 前の版の小窓: 何も聞こえない
+      const p = await 開く({ 仕込み: 橋(false) }, 390, 780), N = '無（前の小窓）: '; await 欄を置く(p); await p.locator('#試 .甲').tap(); await p.waitForTimeout(800); await p.locator('.dm-玉').tap(); await p.waitForTimeout(150); let v = await 札(p); 見る(N + '押すとすぐ 聞いている印', v.録, v);
+      await p.waitForTimeout(4500); v = await 札(p); 見る(N + '5秒黙っても 何も言わない', !v.字, v); await p.waitForTimeout(3500); v = await 札(p); 見る(N + '8秒で 小さな1行だけ（ボタンなし・赤のまま）', /話す前なら、そのままで大丈夫/.test(v.字) && !v.ボ && !v.届かず, v); await p.写('無_弱');
+      await p.waitForTimeout(10500); v = await 札(p); 見る(N + '18秒で わけと もう一度', /声が届いていない/.test(v.字) && v.ボ && v.届かず, v); await p.写('無_強');
+      await p.locator('.土台-声の札 button').tap(); await p.waitForTimeout(2600); v = await 札(p); const 記 = await p.evaluate(() => __記.map(x => x[0]).join('')); 見る(N + 'もう一度 → 別の聞き方（宿で録る）で始まり、光が声で動く', v.録 && !v.字 && !v.届かず && /始止$/.test(記), [v, 記]); await p.locator('.dm-玉').tap(); await p.waitForTimeout(900); 見る(N + '字が入る・札の字は入らない', (await p.locator('#試 .甲').inputValue()) === '声1。', await p.locator('#試 .甲').inputValue()); await p.終(N);
+    })(),
+    (async () => { // 新しい小窓: 目もりが来る
+      const p = await 開く({ 仕込み: 橋(true) }, 390, 780), N = '無（新しい小窓）: '; await 欄を置く(p); await p.locator('#試 .甲').tap(); await p.waitForTimeout(800); await p.locator('.dm-玉').tap(); await p.evaluate(() => { window.__目 = setInterval(() => __ykLevel(-1.5 + Math.random()), 100); });
+      await p.waitForTimeout(9500); let v = await 札(p); 見る(N + '音が来ていれば、黙って考えていても 何も言わない', v.録 && !v.字, v); await p.evaluate(() => __ykLevel(8)); v = await 札(p); 見る(N + '声の大きさで光る', v.声 > .8, v);
+      await p.evaluate(() => { clearInterval(__目); window.__目 = setInterval(() => __ykLevel(-2), 100); window.__様 = { call: false, silenced: 1, fg: true }; }); await p.waitForTimeout(5200); v = await 札(p); 見る(N + '無音しか来なくなったら わけ（ほかのアプリ）', /ほかのアプリがマイクを使っている/.test(v.字) && v.ボ && v.届かず, v); await p.evaluate(() => { clearInterval(__目); window.__目 = setInterval(() => __ykLevel(Math.random() * 6), 100); }); await p.waitForTimeout(1500); v = await 札(p); 見る(N + '音が戻れば 札は消えて赤に戻る', !v.字 && v.録 && !v.届かず, v);
+      await p.evaluate(() => __ykHeard('ことば', true)); await p.locator('.dm-玉').tap(); await p.waitForTimeout(100); await p.locator('.dm-玉').tap(); await p.waitForTimeout(1200); const 間 = await p.evaluate(() => { const a = __記.filter(x => x[0] === '始' || x[0] === '止').slice(-2); return [a[0][0], a[1][0], a[1][1] - a[0][1]]; }); 見る(N + 'すぐ押し直しても、前の片づけを待ってから始まる', 間[0] === '止' && 間[1] === '始' && 間[2] >= 650, 間); await p.終(N);
+    })(),
+    (async () => { // 録って字にする道で、線から無音（完全な0）しか来ない
+      const p = await 開く({ 仕込み: `navigator.mediaDevices.getUserMedia = async () => { const c = new AudioContext(), d = c.createMediaStreamDestination(), g = c.createGain(); g.gain.value = 0; const o = c.createOscillator(); o.connect(g); g.connect(d); o.start(); window.__音量 = v => { g.gain.value = v; }; window.__線 = d.stream.getTracks()[0]; return d.stream; };` }, 390, 780), N = '無（無音の線）: '; await 欄を置く(p); await p.locator('#試 .甲').tap(); await p.waitForTimeout(400); await p.locator('.dm-玉').tap(); await p.waitForTimeout(6500); let v = await 札(p); 見る(N + '5秒 完全な無音なら わけと もう一度', /声が届いていない/.test(v.字) && v.ボ && v.届かず, v);
+      await p.evaluate(() => __音量(.3)); await p.waitForTimeout(1200); v = await 札(p); 見る(N + '音が来たら 自分で赤に戻り、光が動く', !v.字 && v.録 && !v.届かず && v.声 > .3, v); await p.終(N);
+    })()]);
+
+  // ---------- 離: 握ったままにしない・宿の声とぶつからない
+  if (!組 || 組 === '離') {
+    const p = await 開く({ 仕込み: 橋(false) }, 390, 780); 見る('離: 宿を開いた時、前のページの聞き残しを止める', await p.evaluate(() => __記.some(x => x[0] === '止')), await p.evaluate(() => __記));
+    await 欄を置く(p); const ある = true, 声を = (t, n) => p.evaluate(([t, n]) => { for (let i = 0; i < n; i++) window.__声の口.読む(t + i); }, [t, n]); // 試しの中だけ、土台の 声の口 を外に出す
+    await p.evaluate(() => { window.__読む長さ = 4000; });
+    if (ある) { await 声を('まえ', 2); await p.waitForTimeout(100); } await p.locator('#試 .甲').tap(); await p.waitForTimeout(300); await p.locator('.dm-玉').tap(); await p.waitForTimeout(900); let 記 = await p.evaluate(() => __記.map(x => x[0] + (x[0] === '読' ? x[1] : '')).join(' ')); if (ある) 見る('離: 押したら、鳴っている宿の声を止めてから聞きはじめる', /読まえ0.*黙.*始$/.test(記) && !/まえ1/.test(記), 記);
+    if (ある) { await 声を('あと', 1); await p.waitForTimeout(700); 見る('離: 聞いている間の声は待たせる', !(await p.evaluate(() => __記.some(x => x[1] === 'あと0')))); }
+    await p.evaluate(() => __ykHeard('のこり', false)); await p.locator('.dm-玉').tap(); await p.waitForTimeout(1200); if (ある) 見る('離: 止めたら 待たせた声を読む', await p.evaluate(() => __記.some(x => x[1] === 'あと0'))); 見る('離: 灰色の字も入る', (await p.locator('#試 .甲').inputValue()) === 'のこり', await p.locator('#試 .甲').inputValue());
+    await p.locator('.dm-玉').tap(); await p.waitForTimeout(900); await p.evaluate(() => { __ykHeard('とじる前', false); __記.length = 0; __休み.閉じた(() => true); }); await p.waitForTimeout(1500); 見る('離: 小窓を閉じたら マイクを離し、そこまでの字は入る', await p.evaluate(() => __記.some(x => x[0] === '止')) && (await p.locator('#試 .甲').inputValue()) === 'のこりとじる前' && !(await 札(p)).録, await p.locator('#試 .甲').inputValue()); await p.waitForTimeout(800);
+    await p.locator('.dm-玉').tap(); await p.waitForTimeout(900); const 数 = await p.evaluate(() => { __記.length = 0; window.dispatchEvent(new Event('pagehide')); return __記.filter(x => x[0] === '止').length; }); 見る('離: ページを離れる時に 必ず離す', 数 >= 1, 数); await p.終('離:');
   }
   await b.close(); try { fs.unlinkSync(音); } catch (e) { }
   console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);

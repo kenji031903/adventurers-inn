@@ -51,9 +51,14 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .宿マ svg{width:22px;height:22px;display:block;pointer-events:none}
 .宿マ .宿マ-止,.宿マ[data-録る="1"] .宿マ-絵{display:none}
 .宿マ[data-録る="1"] .宿マ-止{display:block}
-button.宿マ.宿マ[data-録る="1"]{background:#c0392b!important;border-color:#7a1f16!important;color:#fff!important;animation:宿マ-脈 1.6s ease-in-out infinite}
-@keyframes 宿マ-脈{50%{box-shadow:0 0 0 5px #c0392b55}}
-html[data-軽く] .宿マ[data-録る="1"]{animation:none}
+button.宿マ.宿マ[data-録る="1"]{background:#c0392b!important;border-color:#7a1f16!important;color:#fff!important;box-shadow:0 0 0 calc(var(--声,0)*10px) #c0392b66!important;transition:box-shadow .12s linear} /* 輪は 声が本当に入っている時だけ動く（--声 は 入力欄 の 光る） */
+button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!important;border-color:#5a4630!important} /* 音が届いていない: 赤くしない */
+.宿マ[data-開く="1"]{opacity:.6;outline:2px dashed #c0392b;outline-offset:2px}
+.土台-声の札{display:flex;align-items:center;gap:8px;flex:1 0 100%;box-sizing:border-box;margin:4px 0;padding:6px 10px;border-radius:8px;border:1px solid #c8ab6c;background:#fff8e6;color:#4a3520;font-size:13px;line-height:1.45}
+.土台-声の札[hidden],.土台-声の札 .部-ボ[hidden]{display:none!important}
+.土台-声の札>span{flex:1;min-width:0}
+.土台-声の札 .部-ボ{flex:none;min-height:40px}
+.土台-声の札.dm-札{position:fixed;z-index:2147483000;width:276px;margin:0;box-shadow:0 2px 6px #0003}
 .nyu-マ,.nyu-送,.nyu-会,.nyu-荷{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
 .nyu-送{margin-left:auto}
 .nyu-状{font-size:13px;color:var(--薄い文字)}
@@ -487,7 +492,7 @@ html[data-軽く] .as-人{filter:none}
 /* 止まる: 隠れている間・軽くする間は、動きを全部止める */
 [data-伏],[data-伏] *{visibility:hidden!important}.広-根[data-おろす]{visibility:hidden}.広-根[data-おろす] *{visibility:hidden!important;animation-play-state:paused!important}
 .広-根[data-止] *,.広-根[data-止] *::after{animation-play-state:paused!important}
-html[data-ひかえめ] .広-軌{animation-play-state:paused!important}
+html[data-ひかえめ~="空"] .広-軌{animation-play-state:paused!important}
 html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!important;transition:none!important}
 
 /* 土台 v14: いちばん後ろの背景・🏮 話す板 */
@@ -813,7 +818,8 @@ html,body{overflow-x:clip}
 .sd-行[data-済] .sd-行の題{text-decoration:line-through;opacity:.6}
 .sd-行[data-中]{opacity:.75}
 
-.土台-メニュー[data-板] .mn-盤[data-えらぶ]{height:min(56dvh,420px)}
+.土台-メニュー[data-板] .mn-盤[data-えらぶ],.土台-メニュー[data-板] .mn-盤[data-知らせ]{height:min(56dvh,420px)}
+.mn-盤[data-知らせ] .部-アプリ表{flex:1 1 0;min-height:0;max-height:none;margin-bottom:0}.mn-盤[data-知らせ] .部-アプリ絞り{flex:0 0 auto;margin:0}
 /* 窓の枠 版8: へりでも大きさを変えられる（見えない 10px のつかみ） */
 .wk-へり{position:absolute;z-index:2;touch-action:none}
 .wk-へり[data-向き="右"]{top:28px;right:0;bottom:36px;width:10px;cursor:ew-resize}
@@ -1108,8 +1114,6 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .nk-仮[hidden]{display:none}
 /* 品（12-18 古い宿のメニューの品を戻した）: 古い塊の器（影の箱）・よそのアプリの窓・書く */
 .wk-中>.品-よその窓{flex:1 1 auto;display:block;width:100%;min-height:440px;border:0;border-radius:10px;background:#fff}
-.品-書く欄{display:block;width:100%;min-height:9em;resize:vertical;font:inherit;font-size:16px;line-height:1.5;padding:10px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);margin:6px 0}
-.品-書く消{flex:none;padding:2px 6px;cursor:pointer}
 /* 会議（12-18）: セツナと愛莉とケンジ。LINE の形・3人の顔（ビデオ通話の形） */
 .会-箱{display:flex;flex-direction:column;height:100%;min-height:0}
 .会-顔たち{display:flex;justify-content:space-around;gap:6px;padding:10px 6px 6px;flex:none}
@@ -1683,6 +1687,9 @@ button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2
 .部-選び[data-所="まん中"] .部-選びの列{gap:6px}
 .部-選び[data-所="まん中"] .部-選びの品{justify-content:center;border-color:var(--枠);background:var(--差し色2)}
 .部-選び[data-所="まん中"] .部-選びの小{align-self:center;min-height:40px;padding:4px 18px;font-size:13px;opacity:.85}
+.部-選び[data-所="まん中"][data-左] .部-選びの品:not(.部-選びの小){justify-content:flex-start;padding-left:14px}
+.部-選び[data-左] .部-選びの名{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.部-選びの見出し{margin:6px 4px 0;font-size:12px;font-weight:700;color:var(--薄い文字)}
 .部-選びの様子{font-size:12px;line-height:1.5;min-height:1.5em}
 .部-選び[data-色="夜"]{--面:#2a1626;--枠:#f6b8cf4d;--差し色:#ff9ec0;--差し色2:#ffffff14;--薄い文字:#e8cbd8;--床:#ffffff1f;color:#fff5f8;background:var(--面);border:1px solid var(--枠)}
 .部-選び[data-色="夜"] .部-選びの品[aria-pressed="true"]{border-color:var(--差し色);background:var(--差し色2)}
@@ -1788,7 +1795,7 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 .ch-既読{align-self:flex-end;margin:-4px 66px 6px 0;font-size:11px;line-height:1.2;color:var(--薄い字,#8a7a62);opacity:.85;letter-spacing:.05em}
 .sk-検索の欄{display:block;width:100%;box-sizing:border-box;height:44px;font-size:16px;padding:0 12px;margin:4px 0 8px;border:1px solid var(--枠);border-radius:10px;background:var(--面);color:inherit}
 /* 12-21 ケンジ「キーボードが出ていても下の帯を見えるように・なるべく一列・アイコンだけ」: ボードの下の帯は紙の下に貼りつく1列 */
-.sd-ボードの下{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;gap:8px;justify-content:flex-start;background:var(--面);padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));margin-top:6px}
+.sd-ボードの下{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;gap:4px;justify-content:flex-start;background:var(--面);padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));margin-top:6px}
 .sd-ボードの下 .部-ボ{flex:none}
 .sd-ボードの下 .部-ボ[data-戻す="1"]{outline:2px solid var(--差し色,#c9902f)}
 .sd-ボードの時{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;opacity:.8}
@@ -1861,7 +1868,7 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 /* 土台 v63 左のメニュー: 左の品（いっしょに書く・ホワイトボード・メモ）は、チャットの一覧の左の細い棒（下の棒のタブは出したまま） */
 .土台-左の品,.土台-左棒{display:none}
 .土台-左の品{order:10;flex:0 0 auto;width:62px;min-height:60px;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0;border:0;border-radius:10px;background:transparent;color:#f3e2c2;text-shadow:0 1px 2px #0008;font:inherit;font-size:10.5px;font-weight:700;line-height:1.2;text-align:center;position:relative;cursor:pointer}
-.土台-左の品 .土台-札の名{max-width:62px;word-break:keep-all;overflow-wrap:break-word}
+.土台-左の品 .土台-札の名{max-width:62px;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .土台-左の品 .土台-札の絵{font-size:21px;margin:0;font-weight:400}
 .土台-左の品:active{background:#ffffff26}
 @media (hover:hover){.土台-左の品:hover{background:#ffffff14}}
@@ -1871,8 +1878,15 @@ html[data-据え] .土台-話す[hidden][data-閉じ中]{display:grid} /* 12-23:
 html[data-据え] .土台-話す頭,html[data-据え] .土台-話す .土台-札たち{grid-column:1 / -1}
 html[data-据え] .土台-話す .土台-中{grid-column:2;grid-row:2;min-width:0}
 html[data-据え] .土台-話す .土台-札たち{grid-row:3}
-html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;box-sizing:border-box;border-right:2px solid var(--濃茶,#3b2412);background:var(--木の面,#6b4a2b);overflow-y:auto;overflow-x:hidden}
-.土台-左棒>.土台-左の品{display:flex}
+html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;box-sizing:border-box;border-right:2px solid var(--濃茶,#3b2412);background:var(--木の面,#6b4a2b);overflow:hidden}
+.土台-左の中{flex:0 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}
+.土台-左の中::-webkit-scrollbar{display:none}
+.土台-左の中>.土台-左の品{display:flex}
+.土台-左の画像{width:24px;height:24px;object-fit:contain}
+.土台-左の品 .部-重ね{font-size:20px}
+.土台-左の筆{flex:0 0 auto;width:44px;height:36px;margin-top:auto;padding:0;border:1px solid #f3e2c255;border-radius:10px;background:#00000026;color:#f3e2c2;font-size:16px;line-height:1;cursor:pointer}
+.mn-編む[data-左] .mn-絵欄,.mn-編む[data-左] .mn-名欄{display:none}
+.mn-編む[data-左]{display:block}.mn-編む[data-左] .mn-戻す{width:100%;white-space:nowrap}
 /* チャット v48: 部屋の一覧 → 話（広い時は横に並べる） */
 .ch-duet:not([hidden]){display:flex!important;flex-direction:row!important;height:100%;min-height:0}
 .ch-duet>.ch-部屋一覧{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--面)}
@@ -1897,7 +1911,8 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .ch-部屋の数{flex:0 0 auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d9433a;color:#fff;font-size:11.5px;font-weight:700;line-height:20px;text-align:center}
 .ch-探しなし{padding:16px;color:var(--薄い文字,#8a6f50);font-size:14px}
 .ch-頭{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--枠)}
-.ch-頭の戻る{flex:0 0 auto;width:40px;height:44px;border:1px solid var(--枠);border-radius:10px;background:var(--面);font-size:24px;line-height:1;color:inherit}
+.ch-頭の戻る{flex:0 0 auto;width:40px;height:44px;border:1px solid var(--枠);border-radius:10px;background:var(--面);font-size:24px;line-height:1;color:inherit;position:relative}
+.ch-頭の戻る[data-未読]::after{content:attr(data-未読);position:absolute;top:-4px;right:-5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#d9433a;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;text-shadow:none}
 .ch-頭の札{flex:1;min-width:0;display:flex;gap:4px}
 .ch-頭の札 .ch-先{flex:1 1 0;min-width:0;height:44px}
 .ch-見つけた{outline:3px solid #ffd27a;outline-offset:2px;border-radius:14px;transition:outline-color 1s}
@@ -1931,12 +1946,20 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .sd-暦の全文の行{font-size:13px;line-height:1.5;opacity:.88;overflow-wrap:anywhere}
 .yb[data-着せ=スレート] .sd-暦の全文{background:#ffffff10}
 
-/* メニュー v9（12-22）: 📲 入っているアプリから選ぶ */
-.mn-絞り{display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid #0003;font:inherit;font-size:14px;background:#fffdf6;color:#2e1a0b}
-.mn-アプリ表{max-height:280px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
-.mn-アプリの行{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:7px 10px;border-radius:10px;border:1px solid #ffffff2e;background:#ffffff1a;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.mn-アプリの名{font-size:14px;font-weight:700}
-.mn-アプリのパ{font-size:10.5px;opacity:.65;word-break:break-all}
+/* 部品 v19（12-23）: アプリ選び（メニューの 📲 入っているアプリから選ぶ・🔔 知らせるアプリを選ぶ）。地は透かさない。字は薄くしない */
+.部-アプリ絞り{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--枠);font:inherit;font-size:16px;background:var(--面);color:var(--文字)}
+.部-アプリ表{max-height:300px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:5px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
+.部-アプリ{flex:0 0 auto;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 10px;border-radius:10px;border:1px solid var(--枠);background:var(--面);color:var(--文字);font:inherit;text-shadow:none;text-align:left;cursor:pointer}
+.部-アプリの絵{flex:0 0 32px;height:32px;font-size:24px;line-height:32px;text-align:center}.部-アプリの絵 img{display:block;width:32px;height:32px;object-fit:contain}
+.部-アプリの体{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.部-アプリの名{font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.部-アプリのパ{font-size:11px;line-height:1.3;word-break:break-all}
+.部-アプリの印{flex:none;font-size:13px;font-weight:700;white-space:nowrap}
+.部-アプリ無し{padding:8px 10px;border-radius:10px;background:var(--面);color:var(--文字)}
+/* アプリの知らせ v1: 🔔 の盤の1行（アプリの絵・アプリの名前・題・文・時） */
+.ak-行{align-items:flex-start;margin-bottom:5px}.ak-行 .部-行の題{display:flex;flex-direction:column;gap:1px;line-height:1.35}
+.ak-絵{display:block;width:28px;height:28px;object-fit:contain}
+.ak-アプリ{font-size:12px;font-weight:700}.ak-題{font-size:15px}.ak-文{font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 /* ボイスメモ v6: どの道で字にしたかの小さな印（⚡ Groq・☁ Cloudflare・📱 スマホ・🏠 宿のサーバー） */
 .vm-道{margin-left:6px;font-size:11px;opacity:.55;vertical-align:middle}
 /* 窓の枠 v12: ‹ 戻る */
@@ -2177,6 +2200,8 @@ html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) +
 .zd-顔たち .zd-顔{min-width:0;flex:1 1 44px}
 .bk-部屋[data-客]{--高:236px}
 .bk-部屋[data-客] .bk-席{left:calc(50% + cos(var(--角))*39%);top:calc(50.5% + sin(var(--角))*86px)}
+.部-見る-知{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);transform:translateX(-50%);width:max-content;max-width:min(88%,420px);padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5;text-align:center;overflow-wrap:anywhere;z-index:3;pointer-events:none}
+.部-見る [data-保存]{min-width:92px;justify-content:center;font-variant-numeric:tabular-nums}
 .部-見る-動{max-width:100%;max-height:calc(100% - 130px);background:#000}
 .部-見る [hidden]{display:none}
 .部-見る-様{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86%,340px);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:1;touch-action:manipulation}
@@ -2196,3 +2221,63 @@ html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) +
 .awa-届下[data-種=不]{color:#a2442f}
 .awa-届下 button{min-height:32px;padding:0 10px;border:1px solid currentColor;border-radius:9px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
 .awa-届下 button:disabled{opacity:.5}
+/* 12-23 けんじ「ホワイトボードとメモ、2ついらない」: ホワイトボードの中の 🗒 前のメモ・まだ送っていない印（ボードの帯の字と、左のメニュー／マスコットメニューの小さい点） */
+.sd-板[data-前のメモ]>:not(.sd-前のメモ){display:none!important}
+.sd-前のメモの中{margin:0 2px 8px;padding:8px 10px;border:1px solid var(--枠);border-radius:10px;background:var(--面)}
+.sd-前のメモの字{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.6;margin-bottom:8px;-webkit-user-select:text;user-select:text}
+.sd-ボードの向こう summary{cursor:pointer;margin:6px 0;padding:4px 0}
+.sd-板[data-待ち] .sd-ボードの時{opacity:1;font-weight:700}
+:root[data-板待ち] [data-品="仕事道具/ボード"]{position:relative}
+:root[data-板待ち] [data-品="仕事道具/ボード"]::after{content:"";position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#e08a2c;box-shadow:0 0 0 2px #fff8}
+@media (max-width:345px){.sd-ボードの下{flex-wrap:wrap}} /* 小さい小窓: 6つのボタンと「未送信」の字が切れないように2段に */
+/* グループ（部品 版22・メニュー 版15）: 重ね絵 = 中の先頭2つの絵を少しずらして重ねた印。大きさは字の大きさ（em）で決まる */
+.部-重ね{position:relative;display:inline-block;flex:0 0 auto;width:1.55em;height:1.4em;font-size:26px;line-height:1}
+.部-重ねの絵{position:absolute;width:1em;height:1em;display:flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;overflow:visible}
+.部-重ねの絵 img{width:100%;height:100%;object-fit:contain;display:block}
+.部-重ねの絵[data-面="後ろ"]{left:0;top:0}
+.部-重ねの絵[data-面="手前"]{right:0;bottom:0;filter:drop-shadow(0 0 1px #1e0f05) drop-shadow(-1px -1px 1px #1e0f05b0)}
+.部-重ねの絵[data-空]{border-radius:.24em;background:#fff6dc4d;border:1.5px solid #fff6dcb3;box-sizing:border-box}
+.mn-盤 .部-タイル .部-重ね{font-size:20px}
+.mn-並び名 .部-重ね{font-size:16px;vertical-align:-5px}
+.mn-組の名行{display:flex;align-items:center;gap:8px}
+.mn-組の名行 .mn-名欄{flex:1}
+.mn-組にする{width:100%;min-height:44px;font-size:13px;position:sticky;top:0;z-index:2}
+.mn-組にする[disabled]{filter:saturate(.5) brightness(.82)}
+/* 開いたグループの札（メニューの板の中でも、画面にじかに置いても同じ形） */
+.部-組の幕{position:absolute;inset:0;z-index:5;background:#0005}
+.部-組の幕[data-外]{position:fixed;z-index:9000}
+.部-組の札{position:absolute;background:var(--面,#fff);border:1px solid var(--枠);box-sizing:border-box;width:min(calc(100% - 16px),376px);max-height:calc(100% - 16px);overflow:auto;overscroll-behavior:contain;padding:8px;border-radius:14px}
+.部-組の札[data-初]{animation:部-組 .16s ease-out;transform-origin:50% 0}
+html[data-軽く] .部-組の札[data-初]{animation:none}
+@keyframes 部-組{from{opacity:0;transform:scale(.92)}}
+.部-組の閉{position:absolute;right:2px;top:0;width:40px;height:34px;padding:0;border:0;background:none;font:inherit;font-size:16px;color:inherit}
+.部-組の名{font-size:14px;font-weight:700;text-align:center;margin:0 34px 6px;overflow-wrap:anywhere}
+.部-組の札 .部-タイルたち{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:58px;gap:6px}
+.部-組の札 .部-タイル{min-width:0;height:58px;min-height:0;padding:2px;gap:2px}
+.部-組の札 .部-タイルの絵{font-size:20px}
+.部-組の札 .部-タイルの画像{width:28px;height:28px;flex:0 0 28px}
+.部-組の札 .部-タイルの字{font-size:11px;line-height:1.15;text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:keep-all;overflow-wrap:anywhere}
+
+/* 質問の返事 版1（12-23）: 吹き出しの中で質問に答える */
+html[data-一枚] .土台-話す .土台-札たち{display:none}
+html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-inset-bottom)}
+.ch-問の数{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 8px 2px;min-height:36px;padding:4px 12px;border:1.5px solid #c98a2b;border-radius:10px;background:#fff3d6;color:#5a3a12;font:inherit;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer}
+.ch-問の数[hidden]{display:none}.ch-問の数>span{flex:none;color:#9a5a10}
+.ch-duet[data-広い] .ch-右>.ch-問の数{display:none}
+.awa-行[data-問] .awa{min-width:min(230px,58vw)}
+.qh-頭{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:4px;font-size:12px;line-height:1.4;color:#8a5a1c}
+.qh-頭>b{font-size:12.5px}.qh-頭>span{color:var(--薄い文字);overflow-wrap:anywhere}
+.qh{margin-top:8px;display:grid;gap:7px;min-width:0}
+.qh-案たち{display:grid;gap:6px}.qh-案たち:empty{display:none}
+.qh-案{min-height:40px;padding:7px 11px;border:1.5px solid var(--枠);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:14px;line-height:1.4;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.qh-案[data-おすすめ]{border-color:#c98a2b;background:#fff7e4}.qh-薦{margin-left:6px;padding:1px 6px;border-radius:6px;background:#c98a2b;color:#fff;font-size:11px;white-space:nowrap}
+.qh-わけ,.qh-小{justify-self:start;min-height:30px;padding:2px 8px;border:0;border-radius:8px;background:none;color:#8a5a1c;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
+.qh-理由{font-size:13px;line-height:1.55;color:var(--薄い文字);overflow-wrap:anywhere}.qh-理由[hidden]{display:none}
+.qh-書く{display:flex;gap:6px;min-width:0}
+.qh-欄{flex:1 1 0;min-width:0;height:40px;box-sizing:border-box;padding:0 10px;border:1.5px solid var(--枠);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:16px}
+.qh-送{flex:0 0 40px;height:40px;padding:0;border:1.5px solid var(--枠);border-radius:10px;background:#f3d999;color:#5a3a12;font-size:16px;cursor:pointer}
+.qh-答え{display:grid;gap:3px;padding:8px 10px;border-radius:10px;background:#eef6ea;border-left:3px solid #4f7d5b;min-width:0}
+.qh-印{font-size:12px;font-weight:700;color:#4f7d5b}.qh-字{white-space:pre-wrap;overflow-wrap:anywhere}
+.qh-様{font-size:12px;color:var(--薄い文字)}.qh-様[data-種=読]{color:#4f7d5b;font-weight:700}
+.qh-落ち{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:#a2442f}.qh-落ち button{min-height:32px;padding:0 10px;border:1px solid currentColor;border-radius:9px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.qh-閉{font-size:12.5px;color:var(--薄い文字)}

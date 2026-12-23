@@ -13,13 +13,15 @@ import android.webkit.JavascriptInterface;
 final class Bridge {
     private final FloatService s;
 
-    Bridge(FloatService s) { this.s = s; }
+    Bridge(FloatService s) { this.s = s; save = SaveBox.get(s); }
 
     private void ui(Runnable r) { s.main.post(r); }
 
     @JavascriptInterface public boolean komadoMode() { return !s.isFullMode(); }
     @JavascriptInterface public String getSetting(String k) { return s.prefs.getJson(k); }
     @JavascriptInterface public String getSettings() { return s.prefs.all().toString(); }
+    /** v3.4 🔋 節電: {level, charging, on}。これがある小窓は ecoMode・ecoPct で決まる */
+    @JavascriptInterface public String ecoState() { return s.ecoState(); }
     @JavascriptInterface public boolean setSetting(String k, String json) { s.prefs.put(k, json); ui(() -> s.settingChanged(k)); return true; }
     @JavascriptInterface public boolean close() { ui(s::closePanel); return true; }
     /** 宿をまるごと開く（小窓のメニューの「ホーム」）。重ね窓を閉じて、小窓のアプリの画面を前に出す */
@@ -40,6 +42,8 @@ final class Bridge {
     @JavascriptInterface public boolean stopSpeak() { ui(s::stopSpeak); return true; }
     /** 12-21 v2.5 Android の音声認識（ボイスメモが混んだ時のスマホの文字起こし）。字は window.__ykHeard(字, 決まりか)、終わりは __ykListenEnd(わけ) */
     @JavascriptInterface public boolean listenStart(String lang) { ui(() -> s.listenStart(lang)); return true; }
+    /** 12-23 v3.4 マイクの様子（JSON {call, silenced, recs, fg, listening}）。声が届かない時の わけ に使う */
+    @JavascriptInterface public String micState() { return s.micState(); }
     @JavascriptInterface public boolean listenStop() { ui(s::listenStop); return true; }
     /** 12-21 v2.6 コピーした画像を読む（浮いている窓の WebView は貼りつけで画像を渡さないため）。{"type","b64","name"} か {"わけ"} */
     @JavascriptInterface public String clipImage() {
@@ -171,7 +175,21 @@ final class Bridge {
     @JavascriptInterface public boolean yubiMake(String k, String id, int no) { return key(k) && s.yubiStart(true, id, no); }
     @JavascriptInterface public boolean yubiOpen(String k, String id, int no) { return key(k) && s.yubiStart(false, id, no); }
     @JavascriptInterface public boolean yubiForget(String k, String id) { if (!key(k) || !FingerActivity.idOk(id)) return false; FingerActivity.forget(id); return true; }
-    // まだ無いもの（昔の小窓にあった通知・テレビ・通話の帯）。宿は「無い」と受け取って、ブラウザと同じ動きをする
+    // ---------- 12-23 端末に保存（中身は SaveBox）。1つ目は合言葉。返事の頭が ! なら わけ、空なら「この端末では使えない」（saveChunk だけは 空＝よし）
+    private final SaveBox save;
+    @JavascriptInterface public String saveBegin(String k, String name, String mime, String size) { return key(k) ? save.begin(name, mime, size) : ""; }
+    @JavascriptInterface public String saveChunk(String k, String id, String at, String b64) { return key(k) ? save.chunk(id, at, b64) : "!宿の頁からだけ"; }
+    @JavascriptInterface public String saveEnd(String k, String id) { return key(k) ? save.end(id) : "!宿の頁からだけ"; }
+    @JavascriptInterface public boolean saveDrop(String k, String id) { return key(k) && save.drop(id); }
+    // ---------- 12-23 v3.4 🔔 知らせるアプリ（中身は NotiBox。スマホの中だけ）。どれも1つ目は LINE と同じ合言葉。許可の画面は lineAccess
+    private NotiBox noti() { return NotiBox.get(s); }
+    @JavascriptInterface public String notiState(String k) { return key(k) ? noti().state() : ""; }
+    @JavascriptInterface public String notiRead(String k) { return key(k) ? noti().read() : ""; }
+    @JavascriptInterface public boolean notiPick(String k, String pkg) { return key(k) && noti().pick(pkg); }
+    @JavascriptInterface public boolean notiDrop(String k, String pkg) { return key(k) && pkg != null && noti().drop(pkg); }
+    @JavascriptInterface public boolean notiClear(String k) { return key(k) && noti().clear(); }
+    @JavascriptInterface public boolean notiOpen(String k, String id) { if (!key(k)) return false; ui(() -> { String r = noti().open(id); android.util.Log.i("KOMADO", "KOMADO_NOTI open " + r); if (r.isEmpty()) s.tell("そのアプリが開けなかったよ"); else s.closePanel(); }); return true; }
+    // まだ無いもの（昔の小窓にあったテレビ・通話の帯）と、合言葉のない昔の通知の口（いつも空）。宿は「無い」と受け取って、ブラウザと同じ動きをする
     @JavascriptInterface public String notiList() { return "[]"; }
     @JavascriptInterface public boolean notiAllowed() { return false; }
     @JavascriptInterface public boolean tvAvailable() { return false; }

@@ -15,7 +15,7 @@
 // 話の帳（版2: 行に 部屋（開発・株・副業・日常・API）をしまう。前の話は同じ部屋だけ。部屋のない古い行は 開発）
 // 話の帳（版1）: チャットも声で話すも、話はここ1か所にしまう（横）。ほかの塊は 道具.話 から借りる
 // 話の帳（版6: 12-21 差し込む行にも 宛先・鈴（セツナの帳の手紙 id）を持たせる。どの入口でも同じセツナの話を出すため）
-土台.塊を登録({ 名前: '話の帳', 版: 'v16', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた', '文書の返事'] }, function (道具) {
+土台.塊を登録({ 名前: '話の帳', 版: 'v17', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた', '文書の返事'] }, function (道具) {
   var 上限 = 500, 雑談の上限 = 200, 招待の上限 = 300, 裏の上限 = 200; // 裏の行は別に数える（本当の話の500行を押し出さない）
   // 裏の行か: パソコンの愛莉の会話の写しに混ざる、仕組みの文。写しで入った行（道 '写し'）だけを見る。けんじが宿で打った言葉には当てない
   var 裏の知らせ = /^📨 /, 裏の頼み = /^\s*(?:(?:（返事の形[^）]*）\s*)?【文書の窓】|あなたは(?:メイン|話す係)の愛莉(?:（このチャットの名前は|が裏で建てた)|（自動[）・]|続き。\s*node 塊\/|<task-notification|\[SYSTEM NOTIFICATION|This session is being continued)/, 裏の英語 = /which you asked to be notified about,\s*is idle now|automated notice|not a message from a person/i;
@@ -26,7 +26,7 @@
   }
   function 表の(L) { return L.filter(function (x) { return !裏の行か(x); }); }
   function 招待か(x) { return /^招待\//.test(String(x.部屋 || '')); }
-  function 切る(L) { var 仕 = 0, 雑 = 0, 招 = 0, 裏 = 0, 出 = []; for (var i = L.length - 1; i >= 0; i--) if (L[i].部屋 === '雑談' ? ++雑 <= 雑談の上限 : 招待か(L[i]) ? ++招 <= 招待の上限 : 裏の行か(L[i]) ? ++裏 <= 裏の上限 : ++仕 <= 上限) 出.unshift(L[i]); return 出; }
+  function 切る(L) { var 仕 = 0, 雑 = 0, 招 = 0, 裏 = 0, 出 = []; for (var i = L.length - 1; i >= 0; i--) if (L[i].部屋 === '雑談' ? ++雑 <= 雑談の上限 : L[i].問 && !L[i].答 ? true : 招待か(L[i]) ? ++招 <= 招待の上限 : 裏の行か(L[i]) ? ++裏 <= 裏の上限 : ++仕 <= 上限) 出.unshift(L[i]); return 出; }
   var 行々 = 道具.しまう.読む('行々', []);
   if (!Array.isArray(行々)) 行々 = [];
   var 書く時計 = null;
@@ -119,6 +119,14 @@
       if (行々.length > 上限) 行々 = 切る(行々); 書く(); 入れた.forEach(出したい);
       道具.掲示板.出す(道具.合図.話が増えた, { まとめて: true, 部屋たち: 新.map(function (x) { return String(x.部屋 || '開発'); }) });
       return 新.length;
+    },
+    // 版17（12-23）: id の決まった行を置く（質問の返事）。もう同じ id があれば何もしない。更 は 行の時のまま＝ほかの端末で答えた分（更 が新しい）を 上書きしない
+    置く: function (新) {
+      新 = (Array.isArray(新) ? 新 : []).filter(function (x) { return x && /^[0-9A-Za-z_-]{6,40}$/.test(String(x.id)) && x.文 && !行々.some(function (y) { return y.id === x.id; }); }); if (!新.length) return 0;
+      var 部屋たち = {}; 新.forEach(function (x) { var y = Object.assign({ 状態: '', 手紙: '', 裏: false }, x); y.時 = +y.時 || Date.now(); y.更 = y.時; 行々.push(y); 出したい(y.id); 部屋たち[String(y.部屋 || '開発')] = 1; });
+      行々 = 行々.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return ((a[0].時 || 0) - (b[0].時 || 0)) || (a[1] - b[1]); }).map(function (a) { return a[0]; });
+      if (行々.length > 上限) 行々 = 切る(行々); 書く();
+      道具.掲示板.出す(道具.合図.話が増えた, { まとめて: true, 部屋たち: Object.keys(部屋たち) }); return 新.length;
     },
     全部: function () { return 表の(行々); }
   }));

@@ -1,3 +1,4 @@
+// どこでもマイク（版3 12-23）: 声が届いていない時の札（わけ と もう一度）も、灰色の字と同じ所に出す
 // どこでもマイク（版2 12-23 けんじ「1回書いた後、2回目が出なかったりする。絶対いつでも呼び出せるように」「マイクの部品違いがいろんなところにある」）:
 //   ・出なかったわけ: 欄が一度でも見えなくなる（巻いて外へ出る・窓が下がる）と 🎤 を隠し、戻しても出し直していなかった。目は欄に残ったままなので、同じ欄をさわっても合図（focusin）が鳴らない。
 //     キーボードで画面が低くなると、欄の右下のすみごと画面の外へ落ちてもいた
@@ -7,8 +8,8 @@
 //   宿の中の字を打つ欄（textarea・ふつうの文字の欄。古い塊の影の中も）にさわると、欄の右下に 🎤。押すとその欄に 宿のマイク（入力欄の 声を付ける。話しているそばから灰色の字・止めると字に）。
 //   自分の 🎤 をもう持っている欄（チャット・メモ・ボード・絵日記 = data-マイクあり）と、合言葉・数字・日付の欄、絵文字1つ用のせまい欄には出さない（data-マイクなし でも出さない）。
 //   設定: しまう 'どこでもマイク' = false で出さない（⚙ の 宿のこと）
-土台.塊を登録({ 名前: 'どこでもマイク', 版: 'v2', 道具: ['入力', 'しまう', '知らせ', '部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
-  var 玉 = null, 吹 = null, 今の欄 = null, 次の欄 = null, 声々 = new WeakMap(), 見張り = 0, 見えない = 0, 前の余白 = null, 大 = 44;
+土台.塊を登録({ 名前: 'どこでもマイク', 版: 'v3', 道具: ['入力', 'しまう', '知らせ', '部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+  var 玉 = null, 吹 = null, 今の欄 = null, 次の欄 = null, 声々 = new WeakMap(), 見張り = 0, 見えない = 0, 前の余白 = null, 大 = 44, 札たち = new WeakMap();
   function 使うか() { return 道具.しまう.読む('どこでもマイク', true) !== false; }
   function 文字の欄か(e) {
     if (!e || e.nodeType !== 1 || e.disabled || e.readOnly) return false;
@@ -22,13 +23,13 @@
     玉 = 道具.部品.マイク(document.body, { 肌: 'dm-玉', 押す: function () {
       var e = 今の欄; if (!e) return;
       var 声 = 声々.get(e);
-      if (!声) { try { 声 = 道具.入力.声を付ける(e, null, { 仮: 吹, 変わった: 玉を描く }); } catch (x) { 道具.知らせ.出す('🎤 ' + (x.message || x)); return; } 声々.set(e, 声); }
+      if (!声) { try { 声 = 道具.入力.声を付ける(e, null, { 仮: 吹, 変わった: 玉を描く, 光る玉: function () { return 今の欄 === e ? 玉 : null; }, 浮く札: function (x) { 札たち.set(e, x); setTimeout(置く, 0); } }); } catch (x) { 道具.知らせ.出す('🎤 ' + (x.message || x)); return; } 声々.set(e, 声); }
       声.押す(); 置く();
     } }); 玉.hidden = true;
     吹 = document.createElement('div'); 吹.className = '土台-仮 dm-吹'; 吹.hidden = true; document.body.insertBefore(吹, 玉);
   }
   function 玉を描く() { // 声 は欄ごと、玉は1つ。いま付いている欄の様子だけを映す
-    var 録 = 録ってる(今の欄); 玉.setAttribute('data-録る', 録 ? '1' : ''); 玉.title = 録 ? 'とめる' : '声で書く'; 玉.setAttribute('aria-label', 録 ? '声で書くのを止める' : '声で書く');
+    var 録 = 録ってる(今の欄); var 声 = 今の欄 && 声々.get(今の欄); 玉.setAttribute('data-録る', 録 ? '1' : ''); 玉.setAttribute('data-開く', 声 && 声.開いてるか() ? '1' : ''); 玉.setAttribute('data-届かず', 声 && 声.届かないか() ? '1' : ''); 玉.title = 録 ? 'とめる' : '声で書く'; 玉.setAttribute('aria-label', 録 ? '声で書くのを止める' : '声で書く');
     if (!録 && 次の欄) { var e = 次の欄; 次の欄 = null; setTimeout(function () { if (e.isConnected) 見せる(e); }, 0); }
   }
   // 欄の「見えている所」: 親の巻く箱・窓のへり・キーボードで切れた残り
@@ -57,8 +58,10 @@
     if (!a) { 玉.hidden = true; 吹.hidden = true; return; }
     var L = x + 'px', T = y + 'px'; if (玉.style.left !== L) 玉.style.left = L; if (玉.style.top !== T) 玉.style.top = T;
     if (玉.hidden) 玉.hidden = false;
-    吹.style.left = Math.max(4, Math.min(window.innerWidth - 264, a.左)) + 'px';
-    if (a.上 > 60) { 吹.style.top = 'auto'; 吹.style.bottom = Math.round(window.innerHeight - a.上 + 4) + 'px'; } else { 吹.style.bottom = 'auto'; 吹.style.top = Math.round(a.下 + 4) + 'px'; }
+    [吹, 札たち.get(e)].forEach(function (p) {
+      if (!p) return; p.style.left = Math.max(4, Math.min(window.innerWidth - 284, a.左)) + 'px';
+      if (a.上 > 90) { p.style.top = 'auto'; p.style.bottom = Math.round(window.innerHeight - a.上 + 4) + 'px'; } else { p.style.bottom = 'auto'; p.style.top = Math.round(a.下 + 4) + 'px'; }
+    });
   }
   function 色を写す(e) {
     var c = getComputedStyle(e), 地 = c.backgroundColor, 透 = /^rgba\(/.test(地) && parseFloat(地.split(',')[3]) < .5; // すけた欄は宿の面の色で
@@ -78,7 +81,7 @@
   }
   // 出ている間だけ、欄について行く（キーボード・窓の動き・字が増えた時）。欄がなくなったら・長く見えなければ休む（さわれば また出る）
   function 見回る() {
-    if (document.hidden) return; if (今の欄 && !今の欄.isConnected && 録ってる(今の欄)) 声々.get(今の欄).止める(); // 欄が片づけられた: 止めて、話した字は メモ へ（入力欄がする）
+    if (document.hidden) return; if (今の欄 && !今の欄.isConnected && 録ってる(今の欄)) 声々.get(今の欄).止める(); // 欄が片づけられた: 止めて、話した字は ホワイトボード へ（入力欄がする）
     置く();
     if (!今の欄 || (!今の欄.isConnected && !録ってる(今の欄))) { やめる(); return; }
     見えない = 玉.hidden ? 見えない + 1 : 0; if (見えない > 200 && !録ってる(今の欄)) やめる();

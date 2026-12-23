@@ -6,11 +6,12 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v31', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v34', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
   function LINE(名, 引数) { return window.__ykLineKey ? 呼ぶ(名, [String(window.__ykLineKey)].concat(引数)) : undefined; }
+  var 知らせの聞き手 = [];
   function タブで(url) { var w = window.open(url, '_blank', 'noopener'); return w !== null; }
   var 口 = {
     ある: function () { return !!橋(); },
@@ -41,12 +42,22 @@
       if (橋() && 呼ぶ('copy', [String(t)]) !== undefined) return Promise.resolve(true);
       return navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(String(t)).then(function () { return true; }, function () { return false; }) : Promise.resolve(false);
     },
+    // 電池（12-23 小窓 v3.4 の ecoState）: {量, 充電}。まだない小窓・ブラウザでは null
+    電池: function () { var v = 読む(呼ぶ('ecoState'), null); return v && +v.level > 0 ? { 量: +v.level, 充電: v.charging === true } : null; },
     // 閉じる: 一つ窓（小窓の浮く窓）で ✕ を押したとき。小窓を後ろへ下げる
     閉じる: function () { return 呼ぶ('close') !== undefined; },
-    // 版4: お知らせ（NotiService）。一覧は新しい順の [{app,title,text,when}]。中身はスマホの中だけ
-    通知の一覧: function () { var a = 読む(呼ぶ('notiList'), []); return Array.isArray(a) ? a : []; },
-    通知を開く: function (i, when) { return 呼ぶ('openNoti', [+i || 0, String(when || '')]) !== undefined; },
-    通知の許可: function () { var v = 呼ぶ('notiAllowed'); return v === undefined ? null : !!v; },
+    // 🔔 知らせるアプリ（12-23 小窓 v3.4 の NotiBox）。使うのは アプリの知らせ の塊だけ。LINE と同じ合言葉を1つ目に付ける。中身はスマホの中だけ
+    通知が選べる: function () { var b = 橋(); return !!(b && typeof b.notiState === 'function' && window.__ykLineKey); },
+    通知の様子: function () { var v = 読む(LINE('notiState', []) || null, null) || {}; return { allowed: v.allowed === true, apps: (Array.isArray(v.apps) ? v.apps : []).map(function (x) { return { pkg: String(x.pkg), label: String(x.label || x.pkg).slice(0, 40) }; }) }; },
+    通知を読む: function () { var a = 読む(LINE('notiRead', []) || null, []); return (Array.isArray(a) ? a : []).map(function (x) { return { id: String(x.id), pkg: String(x.pkg || ''), app: String(x.app || ''), title: String(x.title || ''), text: String(x.text || ''), when: +x.when || 0 }; }); },
+    通知のアプリを足す: function (pkg) { return LINE('notiPick', [String(pkg)]) === true; },
+    通知のアプリを外す: function (pkg) { return LINE('notiDrop', [String(pkg)]) === true; },
+    通知を片づける: function () { return LINE('notiClear', []) === true; },
+    通知を開く: function (id) { return LINE('notiOpen', [String(id)]) === true; },
+    通知の許可を開く: function () { return LINE('lineAccess', []) === true; },
+    // 知らせが来たら(fn): 選んだアプリか LINE の通知が届いた時 fn({pkg, app, 鳴らす, 部屋, 選んだ})。題・文・人の名前は入らない。何人でも聞ける。
+    //   鳴らす = 声を出してよいか（マナーモード・おやすみ・通話中・音なしの通知・出しっぱなしの通知は false）。LINE（pkg が jp.naver.line.android）は 部屋の印 と、選んだ人か も。中身だけ替わった時は fn(null)
+    知らせが来たら: function (fn) { if (typeof fn !== 'function') return false; 知らせの聞き手.push(fn); window.__ykKita = function (e) { 知らせの聞き手.forEach(function (f) { try { f(e || null); } catch (x) { } }); }; return true; },
     // 版8: マイクの許可。宿が許可を求める直前に、アプリのランタン（重ねて表示）に ms だけ隠れてもらう（Android の「オーバーレイを検出」よけ）
     一時隠れる: function (ms) { return 呼ぶ('hideOverlay', [Math.max(1000, Math.min(30000, +ms || 8000))]) !== undefined; },
     マイクの許可: function () { var v = 呼ぶ('micAllowed'); return v === undefined ? null : !!v; },
@@ -64,7 +75,7 @@
     LINEを開く: function (id) { return LINE('lineOpen', [String(id)]) === true; },
     LINEの許可: function () { return LINE('lineAccess', []) === true; },
     LINEの知らせ: function (fn) { window.__ykLine = typeof fn === 'function' ? function () { try { fn(); } catch (e) { } } : null; return true; },
-    // 版31（12-23 石ころの指紋）: 使うのは 石ころ の塊だけ。合言葉は LINE と同じ。様子: 'ok'・'none'（端末に指紋の登録なし）・'no'（使えない端末）・''（まだない小窓）
+    // 版34（12-23 石ころの指紋）: 使うのは 石ころ の塊だけ。合言葉は LINE と同じ。様子: 'ok'・'none'（端末に指紋の登録なし）・'no'（使えない端末）・''（まだない小窓）
     指紋の様子: function () { var b = 橋(); return b && typeof b.yubiState === 'function' ? String(LINE('yubiState', []) || '') : ''; },
     // 指紋(作るか, id) → { id, 値 }（32バイト）。だめな時は Error（わけ つき。端末の鍵が消えていた時は 消えた: true）
     指紋: function (作る, id) { return new Promise(function (ok, ng) {
@@ -80,6 +91,60 @@
     吹き出し: function (だれ, 文) { return 呼ぶ('say', [String(だれ || '愛莉'), String(文 || '')]) !== undefined; },
     // 通話の帯（版5）: 声で話している間、アプリが通知に「通話終了・ミュート」を出す（橋の callState。まだない橋では何もしない）。押されたら __ykCall('hangup'|'mute') で戻る
     通話中: function (b, 名, 消音中, 受け) { window.__ykCall = b && typeof 受け === 'function' ? function (a) { try { 受け(String(a)); } catch (e) { } } : null; return 呼ぶ('callState', [!!b, String(名 || '愛莉'), !!消音中]) !== undefined; }
+  };
+  // 版32（12-23 けんじ「これ、動画とか写真とかダウンロードできるようにできるかな」）: 端末に保存。宿じゅうの「💾 保存」はここ1つ。
+  //   端末に保存({名, 中: Blob か 住所, 進み(割合)?}) → Promise<{所: '写真'|'動画'|'ダウンロード'|'ブラウザ', 字}>。だめな時は {わけ}
+  //   ・次の小窓から: 橋の saveBegin / saveChunk / saveEnd に切れごとに渡す（合言葉 __ykLineKey を持つ宿の頁だけ）。写真は 写真アプリ、動画は 動画の「冒険者の宿」へ
+  //   ・それより前の小窓: 門の /_hozon に2時間だけ預けて、その住所を端末の「ダウンロード」に渡す（小窓の入れ直しは要らない）　・ブラウザ: ふつうのダウンロード
+  var 保存中 = 0, 型の表 = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', heic: 'image/heic', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', pdf: 'application/pdf', txt: 'text/plain' };
+  道具.小窓.用事(function () { return 保存中 > 0; });
+  function 名と型(名, 型) {
+    名 = String(名 || '').split(/[\/]/).pop().replace(/[\u0000-\u001f\u007f:*?"<>|]/g, '').replace(/^[.\s]+/, '').trim() || '宿の物'; 型 = String(型 || '').split(';')[0].toLowerCase();
+    var m = /\.([A-Za-z0-9]{2,5})$/.exec(名), 尾 = m ? m[1].toLowerCase() : '', 尾の型 = 型の表[尾] || ''; if (!型 || 型 === 'application/octet-stream') 型 = 尾の型 || 'application/octet-stream';
+    // 名の終わりと中身の形がちがう時は、中身に合わせる（送る時に jpg へ直した HEIC など。ちがうままだと写真アプリが開けない）
+    if (尾の型 !== 型 && (尾の型 || !尾)) { var 新 = Object.keys(型の表).filter(function (k) { return 型の表[k] === 型; })[0]; if (新) 名 = (尾 ? 名.slice(0, -尾.length - 1) : 名) + '.' + 新; }
+    if (名.length > 90) { var d = 名.lastIndexOf('.'); 名 = d > 0 && 名.length - d < 7 ? 名.slice(0, 84) + 名.slice(d) : 名.slice(0, 90); }
+    return { 名: 名, 型: 型 };
+  }
+  function 休む(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function 押して落とす(url, 名) { var a = document.createElement('a'); a.href = url; a.download = 名; a.rel = 'noopener'; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); }
+  function 字にする(b) { return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { ng({ わけ: '中身を読めない' }); }; r.readAsDataURL(b); }); }
+  // 橋で書く。返事の頭が ! なら わけ。null を返したら、この端末では橋が使えない（門の道へ）
+  function 橋で保存(b, 名, 型, 進み) {
+    if (!橋() || typeof 橋().saveBegin !== 'function' || !window.__ykLineKey) return Promise.resolve(null);
+    var 幅 = 786432, 番 = LINE('saveBegin', [名, 型, String(b.size)]), 位 = 0;
+    if (typeof 番 !== 'string' || !番) return Promise.resolve(null); if (番.charAt(0) === '!') return Promise.reject({ わけ: 番.slice(1) });
+    function やめる(e) { LINE('saveDrop', [番]); throw e; }
+    function 次() {
+      if (位 >= b.size) { var r = LINE('saveEnd', [番]); if (typeof r !== 'string' || !r || r.charAt(0) === '!') throw { わけ: r ? r.slice(1) : '書き終われなかった' }; return { 所: r }; }
+      return 字にする(b.slice(位, 位 + 幅)).then(function (t) { var r = LINE('saveChunk', [番, String(位), t]); if (r !== '') throw { わけ: typeof r === 'string' && r ? r.slice(1) : '途中で止まった' }; 位 = Math.min(b.size, 位 + 幅); 進み(位 / b.size); return 休む(0).then(次); });
+    }
+    return Promise.resolve().then(次).catch(やめる);
+  }
+  // 門に2時間だけ預けて、端末の「ダウンロード」に渡す（3切れずつ。切れごとに3回まで送り直す）
+  function 門で保存(b, 名, 型, 進み) {
+    if (location.protocol !== 'https:' && !/^(localhost|127\.)/.test(location.hostname) || /github\.io$/.test(location.hostname)) return Promise.reject({ わけ: '次の小窓から使えるよ' });
+    if (b.size > 200e6) return Promise.reject({ わけ: '今の小窓では200MBまで。次の小窓からは もっと大きい物も入るよ' });
+    var 幅 = 1500000, 全 = Math.ceil(b.size / 幅), 次番 = 0, 済 = 0, u = new Uint8Array(16); crypto.getRandomValues(u);
+    var 代 = Array.prototype.map.call(u, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    function 送る(i, 回) {
+      return fetch('/_hozon?代=' + 代 + '&番=' + i + '&全=' + 全 + '&型=' + encodeURIComponent(型), { method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'manual', headers: { 'Content-Type': 'application/octet-stream' }, body: b.slice(i * 幅, (i + 1) * 幅) }).then(function (r) {
+        if (r.type === 'opaqueredirect') throw { わけ: '本人確認が切れた。宿を開き直してね', 止: true };
+        if (r.status === 404 || r.status === 405) throw { わけ: '次の小窓から使えるよ', 止: true };
+        if (!r.ok) return r.json().then(null, function () { return {}; }).then(function (j) { throw { わけ: String(j.わけ || '門 ' + r.status).slice(0, 80), 止: r.status < 500 || r.status === 507 }; });
+      }).catch(function (e) { if (e && e.止 || 回 >= 2) throw e && e.わけ ? e : { わけ: '電波が切れたみたい' }; return 休む(1200 * (回 + 1)).then(function () { return 送る(i, 回 + 1); }); });
+    }
+    function 一本() { if (次番 >= 全) return; return 送る(次番++, 0).then(function () { 済++; 進み(済 / 全); return 一本(); }); }
+    return Promise.resolve(一本()).then(function () { return Promise.all([一本(), 一本(), 一本()]); }).then(function () { 押して落とす(location.origin + '/_hozon/' + 代 + '/' + encodeURIComponent(名), 名); return { 所: 'ダウンロード', 渡した: true }; }); // 1切れ目が置けてから、残りを3本で
+  }
+  口.端末に保存 = function (o) {
+    var 進み = function (p) { if (o.進み) try { o.進み(Math.max(0, Math.min(1, p))); } catch (e) { } };
+    保存中++;
+    return Promise.resolve(o.中).then(function (x) { if (x instanceof Blob) return x; if (!x) throw { わけ: 'まだ読めていないよ' }; return fetch(String(x)).then(function (r) { if (!r.ok) throw { わけ: '中身を読めなかった' }; return r.blob(); }, function () { throw { わけ: '中身を読めなかった' }; }); }).then(function (b) {
+      if (!b.size) throw { わけ: '中身が空っぽ' }; var k = 名と型(o.名, o.型 || b.type);
+      if (!橋()) { var u = URL.createObjectURL(b); 押して落とす(u, k.名); setTimeout(function () { URL.revokeObjectURL(u); }, 120000); 進み(1); return { 所: 'ブラウザ', 字: '「' + k.名 + '」を保存したよ（ダウンロードの中）' }; }
+      return 橋で保存(b, k.名, k.型, 進み).then(function (r) { return r || 門で保存(b, k.名, k.型, 進み); }).then(function (r) { r.字 = r.渡した ? '端末のダウンロードに渡したよ。終わるとお知らせが出るよ' : r.所 === 'ダウンロード' ? '端末のダウンロードの「冒険者の宿」に保存したよ' : r.所 + 'の「冒険者の宿」に保存したよ'; return r; });
+    }).then(function (r) { 保存中--; return r; }, function (e) { 保存中--; throw e && e.わけ ? e : { わけ: String(e && e.message || e).slice(0, 60) }; });
   };
   道具.小窓.預ける(口);
 
@@ -118,15 +183,15 @@
   // ⚙ 設定の「小窓」の段: 小窓アプリの設定も、宿の設定の窓1つから変える（鍵は橋の一覧の getSetting / setSetting）
   var 部 = 道具.部品;
   var 段 = 道具.設定.置く({ 名前: '小窓', 絵: '📱', 見えた: 小窓の段を描く });
-  var 入切 = [['hanashi', '🗨 おしゃべり'], ['handsFree', '🎙 ハンズフリー'], ['earOnly', '🎧 イヤホンのときだけ鳴らす'], ['eco', '🔋 節電（浮かぶ子は ときどきだけ動く。小窓 v3.2 から）']];
+  var 入切 = [['hanashi', '🗨 おしゃべり'], ['handsFree', '🎙 ハンズフリー'], ['earOnly', '🎧 イヤホンのときだけ鳴らす']];
   // 版16（12-21 ケンジ「宿で音が出ない。設定では鳴る様にしてあるはず」）: 🎵 BGM・🔊 声で読む・💭 ひとりごと は、前は小窓アプリの設定に書くだけで
   //   宿のどこも読んでいなかった。宿じゅうの入り切り（しまう 共/音:BGM・音:読む・音:ひとりごと）にして、BGM・チャット・マスコットが読む。
   //   ブラウザ（Chrome）でもこの段に出す。小窓では、アプリに覚えていた入り切りを開いた時に1回うつす（決めた物が宿でも効く）
-  var 音の入切 = [['BGM', 'bgm', '🎵 BGM（部屋の曲）'], ['読む', 'voice', '🔊 返事を声で読む'], ['ひとりごと', 'tweet', '💭 ひとりごとを声でも言う'], ['さわった', '', '👆 マスコットやみんなを さわった時に、声で言う']];
+  var 音の入切 = [['BGM', 'bgm', '🎵 BGM（部屋の曲）'], ['読む', 'voice', '🔊 返事を声で読む'], ['LINE', '', '💚 LINEが来たら 声で知らせる（選んだ人は名前も。中身は読まない）'], ['ひとりごとの声', '', '💭 ひとりごとを声でも言う', false], ['さわった', '', '👆 マスコットやみんなを さわった時に、声で言う']];
   if (橋()) { var 前の小窓 = 口.設定ぜんぶ() || {}; 音の入切.forEach(function (x) { var v = x[1] ? 前の小窓[x[1]] : null; if (v === 'true' || v === 'false') v = v === 'true'; if (typeof v === 'boolean' && 道具.しまう.共に読む('音:' + x[0], null) === null) 道具.しまう.共に書く('音:' + x[0], v); }); }
   function 音の段(段) {
     部.見出し(段, '音');
-    音の入切.forEach(function (x) { 部.スイッチ(段, { 字: x[2], 値: 道具.しまう.共に読む('音:' + x[0], true) !== false, 変わる: function (b) { 道具.しまう.共に書く('音:' + x[0], b); if (橋() && x[1]) 道具.小窓.設定を書く(x[1], b); } }); });
+    音の入切.forEach(function (x) { 部.スイッチ(段, { 字: x[2], 値: 道具.しまう.共に読む('音:' + x[0], x[3] !== false) !== false, 変わる: function (b) { 道具.しまう.共に書く('音:' + x[0], b); if (橋() && x[1]) 道具.小窓.設定を書く(x[1], b); } }); });
     部.空(段, '音はこの入口（' + (橋() ? '小窓' : 'このブラウザ') + '）だけの決まり。ブラウザは、宿のどこかを1回押すと鳴りはじめるよ。');
   }
   var 動く子たち = [['止まった絵', ''], ['愛莉・星空ドレス', '愛莉_星空ドレス_'], ['愛莉・スタークウェーサー', '愛莉_スタークウェーサー_'], ['奈央・メイド服', '奈央_メイド服_'], ['セツナ', 'セツナ_'], ['ミスト・アオザイ', 'ミスト_アオザイ_']];
@@ -206,15 +271,14 @@
   function 小窓の段を描く() {
     段.innerHTML = '';
     音の段(段);
-    if (!橋()) { 部.空(段, '小窓アプリの中で開くと、ここで小窓の設定（浮かぶ子の数や大きさ・節電）も変えられるよ。'); return; }
+    if (!橋()) { 部.空(段, '小窓アプリの中で開くと、ここで小窓の設定（浮かぶ子や大きさ）も変えられるよ。'); return; }
     var 今 = 道具.小窓.設定ぜんぶ() || {};
     部.見出し(段, '入れる・切る');
     入切.forEach(function (x) { 部.スイッチ(段, { 字: x[1], 値: !!今[x[0]], 変わる: function (b) { 道具.小窓.設定を書く(x[0], b); } }); });
+    部.ボタン(段, { 字: '節電（マスコットの動きなど）', 絵: '🔋', 押す: function () { 道具.設定.開く('節電'); } });
     部.見出し(段, '浮かぶ子');
     var 子の帯 = 部.帯(段);
     ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].forEach(function (n) { var b = 部.ボタン(子の帯, { 字: n, 形: '小', 押す: function () { 道具.小窓.設定を書く('mascot', n); 動く子にする(覚えた服(n)); 小窓の段を描く(); } }); if (今.mascot === n) b.setAttribute('aria-current', 'true'); });
-    var 数の帯 = 部.帯(段); 部.様子(数の帯, '数');
-    [1, 2, 3, 4].forEach(function (n) { var b = 部.ボタン(数の帯, { 字: String(n), 形: '小', 押す: function () { 道具.小窓.設定を書く('mascotCount', n); 小窓の段を描く(); } }); if (+今.mascotCount === n) b.setAttribute('aria-current', 'true'); });
     var 大の帯 = 部.帯(段); 部.様子(大の帯, '大きさ ' + Math.round((今.mascotScale || 1) * 100) + '%（🎀 マスコットの大きさと同じ）');
     [['小さく', -0.25], ['大きく', 0.25]].forEach(function (x) { 部.ボタン(大の帯, { 字: x[0], 形: '小', 押す: function () { var v = Math.max(0.7, Math.min(4, Math.round(((+今.mascotScale || 1) + x[1]) * 100) / 100)); 道具.小窓.設定を書く('mascotScale', v); 宿へ大きさ(v); } }); });
     // 版14（12-21 ケンジ「マスコットを動くモーションの子から選べるように。たまに歩いたり寝たり」）: 動く子（絵/動く服 の透明な動画）
@@ -241,7 +305,7 @@
     var 開いている = function () {
       if (根.hasAttribute('data-話す')) return true;
       var m = document.querySelector('.土台-メニュー'); if (m && !m.hidden) return true;
-      return !!document.querySelector('[data-窓]:not([hidden])');
+      return !!document.querySelector('[data-窓]:not([hidden]),body>.部-選び'); // 版29: 選ぶ札（「何を作る？」など）だけが出ている間も 小窓は開いたまま
     };
     // 版27（12-23 電池）: 小窓を閉じている間は、宿を休ませる（土台の「宿の休み」）。開く・全画面になる（data-小窓 が外れる）時は その場で起こす
     var 出ていない = function () { return 根.hasAttribute('data-小窓') && !温め中 && !開いている(); }, 休みを見る = function () { if (出ていない()) 道具.小窓.休み.閉じた(出ていない); else 道具.小窓.休み.起きる(); };
@@ -286,6 +350,7 @@
     札を知らせる();
     new MutationObserver(見張る).observe(根, { attributes: true, attributeFilter: ['data-話す'] });
     new MutationObserver(見張る).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+    new MutationObserver(function (a) { if (a.some(function (x) { return Array.prototype.some.call(x.removedNodes, function (n) { return n.classList && n.classList.contains('部-選び'); }); })) 見張る(); }).observe(document.body, { childList: true });
     // 版26（12-23 けんじ「移動した位置になるように」）: 灯の高さは1つの値。宿の中で指で動かした時だけ、その場でアプリへ渡す
     //   （前は閉じるたびに宿の灯の高さを測って返していたので、⚙ を先に開いた時などに 古い高さへ戻ることがあった）
     window.__ykAkari = function (y, 全) { var l = 灯(); if (l && l.高さにする && y != null) l.高さにする(y, 全); return true; };

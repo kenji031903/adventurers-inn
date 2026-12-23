@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * v2.8（12-22 ケンジ「特定の人だけ宿のチャットにラインを映すことってできる？」）: LINE の通知を読む係。
- * 読むのは LINE の通知だけ（ほかのアプリの通知は中を見ないで捨てる）。文をしまうのは、ケンジが選んだ人の分だけ（LineBox）。
+ * 読むのは LINE と、けんじが 🔔 で選んだアプリ（v3.4 NotiBox）の通知だけ。ほかのアプリの通知は中を見ないで捨てる。LINE の文をしまうのは、けんじが選んだ人の分だけ（LineBox）。
  * 通知を消したり、返事をしたり、押したりはしない（読むだけ。だから LINE の既読は付かない）。
  */
 public final class NotiService extends NotificationListenerService {
@@ -29,7 +29,7 @@ public final class NotiService extends NotificationListenerService {
 
     @Override public void onListenerConnected() {
         self = this; Log.i("KOMADO", "KOMADO_LINE connected");
-        scan();
+        scan(null);
         LineBox.get(this).changed();
     }
     @Override public void onListenerDisconnected() {
@@ -38,14 +38,46 @@ public final class NotiService extends NotificationListenerService {
     }
     @Override public void onDestroy() { self = null; super.onDestroy(); }
 
-    @Override public void onNotificationPosted(StatusBarNotification s) {
-        if (!isLine(s)) return;
-        try { Parsed p = parse(s); if (p != null) LineBox.get(this).take(p); } catch (Exception e) { Log.w("KOMADO", "KOMADO_LINE parse " + e.getClass().getSimpleName()); }
+    @Override public void onNotificationPosted(StatusBarNotification s) { post(s, true); }
+    private void post(StatusBarNotification s, boolean fresh) {
+        if (isLine(s)) {
+            try { Parsed p = parse(s); if (p != null) LineBox.get(this).take(p, fresh, fresh && rings(s)); } catch (Exception e) { Log.w("KOMADO", "KOMADO_LINE parse " + e.getClass().getSimpleName()); }
+            return;
+        }
+        if (s == null || s.getNotification() == null || !NotiBox.get(this).picked(s.getPackageName())) return; // 選んでいないアプリは、中を見ないで捨てる
+        try {
+            boolean ring = fresh && rings(s);
+            if ((s.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) == 0) { NotiBox.get(this).take(s, ring, fresh); return; }
+            main.postDelayed(() -> { if (!hasChild(s)) NotiBox.get(this).take(s, ring, fresh); }, 1500); // 束ねの通知: 中の1つずつが来るならそちらで足りる。束ねだけを出すアプリもあるので、少し待って見る
+        } catch (Exception e) { Log.w("KOMADO", "KOMADO_NOTI " + e.getClass().getSimpleName()); }
+    }
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean hasChild(StatusBarNotification s) {
+        try { for (StatusBarNotification o : getActiveNotifications()) if (o.getGroupKey().equals(s.getGroupKey()) && !o.getKey().equals(s.getKey()) && (o.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) == 0) return true; } catch (Exception ignored) { }
+        return false;
     }
 
-    /** いま通知の欄に残っている LINE を見直す（つながった時・人を選んだ時。重なりは LineBox がよける） */
-    void scan() {
-        try { StatusBarNotification[] a = getActiveNotifications(); if (a != null) for (StatusBarNotification s : a) onNotificationPosted(s); } catch (Exception ignored) { }
+    /** 声で知らせてよい通知か: 出しっぱなしの物・音なしの通知・おやすみモードで止めている物・マナーモード・通話中 は だめ */
+    private boolean rings(StatusBarNotification s) {
+        if (NotiBox.still(s)) return false;
+        try {
+            android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+            if (am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL || am.getMode() == android.media.AudioManager.MODE_IN_CALL || am.getMode() == android.media.AudioManager.MODE_IN_COMMUNICATION) return false;
+            Ranking r = new Ranking(); RankingMap m = getCurrentRanking();
+            if (m != null && m.getRanking(s.getKey(), r)) { int i = r.getImportance(); if (!r.matchesInterruptionFilter() || (i >= android.app.NotificationManager.IMPORTANCE_NONE && i < android.app.NotificationManager.IMPORTANCE_DEFAULT)) return false; }
+        } catch (Exception ignored) { }
+        return true;
+    }
+    /** 通知を読む許可があるか。あるのに Android がつないでいない時は、つなぎ直しを頼む */
+    static boolean wake(android.content.Context c) {
+        boolean ok = LineBox.allowed(c);
+        if (ok && self == null) try { requestRebind(new android.content.ComponentName(c, NotiService.class)); } catch (Exception ignored) { }
+        return ok;
+    }
+
+    /** いま通知の欄に残っている物を見直す（つながった時＝全部・人を選んだ時＝LINE・アプリを選んだ時＝そのアプリ。重なりは箱がよける。声は出さない） */
+    void scan(String pkg) {
+        try { StatusBarNotification[] a = getActiveNotifications(); if (a != null) for (StatusBarNotification s : a) if (pkg == null || pkg.equals(s.getPackageName()) || (LINE.equals(pkg) && isLine(s))) post(s, false); } catch (Exception ignored) { }
     }
 
     // ---------- 通知 → 部屋と文

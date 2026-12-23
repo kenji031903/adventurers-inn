@@ -16,9 +16,13 @@
   var 道具;
   function 正装か(n) { return !!(正 && 正.有る(n)); }
   // 使う子の絵を読んでから描く
-  function 揃えて(名々, 中) { return (正 ? 正.用意(名々) : Promise.resolve()).then(中); }
+  // 宿の5人は 立ち絵で描く。絵が読めなかった時は 丸い絵で代わりにせず、描くのをやめる（次に開いた時に もう一度。12-23 夜 けんじ「アイコンのところをキャラ絵をベースに」）
+  function 揃えて(名々, 中) { return (正 ? 正.用意(名々) : Promise.resolve()).then(function () { var 無 = 正 && 名々.filter(function (n) { return 正.人[n] && !正.有る(n); }); if (無 && 無.length && !出方.丸でもよい) throw new Error('立ち絵が読めない: ' + 無.join('・')); return 中(); }); }
+  var 出方 = g0.四コマの出方 || { 丸でもよい: false }, 宿の名 = ''; // 宿の名 = 絵に入れる名前（空なら入れない。12-23 夜 けんじ「外しとこうか」）
+  var 人間 = g0.うちの人間; if (!人間 && typeof require === 'function') 人間 = require('./うちの人間.js');
+  var 主 = 'うちの人間'; function 主か(n) { return n === 主 || n === 'けんじ'; } // けんじ は、絵の中では いつも「うちの人間」
   var 幅 = 1080, 高 = 1440, 線 = 顔.線, 塗 = 顔.塗, 引 = 顔.引, 丸 = 顔.丸, 字体 = '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Kosugi Maru","Noto Sans JP",sans-serif';
-  var 名の色 = { 愛莉: '#2f7d5b', 奈央: '#33507f', ミスト: '#7b67a8', ヒナタ: '#6f7c1f', セツナ: '#2d7f95', ゴウ: '#b5452a', ロジ: '#46617a', スイ: '#8d7526' }, 旅 = { ゴウ: 1, ロジ: 1, スイ: 1 };
+  var 名の色 = { 愛莉: '#2f7d5b', 奈央: '#33507f', ミスト: '#7b67a8', ヒナタ: '#6f7c1f', セツナ: '#2d7f95', ゴウ: '#b5452a', ロジ: '#46617a', スイ: '#8d7526', うちの人間: '#a8503f', けんじ: '#a8503f' }, 旅 = { ゴウ: 1, ロジ: 1, スイ: 1 };
   function 書(g, t, x, y, 大, 色, 揃, 太) { g.font = (太 || 700) + ' ' + 大 + 'px ' + 字体; g.fillStyle = 色 || 線; g.textAlign = 揃 || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
   function 角丸(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   // 日本語の折り返し: 言葉の切れ目で、行の長さがそろうように折る（短い ひらがな・数え方・句読点は 前の言葉に付ける）
@@ -120,7 +124,7 @@
     var 板 = 'M ' + (x + 8) + ' ' + (y + 2) + ' L ' + (x + w * 0.4) + ' ' + y + ' L ' + (x + w - 6) + ' ' + (y + 3) + ' L ' + (x + w) + ' ' + (y + h * 0.42) + ' L ' + (x + w - 7) + ' ' + (y + h - 1) + ' L ' + (x + w * 0.55) + ' ' + (y + h + 1) + ' L ' + (x + 5) + ' ' + (y + h - 2) + ' L ' + x + ' ' + (y + h * 0.55) + ' Z'; g.save(); g.translate(7, 7); 塗(g, 板, '#c9c6d0', 0); g.restore(); 塗(g, 板, '#fff', 6);
     g.save(); 顔.道(g, 板); g.clip(); [[0.2, 0.0], [0.5, 4], [0.8, -3]].forEach(function (q, a) { 引(g, 'M ' + (x + 14) + ' ' + (y + h * q[0]) + ' C ' + (x + w * 0.3) + ' ' + (y + h * q[0] + 7 + q[1]) + ' ' + (x + w * 0.6) + ' ' + (y + h * q[0] - 7) + ' ' + (x + w - 14) + ' ' + (y + h * q[0] + q[1]), 2, '#dcd9e2'); }); g.restore(); [[14, 13], [w - 15, 14], [13, h - 13], [w - 16, h - 14]].forEach(function (q) { 丸(g, x + q[0], y + q[1], 4, 線, 0); });
     var cx = x + 42; 字.forEach(function (c, a) { g.save(); g.translate(cx + 幅々[a] / 2, y + h / 2 + 2 + Math.sin(a * 2.4) * 2.2); g.rotate(Math.sin(a * 1.9 + 1) * 0.035); g.font = '900 ' + s + 'px ' + 字体; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 11; g.strokeStyle = '#fff'; g.strokeText(c, 0, 0); g.fillStyle = 線; g.fillText(c, 0, 0); g.restore(); cx += 幅々[a]; });
-    var ty = y + h / 2 + 4, 右 = 幅 - 24; 書(g, '冒険者の宿', 右, ty, 28, '#4b4850', 'right', 900); g.font = '900 28px ' + 字体; var lw = g.measureText('冒険者の宿').width, kx = 右 - lw - 48; 丸(g, kx, ty, 9, '#fff', 5); 引(g, 'M ' + (kx + 9) + ' ' + ty + ' L ' + (kx + 36) + ' ' + ty + ' M ' + (kx + 27) + ' ' + ty + ' L ' + (kx + 27) + ' ' + (ty + 9) + ' M ' + (kx + 35) + ' ' + ty + ' L ' + (kx + 35) + ' ' + (ty + 9), 5, 線);
+    var ty = y + h / 2 + 4, 右 = 幅 - 24, lw = 0; if (宿の名) { 書(g, 宿の名, 右, ty, 28, '#4b4850', 'right', 900); g.font = '900 28px ' + 字体; lw = g.measureText(宿の名).width + 12; } var kx = 右 - lw - 36; 丸(g, kx, ty, 9, '#fff', 5); 引(g, 'M ' + (kx + 9) + ' ' + ty + ' L ' + (kx + 36) + ' ' + ty + ' M ' + (kx + 27) + ' ' + ty + ' L ' + (kx + 27) + ' ' + (ty + 9) + ' M ' + (kx + 35) + ' ' + ty + ' L ' + (kx + 35) + ' ' + (ty + 9), 5, 線);
     if (kx - 30 > x + w + 50) { var a0 = x + w + 26, a1 = kx - 28; 引(g, 'M ' + a0 + ' ' + ty + ' L ' + a1 + ' ' + ty, 3, '#8f8c97'); var m = (a0 + a1) / 2; 塗(g, 'M ' + (m - 13) + ' ' + ty + ' L ' + m + ' ' + (ty - 9) + ' L ' + (m + 13) + ' ' + ty + ' L ' + m + ' ' + (ty + 9) + ' Z', '#fff', 3); 丸(g, a0, ty, 4, '#8f8c97', 0); 丸(g, a1, ty, 4, '#8f8c97', 0); } g.restore();
   }
   function 作り話か(本) { return !!(本.作り話 || !本.種 || /^作り話/.test(本.種)); }
@@ -136,17 +140,18 @@
   // 掲示板風・グループチャット風: 言葉は 本.言（または 本.レス）[{だれ, 言葉, 表情, 返, 時}] があればそれ、無ければ4コマの言葉を順に並べる
   function レス々(本) { var a = 本.言 && 本.言.length ? 本.言 : 本.レス; return (a && a.length ? a : 本.コマ.reduce(function (a, k) { return a.concat(k.言); }, [])).slice(0, 10); }
   function 横の行(g, 文, 大, 幅さ) { g.font = '700 ' + 大 + 'px ' + 字体; return String(文).split('\n').reduce(function (a, t) { return a.concat(折る(function (x) { return g.measureText(x).width; }, t, 幅さ, 4) || 切る(t, Math.floor(幅さ / 大))); }, []); }
-  function 丸い顔(g, r, x, y, 半, 地) { g.save(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.fillStyle = 地; g.fill(); g.clip(); if (正装か(r.だれ)) 正.描く(g, r.だれ, r.表情 || 'ふつう', x, y - 半 * 1.16, 半 * 2.06, 0); else 顔.描く(g, r.だれ, r.表情 || 'ふつう', x, y + 半 * 0.1, 半 * 0.7, { 向: 1, 印: false }); g.restore(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.lineWidth = 5; g.strokeStyle = 名の色[r.だれ]; g.stroke(); }
+  function 名(n) { return 主か(n) ? 主 : n; }
+  function 丸い顔(g, r, x, y, 半, 地) { g.save(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.fillStyle = 地; g.fill(); g.clip(); if (主か(r.だれ)) { var hk = 半 / 124; 人間.描く(g, r.表情 || 'ふつう', x, y + 218 * hk, hk, { 姿: '下げ' }); } else if (正装か(r.だれ)) 正.描く(g, r.だれ, r.表情 || 'ふつう', x, y - 半 * 1.16, 半 * 2.06, 0); else 顔.描く(g, r.だれ, r.表情 || 'ふつう', x, y + 半 * 0.1, 半 * 0.7, { 向: 1, 印: false }); g.restore(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.lineWidth = 5; g.strokeStyle = 名の色[r.だれ]; g.stroke(); }
   // 高さが 1440（X で切れない上限の 3:4）に入るまで、字と間を少しずつ小さくする
   function 収める(測る) { for (var k = 1; ; k -= 0.04) { var m = 測る(k); if (m.高 <= 高 || k < 0.7) return m; } }
   function 掲示板(c, 本) {
-    var レ = レス々(本), g = c.getContext('2d'), W = 幅, 頭 = 214, 足 = 20, だれ々 = レ.map(function (r) { return r.だれ; }).filter(function (n, i, a) { return a.indexOf(n) === i; }), 旅数 = だれ々.filter(function (n) { return 旅[n]; }).length;
+    var レ = レス々(本), g = c.getContext('2d'), W = 幅, 頭 = 214, 足 = 20, だれ々 = レ.map(function (r) { return r.だれ; }).filter(function (n, i, a) { return a.indexOf(n) === i; }), 旅数 = だれ々.filter(function (n) { return 旅[n]; }).length, 主も = だれ々.some(主か);
     var m = 収める(function (k) { var 大 = Math.round(40 * k), 行高 = 大 * 1.34, 段 = レ.map(function (r) { g.font = '700 32px ' + 字体; var 前 = r.返 ? g.measureText('＞' + r.返).width + 12 : 0, L = 横の行(g, r.言葉, 大, W - 24 - 184 - 前); return { L: L, 前: 前, h: Math.max(134 * k, 74 * k + L.length * 行高 + 6) }; }); return { k: k, 大: 大, 行高: 行高, 段: 段, 高: 頭 + 足 + 段.reduce(function (a, q) { return a + q.h; }, 0) }; });
     c.width = W; c.height = Math.round(Math.max(810, m.高)); g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; var 余り = Math.max(0, c.height - m.高) / レ.length;
-    g.fillStyle = '#efe6d2'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#4a2f1a'; g.fillRect(0, 0, W, 82); 書(g, '冒険者の宿　みんなの掲示板', 36, 42, 32, '#fff3dc'); 書(g, '書いているのは、AIたち', W - 36, 43, 24, '#fff3dc', 'right');
-    for (var s = 46; s > 30; s -= 2) { g.font = '900 ' + s + 'px ' + 字体; if (g.measureText(本.題).width <= W - 76) break; } 書(g, 本.題, 36, 136, s, '#b3261e', 'left', 900); 書(g, ['レス ' + レ.length, '宿の子 ' + (だれ々.length - 旅数) + '人'].concat(旅数 ? '旅の人 ' + 旅数 + '人' : [], 本.一言 ? 'けんじ 不在' : [], 本.添え || []).join('　・　'), 38, 185, 24, '#7a6a55');
+    g.fillStyle = '#efe6d2'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#4a2f1a'; g.fillRect(0, 0, W, 82); 書(g, (宿の名 ? 宿の名 + '　' : '宿の') + 'みんなの掲示板', 36, 42, 32, '#fff3dc'); 書(g, '書いているのは、AIたち', W - 36, 43, 24, '#fff3dc', 'right');
+    for (var s = 46; s > 30; s -= 2) { g.font = '900 ' + s + 'px ' + 字体; if (g.measureText(本.題).width <= W - 76) break; } 書(g, 本.題, 36, 136, s, '#b3261e', 'left', 900); 書(g, ['レス ' + レ.length, '宿の子 ' + (だれ々.length - 旅数 - (主も ? 1 : 0)) + '人'].concat(旅数 ? '旅の人 ' + 旅数 + '人' : [], 主も ? '人間 1人' : 本.一言 ? '人間 不在' : [], 本.添え || []).join('　・　'), 38, 185, 24, '#7a6a55');
     var y = 頭; レ.forEach(function (r, i) { var q = m.段[i], h = q.h + 余り, 半 = Math.min(54, (134 * m.k - 18) / 2), cy = y + (h - 8) / 2; g.fillStyle = i % 2 ? '#fbf6ea' : '#fffdf7'; g.fillRect(24, y, W - 48, h - 8); 丸い顔(g, r, 90, cy, 半, '#e6dcc6');
-      var 名高 = 36 * m.k, ty = cy - (名高 + q.L.length * m.行高) / 2 + 名高 / 2 + 1; 書(g, String(i + 1), 168, ty, 24, '#8a7a64'); 書(g, r.だれ, 206, ty, 28, 名の色[r.だれ], 'left', 900); var nx = 222 + g.measureText(r.だれ).width; if (旅[r.だれ]) { 書(g, '旅の人', nx, ty + 1, 21, '#a08f78'); nx += g.measureText('旅の人').width + 16; } if (r.時) 書(g, r.時, nx, ty + 1, 22, '#a08f78');
+      var 名高 = 36 * m.k, ty = cy - (名高 + q.L.length * m.行高) / 2 + 名高 / 2 + 1; 書(g, String(i + 1), 168, ty, 24, '#8a7a64'); 書(g, 名(r.だれ), 206, ty, 28, 名の色[r.だれ], 'left', 900); var nx = 222 + g.measureText(名(r.だれ)).width; if (旅[r.だれ]) { 書(g, '旅の人', nx, ty + 1, 21, '#a08f78'); nx += g.measureText('旅の人').width + 16; } if (r.時) 書(g, r.時, nx, ty + 1, 22, '#a08f78');
       q.L.forEach(function (t, a) { var yy = ty + 名高 / 2 + m.行高 * (a + 0.5); if (!a && r.返) 書(g, '＞' + r.返, 162, yy, 32, '#2f62b5'); 書(g, t, 168 + (a ? 0 : q.前) - (/^[「『]/.test(t) ? m.大 * 0.45 : 0), yy, m.大, '#2d2018'); }); y += h; });
     return Promise.resolve(c);
   }
@@ -154,20 +159,25 @@
     var レ = レス々(本), g = c.getContext('2d'), W = 幅, 頭 = 102, 足 = 22, 旅も = レ.some(function (r) { return 旅[r.だれ]; }), 時も = レ.some(function (r) { return r.時; });
     var m = 収める(function (k) { var 大 = Math.round(42 * k), 行高 = 大 * 1.3, 詰 = 36 * k, 段 = レ.map(function (r) { var L = 横の行(g, r.言葉, 大, W - 180 - 60 - (時も ? 120 : 46)), 吹w = Math.max.apply(null, L.map(function (t) { return g.measureText(t).width; })) + 60, 吹h = L.length * 行高 + 詰; return { L: L, w: 吹w, 吹h: 吹h, h: Math.max(38 * k + 吹h + 24 * k, 134 * k) }; }); return { k: k, 大: 大, 行高: 行高, 詰: 詰, 段: 段, 高: 頭 + 28 + 足 + 段.reduce(function (a, q) { return a + q.h; }, 0) }; });
     c.width = W; c.height = Math.round(Math.max(810, m.高)); g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; var 余り = Math.max(0, c.height - m.高) / レ.length;
-    g.fillStyle = '#cfe0d8'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#fffdf7'; g.fillRect(0, 0, W, 頭 - 3); g.fillStyle = '#d8d0c0'; g.fillRect(0, 頭 - 3, W, 3); 書(g, 旅も ? '宿と旅のみんな（8）' : '宿のみんな（5）', 40, 51, 40, '#2d2018', 'left', 900); 書(g, '冒険者の宿', W - 40, 53, 26, '#8a7a64', 'right');
-    var y = 頭 + 28; レ.forEach(function (r, i) { var q = m.段[i], 半 = 56 * m.k, by = y + 38 * m.k; 丸い顔(g, r, 96, y + 半 + 2, 半, '#fff'); 書(g, r.だれ, 178, y + 16 * m.k, 28, 名の色[r.だれ], 'left', 900); if (旅[r.だれ]) { var nw = g.measureText(r.だれ).width; 書(g, '旅の人', 194 + nw, y + 16 * m.k + 1, 21, '#6b8076'); }
-      g.fillStyle = '#fffdf7'; g.beginPath(); g.moveTo(188, by + 12); g.lineTo(166, by + 20); g.lineTo(188, by + 38); g.closePath(); g.fill(); 角丸(g, 180, by, q.w, q.吹h, 28); g.fill();
-      q.L.forEach(function (t, a) { 書(g, t, 210 - (/^[「『]/.test(t) ? m.大 * 0.45 : 0), by + m.詰 / 2 + m.行高 * (a + 0.5), m.大, '#2d2018'); }); if (r.時) 書(g, r.時, 180 + q.w + 14, by + q.吹h - 16, 22, '#6b8076'); y += q.h + 余り; });
+    g.fillStyle = '#cfe0d8'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#fffdf7'; g.fillRect(0, 0, W, 頭 - 3); g.fillStyle = '#d8d0c0'; g.fillRect(0, 頭 - 3, W, 3); 書(g, (旅も ? '宿と旅のみんな' : '宿のみんな') + '（' + ((旅も ? 8 : 5) + (レ.some(function (r) { return 主か(r.だれ); }) ? 1 : 0)) + '）', 40, 51, 40, '#2d2018', 'left', 900); if (宿の名) 書(g, 宿の名, W - 40, 53, 26, '#8a7a64', 'right');
+    // うちの人間は 右がわ、宿の子と旅の人は 左がわ
+    var y = 頭 + 28; レ.forEach(function (r, i) {
+      var q = m.段[i], 半 = 56 * m.k, by = y + 38 * m.k, 右か = 主か(r.だれ), bx = 右か ? W - 180 - q.w : 180, 右端 = W - 188; 丸い顔(g, r, 右か ? W - 96 : 96, y + 半 + 2, 半, '#fff'); 書(g, 名(r.だれ), 右か ? W - 178 : 178, y + 16 * m.k, 28, 名の色[r.だれ], 右か ? 'right' : 'left', 900);
+      if (旅[r.だれ]) { var nw = g.measureText(r.だれ).width; 書(g, '旅の人', 194 + nw, y + 16 * m.k + 1, 21, '#6b8076'); }
+      g.fillStyle = 右か ? '#ffe3c2' : '#fffdf7'; g.beginPath(); if (右か) { g.moveTo(右端, by + 12); g.lineTo(右端 + 22, by + 20); g.lineTo(右端, by + 38); } else { g.moveTo(188, by + 12); g.lineTo(166, by + 20); g.lineTo(188, by + 38); } g.closePath(); g.fill(); 角丸(g, bx, by, q.w, q.吹h, 28); g.fill();
+      q.L.forEach(function (t, a) { 書(g, t, bx + 30 - (/^[「『]/.test(t) ? m.大 * 0.45 : 0), by + m.詰 / 2 + m.行高 * (a + 0.5), m.大, '#2d2018'); }); if (r.時) 書(g, r.時, 右か ? bx - 14 : bx + q.w + 14, by + q.吹h - 16, 22, '#6b8076', 右か ? 'right' : 'left'); y += q.h + 余り;
+    });
     return Promise.resolve(c);
   }
   function 場面を描く(c, b) { return b.形 === 'グループ' ? グループ(c, b) : b.形 === '掲示板' ? 掲示板(c, b) : 描く(c, b); }
   // 一場面: 広間に、名を挙げた子たちがそろって並ぶ横長の絵（1200×675）。だれ は 名前か [名前, 表情]
   function 一場面(c, だれ) {
+    var 前 = だれ.filter(function (q) { return 主か([].concat(q)[0]); })[0]; だれ = だれ.filter(function (q) { return !主か([].concat(q)[0]); }); // うちの人間は、みんなの前に小さく立つ（まわりから見張られている形）
     var W = 1200, H = 675, 中 = (だれ.length - 1) / 2, 間隔 = Math.min(228, 1100 / だれ.length), g; c.width = W; c.height = H; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.save(); g.scale(1.55, 1.55); 部屋(g, 0, 0, W / 1.55, H / 1.55, ['山', '村', '野原']); g.restore();
-    だれ.map(function (n, i) { return i; }).sort(function (a, b) { return Math.abs(b - 中) - Math.abs(a - 中); }).forEach(function (i) { var q = [].concat(だれ[i]); if (正装か(q[0])) return 正.描く(g, q[0], q[1] || 'にこ', W / 2 + (i - 中) * 間隔, 262 + Math.abs(i - 中) * 12, 236, 0); 顔.描く(g, q[0], q[1] || 'にこ', W / 2 + (i - 中) * 間隔, 395 + Math.abs(i - 中) * 10, 104, { 向: i < 中 ? 1 : i > 中 ? -1 : 0, 印: false }); }); return Promise.resolve(c);
+    だれ.map(function (n, i) { return i; }).sort(function (a, b) { return Math.abs(b - 中) - Math.abs(a - 中); }).forEach(function (i) { var q = [].concat(だれ[i]); if (正装か(q[0])) return 正.描く(g, q[0], q[1] || 'にこ', W / 2 + (i - 中) * 間隔, 262 + Math.abs(i - 中) * 12, 236, 0); 顔.描く(g, q[0], q[1] || 'にこ', W / 2 + (i - 中) * 間隔, 395 + Math.abs(i - 中) * 10, 104, { 向: i < 中 ? 1 : i > 中 ? -1 : 0, 印: false }); }); if (前) { 前 = [].concat(前); 人間.描く(g, 前[1] || 'きょとん', W / 2, H + 26, 0.62, { 姿: 前[2] || '下げ' }); } return Promise.resolve(c);
   }
   // 絵が見えない人のための説明（X の代わりの字）
-  function 替わりの字(本, 型) { var 並 = 型 === true ? '掲示板' : 型 || 本.形, 横 = 並 === '掲示板' || 並 === 'グループ'; return ((並 === '掲示板' ? '掲示板の絵' : 並 === 'グループ' ? 'グループチャットの絵' : '4コマ漫画') + '「' + 本.題 + '」。' + (横 ? レス々(本).map(function (r) { return r.だれ + '「' + String(r.言葉).replace(/\n/g, '').replace(/「/g, '『').replace(/」/g, '』') + '」'; }).join(' ') : 本.コマ.map(function (k) { return k.言.map(function (r) { return r.だれ + '「' + r.言葉 + '」'; }).join(' '); }).join(' → '))).slice(0, 300); }
+  function 替わりの字(本, 型) { var 並 = 型 === true ? '掲示板' : 型 || 本.形, 横 = 並 === '掲示板' || 並 === 'グループ'; return ((並 === '掲示板' ? '掲示板の絵' : 並 === 'グループ' ? 'グループチャットの絵' : '4コマ漫画') + '「' + 本.題 + '」。' + (横 ? レス々(本).map(function (r) { return 名(r.だれ) + '「' + String(r.言葉).replace(/\n/g, '').replace(/「/g, '『').replace(/」/g, '』') + '」'; }).join(' ') : 本.コマ.map(function (k) { return k.言.map(function (r) { return 名(r.だれ) + '「' + r.言葉 + '」'; }).join(' '); }).join(' → '))).slice(0, 300); }
   var 列の名 = function (本) { return (本.言 || []).concat(本.レス || [], (本.コマ || []).reduce(function (a, k) { return a.concat(k.言 || []); }, [])).map(function (r) { return r.だれ; }); }, 読んで = function (f) { return function (c, 本) { return 揃えて(列の名(本), function () { return f(c, 本); }); }; };
-  g0.四コマの絵 = { 描く: 読んで(描く), 掲示板: 読んで(掲示板), グループ: 読んで(グループ), 場面を描く: 読んで(場面を描く), 一場面: function (c, だれ) { return 揃えて(だれ.map(function (q) { return [].concat(q)[0]; }), function () { return 一場面(c, だれ); }); }, 替わりの字: 替わりの字, 作り話か: 作り話か, 小物: Object.keys(小物) }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
+  g0.四コマの絵 = { 描く: 読んで(描く), 掲示板: 読んで(掲示板), グループ: 読んで(グループ), 場面を描く: 読んで(場面を描く), 一場面: function (c, だれ) { return 揃えて(だれ.map(function (q) { return [].concat(q)[0]; }), function () { return 一場面(c, だれ); }); }, 替わりの字: 替わりの字, 版: 2, 出方: 出方, 作り話か: 作り話か, 小物: Object.keys(小物) }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
