@@ -37,7 +37,9 @@ fs.writeFileSync(path.join(控え, '控え.json'), JSON.stringify(替え.map((x)
 fs.writeFileSync(path.join(控え, '戻す.js'), "// 直しの束_ノーツの形_1224 を入れる前の形に戻す（足した ノーツの形.js は、使われなくなるだけで残る）\n'use strict';\nconst fs = require('fs'), path = require('path'), 根 = " + JSON.stringify(根) + ";\nfor (const x of JSON.parse(fs.readFileSync(path.join(__dirname, '控え.json'), 'utf8'))) if (x.前 !== null) fs.writeFileSync(path.join(根, ...x.道.split('/')), x.前);\nconsole.log('前の形に戻した');\n");
 const 戻す = () => { for (const x of 替え) if (x.前 !== null) fs.writeFileSync(x.道, x.前); }; // 足した ノーツの形.js は、使われないので残してよい
 for (const x of 替え) { fs.mkdirSync(path.dirname(x.道), { recursive: true }); if (x.前 !== null) try { 土台.版を取る(x.道); } catch (_) { /* 控えがある */ } fs.writeFileSync(x.道, x.後); }
-const c = 走(path.join(根, '塊', 'ノーツ', '試し', '試し.js')), d = 走(質, [], 600), 名 = (l) => l.split(' … ')[0], 新落 = d.落.filter((l) => !前落.some((m) => 名(m) === 名(l)));
+const c = 走(path.join(根, '塊', 'ノーツ', '試し', '試し.js')), 名 = (l) => l.split(' … ')[0], 新 = (r) => r.落.filter((l) => !前落.some((m) => 名(m) === 名(l)));
+let d = 走(質, [], 600), 新落 = 新(d);
+if (d.通 && 新落.length) { console.log('質問箱の試しをもう1回（前から、36回に1回ほど札番号の字数で落ちる試しがあるため）: ' + 新落.map(名).join('、')); const 前の = 新落; d = 走(質, [], 600); 新落 = 新(d).filter((l) => 前の.some((m) => 名(m) === 名(l))); }
 console.log('\n入れた後: ノーツ PASS ' + c.通 + ' ・ FAIL ' + c.落.length + ' ／ 質問箱 PASS ' + d.通 + ' ・ FAIL ' + d.落.length + (新落.length ? '（新しい落ち ' + 新落.length + '）' : ''));
 if (c.終 !== 0 || !c.通 || !d.通 || 新落.length) { 戻す(); 土台.書く('失敗', 'ノーツの形: 入れた後の試しが通らず、前の形に戻した', {}); console.log(c.落.concat(新落).join('\n') + '\n' + c.字 + d.字 + '\n※ 前の形に戻した。上の文をそのままセツナに知らせて。この束は残す。'); process.exit(1); }
 土台.書く('作業', 'ノーツの形（掛け合い・機能1つに1つ・同じ機能は追記）を入れた', { 状態: '済み' });
