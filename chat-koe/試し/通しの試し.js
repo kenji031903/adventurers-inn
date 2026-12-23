@@ -122,8 +122,8 @@ function 見る(名, ok, 補) { 結果.push({ 名, ok: !!ok }); console.log((ok 
 
     // 戻り止め 頼み12-4: 🔊 もう一度 → 読んでいる文が光る
     if (await 見え('.ch-部屋の行[data-部屋="愛莉"]').count()) { await 見え('.ch-部屋の行[data-部屋="愛莉"]').click(); await p.waitForTimeout(600); }
-    // 部屋がいくつもあるので、見えている相手の泡を1つ選んで印を付ける
-    await p.evaluate(() => { const e = [...document.querySelectorAll('.awa-行[data-だれ="相手"]')].find(e => e.offsetParent && e.querySelector('.awa-声')); if (e) e.setAttribute('data-試す', ''); });
+    // 部屋がいくつもあるので、見えている相手の泡を1つ選んで印を付ける（1223-2218 から早い返事は1文だけなので、2文以上の泡を選ぶ）
+    await p.evaluate(() => { const e = [...document.querySelectorAll('.awa-行[data-だれ="相手"]')].find(e => e.offsetParent && e.querySelector('.awa-声') && (e.querySelector('.awa-文').textContent.match(/[^。！？!?\n]+[。！？!?]*\n*|\n+/g) || []).length >= 2); if (e) e.setAttribute('data-試す', ''); });
     const 本 = await p.$('[data-試す] .awa-文');
     const 元の文 = await 本.evaluate(e => e.textContent);
     const 文の数 = (元の文.match(/[^。！？!?\n]+[。！？!?]*\n*|\n+/g) || []).length;

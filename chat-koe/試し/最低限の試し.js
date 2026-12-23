@@ -1,4 +1,4 @@
-// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|三|司|司声|切|外|窓|裏|束|左|約|設|卓|会|既|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|押|三|司|司声|切|外|窓|裏|束|左|約|設|卓|会|既|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
 // ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
@@ -105,6 +105,29 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     const 二 = await 端末(門, w === 390 ? 1280 : 390, 800), q = await 二.開く(); await チャットへ(q); await q.waitForTimeout(1500);
     for (const n of ['奈央', 'ヒナタ']) { await 部屋へ(q, n); const L = await 泡(q); 見る(幅名 + ' → 別の端末にも ' + n + ' との話', L.includes('けんじ:ただいま、' + n) && L.includes(n + ':' + 口調[n][1]), L); await 話す(q, 'つづきね'); 見る(幅名 + ' → 別の端末でも ' + n + ' は前の話を覚えている', ((門.すぐ[門.すぐ.length - 1] || {}).前 || []).some(x => x.文 === 'ただいま、' + n), (門.すぐ[門.すぐ.length - 1] || {}).前); }
     見る(幅名 + ' 話: 最後までまちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close(); await 二.ctx.close();
+  }
+  // ---------- 押: 泡の横の 🎩・↩・🔊 が 時刻の上に縦一列（12-23 けんじ）。短い1行でも となりの泡と重ならない・名前や泡にもかからない
+  if (!組 || 組 === '押') for (const [幅名, w, h] of [['スマホ', 390, 800], ['小さい小窓', 300, 480], ['小窓', 409, 885], ['タブレット', 800, 1000], ['パソコン', 1280, 800]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    const 門 = 門を作る(), 一 = await 端末(門, w, h), p = await 一.開く(); await チャットへ(p); const 頭 = 幅名 + ' 押す列: ';
+    const 測る = () => p.evaluate(() => {
+      const r = e => e.getBoundingClientRect(), 重 = (a, b) => a.left < b.right - .5 && b.left < a.right - .5 && a.top < b.bottom - .5 && b.top < a.bottom - .5;
+      const 行々 = [...document.querySelectorAll('.awa-行')].filter(e => e.offsetParent && e.querySelector('.awa-押し組')), 悪 = [];
+      行々.forEach((行, i) => {
+        const ボ = [...行.querySelectorAll('.awa-押し組 button')], R = ボ.map(r), 時 = r(行.querySelector('.awa-時')), 届 = 行.querySelector('.awa-届き'), 泡 = r(行.querySelector('.awa')), 名 = 行.querySelector('.awa-名'), 字 = 行.querySelector('.awa-文').textContent.slice(0, 8);
+        const 並 = ボ.map(b => b.textContent).join(''), 望 = 行.getAttribute('data-だれ') === '自分' ? /^🎩?↩$/ : /^🎩?↩🔊$/; if (!望.test(並)) 悪.push(字 + ' 並び ' + 並);
+        R.forEach((x, k) => { if (k && (Math.abs(x.left - R[0].left) > .5 || x.top < R[k - 1].bottom - .5)) 悪.push(字 + ' 縦一列でない'); if (Math.abs(x.width - R[0].width) > .5 || Math.abs(x.height - R[0].height) > .5 || x.width < 30 || x.height < 24) 悪.push(字 + ' 大きさ ' + x.width + 'x' + x.height); if (重(x, 泡)) 悪.push(字 + ' 泡に重なる'); if (名) { const g = document.createRange(); g.selectNodeContents(名); if (重(x, g.getBoundingClientRect())) 悪.push(字 + ' 名前に重なる'); } if (x.left < 0 || x.right > innerWidth) 悪.push(字 + ' 画面の外'); });
+        if (R[R.length - 1].bottom > (届 ? r(届) : 時).top + .5) 悪.push(字 + ' 時刻の上でない'); if (届 && r(届).bottom > 時.top + .5) 悪.push(字 + ' 既読と時刻の並び');
+        const 見た = ボ.map(b => { const c = getComputedStyle(b); return [c.borderTopWidth, c.backgroundColor, c.boxShadow, c.fontSize, c.opacity].join(); }); if (new Set(見た).size !== 1 || !/^0px,rgba\(0, 0, 0, 0\),none/.test(見た[0])) 悪.push(字 + ' 見た目 ' + 見た.join(' / '));
+        const 次 = 行々[i + 1]; if (次) [...次.querySelectorAll('.awa,.awa-顔,.awa-名,.awa-押し組 button')].forEach(e => { if (R.concat([時]).some(x => 重(x, r(e)))) 悪.push(字 + ' 次の泡に重なる'); });
+      });
+      return { 数: 行々.length, 悪: [...new Set(悪)], 高: 行々.map(e => Math.round(r(e).height)) };
+    });
+    門.返し = d => /長/.test(String(d.本文).slice(-12)) ? '長い返事だよ。'.repeat(14) : 'うん'; await 部屋へ(p, 'ミスト'); for (const t of ['うん', '長く話して', 'ね']) await 話す(p, t, 1500);
+    let v = await 測る(); 見る(頭 + '1対1: 短い泡も長い泡も 縦一列・重ならない', v.数 >= 6 && !v.悪.length, v); await 写す(p, '押_' + 幅名 + '_1対1');
+    await p.evaluate(() => { const b = [...document.querySelectorAll('.awa-押し組 button')].filter(e => e.offsetParent && e.textContent === '↩').pop(); b.click(); }); await p.waitForTimeout(300); 見る(頭 + '↩ を押すと 返信の札が出る', await p.locator('.nyu-話題[data-種="返信"]:visible').count() === 1);
+    if (await p.locator('.awa-押し組 button:visible', { hasText: '🎩' }).count()) { await p.locator('.awa-押し組 button:visible', { hasText: '🎩' }).last().click(); await p.waitForTimeout(700); 見る(頭 + '🎩 を押すと 円卓が開く', await p.locator('.et-面:visible').count() === 1); }
+    await チャットへ(p); for (const 部 of ['雑談', '三人']) { if (!await 部屋へ(p, 部)) { 見る(頭 + 部 + ' が開く', false); continue; } await 話す(p, 'やあ', 2500); await 話す(p, '長く話して', 2500); v = await 測る(); 見る(頭 + 部 + ': 縦一列・重ならない', v.数 >= 2 && !v.悪.length, v); await 写す(p, '押_' + 幅名 + '_' + 部); }
+    見る(頭 + '最後までまちがいなし', !p.誤.length, p.誤); await 一.ctx.close();
   }
   // ---------- 既: 既読は 相手が考え始めた時に付く（12-23 けんじ）。送信中 → 届いた → 既読。消えない。届かなければ付かずに もう一度送れる
   if (!組 || 組 === '既') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
