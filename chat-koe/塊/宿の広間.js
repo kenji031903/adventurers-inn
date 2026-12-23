@@ -53,7 +53,7 @@
 //   ・窓: あけたことを端末に覚えない。部屋を切りかえた時と、あけて3分たった時に閉まる。花びらは あけてから25秒でやむ（前は あいている間ずっと12枚が舞い、部屋ぜんぶを1秒60回描き直していた）
 //   ・回せる部屋の子: 動くのは一度に2人まで（話す・歩く が先。ほかの子は6秒ずつ順番に動き、待つ間は最後の絵のまま）。回している間はみんな止まる。動画は 動く絵 の 布 で出す
 //   ・回せる部屋の家具: 部屋の絵と同じ描き方の絵（絵/広間/立体/）。棚とカウンターは据えつけの箱（こちらを向かない）、敷物は床の絵と1枚に。動かしていない家具は この部屋に合う場所（立の席）に置き、歩く道・行き先も そこに合わせる
-土台.塊を登録({ 名前: '宿の広間', 版: 'v44', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v45', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -142,12 +142,98 @@
     var fs = 家具表.filter(function (f) { return f[7] > 0 && 床にあるか(f[0]); });
     塞ぎ狭 = fs.map(function (f) { var p = 位置(f[0]); return 足の四角(f[0], p.x, p.y, 立 ? 2 : 8); });
     塞ぎ広 = fs.map(function (f) { var p = 位置(f[0]), r = 足の四角(f[0], p.x, p.y, 立 ? 34 : 体の余白); r[1] -= 6; r[3] += 8; return r; });
-    塞ぎ = 塞ぎ広;
+    塞ぎ = 塞ぎ広; if (立) 立.図 = {};
   }
   塞ぎを作る();
+  // ---- 版45（12-23 けんじ「みんなキャラがさ、家具に若干干渉しやすい」）: 回せる部屋の 歩ける所。
+  //   子の絵は いつも見る人のほうを向くので、部屋を回すと 足もとを中心に 絵の幅の半分だけ どの向きへも張り出す。だから 家具（と壁）から、その子の服の幅の半分より近い所へは 行かせない・止まらせない。
+  //   ・余り(x, y, 半) … 床の点（px）が あとどれだけ離れているか（0 より下は 重なる）。　・立の図(半) … 20px の升目に1回だけ計算して、家具が動くまで使う（続きの広い所だけを 行き先にする。せまいすき間は 外れる）
+  var 升 = 20;
+  function 床へ(p) { return { x: p.x / W * 立W, y: (p.y - 立の頭) / 立の奥行き * 立D }; }
+  function 床から(x, y) { return { x: x / 立W * W, y: 立の頭 + y / 立D * 立の奥行き }; }
+  function 立の四角() {
+    if (立.図.四角) return 立.図.四角;
+    return 立.図.四角 = 家具表.filter(function (f) { return f[7] > 0 && 床にあるか(f[0]); }).map(function (f) {
+      var id = f[0], k = 大(id), q = 床へ(位置(id)), 品 = 立の絵か(id) ? 立の品[id] : null;
+      return 品 && 品.奥 ? { id: id, x: q.x, y: q.y, w: 品.幅 * k / 2, d: 品.奥 * k / 2 } : { id: id, x: q.x, y: q.y, w: 0, d: 0, 丸: Math.min(70, (品 ? 品.幅 * .28 : f[8] * .4) * k) }; // 植木・ランプは 子と同じ向きの1枚の絵なので、鉢の太さだけ
+    });
+  }
+  function 余り(x, y, 半, 抜き) {
+    var m = Math.min(x, 立W - x, y, 立D - y) - 半;
+    立の四角().forEach(function (b) { if (b.id === 抜き) return; var dx = Math.max(0, Math.abs(x - b.x) - b.w), dy = Math.max(0, Math.abs(y - b.y) - b.d); m = Math.min(m, Math.sqrt(dx * dx + dy * dy) - (b.丸 ? b.丸 + 半 * .7 : 半)); });
+    return m;
+  }
+  // その子の絵の幅の半分（床の px）。動く絵が出ていれば その縦横の比で、まだなら 止まった絵の幅で
+  function 体の半(c) {
+    var 半 = 0, g = c.幅 || {}; ['立つ', '歩く'].forEach(function (n) { 半 = Math.max(半, g[n] || 0); });
+    return ((半 || (parseFloat(c.体.style.width) || 100) / 2) * 立の倍 * (c.大 || 1)) + 5;
+  }
+  function 立の図(半) {
+    半 = Math.ceil(半 / 4) * 4; if (立.図[半]) return 立.図[半];
+    var 横 = Math.floor(立W / 升), 縦 = Math.floor(立D / 升), 図 = null, 元半 = 半;
+    for (var 回 = 0; 回 < 5; 回++, 半 *= .88) { // 家具が多くて 行ける所がせまい時は、少しずつゆるめる
+      var 値 = new Float32Array(横 * 縦), 組 = new Int16Array(横 * 縦), 多 = 0, 主 = 0, 番 = 0;
+      for (var i = 0; i < 値.length; i++) 値[i] = 余り((i % 横 + .5) * 升, (Math.floor(i / 横) + .5) * 升, 半);
+      for (i = 0; i < 値.length; i++) { if (値[i] < 0 || 組[i]) continue; var 山 = [i], 数 = 0; 組[i] = ++番; while (山.length) { var n = 山.pop(), gx = n % 横, gy = Math.floor(n / 横); 数++; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var x = gx + d[0], y = gy + d[1], m = y * 横 + x; if (x >= 0 && y >= 0 && x < 横 && y < 縦 && !組[m] && 値[m] >= 0) { 組[m] = 番; 山.push(m); } }); } if (数 > 多) { 多 = 数; 主 = 番; } }
+      図 = { 半: 半, 横: 横, 縦: 縦, 値: 値, 所: [] }; for (i = 0; i < 値.length; i++) if (組[i] === 主 && 主 && 値[i] >= 10) 図.所.push(i); // 通れても ぎりぎりの すき間には止まらない
+      if (多 > 値.length * .16) break;
+    }
+    return 立.図[元半] = 図;
+  }
+  function 升の点(図, n) { return { x: (n % 図.横 + .5) * 升, y: (Math.floor(n / 図.横) + .5) * 升 }; }
+  // いちばん近い 止まってよい所（床の px）。避 = ほかの子から離れる
+  function 立の空き(c, x, y, 避, 限) {
+    var 図 = 立の図(c ? 体の半(c) : 56), best = null, bd = 1e9;
+    図.所.forEach(function (n) { var p = 升の点(図, n), d = Math.sqrt((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y)); if (d >= bd || 限 && d > 限) return; if (避) d += 混み(c, p) * 3; if (d < bd) { bd = d; best = p; } });
+    return best && !(限 && bd > 限 * 1.5) ? best : null;
+  }
+  // ほかの子（いる所と、向かっている所）に どれだけ近すぎるか（px。0 なら あいている）
+  function 混み(c, p) {
+    var 多 = 0; 子表.forEach(function (d) { if (d === c || d.隠 || !d.板) return; var q = 床へ(d), 要る = (体の半(c) + 体の半(d)) * .95, 今 = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)); if (d.先) 今 = Math.min(今, Math.sqrt((d.先.x - p.x) * (d.先.x - p.x) + (d.先.y - p.y) * (d.先.y - p.y))); 多 = Math.max(多, 要る - 今); });
+    return 多;
+  }
+  // 当てもなく歩く先: 止まってよい所から、ほかの子と離れた所を選ぶ
+  function 立のぶらぶら(c) {
+    var 図 = 立の図(体の半(c)), 今 = 床へ(c), best = null, 点 = 1e9; if (!図.所.length) return 今;
+    for (var i = 0; i < 14; i++) { var p = 升の点(図, 図.所[Math.floor(Math.random() * 図.所.length)]), 悪 = 混み(c, p) * 4 + (Math.abs(p.x - 今.x) + Math.abs(p.y - 今.y) < 160 ? 60 : 0); if (悪 < 点) { 点 = 悪; best = p; if (悪 <= 0) break; } }
+    return best;
+  }
+  // 用のある家具の前: 横に3つの立ち位置から、空いている所
+  function 立の用(c, 名) {
+    var id = 場所の家具[名], b = 立の四角().filter(function (q) { return q.id === id; })[0], 半 = 立の図(体の半(c)).半, 案 = [], best = null, 点 = 1e9;
+    if (b) [-.55, 0, .55].forEach(function (u) { 案.push({ x: b.x + b.w * u, y: b.y + b.d + 半 + 16 }); });
+    else if (名 === '窓') [.2, .5, .8].forEach(function (u) { 案.push({ x: 立W * u, y: 半 + 16 }); }); else 案.push(床へ(場所の点(名)));
+    案.forEach(function (a) { var p = 立の空き(c, a.x, a.y, true, 150); if (!p) return; var 悪 = 混み(c, p) * 4 + Math.abs(p.x - a.x) + Math.abs(p.y - a.y) + Math.random() * 30; if (悪 < 点) { 点 = 悪; best = p; } });
+    return best;
+  }
+  // 道: 家具から離れた升を通る。どうしても近くを通る所は 長さを多く数えるので、すぐ離れる（ソファから立った時・押された所がせまい時）。抜き = 座りに行くソファ
+  function 立の道(c, p0, p1, 抜き) {
+    var 図 = 立の図(体の半(c)), 横 = 図.横, 縦 = 図.縦, 半 = 図.半, a = 床へ(p0), b = 床へ(p1);
+    function 余(x, y) { return 余り(x, y, 半, 抜き); }
+    function 重(m) { return m >= 0 ? 1 : m < 8 - 半 ? 60 : 1 - m / 半 * 9; }
+    function 線(x0, y0, x1, y1) { var d = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), n = Math.max(1, Math.ceil(d / 12)), 計 = 0; for (var i = 0; i < n; i++) 計 += 重(余(x0 + (x1 - x0) * (i + .5) / n, y0 + (y1 - y0) * (i + .5) / n)) * d / n; return 計; }
+    var 直 = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)); if (線(a.x, a.y, b.x, b.y) <= 直 * 1.001) return [p1];
+    function 番(p) { return Math.max(0, Math.min(縦 - 1, Math.floor(p.y / 升))) * 横 + Math.max(0, Math.min(横 - 1, Math.floor(p.x / 升))); }
+    var 始 = 番(a), 終 = 番(b), 距 = {}, 前 = {}, 開 = [始], 閉 = {}, 値 = {}; 距[始] = 0;
+    function 値を(n) { if (値[n] == null) { var p = 升の点(図, n); 値[n] = 重(抜き ? 余(p.x, p.y) : 図.値[n]); } return 値[n]; }
+    while (開.length) {
+      var bi = 0, bf = 1e9; for (var i = 0; i < 開.length; i++) { var q = 升の点(図, 開[i]), f = 距[開[i]] + Math.sqrt((q.x - b.x) * (q.x - b.x) + (q.y - b.y) * (q.y - b.y)); if (f < bf) { bf = f; bi = i; } }
+      var n = 開.splice(bi, 1)[0]; if (n === 終) break; 閉[n] = 1; var gx = n % 横, gy = Math.floor(n / 横);
+      for (var ey = -1; ey <= 1; ey++) for (var ex = -1; ex <= 1; ex++) {
+        var nx = gx + ex, ny = gy + ey, m = ny * 横 + nx; if (!ex && !ey || nx < 0 || ny < 0 || nx >= 横 || ny >= 縦 || 閉[m]) continue;
+        var nd = 距[n] + (ex && ey ? 1.414 : 1) * 升 * (値を(n) + 値を(m)) / 2; if (距[m] === undefined || nd < 距[m]) { 距[m] = nd; 前[m] = n; if (開.indexOf(m) < 0) 開.push(m); }
+      }
+    }
+    var 点 = [], k = 終; while (k !== 始 && k !== undefined) { 点.unshift(升の点(図, k)); k = 前[k]; } if (!点.length) return [p1]; 点[点.length - 1] = b; 点.unshift(a);
+    // 間引く: まっすぐ行っても 家具に近づかない所は 1本に
+    var 積 = [0]; for (i = 1; i < 点.length; i++) 積[i] = 積[i - 1] + 線(点[i - 1].x, 点[i - 1].y, 点[i].x, 点[i].y);
+    var 出 = [], j = 0; while (j < 点.length - 1) { var e = 点.length - 1; while (e > j + 1 && 線(点[j].x, 点[j].y, 点[e].x, 点[e].y) > (積[e] - 積[j]) * 1.01 + 1) e--; 出.push(e === 点.length - 1 ? p1 : 床から(点[e].x, 点[e].y)); j = e; }
+    return 出;
+  }
   function 塞がり(x, y) { for (var i = 0; i < 塞ぎ.length; i++) { var r = 塞ぎ[i]; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return true; } return false; }
   function 見通し(x0, y0, x1, y1) { var d = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), n = Math.max(1, Math.ceil(d / 6)); for (var i = 0; i <= n; i++) if (塞がり(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }
-  function 近い空き(x, y) {
+  function 近い空き(x, y, c) {
+    if (立) { var f3 = 床へ({ x: x, y: y }), 図3 = 立の図(c ? 体の半(c) : 56), q3 = 余り(f3.x, f3.y, 図3.半) >= 8 ? f3 : 立の空き(c, f3.x, f3.y); return q3 ? 床から(q3.x, q3.y) : { x: x, y: y }; }
     if (!塞がり(x, y)) return { x: x, y: y };
     var best = null, bd = 1e9;
     for (var dy = -80; dy <= 80; dy += 4) for (var dx = -140; dx <= 140; dx += 4) {
@@ -159,7 +245,8 @@
   }
   // 道: まっすぐ見通せればそのまま。だめなら 12px の升目で A*（宿の fif道 と同じ）して、見通せる点だけに間引く
   var 格 = 12, 上端 = 700, 列 = Math.ceil(W / 格), 行 = Math.ceil((H - 上端) / 格);
-  function 道(x0, y0, x1, y1) {
+  function 道(x0, y0, x1, y1, c) {
+    if (立 && c) return 立の道(c, { x: x0, y: y0 }, { x: x1, y: y1 });
     塞ぎ = 塞ぎ広; var r = 道を探す(x0, y0, x1, y1);
     if (!r) { 塞ぎ = 塞ぎ狭; r = 道を探す(x0, y0, x1, y1); }
     塞ぎ = 塞ぎ広;
@@ -498,7 +585,7 @@
     if (y < 壁のy(x) + 8) return;
     var c = 選んだ子; 選ぶ(null); if (c.話し中) 話しおわり(c);
     その場で止める(c); しぐさ(c, ''); c.座 = false; 席を立つ(c); 放す(c);
-    歩く(c, 寄せる(x, y), function () { 待つ(c, 6 + Math.random() * 6, function () { 次の行い(c); }); });
+    歩く(c, 寄せる(x, y, c), function () { 待つ(c, 6 + Math.random() * 6, function () { 次の行い(c); }); });
   });
   var 吹 = 作る('div', '広-吹', 根); 吹.hidden = true;
 
@@ -538,7 +625,8 @@
     var p = 配置, 左 = -p.x0 / p.k, 右 = (p.見幅 - p.x0) / p.k, 上 = -p.ty / p.k, 下 = (p.vh - p.ty) / p.k;
     return { 左: Math.max(60, 左 + 50), 右: Math.min(W - 60, 右 - 50), 上: Math.max(930, 上 + 160), 下: Math.min(1700, 下 - 30) };
   }
-  function 寄せる(x, y) {
+  function 寄せる(x, y, c) {
+    if (立) return 近い空き(x, y, c);
     var v = 見える床();
     if (v.左 < v.右) x = Math.max(v.左, Math.min(v.右, x));
     y = Math.max(壁のy(x) + 8, Math.min(H - 6, y));
@@ -694,28 +782,33 @@
   // hm0: 入口から入るときの大きさの倍（歩くにつれて 1 にもどる。v243 の hm）
   // 版38: 回せる部屋では、ソファに ちゃんと座る（席は1つのソファに2つ。食事の席も、机の前のソファ）。足が床につく座り方の子は ソファのすぐ前、床に座る形のセツナは 座面の上
   var 席の家具 = { ソファ: 'sofa', ソファ2: 'sofa2', テーブル席1: 'sofa', テーブル席2: 'sofa' };
-  function 席に着く(c, 済) {
-    var 名 = Object.keys(取った).filter(function (k) { return 取った[k] === c && 席の家具[k]; })[0], id = 名 && 席の家具[名];
-    if (!立 || !id || !立の絵か(id) || !家具[id]) return 済();
-    var 空き = [0, 1].filter(function (n) { return !子表.some(function (d) { return d !== c && d.席 && d.席.名 === id + n; }); }); if (!空き.length) return 済();
+  function 席に着く(c, 済, だめ) {
+    var 名 = 立 && c.席名 || Object.keys(取った).filter(function (k) { return 取った[k] === c && 席の家具[k]; })[0], id = 名 && 席の家具[名];
+    c.席名 = ''; だめ = だめ || 済; if (!立) return 済(); if (!(c.組 && c.組['座る'] && c.組['座る'].動く)) return だめ(); // 座る絵のない子は、ソファの上に立ってしまうので 座らない
+    // 版45: ソファがふさがっていたら もう1つのソファへ。どちらもだめなら 床では座らず、少し歩いて立つ
+    function 空席(id) { return id && 家具[id] && 立の絵か(id) && 床にあるか(id) ? [0, 1].filter(function (n) { return !子表.some(function (d) { return d !== c && d.席 && d.席.名 === id + n; }); }) : []; }
+    if (!空席(id).length) id = id === 'sofa' ? 'sofa2' : 'sofa'; var 空き = 空席(id); if (!空き.length) return だめ();
     var p = 位置(id), k = 大(id), 座標 = function (n) { return { x: p.x + (n ? 64 : -64) * k * W / 立W, y: p.y + 73 * k * 立の奥行き / 立D }; };
     空き.sort(function (a, b) { return Math.abs(座標(a).x - c.x) - Math.abs(座標(b).x - c.x); }); var q = 座標(空き[0]), 席 = { 名: id + 空き[0], 前y: q.y };
-    塞ぎ = 塞ぎ狭; var 路 = 道を探す(c.x, c.y, q.x, q.y); 塞ぎ = 塞ぎ広; if (!路) return 済();
+    var 路 = 立の道(c, c, q, id), 前 = 床へ(q); if (余り(前.x, 前.y, 体の半(c), id) < -体の半(c) * .7) return だめ(); // ソファの前が ほかの家具でふさがっている
     c.席 = 席; 歩く(c, { x: q.x, y: q.y, 路: 路 }, function () {
-      if (!立) return 済(); c.席 = 席; if (c.板 && c.名 !== 'セツナ') c.板.style.setProperty('--立-前', 40 * k + 'px'); // 見る人のほうへ少し寄せる（斜めから見ても、服のはしが座面に切られない）
-      if (c.名 === 'セツナ' && c.板) { 席.上 = true; c.板.style.setProperty('--立-z', 84 * k + 'px'); if (c.板.影) c.板.影.style.opacity = 0; c.y = p.y + 22 * k * 立の奥行き / 立D; 動かす(c, c.x, c.y, 0); }
+      if (!立) return 済(); c.席 = 席; if (!c.板) return 済(); 席.上 = true; if (c.板.影) c.板.影.style.opacity = 0;
+      if (c.名 === 'セツナ') c.板.style.setProperty('--立-z', 84 * k + 'px');
+      else { c.板.setAttribute('data-座', ''); c.板.style.setProperty('--立-座', 50 * k + 'px'); c.板.style.setProperty('--立-前', 40 * k + 'px'); } // 版45: 座面の上に腰かける。正面から見る時は 足がソファの前へ、横から見る時は ひじ掛けの向こうに座って見える（骨組み.css の 立-板[data-座]）
+      c.y = p.y + 22 * k * 立の奥行き / 立D; 動かす(c, c.x, c.y, 0); c.先 = 床へ(c);
       済();
     });
   }
   function 席を立つ(c) {
-    c.e.removeAttribute('data-座'); var 席 = c.席; c.席 = null; if (c.板) c.板.style.removeProperty('--立-前'); if (!席 || !席.上) return;
+    c.e.removeAttribute('data-座'); var 席 = c.席; c.席 = null; if (c.板) { c.板.style.removeProperty('--立-前'); c.板.style.removeProperty('--立-座'); c.板.removeAttribute('data-座'); } if (!席 || !席.上) return;
     if (c.板) { c.板.style.removeProperty('--立-z'); if (c.板.影) c.板.影.style.opacity = ''; } c.y = 席.前y; 動かす(c, c.x, c.y, 0);
   }
   function 歩く(c, 行き, 次, hm0) {
-    c.座 = false; var 予約 = 行き.路 && c.席; 席を立つ(c); if (予約) c.席 = 予約; var 点 = 行き.路 ? 行き : 寄せる(行き.x, 行き.y), 路 = 行き.路 || 道(c.x, c.y, 点.x, 点.y), 片 = [], px = c.x, py = c.y, 全 = 0, 済 = 0;
+    c.座 = false; var 予約 = 行き.路 && c.席; 席を立つ(c); if (予約) c.席 = 予約; var 点 = 行き.路 ? 行き : 寄せる(行き.x, 行き.y, c), 路 = 行き.路 || 道(c.x, c.y, 点.x, 点.y, c), 片 = [], px = c.x, py = c.y, 全 = 0, 済 = 0;
+    if (立) c.先 = 床へ(点);
     // 奥行きの順（z）が途中で変わるよう、縦に 40px より長い区切りは割る
     路.forEach(function (p) {
-      var n = Math.max(1, Math.ceil(Math.abs(p.y - py) / 40));
+      var n = 立 ? 1 : Math.max(1, Math.ceil(Math.abs(p.y - py) / 40));
       for (var i = 1; i <= n; i++) 片.push({ x: px + (p.x - px) * i / n, y: py + (p.y - py) * i / n });
       全 += Math.sqrt((p.x - px) * (p.x - px) + (p.y - py) * (p.y - py)); px = p.x; py = p.y;
     });
@@ -760,6 +853,7 @@
   var 取った = {};
   function 放す(c) { Object.keys(取った).forEach(function (k) { if (取った[k] === c) delete 取った[k]; }); }
   function 行き先(c, 名) {
+    if (立) { var 用 = 名 && (席の組[名] ? 席の組[名] : [名]).filter(function (k) { return !取った[k] || 取った[k] === c; })[0], q3 = 用 && 立の用(c, 用) || 立のぶらぶら(c), r3 = 床から(q3.x, q3.y); return { x: r3.x, y: r3.y, 名: 用 || '' }; }
     if (!名) { // 当てもなく歩くときは、マスコットの子のそば（重なってメニューを隠す所）には止まらない
       var v = 見える床(), m = c.役 ? null : 子表.filter(function (d) { return d.役; })[0], q;
       for (var t = 0; t < 6; t++) { q = { x: v.左 + Math.random() * Math.max(1, v.右 - v.左), y: v.上 + Math.random() * Math.max(1, v.下 - v.上), 名: '' }; if (!m || Math.abs(q.x - m.x) > 150 || Math.abs(q.y - m.y) > 110) break; }
@@ -792,15 +886,16 @@
     放す(c);
     (function 次() {
       if (i >= 手.length) {
-        しぐさ(c, ''); c.座 = false; 席を立つ(c);
-        待つ(c, 待ちを決める(c, 4, 8) * (立 ? 2 : 1), function () { 次の行い(c); }); return;
+        しぐさ(c, ''); if (!立 || !c.席) { c.座 = false; 席を立つ(c); } // 版45: 回せる部屋では、次に歩きだすまで ソファに座ったまま（ソファのすぐ前に立ちつくさない）
+        待つ(c, 待ちを決める(c, 4, 8) * (立 && !c.席 ? 2 : 1), function () { 次の行い(c); }); return;
       }
       var s = 手[i++];
       if (s.点) { 放す(c); しぐさ(c, ''); 歩く(c, s.点, 次); }
+      else if (s.行 != null && 立 && 席の家具[(席の組[s.行] || [s.行])[0]] && 手[i] && 手[i].座る) { var 席名 = (席の組[s.行] || [s.行]).filter(function (k) { return !取った[k] || 取った[k] === c; })[0] || (席の組[s.行] || [s.行])[0]; 放す(c); if (!取った[席名]) 取った[席名] = c; c.席名 = 席名; しぐさ(c, ''); 次(); } // 座りに行く時は、まっすぐ席へ
       else if (s.行 != null) { var p = 行き先(c, s.行); 放す(c); if (p.名) 取った[p.名] = c; しぐさ(c, ''); 歩く(c, p, 次); }
       else if (s.言) { 台本の吹(c, s.言, s.間); 待つ(c, s.間 / 1000, 次); }
       else if (s.待) 待つ(c, s.待, 次);
-      else if (s.座る) 席に着く(c, function () { c.座 = true; c.e.setAttribute('data-座', ''); しぐさ(c, s.しぐさ); 待つ(c, s.秒, 次); });
+      else if (s.座る) 席に着く(c, function () { c.座 = true; c.e.setAttribute('data-座', ''); しぐさ(c, s.しぐさ); 待つ(c, s.秒, 次); }, function () { 歩く(c, 行き先(c, ''), function () { しぐさ(c, s.しぐさ); 待つ(c, Math.min(6, s.秒), 次); }); });
       else { しぐさ(c, s.しぐさ); 待つ(c, s.秒, 次); }
     })();
   }
@@ -848,7 +943,7 @@
     if (c.話し中) { c.話し中 = false; if (話し手 === c) { 話し手 = null; 吹.hidden = true; } }
     その場で止める(c); しぐさ(c, ''); c.座 = false; 席を立つ(c); 放す(c);
     var 左 = 配置.広い ? 0 : 室 * 部屋幅;
-    if (止まるか()) { var p = 寄せる(左 + 416, 1450); c.x = p.x; c.y = p.y; c.hm = 1; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); c.再開 = function () { 次の行い(c); }; return; }
+    if (止まるか()) { var p = 寄せる(左 + 416, 1450, c); c.x = p.x; c.y = p.y; c.hm = 1; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); c.再開 = function () { 次の行い(c); }; return; }
     c.x = 左 + 入口.x; c.y = 入口.y; var hm0 = 入口の高さ / (150 * c.身 * 倍(c.x, c.y));
     c.hm = hm0; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); c.e.setAttribute('data-入る', '');
     歩く(c, { x: 左 + 130 + Math.random() * (部屋幅 - 260), y: 1300 + Math.random() * 300 }, function () {
@@ -863,7 +958,7 @@
   function 台本の手(列) {
     return 列.map(function (s) {
       if (s.行 != null) {
-        if (Array.isArray(s.行)) { var x = Math.max(52, Math.min(W - 52, +s.行[0])), y = Math.max(壁のy(x) + 8, Math.min(H - 6, +s.行[1])); return { 点: 近い空き(x, y) }; }
+        if (Array.isArray(s.行)) { var x = Math.max(52, Math.min(W - 52, +s.行[0])), y = Math.max(壁のy(x) + 8, Math.min(H - 6, +s.行[1])); return { 点: 立 ? { x: x, y: y } : 近い空き(x, y) }; }
         var 名 = s.行 === 'テーブル' ? 'テーブル席' : s.行; return { 行: 場所表[名] || 席の組[名] ? 名 : '' };
       }
       return s;
@@ -910,7 +1005,7 @@
   function 組を決める(c, 服) {
     服 = 道具.動く絵.整える(服, c.名);
     var g = 服 && 服.ポーズ; c.組 = g && Object.keys(g).some(function (k) { return g[k] && g[k].動く; }) ? g : (!服 && c.既定組 === 'セツナ' ? セツナ組 : null);
-    c.今ポ = null; 姿の動き(c);
+    c.今ポ = null; c.幅 = {}; 姿の動き(c);
   }
   function 見えるか(c) { if (立) return true; var v = 見える床(); return c.x > v.左 - 140 && c.x < v.右 + 140; }
   function 姿の動き(c) {
@@ -923,8 +1018,10 @@
     if (!c.台) c.台 = 道具.動く絵.重ねない台(c.動箱, c.e, '広-動層', function () { return !!立; });
     c.動いた = false;
     if (!ポ) { c.台.空に(); return; }
-    動きの番(); c.台.替える(ポ, g[ポ].動く, function () { c.動いた = true; 空を進める(); var f = c.動いたら; c.動いたら = null; if (f) f(); });
+    動きの番(); c.台.替える(ポ, g[ポ].動く, function () { c.動いた = true; 幅を見る(c, ポ); 空を進める(); var f = c.動いたら; c.動いたら = null; if (f) f(); });
   }
+  // 版45: 出た絵の縦横の比から、この服の広がり（まん中から はしまで。舞台の px）
+  function 幅を見る(c, ポ) { var e = c.動箱.querySelector('[data-ポ="' + ポ + '"] .動-絵') || c.動箱.querySelector('.動-絵'), w = e && (e.videoWidth || e.width), h = e && (e.videoHeight || e.height); if (w > 2 && h > 2) (c.幅 = c.幅 || {})[ポ] = 150 * c.身 * w / h / 2; }
   function みんなの動き() { 子表.forEach(姿の動き); 動きの番(); }
   // 版34: 回せる部屋で いま動いていい子。話す・歩く は3人まで、立つ・座る は合わせて2人になるまで6秒ずつ順番に。見えない子・回している間は休み
   function 動きの番() {
@@ -1016,7 +1113,7 @@
   function 家具が変わった() {
     幕の場所();
     塞ぎを作る(); 家具表.forEach(function (f) { 家具を描く(f[0]); });
-    子表.forEach(function (c) { var p = 近い空き(c.x, c.y); if (p.x !== c.x || p.y !== c.y) { c.x = p.x; c.y = p.y; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); } });
+    子表.forEach(function (c) { var p = 近い空き(c.x, c.y, c); if (p.x !== c.x || p.y !== c.y) { c.x = p.x; c.y = p.y; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); } });
   }
   function 配置する(入) {
     入 = !!入; if (入 === 配置中) return;
@@ -1068,7 +1165,7 @@
   道具.部品.空(段, '大きさ: 家具を動かす間に、家具やキャラを動かさずに押すか、ふだんは長押しすると、下に大きさのゲージが出るよ。キャラの大きさは秘密の部屋の愛莉とも同じ。押せる家具: テーブル＝4人と声で話す・ランプ＝明かり・観葉植物（すばやく5回）＝石ころ。役は家具に付いているので、動かしても同じ。スマホは左右の部屋を横になぞって行き来するよ。');
 
   // ---------------- 始める・止める・また動く
-  子表.forEach(function (c) { var p = 近い空き(c.x, c.y); c.x = p.x; c.y = p.y; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); });
+  子表.forEach(function (c) { var p = 近い空き(c.x, c.y, c); c.x = p.x; c.y = p.y; 動かす(c, c.x, c.y, 0); 重なり(c, c.y); });
   function みんな動く() {
     止めの印(); if (休むか() || 配置中) return;
     // また動くときも、ひとりずつ間をあけて（板を閉じた・画面にもどった時に4人が一度に歩きださない）
@@ -1177,13 +1274,13 @@
     家具表.forEach(function (f) { 立の家具(f[0]); });
     子表.forEach(function (c) {
       var q = 立の点(c.x, c.y); c.板 = 場.置く(c.e, { x: q.x, y: q.y, 高さ: 1, 幅: Math.round(c.影 * c.身 * 1.5) }); c.板.影.hidden = !!c.隠; c.hm = 1; 動かす(c, c.x, c.y, 0);
-      if (塞がり(c.x, c.y)) { var 空き = 近い空き(c.x, c.y); c.x = 空き.x; c.y = 空き.y; 動かす(c, c.x, c.y, 0); }
+      if (塞がり(c.x, c.y)) { var 空き = 近い空き(c.x, c.y, c); c.x = 空き.x; c.y = 空き.y; 動かす(c, c.x, c.y, 0); }
       c.今ポ = null; 姿の動き(c); if (!c.再開 && !c.時計) c.再開 = function () { 次の行い(c); };
     });
     場.床.addEventListener('click', function (ev) { // 選んだ子を、押した床へ歩かせる
       if (!選んだ子 || ev.target !== 場.床) return; var c = 選んだ子, x = ev.offsetX / 立W * W, y = 立の頭 + ev.offsetY / 立D * 立の奥行き; 選ぶ(null); if (c.話し中) 話しおわり(c);
       その場で止める(c); しぐさ(c, ''); c.座 = false; 席を立つ(c); 放す(c);
-      歩く(c, 寄せる(x, y), function () { 待つ(c, 6 + Math.random() * 6, function () { 次の行い(c); }); });
+      歩く(c, 寄せる(x, y, c), function () { 待つ(c, 6 + Math.random() * 6, function () { 次の行い(c); }); });
     });
     立.空気 = 作る('div', '広3-空気', 根); 根.insertBefore(立.空気, 舞台);
     var 花3 = 作る('div', '広-花群', 立.空気); for (var n = 0; n < 12; n++) { var h = 作る('div', '広-花', 花3), 長 = 8 + Math.random() * 5; h.style.left = (n / 12 * 105) + '%'; h.style.top = (Math.random() * 40) + '%'; h.style.animationDuration = 長 + 's'; h.style.animationDelay = -Math.random() * 長 + 's'; }
@@ -1195,7 +1292,7 @@
     var 前 = 立; 子表.forEach(function (c) { 席を立つ(c); 舞台.appendChild(c.e); c.板 = null; }); 立 = null;
     道具.動く絵.写しを任せる(false); 写す = null; clearTimeout(刻みの針); 刻みの針 = 0;
     前.場.消す(); 前.空気.remove(); 根.removeAttribute('data-立体');
-    塞ぎを作る(); 並べる(); 子表.forEach(function (c) { if (塞がり(c.x, c.y)) { var 空き = 近い空き(c.x, c.y); c.x = 空き.x; c.y = 空き.y; } 動かす(c, c.x, c.y, 0); 重なり(c, c.y); c.今ポ = null; 姿の動き(c); if (!c.再開 && !c.時計) c.再開 = function () { 次の行い(c); }; });
+    塞ぎを作る(); 並べる(); 子表.forEach(function (c) { if (塞がり(c.x, c.y)) { var 空き = 近い空き(c.x, c.y, c); c.x = 空き.x; c.y = 空き.y; } 動かす(c, c.x, c.y, 0); 重なり(c, c.y); c.今ポ = null; 姿の動き(c); if (!c.再開 && !c.時計) c.再開 = function () { 次の行い(c); }; });
     札3を描く(); if (!配置中) { みんなを見る部屋へ(); みんな動く(); }
   }
   function 立体を切る() { if (配置中) return; 道具.画面.ホームへ(); 道具.しまう.書く('立体', 立 ? '0' : '1'); if (立) 立体をやめる(); else 立体にする(); }

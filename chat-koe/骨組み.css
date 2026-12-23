@@ -1068,6 +1068,7 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 /* 立体の部屋 v2: カメラをずらす（床の translate）・板を見下ろしの35%だけ倒して顔をこちらへ・足もとの影を濃く */
 .立-床{transform:rotateX(var(--立-傾き,62deg)) rotateZ(var(--立-角,0deg)) translate(var(--立-x,0px),var(--立-y,0px))}
 .立-板{transform:translateZ(var(--立-z,0px)) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(calc(-90deg + (90deg - var(--立-傾き,62deg)) * .35)) translateZ(var(--立-前,0px))}
+.立-板[data-座]{transform:translateZ(calc(var(--立-座,0px)*.9*clamp(0,1.4 - 1.6*cos(var(--立-角,0deg)),1))) translateY(calc(var(--立-座,0px)*max(0,cos(var(--立-角,0deg))))) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(calc(-90deg + (90deg - var(--立-傾き,62deg)) * .35)) translateZ(var(--立-前,0px))} /* 12-23 ソファに腰かける: 正面からは前へ、横からは座面のまん中で、すそが座面に載る高さへ */
 .立-立つ{transform-origin:50% 100%}
 .立-影{transform:translate(-50%,-50%) translateZ(1px) rotate(calc(-1 * var(--立-角,0deg)))}
 .立-箱{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
