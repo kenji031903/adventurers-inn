@@ -1,0 +1,38 @@
+Android 10
+1 橋と合言葉: "function,true,function"
+2 合言葉ちがい: [""] "!宿の頁からだけ"
+3 写真: "写真の「冒険者の宿」に保存したよ 191ms"
+  ✅ 写真: 元と同じ（/sdcard/Pictures/冒険者の宿/海 写真.webp）
+           Java Heap:    10272
+4 動画 60MB: "動画の「冒険者の宿」に保存したよ 4646ms"
+  ✅ 動画: 元と同じ（/sdcard/Movies/冒険者の宿/海.webm）
+           Java Heap:     7456
+5 同じ名でもう1枚（前のを消さない）: "写真の「冒険者の宿」に保存したよ 141ms"
+/sdcard/Movies/冒険者の宿/:
+total 58752
+drwxrwx--x 2 root sdcard_rw     4096 2026-12-23 18:50 .
+drwxrwx--x 3 root sdcard_rw     4096 2026-12-23 18:50 ..
+-rw-rw---- 1 root sdcard_rw 60139105 2026-12-23 18:50 海.webm
+
+/sdcard/Pictures/冒険者の宿/:
+total 152
+drwxrwx--x 2 root sdcard_rw  4096 2026-12-23 18:50 .
+drwxrwx--x 3 root sdcard_rw  4096 2026-12-23 18:50 ..
+-rw-rw---- 1 root sdcard_rw 68216 2026-12-23 18:50 海 写真 (1).webp
+-rw-rw---- 1 root sdcard_rw 60438 2026-12-23 18:50 海 写真.webp
+6 写真の棚に見える（作りかけの印なし）:
+Row: 0 _display_name=海 写真.webp, relative_path=Pictures/冒険者の宿/, is_pending=0, mime_type=image/webp, _size=60438
+Row: 1 _display_name=海 写真 (1).webp, relative_path=Pictures/冒険者の宿/, is_pending=0, mime_type=image/webp, _size=68216
+Row: 0 _display_name=海.webm, relative_path=Movies/冒険者の宿/, is_pending=0, mime_type=video/webm, _size=60139105
+7 途中でやめたら残らない: "[36,\"\",\"!順番がずれたよ。もう一度押してね\",\"!書きかけが無くなったよ。もう一度押してね\",\"!途中で切れたよ。もう一度押してね\",\"!大きすぎるよ（2GBまで）\"]"
+海 写真 (1).webp
+海 写真.webp
+8 門の道 9MB: "端末のダウンロードに渡したよ。終わるとお知らせが出るよ 703ms"
+total 8948
+drwxrwx--x  2 root sdcard_rw    4096 2026-12-23 18:50 .
+drwxrwx--x 12 root sdcard_rw    4096 2026-12-23 18:50 ..
+-rw-rw----  1 root sdcard_rw 9139105 2026-12-23 18:50 山の動画.webm
+  ✅ 門の道: 元と同じ（/sdcard/Download/山の動画.webm）
+      1 GET /_hozon
+      7 POST /_hozon
+12-23 18:50:56.882  3877  3877 I KOMADO  : KOMADO_DOWNLOAD 山の動画.webm

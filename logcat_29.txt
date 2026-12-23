@@ -1,0 +1,5 @@
+--------- beginning of main
+12-23 18:50:52.925  3877  3877 I KOMADO  : KOMADO_READY_MS 37770 http://localhost:8788/chat-koe/
+12-23 18:50:53.321  3877  3877 I KOMADO  : KOMADO_READY_MS 38166 http://localhost:8788/chat-koe/
+--------- beginning of system
+12-23 18:50:56.882  3877  3877 I KOMADO  : KOMADO_DOWNLOAD 山の動画.webm
