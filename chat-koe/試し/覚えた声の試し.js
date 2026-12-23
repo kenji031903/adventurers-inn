@@ -21,6 +21,7 @@ const 本物 = {}; ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].f
       return r.fulfill({ status: 502, json: { わけ: '試し' } });
     }
     if (u.pathname.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
+    if (/声\/見本\/一覧\.json$/.test(decodeURIComponent(u.pathname))) return r.fulfill({ json: { 見本: !門.見本 ? [] : [['ヒナタ', 'ほな、行こか', 'ほな、行こかぁ'], ['ヒナタ', 'よかな', 'よかなぁ'], ['愛莉', 'いいよね', 'いいよねぇ？'], ['奈央', 'いれましょうか', 'いれましょうか？'], ['奈央', 'いませんか', 'いませんか？']].map(x => ({ 名: x[0], ちがい: '試し', 音: [{ 字: '新しい声', 子: x[0], 文: x[1], 読み: x[2] }] })) } }); // 本物の一覧は、聞きくらべの中身が時々で変わるので 作り物で見る
     let f = path.join(根, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
   });
@@ -72,9 +73,9 @@ const 本物 = {}; ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].f
   門.頼み = []; await p.evaluate(() => localStorage.setItem('__子', 'セツナ')); await 開く(); await 待つ(async () => 門.頼み.length >= 2, 15000); await p.waitForTimeout(2500); 見る('⑥ 子を替えたら、その子の名前入りとアプリだけ作る', 門.頼み.filter(x => x[0] === 'セツナ').length === 2 && 門.頼み.every(x => x[0] === 'セツナ' || (x[0] === '愛莉' && x[1] === 'ラインが来てるよ')), 門.頼み);
   // ⑧ ⚙ → 声 の 声の見本: 読ませる字だけ替えた ほかの子の声（12-24）。開くと裏で5つ作り、押すとその子の声で鳴る。開き直しても残る
   const 見本を開く = async () => { await p.evaluate(async () => { const 眠 = ms => new Promise(f => setTimeout(f, ms)); document.documentElement.removeAttribute('data-話す'); [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('設定')).click(); await 眠(500); [...document.querySelectorAll('.st-帯 .板札')].find(e => e.textContent.endsWith('声')).click(); await 眠(900); }); if (await p.evaluate(() => !!document.elementFromPoint(360, 28) && !!document.elementFromPoint(360, 28).closest('.土台-話す'))) { await p.mouse.click(360, 28); await p.waitForTimeout(700); } };
-  const 新 = '[data-段="声の見本"] .部-ボ:has-text("新しい声")'; 門.頼み = []; await 見本を開く(); if (先) { await p.locator('[data-段="声の見本"]').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(先, '見本.png') }); }
-  await 待つ(async () => 門.頼み.length >= 5, 30000); await p.waitForTimeout(1500); 見る('⑧ 見本を開くと、読ませる字を替えた5つを その子の声だけで作る', 門.頼み.length === 5 && 門.頼み.map(x => x.join(':')).includes('ヒナタ:ほな、行こかぁ') && 門.頼み.filter(x => x[0] === '奈央').length === 2 && !門.頼み.some(x => x[0] === 'ミスト' || x[0] === 'セツナ'), 門.頼み);
-  門.声 = '寝てる'; await 消す(); await p.locator(新).first().click(); await 待つ(async () => (await 数()).鳴.length, 5000); r = await 数(); 見る('⑧ 押すと鳴る・画面の字は元のまま', r.鳴.length === 1 && !r.読.length && await p.locator(新).count() === 5, r);
+  const 新 = '[data-段="声の見本"] .部-ボ:has-text("新しい声")'; 門.見本 = true; 門.頼み = []; await 開く(); if (先) { await p.locator('[data-段="声の見本"]').evaluate(e => 0); }
+  await 待つ(async () => 門.頼み.length >= 6, 30000); await p.waitForTimeout(1500); 門.頼み = 門.頼み.filter(x => x[1] !== 'ラインが来てるよ'); /* 起きているかの確かめの1つは除く */ 見る('⑧ 宿を開くと裏で、読ませる字を替えた5つを その子の声だけで作る', 門.頼み.length === 5 && 門.頼み.map(x => x.join(':')).includes('ヒナタ:ほな、行こかぁ') && 門.頼み.filter(x => x[0] === '奈央').length === 2 && !門.頼み.some(x => x[0] === 'ミスト' || x[0] === 'セツナ'), 門.頼み);
+  門.声 = '寝てる'; await 見本を開く(); if (先) await p.screenshot({ path: path.join(先, '見本.png') }); await 消す(); await p.locator(新).first().evaluate(e => e.click()); await 待つ(async () => (await 数()).鳴.length, 5000); r = await 数(); 見る('⑧ 押すと鳴る・画面の字は元のまま', r.鳴.length === 1 && !r.読.length && await p.locator(新).count() === 5, r);
   await 開く(); await p.waitForTimeout(1500); await 見本を開く(); await 消す(); await p.locator(新).nth(4).evaluate(e => e.click()); await 待つ(async () => (await 数()).鳴.length, 5000); 見る('⑧ 開き直しても見本の声は残っている', (await 数()).鳴.length === 1, await 数());
   // ⑦ 外に出た物
   const 外 = 門.出.filter(x => /花子|三郎|かぞく|見本の家族|さくらもち/.test(x)); 見る('⑦ 外へ出たのは 選んだ人の名前入りの言い方だけ・声だけの道だけ', 外.length > 0 && 外.every(x => /手紙を送る/.test(x) && /"種類":"声だけ"/.test(x) && /"本文":"(見本 花子さん|見本の家族|みほんの かぞく)からラインが来てるよ"/.test(x)), 外.map(x => x.slice(0, 200)));
