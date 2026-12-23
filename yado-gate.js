@@ -601,7 +601,7 @@ async function 先へ(req, env, ctx) {
   if (若さ == null || !env.KURA) {
     const r = await 宿を呼ぶ(env, 口, 塊, する, データ文, AI);
     if (r.番号 !== 200) return 返す({ わけ: '宿 ' + r.番号 }, 502);
-    if (env.KURA && !AI && !捨てない塊[塊]) ctx.waitUntil(倉(env).sutete(塊).catch(() => { }));
+    if (env.KURA && !AI && !捨てない塊[塊]) ctx.waitUntil(倉(env).sutete(塊 === '書庫に書く' ? '知識の書庫' : 塊).catch(() => { }));
     return 返事(r.中, 'pass', 0);
   }
   const k = 組 + '|' + (空か(データ文) ? '-' : await 印(データ文)), 倉の主 = 倉(env);
@@ -658,6 +658,8 @@ async function 答えの帳(req, env) {
   }
   if (d && d.読む) return 返す({ 答え: await 主.kotae_list(+d.から || 0), 今: Date.now() }, 200);
   if (d && d.倉の数) return 返す(Object.assign(await 主.数え(), { 鍵の様子: await 鍵を確かめる(env) }), 200); // 12-22: 今日 倉に何行書いたか（つながりの画面が出す）
+  // 12-23 書庫の表紙の新着: 索引の全部でなく、新しい方からいくつかの紙だけ（棚は入れない）
+  if (d && d.索引 && +d.新着 > 0) { let 本 = []; try { const x = await 主.sakuin_yomu('deki'); 本 = (x && JSON.parse(x.v).本) || []; } catch (e) { 本 = []; } return 返す({ 本: 本.filter(b => b[3] !== '棚' && b[4]).sort((a, b) => a[4] < b[4] ? 1 : a[4] > b[4] ? -1 : 0).slice(0, Math.min(100, +d.新着)) }, 200); }
   if (d && d.索引) { const x = await 主.sakuin_yomu('deki'); return new Response(x ? x.v : '{"本":[]}', { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }); }
   return 返す({ わけ: '何をするかがない' }, 400);
 }
