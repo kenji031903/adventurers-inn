@@ -12,7 +12,7 @@
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v16', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v17', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -169,7 +169,7 @@
     return Promise.all([一つ(), 一つ(), 一つ()]);
   }
   // ---- 大きく見る（版5: 12-18 ケンジ「チャットの画像をタップしたらアップで」）: 絵を全画面で見る形は、宿じゅうでここ1つ（チャット・書庫・絵日記が借りる）。
-  //   o: {数, 始め, 取る(i) → URL か Promise, 字(i)?, 閉じた()?}。2本指で広げる・ダブルタップで2.5倍・広げたら1本指で動かす・
+  //   o: {数, 始め, 取る(i) → URL か Promise, 字(i)?, 閉じた()?, だめ(i)?, 動(i)?}。2本指で広げる・ダブルタップで2.5倍・広げたら1本指で動かす・
   //   広げていなければ左右に払って前後・外側をタップ／✖／スマホの戻る で閉じる。返すのは {閉じる}
   function 大きく見る(o) {
     o = o || {}; var 数 = Math.max(1, +o.数 || 1), i = Math.max(0, Math.min(数 - 1, +o.始め || 0)), 開 = true, 世 = 0;
@@ -191,7 +191,7 @@
     function 鍵(e) { if (e.key === 'Escape') 閉じる(); else if (e.key === 'ArrowLeft') 見せる(i - 1); else if (e.key === 'ArrowRight') 見せる(i + 1); }
     window.addEventListener('popstate', 戻った); document.addEventListener('keydown', 鍵);
     function 閉じる(戻りから) {
-      if (!開) return; 開 = false; 世++;
+      if (!開) return; 開 = false; 世++; clearTimeout(様時計); 動を外す();
       window.removeEventListener('popstate', 戻った); document.removeEventListener('keydown', 鍵);
       if (幕.parentNode) 幕.parentNode.removeChild(幕);
       if (履歴 && !戻りから) try { history.back(); } catch (e) { }
@@ -200,11 +200,28 @@
     var s = 1, tx = 0, ty = 0;
     function 当てる() { img.style.transform = s > 1.001 ? 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')' : ''; if (s > 1.001) 幕.setAttribute('data-拡', ''); else 幕.removeAttribute('data-拡'); }
     function 元に() { s = 1; tx = 0; ty = 0; 当てる(); }
-    function 見せる(k) {
-      if (k < 0 || k >= 数) return; i = k; 元に(); var 自分 = ++世;
+    // 版17（12-23 けんじ「リンクを押しても宿では出てこない」）: 読んでいる間は「読んでいるよ」、開けなければ わけ と次の手を絵の所に出す（黙って真っ暗にしない）。動画もここで流せる
+    //   o.取る(i, 聞き直し) が だめ（reject か空）なら わけ と「もう一度」。o.だめ(i) → [{字, 絵, 押す(閉じる)}] で次の手を足す。o.動(i) が function (video, {進み, 出た, 誤り}) → やめる() を返せば、その番は動画
+    var 様 = document.createElement('div'); 様.className = '部-見る-様'; 様.hidden = true; 幕.appendChild(様); var 動 = null, 様時計 = 0;
+    function 様を(字, 手々) { clearTimeout(様時計); 様.textContent = ''; 様.hidden = !字; if (!字) return; 要('p', '部-見る-わけ', 様, 字); (手々 || []).forEach(function (x) { ボタン(様, { 字: x.字, 絵: x.絵, 押す: function () { x.押す(閉じる); } }); }); }
+    function 動を外す() { var m = 動; 動 = null; if (m) { if (m.やめる) try { m.やめる(); } catch (e) { } if (m.v.parentNode) m.v.parentNode.removeChild(m.v); } }
+    function わけの字(e) { return String(e && (e.わけ || e.message) || '').replace(/\s+/g, ' ').slice(0, 60); }
+    function だめ(k, 自分, e) {
+      if (!開 || 世 !== 自分) return; img.removeAttribute('src'); 動を外す(); var w = わけの字(e), 足し = []; try { 足し = typeof o.だめ === 'function' && o.だめ(k) || []; } catch (x) { }
+      様を('開けなかったよ' + (w ? '（' + w + '）' : ''), [{ 字: 'もう一度', 絵: '🔄', 押す: function () { 見せる(k, true); } }].concat(足し));
+    }
+    function 見せる(k, 聞き直し) {
+      if (k < 0 || k >= 数) return; i = k; 元に(); var 自分 = ++世, 流す = typeof o.動 === 'function' ? o.動(k, 聞き直し) : null;
       if (字) { 字.textContent = o.字 ? o.字(i) : (i + 1) + ' / ' + 数; 前.disabled = i <= 0; 次.disabled = i >= 数 - 1; }
-      img.removeAttribute('src');
-      Promise.resolve(typeof o.取る === 'function' ? o.取る(i) : '').then(function (u) { if (開 && 世 === 自分 && u) img.src = u; }, function () { });
+      img.removeAttribute('src'); img.hidden = !!流す; 動を外す(); 様を(''); 様時計 = setTimeout(function () { if (開 && 世 === 自分) 様を('読んでいるよ…'); }, 60);
+      if (流す) {
+        var v = document.createElement('video'); v.className = '部-見る-動'; v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.hidden = true; 幕.insertBefore(v, img); var m = 動 = { v: v, やめる: null };
+        v.addEventListener('loadeddata', function () { if (動 === m) { v.hidden = false; 様を(''); } });
+        m.やめる = 流す(v, { 進み: function (p) { if (動 === m && v.hidden && !様.hidden) 様を('読んでいるよ… ' + Math.round(p * 100) + '%'); }, 出た: function () { }, 誤り: function (e) { if (動 === m) だめ(k, 自分, e); } });
+        return;
+      }
+      img.onload = function () { if (世 === 自分) 様を(''); }; img.onerror = function () { if (img.getAttribute('src')) だめ(k, 自分, { わけ: '絵の形を読めない' }); };
+      Promise.resolve().then(function () { return typeof o.取る === 'function' ? o.取る(i, 聞き直し) : ''; }).then(function (u) { if (!開 || 世 !== 自分) return; if (u) img.src = u; else だめ(k, 自分, null); }, function (e) { だめ(k, 自分, e); });
     }
     // 指（Pointer Events だけ。動かすのは transform だけ＝軽い）
     var 指 = {}, 始 = null, 前のタップ = 0;
@@ -215,7 +232,7 @@
       if (p.length >= 2) return { 二: true, d: Math.max(1, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)), cx: (p[0].x + p[1].x) / 2, cy: (p[0].y + p[1].y) / 2, s: s, tx: tx, ty: ty };
       return { 二: false, x: p[0].x, y: p[0].y, s: s, tx: tx, ty: ty, 時: Date.now(), 動: 0 };
     }
-    幕.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button')) return; 指[e.pointerId] = { x: e.clientX, y: e.clientY, 的: e.target }; 始 = 形を取る(); });
+    幕.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button,video,.部-見る-様')) return; 指[e.pointerId] = { x: e.clientX, y: e.clientY, 的: e.target }; 始 = 形を取る(); });
     幕.addEventListener('pointermove', function (e) {
       var f = 指[e.pointerId]; if (!f || !始) return; f.x = e.clientX; f.y = e.clientY;
       var p = 指々(), c = 中();

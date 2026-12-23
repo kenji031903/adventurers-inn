@@ -7,7 +7,7 @@
  * ・鍵は本館と同じ印（マイドライブ直下の 本館_スマホの鍵の印.json の SHA-256）で確かめる。鍵そのものはどこにも書かない
  * ・表（HIBI_道）に無いことは、何もせずに断る。チャットの手紙・AI は ここを通さない
  */
-var HIBI_VERSION = 'hibi-5'; // 5: 書庫に書く（保管庫の本を宿から直す・作る・戻す）と、表・スライド（12-23） 4: 株の見張りに日本の4社（足す物.js が組む時に足す） 3: 外の株の値（アメリカの株のドルの値・12-23） 2: いっしょに書く → Google ドキュメント（12-23）
+var HIBI_VERSION = 'hibi-6'; // 6: 書庫の動画（資料室と作品箱の動画を 宿の中で流す。読むだけ・12-23） 5: 書庫に書く（保管庫の本を宿から直す・作る・戻す）と、表・スライド（12-23） 4: 株の見張りに日本の4社（足す物.js が組む時に足す） 3: 外の株の値（アメリカの株のドルの値・12-23） 2: いっしょに書く → Google ドキュメント（12-23）
 var HIBI_BODY_MAX = 8 * 1024 * 1024 + 2000; // JSONの口と同じ（画面の上限もこれに合わせてある）
 // 書: 1 = 書く道（門は、届いたかどうか分からない時に 前の道で送り直さない）
 var HIBI_道 = {
@@ -26,6 +26,7 @@ var HIBI_道 = {
   'セツナの頼み': { '読む': 0, '印': 1 },
   'いっしょに書く': { 'ドキュメントにする': 1, '表かスライドにする': 1 }, // 本館には無い、この口だけの道（差しかえ.gs の hibiDocument_・hibiHyouSlide_）
   '書庫に書く': { '直す': 1, '作る': 1, '戻す': 1, '前の形': 0 }, // 本館には無い、この口だけの道（差しかえ.gs の hibiShoko…）
+  '書庫の動画': { '読む': 0 }, // 本館には無い、この口だけの道（差しかえ.gs の hibiShokoDouga_）
   '外の株': { '値': 0 }, // 本館には無い、この口だけの道（差しかえ.gs の hibiSotoNoKabu_）
   '根幹': { '進捗の行': 0, '引き出しの質問': 0, '引き出しの知らせ': 0, '引き出しの写し': 0, '引き出しの履歴': 0, '荷の上げ口': 1 }
 };
@@ -34,6 +35,7 @@ function hibiChoku_(塊, すること) {
   if (塊 === 'いっしょに書く') return すること === 'ドキュメントにする' ? hibiDocument_ : hibiHyouSlide_;
   if (塊 === '外の株') return hibiSotoNoKabu_;
   if (塊 === '書庫に書く') return hibiShoko_(すること);
+  if (塊 === '書庫の動画') return hibiShokoDouga_;
   if (塊 === 'セツナの頼み') return すること === '印' ? honkanSetsunaTaskMark_ : function () { return honkanSetsunaTasksRead_(); };
   if (塊 === '根幹') return { '進捗の行': honkanProgressRows_, '引き出しの質問': honkanDrawerQuestions_, '引き出しの知らせ': honkanDrawerNotice_, '引き出しの写し': honkanDrawerCopy_, '引き出しの履歴': honkanDrawerHistory_, '荷の上げ口': honkanDrawerUpload_ }[すること];
   return null;

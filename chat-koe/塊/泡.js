@@ -21,28 +21,44 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v26', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v27', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
+  // 版27（12-23 けんじ「リンクを押しても宿では出てこない」）: 保管庫のリンク（obsidian://open?vault=…&file=資料室/…。%の形も）と 資料室/…・作品箱/… の道は、置き場（段）を捨てずに渡す。絵・音・動画も札に。札は文に出た順
   function 本を拾う(文) {
-    var 出 = [], 見た = {};
-    function 足(名, 段) {
-      名 = String(名 || '').trim().replace(/^["'「『]|["'」』]$/g, ''); if (!名 || 名.length > 80) return;
+    var 出 = [], 見た = {}, 残 = String(文 || '').replace(/&amp;/g, '&'), 場 = 0, 形 = /\.(md|txt|html?|json|csv|pdf|png|jpe?g|webp|gif|mp4|webm|mov|m4v|mp3|wav|m4a|ogg|aac)$/i, 見る物 = /\.(png|jpe?g|webp|gif|mp4|webm|mov|m4v|mp3|wav|m4a|ogg|aac)$/i, 流す物 = /\.(mp4|webm|mov|m4v|mp3|wav|m4a|ogg|aac)$/i;
+    function 足(名, 段, 棚) {
+      名 = String(名 || '').trim().replace(/^["'「『]|["'」』]$/g, ''); if (!名 || 名.length > 120) return;
       名 = 名.split(/[\\\/]/).pop(); if (!名) return; // 版8: C:/… や …\… の道は 名前だけ
-      if (/\.(mp4|webm|mp3|wav|m4a)$/i.test(名)) return;
-      if (!/\.(md|txt|html?|json|csv|pdf|png|jpe?g|webp|gif)$/i.test(名)) 名 += '.md';
-      var k = (段 || []).join('/') + '/' + 名; if (見た[k]) return; 見た[k] = 1; 出.push(段 && 段.length ? { 名: 名, 段: 段 } : { 名: 名 });
+      if (!段 && 流す物.test(名)) return; // 置き場の分からない音・動画は、宿では開けない
+      if (!棚 && !形.test(名)) 名 += '.md';
+      if (段 && !段.length && !見る物.test(名)) 段 = null; // 資料室のすぐ下の本は、前と同じく名前で探す（書き方がゆるい時も当たるように）
+      var k = (段 || []).join('/') + '/' + 名; if (見た[k]) return; 見た[k] = 1; 出.push([場, 棚 ? { 名: 名, 段: 段.concat([名]), 棚: true } : 段 ? { 名: 名, 段: 段 } : { 名: 名 }]);
     }
-    function 道から(道) { var a = String(道).split(/\s*(?:\/|›|>)\s*/).filter(Boolean); if (a[0] === '資料室') a.shift(); if (!a.length) return; var 名 = a.pop(); 足(名, a); }
-    String(文 || '').replace(/\[\[([^\]|#]+)[^\]]*\]\]/g, function (_, x) { x = x.trim(); if (/[\/›]/.test(x)) 道から(x); else 足(x); return ''; })
-      .replace(/\[([^\]]+)\]\((https?:\/\/(?:drive|docs)\.google\.com[^)\s]*)\)/g, function (_, 名) { 足(名); return ''; })
-      // 版8（12-19 ケンジ「添付ファイルから書庫に飛べない。書き方が違う」）: [名]() ・[名](C:/…/名.txt) ・[名](./…) も 名前で札に（http の外の道）
-      .replace(/\[([^\]\n]{1,80})\]\((?!https?:)([^)\n]*)\)/g, function (_, 名, 道) { var 末 = String(道 || '').split(/[\\\/]/).pop(); 足(/\.[a-z0-9]{2,5}$/i.test(末) ? 末 : 名); return ''; })
-      .replace(/(?:[A-Za-z]:)?[\\\/](?:[^\s「」()（）\\\/]+[\\\/])*[^\s「」()（）\\\/]+\.(?:md|txt)(?=[\s、。」）)]|$)/g, function (x) { 足(x); return ''; })
-      .replace(/資料室\s*(?:\/|›)\s*[^\s「」()（）、。]+?\.md/g, function (x) { 道から(x); return ''; })
-      .replace(/(?:紙|ファイル|資料|本|メモ)\s*「([^」\n]{2,60})」/g, function (_, 名) { 足(名); return ''; });
-    return 出.slice(0, 6);
+    // 道 → 名前と置き場。資料室・作品箱 の下と分かる時だけ段を付ける（版5 の [[段/名]] は、そのまま資料室の下とみなす）
+    function 道から(道, 下, 別名) {
+      var s = String(道).trim().replace(/^<|>$/g, ''), O = /^obsidian:/i.test(s), 庫 = '', m;
+      if (O) { m = /[?&]vault=([^&]*)/i.exec(s); 庫 = 解(m ? m[1] : ''); m = /[?&](?:file|path)=([^&]*)/i.exec(s); s = 解(m ? m[1] : s.replace(/^obsidian:\/*(?:vault\/)?/i, '').replace(/[?].*$/, '')).replace(/#[^#\/]*$/, ''); }
+      else if (/%[0-9a-f]{2}/i.test(s)) s = 解(s);
+      var 棚 = !下 && /[\\\/]$/.test(s), a = s.split(O || !下 && /[\\\/]/.test(s) ? /[\\\/]/ : /\s*(?:\/|›|>)\s*/).map(function (x) { return x.trim(); }).filter(Boolean), i = 0;
+      while (i < a.length && a[i] !== '資料室' && a[i] !== '作品箱') i++;
+      var 作 = a[i] === '作品箱' || (i === a.length && 庫 === '作品箱'), 段 = null; if (i < a.length) { a = a.slice(i + 1); 段 = a.slice(0, -1); } else if (作 || 庫 === '資料室' || 下) 段 = a.slice(0, -1);
+      if (!a.length) return; if (段 && 作) 段 = ['@作品箱'].concat(段); var 末 = a[a.length - 1];
+      足(段 || O || 形.test(末) || /\.[a-z0-9]{2,5}$/i.test(末) ? 末 : 別名 || 末, 段, 棚 && !!段);
+    }
+    function 解(x) { try { return decodeURIComponent(x); } catch (e) { return x; } }
+    function 拾(re, f) { 残 = 残.replace(re, function (全) { 場 = arguments[arguments.length - 2]; f.apply(null, arguments); return 全.replace(/[\s\S]/g, '\n'); }); } // 拾った所は同じ長さで消す（文に出た順のまま・二重に拾わない）
+    拾(/\[\[([^\]|#]+)[^\]]*\]\]/g, function (_, x) { x = x.trim(); if (/[\/›]/.test(x)) 道から(x, true); else 足(x); });
+    拾(/\[([^\]]+)\]\((https?:\/\/(?:drive|docs)\.google\.com[^)\s]*)\)/g, function (_, 名) { 足(名); });
+    // 版8（12-19 ケンジ「添付ファイルから書庫に飛べない。書き方が違う」）: [名]() ・[名](C:/…/名.txt) ・[名](./…) も札に（http の外の道）
+    拾(/\[([^\]\n]{1,80})\]\((?!https?:)((?:[^()\n]|\([^()\n]*\))*)\)/g, function (_, 名, 道) { if (道.trim()) 道から(道, false, 名); else 足(名); });
+    拾(/\[[^\]\n]*\]\(https?:[^)\n]*\)|https?:\/\/[^\s「」（）]+/g, function () { }); // ふつうのリンクの中の道は拾わない
+    拾(/obsidian:\/\/[^\s「」（）()、。]+/gi, function (x) { 道から(x); });
+    拾(/(?:[^\s「」()（）、。:：]*:?[\\\/])?(?:資料室|作品箱)\s*(?:[\\\/]|›)\s*[^\s「」()（）、。]+?\.(?:md|txt|png|jpe?g|webp|gif|mp4|webm|mov|m4v|mp3|wav|m4a|ogg)(?![a-z0-9.])/gi, function (x) { 道から(x.replace(/\s*›\s*/g, '/')); });
+    拾(/(?:[A-Za-z]:)?[\\\/](?:[^\s「」()（）\\\/]+[\\\/])*[^\s「」()（）\\\/]+\.(?:md|txt)(?=[\s、。」）)]|$)/g, function (x) { 足(x); });
+    拾(/(?:紙|ファイル|資料|本|メモ)\s*「([^」\n]{2,60})」/g, function (_, 名) { 足(名); });
+    return 出.sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).slice(0, 6);
   }
   // 版6: 書庫への札（📄）を作るのはここ1か所。チャットの泡も、円卓の間の吹き出しも、これを借りる（中身は載せず、押すと書庫のその本へ）
   // 版23（12-22 けんじ「もうしないで、今度からこうして、をルールとして」）: 返事の中の【約束の候補: …】を 📜 札にする。押すと 約束 の一覧に入る（3つまで）
@@ -53,10 +69,13 @@
     function 下書きの札(字, 名, 押す) { var c = document.createElement('button'); c.type = 'button'; c.className = 'awa-本 awa-下書き'; c.textContent = 字; c.setAttribute('aria-label', 名); c.onclick = function (ev) { ev.stopPropagation(); 押す(c); }; 札列.appendChild(c); }
     if (紙) 下書きの札('📝 ' + String(紙.題 || '下書き').slice(0, 40), '下書きを開く: ' + String(紙.題 || ''), function () { 道具.掲示板.出す('下書きを開く', { 紙: 紙, 子: 付.子 }); });
     if (下) 下書きの札(下.もう一度 ? '🔄 もう一度お願いする' : '💬 紙にしないで、ふつうに聞く', 下.もう一度 ? 'もう一度お願いする' : 'ふつうに聞く', function (c) { if (c.disabled) return; c.disabled = true; 道具.掲示板.出す('下書きの札を押した', { 札: 下, 行: 付.id }); });
+    // 版27: 同じ泡の絵と動画は 仲間 として渡す（押した1枚から、‹ › で前後へ）
+    var 絵の形 = /\.(png|jpe?g|webp|gif)$/i, 動画の形 = /\.(mp4|webm|mov|m4v)$/i, 仲間 = 本たち.filter(function (x) { return x.段 && !x.棚 && (絵の形.test(x.名) || 動画の形.test(x.名)); });
     本たち.forEach(function (x) {
       var c = document.createElement('button'); c.type = 'button'; c.className = 'awa-本';
-      c.textContent = '📄 ' + x.名.replace(/\.md$/i, ''); c.setAttribute('aria-label', '書庫で開く: ' + c.textContent.slice(3));
-      c.onclick = function (ev) { ev.stopPropagation(); 道具.掲示板.出す('書庫で開く', x); };
+      var 印 = x.棚 ? '📁' : 絵の形.test(x.名) ? '🖼' : 動画の形.test(x.名) ? '🎞' : /\.(mp3|wav|m4a|ogg|aac)$/i.test(x.名) ? '🔊' : '📄';
+      c.textContent = 印 + ' ' + x.名.replace(/\.md$/i, ''); c.setAttribute('aria-label', '開く: ' + x.名.replace(/\.md$/i, '')); c.title = x.名;
+      c.onclick = function (ev) { ev.stopPropagation(); 道具.掲示板.出す('書庫で開く', 仲間.length > 1 && 仲間.indexOf(x) >= 0 ? Object.assign({ 仲間: 仲間 }, x) : x); };
       札列.appendChild(c);
     });
     候補.forEach(function (文) {
@@ -68,7 +87,7 @@
     親.appendChild(札列); return 札列;
   }
   // 版7（12-19 ケンジ「[[ ]] の表記、【】の方が見やすい」）: 文の中の [[名]]（[[段/名|別名]] も）は 【名】 で見せる。札は下に今までどおり
-  function 見せ字(文) { return String(文 == null ? '' : 文).replace(/\[([^\]\n]{1,80})\]\((?!https?:)[^)\n]*\)/g, '【$1】').replace(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g, function (_, x) { x = x.trim().split(/\s*(?:\/|›)\s*/).pop().replace(/\.md$/i, ''); return '【' + x + '】'; }); }
+  function 見せ字(文) { return String(文 == null ? '' : 文).replace(/\[([^\]\n]{1,80})\]\((?!https?:)(?:[^()\n]|\([^()\n]*\))*\)/g, '【$1】').replace(/obsidian:\/\/[^\s「」（）()、。]+/gi, function (x) { var m = /[?&](?:file|path)=([^&]*)/i.exec(x), n = m ? m[1] : x; try { n = decodeURIComponent(n); } catch (e) { } return '【' + n.split(/[\\\/]/).pop().replace(/\.md$/i, '') + '】'; }).replace(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g, function (_, x) { x = x.trim().split(/\s*(?:\/|›)\s*/).pop().replace(/\.md$/i, ''); return '【' + x + '】'; }); }
   // 版9: 顔の表（チャットの丸い顔はここだけで決める）。動 = 話しているときだけ流す短い動き
   //   版10: 服たち = 子ごとの服（最初が いつもの決まり）。服を足すときはここに1行
   var 服たち = {

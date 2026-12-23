@@ -2159,3 +2159,9 @@ html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) +
 .zd-顔たち .zd-顔{min-width:0;flex:1 1 44px}
 .bk-部屋[data-客]{--高:236px}
 .bk-部屋[data-客] .bk-席{left:calc(50% + cos(var(--角))*39%);top:calc(50.5% + sin(var(--角))*86px)}
+.部-見る-動{max-width:100%;max-height:calc(100% - 130px);background:#000}
+.部-見る [hidden]{display:none}
+.部-見る-様{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86%,340px);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:1;touch-action:manipulation}
+.部-見る-様 p{margin:0 0 4px;font-size:15px;line-height:1.6;text-align:center;overflow-wrap:anywhere}
+.部-見る-様 button{min-height:44px;width:100%;max-width:240px;justify-content:center}
+.sk-次の手{margin-top:12px}

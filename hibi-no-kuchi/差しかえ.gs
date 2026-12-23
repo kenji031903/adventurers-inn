@@ -240,3 +240,24 @@ function hibiShokoModosu_(d) {
     return { 文: hibiShokoMiseru_(前), 版: hibiShokoHan_(本.f), 控え: 控え };
   });
 }
+
+/** 書庫の動画 { 根, 道:[棚…, 名.mp4], 始め, 長さ } → { b64, mime, 全体, 次, 版 } か { 無: true, わけ }（12-23 けんじ「リンクを押しても宿では出てこない」）
+ *  読むだけ。資料室と作品箱の動画だけを、1切れずつ返す（絵と音は 木の絵 のまま）。出さない棚・ずるい名前は 根幹の honkanTreeDir_ が断る */
+function hibiShokoDouga_(d) {
+  var 根 = String(d && d.根 || ''), 道 = Array.isArray(d && d.道) ? d.道.map(String) : [], 名 = 道[道.length - 1] || '', 形 = /\.(mp4|webm|mov|m4v)$/i.exec(名);
+  if (根 !== 'v:資料室' && 根 !== 'w:now') return { 無: true, わけ: '資料室と作品箱だけ' };
+  if (!形 || 道.length > 12 || !honkanTreeSegOk_(名)) return { 無: true, わけ: '動画でない（mp4・webm・mov・m4v だけ）' };
+  if (honkanTreeHidden_(根, 道, false)) return { 無: true, わけ: '宿には出さない棚' };
+  var C = honkanTreeCache_(), ck = honkanTreeCacheKey_('m', 根, 道), 札 = null; // 1切れごとに棚をたどり直さない（10分）
+  if (C) try { 札 = JSON.parse(C.get(ck) || 'null'); } catch (e) { 札 = null; }
+  if (!札) {
+    var dir = honkanTreeDir_(根, 道.slice(0, -1)); if (!dir) return { 無: true, わけ: '棚が見つからない' };
+    var it = dir.getFilesByName(名), f = null; while (it.hasNext() && !f) { var x = it.next(); if (!x.isTrashed()) f = x; }
+    if (!f) return { 無: true, わけ: '動画が無い（' + 名 + '）' };
+    札 = { id: f.getId(), 全体: f.getSize(), 版: f.getLastUpdated().getTime() + ':' + f.getSize() }; if (C) try { C.put(ck, JSON.stringify(札), 600); } catch (e) { /* 覚えられなくてもよい */ }
+  }
+  var 始め = Math.max(0, Math.floor(Number(d.始め) || 0)); if (始め >= 札.全体) return { 無: true, わけ: '終わりの先' };
+  var 終り = Math.min(札.全体, 始め + 塊_個室_長さ_(d.長さ)) - 1, b = honkanFileRange_({ getId: function () { return 札.id; }, getSize: function () { return 札.全体; } }, 始め, 終り);
+  if (!b) { if (C) try { C.remove(ck); } catch (e) { /* 次は棚からたどる */ } return { 無: true, わけ: '読めなかった' }; }
+  return { b64: Utilities.base64Encode(b), mime: { webm: 'video/webm', mov: 'video/quicktime' }[形[1].toLowerCase()] || 'video/mp4', 全体: 札.全体, 次: 終り + 1 < 札.全体 ? 終り + 1 : -1, 版: 札.版 }; // 版: 同じ名で作り直した動画を、端末が前の物と取りちがえないため
+}
