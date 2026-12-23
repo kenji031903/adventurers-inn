@@ -38,7 +38,7 @@ export function 形にする(先, 中) {
 // 場面 = 絵を文だけで書いたもの（形は chat-koe/塊/場面の形.js）。門は大きさと型だけをそろえる
 function 場面を整える(b) {
   if (!b || typeof b !== 'object' || !['グループ', '掲示板', '四コマ'].includes(b.形)) return null;
-  const 言 = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map(r => { const o = { だれ: 字(r && r.だれ, 8), 言葉: 字(r && r.言葉, 80), 表情: 字(r && r.表情, 6) || 'ふつう' }; if (Number.isInteger(r && r.返) && r.返 > 0 && r.返 < 11) o.返 = r.返; if (/^\d{1,2}:\d\d$/.test(r && r.時 || '')) o.時 = r.時; return o; }).filter(r => r.だれ && r.言葉);
+  const 言 = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map(r => { const o = { だれ: 字(r && r.だれ, 8), 言葉: 字(r && r.言葉, 80), 表情: 字(r && r.表情, 6) || 'ふつう' }; if (Number.isInteger(r && r.返) && r.返 > 0 && r.返 < 11) o.返 = r.返; if (/^\d{1,2}:\d\d$/.test(r && r.時 || '')) o.時 = r.時; if (b.形 === '四コマ' && o.だれ === 'けんじ' && r.姿) o.姿 = 字(r.姿, 6); return o; }).filter(r => r.だれ && r.言葉);
   const o = { 形: b.形, 題: 字(b.題, 40), 種: 字(b.種, 160) }; if (b.一言) o.一言 = true; if (b.作り話) o.作り話 = true;
   if (b.形 === '四コマ') { o.場 = 字(b.場, 30); o.コマ = (Array.isArray(b.コマ) ? b.コマ : []).slice(0, 4).map(k => ({ 絵: 字(k && k.絵, 60), 言: 言(k && k.言, 2) })); return o.コマ.length === 4 && o.コマ.every(k => k.言.length) ? o : null; }
   o.言 = 言(b.言, 10); return o.言.length ? o : null;
