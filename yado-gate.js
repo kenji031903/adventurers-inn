@@ -21,6 +21,7 @@ import { 絵の口, 絵の帳 } from './yado-e.js'; // 12-22 絵を描く口（/
 import { 発信の口, 発信の帳, 発信の時計 } from './yado-hasshin.js'; // 12-23 X とインスタの発信（/_hasshin と 5分ごとの時計）。中身は yado-hasshin.js だけが知っている
 import { 株の口, 株の帳, 株の時計 } from './yado-kabu.js'; // 12-23 株の「動いた理由」（/_kabu と 5分ごとの時計）。中身は yado-kabu.js だけが知っている
 import { 秘密の口, 秘密の帳, 少しずつ移す } from './yado-himitsu.js'; // 12-23 秘密の部屋の音・絵・動画の倉（/_himitsu）。中身は yado-himitsu.js だけが知っている
+import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示板の外の話（1日1回）。中身は yado-yosoita.js だけが知っている
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -130,6 +131,15 @@ async function 本館の口(env) {
   }
   return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(口) ? 口 : '';
 }
+// 12-23 よその板のまとめを、ドライブの 荷の上げ口（本館の箱/引き出しの上げ口/<名>/）に1つ置く。1日1回だけ
+async function 上げ口に置く(env, 名, 物) {
+  const 口 = await 本館の口(env); if (!口 || !env.YADO_KEY) throw new Error('宿の口がない');
+  const u = new TextEncoder().encode(JSON.stringify(物)); let s = ''; for (let i = 0; i < u.length; i += 0x2000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x2000));
+  const r = await fetch(口, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({ 鍵: String(env.YADO_KEY).trim(), 塊: '根幹', すること: '荷の上げ口', データ: { 上げid: 名, 名前: 名 + '.json', 型: 'application/json', 番: 0, 全部: 1, b64: btoa(s) }, id: null }) });
+  const t = await r.text(); if (!r.ok || !/"受けた":\s*\[0/.test(t)) throw new Error('置けなかった ' + r.status + ' ' + t.slice(0, 60));
+}
+const よその倉 = env => ({ 読む: async () => { const o = await 倉(env).tomo_yomu(['よその板']); try { return JSON.parse(o['よその板'].値); } catch (e) { return {}; } }, 書く: v => 倉(env).tomo_oku('よその板', JSON.stringify(v), Date.now()) });
 async function 本館を起こす(env) {
   if (!env.YADO_KEY) return;
   const 時 = (new Date().getUTCHours() + 9) % 24; if (時 >= 2 && 時 < 6) return;
@@ -753,7 +763,7 @@ async function 索引を進める(env) {
 export default {
   // 12-22 夜: 倉がある時は 温める が 根幹 の道を呼ぶので、本館を起こす は重ねない（宿を呼ぶ数を減らす）。終わったら数を倉へ
   // 12-23 発信は別の時計（*/5 の回は 宿を呼ぶ数が多く、1回に呼べる数の上限に近いので分ける）
-  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { ctx.waitUntil(発信の時計(env, 発信の倉(env), から => 倉(env).hanashi_yomu(から)).catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); } return; } ctx.waitUntil(Promise.all([(env.KURA ? Promise.resolve() : 本館を起こす(env)).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { }), (env.KURA ? 鈴を確かめる(env, false) : Promise.resolve()).catch(() => { })]).then(() => 呼びを送る(env, ctx, true))); },
+  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { ctx.waitUntil(発信の時計(env, 発信の倉(env), から => 倉(env).hanashi_yomu(から)).catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); ctx.waitUntil(よその板の時計(env, よその倉(env), (名, 物) => 上げ口に置く(env, 名, 物)).catch(() => { })); } return; } ctx.waitUntil(Promise.all([(env.KURA ? Promise.resolve() : 本館を起こす(env)).catch(() => { }), 温める(env).catch(() => { }), 索引を進める(env).catch(() => { }), (env.KURA ? 鈴を確かめる(env, false) : Promise.resolve()).catch(() => { })]).then(() => 呼びを送る(env, ctx, true))); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_e' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami' && u.pathname !== '/_himitsu' && u.pathname !== '/_kabu') return env.ASSETS.fetch(req);

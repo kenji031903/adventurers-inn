@@ -1963,6 +1963,10 @@ html:not([data-並び=duet]) .ch-棒の数{display:none}
 .ur-下{padding:12px 2px 0}
 .ur-種{margin:0 0 10px;font-size:13px;line-height:1.6;color:var(--薄い文字,#8a6f50);overflow-wrap:anywhere}
 .ur-外{min-height:36px;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
+.ur-外の札{margin:4px 0 8px;padding:10px 12px;border:1px solid var(--枠);border-radius:12px;background:#0000000a}
+.ur-要{margin:4px 0 0;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.ur-引{margin:8px 0 0;padding:2px 0 2px 10px;border-left:3px solid var(--枠);font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.ur-外の札>.ur-日{display:block;margin:8px 0 0}
 .ur-元{display:block;margin:4px 0 0 6px;font-size:12.5px;color:var(--薄い文字,#8a6f50)}
 .ur-案内{margin:14px 2px 6px;font-size:12.5px;line-height:1.7;color:var(--薄い文字,#8a6f50)}
 .ur-考{margin:0 0 14px}
