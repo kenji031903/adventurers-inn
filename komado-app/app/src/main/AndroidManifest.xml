@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- 12-23 石ころを指紋で開ける（指紋そのものはアプリには渡らない。端末が「合っていた」と言うだけ） -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- 前の小窓が入っているかを見るため（マスコットが2人になる） -->
     <queries>
         <package android:name="jp.kenji.komadonew" />
@@ -71,6 +73,11 @@
         <activity android:name=".PickActivity" android:exported="false" android:taskAffinity=""
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|smallestScreenSize"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="false" />
+
+        <!-- 12-23 石ころの指紋の札だけを出す、見えない画面 -->
+        <activity android:name=".FingerActivity" android:exported="false" android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode|density|smallestScreenSize"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" />
 
         <!-- v3.0 選んだ写真の写し（自分の中だけで使う） -->
         <provider android:name=".Picked" android:authorities="jp.kenji.komado2.picked" android:exported="false" />

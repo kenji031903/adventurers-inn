@@ -1,0 +1,47 @@
+# 小窓の中の石ころの指紋の試し（12-23 セツナ）。枝 ishikoro-yubi だけで動く。結果は komado-yubi-34 / -30 枝（作り物の指だけ）。落ちても知らせのメールが飛ばない形
+name: 石ころの指紋の試し
+on:
+  push:
+    branches: [ishikoro-yubi]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: komado-yubi, cancel-in-progress: true }
+jobs:
+  yubi:
+    strategy: { fail-fast: false, matrix: { api: [34, 30] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: 組み立て
+        working-directory: komado-app
+        run: |
+          mkdir -p ../out; gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line > ../out/組み立て.txt 2>&1 || { tail -60 ../out/組み立て.txt; exit 1; }
+          cp app/build/outputs/apk/debug/*.apk ../out/yubi.apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: エミュレータで試す
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/yubi-test.sh || true
+      - name: 枝に置く
+        if: always()
+        run: |
+          mkdir -p out && cd out && git init -q -b komado-yubi-${{ matrix.api }} . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          rm -f *.apk; echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > 元.txt
+          git add -A && git commit -qm "石ころの指紋の試し ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" komado-yubi-${{ matrix.api }}
