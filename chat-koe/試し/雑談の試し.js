@@ -91,7 +91,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
   見る('🎩 で円卓が開き、議題の欄に入る（まだ始まらない）', (await p.locator('.et-面 .nyu-欄').inputValue()) === 'ただいまー、寒かった' && !(await 字(p, '.et-面 .bk-札')).length); await 写す(p, '6_円卓の議題');
   すぐ.length = 0; await 話す(p, '.et-面', '土曜の過ごし方', 900); await 話す(p, '.et-面', 'のんびりしたい', 1500); await p.locator('.et-面 [aria-label="まとめて"]').click(); await p.waitForTimeout(1200);
   見る('会議が進んで まとめが出る', /おすすめ: 土曜に行く/.test((await 字(p, '.et-面 .bk-巻物')).join()) && すぐ.length === 9, すぐ.length); await 写す(p, '7_まとめ');
-  const 預前 = 預.length; await p.evaluate(() => [...document.querySelectorAll('.et-面 .bk-下 button')].find(e => /個別のチャットへ/.test(e.textContent)).click()); await p.waitForTimeout(300); await p.locator('.部-選びの品', { hasText: 'ミスト' }).click(); await p.waitForTimeout(500);
+  const 預前 = 預.length; await p.evaluate(() => [...document.querySelectorAll('.et-面 .bk-下 button')].find(e => /チャットへ渡す/.test(e.textContent)).click()); await p.waitForTimeout(300); await p.locator('.部-選びの品', { hasText: 'ミスト' }).click(); await p.waitForTimeout(500);
   見る('選んだ子の欄に書くだけ（送らない）', /円卓の会議のまとめ[\s\S]*土曜の過ごし方[\s\S]*土曜に行く/.test(await p.locator('.ch-右 .nyu-欄').inputValue()) && 預.length === 預前); await 写す(p, '8_個別へ');
   await p.evaluate(() => [...document.querySelectorAll('.土台-メニューの品')].find(e => /円卓の会議/.test(e.textContent)).click()); await p.waitForTimeout(700);
   見る('メニューの窓からも 同じ会議が開く', await p.evaluate(() => document.querySelectorAll('.bk-箱').length === 1 && !!document.querySelector('.bk-頁>.bk-箱') && /土曜に行く/.test(document.querySelector('.bk-頁').innerText))); await 写す(p, '9_窓の円卓');
