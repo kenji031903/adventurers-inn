@@ -80,8 +80,7 @@
       return c;
     });
   }
-  var 役 = { 愛莉: '魔法使い', 奈央: 'メイド', ミスト: '騎士', ヒナタ: '情報屋', セツナ: '錬金術師' };
   // 絵が見えない人のための説明（X の代わりの字）
-  function 替わりの字(本) { return ('4コマ漫画「' + 本.題 + '」。' + 本.コマ.map(function (k) { return k.言.map(function (r) { return 役[r.だれ] + '「' + r.言葉 + '」'; }).join(' '); }).join(' → ')).slice(0, 300); }
+  function 替わりの字(本) { return ('4コマ漫画「' + 本.題 + '」。' + 本.コマ.map(function (k) { return k.言.map(function (r) { return r.だれ + '「' + r.言葉 + '」'; }).join(' '); }).join(' → ')).slice(0, 300); }
   g0.四コマの絵 = { 描く: 描く, 一場面: 一場面, 替わりの字: 替わりの字 }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
