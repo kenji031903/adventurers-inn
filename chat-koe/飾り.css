@@ -131,6 +131,9 @@ html[data-小窓] .木札{box-shadow:inset 0 1px 0 #ffffff40}
 .mn-頭 .mn-えらぶ[aria-pressed=true]{background:linear-gradient(#f3d58f,#b98d45);color:#3b2a18;text-shadow:none}
 .mn-絵欄,.mn-名欄,.mn-自分 .部-欄の中{background:var(--白紙);border:2px solid var(--金枠);border-radius:8px;color:var(--茶字);font-family:inherit}
 .mn-段,.mn-説{color:var(--茶板);font-weight:700}
+.部-アプリ,.部-アプリ絞り,.部-アプリ無し{background:var(--白紙);border:1.5px solid var(--金枠);color:var(--濃茶)}
+.部-アプリのパ{color:var(--茶字)}
+.部-アプリ[aria-pressed=true]{background:#fbeec4;border-color:var(--光金);box-shadow:inset 0 0 0 1.5px var(--光金)}
 .mn-盤[data-えらぶ] .部-タイル[data-星="1"]{outline:3px solid var(--赤);opacity:1}
 .mn-盤[data-えらぶ] .部-タイル[data-星="0"]{opacity:.7}
 .mn-行 .部-ボ[aria-pressed=true]{outline:2px solid var(--光金)}

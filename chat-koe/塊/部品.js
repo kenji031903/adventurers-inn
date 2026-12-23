@@ -1,3 +1,4 @@
+// 部品 版20（12-23 けんじ「入ってるアプリから選ぶ、字が薄透明でめっちゃ見づらい」）: アプリ選び（スマホに入っているアプリの一覧・絞りこみ・絵・印）を1か所に。メニューの 📲 と 🔔 が借りる。字は白い紙に濃い茶
 // 部品 版19（12-23 けんじ「マイクボタンって同じ機能なんだけど、部品違いがいろんなところにある。色は浮かないように」）: マイク（声で書くボタン）の形をここ1か所に。形と大きさは宿じゅう同じ、色はその画面のボタンの色
 // 部品 版15（12-23）: 文を整える は 】 で終わる返事も言い切りと見る（【約束の候補: …】で終わる早い返事が削られて、📜 の札が出なかった）
 // 部品 版12（12-22）: 文の飾り（Markdown の行の中: **太**・==印==・~~消し~~・`符`・[[つなぎ]]・![[絵]]）を1か所に。知識の書庫 と いっしょに書く が借りる
@@ -13,7 +14,7 @@
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v19', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v20', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -436,5 +437,27 @@
       else 字(親, s);
     });
   }
-  道具.部品.預ける({ 文の飾り: 文の飾り, 選ぶ札: 選ぶ札, 文を整える: 文を整える, 問いのカード: 問いのカード, 大きさゲージ: 大きさゲージ, 長押し: 長押し, 大きく見る: 大きく見る, ボタン: ボタン, マイク: マイク, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, スイッチ: スイッチ, 欄: 欄, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
+  // アプリ選び: o = {一覧: [{label, pkg}], 押す(ap), 印(pkg) → 右に出す字（無ければ ''）, 絵(pkg) → data:URL, 絞り, 絞った(字)}。絵は見えた行の分だけもらう（全部いちどにもらうと開くのが遅い）
+  function 正す(t) { return String(t || '').normalize('NFKC').toLowerCase().replace(/[\s・_-]/g, '').replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
+  function アプリ選び(親, o) {
+    var 絞 = 要('input', '部-アプリ絞り', 親); 絞.type = 'search'; 絞.placeholder = '🔍 名前の一部で絞る（例: クラウド）'; 絞.value = o.絞り || ''; 絞.setAttribute('aria-label', 'アプリを名前で絞る');
+    var 表 = 要('div', '部-アプリ表', 親), 見張り = null;
+    function 絵を入れる(b) { var d = ''; try { d = o.絵 ? o.絵(b.getAttribute('data-pkg')) : ''; } catch (e) { } if (d) { var i = 要('img', '', null); i.alt = ''; i.src = d; b.firstChild.textContent = ''; b.firstChild.appendChild(i); } }
+    if (window.IntersectionObserver) 見張り = new IntersectionObserver(function (L) { L.forEach(function (x) { if (x.isIntersecting) { 見張り.unobserve(x.target); 絵を入れる(x.target); } }); }, { root: 表, rootMargin: '120px' });
+    function 並べる() {
+      if (見張り) 見張り.disconnect(); 表.textContent = ''; var q = 正す(絞.value), n = 0;
+      (o.一覧 || []).forEach(function (ap) {
+        if (q && 正す(ap.label).indexOf(q) < 0 && ap.pkg.toLowerCase().indexOf(q) < 0) return; n++;
+        var b = 要('button', '部-アプリ', 表); b.type = 'button'; b.setAttribute('data-pkg', ap.pkg); 要('span', '部-アプリの絵', b, '📱');
+        var 体 = 要('span', '部-アプリの体', b); 要('span', '部-アプリの名', 体, ap.label); 要('span', '部-アプリのパ', 体, ap.pkg);
+        var 印 = o.印 ? o.印(ap.pkg) : null; if (印 != null) { 要('span', '部-アプリの印', b, 印); b.setAttribute('aria-pressed', 印 ? 'true' : 'false'); }
+        b.onclick = function () { o.押す(ap); if (o.印 && b.isConnected) { var s = o.印(ap.pkg); b.lastChild.textContent = s; b.setAttribute('aria-pressed', s ? 'true' : 'false'); } };
+        if (見張り) 見張り.observe(b);
+      });
+      if (!n) 要('div', '部-アプリ無し', 表, '見つからないよ');
+    }
+    絞.oninput = function () { if (o.絞った) o.絞った(絞.value); 並べる(); };
+    並べる(); return { 並べる: 並べる };
+  }
+  道具.部品.預ける({ アプリ選び: アプリ選び, 文の飾り: 文の飾り, 選ぶ札: 選ぶ札, 文を整える: 文を整える, 問いのカード: 問いのカード, 大きさゲージ: 大きさゲージ, 長押し: 長押し, 大きく見る: 大きく見る, ボタン: ボタン, マイク: マイク, 見出し: 見出し, 帯: 帯, 中: 中, 空: 空, 様子: 様子, 札たち: 札たち, 一覧: 一覧, 行: 行, カード: カード, タイルたち: タイルたち, タイル: タイル, スイッチ: スイッチ, 欄: 欄, 中身を描く: 中身を描く, 読みこみ: 読みこみ, 要: 要 });
 });
