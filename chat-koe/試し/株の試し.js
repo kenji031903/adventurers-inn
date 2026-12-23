@@ -32,7 +32,7 @@ const 米の門 = async () => {
 const 様子 = (帳, 後, 字) => ({ 見立て: {}, 見張る: 社.map(c => ({ コード: c[0], 名: c[1], 業: c[2], 種: c[3], 言葉: c[1] })), 日々: 日々を作る(後), 取った: 1, 取り: null, 帳, 今日: 字.slice(0, 10), 今: { 日: 字.slice(0, 10), 分: 0, 字 }, 休み });
 
 async function 宿(b, 幅, 高, 時, 答え, t知) {
-  const 門呼 = [];
+  const 門呼 = [], 一呼 = { n: 0 };
   const c = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block', deviceScaleFactor: 2, timezoneId: 'Asia/Tokyo', locale: 'ja-JP' }), p = await c.newPage(), 誤 = [], 呼 = [];
   await p.clock.install({ time: new Date(時) });
   p.on('pageerror', e => /serviceWorker.*sandboxed/.test(String(e && e.message)) || 誤.push(String((e && (e.stack || e.message)) || JSON.stringify(e)).slice(0, 300)));
@@ -41,7 +41,10 @@ async function 宿(b, 幅, 高, 時, 答え, t知) {
     const 道 = decodeURIComponent(u.pathname);
     if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
     if (道 === '/_saki') { const 塊 = u.searchParams.get('塊'), する = u.searchParams.get('する'), 体 = JSON.parse(r.request().postData() || 'null'); if (塊 !== '株の見張り') return r.fulfill({ status: 503, json: { わけ: 'まねもの' } }); 呼.push({ する, 体, 新: u.searchParams.get('新') }); const a = await 答え(する, 体, 呼.length); return a ? r.fulfill({ json: a }) : r.fulfill({ status: 502, json: { わけ: 'まねものは答えない' } }); }
-    if (道 === '/_kabu') { const 体 = JSON.parse(r.request().postData()); 門呼.push(体); const a = t知 ? await t知(体, 門呼.length) : { 答え: {}, 待ち: {} }; return a ? r.fulfill({ json: a }) : r.fulfill({ status: 502, json: { わけ: 'まねものは答えない' } }); }
+    if (道 === '/_kabu') { const 体 = JSON.parse(r.request().postData()); 一呼.n++; const 一つ = async x => { 門呼.push(x); return t知 ? await t知(x, 門呼.length) : { 答え: {}, 待ち: {} }; };
+      let a; if (体.まとめて) { const 列 = []; for (const x of 体.まとめて) { const y = await 一つ(x); 列.push(!y || y.枠切れ ? { だめ: true, わけ: 'Exceeded allowed rows read or written in Durable Objects free tier.' } : y); } a = { まとめて: 列 }; } else a = await 一つ(体);
+      if (a && a.枠切れ) return r.fulfill({ status: 502, json: { わけ: '門で止まった（株の知らせ: Exceeded allowed rows read or written in Durable Objects free tier）', 門: true } });
+      return a ? r.fulfill({ json: a }) : r.fulfill({ status: 502, json: { わけ: 'まねものは答えない' } }); }
     if (道.startsWith('/_')) return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
     let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html';
     if (!f.startsWith(根) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
@@ -50,7 +53,7 @@ async function 宿(b, 幅, 高, 時, 答え, t知) {
   await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(1500);
   const 器 = "document.querySelector('.品-古い器[data-古い塊=\"株の見張り\"]').shadowRoot";
   const t = {
-    p, 誤, 呼, 門呼, 開く: async () => { await p.waitForFunction(() => [...document.querySelectorAll('.土台-メニューの品')].some(e => e.textContent.includes('株のシミュレーター')), null, { timeout: 30000 }); await p.evaluate(() => [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('株のシミュレーター')).click()); await p.waitForFunction(器 + ".querySelector('[data-kmh=\"タブ\"]')"); await p.waitForFunction('!' + 器 + ".textContent.includes('値を取っています')", null, { timeout: 15000 }); await p.waitForTimeout(200); },
+    p, 誤, 呼, 門呼, 一呼, 開く: async () => { await p.waitForFunction(() => [...document.querySelectorAll('.土台-メニューの品')].some(e => e.textContent.includes('株のシミュレーター')), null, { timeout: 30000 }); await p.evaluate(() => [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('株のシミュレーター')).click()); await p.waitForFunction(器 + ".querySelector('[data-kmh=\"タブ\"]')"); await p.waitForFunction('!' + 器 + ".textContent.includes('値を取っています')", null, { timeout: 15000 }); await p.waitForTimeout(200); },
     押す: async 印 => { const ok = await p.evaluate(([器, 印]) => { const e = eval(器).querySelector('[data-kmh="' + 印 + '"]'); if (!e) return false; e.click(); return true; }, [器, 印]); await p.waitForTimeout(150); if (!ok) 見る('押す所がある: ' + 印, false); return ok; },
     字: 印 => p.evaluate(([器, 印]) => { const e = eval(器).querySelector('[data-kmh="' + 印 + '"]'); return e ? e.innerText.trim() : null; }, [器, 印]),
     数: 印 => p.evaluate(([器, 印]) => eval(器).querySelectorAll('[data-kmh^="' + 印 + '"]').length, [器, 印]),
@@ -92,14 +95,15 @@ if (require.main === module) (async () => {
     }
     { // 1.5) 動いた理由と何の会社か
       const 帳 = 空の帳({ 持ち: [持('a', '1111', 'テスト材料', 5250, 20, '2026-12-15')], 約定: [約('A', '買', '1111', 'テスト材料', 20, 5250, '2026-12-15')] }), 今 = Date.parse('2026-12-22T18:00:00+09:00');
-      const 知 = async (d, n) => {
+      let 見た = 0; const 知 = async d => {
+        if (d.米) return null; const n = d.見る ? ++見た : 0;
         if (d.探す) { await 眠(400); return { 探した: { 行: [{ 題: 'テスト通信、大きな障害で株価が下がる', 日: '2026-12-16', 要: '通信が半日止まった', url: 'https://news.example.jp/1', 所: 'news.example.jp' }], 時: 今 } }; }
         const 出 = { 答え: {}, 待ち: {}, 続き: n === 1, 探せる: true };
         d.見る.forEach(x => { if (n === 1 && x[2] === '3333') return; const k = x[0] + '|' + x[2]; 出.答え[k] = { 公: x[2] === '1111' ? [{ 時: x[0] + ' 15:00', 題: '業績予想の上方修正に関するお知らせ', や: 'もうけなどの見込みを上げた', url: 'https://www.release.tdnet.info/inbs/a.pdf' }] : [], 公時: 今 }; if (x[2] === '3333') 出.待ち[k] = 今 + 6e5; });
         return 出; };
       const t = await 宿(b, 幅, 高, '2026-12-22T18:00:00+09:00', async する => する === '様子' ? 様子(帳, null, '2026-12-22 18:00') : null, 知);
       await t.開く(); await t.p.waitForTimeout(500);
-      見る(幅 + ' 門へ聞くのは 日・番号・率・会社の名だけ（買った株やお金は送らない）', t.門呼.length === 2 && JSON.stringify(Object.keys(t.門呼[0])) === '["見る","名"]' && t.門呼[0].見る.every(x => x.length === 4 && x[2] !== 'NI225') && !/持ち|5250|手元/.test(JSON.stringify(t.門呼[0])), t.門呼[0]);
+      見る(幅 + ' 門へ聞くのは 日・番号・率・会社の名だけ（買った株やお金は送らない）', t.一呼.n === 2 && t.門呼.length === 3 && JSON.stringify(Object.keys(t.門呼[0])) === '["見る","名"]' && t.門呼[0].見る.every(x => x.length === 4 && x[2] !== 'NI225') && !/持ち|5250|手元/.test(JSON.stringify(t.門呼[0])), t.門呼[0]);
       await t.押す('行:1111'); const 印 = 頭 => t.p.evaluate(([器, 頭]) => { const e = [...eval(器).querySelectorAll('[data-kmh^="' + 頭 + '"]')].pop(); if (!e) return ''; e.click(); return e.getAttribute('data-kmh'); }, ["document.querySelector('.品-古い器[data-古い塊=\"株の見張り\"]').shadowRoot", 頭]);
       const 丸 = await 印('印:1111:'); await t.p.waitForTimeout(100); let 理 = await t.字('理由:' + 丸.split(':')[2] + '|1111') || '';
       見る(幅 + ' 丸を押すと 公式の知らせ・やさしい言葉・決めつけない一言', /業績予想の上方修正/.test(理) && /もうけなどの見込みを上げた/.test(理) && /言い切れない/.test(理) && /日経平均/.test(理), 理);
@@ -128,8 +132,8 @@ if (require.main === module) (async () => {
     { // 1.8) アメリカの値段と練習の売り買い（帳と計算は門の yado-beikabu.js を本物のまま動かす。値段と為替だけ にせ物）
       const 米 = await 米の門(), 値 = { 日々: { '2026-12-21': { ANT: { 値: 148.5, 率: null }, NVDA: { 値: 133, 率: null } }, '2026-12-22': { ANT: { 値: 137.85, 率: -7.17 }, NVDA: { 値: 134.93, 率: 1.45 } }, '2026-12-23': { NVDA: { 値: 136, 率: 0.79, 時: '00:10', 始: 135 }, ANT: { 値: 138, 率: 0.1, 時: '00:10', 始: 138 } } } }; let 今 = Date.parse('2026-12-24T00:12:00+09:00'), 来 = [];
       const t = await 宿(b, 幅, 高, '2026-12-24T00:12:00+09:00', async する => する === '様子' ? 様子(空の帳(), null, '2026-12-23 15:40') : null, async d => { if (d.米) { 来.push(d); return 米.口(d, 値, 今); } return d.為替 ? { 率: 155.25, 日: '2026-12-22' } : { 答え: {}, 待ち: {}, 探せる: true }; });
-      await t.開く(); 見る(幅 + ' 米: AIを開くまでは聞かない', !来.length, 来); await t.押す('AIへ'); await t.p.waitForTimeout(300);
-      const 頭 = await t.字('AIの頭') || ''; 見る(幅 + ' 米: 行にドルと率', /\$136\.00/.test(await t.字('行:NVDA') || '') && /0\.8%/.test(await t.字('行:NVDA') || ''), await t.字('行:NVDA')); 見る(幅 + ' 米: 頭の字・使えるお金・1回だけ聞く', /20分ほど遅れる/.test(頭) && /200,000円/.test(頭) && 来.length === 1, [頭, 来.length]);
+      await t.開く(); 見る(幅 + ' 米: AIを開くまでは 値段を聞かない（帳だけ）', 来.every(d => d.軽く) && 来.length <= 1, 来); await t.押す('AIへ'); await t.p.waitForTimeout(300);
+      const 頭 = await t.字('AIの頭') || ''; 見る(幅 + ' 米: 行にドルと率', /\$136\.00/.test(await t.字('行:NVDA') || '') && /0\.8%/.test(await t.字('行:NVDA') || ''), await t.字('行:NVDA')); 見る(幅 + ' 米: 頭の字・使えるお金・1回だけ聞く', /20分ほど遅れる/.test(頭) && /200,000円/.test(頭) && 来.filter(d => !d.軽く).length === 1, [頭, 来.length]);
       await t.押す('行:MSFT'); 見る(幅 + ' 米: 値段が届いていない会社は 準備中・買うボタンなし', /準備中/.test(await t.字('値段は準備中') || '') && !(await t.数('米の買:MSFT')));
       await t.押す('行:NVDA'); 見る(幅 + ' 米: 途中の値は日本の時刻・円のめやす', /日本の 00:10 ごろの値段/.test(await t.字('AIの札:NVDA') || '') && /だいたい 21,114円/.test(await t.字('AIの札:NVDA') || ''), await t.字('AIの札:NVDA'));
       const 押せる = 印 => t.p.evaluate(印 => { const e = document.querySelector('.品-古い器[data-古い塊="株の見張り"]').shadowRoot.querySelector('[data-kmh="' + 印 + '"]'); return e ? !e.disabled : null; }, 印), 数字 = 印 => t.p.evaluate(印 => document.querySelector('.品-古い器[data-古い塊="株の見張り"]').shadowRoot.querySelector('input[data-kmh="' + 印 + '"]').value, 印);
@@ -166,6 +170,19 @@ if (require.main === module) (async () => {
       const 箱 = await t.p.evaluate(() => { const e = document.querySelector('.品-古い器[data-古い塊="株の見張り"]').shadowRoot.querySelector('[data-kmh="線:ANT"]'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + 4, y: r.top + 40 }; }); await t.p.mouse.move(箱.x, 箱.y); 見る(幅 + ' 線: なぞると その日の値段', /👉 12\/21.*\$148\.50/.test(await t.字('線の字:ANT') || ''), await t.字('線の字:ANT'));
       見る(幅 + ' まちがいなし（線）', !t.誤.length, t.誤); await t.終();
     }
+    { // 1.865) 倉が枠切れで読めない朝（12-24 けんじ「外国株を買った分って反映されてないっぽい？」）
+      const 米 = await 米の門(), 値 = { 日々: { '2026-12-22': { NVDA: { 値: 134.93, 率: -4.6, 始: 134.9 } } } }; let 今 = Date.parse('2026-12-23T12:00:00+09:00'), 切 = false;
+      await 米.口({ 米: '注文', 取引: '買', コード: 'NVDA', 株: 2, 口座: 'NISA' }, 値, 今);
+      const t = await 宿(b, 幅, 高, '2026-12-23T12:00:00+09:00', async する => する === '様子' ? 様子(空の帳(), null, '2026-12-23 12:00') : null, async d => 切 ? { 枠切れ: true } : d.米 ? 米.口(d, 値, 今) : { 答え: {}, 待ち: {}, 探せる: true });
+      切 = true; await t.開く(); await t.押す('タブ:口座'); await t.p.waitForTimeout(300); const 一 = await t.全(); 見る(幅 + ' 枠切れ・写しなし: 「無い」と見せず、消えていないと言う', /今は読めない/.test(await t.字('米が読めない') || '') && /消えていない/.test(一) && /朝9時に戻る/.test(一) && !/Exceeded|Durable|502/.test(一), 一.slice(0, 500)); await t.写す('13_読めない'); await 端(t, 幅 + ' 読めない');
+      切 = false; await t.押す('米をもう一度'); await t.p.waitForTimeout(400); 見る(幅 + ' 戻ったら: 注文中が出て、断りは消える', !(await t.数('米が読めない')) && /注文中 1件/.test(await t.全()), (await t.全()).slice(0, 400));
+      今 = Date.parse('2026-12-24T07:59:00+09:00'); 値.日々['2026-12-23'] = { NVDA: { 値: 135.71, 率: 0.58, 始: 133.91, 時: '00:54' } }; await t.p.clock.setSystemTime(new Date(今)); 切 = true; await t.p.reload(); await t.p.waitForTimeout(1500); await t.開く(); await t.押す('タブ:口座'); await t.p.waitForTimeout(400);
+      const 二 = await t.全(); 見る(幅 + ' 枠切れ・写しあり: 前に読めた分を いつの分かと一緒に', /に読めた分/.test(await t.字('米が読めない') || '') && /注文中 1件/.test(二) && !/Exceeded|502/.test(二), 二.slice(0, 500)); await t.写す('13_写し'); await t.押す('タブ:注文'); await t.押す('市場:米'); 見る(幅 + ' 枠切れの間は 注文を受けない（わけつき）', /記録が読めない/.test(await t.字('米:問題') || ''), await t.字('米:問題'));
+      切 = false; 今 = Date.parse('2026-12-24T09:05:00+09:00'); 値.日々['2026-12-23'] = { NVDA: { 値: 140, 率: 3.7, 始: 133.91 } }; await t.p.clock.setSystemTime(new Date(今)); await t.押す('タブ:口座'); await t.p.waitForTimeout(500); if (await t.数('米をもう一度')) await t.押す('米をもう一度'); await t.p.waitForTimeout(400); 見る(幅 + ' 9時に戻ったら: 始まりの値段 $133.91 で買えている', /\$133\.91で買った/.test(await t.字('米持ち:NVDA') || '') && !(await t.数('米が読めない')), await t.字('米持ち:NVDA'));
+      await t.写す('13_買えた'); await 端(t, 幅 + ' 買えた'); await t.押す('タブ:今日'); await t.p.waitForTimeout(200); 見る(幅 + ' 今日のタブにも 買ったアメリカの株の1行', /買ったアメリカの株/.test(await t.字('米の一行') || '') && /円/.test(await t.字('米の一行') || ''), await t.字('米の一行')); await t.押す('米の一行'); 見る(幅 + ' 押すと 買った株へ', !!(await t.字('米の頭')));
+      t.一呼.n = 0; await t.p.reload(); await t.p.waitForTimeout(1500); await t.開く(); await t.押す('タブ:口座'); await t.p.waitForTimeout(300); await t.押す('タブ:注文'); await t.押す('タブ:今日'); await t.p.waitForTimeout(200); 見る(幅 + ' 門へ行くのは 開いてから3つのタブを見ても1回', t.一呼.n === 1, [t.一呼.n, t.門呼.slice(-4)]);
+      見る(幅 + ' まちがいなし（枠切れ）', !t.誤.length, t.誤); await t.終();
+    }
     if (幅 !== 1280) { // 1.87) −・数・＋ は どんなに狭くても1行（12-23 けんじの写真）
       await Promise.all((幅 === 360 ? [360, 300] : [412, 280]).map(async 狭 => {
         const 米 = await 米の門(), t = await 宿(b, 狭, 高, '2026-12-23T12:00:00+09:00', async する => する === '様子' ? 様子(空の帳(), null, '2026-12-23 12:00') : null, async d => d.米 ? 米.口(d, { 日々: { '2026-12-22': { ANT: { 値: 137.85, 率: -7.17 } } } }, Date.parse('2026-12-23T12:00:00+09:00')) : { 答え: {}, 待ち: {} });
@@ -183,7 +200,7 @@ if (require.main === module) (async () => {
     }
     if (幅 === 412) { // 読めなかった時: 0円に見せず、もう一度 で直る
       let 直 = false; const t = await 宿(b, 幅, 高, '2026-12-23T10:15:00+09:00', async する => する === '様子' ? (直 ? 様子(空の帳(), null, '2026-12-23 10:15') : { わけ: '時間切れ' }) : null);
-      await t.開く(); const 全 = await t.全(); 見る('読めない時は わけ と もう一度（0円と出さない）', /今は宿から読めなかった（時間切れ）/.test(全) && !/200,000円|\b0円/.test(全), 全.slice(0, 300));
+      await t.開く(); const 全 = await t.全(); 見る('読めない時は わけ と もう一度（0円と出さない）', /今は宿から読めなかった（返事に時間がかかりすぎた）/.test(全) && !/200,000円|\b0円/.test(全), 全.slice(0, 300));
       直 = true; await t.押す('もう一度'); await t.p.waitForTimeout(600); 見る('もう一度 で直る', !(await t.数('読めない')) && (await t.数('行:1111')) === 1); await t.終();
     }
     { // 2) 日がちがう2つを買って5日、1つは売った後
