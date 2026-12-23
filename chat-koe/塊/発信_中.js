@@ -74,7 +74,7 @@ window.発信の中 = function (道具, 親) {
   function 中を(箱, x) {
     var 絵々 = [];
     if (x.先 === 'IG') { var 列 = 要('div', 'hs-絵列', 箱); for (var n = 0; n <= x.中.枚.length; n++) { var c = 要('canvas', '', 列); c.setAttribute('role', 'img'); c.setAttribute('aria-label', n ? x.中.枚[n - 1].頭 + '。' + x.中.枚[n - 1].文 : x.中.表紙); 絵々.push(c); } var 塗 = function () { 絵々.forEach(function (c, i) { window.発信の絵.描く(c, x, i, 口は('IG') ? 口は('IG').名 : ''); }); }; 塗(); 字体を待つ().then(塗); }
-    要('p', 'hs-文', 箱, x.中.文); if (x.先 === 'X' && x.中.絵) 付いた絵(箱, x); if (x.先 === 'X') 要('div', 'hs-数', 箱, 'あと ' + Math.floor((上限 - 重さ(x.中.文)) / 2) + '字');
+    要('p', 'hs-文', 箱, x.中.文); if (x.先 === 'X' && x.中.絵) 付いた絵(箱, x); if (x.中.場面) 要('div', 'hs-数', 箱, '🎨 「' + x.中.場面.題 + '」の絵を描いているよ'); if (x.先 === 'X') 要('div', 'hs-数', 箱, 'あと ' + Math.floor((上限 - 重さ(x.中.文)) / 2) + '字');
     (x.気 || []).forEach(function (t) { 要('div', 'hs-気', 箱, '気になる所: ' + t); }); return 絵々;
   }
   // 付いてきた絵（一場面・4コマ）。門から1回だけ読む。出るまでは まとめてOK を押せない
@@ -83,7 +83,7 @@ window.発信の中 = function (道具, 親) {
     if (絵々の[鍵]) return 出す(絵々の[鍵]); 要('div', 'hs-数', 場, '絵を出しているよ…');
     (見本 ? Promise.resolve({ 絵: [見本の絵()] }) : 頼む({ 絵を見る: x.id })).then(function (r) { 絵々の[鍵] = r.絵 || []; 出す(絵々の[鍵]); }, function (e) { 場.textContent = ''; 要('div', 'hs-気', 場, '絵が読めなかったよ（' + わけ字(e) + '）'); });
   }
-  function 絵が出た(x) { if (!x.中.絵) return true; var e = 絵々の[x.id + ':' + x.中.絵.map(function (q) { return q.印; }).join()]; return !!(e && x.中.絵.every(function (q, i) { return e[i]; })); }
+  function 絵が出た(x) { if (x.中.場面) return false; if (!x.中.絵) return true; var e = 絵々の[x.id + ':' + x.中.絵.map(function (q) { return q.印; }).join()]; return !!(e && x.中.絵.every(function (q, i) { return e[i]; })); }
   var 待ち字体 = null; function 字体を待つ() { return 待ち字体 || (待ち字体 = Promise.race([Promise.resolve(document.fonts && document.fonts.load ? document.fonts.load('700 64px "Kaisei Decol"', '道具') : 0).then(null, function () { }), new Promise(function (ok) { setTimeout(ok, 4000); })])); }
   function 直す欄(箱, x) {
     箱.textContent = ''; 頭を(箱, x); var 欄 = {}, 数 = null;
@@ -185,7 +185,13 @@ window.発信の中 = function (道具, 親) {
   function 見本の物() { var 今 = Date.now(), 始 = Math.floor((今 + 9 * 36e5) / 864e5) * 864e5 + 11 * 36e5, 枠 = [], 下 = [], 角 = ['うちの子たち', '作って直す', 'AIへの頼み方', '宿の一場面']; if (始 < 今) 始 += 864e5; for (var i = 0; i < 30; i++) 枠.push(始 + i * 864e5); for (i = 0; i < 10; i++) 下.push({ id: 100 - i, 先: 'X', 状: '下書き', 角: 角[i % 4], 中: { 文: '見本の' + (i + 1) + '本目だよ。\nここに、出す文の全部が並ぶの。\n\n読んで、いらないものは外してね。' }, 気: [], 題: 0 }); 下[3].中.絵 = [{ 印: 'mihon', 替: '見本の絵' }];
     return { 今: 今, 鍵あり: true, 決め: { 使う: ['X'], 予定: { X: [0, 1, 2, 3, 4, 5, 6].map(function (n) { return [n, '20:00']; }), IG: [[0, '20:00']] }, 口: { X: { id: 'mihon', 名: 'mihon' } }, 狙い: '見本', 自動: false, 止: false }, 次: { X: 枠, IG: [] }, 並び: [], 途中: [], 出た: [], 捨てた: [], 題材: [{ id: 1, 題: '見本の題材', 事実: 'ボタンの形をそろえた。', 角: '作って直す' }], 下書き: 下 }; }
   // 毎週の束が ドライブに届いていれば取りこむ（開いた時に見る。2分に1回まで）
-  function 箱を見る() { if (見本 || !物 || Date.now() - 箱見た < 120e3) return; 箱見た = Date.now(); 道具.口.発信({ 箱: true }).then(function (r) { if (r && r.数) { 道具.知らせ.出す('新しい下書きが' + r.数 + '本届いたよ'); return 読む(); } if (r && r.わけ && !物.下書き.length) 帯に(r.わけ); }, function () { }).then(四コマを足す); }
+  function 箱を見る() { if (見本 || !物 || Date.now() - 箱見た < 120e3) return; 箱見た = Date.now(); 道具.口.発信({ 箱: true }).then(function (r) { if (r && r.数) { 道具.知らせ.出す('新しい下書きが' + r.数 + '本届いたよ'); return 読む(); } if (r && r.わけ && !物.下書き.length) 帯に(r.わけ); }, function () { }).then(場面を絵に).then(四コマを足す); }
+  // 文だけで届いた場面（グループチャット風・掲示板風・縦4コマ）を、この画面で絵にして付ける。描けたら門が場面を絵に替えるので、1度だけ
+  var 場面中 = false;
+  function 場面を絵に() {
+    var 列 = 物.下書き.filter(function (x) { return x.先 === 'X' && x.中.場面; }).slice(0, 12); if (!列.length || 場面中) return; 場面中 = true;
+    return 四コマの部品(JSON.stringify(列.map(function (x) { return x.中.場面; }))).then(function (四) { return 列.reduce(function (p, x) { return p.then(function () { var b = x.中.場面, c = document.createElement('canvas'), 気 = window.場面の形.見る(b); return 四.場面を描く(c, b).then(function () { return 頼む({ 場面の絵: { id: x.id, 絵: c.toDataURL('image/jpeg', 0.88), 替: 四.替わりの字(b), 気: 気 } }); }); }); }, Promise.resolve()); }).then(function () { 場面中 = false; return 読む(); }, function (e) { 場面中 = false; try { console.warn('[発信] 場面', e); } catch (x) { } 帯.textContent = '絵を描けなかったものがあるよ。もう一度開いてみてね'; 帯.hidden = false; });
+  }
   // 裏口の 🪟 お外様（外に見せるつもりの4コマ）のうち、まだ来ていない分を絵にして、下書きに足す。1回に2本まで
   // 型は2つを1本ずつ交代で: 縦4コマ → 掲示板風 → …（塊/四コマ.js）
   var 描き中 = false;
@@ -193,10 +199,11 @@ window.発信の中 = function (道具, 親) {
     var 列 = []; try { 列 = 道具.裏口.お外様() || []; } catch (e) { return; } var 済 = 物.決め.四コマ済 || []; 列 = 列.filter(function (y) { return 済.indexOf(y.id) < 0; }).slice(0, 2); if (!列.length || 描き中) return; 描き中 = true;
     return 四コマの部品().then(function (四) { return 列.reduce(function (p, y) { return p.then(function (n) { var c = document.createElement('canvas'); var 板 = (済.length + n) % 2 === 1; return (板 ? 四.掲示板(c, y) : 四.描く(c, y)).then(function () { return 頼む({ 四コマ: { id: y.id, 文: '「' + y.題 + '」\n' + (四.作り話か(y) ? 'うちのAIたちの、ゆるい作り話。' : '宿で本当にあった小さな話から。'), 絵: c.toDataURL('image/jpeg', 0.88), 替: 四.替わりの字(y, 板) } }); }).then(function (r) { return n + (r.下書き || 0); }); }); }, Promise.resolve(0)); }).then(function (n) { 描き中 = false; if (n) { 道具.知らせ.出す('4コマが' + n + '本届いたよ'); return 読む(); } }, function (e) { 描き中 = false; try { console.warn('[発信] 四コマ', e); } catch (x) { } });
   }
-  function 四コマの部品() {
-    var 字体 = new Promise(function (ok) { var l = document.getElementById('hs-丸'); if (!l) { l = 要('link'); l.id = 'hs-丸'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap'; l.onload = l.onerror = ok; document.head.appendChild(l); } else ok(); setTimeout(ok, 5000); }).then(function () { var 全 = ''; try { 全 = JSON.stringify(道具.裏口.お外様()); } catch (e) { } return document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Zen Maru Gothic"', 全 + '冒険者の宿で本当にあった小さな話からうちのAIたちの、ゆるい作り話です書いているのは宿みんなの掲示板レス住人＞0123456789・　'), document.fonts.load('900 56px "Zen Maru Gothic"', 全 + '？♪zz愛莉奈央ミストヒナタセツナ')]), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(null, function () { }) : null; });
+  function 四コマの部品(足す字) {
+    var 字体 = new Promise(function (ok) { var l = document.getElementById('hs-丸'); if (!l) { l = 要('link'); l.id = 'hs-丸'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap'; l.onload = l.onerror = ok; document.head.appendChild(l); } else ok(); setTimeout(ok, 5000); }).then(function () { var 全 = 足す字 || ''; try { 全 += JSON.stringify(道具.裏口.お外様()); } catch (e) { } return document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Zen Maru Gothic"', 全 + '冒険者の宿で本当にあった小さな話からうちのAIたちの、ゆるい作り話です書いているのは宿みんなの掲示板レス宿の子旅の人けんじ不在と8（）一言から書いたゆるい話＞0123456789:・　'), document.fonts.load('900 56px "Zen Maru Gothic"', 全 + '？♪zz愛莉奈央ミストヒナタセツナゴウロジスイ宿と旅のみんな（5）')]), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(null, function () { }) : null; });
     var 足す = function (道) { return new Promise(function (ok, ng) { var e = 要('script'); e.async = true; e.src = '塊/' + 道 + '?v=' + encodeURIComponent(window.宿の版 || ''); e.onload = ok; e.onerror = function () { ng(new Error('四コマの部品が読めない')); }; document.head.appendChild(e); }); };
     var 部 = window.四コマの絵 ? Promise.resolve() : (window.漫画の顔 ? Promise.resolve() : 足す('漫画の顔.js')).then(function () { return 足す('四コマ.js'); });
+    部 = 部.then(function () { return window.お外様の形 ? null : 足す('お外様の形.js'); }).then(function () { return window.場面の形 ? null : 足す('場面の形.js'); });
     return Promise.all([字体, 部]).then(function () { return window.四コマの絵; });
   }
   function 帯に(t) { 帯.textContent = '新しい分を取りに行けなかったよ（' + t + '）。もう一度開いてみてね'; 帯.hidden = false; }

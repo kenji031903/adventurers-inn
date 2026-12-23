@@ -1,14 +1,16 @@
 // 四コマ（12-23 けんじ「ゆるーい日常漫画みたいになったら楽しいなぁ」→「漫画調にできる？ 常に同じ表情になっちゃう」「4コマ縦の方が好きだな」「掲示板のそのまんまスクショみたいな感じで出すのも面白いね」「型が決まって発信したら」）
-//  お外様スレ1本（塊/お外様の形.js の 読む の返し）を、X に出せる絵にする。型は2つ
+//  お外様スレ1本（塊/お外様の形.js の 読む の返し）を、X に出せる絵にする。型は3つ
 //   ・縦4コマ: 描く(canvas, 本)      1080×1440。上から下へ。吹き出しは縦書きで、右から左に読む。顔は 塊/漫画の顔.js（12の表情）
-//   ・掲示板風: 掲示板(canvas, 本)   幅1080。レスの数で高さが変わる。レスごとに表情がつく
+//   ・掲示板風: 掲示板(canvas, 本)   幅1080。レスの数で高さが変わる（1440まで。多い時は字と間を小さくする）。レスごとに表情がつく
+//   ・グループチャット風: グループ(canvas, 本)   同じ。だれが言ったかと、表情の顔が左に並ぶ
+//   ・場面を描く(canvas, 場面) … 塊/場面の形.js の1つを、形を見て上のどれかで描く
 //   ・一場面(canvas, 名の列)         1200×675。みんなが並ぶ横長の絵
 //  ・線と形だけで描くので、絵のファイルは要らない・お金はかからない・毎回同じ顔で出る
 //  ・本.作り話（または 種 が「作り話」で始まる・種が無い）なら、下の字を「ゆるい作り話」に。本当の出来事からの話と、混ぜて見せない
 (function (g0) {
   var 顔 = g0.漫画の顔; if (!顔 && typeof require === 'function') 顔 = require('./漫画の顔.js');
   var 幅 = 1080, 高 = 1440, 線 = 顔.線, 塗 = 顔.塗, 引 = 顔.引, 丸 = 顔.丸, 字体 = '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Kosugi Maru","Noto Sans JP",sans-serif';
-  var 名の色 = { 愛莉: '#2f7d5b', 奈央: '#33507f', ミスト: '#7b67a8', ヒナタ: '#6f7c1f', セツナ: '#2d7f95' };
+  var 名の色 = { 愛莉: '#2f7d5b', 奈央: '#33507f', ミスト: '#7b67a8', ヒナタ: '#6f7c1f', セツナ: '#2d7f95', ゴウ: '#b5452a', ロジ: '#46617a', スイ: '#8d7526' }, 旅 = { ゴウ: 1, ロジ: 1, スイ: 1 };
   function 書(g, t, x, y, 大, 色, 揃, 太) { g.font = (太 || 700) + ' ' + 大 + 'px ' + 字体; g.fillStyle = 色 || 線; g.textAlign = 揃 || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
   function 角丸(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   // 日本語の折り返し: 言葉の切れ目で、行の長さがそろうように折る（短い ひらがな・数え方・句読点は 前の言葉に付ける）
@@ -80,33 +82,48 @@
   // コマの絵の説明から、窓の外を決める（山・谷の村・野原。書いてなければ山）
   function 窓の景(t) { var 出 = []; String(t || '').replace(/山|谷|村|野原|花/g, function (a) { var k = a === '山' ? '山' : /谷|村/.test(a) ? '村' : '野原'; if (出.indexOf(k) < 0) 出.push(k); return a; }); return 出; }
   function 作り話か(本) { return !!(本.作り話 || !本.種 || /^作り話/.test(本.種)); }
+  function 下の字(本, 板) { return 本.一言 ? '本当にあった一言から書いた、ゆるい話' : 作り話か(本) ? (板 ? 'うちのAIたちが書く、ゆるい作り話です' : 'うちのAIたちの、ゆるい作り話') : '宿で本当にあった小さな話から'; }
   function 描く(c, 本) {
-    var 前 = ['山'], 頭高 = 92, 余 = 20, 間 = 14, 足 = 44, h = (高 - 頭高 - 足 - 間 * 3) / 4, g; 本 = { 題: 本.題, 種: 本.種, 作り話: 本.作り話, 場: 本.場 || '', コマ: 本.コマ, 景: 本.コマ.map(function (k) { var e = 窓の景(k.絵); if (e.length) 前 = e; return 前; }) };
+    var 前 = ['山'], 頭高 = 92, 余 = 20, 間 = 14, 足 = 44, h = (高 - 頭高 - 足 - 間 * 3) / 4, g; 本 = { 題: 本.題, 種: 本.種, 作り話: 本.作り話, 一言: 本.一言, 場: 本.場 || '', コマ: 本.コマ, 景: 本.コマ.map(function (k) { var e = 窓の景(k.絵); if (e.length) 前 = e; return 前; }) };
     c.width = 幅; c.height = 高; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 幅, 高);
     for (var s = 54; s > 32; s -= 2) { g.font = '900 ' + s + 'px ' + 字体; if (g.measureText(本.題).width <= 幅 - 余 * 2 - 230) break; } 書(g, 本.題, 余 + 4, 頭高 / 2 + 2, s, 線, 'left', 900); 書(g, '冒険者の宿', 幅 - 余 - 2, 頭高 / 2 + 6, 28, '#6b6872', 'right');
     for (var i = 0; i < 4; i++) コマを描く(g, 本, i, 余, 頭高 + i * (h + 間), 幅 - 余 * 2, h);
-    書(g, 作り話か(本) ? 'うちのAIたちの、ゆるい作り話' : '宿で本当にあった小さな話から', 幅 / 2, 高 - 足 / 2 + 2, 24, '#6b6872', 'center'); return Promise.resolve(c);
+    書(g, 下の字(本), 幅 / 2, 高 - 足 / 2 + 2, 24, '#6b6872', 'center'); return Promise.resolve(c);
   }
-  // 掲示板風: レスは 本.レス [{だれ, 言葉, 表情, 返, 時}] があればそれ、無ければ4コマの言葉を順に並べる
-  function レス々(本) { return 本.レス && 本.レス.length ? 本.レス : 本.コマ.reduce(function (a, k) { return a.concat(k.言); }, []); }
+  // 掲示板風・グループチャット風: 言葉は 本.言（または 本.レス）[{だれ, 言葉, 表情, 返, 時}] があればそれ、無ければ4コマの言葉を順に並べる
+  function レス々(本) { var a = 本.言 && 本.言.length ? 本.言 : 本.レス; return (a && a.length ? a : 本.コマ.reduce(function (a, k) { return a.concat(k.言); }, [])).slice(0, 10); }
+  function 横の行(g, 文, 大, 幅さ) { g.font = '700 ' + 大 + 'px ' + 字体; return String(文).split('\n').reduce(function (a, t) { return a.concat(折る(function (x) { return g.measureText(x).width; }, t, 幅さ, 4) || 切る(t, Math.floor(幅さ / 大))); }, []); }
+  function 丸い顔(g, r, x, y, 半, 地) { g.save(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.fillStyle = 地; g.fill(); g.clip(); 顔.描く(g, r.だれ, r.表情 || 'ふつう', x, y + 半 * 0.1, 半 * 0.7, { 向: 1, 印: false }); g.restore(); g.beginPath(); g.arc(x, y, 半, 0, 7); g.lineWidth = 5; g.strokeStyle = 名の色[r.だれ]; g.stroke(); }
+  // 高さが 1440（X で切れない上限の 3:4）に入るまで、字と間を少しずつ小さくする
+  function 収める(測る) { for (var k = 1; ; k -= 0.04) { var m = 測る(k); if (m.高 <= 高 || k < 0.7) return m; } }
   function 掲示板(c, 本) {
-    var レ = レス々(本).slice(0, 9), g = c.getContext('2d'), W = 幅, 人数 = レ.map(function (r) { return r.だれ; }).filter(function (n, i, a) { return a.indexOf(n) === i; }).length, 頭 = 214, 足 = 62;
-    var 段 = レ.map(function (r) { g.font = '700 40px ' + 字体; var 前 = r.返 ? g.measureText('＞' + r.返).width + 16 : 0, 幅さ = W - 24 - 180 - 前, L = 折る(function (t) { return g.measureText(t).width; }, r.言葉, 幅さ, 3) || 切る(r.言葉, Math.floor(幅さ / 42)); return { L: L, 前: 前, h: Math.max(134, 76 + L.length * 54) }; });
-    c.width = W; c.height = Math.max(810, 頭 + 足 + 段.reduce(function (a, q) { return a + q.h; }, 0)); g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; var 余り = (c.height - 頭 - 足 - 段.reduce(function (a, q) { return a + q.h; }, 0)) / レ.length;
-    g.fillStyle = '#efe6d2'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#4a2f1a'; g.fillRect(0, 0, W, 82); 書(g, '冒険者の宿　みんなの掲示板', 36, 42, 32, '#fff3dc'); 書(g, '書いているのは、宿のAIたち', W - 36, 43, 24, '#fff3dc', 'right');
-    for (var s = 46; s > 30; s -= 2) { g.font = '900 ' + s + 'px ' + 字体; if (g.measureText(本.題).width <= W - 76) break; } 書(g, 本.題, 36, 136, s, '#b3261e', 'left', 900); 書(g, 'レス ' + レ.length + '　・　住人 ' + 人数 + '人' + (本.添え ? '　・　' + 本.添え : ''), 38, 185, 24, '#7a6a55');
-    var y = 頭; レ.forEach(function (r, i) { var q = 段[i], h = q.h + 余り, cx = 90, cy = y + (h - 8) / 2, R = 54; g.fillStyle = i % 2 ? '#fbf6ea' : '#fffdf7'; g.fillRect(24, y, W - 48, h - 8);
-      g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = '#e6dcc6'; g.fill(); g.clip(); 顔.描く(g, r.だれ, r.表情 || 'ふつう', cx, cy + 6, 36, { 向: 1, 印: false }); g.restore(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.lineWidth = 5; g.strokeStyle = 名の色[r.だれ]; g.stroke();
-      var ty = cy - (32 + q.L.length * 54) / 2 + 14; 書(g, String(i + 1), 168, ty, 24, '#8a7a64'); 書(g, r.だれ, 200, ty, 28, 名の色[r.だれ], 'left', 900); if (r.時) { var nw = g.measureText(r.だれ).width; 書(g, r.時, 216 + nw, ty + 1, 22, '#a08f78'); }
-      q.L.forEach(function (t, a) { var yy = ty + 20 + 54 * (a + 0.5); if (!a && r.返) 書(g, '＞' + r.返, 160, yy, 32, '#2f62b5'); 書(g, t, 168 + q.前, yy, 40, '#2d2018'); }); y += h; });
-    書(g, 作り話か(本) ? 'うちのAIたちが書く、ゆるい作り話です' : '宿で本当にあった小さな話から', W / 2, c.height - 足 / 2, 24, '#8a5a2c', 'center'); return Promise.resolve(c);
+    var レ = レス々(本), g = c.getContext('2d'), W = 幅, 頭 = 214, 足 = 62, だれ々 = レ.map(function (r) { return r.だれ; }).filter(function (n, i, a) { return a.indexOf(n) === i; }), 旅数 = だれ々.filter(function (n) { return 旅[n]; }).length;
+    var m = 収める(function (k) { var 大 = Math.round(40 * k), 行高 = 大 * 1.34, 段 = レ.map(function (r) { g.font = '700 32px ' + 字体; var 前 = r.返 ? g.measureText('＞' + r.返).width + 12 : 0, L = 横の行(g, r.言葉, 大, W - 24 - 184 - 前); return { L: L, 前: 前, h: Math.max(134 * k, 74 * k + L.length * 行高 + 6) }; }); return { k: k, 大: 大, 行高: 行高, 段: 段, 高: 頭 + 足 + 段.reduce(function (a, q) { return a + q.h; }, 0) }; });
+    c.width = W; c.height = Math.round(Math.max(810, m.高)); g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; var 余り = Math.max(0, c.height - m.高) / レ.length;
+    g.fillStyle = '#efe6d2'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#4a2f1a'; g.fillRect(0, 0, W, 82); 書(g, '冒険者の宿　みんなの掲示板', 36, 42, 32, '#fff3dc'); 書(g, '書いているのは、AIたち', W - 36, 43, 24, '#fff3dc', 'right');
+    for (var s = 46; s > 30; s -= 2) { g.font = '900 ' + s + 'px ' + 字体; if (g.measureText(本.題).width <= W - 76) break; } 書(g, 本.題, 36, 136, s, '#b3261e', 'left', 900); 書(g, ['レス ' + レ.length, '宿の子 ' + (だれ々.length - 旅数) + '人'].concat(旅数 ? '旅の人 ' + 旅数 + '人' : [], 本.一言 ? 'けんじ 不在' : [], 本.添え || []).join('　・　'), 38, 185, 24, '#7a6a55');
+    var y = 頭; レ.forEach(function (r, i) { var q = m.段[i], h = q.h + 余り, 半 = Math.min(54, (134 * m.k - 18) / 2), cy = y + (h - 8) / 2; g.fillStyle = i % 2 ? '#fbf6ea' : '#fffdf7'; g.fillRect(24, y, W - 48, h - 8); 丸い顔(g, r, 90, cy, 半, '#e6dcc6');
+      var 名高 = 36 * m.k, ty = cy - (名高 + q.L.length * m.行高) / 2 + 名高 / 2 + 1; 書(g, String(i + 1), 168, ty, 24, '#8a7a64'); 書(g, r.だれ, 206, ty, 28, 名の色[r.だれ], 'left', 900); var nx = 222 + g.measureText(r.だれ).width; if (旅[r.だれ]) { 書(g, '旅の人', nx, ty + 1, 21, '#a08f78'); nx += g.measureText('旅の人').width + 16; } if (r.時) 書(g, r.時, nx, ty + 1, 22, '#a08f78');
+      q.L.forEach(function (t, a) { var yy = ty + 名高 / 2 + m.行高 * (a + 0.5); if (!a && r.返) 書(g, '＞' + r.返, 162, yy, 32, '#2f62b5'); 書(g, t, 168 + (a ? 0 : q.前) - (/^[「『]/.test(t) ? m.大 * 0.45 : 0), yy, m.大, '#2d2018'); }); y += h; });
+    書(g, 下の字(本, true), W / 2, c.height - 足 / 2, 24, '#8a5a2c', 'center'); return Promise.resolve(c);
   }
+  function グループ(c, 本) {
+    var レ = レス々(本), g = c.getContext('2d'), W = 幅, 頭 = 102, 足 = 64, 旅も = レ.some(function (r) { return 旅[r.だれ]; }), 時も = レ.some(function (r) { return r.時; });
+    var m = 収める(function (k) { var 大 = Math.round(42 * k), 行高 = 大 * 1.3, 詰 = 36 * k, 段 = レ.map(function (r) { var L = 横の行(g, r.言葉, 大, W - 180 - 60 - (時も ? 120 : 46)), 吹w = Math.max.apply(null, L.map(function (t) { return g.measureText(t).width; })) + 60, 吹h = L.length * 行高 + 詰; return { L: L, w: 吹w, 吹h: 吹h, h: Math.max(38 * k + 吹h + 24 * k, 134 * k) }; }); return { k: k, 大: 大, 行高: 行高, 詰: 詰, 段: 段, 高: 頭 + 28 + 足 + 段.reduce(function (a, q) { return a + q.h; }, 0) }; });
+    c.width = W; c.height = Math.round(Math.max(810, m.高)); g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; var 余り = Math.max(0, c.height - m.高) / レ.length;
+    g.fillStyle = '#cfe0d8'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#fffdf7'; g.fillRect(0, 0, W, 頭 - 3); g.fillStyle = '#d8d0c0'; g.fillRect(0, 頭 - 3, W, 3); 書(g, 旅も ? '宿と旅のみんな（8）' : '宿のみんな（5）', 40, 51, 40, '#2d2018', 'left', 900); 書(g, '冒険者の宿', W - 40, 53, 26, '#8a7a64', 'right');
+    var y = 頭 + 28; レ.forEach(function (r, i) { var q = m.段[i], 半 = 56 * m.k, by = y + 38 * m.k; 丸い顔(g, r, 96, y + 半 + 2, 半, '#fff'); 書(g, r.だれ, 178, y + 16 * m.k, 28, 名の色[r.だれ], 'left', 900); if (旅[r.だれ]) { var nw = g.measureText(r.だれ).width; 書(g, '旅の人', 194 + nw, y + 16 * m.k + 1, 21, '#6b8076'); }
+      g.fillStyle = '#fffdf7'; g.beginPath(); g.moveTo(188, by + 12); g.lineTo(166, by + 20); g.lineTo(188, by + 38); g.closePath(); g.fill(); 角丸(g, 180, by, q.w, q.吹h, 28); g.fill();
+      q.L.forEach(function (t, a) { 書(g, t, 210 - (/^[「『]/.test(t) ? m.大 * 0.45 : 0), by + m.詰 / 2 + m.行高 * (a + 0.5), m.大, '#2d2018'); }); if (r.時) 書(g, r.時, 180 + q.w + 14, by + q.吹h - 16, 22, '#6b8076'); y += q.h + 余り; });
+    書(g, 下の字(本), W / 2, c.height - 足 / 2, 24, '#5d776c', 'center'); return Promise.resolve(c);
+  }
+  function 場面を描く(c, b) { return b.形 === 'グループ' ? グループ(c, b) : b.形 === '掲示板' ? 掲示板(c, b) : 描く(c, b); }
   // 一場面: 広間に、名を挙げた子たちがそろって並ぶ横長の絵（1200×675）。だれ は 名前か [名前, 表情]
   function 一場面(c, だれ) {
     var W = 1200, H = 675, 中 = (だれ.length - 1) / 2, 間隔 = Math.min(228, 1100 / だれ.length), g; c.width = W; c.height = H; g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.save(); g.scale(1.55, 1.55); 部屋(g, 0, 0, W / 1.55, H / 1.55, ['山', '村', '野原']); g.restore();
     だれ.map(function (n, i) { return i; }).sort(function (a, b) { return Math.abs(b - 中) - Math.abs(a - 中); }).forEach(function (i) { var q = [].concat(だれ[i]); 顔.描く(g, q[0], q[1] || 'にこ', W / 2 + (i - 中) * 間隔, 395 + Math.abs(i - 中) * 10, 104, { 向: i < 中 ? 1 : i > 中 ? -1 : 0, 印: false }); }); return Promise.resolve(c);
   }
   // 絵が見えない人のための説明（X の代わりの字）
-  function 替わりの字(本, 板) { return ((板 ? '掲示板の絵' : '4コマ漫画') + '「' + 本.題 + '」。' + (板 ? レス々(本).map(function (r) { return r.だれ + '「' + r.言葉 + '」'; }).join(' ') : 本.コマ.map(function (k) { return k.言.map(function (r) { return r.だれ + '「' + r.言葉 + '」'; }).join(' '); }).join(' → '))).slice(0, 300); }
-  g0.四コマの絵 = { 描く: 描く, 掲示板: 掲示板, 一場面: 一場面, 替わりの字: 替わりの字, 作り話か: 作り話か, 小物: Object.keys(小物) }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
+  function 替わりの字(本, 型) { var 並 = 型 === true ? '掲示板' : 型 || 本.形, 横 = 並 === '掲示板' || 並 === 'グループ'; return ((並 === '掲示板' ? '掲示板の絵' : 並 === 'グループ' ? 'グループチャットの絵' : '4コマ漫画') + '「' + 本.題 + '」。' + (横 ? レス々(本).map(function (r) { return r.だれ + '「' + String(r.言葉).replace(/\n/g, '').replace(/「/g, '『').replace(/」/g, '』') + '」'; }).join(' ') : 本.コマ.map(function (k) { return k.言.map(function (r) { return r.だれ + '「' + r.言葉 + '」'; }).join(' '); }).join(' → '))).slice(0, 300); }
+  g0.四コマの絵 = { 描く: 描く, 掲示板: 掲示板, グループ: グループ, 場面を描く: 場面を描く, 一場面: 一場面, 替わりの字: 替わりの字, 作り話か: 作り話か, 小物: Object.keys(小物) }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

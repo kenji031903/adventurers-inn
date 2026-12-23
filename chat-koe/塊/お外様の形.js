@@ -48,6 +48,6 @@
     });
     y.わけ = 見はる(y); return y;
   }
-  g.お外様の形 = Object.freeze({ 読む: 読む, 見はる: 見はる, コマの名: 名々, 表情: 表情たち });
+  g.お外様の形 = Object.freeze({ 読む: 読む, 見はる: 見はる, 当たり: 当たり, コマの名: 名々, 表情: 表情たち });
   if (typeof module === 'object' && module && module.exports) module.exports = g.お外様の形;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
