@@ -10,7 +10,9 @@ const 声の所 = __dirname, 宿 = path.resolve(声の所, '..'), 根 = path.res
 const 待つ上限 = Number(process.env.KOE_MATSU_MS) || 180e3, やり直しの間 = Number(process.env.KOE_AIDA_MS) || 30e3;
 // 見張りの読みのくせ（「あっ」「おっ」のあとに間を入れる）で切れてしまう言葉は、読ませる字だけ替える（セリフと目録の字はそのまま）
 const 読み替え = [['あったか', 'アッタカ']];
-const 読ませる字 = (t) => 読み替え.reduce((s, [元, 先]) => s.split(元).join(先), t);
+// 読ませ方: 画面に出る字はセリフのまま、声に読ませる字だけ別に持つ（12-24 けんじ「休もっかぁ？ とか、言葉によっては効果的かも」）。'名「セリフ」': '読ませる字'
+const 読ませ方 = {};
+const 読ませる字 = (x) => 読ませ方[x.名 + '「' + x.文 + '」'] || 読み替え.reduce((s, [元, 先]) => s.split(元).join(先), x.文);
 const 眠る = (ms) => new Promise((f) => setTimeout(f, ms));
 const 読む = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { return d; } };
 
@@ -27,7 +29,7 @@ async function 一つ作る(箱, x) {
   for (let 回 = 0; 回 < 3; 回++) {
     if (回) await 眠る(やり直しの間);
     const id = 印を作る(), 注文 = path.join(箱, '声の注文', '注文_' + id + '.json'), 出 = path.join(箱, '声', id);
-    fs.writeFileSync(注文 + '.tmp', JSON.stringify({ 形: '声注文1', id, who: x.名, 文: 読ませる字(x.文) })); fs.renameSync(注文 + '.tmp', 注文);
+    fs.writeFileSync(注文 + '.tmp', JSON.stringify({ 形: '声注文1', id, who: x.名, 文: 読ませる字(x) })); fs.renameSync(注文 + '.tmp', 注文);
     const 始め = Date.now(); let j = null;
     while (Date.now() - 始め < 待つ上限) { await 眠る(500); j = 読む(path.join(出, '目録.json'), null); if (j && (j.済み || j.失敗)) break; }
     if (!j || !(j.済み || j.失敗)) { わけ = '見張りが' + Math.round(待つ上限 / 1000) + '秒で作らなかった（見張りが止まっているか、箱の道がちがう）'; try { fs.unlinkSync(注文); } catch (e) { } break; }
