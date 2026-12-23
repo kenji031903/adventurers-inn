@@ -1,3 +1,7 @@
+// 石ころ（版6 12-23 ケンジ「石ころ開く速さもうちょっとだけ速くしたいかも」）: 長かったのは 鍵の計算（約0.3秒）でも描く時間でもなく、押してから箱（暗号のまま）を宿へ取りに行く往復（数秒）。
+//   ・宿を開いて落ち着いたら、箱を裏で先に取っておく（メモリの中だけ。端末にはしまわない）。押した時は待たずに鍵の画面、新しい箱はそのあと裏で確かめて入れかえる（打っている字は消さない）。
+//   ・まだ取れていない時に押しても、前に箱を見た端末なら 鍵の画面を先に出す。打ち終わる方が早ければ、箱が着きしだい開ける。
+//   ・手元の箱が古くて（ほかの端末でパスワードを替えた）開かない時は、新しい箱を待ってもう一度試す。PBKDF2 の回数は変えていない。
 // 石ころ（版5 続き ケンジ「見本の石ころに戻すっていうボタンはなくていい」）: 本物につないだら見本へ戻す入口は出さない。登録がまだの端末には、一覧と鍵の画面に 指紋・パターンの登録への案内を出す。
 // 石ころ（版5 12-23 ケンジ「しまえなかったっていうのも出た」の続き）: しまえなかった書きかけは、そのあと ✕・画面が隠れた・時間切れ で鍵が閉じても失わない。
 //   閉じる時に 欄の字を その鍵で封じて（暗号のまま メモリの中だけ。端末にも宿にも書かない）、次に鍵で開いた時に 同じ欄を出す。大きい分（1回2万字ごえ）は 門が新しい口へ回す（yado-hibi.js の 大きい時だけ）。
@@ -23,7 +27,7 @@
 // 石ころ（版1・見本）: パスワードをしまう石。今の宿の石ころと同じ作り（マスターパスワード → PBKDF2 60万回 → AES-GCM）で、
 // 鍵は端末の中で作り、宿にもこの端末にも「開いた中身」は置かない。閉じると鍵を忘れる。
 // 決まり: 画面が隠れた・窓を閉じた・5分さわらない で閉じる（小さくしている間は30分まで開けておく。版3）。写したパスワードは30秒で消す。
-土台.塊を登録({ 名前: '石ころ', 版: 'v5', 道具: ['席', '画面', '部品', 'しまう', '知らせ', '小窓', '口'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '石ころ', 版: 'v6', 道具: ['席', '画面', '部品', 'しまう', '知らせ', '小窓', '口'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 暗 = window.crypto && crypto.subtle, 道 = 道具.道;
   var 反復 = 600000, 閉じるまで = 5 * 60e3, 開けておく間 = 30 * 60e3, 消すまで = 30e3, 確かめの文 = 'いしころの確かめ', 古い確かめ = '石ころの確かめ';
   // ふくろの口: どちらも Promise。読む() → ふくろ|null、作る(f) → {版}、書く({前の版, 本}) → {版} か {ぶつかった}
@@ -53,7 +57,7 @@
   // 窓: '開'・'小'・'閉'。開けておく: 見えていなくても鍵を開けておく、その始めの時刻（0 = 開けておかない）。面: いま出している画面の名（書きかけ = 直す の欄）
   var 窓 = '閉', 開けておく = 0, 面 = '', しまい中 = 0, しまう列 = Promise.resolve(), 書いた番 = 0, 閉じ待ち = null;
   // 書き残り: しまえなかった欄の字を取る口（直す の画面が出ている間だけ）。封じた残り: 鍵を閉じる時に その鍵で封じた物 { 塩, 箱 }
-  var 書き残り = null, 封じた残り = null, 次は開け方 = false; // 次は開け方: 鍵の画面で「指紋・パターンで開けるようにする」を押した。開いたら すぐ登録の画面へ
+  var 書き残り = null, 封じた残り = null, 次は開け方 = false, 鍵の札 = null; // 鍵の札: 出している鍵の画面の { 印, 欄, 言う, 開け中 }。次は開け方: 鍵の画面で「指紋・パターンで開けるようにする」を押した。開いたら すぐ登録の画面へ
   var 箱 = 道具.席.ページ({ 名前: '石ころ', 絵: '🪨', 見えた: 見えた, 隠れた: 隠れた });
   箱.classList.add('yb', 'is');
   var 様 = 部.様子(箱, '');
@@ -116,23 +120,43 @@
     });
     return b;
   }
+  // 箱がまだ手元に無くても 鍵の画面を先に出してよいか（この端末で 本物の箱を見たことがある）
+  function 箱の印() { if (本物か() && 道具.しまう.読む('箱を見た', false) !== !!ふくろ) 道具.しまう.書く('箱を見た', !!ふくろ); }
+  function 仮で出せる() { return 本物か() && !!暗 && (道具.しまう.読む('箱を見た', false) === true || !!道具.しまう.読む(所('絵がら'), null)); }
   function 読み直す() {
+    if (!読めた && !鍵 && 面 !== '鍵') { if (仮で出せる()) { ふくろ = null; 中.innerHTML = ''; 鍵の部屋(); } else { 面 = ''; 中.innerHTML = ''; 部.空(中, '……'); } }
     if (読み中) return 読み中;
-    if (!読めた && !鍵) { 面 = ''; 中.innerHTML = ''; 部.空(中, '……'); }
     様を書く();
     var 番 = 書いた番, 前口 = 口();
     読み中 = 前口.読む().then(function (f) {
       読み中 = null; if (前口 !== 口()) return 読み直す(); // 読んでいる間に つなぎ先を替えた
       if (鍵) return 合わせる(f, 番);
-      var 同じ = 面 === '鍵' && f && ふくろ && f.塩 === ふくろ.塩; // 鍵の欄に打っている途中なら描き直さない
-      ふくろ = f; 読めた = true; if (!同じ) 描く();
+      ふくろ = f; 読めた = true; 箱の印();
+      if (面 !== '鍵' || !f) return 描く();
+      鍵を描き直す();
     }, function (e) {
       読み中 = null; if (鍵) return; // 開いている間は、読めなくても画面はそのまま（しまう時にまた確かめる）
+      var わけ = 'つながらなかったよ。あとでもう一度ね（' + (e && e.message || '') + '）';
+      if (面 === '鍵' && 鍵の札) { if (!読めた && !鍵の札.開け中) 鍵の札.言う(わけ); return; } // 鍵の画面と打っている字は残す。「開く」を押すと また取りに行く
       読めた = false; 面 = ''; 中.innerHTML = '';
-      部.空(中, 'つながらなかったよ。あとでもう一度ね（' + (e && e.message || '') + '）');
+      部.空(中, わけ);
       部.ボタン(中, { 字: 'もう一度', 絵: '🔄', 押す: 読み直す });
     });
     return 読み中;
+  }
+  // 手元の箱。まだ無ければ、着くのを待つ（着いていなければ取りに行く）
+  function 箱を待つ() {
+    if (読めた && ふくろ) return Promise.resolve(ふくろ);
+    return Promise.resolve(読み直す()).then(function () { if (!読めた || !ふくろ) throw 前に出す('つながらなかったよ。もう一度ね'); return ふくろ; });
+  }
+  function 前に出す(t) { var e = new Error(t); e.つながり = true; return e; }
+  // 新しい箱が着いた時: 出ている物（指紋・パターンの有無と案内）が変わる時だけ描き直し、打っている字は移す。開けている途中なら、終わってから
+  function 鍵の印() { var a = この端末の指(), b = パターン.読む(); return JSON.stringify([a.ids, a.わけ, b.有, b.わけ || '']); }
+  function 鍵を描き直す() {
+    var x = 鍵の札; if (!x || x.開け中) return; if (x.印 === 鍵の印()) return;
+    var 字 = x.欄.value, 今 = document.activeElement === x.欄, 始 = x.欄.selectionStart, 終 = x.欄.selectionEnd;
+    描く(); if (!鍵の札 || !字 && !今) return;
+    鍵の札.欄.value = 字; if (今) { 鍵の札.欄.focus({ preventScroll: true }); try { 鍵の札.欄.setSelectionRange(始, 終); } catch (e) { } }
   }
   // 開いている間に ほかの端末で新しくなっていたら、本とふくろを一緒に入れかえる。書きかけの欄は触らない（しまう時に新しい本へかける）
   function 合わせる(f, 番) {
@@ -141,7 +165,7 @@
     var k = 鍵;
     return 開ける(k, f.本).then(function (t) { if (鍵 !== k || しまい中 || 番 !== 書いた番) return; 本 = そろえる(JSON.parse(t)); ふくろ = f; if (面 === '一覧') 描く(); }, function () { });
   }
-  function つなぎを替える(本物) { 封じた残り = null; 道具.しまう.書く('本物につなぐ', !!本物); 鍵を持つ(null); 本 = null; ふくろ = null; 読めた = false; 読み直す(); }
+  function つなぎを替える(本物) { 封じた残り = null; 道具.しまう.書く('本物につなぐ', !!本物); 鍵を持つ(null); 本 = null; ふくろ = null; 読めた = false; 面 = ''; 鍵の札 = null; 読み直す(); }
   // 直す: する(本の写し) をかけて、封じて書く。しまえた時だけ 本 と ふくろ を一緒に替える。続けて押しても1つずつ順に
   //   ほかの端末とぶつかったら、新しいふくろを読み直してかけ直す。返事が切れた時は、読んで 届いたかを確かめてから送り直す
   var 送り直さない = /大きすぎる|形がちがう|まだ作っていない|鍵がまだ|本人確認|まだ通していない|まだ開いていない|呼ばれすぎ/;
@@ -233,7 +257,7 @@
         return Promise.all([封じる(k, 確かめの文), 封じる(k, JSON.stringify(本))]);
       }).then(function (x) {
         var f = { 反復: 反復, 塩: b64へ(塩), 確かめ: x[0], 本: x[1], 指: [] };
-        return 口().作る(f).then(function (r) { f.版 = r.版; ふくろ = f; 読めた = true; if (開けてよいか()) { 鍵を持つ(k0); if (窓 === '小') 開けておく = Date.now(); } else 本 = null; 最後 = Date.now(); a.value = ''; b.value = ''; 描く(); });
+        return 口().作る(f).then(function (r) { f.版 = r.版; ふくろ = f; 読めた = true; 箱の印(); if (開けてよいか()) { 鍵を持つ(k0); if (窓 === '小') 開けておく = Date.now(); } else 本 = null; 最後 = Date.now(); a.value = ''; b.value = ''; 描く(); });
       }).catch(function (e) { 言.textContent = '作れなかったよ（' + (e && e.message || e) + '）'; });
     } });
     つなぎの札(中);
@@ -242,29 +266,40 @@
     面 = '鍵';
     要('div', 'is-石', 中, '🪨');
     var 指 = この端末の指(), 絵 = パターン.読む(), 言 = 部.様子(中, 指.わけ || 絵.わけ || '');
+    var 札 = 鍵の札 = { 印: JSON.stringify([指.ids, 指.わけ, 絵.有, 絵.わけ || '']), 欄: null, 言う: だめ, 開け中: 0 };
+    // 開けている間は 画面を描き直さない。終わったら、待たせていた描き直しをする
+    function 開けて(p) { 札.開け中++; var 終 = function () { 札.開け中--; if (鍵の札 === 札 && 面 === '鍵' && 読めた && ふくろ) { var t = 言.textContent; 鍵を描き直す(); if (鍵の札 !== 札) 鍵の札.言う(t); } }; return p.then(終, 終); }
+    function 待ちの字() { だめ(読めた ? '開けているよ…' : '開けているよ…（宿から箱を取っているところ）'); }
     function 開いた(k, f, 文) { 窓を開ける(k, f, 文); }
     function だめ(わけ) { 言.textContent = わけ; }
     if (指.ids.length) 部.ボタン(中, { 字: '指紋で開く', 絵: '👆', 形: '送る', 押す: function (ev) {
-      var f = ふくろ, b = ev.currentTarget; b.disabled = true; だめ('指紋を確かめているよ…');
-      指紋.値(指.ids).then(function (x) {
+      var f, b = ev.currentTarget; b.disabled = true; だめ('指紋を確かめているよ…');
+      開けて(指紋.値(指.ids).then(function (x) { if (!読めた) 待ちの字(); return 箱を待つ().then(function (g) { f = g; return x; }); }).then(function (x) {
         var 使 = (f.指 || []).filter(function (y) { return y.id === x.id; })[0]; if (!使) throw new Error('この指紋は預けていないよ');
         return 指紋.鍵(x.値).then(function (w) { return 開ける生(w, 使); });
-      }).then(使う鍵).then(function (k) { return 見えるまで().then(function () { return 中を開ける(k, f, 開いた); }); }).catch(function (e) { b.disabled = false; だめ('指紋では開けなかったよ（' + 指紋.わけ(e) + '）。下のマスターパスワードでも開けるよ'); });
+      }).then(使う鍵).then(function (k) { return 見えるまで().then(function () { return 中を開ける(k, f, 開いた); }); }).catch(function (e) { b.disabled = false; だめ('指紋では開けなかったよ（' + 指紋.わけ(e) + '）。下のマスターパスワードでも開けるよ'); }));
     } });
     if (絵.有) {
       要('div', 'is-案内', 中, 'パターンをなぞって開く');
       var 板 = 絵がらの板(中, function (並) {
-        var f = ふくろ; 板.止める(true); だめ('開けているよ…');
-        パターン.開く(並).then(function (生) { return 使う鍵(生); }).then(function (k) { return 中を開ける(k, f, 開いた); }).catch(function (e) {
+        var f; 板.止める(true); 待ちの字();
+        開けて(箱を待つ().then(function (g) { f = g; return パターン.開く(並); }).then(function (生) { return 使う鍵(生); }).then(function (k) { return 中を開ける(k, f, 開いた); }).catch(function (e) {
           板.止める(false); だめ(e && e.message || 'ちがうみたい'); if (e && e.消えた) { var t = e.message; 描く(); var y = 中.querySelector('.部-様子'); if (y) y.textContent = t; }
-        });
+        }));
       });
     }
     var p = 部.欄(中, { 字: 'マスターパスワード', 型: 'password' });
+    札.欄 = p;
+    function 試す(字, f, できた) {
+      return 鍵を作る(字, b64から(f.塩), f.反復 || 反復).then(function (k) { return 中を開ける(k, f, できた); }).catch(function (e) {
+        // 手元の箱が古いだけかもしれない: 新しい箱を待って、塩が変わっていたら もう一度
+        return Promise.resolve(読み中).then(function () { if (鍵 || !ふくろ || ふくろ.塩 === f.塩) throw e; return 試す(字, ふくろ, できた); });
+      });
+    }
     function 開く() {
-      var f = ふくろ; だめ('開けているよ…');
-      鍵を作る(p.value, b64から(f.塩), f.反復 || 反復).then(function (k) { return 中を開ける(k, f, function (k, f, 文) { var 字 = p.value; p.value = ''; 開いた(k, f, 文); if (次は開け方) { 次は開け方 = false; if (鍵 === k && 面 === '一覧') 開け方(字); } }); })
-        .catch(function () { だめ('ちがうみたい。もう一度ね'); p.value = ''; p.focus(); });
+      if (札.開け中) return; 待ちの字();
+      var 字 = p.value; 開けて(箱を待つ().then(function (f) { return 試す(字, f, function (k, f, 文) { p.value = ''; 開いた(k, f, 文); if (次は開け方) { 次は開け方 = false; if (鍵 === k && 面 === '一覧') 開け方(字); } }); })
+        .catch(function (e) { if (e && e.つながり) { だめ(e.message); return; } だめ('ちがうみたい。もう一度ね'); p.value = ''; p.focus(); }));
     }
     p.onkeydown = function (e) { if (e.key === 'Enter') 開く(); };
     部.ボタン(中, { 字: '開く', 絵: '🔓', 形: 指.ids.length ? '普' : '送る', 押す: 開く });
@@ -304,7 +339,8 @@
   function 開ける生(k, x) { return 暗.decrypt({ name: 'AES-GCM', iv: b64から(x.iv) }, k, b64から(x.暗)).then(function (b) { return new Uint8Array(b); }); }
   function 所(名) { return 名 + (本物か() ? '-本物' : '-見本'); }
   function この端末の指() {
-    var 覚 = 道具.しまう.読む(所('この端末の指'), []) || [], 有 = (ふくろ.指 || []).map(function (x) { return x.id; }), ids = 覚.filter(function (id) { return 有.indexOf(id) >= 0; });
+    var 覚 = 道具.しまう.読む(所('この端末の指'), []) || [], 有 = (ふくろ && ふくろ.指 || []).map(function (x) { return x.id; }), ids = 覚.filter(function (id) { return 有.indexOf(id) >= 0; });
+    if (!ふくろ) return { ids: 指紋.ある() ? 覚 : [], わけ: '' }; // 箱がまだ着いていない
     if (覚.length && !ids.length) { 道具.しまう.書く(所('この端末の指'), []); return { ids: [], わけ: '指紋は登録し直しになったよ（パスワードが変わったか、外したため）' }; }
     return { ids: 指紋.ある() ? ids : [], わけ: '' };
   }
@@ -342,7 +378,7 @@
     function 消す() { var 名 = 所('絵がら'); 道具.しまう.書く(名, null); return 棚(function (s) { return s.delete(名); }).catch(function () { }); }
     function 読む() {
       var x = 道具.しまう.読む(所('絵がら'), null); if (!x) return { 有: false };
-      if (x.塩 !== ふくろ.塩) { 消す(); return { 有: false, わけ: 'マスターパスワードが変わったので、パターンは登録し直してね' }; }
+      if (ふくろ && x.塩 !== ふくろ.塩) { 消す(); return { 有: false, わけ: 'マスターパスワードが変わったので、パターンは登録し直してね' }; }
       if (!(x.残り > 0)) { 消す(); return { 有: false }; }
       return { 有: true, 中: x };
     }
@@ -526,4 +562,12 @@
     function 待たせる(b) { し.disabled = やめ.disabled = b; Object.keys(欄).forEach(function (k) { 欄[k].readOnly = b; }); }
   }
   様を書く();
+  // 先に取っておく: 宿が開いて落ち着いてから（始まりを重くしない）。見えていない間は取らず、見えた時に
+  var 先に = 4000;
+  function 先に取る() {
+    if (読めた || 読み中 || 鍵 || !本物か()) return;
+    if (document.hidden) { document.addEventListener('visibilitychange', function 見えたら() { if (document.hidden) return; document.removeEventListener('visibilitychange', 見えたら); setTimeout(先に取る, 1500); }); return; }
+    読み直す();
+  }
+  setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(先に取る, { timeout: 5000 }); else 先に取る(); }, 先に);
 });
