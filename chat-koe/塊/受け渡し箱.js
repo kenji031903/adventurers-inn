@@ -5,7 +5,7 @@
 本館.塊を登録(
   {
     名前: "受け渡し箱",
-    版: "v18",
+    版: "v19",
     頭: "uw",
     道具: [
       "席",
@@ -254,6 +254,21 @@
       });
       束 = {};
     }
+    // 版19（12-23）: 小窓の中でも保存できる（宿じゅうの 端末に保存 を借りる）
+    function uw小窓で保存(ボ, 物) {
+      ボ.href = "#";
+      ボ.setAttribute("role", "button");
+      ボ.onclick = function (ev) {
+        ev.preventDefault();
+        if (ボ.__中) return;
+        ボ.__中 = true;
+        var 前 = ボ.textContent;
+        道具.小窓
+          .端末に保存({ 名: 物.名前, 中: 物.url, 進み: function (p) { ボ.textContent = "💾 " + Math.round(p * 100) + "%"; } })
+          .then(function (r) { 道具.知らせ.出す("💾 " + r.字); }, function (e) { 道具.知らせ.出す("保存できなかったよ（" + String((e && e.わけ) || e).slice(0, 60) + "）"); })
+          .then(function () { ボ.__中 = false; ボ.textContent = 前; });
+      };
+    }
     function uw保存する(url, 名前) {
       var a = null;
       if (!ページ || !ページ.中身) return false;
@@ -328,6 +343,8 @@
             }
             delete o.blob;
             束[x.id] = o;
+            if (o.url && 道具.小窓.ある())
+              return 道具.小窓.端末に保存({ 名: o.名前, 中: o.url }).then(function () { 済++; }, function (e) { o.わけ = "保存できなかった（" + String((e && e.わけ) || e).slice(0, 60) + "）"; }).then(function () { uw描く(); });
             if (o.url && uw保存する(o.url, o.名前)) 済++;
             uw描く();
             if (i + 1 >= 全部) return;
@@ -1322,8 +1339,11 @@
             else {
               uw要素("span", "", 束行, "✔ 保存したよ（" + 束x.名前 + "）");
               var 束保 = uw要素("a", "uw-小", 束行, "💾 保存");
-              束保.href = 束x.url;
-              束保.download = 束x.名前;
+              if (道具.小窓.ある()) uw小窓で保存(束保, 束x);
+              else {
+                束保.href = 束x.url;
+                束保.download = 束x.名前;
+              }
               束保.setAttribute("data-uw", "束の保存");
             }
           }
@@ -1420,18 +1440,17 @@
                 );
             }
           }
-          if (道具.小窓.ある()) {
-            道具.層.空の文(出, "💾 小窓の中では端末に保存できないよ。保存する時は、ブラウザの宿で開いてね", "uw-空");
-            return;
-          }
           var 保 = uw要素(
             "a",
             "uw-ボタン 本館部品-型のボタン",
             出,
             "💾 この端末に保存",
           );
-          保.href = 出した.url;
-          保.download = 出した.名前;
+          if (道具.小窓.ある()) uw小窓で保存(保, 出した);
+          else {
+            保.href = 出した.url;
+            保.download = 出した.名前;
+          }
           保.setAttribute("data-uw", "保存");
         });
       }

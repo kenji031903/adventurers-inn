@@ -6,7 +6,7 @@
 // 置き場は ブラウザの Cache Storage（スマホなら スマホの中）。使えないときは、開いている間だけの覚えにする。
 // 同じ絵は同じ blob URL を使い回す（ちらつきの決まり: 作り直さない）。
 // ほかの塊は 道具.絵.取る(鍵, 作る) だけを使う。作る() は Blob を返す Promise（宿から読むのは呼ぶ側の仕事）。
-土台.塊を登録({ 名前: '絵の倉', 版: 'v3', 道具: ['絵', '設定', '部品', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '絵の倉', 版: 'v4', 道具: ['絵', '設定', '部品', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 倉の名 = 'chat-koe-絵', 頭 = 'https://絵の倉.invalid/';
   var 覚え = {}, 作り中 = {}, 目次 = 道具.しまう.読む('目次', []) || [];
   function 上限MB() { return +道具.しまう.読む('上限', 80) || 80; }
@@ -121,7 +121,24 @@
   //   端末にあればすぐそれを。無ければ 見張り役（sw.js の _nagashi/）を通して <video> が欲しい場所を聞いてくるたびに その切れを渡し、裏で残りも読んで倉にしまう。
   //   見張り役がまだいない・流せない形の時は、前と同じ「全部届いてから」。返すのは やめる()
   //   途中で閉じても、残りは裏で読み終えて倉にしまう（前と同じ）。読んでいる途中でまた開いたら、その続きにつなぐ（頭から読み直さない）
-  var 流し中 = {}, 集め中 = {};
+  var 流し中 = {}, 集め中 = {}, 控え = {}; // 控え: 途中で切れた1本の、もう届いた切れ {鍵: {始め:長さ → 返事}}。次に読む時は そこから
+  function 集め始める(鍵, o) {
+    if (集め中[鍵]) return 集め中[鍵];
+    var 控 = 控え[鍵] || {}; 控え = {}; 控え[鍵] = 控;
+    var 新 = 集め中[鍵] = 集める(Object.assign({}, o, {
+      読む: function (始め, 長さ) { var k = 始め + ':' + 長さ; return 控[k] ? Promise.resolve(控[k]) : Promise.resolve(o.読む(始め, 長さ)).then(function (r) { 控[k] = r; return r; }); },
+      進み: function (p) { 新.割 = p; if (新.進み) 新.進み(p); if (新.保存の進み) 新.保存の進み(p); } }));
+    新.全部 = 新.約.then(function (b) { return b ? 取る(鍵, function () { return b; }) : null; });
+    新.全部.then(function () { delete 集め中[鍵]; delete 控え[鍵]; }, function () { delete 集め中[鍵]; setTimeout(function () { if (控え[鍵] === 控 && !集め中[鍵]) delete 控え[鍵]; }, 600e3); }); return 新;
+  }
+  // まるごと(鍵, o): 1本ぜんぶ（保存のため）。端末にあればそれ、流している途中なら その続きにつなぐ。切れたら 届いた分は残して3回まで続きから。返すのは 場所（URL）
+  function まるごと(鍵, o, 回) {
+    回 = 回 || 0; return あるなら(鍵).then(function (u) {
+      if (u) { if (o.進み) o.進み(1); return u; }
+      var 集 = 集め始める(鍵, o); 集.保存の進み = o.進み; if (o.進み && 集.割) o.進み(集.割);
+      return 集.全部.then(function (u2) { if (!u2) throw { わけ: '大きすぎて、宿の中では保存できないよ', 止: true }; return u2; });
+    }).catch(function (e) { if (e && e.止) throw e; if (回 >= 2) throw { わけ: '電波が切れたみたい。もう一度押すと続きから読むよ' }; return new Promise(function (ok) { setTimeout(ok, 1500 * (回 + 1)); }).then(function () { return まるごと(鍵, o, 回 + 1); }); });
+  }
   try { navigator.serviceWorker.addEventListener('message', function (m) {
     var d = m.data, 線 = m.ports && m.ports[0]; if (!d || !d.流し || !線) return; var g = 流し中[d.流し]; if (!g) return 線.postMessage({ だめ: true });
     g.部(+d.始め || 0).then(function (r) { var b = r.u.slice().buffer; 線.postMessage({ u: b, 全体: r.全体, 型: r.型 }, [b]); }, function () { 線.postMessage({ だめ: true }); });
@@ -133,11 +150,7 @@
     v.addEventListener('playing', function () { if (!やめた && o.出た) o.出た(); }, { once: true });
     あるなら(鍵).then(function (u) {
       if (やめた) return; if (u) { v.src = u; 動かす(); return; }
-      if (!集め中[鍵]) {
-        var 新 = 集め中[鍵] = 集める(Object.assign({}, o, { 進み: function (p) { if (新.進み) 新.進み(p); } })), 済 = function () { if (集め中[鍵] === 新) delete 集め中[鍵]; };
-        新.全部 = 新.約.then(function (b) { return b ? 取る(鍵, function () { return b; }) : null; }); 新.全部.then(済, 済);
-      }
-      集 = 集め中[鍵]; 集.進み = o.進み; var 全部 = 集.全部, 流れた = false;
+      集 = 集め始める(鍵, o); 集.進み = o.進み; var 全部 = 集.全部, 流れた = false;
       if (navigator.serviceWorker && navigator.serviceWorker.controller) {
         番号 = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); 流し中[番号] = 集; 流れた = true;
         v.addEventListener('error', function () { if (!流れた || やめた) return; 流れた = false; 全部.then(function (u2) { if (!やめた && u2) { var t = v.currentTime; v.src = u2; if (t > 1) v.addEventListener('loadedmetadata', function () { try { v.currentTime = t; } catch (e) { } }, { once: true }); 動かす(); } }, 誤り); });
@@ -154,7 +167,7 @@
     try { if (window.caches) return caches.delete(倉の名).then(function () { return true; }); } catch (e) { }
     return Promise.resolve(true);
   }
-  道具.絵.預ける({ 取る: 取る, しまう: しまう, あるなら: あるなら, 集める: 集める, 流して見る: 流して見る, 様子: 様子, 空にする: 空にする });
+  道具.絵.預ける({ 取る: 取る, しまう: しまう, あるなら: あるなら, 集める: 集める, 流して見る: 流して見る, まるごと: まるごと, 様子: 様子, 空にする: 空にする });
 
   // ⚙ 設定の段: 置いてある量・上限・空にする
   var 部 = 道具.部品, 字 = null;

@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v30', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v31', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -67,6 +67,60 @@
     吹き出し: function (だれ, 文) { return 呼ぶ('say', [String(だれ || '愛莉'), String(文 || '')]) !== undefined; },
     // 通話の帯（版5）: 声で話している間、アプリが通知に「通話終了・ミュート」を出す（橋の callState。まだない橋では何もしない）。押されたら __ykCall('hangup'|'mute') で戻る
     通話中: function (b, 名, 消音中, 受け) { window.__ykCall = b && typeof 受け === 'function' ? function (a) { try { 受け(String(a)); } catch (e) { } } : null; return 呼ぶ('callState', [!!b, String(名 || '愛莉'), !!消音中]) !== undefined; }
+  };
+  // 版31（12-23 けんじ「これ、動画とか写真とかダウンロードできるようにできるかな」）: 端末に保存。宿じゅうの「💾 保存」はここ1つ。
+  //   端末に保存({名, 中: Blob か 住所, 進み(割合)?}) → Promise<{所: '写真'|'動画'|'ダウンロード'|'ブラウザ', 字}>。だめな時は {わけ}
+  //   ・小窓 v3.4 から: 橋の saveBegin / saveChunk / saveEnd に切れごとに渡す（合言葉 __ykLineKey を持つ宿の頁だけ）。写真は 写真アプリ、動画は 動画の「冒険者の宿」へ
+  //   ・それより前の小窓: 門の /_hozon に2時間だけ預けて、その住所を端末の「ダウンロード」に渡す（小窓の入れ直しは要らない）　・ブラウザ: ふつうのダウンロード
+  var 保存中 = 0, 型の表 = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', svg: 'image/svg+xml', heic: 'image/heic', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', pdf: 'application/pdf', txt: 'text/plain' };
+  道具.小窓.用事(function () { return 保存中 > 0; });
+  function 名と型(名, 型) {
+    名 = String(名 || '').split(/[\/]/).pop().replace(/[\u0000-\u001f\u007f:*?"<>|]/g, '').replace(/^[.\s]+/, '').trim() || '宿の物'; 型 = String(型 || '').split(';')[0].toLowerCase();
+    var m = /\.([A-Za-z0-9]{2,5})$/.exec(名), 尾 = m ? m[1].toLowerCase() : '', 尾の型 = 型の表[尾] || ''; if (!型 || 型 === 'application/octet-stream') 型 = 尾の型 || 'application/octet-stream';
+    // 名の終わりと中身の形がちがう時は、中身に合わせる（送る時に jpg へ直した HEIC など。ちがうままだと写真アプリが開けない）
+    if (尾の型 !== 型 && (尾の型 || !尾)) { var 新 = Object.keys(型の表).filter(function (k) { return 型の表[k] === 型; })[0]; if (新) 名 = (尾 ? 名.slice(0, -尾.length - 1) : 名) + '.' + 新; }
+    if (名.length > 90) { var d = 名.lastIndexOf('.'); 名 = d > 0 && 名.length - d < 7 ? 名.slice(0, 84) + 名.slice(d) : 名.slice(0, 90); }
+    return { 名: 名, 型: 型 };
+  }
+  function 休む(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function 押して落とす(url, 名) { var a = document.createElement('a'); a.href = url; a.download = 名; a.rel = 'noopener'; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); }
+  function 字にする(b) { return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { ng({ わけ: '中身を読めない' }); }; r.readAsDataURL(b); }); }
+  // 橋で書く。返事の頭が ! なら わけ。null を返したら、この端末では橋が使えない（門の道へ）
+  function 橋で保存(b, 名, 型, 進み) {
+    if (!橋() || typeof 橋().saveBegin !== 'function' || !window.__ykLineKey) return Promise.resolve(null);
+    var 幅 = 786432, 番 = LINE('saveBegin', [名, 型, String(b.size)]), 位 = 0;
+    if (typeof 番 !== 'string' || !番) return Promise.resolve(null); if (番.charAt(0) === '!') return Promise.reject({ わけ: 番.slice(1) });
+    function やめる(e) { LINE('saveDrop', [番]); throw e; }
+    function 次() {
+      if (位 >= b.size) { var r = LINE('saveEnd', [番]); if (typeof r !== 'string' || !r || r.charAt(0) === '!') throw { わけ: r ? r.slice(1) : '書き終われなかった' }; return { 所: r }; }
+      return 字にする(b.slice(位, 位 + 幅)).then(function (t) { var r = LINE('saveChunk', [番, String(位), t]); if (r !== '') throw { わけ: typeof r === 'string' && r ? r.slice(1) : '途中で止まった' }; 位 = Math.min(b.size, 位 + 幅); 進み(位 / b.size); return 休む(0).then(次); });
+    }
+    return Promise.resolve().then(次).catch(やめる);
+  }
+  // 門に2時間だけ預けて、端末の「ダウンロード」に渡す（3切れずつ。切れごとに3回まで送り直す）
+  function 門で保存(b, 名, 型, 進み) {
+    if (location.protocol !== 'https:' && !/^(localhost|127\.)/.test(location.hostname) || /github\.io$/.test(location.hostname)) return Promise.reject({ わけ: '次の小窓から使えるよ' });
+    if (b.size > 200e6) return Promise.reject({ わけ: '今の小窓では200MBまで。次の小窓からは もっと大きい物も入るよ' });
+    var 幅 = 1500000, 全 = Math.ceil(b.size / 幅), 次番 = 0, 済 = 0, u = new Uint8Array(16); crypto.getRandomValues(u);
+    var 代 = Array.prototype.map.call(u, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    function 送る(i, 回) {
+      return fetch('/_hozon?代=' + 代 + '&番=' + i + '&全=' + 全 + '&型=' + encodeURIComponent(型), { method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'manual', headers: { 'Content-Type': 'application/octet-stream' }, body: b.slice(i * 幅, (i + 1) * 幅) }).then(function (r) {
+        if (r.type === 'opaqueredirect') throw { わけ: '本人確認が切れた。宿を開き直してね', 止: true };
+        if (r.status === 404 || r.status === 405) throw { わけ: '次の小窓から使えるよ', 止: true };
+        if (!r.ok) return r.json().then(null, function () { return {}; }).then(function (j) { throw { わけ: String(j.わけ || '門 ' + r.status).slice(0, 80), 止: r.status < 500 || r.status === 507 }; });
+      }).catch(function (e) { if (e && e.止 || 回 >= 2) throw e && e.わけ ? e : { わけ: '電波が切れたみたい' }; return 休む(1200 * (回 + 1)).then(function () { return 送る(i, 回 + 1); }); });
+    }
+    function 一本() { if (次番 >= 全) return; return 送る(次番++, 0).then(function () { 済++; 進み(済 / 全); return 一本(); }); }
+    return Promise.resolve(一本()).then(function () { return Promise.all([一本(), 一本(), 一本()]); }).then(function () { 押して落とす(location.origin + '/_hozon/' + 代 + '/' + encodeURIComponent(名), 名); return { 所: 'ダウンロード', 渡した: true }; }); // 1切れ目が置けてから、残りを3本で
+  }
+  口.端末に保存 = function (o) {
+    var 進み = function (p) { if (o.進み) try { o.進み(Math.max(0, Math.min(1, p))); } catch (e) { } };
+    保存中++;
+    return Promise.resolve(o.中).then(function (x) { if (x instanceof Blob) return x; if (!x) throw { わけ: 'まだ読めていないよ' }; return fetch(String(x)).then(function (r) { if (!r.ok) throw { わけ: '中身を読めなかった' }; return r.blob(); }, function () { throw { わけ: '中身を読めなかった' }; }); }).then(function (b) {
+      if (!b.size) throw { わけ: '中身が空っぽ' }; var k = 名と型(o.名, o.型 || b.type);
+      if (!橋()) { var u = URL.createObjectURL(b); 押して落とす(u, k.名); setTimeout(function () { URL.revokeObjectURL(u); }, 120000); 進み(1); return { 所: 'ブラウザ', 字: '「' + k.名 + '」を保存したよ（ダウンロードの中）' }; }
+      return 橋で保存(b, k.名, k.型, 進み).then(function (r) { return r || 門で保存(b, k.名, k.型, 進み); }).then(function (r) { r.字 = r.渡した ? '端末のダウンロードに渡したよ。終わるとお知らせが出るよ' : r.所 === 'ダウンロード' ? '端末のダウンロードの「冒険者の宿」に保存したよ' : r.所 + 'の「冒険者の宿」に保存したよ'; return r; });
+    }).then(function (r) { 保存中--; return r; }, function (e) { 保存中--; throw e && e.わけ ? e : { わけ: String(e && e.message || e).slice(0, 60) }; });
   };
   道具.小窓.預ける(口);
 

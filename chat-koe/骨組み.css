@@ -2166,6 +2166,8 @@ html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) +
 .zd-顔たち .zd-顔{min-width:0;flex:1 1 44px}
 .bk-部屋[data-客]{--高:236px}
 .bk-部屋[data-客] .bk-席{left:calc(50% + cos(var(--角))*39%);top:calc(50.5% + sin(var(--角))*86px)}
+.部-見る-知{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);transform:translateX(-50%);width:max-content;max-width:min(88%,420px);padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5;text-align:center;overflow-wrap:anywhere;z-index:3;pointer-events:none}
+.部-見る [data-保存]{min-width:92px;justify-content:center;font-variant-numeric:tabular-nums}
 .部-見る-動{max-width:100%;max-height:calc(100% - 130px);background:#000}
 .部-見る [hidden]{display:none}
 .部-見る-様{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86%,340px);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:1;touch-action:manipulation}

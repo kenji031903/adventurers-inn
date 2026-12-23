@@ -388,7 +388,7 @@ public final class FloatService extends Service {
                 getSystemService(android.app.DownloadManager.class).enqueue(r);
                 Log.i(TAG, "KOMADO_DOWNLOAD " + name);
                 if (panelOpen) closePanel();
-                say("小窓", name + " を落としているよ。終わったらお知らせを押して入れてね");
+                say("小窓", name + (name.endsWith(".apk") ? " を落としているよ。終わったらお知らせを押して入れてね" : " をダウンロードに入れているよ。終わるとお知らせが出るよ"));
             } catch (Exception e) { Log.w(TAG, "落とせない", e); openOutside(url); }
         });
         web.setWebViewClient(new WebViewClient() {
@@ -1017,7 +1017,7 @@ public final class FloatService extends Service {
     final String lineKey = java.util.UUID.randomUUID().toString();
     private void lineReady(String url) {
         Uri u = Uri.parse(url), inn = Uri.parse(BuildConfig.INN_URL);
-        if (!"https".equals(u.getScheme()) || u.getHost() == null || !u.getHost().equals(inn.getHost())) return;
+        if (inn.getScheme() == null || !inn.getScheme().equals(u.getScheme()) || u.getHost() == null || !u.getHost().equals(inn.getHost())) return;
         web.evaluateJavascript("window.__ykLineKey=" + jsStr(lineKey) + ";window.__ykLine&&__ykLine()", null);
         LineBox.get(this).flush(); // 本人確認が通ったところ: ためていた分を届ける
     }
