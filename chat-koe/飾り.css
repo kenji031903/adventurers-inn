@@ -126,7 +126,7 @@ html[data-小窓] .木札{box-shadow:inset 0 1px 0 #ffffff40}
 /* メニュー（版1・メニューの塊）: 飾り.css のおしまいに足す。今の宿の板と同じ: 生成りの紙に、木の札とボタン・金の縁・出すものは赤い枠。
    大きな影・backdrop-filter・ずっと付いた will-change は使わない */
 .土台-メニュー[data-板]{background:var(--紙);border:2px solid var(--金枠);border-radius:14px;box-shadow:0 2px 6px #2e1a0b4d;padding:10px}
-.mn-頭 .部-札,.mn-頭 .mn-えらぶ,.mn-盤 .部-ボ,.mn-盤 .部-タイル,.mn-下 .部-ボ{background:var(--木の面);color:var(--生成り);border:2px solid var(--濃茶);border-radius:8px;text-shadow:0 1px 2px #000;box-shadow:inset 0 1px 0 #ffffff33,inset 0 -3px 0 #0000004d}
+.mn-頭 .部-札,.mn-頭 .mn-えらぶ,.mn-盤 .部-ボ,.mn-盤 .部-タイル,.部-組の札 .部-タイル,.mn-下 .部-ボ{background:var(--木の面);color:var(--生成り);border:2px solid var(--濃茶);border-radius:8px;text-shadow:0 1px 2px #000;box-shadow:inset 0 1px 0 #ffffff33,inset 0 -3px 0 #0000004d}
 .mn-頭 .部-札[aria-current=page]{background:linear-gradient(#f3d58f,#b98d45);color:#3b2a18;text-shadow:none;box-shadow:inset 0 0 0 2px var(--光金)}
 .mn-頭 .mn-えらぶ[aria-pressed=true]{background:linear-gradient(#f3d58f,#b98d45);color:#3b2a18;text-shadow:none}
 .mn-絵欄,.mn-名欄,.mn-自分 .部-欄の中{background:var(--白紙);border:2px solid var(--金枠);border-radius:8px;color:var(--茶字);font-family:inherit}
@@ -135,11 +135,13 @@ html[data-小窓] .木札{box-shadow:inset 0 1px 0 #ffffff40}
 .mn-盤[data-えらぶ] .部-タイル[data-星="0"]{opacity:.7}
 .mn-行 .部-ボ[aria-pressed=true]{outline:2px solid var(--光金)}
 .mn-盤 .部-ボ[data-形=危]{color:#ffd2cc}
-.mn-頭 .部-札:active,.mn-盤 .部-ボ:active,.mn-盤 .部-タイル:active,.mn-下 .部-ボ:active{transform:translateY(2px);box-shadow:none}
-html[data-軽く] .mn-頭 .部-札,html[data-軽く] .mn-盤 .部-ボ,html[data-軽く] .mn-盤 .部-タイル,html[data-軽く] .mn-下 .部-ボ{background:var(--木板)}
+.mn-頭 .部-札:active,.mn-盤 .部-ボ:active,.mn-盤 .部-タイル:active,.部-組の札 .部-タイル:active,.mn-下 .部-ボ:active{transform:translateY(2px);box-shadow:none}
+html[data-軽く] .mn-頭 .部-札,html[data-軽く] .mn-盤 .部-ボ,html[data-軽く] .mn-盤 .部-タイル,html[data-軽く] .部-組の札 .部-タイル,html[data-軽く] .mn-下 .部-ボ{background:var(--木板)}
 /* マスコットのメニュー（版2）: 生成りの紙の角を大きく丸く。影は小さいまま（ちらつき直しの教え） */
 .土台-メニュー[data-板]{border-radius:20px;background:linear-gradient(#fbf1dc,#f2e2bf);border:2px solid var(--金枠)}
-.mn-盤 .部-タイル{border-radius:12px}
+.mn-盤 .部-タイル,.部-組の札 .部-タイル{border-radius:12px}
+.部-組の札{background:linear-gradient(#fbf1dc,#ecd9ae);border:2.5px solid #c9a24a;box-shadow:0 0 0 1.5px #2e1a0b,0 6px 18px #000a}
+.部-組の名{color:#3b2a18}
 
 .nyu-会{color:#ff7a5a}
 .nyu-荷の選びの札,.nyu-荷の品{border:1px solid #d8c08c;background:#fff6e0;color:var(--茶字)}
