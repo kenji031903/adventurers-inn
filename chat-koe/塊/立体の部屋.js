@@ -1,3 +1,5 @@
+// 版9（12-23 ケンジ「机とソファーが角度によって回転する」）: 箱を置く に 面たち … 箱1つでなく、面を何枚でも組んで置ける（ソファの座面・背もたれ・ひじ、机の天板・脚）。
+//   面 = { 画, 向: '前'|'後'|'左'|'右'|'上'|'見' , 幅, 高, x, y, z（面の下のまん中。上 はまん中）, 両: うらからも見える, 返: 左右を返す, 暗 }。見 はいつもこちらを向く（ろうそく）
 // 版8（12-23 電池）: o.外の刻み … 歩きを CSS の動きにせず、使う塊が 1秒に何回か 場.進める() を呼んだ時だけ動かす（子の絵の写しと同じ瞬間にまとめて描くため）。進める() は動いている板があれば true
 // 立体の部屋（版7 12-23 ケンジ「家具も回転してるから重いのかな？」）: 箱を置く({x, y, 幅, 奥, 高, 前, 横, 後, 上}) … 棚やカウンターのように厚みのある家具。部屋に据えつけで、こちらを向かない（回しても置き直しの計算がない）
 //  ・歩きは1秒に30回に刻む（60回描き直さない）。回している間と惰性の間は o.回し中(true/false) で知らせる
@@ -21,7 +23,7 @@
 //    → 場 = { 根, 床, 壁:{奥,手前,左,右}, 置く(要素, {x,y,z,高さ,幅,影}) → 板, 動かす(板, x, y, 秒), 大きさ(板, 倍), 姿勢(板, {上, 前, 影}), 板の今(板),
 //             寄る(板), 戻す(), 寄せ中(), 見方(), 回す(角), 合わせる(), 消す() }   （x, y は 0〜1 の割合）
 // 版6（12-23 重さ）: 板の場所は left/top ではなく translate で。歩いている間も置き直しの計算と塗り直しが起きない
-土台.塊を登録({ 名前: '立体の部屋', 版: 'v8', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '立体の部屋', 版: 'v9', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   'use strict';
   function 要(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
   function 挟む(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -68,6 +70,11 @@
       var 箱 = 要('div', '立-箱', 床), w = p.幅, d = p.奥, h = p.高; 箱.位 = { x: p.x * W, y: p.y * D }; 箱.style.translate = 箱.位.x + 'px ' + 箱.位.y + 'px';
       var 影 = 要('div', '立-箱影', 箱); 影.style.cssText = 'left:' + (-w / 2 - 26) + 'px;top:' + (-d / 2 - 14) + 'px;width:' + (w + 52) + 'px;height:' + (d + 44) + 'px';
       function 面(画, 横, 縦, 左, 上, 形, 暗) { if (!画) return; var e = 要('div', '立-面', 箱); e.style.cssText = 'width:' + 横 + 'px;height:' + 縦 + 'px;left:' + 左 + 'px;top:' + 上 + 'px;transform:' + 形; e.style.backgroundImage = (暗 ? 'linear-gradient(rgba(12,5,0,' + 暗 + '),rgba(12,5,0,' + 暗 + ')),' : '') + 'url("' + 画 + '")'; return e; }
+      if (p.面たち) { p.面たち.forEach(function (m) {
+        var 上 = m.向 === '上', 回 = { 前: '', 後: 'rotateZ(180deg) ', 右: 'rotateZ(-90deg) ', 左: 'rotateZ(90deg) ', 見: 'rotateZ(calc(-1 * var(--立-角,0deg))) ' }[m.向];
+        var e = 面(m.画, m.幅, m.高, m.x - m.幅 / 2, m.y - m.高 / (上 ? 2 : 1), 'translateZ(' + m.z + 'px) ' + (上 ? '' : 回 + 'rotateX(-90deg)') + (m.返 ? ' scaleX(-1)' : ''), m.暗);
+        if (m.両 || m.返) e.style.backfaceVisibility = e.style.webkitBackfaceVisibility = 'visible';
+      }); return 箱; }
       面(p.後, w, h, -w / 2, -d / 2 - h, 'rotateZ(180deg) rotateX(-90deg)', .3);
       面(p.横, d, h, w / 2 - d / 2, -h, 'rotateZ(-90deg) rotateX(-90deg)', .2); 面(p.横, d, h, -w / 2 - d / 2, -h, 'rotateZ(90deg) rotateX(-90deg)', .1);
       箱.上 = 面(p.上, w, d, -w / 2, -d / 2, 'translateZ(' + h + 'px)', 0); 箱.前 = 面(p.前, w, h, -w / 2, d / 2 - h, 'rotateX(-90deg)', 0);
