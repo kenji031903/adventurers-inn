@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""動画を服にする 版1（12-23 セツナ作。けんじ「動画を切り抜いて、宿の服にするまでのやつをマスコットメニューに」）
+"""動画を服にする 版2（12-23 セツナ作。けんじ「動画を切り抜いて、宿の服にするまでのやつをマスコットメニューに」）
 背景のある動画を、宿の動く服（背景が透明な WebM 中と大・1こま目・見くらべ用の小さい前の動画・確かめの絵）にする。
 
   python -X utf8 動画を服にする.py 点検                      … 要るものがそろっているかを見るだけ（何も入れない・変えない）
@@ -24,7 +24,7 @@ import numpy as np
 モデル所 = [os.environ.get('FUKU_MODEL', ''), os.path.join(os.path.expanduser('~'), '.rembg', 'models', 'birefnet-general-lite', モデル名), os.path.join(os.path.expanduser('~'), '.rembg', 'models', 'birefnet-general-lite', 'birefnet-general-lite.onnx'),
           os.path.join(os.path.expanduser('~'), '.u2net', 'birefnet-general-lite.onnx')]
 ポーズたち = ['立つ', '座る', '歩く', '話す', '寝る']
-st8 = np.ones((3, 3), bool)
+st8 = np.ones((3, 3), bool); 手の広さ = 2200
 cv2 = nd = None
 
 
@@ -218,6 +218,27 @@ def 色の地(I, m, med):  # 緑・青・紫など。色の差で抜き、網で
     return np.clip(C * (1 - q) + N * q, 0, 255), a
 
 
+def 足りない所(J, m, P, 前, 布も=False, 手も=True):  # 網が落とした 白い手ぶくろ・うすい布を足す
+    y, g, b = J.mean(-1), P.mean(-1), m > .5
+    暗い布 = cv2.GaussianBlur(y, (0, 0), 2) < np.percentile(g, 5) - 5; 見えない = nd.binary_closing(nd.binary_opening(暗い布, structure=st8, iterations=2), structure=st8, iterations=6)
+    G = cv2.GaussianBlur(J - P, (0, 0), 2.5); 肌 = nd.binary_opening((G[..., 2] - G[..., 0] > 6) & (G[..., 0] < -3), structure=st8, iterations=2) & (cv2.dilate(前, np.ones((31, 31))) > .06)  # 白い手ぶくろと うすい色の指。肌の色みが少しでもあれば人。指と腕のあいだの白い所は閉じてうめる
+    手 = nd.binary_closing(np.pad(肌 | (b & nd.binary_dilation(肌, structure=st8, iterations=40)), 40), structure=st8, iterations=14)[40:-40, 40:-40]
+    地と同じ = nd.binary_opening(cv2.GaussianBlur(np.abs(J - P).mean(-1), (0, 0), 2.5) < 4.2, structure=st8, iterations=3); 欠 = 大きい物だけ(nd.binary_opening(肌 & (m < .8), structure=st8, iterations=3), 250, 0); 手 &= cv2.dilate(欠.astype('uint8'), np.ones((91, 91), 'uint8')) > 0  # 網が落とした手のまわりだけ（両足のすきまなどは うめない）
+    手 = nd.binary_opening(手 & (肌 | ~nd.binary_dilation(地と同じ, structure=st8, iterations=5)), structure=st8, iterations=5)
+    足す = nd.binary_opening(((布も & (前 > .2) & 見えない) | (手も & 手)) & (m < .9), structure=st8, iterations=2); l, n = nd.label(足す, structure=st8)
+    if n:
+        z = nd.sum(足す, l, range(n + 1)); t = nd.sum(足す & (cv2.dilate(b.astype('uint8'), np.ones((57, 57), 'uint8')) > 0), l, range(n + 1)); z[0] = 0; 足す = ((z >= 600) & (t >= 12))[l]
+        m = np.maximum(m, cv2.GaussianBlur(nd.binary_dilation(足す, structure=st8, iterations=2).astype(np.float32), (0, 0), .8))
+    return m
+
+
+def 手を足す(J, m, P, 前):  # 白い地に とけて まるごと消えた手だけを戻す（小さい足し・肌の色みの無い足しは しない）
+    m2 = 足りない所(J, m, P, 前); add = nd.binary_opening((m2 > .5) & (m < .5), structure=st8, iterations=3); l, n = nd.label(add, structure=st8)
+    if not n: return m
+    G = cv2.GaussianBlur(J - P, (0, 0), 2.5); 肌 = (G[..., 2] - G[..., 0] > 5) & (G[..., 0] < -3); ix = range(n + 1); z = nd.sum(add, l, ix); k = nd.sum(肌, l, ix) / np.maximum(z, 1); z[0] = 0
+    add = nd.binary_dilation(((z >= 手の広さ) & (k > .3))[l], structure=st8, iterations=4) & (m2 > .5); return np.maximum(m, cv2.GaussianBlur(add.astype(np.float32), (0, 0), 1.2))
+
+
 def 白い地(I, m, P, 前=None, 布も=False):  # ます目・べた（白・黒）
     J = I.astype(np.float32); mx, mn = J.max(-1), J.min(-1); D = np.abs(cv2.GaussianBlur(J, (0, 0), .8) - cv2.GaussianBlur(P, (0, 0), .8)).max(-1); 明 = float(P.mean()) > 200
     # 1) 色のはっきりした物（椅子・刀・ひも）は、網が落としても 体につながっていれば足す
@@ -228,15 +249,7 @@ def 白い地(I, m, P, 前=None, 布も=False):  # ます目・べた（白・�
     # 2) すきまに見えている ます目を抜く: 元の地と同じ濃さの段が はっきり見える所だけ（白い布は段が無いので残る）
     g = P.mean(-1); y = J.mean(-1); bx = lambda x: cv2.boxFilter(x.astype(np.float32), -1, (41, 41)); mg, my = bx(g), bx(y); vg = bx(g * g) - mg * mg; vy = bx(y * y) - my * my; cv = bx(g * y) - mg * my; k = cv / np.maximum(vg, 1)
     if 前 is not None:  # うすい布は 網が こまごとに拾ったり落としたりする。動画のどこかで何度も人と見た所で、いま ます目が見えていなければ、いつも人にする（布がちかちかしない。--うすい布 の時だけ）
-        暗い布 = cv2.GaussianBlur(y, (0, 0), 2) < np.percentile(g, 5) - 5; 見えない = nd.binary_closing(nd.binary_opening(暗い布, structure=st8, iterations=2), structure=st8, iterations=6)
-        G = cv2.GaussianBlur(J - P, (0, 0), 2.5); 肌 = nd.binary_opening((G[..., 2] - G[..., 0] > 6) & (G[..., 0] < -3), structure=st8, iterations=2) & (cv2.dilate(前, np.ones((31, 31))) > .06)  # 白い手ぶくろと うすい色の指。肌の色みが少しでもあれば人。指と腕のあいだの白い所は閉じてうめる
-        手 = nd.binary_closing(np.pad(肌 | (b & nd.binary_dilation(肌, structure=st8, iterations=40)), 40), structure=st8, iterations=14)[40:-40, 40:-40]
-        地と同じ = nd.binary_opening(cv2.GaussianBlur(np.abs(J - P).mean(-1), (0, 0), 2.5) < 4.2, structure=st8, iterations=3); 欠 = 大きい物だけ(nd.binary_opening(肌 & (m < .8), structure=st8, iterations=3), 250, 0); 手 &= cv2.dilate(欠.astype('uint8'), np.ones((91, 91), 'uint8')) > 0  # 網が落とした手のまわりだけ（両足のすきまなどは うめない）
-        手 = nd.binary_opening(手 & (肌 | ~nd.binary_dilation(地と同じ, structure=st8, iterations=5)), structure=st8, iterations=5)
-        足す = nd.binary_opening(((布も & (前 > .2) & 見えない) | 手) & (m < .9), structure=st8, iterations=2); l, n = nd.label(足す, structure=st8)
-        if n:
-            z = nd.sum(足す, l, range(n + 1)); t = nd.sum(足す & (cv2.dilate(b.astype('uint8'), np.ones((57, 57), 'uint8')) > 0), l, range(n + 1)); z[0] = 0; 足す = ((z >= 600) & (t >= 12))[l]
-            m = np.maximum(m, cv2.GaussianBlur(nd.binary_dilation(足す, structure=st8, iterations=2).astype(np.float32), (0, 0), .8))
+        m = 手を足す(J, 足りない所(J, m, P, 前, True, False) if 布も else m, P, 前)   # 髪と肩のあいだの白い地などを 手とまちがえて うめないよう、肌の色みのある大きい足しだけ
     core = (vg > 22) & (k > .72) & (k < 1.35) & (cv / np.sqrt(np.maximum(vg * vy, 1)) > .86); same = nd.binary_opening((cv2.GaussianBlur(D, (0, 0), 1.2) < 6.5) & (mx - mn < 9), iterations=2, structure=st8); l, n = nd.label(same)
     if n:
         z = nd.sum(same, l, range(n + 1)); e = nd.sum(same & core, l, range(n + 1)); z[0] = 0; gap = ((z >= 250) & (e >= 80) & (e / np.maximum(z, 1) > .2))[l]
@@ -258,15 +271,18 @@ def 白い地(I, m, P, 前=None, 布も=False):  # ます目・べた（白・�
     return np.where(nd.binary_dilation(b, structure=st8, iterations=2) & ~nd.binary_erosion(b, structure=st8, iterations=2), ss(sm, .12, .88), a).astype(np.float32)
 
 
-def 布の掃除(I, a, y0):  # 白い布のふちに残った 黒いぎざぎざ（元の絵の切り残し）を、まわりの布の色に。y0 より下だけ
-    J = I.astype(np.float32); Y = np.float32([.114, .587, .299]); k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17)); C = np.dstack([cv2.morphologyEx(J[..., i], cv2.MORPH_CLOSE, k) for i in range(3)]); c = C @ Y; b = a > .3
-    t = (c - J @ Y > 26) & (c > 185) & (cv2.blur(C.max(-1) - C.min(-1), (9, 9)) < 23) & (J.max(-1) - J.min(-1) < 44); t[:y0] = False; t &= cv2.blur((J[..., 0] - J[..., 2] > 50).astype(np.float32), (31, 31)) < .05
-    t = nd.binary_dilation(t & nd.binary_dilation(b, iterations=3), structure=st8, iterations=2)
-    ok = (a > .95) & ~t & (J.min(-1) > 165) & (J.max(-1) - J.min(-1) < 40)
-    if not t.any() or not ok.any(): return I, a
-    ix = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True); N = cv2.GaussianBlur(cv2.medianBlur(I, 9), (0, 0), 2)[ix[0], ix[1]]; w = cv2.GaussianBlur(t.astype(np.float32), (0, 0), 1.)[..., None]; J = J * (1 - w) + cv2.GaussianBlur(N, (0, 0), 2).astype(np.float32) * w
-    z = cv2.GaussianBlur(cv2.dilate(t.astype('uint8'), np.ones((9, 9))).astype(np.float32), (0, 0), 3); s = ss(cv2.GaussianBlur((a > .5).astype(np.float32), (0, 0), 4.5), .40, .60)
-    col = cv2.GaussianBlur(((I.max(-1).astype(int) - I.min(-1) > 40) & (a > .5)).astype(np.float32), (0, 0), 2); z = z * (1 - np.clip(col * 2, 0, 1)); return J.clip(0, 255).astype('uint8'), a * (1 - z) + s * z
+def ぎざぎざ直し(I, a, y0):  # 白い布の切れ目に描かれた 黒いぎざぎざ線と、線のあいだの白い切れはしを、まわりの布の色に。色のある布・まっすぐな輪かくは さわらない。y0 より下だけ
+    J = I.astype(np.float32); Y = J @ np.float32([.114, .587, .299]); 差 = J.max(-1) - J.min(-1); k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)); C = np.dstack([cv2.morphologyEx(J[..., i], cv2.MORPH_CLOSE, k) for i in range(3)])
+    線 = (C @ np.float32([.114, .587, .299]) - Y > 30) & (C.max(-1) - C.min(-1) < 30) & (差 < 44) & (a > .02); 線[:y0] = False
+    色 = cv2.blur(((差 > 27) & (Y > 60) & (a > .5)).astype(np.float32), (13, 13)); 線 &= 色 < .10
+    B = cv2.GaussianBlur(Y, (0, 0), 1); gx, gy = cv2.Sobel(B, cv2.CV_32F, 1, 0), cv2.Sobel(B, cv2.CV_32F, 0, 1); g = lambda x: cv2.GaussianBlur(x, (0, 0), 9); xx, yy, xy = g(gx * gx), g(gy * gy), g(gx * gy); まっすぐ = np.sqrt((xx - yy) ** 2 + 4 * xy * xy) / np.maximum(xx + yy, 1)
+    線 &= まっすぐ < .9; 濃 = 線 & (cv2.GaussianBlur(Y, (0, 0), .6) < 105); 線 = nd.binary_propagation(濃, structure=st8, mask=線) if 濃.any() else 濃; 線 = 大きい物だけ(線, 12, 0)
+    if not 線.any(): return I, a
+    近 = nd.distance_transform_edt(~線); 白 = (J.min(-1) > 226) & (差 < 14) & (近 < 9); t = (nd.binary_dilation(線, structure=st8, iterations=2) | 白) & (色 < .12)
+    ok = (a > .95) & ~nd.binary_dilation(t, structure=st8, iterations=2) & (J.min(-1) > 150) & (J.min(-1) < 232) & (差 < 34); ok = nd.binary_erosion(ok, structure=st8)
+    if not ok.any(): return I, a
+    ix = nd.distance_transform_edt(~ok, return_distances=False, return_indices=True); N = cv2.GaussianBlur(cv2.medianBlur(I, 7)[ix[0], ix[1]], (0, 0), 2).astype(np.float32); w = np.clip(cv2.GaussianBlur(t.astype(np.float32), (0, 0), .9) * 1.2, 0, 1)[..., None]; J = J * (1 - w) + N * w
+    z = cv2.GaussianBlur(((近 < 6) & (色 < .04)).astype(np.float32), (0, 0), 1.5); s = ss(cv2.GaussianBlur((a > .5).astype(np.float32), (0, 0), 3), .36, .64); return J.clip(0, 255).astype('uint8'), a * (1 - z) + s * z
 
 
 def ふちの色(I, a):  # 体の内がわの色を外へのばす（地の色を残さない）
@@ -275,15 +291,47 @@ def ふちの色(I, a):  # 体の内がわの色を外へのばす（地の色�
     ix = nd.distance_transform_edt(~core, return_distances=False, return_indices=True); N = cv2.GaussianBlur(J, (0, 0), .6)[ix[0], ix[1]]; w = np.where(a > .98, 0, np.clip((1 - a) * 1.6 + .25, 0, 1)); w = np.where(a <= 0, 1, w)[..., None]; return J * (1 - w) + N * w
 
 
+def 縁の線(C, a):  # 元の動画の「くっきり」の跡: 黒い輪かくの すぐ外を囲む 白い線。透けぐあいは変えず、色だけを すぐ内がわの輪かくの色に
+    t = a > .5
+    if not t.any(): return C
+    d = (nd.distance_transform_edt(t) - nd.distance_transform_edt(~t)).astype(np.float32); B = cv2.GaussianBlur(C.astype(np.float32), (0, 0), .5); Y = B @ np.float32([.114, .587, .299]); 帯 = (d > -4) & (d < 4.5) & (a > 0)
+    低 = Y.copy(); 色 = B.copy()
+    for dy in range(-3, 4):
+        for dx in range(-3, 4):
+            if not 0 < dx * dx + dy * dy <= 10: continue
+            s = lambda x: np.roll(x, (dy, dx), (0, 1)); y = s(Y); q = (s(d) > d + .6) & (s(d) > .9) & (y < 低); 低 = np.where(q, y, 低); 色[q] = s(B)[q]   # 自分より内がわの、いちばん暗い色
+    w = cv2.GaussianBlur((ss(Y - 低, 8, 26) * 帯).astype(np.float32), (0, 0), .5); w = np.where(帯, np.clip(w * 1.3, 0, 1), 0)[..., None]; C = C * (1 - w) + 色 * w
+    外 = a <= .004; ix = nd.distance_transform_edt(外, return_distances=False, return_indices=True); return np.where(外[..., None], C[ix[0], ix[1]], C)   # 透けた所の色も そろえる（縮めた時に にじまない）
+
+
+def 手の段(x):  # 網だけ＋ます目の地: 1こまずつ 消えた手を足して h.raw に。足した所の わくを返す
+    部品(); 仮, n, H, W, i = x; I = np.array(np.memmap(os.path.join(仮, 'f.raw'), np.uint8, 'r', shape=(n, H, W, 3))[i]).astype(np.float32); m0 = np.array(np.memmap(os.path.join(仮, 'm.raw'), np.uint8, 'r', shape=(n, H, W))[i]).astype(np.float32) / 255
+    m = 手を足す(I, m0, np.load(os.path.join(仮, 'p.npy')), np.load(os.path.join(仮, 'q.npy'))); np.memmap(os.path.join(仮, 'h.raw'), np.uint8, 'r+', shape=(n, H, W))[i] = (m * 255).round(); d = (m - m0) > .4; l, k = nd.label(nd.binary_dilation(d, iterations=10)); return i, [(max(0, a.start - 60), min(H, a.stop + 60), max(0, b.start - 60), min(W, b.stop + 60)) for a, b in nd.find_objects(l)] if d.any() else []
+
+
+def 手をならす(x):  # 足した手のまわりだけ、前後4こまの形を 動きに合わせて重ね、まん中の値をとる（指が欠けたり とげが出たりする こまを、となりのこまで直す）
+    部品(); 仮, n, H, W, i, わく = x; F = np.memmap(os.path.join(仮, 'f.raw'), np.uint8, 'r', shape=(n, H, W, 3)); h = np.memmap(os.path.join(仮, 'h.raw'), np.uint8, 'r', shape=(n, H, W)); M = np.memmap(os.path.join(仮, 'm.raw'), np.uint8, 'r+', shape=(n, H, W)); M0 = np.memmap(os.path.join(仮, 'n.raw'), np.uint8, 'r', shape=(n, H, W)); o = np.array(h[i])
+    for a, b, c, d in わく:
+        g = lambda j: cv2.createCLAHE(4, (4, 4)).apply(cv2.cvtColor(np.array(F[j, a:b, c:d]), cv2.COLOR_BGR2GRAY)); G = g(i); 列 = [np.array(h[i, a:b, c:d]).astype(np.float32)]; 元 = np.array(M0[i, a:b, c:d]).astype(np.float32)
+        for j in range(max(0, i - 4), min(n, i + 5)):
+            if j == i: continue
+            q = g(j); u = 流す(np.array(h[j, a:b, c:d]), q, G).astype(np.float32); 差 = cv2.GaussianBlur(cv2.absdiff(流す(q, q, G), G).astype(np.float32), (0, 0), 4); u[差 > 30] = np.nan; 列.append(u)   # 速く動いて合わない所は使わない
+        列 = np.stack(列); 中 = np.where(np.isfinite(列).sum(0) >= 5, np.nanmedian(列, 0), 列[0]); v = 255 * ss(cv2.GaussianBlur(中.astype(np.float32), (0, 0), 1.2) / 255, .3, .7); v = np.where(元 > 215, np.maximum(v, 元), v)   # 初めから取れていた所は けずらない
+        y, z = np.mgrid[0:b - a, 0:d - c]; w = np.clip(np.minimum(np.minimum(y if a else 99, b - a - 1 - y if b < H else 99), np.minimum(z if c else 99, d - c - 1 - z if d < W else 99)) / 25., 0, 1); o[a:b, c:d] = (o[a:b, c:d] * (1 - w) + v * w).round()
+    M[i] = o
+
+
 def 仕上げる(x):
     部品(); 仮, n, H, W, i, 地, med, y0, 布も = x; I = np.array(np.memmap(os.path.join(仮, 'f.raw'), np.uint8, 'r', shape=(n, H, W, 3))[i]); m = np.memmap(os.path.join(仮, 'm.raw'), np.uint8, 'r', shape=(n, H, W))[i].astype(np.float32) / 255
     O = np.memmap(os.path.join(仮, 'o.raw'), np.uint8, 'r+', shape=(n, H, W, 4))
     if 地 == '色': C, a = 色の地(I, m, np.float32(med))
     else:
-        if 地 == '網だけ': a = 合わせる(I.astype(np.float32), m, 3, 2e-4).clip(0, 1); a = ss(a, .25, .8); b = 大きい物だけ(a > .5, 900, 60); a = np.where(nd.binary_dilation(b, structure=st8, iterations=2), a, 0).astype(np.float32)
+        if 地 == '網だけ':
+            a = 合わせる(I.astype(np.float32), m, 3, 2e-4).clip(0, 1); a = ss(a, .25, .8); b = 大きい物だけ(a > .5, 900, 60); a = np.where(nd.binary_dilation(b, structure=st8, iterations=2), a, 0).astype(np.float32)
         else: a = 白い地(I, m, np.load(os.path.join(仮, 'p.npy')), np.load(os.path.join(仮, 'q.npy')) if 地 == 'ます目' else None, 布も)
-        if y0: I, a = 布の掃除(I, a, y0)
+        if y0: I, a = ぎざぎざ直し(I, a, y0)
         C = ふちの色(I, a)
+    C = 縁の線(C, a)
     O[i, ..., :3] = np.clip(C, 0, 255).round(); O[i, ..., 3] = (a * 255).round()
 
 
@@ -317,15 +365,28 @@ def 切る(o):
     if not モデル() and not o.網: raise SystemExit('切り抜きのAIが無い。先に 点検')
     os.makedirs(os.path.join(o.出, '大'), exist_ok=True); 仮 = tempfile.mkdtemp(prefix='fuku-'); t = time.time()
     try:
-        F, fps = 読みこむ(o.元, 仮); 地, med = 地を見る(F); 地 = 地 if o.地 == '自動' else o.地; a0, b0 = 端を外す(F, 地, med); n, H, W = F.shape[:3]; print(f'{o.名}: {W}x{H}・{fps:g}こま・{n}枚・地は {地} {med[::-1].astype(int).tolist()}・外した始め{a0} 終わり{n - b0}', flush=True)
+        F, fps = 読みこむ(o.元, 仮); 地, med = 地を見る(F); ます = 地 == 'ます目' and o.地 in ('自動', 'ます目', '網だけ'); 地 = 地 if o.地 == '自動' else o.地; a0, b0 = 端を外す(F, 地, med); n, H, W = F.shape[:3]; print(f'{o.名}: {W}x{H}・{fps:g}こま・{n}枚・地は {地} {med[::-1].astype(int).tolist()}・外した始め{a0} 終わり{n - b0}', flush=True)
         M, 見た = 網を作る(F, 仮, o.網); 数 = max(1, min(o.並べて or 4, (os.cpu_count() or 2)))
         with Pool(数) as P:
             P.map(補う, [(仮, n, H, W, i) for i in range(n) if i not in set(見た)], chunksize=4)
-            if 地 in ('ます目', 'べた'): np.save(os.path.join(仮, 'p.npy'), ます目の地(F, M) if 地 == 'ます目' else np.tile(med.astype(np.float32), (H, W, 1)))
-            if 地 == 'ます目':
+            if ます or 地 in ('ます目', 'べた'): np.save(os.path.join(仮, 'p.npy'), ます目の地(F, M) if ます or 地 == 'ます目' else np.tile(med.astype(np.float32), (H, W, 1)))
+            if ます or 地 == 'ます目':
                 q = np.zeros((H, W), np.float32)
                 for i in range(a0, b0): q += M[i] > 128
                 np.save(os.path.join(仮, 'q.npy'), q / (b0 - a0))
+            if ます and 地 == '網だけ':
+                np.memmap(os.path.join(仮, 'h.raw'), np.uint8, 'w+', shape=(n, H, W)).flush(); M.flush(); shutil.copyfile(os.path.join(仮, 'm.raw'), os.path.join(仮, 'n.raw')); わ = dict(P.map(手の段, [(仮, n, H, W, i) for i in range(n)], chunksize=2))
+                def 合わせ(l):  # 重なる わくを1つに
+                    o = []
+                    for b in l:
+                        b = list(b); k = True
+                        while k:
+                            k = False
+                            for c in o:
+                                if b[0] < c[1] and c[0] < b[1] and b[2] < c[3] and c[2] < b[3]: o.remove(c); b = [min(b[0], c[0]), max(b[1], c[1]), min(b[2], c[2]), max(b[3], c[3])]; k = True; break
+                        o.append(b)
+                    return o
+                P.map(手をならす, [(仮, n, H, W, i, 合わせ(sum((わ[j] for j in range(max(0, i - 4), min(n, i + 5))), []))) for i in range(n)], chunksize=2); print('  手を戻したこま', sum(1 for v in わ.values() if v), flush=True)
             O = np.memmap(os.path.join(仮, 'o.raw'), np.uint8, 'w+', shape=(n, H, W, 4)); y0 = round(H * o.下の掃除) if o.下の掃除 else 0
             for c, _ in enumerate(P.imap_unordered(仕上げる, [(仮, n, H, W, i, 地, med.tolist(), y0, o.うすい布) for i in range(a0, b0)], chunksize=2)):
                 if c % 48 == 47: print(f'  仕上げ {c + 1}/{b0 - a0}', flush=True)
