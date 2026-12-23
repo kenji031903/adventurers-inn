@@ -15,7 +15,7 @@
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v22', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v23', 道具: ['部品', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -216,6 +216,18 @@
     var 閉 = ボタン(幕, { 字: 'とじる', 絵: '✖', 形: '小', 押す: function () { 閉じる(); } }); 閉.classList.add('部-見る-閉');
     // 版6: o.ボタン = [{字, 絵, 押す(今の番, 閉じる)}]。左上に並ぶ（絵日記の 🗑 消す など）
     (o.ボタン || []).forEach(function (x) { var b = ボタン(幕, { 字: x.字, 絵: x.絵, 形: '小', 押す: function () { x.押す(i, 閉じる); } }); b.classList.add('部-見る-他'); });
+    // 版23（12-23 けんじ「これ、動画とか写真とかダウンロードできるようにできるかな」）: o.保存(i) → {名, 取る(進み)?} か null。左上に「💾 保存」。取る が無ければ 見せている絵そのもの。
+    //   しまう所は 道具.小窓.端末に保存 の1つ（小窓・ブラウザのちがいは そこだけが知っている）。閉じても裏で続け、終わったら知らせる
+    var 保 = null, 保の字 = null, 保中 = false, 知 = null, 知の針 = 0;
+    if (typeof o.保存 === 'function') { 保 = ボタン(幕, { 字: '保存', 絵: '💾', 形: '小', 押す: function () { 保存する(i); } }); 保.classList.add('部-見る-他'); 保.setAttribute('data-保存', ''); 保の字 = 保.lastChild; }
+    function 知る(字, だめ) { if (!開) return 道具.知らせ.出す((だめ ? '' : '💾 ') + 字); if (!知) { 知 = 要('div', '部-見る-知', 幕); 知.setAttribute('role', 'status'); } 知.textContent = 字; 知.hidden = false; clearTimeout(知の針); 知の針 = setTimeout(function () { 知.hidden = true; }, 6000); }
+    function 保存する(k) {
+      if (保中) return; var x = null; try { x = o.保存(k); } catch (e) { } if (!x) return 知る('これは保存できないよ', true);
+      保中 = true; 保.setAttribute('aria-busy', 'true'); function 割(p) { 保の字.textContent = Math.round(p * 100) + '%'; } 割(0);
+      function 済(字) { 保中 = false; 保.removeAttribute('aria-busy'); 保の字.textContent = 字; }
+      Promise.resolve().then(function () { return x.取る ? x.取る(function (p) { 割(p * 0.8); }) : o.取る(k); }).then(function (中) { 割(0.8); return 道具.小窓.端末に保存({ 名: x.名, 中: 中, 進み: function (p) { 割(0.8 + p * 0.2); } }); })
+        .then(function (r) { 済('保存'); 知る(r.字); }, function (e) { 済('保存'); 知る('保存できなかったよ（' + (わけの字(e) || 'わけは分からない') + '）', true); });
+    }
     var 前 = null, 次 = null, 字 = null;
     if (数 > 1) {
       var 下 = document.createElement('div'); 下.className = '部-見る-帯'; 幕.appendChild(下);

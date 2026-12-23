@@ -60,7 +60,7 @@ window.お絵かきの中 = function (道具, 親) {
     頼む(q).then(function (r) { 済(); 見せる(q, r); }, function (e) { 済(); 部.空(出, わけ字(e)); }).then(function () { 描き中 = false; 押せるか(); });
   }
   function 見せる(q, r) {
-    出.textContent = ''; var i = 要('img', 'ek-絵', 出); i.alt = q.文; i.onload = function () { try { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }; i.src = r.絵; i.onclick = function () { 部.大きく見る({ 数: 1, 取る: function () { return r.絵; } }); };
+    出.textContent = ''; var i = 要('img', 'ek-絵', 出); i.alt = q.文; i.onload = function () { try { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }; i.src = r.絵; i.onclick = function () { 部.大きく見る({ 数: 1, 取る: function () { return r.絵; }, 保存: function () { return { 名: 絵の名() }; } }); };
     var 帯 = 部.帯(出), 残 = 部.ボタン(帯, { 絵: '📌', 字: '残す', 形: '送る', 押す: function () {
       残.disabled = true; 縮める(r.絵).then(function (x) { return 道具.口.絵を描く({ 残す: { 絵: x.絵, 小: x.小, 文: q.文, 手本: q.手本, 形: q.形 } }); }).then(function (a) { if (!a || !a.id) throw a; 残.lastChild.textContent = '残したよ'; 棚の = null; 道具.知らせ.出す('🖼 残した絵 に入れたよ'); }, null).then(null, function (e) { 残.disabled = false; 道具.知らせ.出す('残せなかったよ（' + わけ字(e).slice(0, 60) + '）'); });
     } });
@@ -68,7 +68,8 @@ window.お絵かきの中 = function (道具, 親) {
     部.ボタン(帯, { 絵: '🗑', 字: '捨てる', 押す: function () { 出.textContent = ''; } });
     部.様子(出, '「残す」を押すまでは、どこにもしまっていないよ');
   }
-  function 落とすボ(帯, 絵) { if (道具.小窓.ある()) return; 部.ボタン(帯, { 絵: '💾', 字: 'この端末に保存', 押す: function () { Promise.resolve(絵()).then(function (u) { if (!u) return; var a = document.createElement('a'); a.href = u; a.download = '宿の絵_' + new Date().toISOString().slice(0, 10) + '.' + (/^data:image\/(\w+)/.exec(u) || [0, 'png'])[1].replace('jpeg', 'jpg'); document.body.appendChild(a); a.click(); a.remove(); }); } }); }
+  function 絵の名() { return '宿の絵_' + new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace('T', '_').replace(':', ''); } // 終わりの形（.png など）は 端末に保存 が中身から付ける
+  function 落とすボ(帯, 絵) { var b = 部.ボタン(帯, { 絵: '💾', 字: 'この端末に保存', 押す: function () { if (b.disabled) return; b.disabled = true; Promise.resolve(絵()).then(function (u) { return 道具.小窓.端末に保存({ 名: 絵の名(), 中: u }); }).then(function (r) { 道具.知らせ.出す('💾 ' + r.字); }, function (e) { 道具.知らせ.出す('保存できなかったよ（' + わけ字(e).slice(0, 60) + '）'); }).then(function () { b.disabled = false; }); } }); }
   // 残す前に軽くする（webp。使えない端末は jpeg）と、棚の小さな絵
   function 縮める(u) {
     return new Promise(function (ok, ng) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ng(new Error('絵が読めない')); }; i.src = u; }).then(function (i) {
@@ -108,7 +109,7 @@ window.お絵かきの中 = function (道具, 親) {
       ボタン: [{ 絵: '🗑', 字: '消す', 押す: function (i, 閉じる) {
         if (消す番 !== i) { 消す番 = i; 道具.知らせ.出す('もう一度 🗑 を押すと消えるよ（戻せないよ）'); setTimeout(function () { 消す番 = -1; }, 5000); return; }
         var id = 並び[i].id; 道具.口.絵を描く({ 消す: id }).then(function (r) { if (!r || !r.済) throw r; delete 絵の覚え[id]; 棚の = 棚の.filter(function (x) { return x.id !== id; }); 閉じる(); 棚を描く(); 道具.知らせ.出す('消したよ'); }).then(null, function (e) { 道具.知らせ.出す('消せなかったよ（' + わけ字(e).slice(0, 50) + '）'); });
-      } }].concat(道具.小窓.ある() ? [] : [{ 絵: '💾', 字: '保存', 押す: function (i) { var z = document.createElement('div'); 落とすボ(z, function () { return 中身(並び[i].id); }); z.firstChild.click(); } }]) });
+      } }], 保存: function (i) { return { 名: 絵の名(), 取る: function () { return 中身(並び[i].id); } }; } });
   }
   札.選ぶ('描く'); 塗る();
   return { 見えた: 様子 };
