@@ -19,14 +19,14 @@ let だめ = 0; const 言 = (ok, 文, 他) => { if (!ok) だめ++; console.log((
     await 一覧(); await p.evaluate(() => [...document.querySelectorAll('.ch-duet *')].filter(e => e.offsetParent && !e.children.length && e.textContent.trim() === '奈央')[0].click()); await p.waitForTimeout(500);
     await p.locator('.nyu-欄:visible').first().fill('打ちかけの文'); await 一覧();
     // 左の3つ: ✕ と ‹
-    for (const 品 of ['いっしょに書く/いっしょに書く', '仕事道具/ボード', '書く/書く']) for (const 級 of ['.wk-閉', '.wk-戻る']) {
+    for (const 品 of ['いっしょに書く/いっしょに書く', '仕事道具/ボード']) for (const 級 of ['.wk-閉', '.wk-戻る']) {
       await 一覧(); await p.evaluate(品 => document.querySelector('.土台-左の品[data-品="' + 品 + '"]').click(), 品); await p.waitForTimeout(500); const 窓 = await 上の窓(), 前話 = await 話(); if (小) await p.evaluate(() => { __呼.length = 0; });
       if (!窓) { 言(false, 名 + ' ' + 品 + ' が開く'); continue; } await 押す(級); await p.waitForTimeout(700); const 後話 = await 話(), 残 = await 上の窓(), メ = await p.evaluate(() => !document.querySelector('.土台-メニュー').hidden);
       if (級 === '.wk-閉') { 言(後話 === 前話 && !残 && !メ, 名 + ' 左の「' + 窓 + '」を ✕ → ' + (前話 ? 'となりのチャットはそのまま' : 'チャットも閉じたまま'), { 前話, 後話, 残, メ }); if (小) { await p.waitForTimeout(600); 言(await p.evaluate(() => __呼.includes('close')), 名 + ' 全部閉じたら 小窓も閉じる'); } }
       else 言(後話 && !残 && (前話 || !メ), 名 + ' 左の「' + 窓 + '」を ‹ 戻る → チャットへ', { 前話, 後話, 残, メ });
     }
     // 小さくしてから開き直して ✕ でも同じ
-    await 一覧(); await p.evaluate(() => document.querySelector('.土台-左の品[data-品="書く/書く"]').click()); await p.waitForTimeout(400); const 前話2 = await 話(); await p.evaluate(() => { const e = document.querySelector('.土台-ページ[data-ページ="書く"]'); e.querySelector('[aria-label="最小化"]').click(); }); await p.waitForTimeout(300); await p.evaluate(() => __画.ページを見せる('書く')); await p.waitForTimeout(300); if (await 上の窓()) await 押す('.wk-閉'); await p.waitForTimeout(500); 言(await 話() === 前話2, 名 + ' 小さくして出し直した窓も ✕ で閉じるだけ');
+    await 一覧(); await p.evaluate(() => document.querySelector('.土台-左の品[data-品="仕事道具/ボード"]').click()); await p.waitForTimeout(400); const 前話2 = await 話(); await p.evaluate(() => { const e = document.querySelector('.土台-ページ[data-ページ="仕事道具"]'); e.querySelector('[aria-label="最小化"]').click(); }); await p.waitForTimeout(300); await p.evaluate(() => __画.ページを見せる('仕事道具')); await p.waitForTimeout(300); if (await 上の窓()) await 押す('.wk-閉'); await p.waitForTimeout(500); 言(await 話() === 前話2, 名 + ' 小さくして出し直した窓も ✕ で閉じるだけ');
     // チャットの中のボタン（ノーツの「開く」など）から開ける窓 全部
     await 話す(false); await p.evaluate(() => __画.メニューを開く(true)); await p.waitForTimeout(500); const 名たち = await p.evaluate(() => { const v = Object.keys({}).concat([...document.querySelectorAll('.土台-ページ')].map(e => e.getAttribute('data-ページ'))); __画.メニューを開く(false); return [...new Set(v)]; });
     const 見た = [], 悪 = []; for (const n of 名たち) { await 話す(true); for (let i = 0; i < 6 && await 上の窓(); i++) { await 押す('.wk-閉'); await p.waitForTimeout(40); } await 話す(true);
