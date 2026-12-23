@@ -59,12 +59,21 @@ public final class FingerActivity extends Activity {
         super.onCreate(b); up = true;
         no = getIntent().getIntExtra("no", 0); id = getIntent().getStringExtra("id"); made = getIntent().getBooleanExtra("make", false);
         if (b != null || Build.VERSION.SDK_INT < 28 || !idOk(id)) { send(b != null ? "stop" : "no", ""); return; }
-        getWindow().getDecorView().postDelayed(this::first, 2500); // 前に出た合図が来ない端末でも、待たせたままにしない
+        born = android.os.SystemClock.uptimeMillis(); later("控え", 1500); // 合図が来ない端末でも、待たせたままにしない
     }
 
-    // 札は、この画面が本当にいちばん前に出てから出す。早すぎると、端末（Android 14 で確認）が「頼んだアプリが前にいない」と見て、出たばかりの札を消してしまう
-    @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) getWindow().getDecorView().postDelayed(this::first, 60); }
-    private void first() { if (asked || sent || isFinishing() || isDestroyed()) return; asked = true; ask(made); }
+    // 札は、この画面が本当に前に出てから出す。早すぎると、端末（Android 14 で確認）が「頼んだアプリが前にいない」と見て、出たばかりの札を消してしまう。
+    // 小窓が上にある間は「焦点が来た」が来ないので、前に出た・出終わった の合図も使う
+    private long born, shown;
+    @Override public void onEnterAnimationComplete() { super.onEnterAnimationComplete(); later("出終わった", 30); }
+    @Override public void onTopResumedActivityChanged(boolean top) { super.onTopResumedActivityChanged(top); if (top) later("前に出た", 400); }
+    @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) later("焦点", 60); }
+    private void later(String why, long ms) {
+        getWindow().getDecorView().postDelayed(() -> {
+            if (asked || sent || isFinishing() || isDestroyed()) return; asked = true;
+            Log.i(FloatService.TAG, "KOMADO_YUBI " + why + " " + (android.os.SystemClock.uptimeMillis() - born) + "ms"); ask(made);
+        }, ms);
+    }
 
     private void ask(boolean make) {
         Mac mac;
@@ -97,7 +106,7 @@ public final class FingerActivity extends Activity {
                     send(code == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT || code == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT_PERMANENT ? "lock" : "stop", "");
                 }
             });
-            Log.i(FloatService.TAG, "KOMADO_YUBI 札を出した");
+            shown = android.os.SystemClock.uptimeMillis(); Log.i(FloatService.TAG, "KOMADO_YUBI 札を出した");
         } catch (Exception e) { Log.w(FloatService.TAG, "指紋の札を出せない " + e.getClass().getSimpleName()); if (made) forget(id); send("no", ""); }
     }
 
