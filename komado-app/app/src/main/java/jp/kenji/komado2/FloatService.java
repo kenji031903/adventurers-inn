@@ -439,7 +439,7 @@ public final class FloatService extends Service {
                 getSystemService(android.app.DownloadManager.class).enqueue(r);
                 Log.i(TAG, "KOMADO_DOWNLOAD " + name);
                 if (panelOpen) closePanel();
-                say("小窓", name + " を落としているよ。終わったらお知らせを押して入れてね");
+                say("小窓", name + (name.endsWith(".apk") ? " を落としているよ。終わったらお知らせを押して入れてね" : " をダウンロードに入れているよ。終わるとお知らせが出るよ"));
             } catch (Exception e) { Log.w(TAG, "落とせない", e); openOutside(url); }
         });
         web.setWebViewClient(new WebViewClient() {

@@ -13,7 +13,7 @@ import android.webkit.JavascriptInterface;
 final class Bridge {
     private final FloatService s;
 
-    Bridge(FloatService s) { this.s = s; }
+    Bridge(FloatService s) { this.s = s; save = SaveBox.get(s); }
 
     private void ui(Runnable r) { s.main.post(r); }
 
@@ -168,6 +168,12 @@ final class Bridge {
     @JavascriptInterface public boolean lineGone(String k, String json) { if (!key(k)) return false; try { line().gone(new org.json.JSONObject(json)); return true; } catch (Exception e) { return false; } }
     @JavascriptInterface public boolean lineOpen(String k, String id) { if (!key(k)) return false; ui(() -> { String r = line().open(id); android.util.Log.i("KOMADO", "KOMADO_LINE open " + r); if (r.isEmpty()) s.tell("LINE が開けなかったよ"); else s.closePanel(); }); return true; }
     @JavascriptInterface public boolean lineAccess(String k) { if (!key(k)) return false; ui(s::openLineAccess); return true; }
+    // ---------- 12-23 端末に保存（中身は SaveBox）。1つ目は合言葉。返事の頭が ! なら わけ、空なら「この端末では使えない」（saveChunk だけは 空＝よし）
+    private final SaveBox save;
+    @JavascriptInterface public String saveBegin(String k, String name, String mime, String size) { return key(k) ? save.begin(name, mime, size) : ""; }
+    @JavascriptInterface public String saveChunk(String k, String id, String at, String b64) { return key(k) ? save.chunk(id, at, b64) : "!宿の頁からだけ"; }
+    @JavascriptInterface public String saveEnd(String k, String id) { return key(k) ? save.end(id) : "!宿の頁からだけ"; }
+    @JavascriptInterface public boolean saveDrop(String k, String id) { return key(k) && save.drop(id); }
     // ---------- 12-23 v3.4 🔔 知らせるアプリ（中身は NotiBox。スマホの中だけ）。どれも1つ目は LINE と同じ合言葉。許可の画面は lineAccess
     private NotiBox noti() { return NotiBox.get(s); }
     @JavascriptInterface public String notiState(String k) { return key(k) ? noti().state() : ""; }
