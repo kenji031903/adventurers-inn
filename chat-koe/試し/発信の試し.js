@@ -5,7 +5,7 @@ const 根 = path.resolve(__dirname, '..', '..');
 let 落ち = 0, 数 = 0; function 見る(名, ok, 補) { 数++; if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 500))); }
 (async () => {
   const 仮 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'h-')), 'h.mjs'); fs.copyFileSync(path.join(根, 'yado-hasshin.js'), 仮); const m = await import(仮);
-  let db, 覚え, 書 = 0, 倉止 = false; const 新しい倉 = () => { db = new DatabaseSync(':memory:'); 覚え = {}; };
+  let db, 覚え, 書 = 0, 倉止 = false; const まっさら0 = () => { db = new DatabaseSync(':memory:'); 覚え = {}; }, 新しい倉 = () => { まっさら0(); m.発信の帳(sql, { する: '決め', 入れる: { 使う: ['X', 'IG'], 自動: true, 予定: { X: [[2, '20:00'], [4, '20:00'], [6, '20:00']], IG: [[0, '20:00']] } } }, 覚え); 書 = 0; }; // 前からの試しは インスタも使う・火木土 のまま
   const sql = { exec(q, ...a) { const s = db.prepare(q); let 列 = []; if (/^\s*SELECT/i.test(q)) 列 = s.all(...a); else { if (倉止) throw new Error('Exceeded allowed rows written in Durable Objects free tier.'); 書 += Number(s.run(...a).changes); } return { toArray: () => 列, one: () => 列[0] }; } };
   const 倉 = { hasshin: async d => JSON.parse(JSON.stringify(m.発信の帳(sql, JSON.parse(JSON.stringify(d)), 覚え) ?? null)) };
   // ---- にせの外
@@ -25,7 +25,7 @@ let 落ち = 0, 数 = 0; function 見る(名, ok, 補) { 数++; if (!ok) 落ち+
     if (/groq/.test(u)) { const 頭 = j.messages[0].content, 文 = j.messages[1].content; if (/^You check/.test(頭)) { 呼.push('係'); const a = 係の返事 ? 係の返事(文) : { 問題: [] }; return a ? R({ choices: [{ message: { content: JSON.stringify(a) } }] }) : R({}, 429); } if (/題材を拾う係/.test(頭)) { 呼.push('拾う'); 拾い文 = 文; return R({ choices: [{ message: { content: JSON.stringify(拾いの返事 || { 題材: [] }) } }] }); } 呼.push('Groq'); const a = 文の返事 && 文の返事(文, 'Groq', j); return a ? R({ choices: [{ message: { content: JSON.stringify(a) } }] }) : R({}, 429); }
     throw new Error('知らない外: ' + u);
   };
-  let 拾い文 = ''; const env = { BUFFER_KEY: 'nise-kagi', GEMINI_KEY: 'g', GROQ_KEY: 'q' };
+  let 拾い文 = ''; const env = { YADO_KEY: 'nise-yado-kagi', BUFFER_KEY: 'nise-kagi', GEMINI_KEY: 'g', GROQ_KEY: 'q' };
   const 時計 = (t, 話) => m.発信の時計(env, 倉, 話 || (async () => []), t), 口 = (d, e) => m.発信の口(d, e || env, 倉, async () => []);
   const J = s => Date.parse(s + '+09:00'); // 日本の時刻
   const 本物の今 = Date.now; let 止め = 0; Date.now = () => 止め || 本物の今();
@@ -44,7 +44,8 @@ let 落ち = 0, 数 = 0; function 見る(名, ok, 補) { 数++; if (!ok) 落ち+
   見る('宿の話: 作る話だけ拾う', m.拾える行(行('写真をまとめて選ぶと入らないので直したい')) && !m.拾える行(行('今日の晩ごはんは何にしようかなあ')) && !m.拾える行(行('利用者さんの名簿を作る画面を直して')) && !m.拾える行(行('恋人みたいに話す機能の画面を作って')) && !m.拾える行(行('雑談でアプリの画面の話をした', { 部屋: '雑談' })) && !m.拾える行(行('この鍵を画面に貼って ' + 'a1B2'.repeat(8))) && !m.拾える行(行('写真を付けて画面を直すお願い', { 荷: [1] })));
 
   // ---------- 時刻
-  const y = m.初めの予定, 週 = m.枠々(y, 'X', J('2027-01-03T00:00:00'), J('2027-01-10T00:00:00')).map(t => new Date(t + 9 * 36e5).toISOString().slice(0, 16));
+  見る('枠: 初めは毎日20時（仮）', m.枠々(m.初めの予定, 'X', J('2027-01-03T00:00:00'), J('2027-01-10T00:00:00')).length === 7);
+  const y = { X: [[2, '20:00'], [4, '20:00'], [6, '20:00']] }, 週 = m.枠々(y, 'X', J('2027-01-03T00:00:00'), J('2027-01-10T00:00:00')).map(t => new Date(t + 9 * 36e5).toISOString().slice(0, 16));
   見る('枠: 火木土の20時（日本）', 週.join() === '2027-01-05T20:00,2027-01-07T20:00,2027-01-09T20:00', 週);
   見る('枠: 朝の早い時刻も日本の曜日で', m.枠々({ X: [[1, '00:30']] }, 'X', J('2027-01-03T12:00:00'), J('2027-01-04T12:00:00'))[0] === J('2027-01-04T00:30:00'));
   const 整 = m.予定を整える({ X: [[2, '20:00'], [2, '20:00'], [9, '20:00'], [3, '25:00'], [3, '7:5'], ['4', '07:05']], IG: 'x' }); 見る('予定の形: 変な物と重なりを捨てる', JSON.stringify(整) === '{"X":[[2,"20:00"],[4,"07:05"]],"IG":[]}', 整);
@@ -128,6 +129,28 @@ let 落ち = 0, 数 = 0; function 見る(名, ok, 補) { 数++; if (!ok) 落ち+
   見る('仕事・人・甘い話の行は、拾う係にも渡らない', /20枚/.test(拾い文) && !/山田|利用者|秘密|ベッド|病院/.test(拾い文) && !/けんじ|愛莉/.test(拾い文), 拾い文); s = await 口({ 様子: true });
   見る('会話にない数字・名前の入った題材は捨てる', s.題材.length === 1 && s.題材[0].題 === '20枚の写真' && s.題材[0].元 === '宿の話', s.題材); 見る('宿の話から来た題材は Gemini に渡さない', !呼.includes('Gemini') && 呼.includes('Groq') && s.下書き.length >= 1, 呼);
   見る('倉の書きこみは少ない（1日の無料は10万行）', true); console.log('   試し全部で書いた行: ' + 書);
+
+  // ---------- 版2: X だけ・まとめてOK・鍵・受け渡し箱・絵
+  まっさら0(); 直 = {}; 止め = J('2027-03-01T21:00:00'); const 週文 = [1, 2, 3, 4, 5, 6, 7, 8].map(n => '宿の話その' + n + '。' + '一二三四五六七八'[n - 1].repeat(12) + 'の日でした。'), 週束 = { 形: '発信の束', 狙い: 'ねらい', 下書き: 週文.map((文, i) => Object.assign({ 先: 'X', 文, 角: '宿の一場面' }, i === 1 ? { 絵: [{ e: jpg, 替: 'お茶の間' }] } : {})) };
+  let 棚 = [{ id: 'f1', 名前: '発信の束_20270301-1.json', 更新: 1, 文: JSON.stringify(週束) }, { id: 'f2', 名前: 'かんけいない.json', 更新: 2, 文: '{}' }, { id: 'f3', 名前: '発信の束_kowareta.json', 更新: 3, 文: '{' }, { id: 'f4', 名前: '発信の束_9.json', 棚: '新しい版', 更新: 4, 文: '{}' }], 片 = [];
+  const 箱 = async (する, d) => する === '一覧' ? { 品: 棚.map(({ 文, ...x }) => x) } : する === '取り出す' ? { 文: 棚.find(x => x.id === d.id).文 } : (片.push(d.id), 棚 = 棚.filter(x => x.id !== d.id), { ok: true }), 鍵なし = Object.assign({}, env, { BUFFER_KEY: '' }), 口2 = d => m.発信の口(d, 鍵なし, 倉, async () => [], 箱);
+  r = await 口2({ 箱: true }); 見る('受け渡し箱: 束だけを取りこんで、取りこんだものだけ片づける', r.数 === 8 && 片.join() === 'f1' && /形がちがう/.test(r.わけ), [r, 片]); r = await 口2({ 箱: true }); 見る('受け渡し箱: 2回見ても増えない', r.数 === 0, r);
+  見る('受け渡し箱が読めなくても こわれない', (await m.発信の口({ 箱: true }, 鍵なし, 倉, null, async () => null)).数 === 0 && (await m.発信の口({ 箱: true }, 鍵なし, 倉)).数 === 0);
+  s = await 口2({ 様子: true }); 見る('初めは X だけ・毎日・宿の自動書きは休み・並び順は束のまま', s.決め.使う.join() === 'X' && s.決め.予定.X.length === 7 && s.決め.自動 === false && s.下書き.map(x => x.中.文).join() === 週文.join(), s.決め); 見る('鍵なしと出る', s.鍵あり === false);
+  直.組 = () => R({}, 401); r = await 口2({ 鍵: 'machigai-no-kagi-12345' }); 見る('通らない鍵は しまわない', /鍵が通らない/.test(r.わけ) && !(await 倉.hasshin({ する: '鍵' })).暗, r); 直 = {}; 見る('変な形の鍵は 外へ聞く前に断る', /形がちがう/.test((await 口2({ 鍵: 'みじかい' })).わけ));
+  r = await 口2({ 鍵: '  hontou-no-kagi-1234567890 ' }); 見る('鍵を貼ると、1回でつながる（インスタはつながない）', r.口.X.id === 'ch-x' && !r.口.IG && !/hontou/.test(JSON.stringify(r)), r);
+  const 暗 = (await 倉.hasshin({ する: '鍵' })).暗, 全部の倉 = JSON.stringify(db.prepare('SELECT * FROM h_kime').all()); 見る('鍵は暗号になっていて、倉にも返事にも 生では無い', 暗.length > 30 && !/hontou/.test(全部の倉) && !/hontou/.test(JSON.stringify(await 口2({ 様子: true }))) && !JSON.stringify(await 口2({ 様子: true })).includes(暗)); s = await 口2({ 様子: true }); 見る('鍵ありになる', s.鍵あり === true);
+  見る('宿の鍵が変わったら 鍵なしに戻る（こわれない）', (await m.発信の口({ 様子: true }, Object.assign({}, 鍵なし, { YADO_KEY: 'betsu-no-kagi-99' }), 倉)).鍵あり === false);
+  const 七 = s.下書き.slice(0, 7).map(x => ({ id: x.id, 中: x.中 })); 見る('絵が付いてくる・見られる', s.下書き[1].中.絵.length === 1 && (await 口2({ 絵を見る: 七[1].id })).絵[0] === jpg);
+  r = await 口2({ まとめて: { 口: 'ch-hoka', 品: 七 } }); 見る('まとめて: 出す先がちがえば断る', /出す先/.test(r.わけ)); r = await 口2({ まとめて: { 口: 'ch-x', 品: 七.map((x, i) => i === 6 ? { id: x.id, 中: { 文: x.中.文 + '！' } } : x) } }); s = await 口2({ 様子: true }); 見る('まとめて: 1つでもちがえば 1本も並ばない', !!r.わけ && s.並び.length === 0, r); 見る('まとめて: 空は断る', !!(await 口2({ まとめて: { 口: 'ch-x', 品: [] } })).わけ);
+  投稿 = []; await m.発信の時計(鍵なし, 倉, async () => [], J('2027-03-02T19:55:00')); 見る('まとめてOK の前は、枠が来ても1本も出ない', !投稿.length);
+  止め = J('2027-03-02T21:00:00'); r = await 口2({ まとめて: { 口: 'ch-x', 品: 七 } }); s = await 口2({ 様子: true }); 見る('まとめてOK → 7本が順に並ぶ・残りはためたまま', r.並んだ.length === 7 && s.並び.map(x => x.id).join() === 七.map(x => x.id).join() && s.下書き.length === 1, r); 見る('2回押しても増えない', !!(await 口2({ まとめて: { 口: 'ch-x', 品: 七 } })).わけ && (await 口2({ 様子: true })).並び.length === 7);
+  上 = []; 投稿 = []; for (let i = 3; i <= 10; i++) for (const t of ['19:52', '19:57', '20:02']) await m.発信の時計(鍵なし, 倉, async () => [], J('2027-03-' + ('0' + i).slice(-2) + 'T' + t + ':00')); 見る('毎日20時に1本ずつ、並べた順に、7本だけ出る', 投稿.length === 7 && 投稿.map(x => x.text).join() === 週文.slice(0, 7).join() && 投稿.every((x, i) => x.dueAt === '2027-03-' + ('0' + (i + 3)).slice(-2) + 'T11:00:00.000Z'), 投稿.map(x => x.dueAt)); 見る('絵の付いた投稿は、絵も1つの投稿で出る', 上.length === 1 && 投稿[1].assets.length === 1 && 投稿[1].assets[0].image.metadata.altText === 'お茶の間' && !投稿[0].assets.length, 投稿[1]);
+  await 口2({ 束: { 形: '発信の束', 下書き: [{ 先: 'X', 文: '絵がすりかわった時の話。', 絵: [{ e: jpg, 替: 'a' }] }, { 先: 'X', 文: 'こわれた絵の話だけ別にする。', 絵: [{ e: 'data:image/png;base64,AAAA' }] }] } }); s = await 口2({ 様子: true }); const 絵品 = s.下書き.find(x => /すりかわった/.test(x.中.文)); 見る('読めない絵は 気になる所に出す', /絵が読めなかった/.test(s.下書き.find(x => /こわれた絵/.test(x.中.文)).気.join()));
+  db.prepare('UPDATE h_x SET e = ? WHERE id = ?').run('data:image/jpeg;base64,/9j/BBBB', 絵品.id); r = await 口2({ まとめて: { 口: 'ch-x', 品: [{ id: 絵品.id, 中: 絵品.中 }] } }); 見る('絵がすりかわっていたら 並べない', /絵が見つからない/.test(r.わけ), r);
+  r = await 口2({ 直す: { id: 絵品.id, 中: { 文: '絵を外した話。', 絵: [{ 印: 'f'.repeat(32), 替: 'x' }] } } }); 見る('直す: 知らない絵は付けられない・外せる', r.中.文 === '絵を外した話。' && !r.中.絵, r); await 口2({ 使う: ['IG'] }); s = await 口2({ 様子: true }); 見る('インスタも使う に戻せる（X は外れない）', s.決め.使う.join() === 'X,IG'); await 口2({ 鍵: '' }); 見る('鍵を消せる', (await 口2({ 様子: true })).鍵あり === false);
+  まっさら0(); 倉.hasshin({ する: '全部' }); db.prepare("INSERT INTO h_kime VALUES ('決め', ?)").run(JSON.stringify({ 予定: { X: [[2, '20:00'], [4, '20:00'], [6, '20:00']], IG: [[0, '20:00']] }, 自動: true, 狙い: 'a' })); s = await 口2({ 様子: true }); 見る('版1 の仮の予定は 毎日に上がる', s.決め.予定.X.length === 7 && !s.決め.自動 && s.決め.狙い === 'a', s.決め); db.prepare("UPDATE h_kime SET v = ?").run(JSON.stringify({ 予定: { X: [[1, '07:00']], IG: [] } })); s = await 口2({ 様子: true }); 見る('自分で変えた予定は そのまま', JSON.stringify(s.決め.予定.X) === '[[1,"07:00"]]');
+  for (const t of ['病院に行った', '彼女と話した恋人の話', 'LINEの通知', '家族に見せた']) 見る('見はりが教える: ' + t, 気(t).length > 0); 見る('オンライン は止めない', 気('オンラインで見られる形にしました。').length === 0);
 
   // ---------- 門の守り（yado-gate.js を読んで確かめる）
   const 門 = fs.readFileSync(path.join(根, 'yado-gate.js'), 'utf8'), i = 門.indexOf("if (u.pathname === '/_hasshin')"); 見る('/_hasshin は 本人確認と合鍵の止めの後・wrangler と assetsignore にも書いてある', i > 門.indexOf("if (ok === '合鍵' && u.pathname !== '/_suzu'") && i > 0 && /"\/_hasshin"/.test(fs.readFileSync(path.join(根, 'wrangler.jsonc'), 'utf8')) && /^yado-hasshin\.js$/m.test(fs.readFileSync(path.join(根, '.assetsignore'), 'utf8')));

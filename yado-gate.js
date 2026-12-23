@@ -821,7 +821,7 @@ export default {
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 7500000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
-      try { return 返す(await 発信の口(d, env, 発信の倉(env), から => 倉(env).hanashi_yomu(から)), 200); } catch (e) { return 返す({ わけ: '門で止まった（発信: ' + String(e && e.message || e).slice(0, 100) + '）', 門: true }, 502); }
+      try { return 返す(await 発信の口(d, env, 発信の倉(env), から => 倉(env).hanashi_yomu(から), async (する, データ) => { const h = await 宿を呼ぶ(env, await 本館の口(env), '受け渡し箱', する, JSON.stringify(データ)); if (!h || !h.中) return null; const j = JSON.parse(new TextDecoder().decode(h.中)); return j && j.返事 && typeof j.返事 === 'object' ? j.返事 : j; }), 200); } catch (e) { return 返す({ わけ: '門で止まった（発信: ' + String(e && e.message || e).slice(0, 100) + '）', 門: true }, 502); }
     }
     if (u.pathname === '/_kabu') { // 12-23 株の「動いた理由」。人だけ（合鍵は上で止まる）
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
