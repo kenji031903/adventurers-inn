@@ -4,8 +4,10 @@
 // ・覚える所は IndexedDB「宿の覚えた声」。鍵は 子と文を混ぜた数だけで、文そのものは書かない。頼みの一覧から外れた物（外した人・外したアプリ）は、声も消す。
 //   文と名前は、記録（口.記す）・話の帳・しまう・画面の知らせ に1文字も渡さない。
 // ・版2（12-24）: ⚙ の 声の見本 が、ほかの子の新しい読ませ方を頼む時にも使う（組 '見本'、{文, 子} = その子だけ）。見本は 選ぶまで7日のこす
+// ・版3（12-24 けんじ「秘密の部屋のセツナの声、愛莉と同じ要領で作ってほしい」）: 秘密の部屋が、部屋のセリフを その子の声で頼む（組 '秘密'、{文, 子}）。いちばん後に1つずつ作る。
+//   部屋を開けていない日も 覚えた声は消さない（印 守）。音(文, 子) で、鳴らさずに音だけ借りられる（ささやきに作りかえるため）
 // ・声の版: 子の声（パソコンの割り当て）を替えた時に、その子の数を1つ上げる → その子の分だけ作り直す
-土台.塊を登録({ 名前: '覚えた声', 版: 'v2', 道具: ['覚えた声', '口', '鍵', '声', '画面', '小窓', '掲示板'], 席: 'なし', 聞く: ['今の子'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '覚えた声', 版: 'v3', 道具: ['覚えた声', '口', '鍵', '声', '画面', '小窓', '掲示板'], 席: 'なし', 聞く: ['今の子'], 出す: [] }, function (道具) {
   var 声の版 = { 愛莉: 1, ミスト: 1, 奈央: 1, ヒナタ: 1, セツナ: 1 }, みな = Object.keys(声の版), 宿の子 = '愛莉';
   var DB = null, 手元 = {}, 組々 = {}, 中 = false, 休み = 0, だめ = 0, 起きた時 = 0, ちがう声 = 0, 聞き手 = [];
   function 今の子() { var m = 道具.小窓.ある() ? 道具.小窓.設定を読む('mascot', '') : ''; return みな.indexOf(m) >= 0 ? m : 宿の子; }
@@ -19,7 +21,8 @@
   function 数(s) { var a = 0xdeadbeef, b = 0x41c6ce57; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36); }
   function 鍵(子, 文) { return 子 + 声の版[子] + '-' + 数(子 + '|' + 声の版[子] + '|' + 文); }
   function 取る(子, 文) { var k = 鍵(子, 文); if (手元[k]) return Promise.resolve(手元[k]); return する('readonly', function (s) { return s.get(k); }).then(function (x) { return x && Array.isArray(x.片) && x.片.length ? (手元[k] = x.片) : null; }); }
-  function しまう(子, 文, 片) { var k = 鍵(子, 文); 手元[k] = 片; return する('readwrite', function (s) { s.put({ k: k, 片: 片, 時: Date.now(), 見: (組々.見本 || []).some(function (x) { return x.子 === 子 && x.文 === 文; }) }); }); }
+  function しまう(子, 文, 片) { var k = 鍵(子, 文); 手元[k] = 片; return する('readwrite', function (s) { s.put({ k: k, 片: 片, 時: Date.now(), 見: 組にあるか('見本', 子, 文), 守: 組にあるか('秘密', 子, 文) }); }); }
+  function 組にあるか(組, 子, 文) { return (組々[組] || []).some(function (x) { return x.子 === 子 && x.文 === 文; }); }
   function 忘れる(子, 文) { var k = 鍵(子, 文); delete 手元[k]; return する('readwrite', function (s) { s.delete(k); }); }
   // 頼みの一覧に無い声を消す（全部の組がそろってから。どれかの組がまだ言ってきていない時は消さない）
   var 要る組 = ['LINE', '通知'];
@@ -27,7 +30,7 @@
     if (要る組.some(function (g) { return !組々[g]; })) return;
     var 残す = {}; Object.keys(組々).forEach(function (g) { 組々[g].forEach(function (x) { (x.子 ? [x.子] : みな).forEach(function (n) { 残す[鍵(n, x.文)] = 1; }); }); });
     Object.keys(手元).forEach(function (k) { if (!残す[k]) delete 手元[k]; });
-    する('readonly', function (s) { return s.getAll(); }).then(function (l) { var 消 = (l || []).filter(function (x) { return !残す[x.k] && !(x.見 && Date.now() - x.時 < 7 * 864e5); }).map(function (x) { return x.k; }); if (消.length) する('readwrite', function (s) { 消.forEach(function (k) { s.delete(k); }); }); });
+    する('readonly', function (s) { return s.getAll(); }).then(function (l) { var 消 = (l || []).filter(function (x) { return !残す[x.k] && !(x.守 && !組々.秘密) && !(x.見 && Date.now() - x.時 < 7 * 864e5); }).map(function (x) { return x.k; }); if (消.length) する('readwrite', function (s) { 消.forEach(function (k) { s.delete(k); }); }); });
   }
 
   // ---------- 作る（パソコンの声だけ の道。AI は使わない）
@@ -72,10 +75,10 @@
   }
   // まだ無い声を1つさがす。今の子の分 → みんな で頼まれた文（名前の入らない物）の、ほかの子の分
   function 無い物() {
-    var 子 = 今の子(), 並 = [], 後 = [];
+    var 子 = 今の子(), 並 = [], 後 = [], 末 = [];
     (組々.見本 || []).forEach(function (x) { 並.push([x.子, x.文]); });
-    Object.keys(組々).forEach(function (g) { 組々[g].forEach(function (x) { if (x.子) return; 並.push([子, x.文]); if (x.みんな) みな.forEach(function (n) { if (n !== 子) 後.push([n, x.文]); }); }); });
-    return 並.concat(後).reduce(function (p, y) { return p.then(function (a) { return a || 取る(y[0], y[1]).then(function (片) { return 片 ? null : y; }); }); }, Promise.resolve(null));
+    Object.keys(組々).forEach(function (g) { 組々[g].forEach(function (x) { if (x.子) { if (g !== '見本') 末.push([x.子, x.文]); return; } 並.push([子, x.文]); if (x.みんな) みな.forEach(function (n) { if (n !== 子) 後.push([n, x.文]); }); }); });
+    return 並.concat(後, 末).reduce(function (p, y) { return p.then(function (a) { return a || 取る(y[0], y[1]).then(function (片) { return 片 ? null : y; }); }); }, Promise.resolve(null));
   }
   function 作れるか() { return 道具.鍵.使える() && !道具.鍵.見本か(); }
   function 回す() {
@@ -108,9 +111,11 @@
   道具.覚えた声.預ける(Object.freeze({
     言う: 言う,
     // 頼む(組, [{文, みんな?}]): この組で要る文の全部。書いた時に まだ無い分を作りはじめ、外れた分は消す
-    頼む: function (組, 文々) { var 前 = JSON.stringify(組々[組] || null); 組々[組] = (文々 || []).filter(function (x) { return x && x.文; }).slice(0, 80); if (JSON.stringify(組々[組]) === 前) return; 片づける(); setTimeout(回す, 1500); },
+    頼む: function (組, 文々) { var 前 = JSON.stringify(組々[組] || null); 組々[組] = (文々 || []).filter(function (x) { return x && x.文; }).slice(0, 120); if (JSON.stringify(組々[組]) === 前) return; 片づける(); setTimeout(回す, 1500); },
     あるか: function (文) { return 取る(今の子(), 文).then(function (x) { return !!x; }); },
-    // 頼む の x.子: その子の声だけ作る（組 見本）。聞く の 名: その子の声で（無ければ今の子）
+    // 音: 覚えていれば 片（base64 の列）、まだなら null。鳴らさない
+    音: function (文, 子) { return みな.indexOf(子) >= 0 ? 取る(子, 文) : Promise.resolve(null); },
+    // 頼む の x.子: その子の声だけ作る（組 見本・秘密）。聞く の 名: その子の声で（無ければ今の子）
     // 聞いてみる: 覚えていれば鳴らす。無ければ今すぐ作って鳴らす → 'ok' / 'だめ'
     聞く: function (文, 作り直す, 名) {
       var 子 = みな.indexOf(名) >= 0 ? 名 : 今の子(); 道具.声.温める(); if (!作れるか()) return 取る(子, 文).then(function (x) { if (x) 足す([x]); return x ? 'ok' : 'だめ'; });

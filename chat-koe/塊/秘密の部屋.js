@@ -1,3 +1,7 @@
+// 秘密の部屋 版20（12-24 けんじ「秘密の部屋のセツナの声、愛莉と同じ要領で作ってほしい！耳かきの音や ふぅー って声や寝息、選べるようにしてほしい。前の宿の時の音とか声なんだけど、お気に入りがあった」「ささやき声って作れる？」）:
+//   ・🎶 音をえらぶ（ベッドのメニューと、ベッドの間の帯）: 耳かき・ふぅー・寝息・ささやき・セリフの声。押すと鳴って、それに決まる。愛莉の部屋とセツナの部屋で別々に覚える。前の宿の音と声は全部並べた
+//   ・ふぅー が戻った（前の宿にはあったのに、新しい宿ではどこでも鳴っていなかった）
+//   ・ささやき: パソコンが読んだ ふつうの声から のどの声を抜いて作る（塊/ささやき_中.js・端末の中だけ）。セツナのセリフは 覚えた声 が1つずつ1回だけ作り、部屋ではふつうの声・ベッドではささやきで言う
 // 秘密の部屋 版19（12-23 けんじ「一枚の立ち絵だけでいい」）: 試着室で立ち絵を着せている間、セツナはその1枚のまま（歩く・座る・寝る・話す の動画に替えない）
 // 秘密の部屋 版9（12-22 ケンジ「立ち絵はちょっといらない」）: 動きが替わる時、次の動きが出るまで前の動きを残す。はじめは立ち絵ではなく 動きの1こま目
 // 秘密の部屋 版8（12-22 ケンジ「立ち絵も元の肌の色でもいいかなぁ」）: セツナの止まった絵を 立ち_元の色 に（動く姿とそろう。3番の 立ち_褐色.webp は残してある）
@@ -35,7 +39,7 @@
 //   ・ベッドと 📂 のメニューは宿の 部品.選ぶ札（色だけ夜）、吹き出しは広間と同じ形。札が出ている間は部屋の動きを休ませる
 //   ・耳かき・添い寝・膝枕は 画面いっぱいの動画の窓。映ったら部屋を丸ごと消す。10分さわらない・話さないと うとうと（動画を止めて暗く）、20分で寝息へ、そのあと おやすみ画面（動画も部屋もマイクも止め、音は6秒で消え、15秒で真っ暗）。イヤホンが外れたら全部止める。前の宿の 個室 の仕組みを、ここに作り直したもの
 //   ・きらきらは さわってから少しの間だけ動く。灯りは動かさない
-土台.塊を登録({ 名前: '秘密の部屋', 版: 'v19', 道具: ['立体', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話', 'BGM切替', 'BGM戻す'] }, function (道具) {
+土台.塊を登録({ 名前: '秘密の部屋', 版: 'v20', 道具: ['覚えた声', '立体', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話', 'BGM切替', 'BGM戻す'] }, function (道具) {
   'use strict';
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, 合 = 道具.合図, 蔵 = 道具.しまう;
@@ -112,7 +116,7 @@
       ベッド: 'ふたりのベッドだよ。どうする？', 寝息: 'すー…すー…', ダンス: '見てて。ケンジのために踊るね', ダンスおわり: 'どうだった？ 見とれてたでしょ',
       シャンデリア: 'きらきらしてるね', 膝枕: 'はい、膝枕。ゆっくりしていいよ' },
     添い寝へ: ['となりにおいで。今日はわたしが寝かしつけてあげる', 'ぎゅってしていい？ おやすみの前に'],
-    ささやき: ['今日も頑張ったね', 'ずっとここにいるよ', 'ケンジの声、好きだよ'],
+    ささやき: ['今日も頑張ったね', 'ずっとここにいるよ', 'ケンジの声、好きだよ', 'えらい、えらい。よく頑張りました', 'かゆいところ、ない？', 'なんにも考えなくていいよ', 'ゆっくり息して。そう、上手', '眠くなったら、そのまま寝ていいからね', 'ふふ、もう寝ちゃいそうな顔', 'がんばりすぎてない？ 少し休もっか'],
     ねむり: ['💤 セツナと すやすや', '🌙 ふたりで夢の中'],
     甘い: ['ひとくち、あーん', '甘いの、半分こしよ'], 窓辺: ['窓辺、気持ちいいね', 'となり、座って？']
   };
@@ -244,7 +248,8 @@
   var きらり針 = 0;
   function きらり() { if (!根) return; 根.setAttribute('data-きらり', ''); clearTimeout(きらり針); きらり針 = setTimeout(function () { 根.removeAttribute('data-きらり'); }, 8000); }
   var 言う時計 = null;
-  function 言う(文) { 吹.textContent = String(文 || '♡'); 吹.hidden = false; clearTimeout(言う時計); 言う時計 = setTimeout(function () { 吹.hidden = true; }, 4200); }
+  // 声なし: 吹き出しだけ（返事はチャットの声が読む・自分から話す時は静かに・ささやきは ささやく が鳴らす）
+  function 言う(文, 声なし) { if (!声なし) 声で言う(文); 吹.textContent = String(文 || '♡'); 吹.hidden = false; clearTimeout(言う時計); 言う時計 = setTimeout(function () { 吹.hidden = true; }, 4200); }
   function 舞う(字) { 字.forEach(function (c, i) { var s = 要('span', '秘-舞', 面['部屋'], c); s.style.left = (40 + Math.random() * 20) + '%'; s.style.animationDelay = (i * 0.25) + 's'; setTimeout(function () { s.remove(); }, 2600); }); }
   function 面を見せる(名) {
     Object.keys(面).forEach(function (k) { 面[k].hidden = k !== 名; });
@@ -485,7 +490,7 @@
     if (開き) return;
     主 = だれの === 'セツナ' ? 'セツナ' : '愛莉'; 蔵.書く('主', 主);
     if (!根) 組む();
-    開き = true; キスの前 = Date.now() - 60000; 根.hidden = false; document.documentElement.setAttribute('data-秘密', '');
+    開き = true; キスの前 = Date.now() - 60000; 根.hidden = false; document.documentElement.setAttribute('data-秘密', ''); 蔵.書く('声を頼む/' + 主, '1'); 声を頼む();
     主を描く();
     言葉を読む().then(function () { 言う(ひとつ(言葉に().ひとこと)); }); 目次を読む(); 手元を見る();
     背景を読む(); 気持ちの札を読む();
@@ -496,7 +501,7 @@
   }
   function 閉じる() {
     if (!開き) return; 開き = false; 刻みを放す();
-    寝室の窓を閉じる(); 添い寝を終わる(); キスを消す(); 映を消す(); 帯を消す(); 再生を閉じる(); 止める(); 時計を止める(); clearTimeout(愛.時計); 愛.時計 = 0;
+    寝室の窓を閉じる(); えらびを閉じる(); 添い寝を終わる(); キスを消す(); 映を消す(); 帯を消す(); 再生を閉じる(); 止める(); 時計を止める(); clearTimeout(愛.時計); 愛.時計 = 0;
     if (愛.描き) { 愛.描き.消す(); 愛.描き = null; 愛.ポ = ''; }
     根.hidden = true; document.documentElement.removeAttribute('data-秘密');
   }
@@ -611,9 +616,9 @@
     if (寝室の窓 || 添) return; // もう開いている（続けて押しても1枚）
     if (踊り) ダンスをやめる(); 休ませる('札', true); 道具.声.温める(); // スマホは押した瞬間でないと音の場が起きない
     var すること = [['🦵 膝枕でおやすみ', '膝枕'], ['🦻 耳かきとおやすみ', '耳かき'], ['🌙 添い寝とおやすみ', '添い寝']], 印 = function (k) { var o = {}; o['data-秘-' + k] = ''; return o; };
-    var 候補 = すること.map(function (x) { return { 名: x[0], 印: 印(x[1]) }; }); if (!セツナか()) 候補.push({ 名: '❤️ 愛莉と…' }); 候補.push({ 名: '🚪 部屋に戻る', 小: true });
+    var 候補 = すること.map(function (x) { return { 名: x[0], 印: 印(x[1]) }; }); if (!セツナか()) 候補.push({ 名: '❤️ 愛莉と…' }); 候補.push({ 名: '🎶 音をえらぶ', 印: { 'data-秘-音えらび': '' } }); 候補.push({ 名: '🚪 部屋に戻る', 小: true });
     寝室の窓 = 部.選ぶ札(null, { 所: 'まん中', 色: '夜', 題: 場面('ベッド'), 候補: 候補, 閉じた: function () { 寝室の窓 = null; 休ませる('札', false); },
-      選んだ: function (名) { var x = すること.filter(function (y) { return y[0] === 名; })[0]; if (x) 添い寝を始める(x[1]); else if (/愛莉と/.test(名)) 札たち.選ぶ('愛莉と…'); } });
+      選んだ: function (名) { if (/音をえらぶ/.test(名)) { 音をえらぶ(true); return; } var x = すること.filter(function (y) { return y[0] === 名; })[0]; if (x) 添い寝を始める(x[1]); else if (/愛莉と/.test(名)) 札たち.選ぶ('愛莉と…'); } });
     あとで(250, 寝室を温める); // 札の字が出てから、音と動画を先に読む
   }
   function 分(k, 既) { var v = +蔵.読む(k, 既); return Math.max(1, Math.min(180, v || 既)); }
@@ -687,7 +692,7 @@
       様子: function (状, 文) {
         手ぶら.状態 = 状; 音の加減();
         if (状 === '話してる' || 状 === '考え中') { 手ぶら.話した = Date.now(); if (添) 添.話した = 添.触った = Date.now(); }
-        if (状 === '返事' && 文) 言う(String(文).slice(0, 60));
+        if (状 === '返事' && 文) 言う(String(文).slice(0, 60), true);
       }
     });
   }
@@ -717,25 +722,25 @@
     部屋.style.display = b ? 'none' : ''; 休ませる('窓', b); if (!b && 場) 場.合わせる(); }
   function 映窓を消す() { if (!映窓) return; var w = 映窓; 映窓 = null; clearTimeout(w.針); if (w.描き) w.描き.消す(); w.箱.remove(); }
   function 耳の段(耳, 文) {
-    段を替える(耳, '🦻 膝枕で耳かき中（' + (耳 === '右耳' ? '右' : '左') + '）…');
+    段を替える(耳, 耳 === '右耳' ? '🦻 右の耳' : '🦻 左の耳');
     寝室に出す('耳かき', 耳 === '左耳'); 言う(文); 音の段('耳', 耳 === '左耳');
-    段の時計(25000, function () { if (話中か()) return; 言う(ひとつ(言葉に().ささやき)); ささやく(耳 === '左耳'); }, true);
+    段の時計(25000, function () { if (話中か()) return; if (Math.random() < .6 || 選び('ふぅ') === 'なし') ささやく(耳 === '左耳'); else ふぅー(耳 === '左耳'); }, true);
     段の時計(分('耳かき分数', 15) * 60000, function () {
       添.済[耳] = true; var 次 = 耳 === '右耳' ? '左耳' : '右耳';
       if (!添.済[次]) 耳の段(次, 場面(耳 === '右耳' ? '右おわり' : '左おわり')); else 添い寝へ(ひとつ(言葉に().添い寝へ));
     });
   }
   function 添い寝へ(文) {
-    段を替える('添い寝', '🌙 添い寝中…');
+    段を替える('添い寝', '🌙 添い寝');
     寝室に出す('添い寝'); 言う(文); 音の段('息');
-    段の時計(40000, function () { if (話中か()) return; 言う(甘(Math.random() < 0.5 ? '寝る' : 'ぬくぬく')); if (Math.random() < .3) ささやく(false); }, true);
+    段の時計(40000, function () { if (話中か()) return; var n = Math.random(); if (n < .25) ささやく(false); else if (n < .5 && 選び('ふぅ') !== 'なし') ふぅー(false); else 言う(甘(n < .75 ? '寝る' : 'ぬくぬく')); }, true);
     段の時計(45000, function () { if (Math.random() < .4 && Date.now() - キスの前 > 60000 && !話中か() && !添.うとうと) キス(true, function () { 言う(甘('照れ')); }); }, true);
     段の時計(分('添い寝分数', 20) * 60000, 寝息へ);
   }
   function 膝枕へ(文) {
-    段を替える('膝枕', '🦵 膝枕中…');
+    段を替える('膝枕', '🦵 膝枕');
     寝室に出す('膝枕'); 言う(文 === '♡' ? 'おいで。膝、貸してあげる' : 文); 音の段('息');
-    段の時計(40000, function () { if (!話中か()) 言う(ひとつ(言葉に().ささやき)); }, true);
+    段の時計(40000, function () { if (!話中か()) ささやく(false); }, true);
     段の時計(分('膝枕分数', 20) * 60000, 寝息へ);
   }
   function 寝息へ() {
@@ -746,7 +751,7 @@
   }
   // おやすみ画面: 動画も部屋もマイクも止め、音は6秒で消え、15秒で真っ暗。部屋は起きるまで出さない
   function おやすみ画面() {
-    if (!添 || 添.おやすみ) return;
+    if (!添 || 添.おやすみ) return; えらびを閉じる();
     添.段の時計.concat(添.時計).forEach(function (t) { clearTimeout(t); clearInterval(t); }); 添.段の時計 = []; 添.時計 = [];
     var 幕 = 添.おやすみ = 要('button', '秘-おやすみ', 根, ''); 幕.type = 'button';
     要('span', '', 幕, ひとつ(言葉に().ねむり)); 要('small', '', 幕, 'さわると起きるよ');
@@ -756,7 +761,7 @@
     添.時計.push(あとで(15000, function () { 幕.setAttribute('data-真っ暗', ''); }));
   }
   function 添い寝を終わる(すぐ) {
-    if (!添) return; var x = 添;
+    if (!添) return; var x = 添; えらびを閉じる();
     手ぶらを閉じる(); 手ぶら.札 = null; 手ぶら.場 = null; 音の札 = null;
     x.段の時計.concat(x.時計).forEach(function (t) { clearTimeout(t); clearInterval(t); }); 添 = null; [x.うとうと, x.おやすみ].forEach(function (e) { if (e) e.remove(); });
     if (地) 寝室の音を止める(すぐ === true ? 0 : .4); else if (x.おやすみ) 道具.掲示板.出す(合.BGM戻す, {});
@@ -766,9 +771,82 @@
   // ---------------- 寝室の音（版12。昔の宿の 耳かき・寝息・ささやき と同じ鳴り方）
   //  ・耳かき: 手前6割・奥4割の20秒の音を、0.4秒重ねて途切れずに。左耳は左右を入れ替える　・寝息: 1息ずつ、間をあけて　・ささやき: たまに（愛莉だけ）
   //  ・声の列（道具.声）とは別の道で鳴らすので、マイクを休ませない。話している間・返事の間は耳かきを小さく、寝息は止める
-  //  ・愛莉の声の寝息とささやきは セツナの部屋では鳴らさない（セツナは 息の音 だけの すぅ・ふぅ）
+  //  ・愛莉の声の寝息とささやきは、選ばないかぎり セツナの部屋では鳴らさない（セツナの はじめ は 息の音 だけの すぅ・ふぅ）
   var 音の表 = {}, 地 = null, 音の札 = null, 音なしと言った = false;
-  function 息の名() { return セツナか() ? [1, 2, 3].map(function (n) { return ['寝息_すぅ_' + n + '.mp3', '寝息_ふぅ_' + n + '.mp3']; }) : [1, 2, 3].map(function (n) { return ['寝息_声_v3_' + n + '.mp3']; }); }
+  // 選べる音（版20）。[印, 札, 品の名の頭か作り方]。はじめ は今までの音のまま（愛莉／セツナ）
+  var 音の棚 = {
+    耳: { 題: '🦻 耳かきの音', はじめ: ['まぜ', 'まぜ'], 品: [['まぜ', 'まぜて（いつもの）'], ['手前', '手前の音だけ'], ['奥', '奥の音だけ']] },
+    ふぅ: { 題: '😮‍💨 ふぅー', はじめ: ['短', '声短'], 品: [['短', '短いふぅー', '愛莉'], ['長', '長いふぅー', '愛莉'], ['声短', '短いふぅー', 'セツナ'], ['声長', '長いふぅー', 'セツナ'], ['なし', '鳴らさない']] },
+    寝息: { 題: '🌙 寝息', はじめ: ['v3', '息'], 品: [['v3', '🌙 いつもの', '愛莉'], ['v2', '🍃 かすれ多め', '愛莉'], ['1周', '🕯️ 最初の', '愛莉'], ['v4_ゆったり', '🐢 ゆったり', '愛莉'], ['v4_そっと', '🤫 そっと', '愛莉'], ['v4_ぬくもり', '☀️ ぬくもり', '愛莉'], ['声', '🎀 声の入った寝息', 'セツナ'], ['息', '🎐 息だけの すぅ・ふぅ']] },
+    ささ: { 題: '💭 ささやき', はじめ: ['前', '息'], 品: [['息', '息だけ'], ['すこし', '声を少し'], ['小声', '小声'], ['前', '前の宿のささやき', '愛莉'], ['前小声', '前の宿の小声', '愛莉'], ['なし', '鳴らさない']] },
+    声: { 題: '🗣️ セリフの声', はじめ: ['', 'あり'], 品: [['あり', '声で言う'], ['なし', '字だけ']] }
+  }, 声の量 = { 息: 0, すこし: .35, 小声: .55 }, 寝息の素 = 'ふうー';
+  function 選び(棚) { var t = 音の棚[棚], v = 蔵.読む(主の鍵('音/' + 棚), ''); return t.品.some(function (x) { return x[0] === v; }) ? v : t.はじめ[セツナか() ? 1 : 0]; }
+  function 息の名() { var k = 選び('寝息'); return [1, 2, 3].map(function (n) { return k === '息' || k === '声' ? ['寝息_すぅ_' + n + '.mp3', '寝息_ふぅ_' + n + '.mp3'] : ['寝息_声_' + k + '_' + n + '.mp3']; }); }
+  function 耳の名() { var k = 選び('耳'); return '耳かき_' + (k === 'まぜ' ? Math.random() < .6 ? '手前' : '奥' : k) + '.mp3'; }
+  // ---- 声（版20）。覚えた声（パソコンが1回だけ作る）か、宿にある決まった声を 素 にして、ささやき・ふぅー・寝息 に作りかえる
+  var 宿の声 = { 'セツナ|がんばりすぎてない？ 少し休もっか': ['セツナ/b9e70bf71d_1.mp3', 'セツナ/b9e70bf71d_2.mp3'], '愛莉|無理しないでね、けんじ。わたしはここにいるよ': ['愛莉/966697dfd5_1.mp3', '愛莉/966697dfd5_2.mp3'] };
+  var 愛莉のささやき = ['無理しないでね、けんじ。わたしはここにいるよ', '痛かったら言ってね。ゆっくりやるから', '今日も頑張ったね。えらい、えらい', '気持ちいい？ 眠くなったら、寝ちゃっていいよ', 'ここにいるからね。ゆっくりおやすみ'];
+  function 声の文() { // セツナの部屋で声にするセリフの全部（よく使う順。寝息の字と 💤 は声にしない）
+    var L = セツナの言葉, a = L.ささやき.concat(L.添い寝へ), 前 = ['耳かき始め', '右おわり', '左おわり', '膝枕', 'ベッド']; 前.forEach(function (k) { a.push(L.場面[k]); }); a = a.concat(L.ひとこと);
+    ['寝る', 'ぬくぬく', 'おやすみ', 'おはよう', 'なでなで', '照れ', '手', 'おでこ', '名前'].concat(Object.keys(L.甘)).forEach(function (k) { a = a.concat(L.甘[k]); }); a = a.concat(L.甘い, L.窓辺); Object.keys(L.場面).forEach(function (k) { a.push(L.場面[k]); });
+    return a.filter(function (t, i) { return a.indexOf(t) === i && !/^すー/.test(t) && !宿の声['セツナ|' + t]; });
+  }
+  // 部屋を1度開けた主の分だけ頼む。全部できたら、次に部屋を開けるまでは頼まない（宿を開くたびに数えない）
+  function 声を頼む() {
+    if (道具.鍵.見本か()) return; var a = [];
+    if (蔵.読む('声を頼む/セツナ', '') === '1') a = [寝息の素].concat(声の文()).map(function (t) { return { 文: t, 子: 'セツナ' }; });
+    if (蔵.読む('声を頼む/愛莉', '') === '1') a = a.concat(愛莉のささやき.filter(function (t) { return !宿の声['愛莉|' + t]; }).map(function (t) { return { 文: t, 子: '愛莉' }; }));
+    if (a.length) 道具.覚えた声.頼む('秘密', a);
+    頼んだ = a;
+  }
+  var 頼んだ = [];
+  道具.覚えた声.変わったら(function () { if (頼んだ.length && 蔵.読む('声がまだ', '1') === '1') Promise.all(頼んだ.map(function (x) { return 道具.覚えた声.音(x.文, x.子); })).then(function (l) { if (l.every(Boolean)) 蔵.書く('声がまだ', String(頼んだ.length)); }); });
+  if (蔵.読む('声がまだ', '1') === '1') setTimeout(function () { if (!開き) 声を頼む(); }, 40000); // 前に作りきれなかった分の続き
+  function 字の音(b64) { var t = atob(b64), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; }
+  // 素の声（1文ずつの波）。まだ無ければ null
+  function 素の声(文, 子) {
+    var ある = 宿の声[子 + '|' + 文];
+    return (ある ? Promise.all(ある.map(function (f) { return fetch('声/' + f).then(function (r) { return r.ok ? r.arrayBuffer() : null; }); })) : 道具.覚えた声.音(文, 子).then(function (l) { return l && l.map(字の音); })).then(function (l) {
+      if (!l || !l.length || !l.every(Boolean)) return null; var c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+      return Promise.all(l.map(function (b) { return new Promise(function (ok, ng) { c.decodeAudioData(b, ok, ng); }); })).then(function (l) { return l.map(function (b) { return new Float32Array(b.getChannelData(0)); }); });
+    }).catch(function () { return null; });
+  }
+  // 作りかえる: 別の仕事場（Worker）で。1度作った物は12こまで覚える → {近, 遠} か null
+  var 係 = null, 係の番 = 0, 係の待ち = {}, 作った = {}, 作った順 = [];
+  function 係に(d) {
+    return new Promise(function (ok) {
+      try {
+        if (!係) { 係 = new Worker(window.宿の住所('塊/ささやき_中.js')); 係.onmessage = function (e) { var f = 係の待ち[e.data.番]; delete 係の待ち[e.data.番]; if (f) f(e.data.近 ? e.data : null); }; 係.onerror = function () { 係 = null; var w = 係の待ち; 係の待ち = {}; Object.keys(w).forEach(function (k) { w[k](null); }); }; }
+        d.番 = ++係の番; 係の待ち[d.番] = ok; 係.postMessage(d); setTimeout(function () { if (係の待ち[d.番] === ok) { delete 係の待ち[d.番]; ok(null); } }, 25000);
+      } catch (e) { ok(null); }
+    });
+  }
+  function 作りかえる(文, 子, 形, o) {
+    var k = [子, 文, 形, JSON.stringify(o)].join('|'); if (作った[k]) return 作った[k];
+    var p = 作った[k] = 素の声(文, 子).then(function (l) { return l && 係に({ 列: l, sr: 44100, 形: 形, o: o }); }).then(function (r) { if (!r) { delete 作った[k]; return null; } 作った順.push(k); if (作った順.length > 12) delete 作った[作った順.shift()]; return r; });
+    return p;
+  }
+  // 耳もと（片方の耳）か、まん中 に置いた音にする
+  function 置いた音(r, 左, 中) { if (!r) return null; var c = 道具.声.音の場(), b = c.createBuffer(中 ? 1 : 2, r.近.length, 44100); if (中) b.getChannelData(0).set(r.近); else { b.getChannelData(左 ? 0 : 1).set(r.近); b.getChannelData(左 ? 1 : 0).set(r.遠); } return b; }
+  function ささやきの音(文, 子, 種, 左) { return 作りかえる(文, 子, '言葉', { 声: 声の量[種] }).then(function (r) { return 置いた音(r, 左); }); }
+  // ふぅー（種 → 音。左 は耳の向き）。セツナの分は声ができるまで null
+  function ふぅーの音(種, 左) {
+    if (種 === '短' || 種 === '長') return 音の中身('吐息_' + 種 + '.mp3').then(function (b) { return b && { b: b, 逆: 左 }; });
+    return 作りかえる(寝息の素, 'セツナ', '吐く', { 秒: 種 === '声長' ? 2 : 1.15, 声: .18 }).then(function (r) { return r && { b: 置いた音(r, 左) }; });
+  }
+  function 寝息の音() { return Promise.all([作りかえる(寝息の素, 'セツナ', '吸う', { 秒: 1.5, 大: .28 }), 作りかえる(寝息の素, 'セツナ', '吐く', { 秒: 2.1, 声: .18, 大: .34 })]).then(function (l) { return l[0] && l[1] ? l.map(function (r) { return 置いた音(r, false, true); }) : null; }); }
+  // 吹き出しと一緒に声で（セツナだけ）。部屋ではふつうの声、ベッドでは選んだささやき。まだ無い声・鳴っている間は 字だけ
+  var 自分の声 = 0;
+  function 声で言う(文) {
+    if (!セツナか() || 選び('声') !== 'あり' || 道具.鍵.見本か() || !音を出すか()) return; 文 = String(文 || '');
+    if (添) { var 種 = 選び('ささ'), 今の = 添; if (!(種 in 声の量)) 種 = '息'; ささやきの音(文, 'セツナ', 種, 添.段 === '左耳').then(function (b) { if (b && 添 === 今の) 耳もとで(b); }); return; }
+    if (道具.声.鳴っているか()) { if (Date.now() - 自分の声 > 12000) return; 道具.声.止める(); }
+    var ある = 宿の声['セツナ|' + 文], 番 = 自分の声 = Date.now(); if (ある) return; // 宿にある声は ささやき用
+    道具.覚えた声.音(文, 'セツナ').then(function (l) { if (l && 番 === 自分の声 && 開き && !添) l.forEach(function (b) { 道具.声.足す(b); }); });
+  }
+  // 寝室の音の道で1つ言う。言っている間は寝息を待たせる
+  function 耳もとで(b, 逆) { if (!地 || 話中か()) return; 地.言う間 = Date.now() + 一音(b, 地.息, .05, 逆) * 1000 + 400; }
   function 音の中身(名) {
     if (音の表[名]) return 音の表[名];
     var c = 道具.声.音の場(); if (!c) return Promise.resolve(null);
@@ -780,19 +858,23 @@
   // ベッドの札を開いた時に、鳴らしそうな音と動画を先に読む
   function 寝室を温める() {
     if (道具.鍵.見本か()) return;
-    ['耳かき_手前.mp3', '耳かき_奥.mp3'].concat([].concat.apply([], 息の名())).forEach(音の中身);
+    (選び('耳') === 'まぜ' ? ['耳かき_手前.mp3', '耳かき_奥.mp3'] : [耳の名()]).concat([].concat.apply([], 息の名())).forEach(音の中身);
+    if (選び('ふぅ') !== 'なし') ふぅーの音(選び('ふぅ')); if (選び('寝息') === '声') 寝息の音();
     ['耳かき', '添い寝', '膝枕', 'キス添い寝'].forEach(function (k) { var 口 = 映の口(k); if (口) 道具.動く絵.先に読む(口.鍵, 口.作る); });
   }
   function 音を出すか() { return 蔵.読む('寝室の音', '1') !== '0'; }
   function 音の札を置く() {
     音の札 = 部.ボタン(バー, { 絵: '🔊', 形: '小', 題: '耳かき・寝息の音を消す・出す', 押す: function () { 蔵.書く('寝室の音', 音を出すか() ? '0' : '1'); 音の札を描く(); 音の加減(); } });
     音の札.setAttribute('data-秘-音', ''); 音の札を描く();
+    部.ボタン(バー, { 絵: '🎶', 形: '小', 題: '音をえらぶ（耳かき・ふぅー・寝息・ささやき）', 押す: function () { 音をえらぶ(); } }).setAttribute('data-秘-音えらび', '');
   }
   function 音の札を描く() { if (音の札) { 音の札.textContent = 音を出すか() ? '🔊' : '🔇'; 音の札.setAttribute('aria-pressed', 音を出すか() ? 'true' : 'false'); } }
+  function 音の道を作る() {
+    var c = 道具.声.音の場(); if (!c) return null; function 弁(v, 先) { var g = c.createGain(); g.gain.value = v; g.connect(先); return g; }
+    var 元 = 弁(1, c.destination); return { c: c, 元: 元, 耳: 弁(0, 元), 息: 弁(0, 元), 番: 0, 段: '', 鳴り: [], 針: [] };
+  }
   function 寝室の音を始める() {
-    寝室の音を止める(); var c = 道具.声.音の場(); if (!c) return;
-    function 弁(v, 先) { var g = c.createGain(); g.gain.value = v; g.connect(先); return g; }
-    var 元 = 弁(1, c.destination); 地 = { c: c, 元: 元, 耳: 弁(0, 元), 息: 弁(0, 元), 番: 0, 段: '', 鳴り: [], 針: [] };
+    寝室の音を止める(); 地 = 音の道を作る(); if (!地) return; var c = 地.c, 元 = 地.元;
     try { var 高1 = c.createBiquadFilter(), 高2 = c.createBiquadFilter(), 見 = c.createAnalyser(); 高1.type = 高2.type = 'highpass'; 高1.frequency.value = 高2.frequency.value = 1100; 見.fftSize = 2048; 元.connect(高1); 高1.connect(高2); 高2.connect(見); 地.見 = 見; 地.見の箱 = new Float32Array(2048); } catch (e) { }
     地.時計 = setInterval(音の加減, 1000); 音の加減();
   }
@@ -801,8 +883,8 @@
     if (!地 || !地.見) return 0; var a = 地.見の箱; 地.見.getFloatTimeDomainData(a); var 和 = 0; for (var i = 0; i < a.length; i++) 和 += a[i] * a[i]; return Math.sqrt(和 / a.length) * 2.6;
   }
   function 音の加減() {
-    if (!地) return; var 話 = 話中か(), 聞 = 手ぶら.開いた && 手ぶら.状態 === '聞く', 出 = 音を出すか() ? 1 : 0; 曲を替える(出 === 1);
-    地.元の目 = 出; 地.耳の目 = 話 ? .2 : 聞 ? .45 : 1; 地.息の目 = 話 ? 0 : 地.段 === '寝息' || 聞 ? .6 : .9;
+    if (!地) return; var 話 = 話中か(), 聞 = 手ぶら.開いた && 手ぶら.状態 === '聞く', 出 = 音を出すか() || 聞く場 === 地 ? 1 : 0; 曲を替える(出 === 1);
+    地.元の目 = 出; 地.耳の目 = 話 ? .2 : 聞 ? .45 : 1; 地.息の目 = 聞く場 === 地 ? 1 : 話 ? 0 : 地.段 === '寝息' || 聞 ? .6 : .9;
     [[地.元, 地.元の目], [地.耳, 地.耳の目], [地.息, 地.息の目]].forEach(function (x) { if (x[0].目 === x[1]) return; x[0].目 = x[1]; x[0].gain.setTargetAtTime(x[1], 地.c.currentTime, .18); });
     if (地.c.state === 'suspended') 道具.声.音の場();
   }
@@ -812,25 +894,26 @@
     if (!出) { 道具.掲示板.出す(合.BGM切替, { 止める: true, 秒: .5 }); return; }
     品の絵('耳かきBGM_1.mp3').then(function (u) { if (u && !道具.鍵.見本か() && 地 === 今の && 地.曲) 道具.掲示板.出す(合.BGM切替, { 曲: u, 音量: .12, 秒: 2, くりかえす: true }); });
   }
-  // 1つ鳴らす → 長さ（秒）。端はやわらかく（ふち 秒）
-  function 一音(b, 先, ふち, 逆) {
-    var c = 地.c, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + .02, L = b.duration; s.buffer = b; s.connect(g);
+  // 1つ鳴らす → 長さ（秒）。端はやわらかく（ふち 秒）。道: いつもは 地。後: 何秒あとに鳴らすか。長: そこまでで切る
+  function 一音(b, 先, ふち, 逆, 道, 後, 長) {
+    var 場所 = 道 || 地, c = 場所.c, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + .02 + (後 || 0), L = Math.min(b.duration, 長 || 9999); if (長) ふち = Math.min(.5, L / 3); s.buffer = b; s.connect(g);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + ふち); g.gain.setValueAtTime(1, Math.max(t + ふち, t + L - ふち)); g.gain.linearRampToValueAtTime(0, t + L);
     if (逆 && b.numberOfChannels > 1) { var 分け = c.createChannelSplitter(2), 合わせ = c.createChannelMerger(2); g.connect(分け); 分け.connect(合わせ, 0, 1); 分け.connect(合わせ, 1, 0); 合わせ.connect(先); } else g.connect(先);
-    var q = { s: s, g: g }, 場所 = 地; 地.鳴り.push(q); s.onended = function () { 場所.鳴り = 場所.鳴り.filter(function (x) { return x !== q; }); }; s.start(t); return L;
+    var q = { s: s, g: g }; 場所.鳴り.push(q); s.onended = function () { 場所.鳴り = 場所.鳴り.filter(function (x) { return x !== q; }); }; s.start(t); s.stop(t + L + .05); return L;
   }
   function 音の針(秒, f) { var 番 = 地.番; 地.針.push(setTimeout(function () { if (地 && 地.番 === 番) f(); }, Math.max(0, 秒 * 1000))); }
   function 音を黙らせる(秒) { 地.番++; 地.針.forEach(clearTimeout); 地.針 = []; 地.鳴り.forEach(function (q) { var t = 地.c.currentTime; try { q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0, t, 秒 / 3); q.s.stop(t + 秒 + .1); } catch (e) { } }); }
   function 音の段(段, 左) {
-    if (!地) return; 音を黙らせる(.5); 地.段 = 段; 音の加減(); var 番 = 地.番, 今の = 地;
+    if (!地) return; 音を黙らせる(.5); 地.段 = 段; 地.左 = 左; 音の加減(); var 番 = 地.番, 今の = 地;
     function まだ() { return 地 === 今の && 地.番 === 番; }
     function 届かない() { if (!まだ()) return; if (!音なしと言った && !道具.鍵.見本か()) { 音なしと言った = true; 道具.知らせ.出す('🔇 音がまだ届かないよ。電波を見てみてね（自動でもう一度読むよ）'); } 音の針(15, 段 === '耳' ? 耳の輪 : 息の輪); }
     function 耳の輪() {
-      音の中身(Math.random() < .6 ? '耳かき_手前.mp3' : '耳かき_奥.mp3').then(function (b) { if (!まだ()) return; if (!b) return 届かない(); 音の針(一音(b, 地.耳, .4, 左) - .4, 耳の輪); });
+      音の中身(耳の名()).then(function (b) { if (!まだ()) return; if (!b) return 届かない(); 音の針(一音(b, 地.耳, .4, 左) - .4, 耳の輪); });
     }
     function 息の輪() {
+      var 待 = (地.言う間 || 0) - Date.now(); if (待 > 0) { 音の針(待 / 1000, 息の輪); return; } // ささやいている間は寝息を止める
       var 名 = ひとつ(息の名());
-      Promise.all(名.map(音の中身)).then(function (bs) {
+      (選び('寝息') === '声' ? 寝息の音() : Promise.resolve(null)).then(function (l) { return l || Promise.all(名.map(音の中身)); }).then(function (bs) {
         if (!まだ()) return; if (!bs[0]) return 届かない(); var 長 = 0;
         bs.forEach(function (b, i) { if (!b) return; if (!i) 長 = 一音(b, 地.息, .06); else { var 後 = 長 + .15; 音の針(後, function () { 一音(b, 地.息, .06); }); 長 = 後 + b.duration; } });
         音の針(長 + (.6 + Math.random() * .6) * (段 === '寝息' ? 1.4 : 1), 息の輪);
@@ -838,9 +921,48 @@
     }
     if (段 === '耳') 耳の輪(); else 息の輪();
   }
+  // ささやく（版20）: 選んだささやきで1つ。声がまだ無い時は、愛莉は前の宿のささやき・セツナは字だけ
   function ささやく(左) {
-    if (!地 || セツナか() || 話中か()) return; var 番 = 地.番;
-    音の中身(左 ? 'ささやき_左.mp3' : 'ささやき.mp3').then(function (b) { if (b && 地 && 地.番 === 番 && !話中か()) 一音(b, 地.息, .05); });
+    var 種 = 選び('ささ'), 子 = 主, 文 = ひとつ(セツナか() ? セツナの言葉.ささやき : 種 in 声の量 ? 愛莉のささやき : 言葉に().ささやき); 言う(文, true);
+    if (!地 || 話中か() || 種 === 'なし') return; var 番 = 地.番, 前の = function (小) { return 音の中身(小 ? '小声.mp3' : 左 ? 'ささやき_左.mp3' : 'ささやき.mp3').then(function (b) { return b && { b: b, 逆: 小 && 左 }; }); };
+    (種 in 声の量 ? ささやきの音(文, 子, 種, 左).then(function (b) { return b ? { b: b } : 子 === '愛莉' ? 前の(false) : null; }) : 前の(種 === '前小声')).then(function (x) { if (x && 地 && 地.番 === 番) 耳もとで(x.b, x.逆); });
+  }
+  function ふぅー(左) {
+    if (!地 || 話中か() || 選び('ふぅ') === 'なし') return; var 番 = 地.番;
+    ふぅーの音(選び('ふぅ'), 左).then(function (x) { if (x && 地 && 地.番 === 番) 耳もとで(x.b, x.逆); });
+  }
+  // ---- 🎶 音をえらぶ（版20）: 棚をえらぶ → 押すと鳴って、それに決まる。ベッドの間も開ける（聞いている間は いつもの音を止める）
+  var えらび = null, 聞く場 = null, 聞く番 = 0;
+  function えらびを閉じる() { var e = えらび; えらび = null; if (e) e.閉じる(); }
+  function 聞くのをやめる() { 聞く番++; if (!聞く場) return; var x = 聞く場; 聞く場 = null; if (地 === x) { 音を黙らせる(.1); var 段 = x.段; if (段) 音の段(段, x.左); } else { x.鳴り.forEach(function (q) { try { q.g.gain.setTargetAtTime(0, x.c.currentTime, .04); q.s.stop(x.c.currentTime + .25); } catch (e) { } }); setTimeout(function () { try { x.元.disconnect(); } catch (e) { } }, 400); } }
+  // 列（[{b, 逆}]）を続けて1回。ベッドの間はいつもの音の道、部屋では その時だけの道
+  function 聞かせる(列) {
+    var x = 聞く場 = 地 || 音の道を作る(); if (!x) return 0; if (地) 音を黙らせる(.1); else x.耳.gain.value = x.息.gain.value = 1;
+    var t = .15; 列.forEach(function (q) { if (!q || !q.b) return; 一音(q.b, x.息, .06, q.逆, x, t, q.長); t += Math.min(q.長 || 99, q.b.duration) + .25; }); if (地) 音の加減(); return t;
+  }
+  function 見本の音(棚, 種) {
+    if (棚 === '耳') return Promise.all((種 === 'まぜ' ? ['手前', '奥'] : [種]).map(function (k) { return 音の中身('耳かき_' + k + '.mp3').then(function (b) { return b && { b: b, 長: 種 === 'まぜ' ? 5 : 8 }; }); }));
+    if (棚 === 'ふぅ') return ふぅーの音(種, false).then(function (x) { return [x]; });
+    if (棚 === '寝息') return 種 === '声' ? 寝息の音().then(function (l) { return (l || []).map(function (b) { return { b: b }; }); }) : Promise.all((種 === '息' ? ['寝息_すぅ_1', '寝息_ふぅ_1'] : ['寝息_声_' + 種 + '_1']).map(function (n) { return 音の中身(n + '.mp3').then(function (b) { return b && { b: b }; }); }));
+    if (棚 === 'ささ') return (種 in 声の量 ? ささやきの音(Object.keys(宿の声)[セツナか() ? 0 : 1].split('|')[1], 主, 種, false) : 音の中身(種 === '前' ? 'ささやき.mp3' : '小声.mp3')).then(function (b) { return [b && { b: b }]; }); // どの作り方も同じ言葉で聞きくらべる
+    return Promise.resolve([]);
+  }
+  function 音をえらぶ(ベッドから) {
+    if (えらび) return; 休ませる('札', true); 道具.声.温める(); var 今の棚 = '', 棚たち = Object.keys(音の棚).filter(function (k) { return k !== '声' || セツナか(); });
+    function 札の名(x) { return (x[2] ? x[2] + 'の ' : '') + x[1]; }
+    function 棚を描く() { 今の棚 = ''; えらび.候補を替える(棚たち.map(function (k) { var v = 選び(k), x = 音の棚[k].品.filter(function (y) { return y[0] === v; })[0]; return { 名: 音の棚[k].題 + '：' + 札の名(x).replace(/（.*）/, ''), 印: { 'data-音棚': k }, 棚: k }; }).concat([{ 名: '閉じる', 小: true, 閉じる: true }])); えらび.様子('えらぶ所を押してね'); }
+    function 品を描く() { えらび.候補を替える([{ 見出し: 音の棚[今の棚].題 }].concat(音の棚[今の棚].品.map(function (x) { return { 名: (選び(今の棚) === x[0] ? '✅ ' : '▶ ') + 札の名(x), 今: 選び(今の棚) === x[0], 印: { 'data-音品': x[0] }, 品: x[0] }; })).concat([{ 名: '‹ もどる', 小: true, 印: { 'data-音もどる': '' }, もどる: true }])); }
+    えらび = 部.選ぶ札(null, { 所: 'まん中', 色: '夜', 左: true, 残す: true, 題: '🎶 音をえらぶ', 候補: [],
+      閉じた: function () { 聞くのをやめる(); if (!えらび) ベッドから = false; えらび = null; 休ませる('札', false); if (添) 音の加減(); else if (ベッドから === true && 開き) ベッド(); }, // ベッドの札から来た時は、選び終わったら ベッドの札に戻る
+      選んだ: function (名, x) {
+        if (添) 添.触った = Date.now(); if (x.閉じる) return; if (x.もどる) { 聞くのをやめる(); 棚を描く(); return; } if (x.棚) { 今の棚 = x.棚; 品を描く(); えらび.様子('押すと鳴って、それに決まるよ'); return; }
+        蔵.書く(主の鍵('音/' + 今の棚), x.品); 品を描く(); 聞くのをやめる(); var 番 = 聞く番; if (x.品 === 'なし' || 今の棚 === '声') { えらび.様子('これにしたよ'); return; }
+        えらび.様子('🔊 …'); 見本の音(今の棚, x.品).then(function (l) {
+          if (番 !== 聞く番 || !えらび) return; if (!l.length || !l.every(Boolean)) { えらび.様子(道具.鍵.見本か() ? '見本の宿には、この音はないよ' : /^声/.test(x.品) ? 'これにしたよ。声はパソコンが起きている間に作るから、できたら鳴るよ' : '音がまだ届かないよ。電波を見て、もう一度押してね'); return; }
+          var 秒 = 聞かせる(l); えらび.様子('🔊 これにしたよ'); setTimeout(function () { if (番 === 聞く番) 聞くのをやめる(); }, 秒 * 1000 + 200);
+        });
+      } });
+    棚を描く();
   }
   // 秒 かけて消す。寝たまま なら曲も止めたまま（起きた時に戻す）
   function 寝室の音を止める(秒, 寝たまま) {
@@ -1017,10 +1139,10 @@
     // 版6: 座る・寝るは 家具まで歩いてから（ソファ・ココア・パフェの席で座る、ベッドで寝る）
     if (ポ === '座る') { 家具へ行って(['seat', 'seat', 'cocoa', 'sweets'][Math.floor(Math.random() * 4)], '座る', 8000 + Math.random() * 7000); return; }
     if (ポ === '寝る') { 家具へ行って('bed', '寝る', 10000 + Math.random() * 8000); return; }
-    if (ポ === '話す') { 話させる(ひとつ(言葉に().ひとこと)); return; }
+    if (ポ === '話す') { 話させる(ひとつ(言葉に().ひとこと), true); return; }
     暮らし();
   }
-  function 話させる(文) { 止める(); 姿('話す'); 言う(文); 暮らし(3600); }
+  function 話させる(文, 声なし) { 止める(); 姿('話す'); 言う(文, 声なし); 暮らし(3600); }
   // ---------------- 大きさゲージ（版3: 長押し）。愛莉は宿じゅう同じ「大きさ/子/愛莉」（広間の愛莉も同じ大きさ）、家具はこの部屋の品ごと
   var 具の大 = 蔵.読む('具の大きさ', {}) || {};
   function 具の大きさ(b) {
