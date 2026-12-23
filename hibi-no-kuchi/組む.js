@@ -5,7 +5,8 @@
 //   ・入れる物は要らない（構文の読み手は node の中の物を借りる）。源には何も書かない。
 //   ・本館を直したら、これをもう一度動かして送り直す（同じ働きを2か所で手直ししない）
 //   ・足りない名前が1つでもあれば止まる（出し先に何も作らない）
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+//   ・本館にまだ無い物（株の4社など）は 足す物.js が、読んだ文に足す。源にもう入っていれば何もしない
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 足す } = require('./足す物.js');
 let acorn; try { acorn = require('internal/deps/acorn/acorn/dist/acorn'); } catch (e) {
   if (process.env.HIBI_2) { console.log('✕ node の中の構文の読み手を借りられない。node 18 以上で動かしてね（今 ' + process.version + '）'); process.exit(1); }
   const r = require('child_process').spawnSync(process.execPath, ['--expose-internals', '--no-warnings', __filename].concat(process.argv.slice(2)), { stdio: 'inherit', env: Object.assign({}, process.env, { HIBI_2: '1' }) }); process.exit(r.status == null ? 1 : r.status);
@@ -20,9 +21,10 @@ const 使う名 = 木 => { const o = new Set(); 歩く(木, (n, 親) => { if (n.
 
 // ---- 源を集める（本館と塊のサーバー。元の下書き・写し・試しは見ない）
 const 紙 = []; (function 見る(d) { fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1).forEach(x => { const p = path.join(d, x.name); if (x.isDirectory()) { if (!/^(node_modules|\.|写し|古い|控え)/.test(x.name)) 見る(p); } else if (/\.(gs|js|server_js)$/.test(x.name)) 紙.push(p); }); })(源);
-const 前物 = new Map(), 重 = new Map();
+const 前物 = new Map(), 重 = new Map(), 足した = []; let 足し先 = 0;
 紙.forEach(p => {
-  const s = fs.readFileSync(p, 'utf8'); if (!/^(function|var|const|let)\s+(honkan|塊_|HONKAN|MORNING|morning|inn)/m.test(s)) return;
+  let s = fs.readFileSync(p, 'utf8'); try { const a = 足す(s); s = a.文; if (a.当たり) 足し先++; 足した.push(...a.足した); } catch (e) { 止める(path.basename(p) + ': ' + e.message); }
+  if (!/^(function|var|const|let)\s+(honkan|塊_|HONKAN|MORNING|morning|inn)/m.test(s)) return;
   const 木 = 読む木(s, path.basename(p));
   木.body.forEach(n => {
     const ns = n.type === 'FunctionDeclaration' ? [n.id.name] : n.type === 'VariableDeclaration' ? [].concat(...n.declarations.map(d => 名々(d.id))) : []; if (!ns.length) return;
@@ -33,6 +35,7 @@ const 前物 = new Map(), 重 = new Map();
   });
 });
 if (!前物.has('honkanVault_') || !前物.has('honkanPhoneKeyOk_')) 止める('本館の源が見つからない（honkanVault_ がない）: ' + 源);
+if (!足し先) 止める('株の見張りの会社の一覧が 源に見つからない（足す物.js の足し先がない）');
 
 // ---- 頭と、差しかえる関数
 const 頭文 = fs.readFileSync(path.join(__dirname, '頭.gs'), 'utf8'), 頭木 = 読む木(頭文, '頭.gs'), 差文 = fs.readFileSync(path.join(__dirname, '差しかえ.gs'), 'utf8'), 差木 = 読む木(差文, '差しかえ.gs');
@@ -62,3 +65,4 @@ const 重い = [...重.keys()].filter(x => 並.some(p => p.名.includes(x))); if
 fs.mkdirSync(出, { recursive: true }); fs.writeFileSync(path.join(出, '日々の口.js'), 全); fs.copyFileSync(path.join(__dirname, 'appsscript.json'), path.join(出, 'appsscript.json'));
 const 数 = Object.keys(道).reduce((a, k) => a + Object.keys(道[k]).length, 0);
 console.log('○ 組めた: 道 ' + 数 + '本・本館から写した物 ' + 並.length + 'こ・' + Math.round(Buffer.byteLength(全) / 1024) + 'KB・元の印 ' + 源の印);
+console.log(足した.length ? '  本館に無いので足した会社: ' + 足した.join('・') : '  足す会社は無い（もう全部 本館の源に入っている）');

@@ -1,5 +1,5 @@
-// 外の株の値 の口の試し（12-23 セツナ）。差しかえ.gs の hibiSotoNoKabu_ を、にせの表と にせの時計の上で動かす。本物の Google には触らない。使い方: node hibi-no-kuchi/外の株の口の試し.js
-const fs = require('fs'), path = require('path'), vm = require('vm'), 源 = fs.readFileSync(path.join(__dirname, '差しかえ.gs'), 'utf8');
+// 外の株の値 の口の試し（12-23 セツナ）。差しかえ.gs の hibiSotoNoKabu_ を、にせの表と にせの時計の上で動かす。本物の Google には触らない。使い方: node hibi-no-kuchi/外の株の口の試し.js [組んだフォルダ]（渡すと 組んだ物の上で）
+const fs = require('fs'), path = require('path'), vm = require('vm'), 組 = process.argv[2], 源 = fs.readFileSync(組 ? path.join(組, '日々の口.js') : path.join(__dirname, '差しかえ.gs'), 'utf8'), 通した = new Set();
 let 失 = 0; const 見る = (名, ok, 補) => { if (!ok) 失++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補).slice(0, 700))); };
 let 今 = 0, 表 = null, 回 = 0, 行々 = null; const 紙 = {}, 開いた = new Set();
 class D extends Date { constructor(...a) { if (a.length) super(...a); else super(今); } static now() { return 今; } }
@@ -8,7 +8,7 @@ const c = vm.createContext({ JSON, Math, String, Array, Object, Number, Date: D,
   塊_株の見張り_読む: (名, 既) => { 開いた.add(名); return 名 in 紙 ? JSON.parse(紙[名]) : 既; }, 塊_株の見張り_書く: (名, x) => { 開いた.add(名); 紙[名] = JSON.stringify(x); },
   塊_株の見張り_数: s => { const n = Number(String(s == null ? '' : s).replace(/,/g, '')); return isFinite(n) && String(s).trim() !== '' ? n : null; },
   honkanCalcSheet_: (名, 行) => { 回++; 行々 = 行; if (表 === '止') throw new Error('表を読めない'); return { 行: 行.map((r, i) => [r[0]].concat(表 === '空' ? ['', '', '', ''] : 表(r[0], i))), 待ち: 表 === '空' ? 3 : 0 }; } });
-vm.runInContext(源, c); const 呼ぶ = () => JSON.parse(JSON.stringify(vm.runInContext('hibiSotoNoKabu_', c)())), 時 = s => { 今 = Date.parse(s + '+09:00'); };
+{ const 代 = Object.assign({}, c); vm.runInContext(源, c); Object.assign(c, 代); } /* 組んだ物でも、帳と表だけは にせの物に戻す */ const 呼ぶ = () => { const r = JSON.parse(JSON.stringify((組 ? vm.runInContext('hibiChoku_', c)('外の株', '値') : vm.runInContext('hibiSotoNoKabu_', c))())); if (r.日々 && Object.keys(r.日々).length) 通した.add('外の株/値'); return r; }, 時 = s => { 今 = Date.parse(s + '+09:00'); };
 const 値 = (p, 前, 率, 始) => (x, i) => [String(p + i), String(前 + i), String(率), 始 ? String(始 + i) : ''];
 const 間 = d => { const t = vm.runInContext('hibiBeiJikan_', c)(d); return t && [t.始, t.終].map(x => new Date(x + 9 * 3600e3).toISOString().slice(5, 16)).join('〜'); };
 見る('取引の時間: 冬は 23:30〜翌6:00', 間('2026-12-22') === '12-22T23:30〜12-23T06:00', 間('2026-12-22'));
@@ -29,4 +29,4 @@ const 間 = d => { const t = vm.runInContext('hibiBeiJikan_', c)(d); return t &&
 { const 前 = fs.readFileSync(path.join(__dirname, '..', 'chat-koe', '塊', '株の見張り.js'), 'utf8'), 拾 = 名 => JSON.parse(new RegExp(名 + ' = (\\[[^\\]]*\\])').exec(前)[1]), 米 = [...前.matchAll(/コード: "([A-Z]+)"[^\n]*国: "米"|国: "米"[^\n]*コード: "([A-Z]+)"/g)].map(m => m[1] || m[2]);
   見る('休みの日の表が 画面と同じ', JSON.stringify(拾('米の休み')) === JSON.stringify(vm.runInContext('HIBI_米の休み', c)) && JSON.stringify(拾('米の早じまい')) === JSON.stringify(vm.runInContext('HIBI_米の早じまい', c)));
   見る('会社の並びが 画面と同じ', JSON.stringify(米.sort()) === JSON.stringify([...vm.runInContext('HIBI_外の株', c)].sort()), 米); }
-console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った'); process.exit(失 ? 1 : 0);
+if (!失 && 組) console.log('通した道: ' + [...通した].join('・')); console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った' + (組 ? '（組んだ物で）' : '')); process.exit(失 ? 1 : 0);

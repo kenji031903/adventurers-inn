@@ -23,7 +23,7 @@ function honkanTreeHidden_(根, 段, 棚か) { return 根 === 'v:資料室' && �
 function honkanFind_(p, n) { var it = p.getFoldersByName(n); return it.hasNext() ? it.next() : null; } function honkanSub_(p, n) { return honkanFind_(p, n) || p.createFolder(n); }
 function honkanTreeDir_(根, 段) { var d = 根 === 'w:now' ? 作F : 資F; for (var i = 0; d && i < 段.length; i++) d = honkanFind_(d, 段[i]); return d; }`, Object.assign(g, { 作F: 作, 資F: 資 }));
 vm.runInContext(fs.readFileSync(組 ? path.join(組, '日々の口.js') : path.join(__dirname, '差しかえ.gs'), 'utf8'), g); g.honkanVault_ = () => 庫;
-const 呼 = (する, d) => JSON.parse(JSON.stringify(vm.runInContext('hibiShoko_', g)(する)(d))), 直 = (道, 直し, 版, 他) => 呼('直す', Object.assign({ 根: 'v:資料室', 道: [].concat(道), 直し, 版: 版 || '' }, 他)), 版 = f => +f.getLastUpdated() + ':' + f.b.length, 字 = f => f.b.toString();
+const 通した = new Set(), 呼 = (する, d) => { const 口 = 組 ? vm.runInContext('hibiChoku_', g)('書庫に書く', する) : vm.runInContext('hibiShoko_', g)(する), r = JSON.parse(JSON.stringify(口(d))); if (!r.無 && !r.書かない) 通した.add('書庫に書く/' + する); return r; }, 直 = (道, 直し, 版, 他) => 呼('直す', Object.assign({ 根: 'v:資料室', 道: [].concat(道), 直し, 版: 版 || '' }, 他)), 版 = f => +f.getLastUpdated() + ':' + f.b.length, 字 = f => f.b.toString();
 const 控棚 = 名 => { const 日 = 箱.種(棚, 日時(時, 'yyyy-MM-dd'))[0], h = 日 && 日.種(棚, '版')[0]; return h ? (h.種(棚, 名)[0] || { L: [] }).L : []; }, 紙の数 = () => Object.values(全).filter(x => x instanceof 紙).length;
 
 const 元の字 = '# 会\n\n一つ目の段。\n\n連絡は abc@example.com まで。\n\n三つ目の段。\n', f = new 紙('会.md', 元の字, 旅); let r = 直(['旅', '会.md'], [{ 元: '一つ目の段。', 新: '一つ目。' }], 版(f));
@@ -58,4 +58,4 @@ const 作本 = new 紙('絵の説明.md', 'あ', 作); r = 直('絵の説明.md'
 // 画面の芯と同じ当て方
 let 違 = null; const 乱 = n => Array.from({ length: Math.floor(Math.random() * n) }, () => 'あい\n。う'[Math.floor(Math.random() * 5)]).join(''); for (let i = 0; i < 4000 && !違; i++) { const a = 乱(24), b2 = 乱(24), 差 = 芯.差(a, b2); if (!差.length) continue; const o = 芯.当てる(a, 差, { 厳しく: true }), s = vm.runInContext('hibiShokoAteru_', g)(a, 差.map(x => ({ 元: x.元, 新: x.新 }))); if (o.文 !== s.文) 違 = [a, b2, o.文, s.文]; } 見る('画面の芯と 同じ字になる（でたらめ4000回）', !違, 違);
 見る('消す・名を変える・動かす・共有の言葉が 口に無い', !/setTrashed|setName|moveTo|setSharing|addEditor|addViewer|ANYONE/.test(fs.readFileSync(path.join(__dirname, '差しかえ.gs'), 'utf8').split('/** 書庫に書く（')[1])); 見る('錠を持ったままにしない', !錠);
-console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った' + (組 ? '（組んだ物で）' : '')); process.exit(失 ? 1 : 0);
+if (!失 && 組) console.log('通した道: ' + [...通した].join('・')); console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った' + (組 ? '（組んだ物で）' : '')); process.exit(失 ? 1 : 0);

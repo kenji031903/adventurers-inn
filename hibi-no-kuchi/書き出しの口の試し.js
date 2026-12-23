@@ -1,7 +1,8 @@
-// いっしょに書く → Google ドキュメント の口の試し（12-23 セツナ）。差しかえ.gs の hibiDocument_ を、にせの Google の上で動かす。本物の Google には触らない。使い方: node hibi-no-kuchi/書き出しの口の試し.js
+// いっしょに書く → Google ドキュメント の口の試し（12-23 セツナ）。差しかえ.gs の hibiDocument_ を、にせの Google の上で動かす。本物の Google には触らない。使い方: node hibi-no-kuchi/書き出しの口の試し.js [組んだフォルダ]（渡すと 組んだ物の上で）
 const fs = require('fs'), path = require('path'), vm = require('vm'), 書 = require('../chat-koe/塊/書き出し.js'), 芯 = require('../chat-koe/塊/文書の直し.js');
 let 失 = 0; const 見る = (名, ok, 補) => { if (!ok) 失++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補).slice(0, 900))); };
-const 源 = fs.readFileSync(path.join(__dirname, '差しかえ.gs'), 'utf8');
+const 組 = process.argv[2], 源 = fs.readFileSync(組 ? path.join(組, '日々の口.js') : path.join(__dirname, '差しかえ.gs'), 'utf8'), 通した = new Set();
+const 載せる = c => { const 代 = Object.assign({}, c); vm.runInContext(源, c); Object.assign(c, 代); }, 口 = (c, する) => { const f = 組 ? vm.runInContext('hibiChoku_', c)('いっしょに書く', する) : vm.runInContext(する === 'ドキュメントにする' ? 'hibiDocument_' : 'hibiHyouSlide_', c); return d => { const r = f(d); if (r && r.url && !r.無) 通した.add('いっしょに書く/' + する); return r; }; };
 function 世界(壊す) {
   const 物 = {}, 枝 = []; let n = 0;
   const E = (型, 文) => ({ 型, 文, 太: [], 先: [], 並: null, getText() { return this.文; }, setBold(a, b, c) { if (typeof a === 'boolean') this.全太 = a; else { if (a < 0 || b >= this.文.length || a > b) throw new Error('範囲'); this.太.push([a, b, c]); } return this; }, setLinkUrl(a, b, u) { this.先.push([a, b, u]); }, editAsText() { return this; }, setHeading(h) { this.頭 = h; return this; }, setListId(o) { if (o.型 !== 'li') throw new Error('並'); this.並 = o.並 || o; return this; }, setNestingLevel(d) { this.深 = d; return this; }, setGlyphType(g) { this.印 = g; return this; }, setIndentFirstLine() { }, setIndentStart(x) { this.字下げ = x; }, getType() { return this.型 === 'p' ? 'PARAGRAPH' : this.型; }, asParagraph() { return this; }, removeFromParent() { 体.splice(体.indexOf(this), 1); } });
@@ -11,7 +12,7 @@ function 世界(壊す) {
   const c = vm.createContext({ JSON, Math, String, Array, Object, PropertiesService: {}, honkanText_: (s, n) => String(s == null ? '' : s).trim().slice(0, n), honkanSub_: (p, 名) => { const it = p.getFoldersByName(名); return it.hasNext() ? it.next() : p.createFolder(名); },
     DocumentApp: { create: 名 => { const id = 'doc' + (++n); 物[id] = { 名, 棚: '根', 捨: false }; return { getId: () => id, getBody: () => Body, saveAndClose() { 物[id].閉 = true; } }; }, ParagraphHeading: { NORMAL: 'N', HEADING1: 'H1', HEADING2: 'H2', HEADING3: 'H3', HEADING4: 'H4' }, GlyphType: { NUMBER: '1', BULLET: '•' }, ElementType: { PARAGRAPH: 'PARAGRAPH' } },
     DriveApp: { getRootFolder: () => 根, getFileById: id => ({ moveTo: f => { 物[id].棚 = f.名; }, setTrashed: b => { 物[id].捨 = b; } }) } });
-  vm.runInContext(源, c); return { c, 物, 枝, 体: () => 体, 呼ぶ: d => JSON.parse(JSON.stringify(vm.runInContext('hibiDocument_', c)(d))) };
+  載せる(c); return { c, 物, 枝, 体: () => 体, 呼ぶ: d => JSON.parse(JSON.stringify(口(c, 'ドキュメントにする')(d))) };
 }
 const 紙 = '# 北海道 **1泊2日**\n\n> 調べずに書いた下書きです。\n\n## 1日目\n\n1. 羽田\n   - 切符\n2. 札幌 [地図](https://example.com/a)\n\nあいだ\n\n1. もう一度\n\n- 上着\n- [ ] 傘\n\n| 時 | こと |\n|---|---|\n| 9:00 | 集まる |\n\n---\n\nおわり\n', 段 = 書.段々に(紙, 芯);
 let w = 世界(), r = w.呼ぶ({ 題: '北海道1泊2日', 段 }), 体 = w.体(), 名 = 体.map(x => x.型 + (x.頭 || '') + (x.印 || '') + ':' + x.文);
@@ -24,10 +25,10 @@ w = 世界(); 見る('中身が無い時は何も作らない', w.呼ぶ({ 題: 
 { // 表・スライド: Google の形に変えて置いてもらう頼みの形
   const 送 = [], 作 = (番, 返型) => vm.createContext({ JSON, Math, String, Array, Object, honkanText_: (s, n) => String(s == null ? '' : s).trim().slice(0, n), honkanSub_: () => ({ getId: () => 'TANA' }), ScriptApp: { getOAuthToken: () => 'x' }, DriveApp: { getRootFolder: () => ({}) }, Utilities: { getUuid: () => 'a-b', newBlob: s => ({ getBytes: () => [...Buffer.from(s)] }), base64Decode: s => [...Buffer.from(s, 'base64')] }, UrlFetchApp: { fetch: (u, o) => { 送.push([u, o]); return { getResponseCode: () => 番, getContentText: () => JSON.stringify({ id: 'GID1234567890', mimeType: 返型 }) }; } } });
   for (const [種, 組む, 型, 所] of [['表', 'xlsx', 'spreadsheet', 'spreadsheets'], ['スライド', 'pptx', 'presentation', 'presentation']]) {
-    const c = 作(200, 'application/vnd.google-apps.' + 型); vm.runInContext(源, c); const 中 = 書[組む](段), b64 = Buffer.from(中).toString('base64'), r = vm.runInContext('hibiHyouSlide_', c)({ 題: '冬の旅', 種, b64 }), 体 = Buffer.from(送[送.length - 1][1].payload), 頭 = 体.toString('latin1');
+    const c = 作(200, 'application/vnd.google-apps.' + 型); 載せる(c); const 中 = 書[組む](段), b64 = Buffer.from(中).toString('base64'), r = 口(c, '表かスライドにする')({ 題: '冬の旅', 種, b64 }), 体 = Buffer.from(送[送.length - 1][1].payload), 頭 = 体.toString('latin1');
     見る(種 + ': 新しい1つを「いっしょに書く」の棚に・住所が返る・中身はそのまま', r.url === 'https://docs.google.com/' + 所 + '/d/GID1234567890/edit' && JSON.parse(体.toString('utf8').split('\r\n')[3]).mimeType === 'application/vnd.google-apps.' + 型 && JSON.parse(体.toString('utf8').split('\r\n')[3]).parents[0] === 'TANA' && 体.includes(Buffer.from(中)) && /^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(送[送.length - 1][0]), r);
-    const c2 = 作(200, 'application/zip'); vm.runInContext(源, c2); 見る(種 + ': 形が変わっていなければ できたと言わない', vm.runInContext('hibiHyouSlide_', c2)({ 題: 'x', 種, b64 }).無 === true); const 前 = 送.length; 見る(種 + ': ちがう中身・知らない種は 送らない', vm.runInContext('hibiHyouSlide_', c)({ 題: 'x', 種, b64: 'AAAA' }).無 && vm.runInContext('hibiHyouSlide_', c)({ 題: 'x', 種: '絵', b64 }).無 && 送.length === 前);
+    const c2 = 作(200, 'application/zip'); 載せる(c2); 見る(種 + ': 形が変わっていなければ できたと言わない', 口(c2, '表かスライドにする')({ 題: 'x', 種, b64 }).無 === true); const 前 = 送.length; 見る(種 + ': ちがう中身・知らない種は 送らない', 口(c, '表かスライドにする')({ 題: 'x', 種, b64: 'AAAA' }).無 && 口(c, '表かスライドにする')({ 題: 'x', 種: '絵', b64 }).無 && 送.length === 前);
   }
 }
-見る('共有に触る言葉が無い', !/setSharing|addEditor|addViewer|ANYONE/.test(源));
-console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った'); process.exit(失 ? 1 : 0);
+見る('共有に触る言葉が無い', !/setSharing|addEditor|addViewer|ANYONE/.test(fs.readFileSync(path.join(__dirname, '差しかえ.gs'), 'utf8')));
+if (!失 && 組) console.log('通した道: ' + [...通した].join('・')); console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った' + (組 ? '（組んだ物で）' : '')); process.exit(失 ? 1 : 0);

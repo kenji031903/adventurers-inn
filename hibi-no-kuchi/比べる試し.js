@@ -1,10 +1,11 @@
 // 日々の口の試し（2026-12-22 セツナ）: 本館の原文と、組む.js が作った 日々の口 を、同じ にせの Google（ドライブ・カレンダー・ToDo・ドキュメント）の上で同じ順に動かし、
 //   返事と、終わった後のドライブの中身・カレンダーへの頼みが 1字も違わないことを見る。本物の Google には触らない（外へは何も出ない）
 //   使い方: node 比べる試し.js <本館の源のフォルダ> <組んだフォルダ>
-const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
+//   本館に無い道（この口だけの道）は比べられない。代わりに、同じフォルダの ○○口の試し.js を 組んだ物の上で全部動かし、そこで本当に通った道だけを「試した」に数える
+const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), { 足す, 株 } = require('./足す物.js');
 const [, , 源, 組] = process.argv;
 const 鍵 = 'k'.repeat(40), 初 = Date.parse('2026-12-22T21:00:00+09:00');
-const 源文 = []; (function 見る(d) { fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1).forEach(x => { const p = path.join(d, x.name); if (x.isDirectory()) 見る(p); else if (/\.(gs|js|server_js)$/.test(x.name)) 源文.push([x.name, fs.readFileSync(p, 'utf8')]); }); })(源);
+const 源文 = []; (function 見る(d) { fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1).forEach(x => { const p = path.join(d, x.name); if (x.isDirectory()) 見る(p); else if (/\.(gs|js|server_js)$/.test(x.name)) 源文.push([x.name, 足す(fs.readFileSync(p, 'utf8')).文]); }); })(源);
 const 値 = 名 => { for (const [, s] of 源文) { const m = new RegExp('(?:var|const)\\s+' + 名 + "\\s*=\\s*'([^']+)'").exec(s); if (m) return m[1]; } return null; };
 const 庫id = 値('HONKAN_VAULT_ID'), 箱id = 値('HONKAN_BOX_ID'), 日記id = 値('HONKAN_DIARY_ROOT_ID'), 作品id = 値('HONKAN_SAKUHIN_ID'), 問箱id = 値('HONKAN_QBOX4_ID'), 板id = 値('HONKAN_WB_PIN'), 板名 = 値('HONKAN_WHITEBOARD_NAME') || 'ホワイトボード';
 const 絵 = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2Q==', 'base64');
@@ -105,7 +106,7 @@ let 旧前 = null, 新前 = null; const 良し = r => r && !r.まちがい && !r
 // ---- デザイン帳・占い・朝・株・試着室・個室・頼み・根幹
 比('デザイン帳', '目録', {}, r => r.品.length === 1); 比('デザイン帳', '小さい絵', w => ({ ids: [w.e1.i] }), r => Object.keys(r.絵).length === 1); 比('デザイン帳', '絵', w => ({ id: w.e1.i }), r => r.b64); const デ = 比('デザイン帳', '足す', { b64, 小b64: b64, mime: 'image/jpeg', 題: '梅', メモ: 'm', 組: '' }, r => r.品); 比('デザイン帳', '組にする', { ids: [デ.品.id], 組: '花' }); 比('デザイン帳', '直す', { id: デ.品.id, 題: '白梅', メモ: '', 組: '花' }); 比('デザイン帳', '切り抜く', { id: デ.品.id, b64, 小b64: b64, 元を還す: false }); 比('デザイン帳', '還す', { id: デ.品.id }); 比('デザイン帳', '目録', {}, r => r.品.length === 2);
 比('占い', '帳をしまう', { 帳: JSON.stringify({ list: [{ id: 'me', name: '試し', self: 1 }], sel: 0, at: 1 }) }, r => r.ok); 比('占い', '帳を読む', {}, r => r.ok); 比('朝の作戦会議', '今日', {}, r => r.date);
-比('株の見張り', '様子', { 取り直す: false }, 良し); 比('株の見張り', '入金', { 額: 10000 }, 良し); 比('株の見張り', '出金', { 額: 10000 }, 良し); 比('株の見張り', '用語を見た', { 語: 'PER' }); 比('株の見張り', '設定を書く', { 設定: {} }); 比('株の見張り', '注文', { 取引: '買', コード: '7203', 株: 1, 口座: '特定', 理由: '試し' }); 比('株の見張り', '取消', { id: 'なし' }); 比('株の見張り', 'はじめから', { 元手: 1000000 }, 良し);
+比('株の見張り', '様子', { 取り直す: false }, r => 良し(r) && 株.every(x => r.見張る.filter(y => y.コード === x.コード).length === 1)); 比('株の見張り', '入金', { 額: 10000 }, 良し); 比('株の見張り', '出金', { 額: 10000 }, 良し); 比('株の見張り', '用語を見た', { 語: 'PER' }); 比('株の見張り', '設定を書く', { 設定: {} }); 比('株の見張り', '注文', { 取引: '買', コード: '7203', 株: 1, 口座: '特定', 理由: '試し' }); 比('株の見張り', '取消', { id: 'なし' }); 比('株の見張り', 'はじめから', { 元手: 1000000 }, 良し);
 const 服 = 比('試着室', '動く服の一覧', {}, r => r.愛莉); 比('試着室', '動く服の中身', { id: 服.愛莉 && 服.愛莉.冬服.立つ[0] }, r => r.b64); 比('個室', '宝箱', {}); 比('個室', '愛莉の気持ち', {});
 const 動 = 比('個室', '動画の一覧', {}, r => r.動画 && r.動画.length === 1); const 動id = 動.動画 && 動.動画[0] && 動.動画[0].id; 比('個室', '動画を読む', { id: 動id, 始め: 0, 長さ: 1000 }, r => r.b64); 比('個室', '動画の題', { id: 動id, 題: '夜の海' }); 比('個室', '動画の並び', { 並び: [動id] });
 比('セツナの頼み', '読む', null, r => r.頼み); 比('セツナの頼み', '印', { id: 'a1', 結果: '完了', 時: 初 }); 比('根幹', '進捗の行', {}, r => r.行.length); 比('根幹', '引き出しの質問', {}, r => r.質問); 比('根幹', '引き出しの知らせ', { から: 0 }, r => r.知らせ.length === 1); 比('根幹', '引き出しの写し', { から: 0 }, r => r.行); 比('根幹', '引き出しの履歴', { 名前: '宿' });
@@ -117,7 +118,13 @@ const A = 旧.写(), B = 新.写(); 見る('ドライブの中身が同じ', A =
 const 前 = 新.写(); 見る('鍵がちがうと断る', 新呼ぶ('受け渡し箱', '一覧', {}, 'x'.repeat(40)).まちがい === '鍵がちがう'); 見る('鍵が短いと断る', 新呼ぶ('受け渡し箱', '一覧', {}, 'x').まちがい === '鍵がちがう');
 見る('壊れた手紙を断る', JSON.parse(vm.runInContext('doPost', 新.c)({ postData: { contents: '{' } }).s).まちがい === '鍵がちがう'); ['チャット/話す', '根幹/預けた手紙', '受け渡し箱/constructor', 'constructor/一覧', '知識の書庫/書く'].forEach(x => 見る('表にない道を断る ' + x, 新呼ぶ(...x.split('/'), {}).道がない === true)); 見る('資料室と作品箱の外は読まない', 新呼ぶ('知識の書庫', '木の中', { 根: 'v:個人データ', 道: [] }).道がない === true); 見る('断った時は何も書かない', 新.写() === 前);
 const 許 = vm.runInContext('yurusu', 新.c)(); 見る('許しの確かめ', 許.every(x => /^○/.test(x)), 許.join('／')); 見る('様子', 新呼ぶ('根幹', '様子', {}).口 === '宿の日々の口');
-通.add('外の株/値'); // 本館に無い道。外の株の口の試し.js で見る
-通.add('いっしょに書く/ドキュメントにする'); // 本館に無い道なので比べられない。書き出しの口の試し.js で見る
-const 道 = vm.runInContext('HIBI_道', 新.c); Object.keys(道).forEach(k => Object.keys(道[k]).forEach(s => { if (!通.has(k + '/' + s)) 見る('試していない道 ' + k + '/' + s, false); }));
-console.log((失 ? '❌ 失敗 ' + 失 + '・' : '✅ 全部同じ: ') + '通った確かめ ' + 良 + '・道 ' + 通.size + '本'); process.exit(失 ? 1 : 0);
+// ---- 本館に無い道: 自分だけの試しを、組んだ物の上で動かす。通した道は 試しが自分で数えて言う（ここに名前を書いて素通りにはしない）
+const 自分 = new Set();
+fs.readdirSync(__dirname).filter(x => /口の試し\.js$/.test(x)).sort().forEach(x => {
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, x), 組], { encoding: 'utf8', maxBuffer: 1 << 26 }), 出た = String(r.stdout || ''), 言 = /^通した道: (.+)$/m.exec(出た);
+  見る(x + ' が 組んだ物の上で全部通る', r.status === 0 && !!言, '\n' + (出た.split('\n').filter(l => /^❌/.test(l)).join('\n') || String(r.stderr || '').slice(0, 600) || '通した道 を言わなかった')); if (r.status === 0 && 言) 言[1].split('・').forEach(k => 自分.add(k));
+});
+const 道 = vm.runInContext('HIBI_道', 新.c); 自分.forEach(k => { const [塊, す] = k.split('/'); 見る('ある道を通した ' + k, !!道[塊] && す in 道[塊]);
+  const 門前 = 新.写(), r = 新呼ぶ(塊, す, {}); 見る('入口から届く・中身が空なら断る ' + k, r && !r.道がない && !r.まちがい && (塊 === '外の株' || r.無 === true), JSON.stringify(r)); 見る('鍵がちがえば断る ' + k, 新呼ぶ(塊, す, {}, 'x'.repeat(40)).まちがい === '鍵がちがう'); if (塊 !== '外の株') 見る('空の頼みでは何も書かない ' + k, 新.写() === 門前); 通.add(k); });
+Object.keys(道).forEach(k => Object.keys(道[k]).forEach(s => { if (!通.has(k + '/' + s)) 見る('試していない道 ' + k + '/' + s, false); }));
+console.log((失 ? '❌ 失敗 ' + 失 + '・' : '✅ 全部同じ: ') + '通った確かめ ' + 良 + '・道 ' + 通.size + '本（うち この口だけの道 ' + 自分.size + '本は 自分だけの試しで）'); process.exit(失 ? 1 : 0);
