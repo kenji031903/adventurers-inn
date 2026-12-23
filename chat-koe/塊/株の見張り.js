@@ -6,7 +6,7 @@
 本館.塊を登録(
   {
     名前: "株の見張り",
-    版: "v10",
+    版: "v11",
     頭: "kmh",
     道具: ["席", "画面", "サーバー", "知らせ", "掲示板", "モード"],
     席: "メニュー",
@@ -54,6 +54,8 @@
       ".kmh-操作 .本館部品-木のボタン{flex:1 1 120px}" +
       ".kmh-選び{min-height:var(--本館-小ボタン);max-width:100%;min-width:0;font:inherit;border-radius:8px;border:1px solid var(--本館-紙の枠);background:var(--本館-紙の地);color:var(--本館-紙の字);padding:0 8px}" +
       ".kmh-入れ{width:84px;min-height:var(--本館-小ボタン);font:inherit;font-weight:700;text-align:center;border-radius:8px;border:1px solid var(--本館-紙の枠);background:var(--本館-紙の地);color:var(--本館-紙の字)}" +
+      ".kmh-期間{display:flex;gap:4px;flex-wrap:nowrap;margin:4px 0}.kmh-期間 .本館部品-木のボタン{flex:1 1 0;min-width:0;min-height:40px;padding:0 2px;font-size:13px;white-space:nowrap}.kmh-箱 .kmh-期間 .kmh-選んだ::before{content:''}" +
+      ".kmh-グラフの印{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--本館-あぶない);pointer-events:none}.kmh-グラフの針{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--本館-紙の見出し);pointer-events:none}.kmh-グラフ[data-読める]{touch-action:pan-y;cursor:crosshair}" +
       ".kmh-絵{display:block;width:100%;height:64px}" +
       ".kmh-絵 .kmh-線{fill:none;stroke:var(--本館-紙の見出し);stroke-width:2;vector-effect:non-scaling-stroke}" +
       ".kmh-絵 .kmh-平均{fill:none;stroke:var(--本館-紙の薄い字);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}" +
@@ -237,7 +239,7 @@
         "今・前の日から・平均",
         "今＝今の1株の値段。前の日から＝昨日の終わりの値段とくらべて何%動いたか。平均＝25日平均（最近25日の値段の平均）。今が平均より何%高い・安いかが出る。値段が5日ぶんたまるまでは、平均だけ出ない（今の値段・売りの線・金額は出る）。",
       ],
-      "札:線": ["値動きの線", "値段の動きの小さなグラフ。日がたつと線になる。右に行くほど新しい日。"],
+      "札:線": ["値動きの線", "値段の動きのグラフ。右に行くほど新しい日。上のボタンで、1日・1週・1か月・3か月・1年 を切りかえる。線を指でなぞると、その日の値段が出る。赤い点は大きく動いた日。"],
       "札:印": [
         "大きく動いた日の印",
         "線の上の点と、下の日付の丸は、値段が大きく動いた日の印。前の日から ±2% 以上、または 25日平均から ±10% 以上動いた日。押すと、その日の前後に会社が出した公式の知らせ（東証の適時開示）と、ニュースが出る。日経平均や同じ仲間の会社がその日どう動いたかも並ぶ。出ていた事実を並べるだけで、「これが理由」とは決めつけない。",
@@ -387,7 +389,7 @@
       return kmh日の並び()
         .map(function (d) {
           var v = 日々[d] && 日々[d][コード];
-          return v && v.値 > 0 ? { 日: d, 値: v.値, 率: v.率, 時: v.時, 前: v.前 } : null;
+          return v && v.値 > 0 ? { 日: d, 値: v.値, 率: v.率, 始: v.始, 時: v.時, 前: v.前 } : null;
         })
         .filter(Boolean);
     }
@@ -932,42 +934,18 @@
       kmh要素("span", "", 頭, (雨 ? "☔ " : "") + m.名);
       kmh要素("span", "kmh-小", 頭, m.コード + "・" + (m.業 || m.種));
       kmh疑(頭, "札:社名");
-      var 並 = kmh要素("div", "kmh-並び", c);
-      kmh要素("span", "", 並, "今 " + kmh値(x.今) + "円");
-      kmh色(kmh要素("span", "", 並, "前の日から " + kmh率(x.率)), x.率);
-      kmh色(kmh要素("span", "", 並, x.平均 != null ? "25日平均から " + kmh率(x.差) : "平均はまだ（" + x.日数 + "日ぶん）"), x.差);
-      kmh疑(並, "札:今");
-      var 最 = kmh最新の理由(m.コード);
-      if (最) {
-        var 理 = kmh要素("p", "kmh-小", c, 最.日.slice(5).replace("-", "/") + " " + 最.理由);
-        理.setAttribute("data-kmh", "札の理由");
-      }
-      kmh紹介(c, m.コード);
+      var 末 = x.列[x.列.length - 1] || null, 前値 = 末 ? 末.前 || (末.率 != null ? 末.値 / (1 + 末.率 / 100) : null) : null, 差額 = 前値 ? Math.round((末.値 - 前値) * 10) / 10 : null;
+      kmh疑(kmh値の頭(c, { 値: kmh値(x.今) + "円", 率: x.率, 差: 差額 == null ? null : (差額 > 0 ? "＋" : 差額 < 0 ? "−" : "") + kmh値(Math.abs(差額)) + "円", 時: 末 ? kmhいつの値(末) : "" }), "札:今");
+      var 持 = 雨 ? null : (kmh帳().持ち || []).filter(function (p) { return p.コード === m.コード && p.株 - (p.売り中 || 0) > 0; })[0], 操 = kmh要素("div", "kmh-操作", c);
+      kmhボタン("🛒 現物買（練習）", 操, function () { kmh注文へ(m, x.理由 || "分からない", 単元で ? 単元 : Math.max(1, S株で)); }, "注文へ").disabled = !(x.今 > 0);
+      if (持) kmhボタン("💴 現物売（練習）", 操, function () { kmh売りへ(持); }, "札の売る").disabled = !(x.今 > 0);
+      kmh疑(操, "札:注文へ");
+      if (x.列.length) { kmh線の箱(c, m.コード, x.列, { 名: m.名, 印: true, 値の字: function (v) { return kmh値(Math.round(v * 10) / 10) + "円"; } }); kmh印の行(c, m.コード, x.列); kmh疑の行(c, "札:線", "値動きの線"); }
       if (雨) kmh要素("p", "", c, "理由のめやす: " + x.理由 + (x.理由 === "相場全体" ? "（日経が −3% 以下）" : "（ニュースで確かめる）"));
-      if (x.列.length) {
-        var 先 = Math.max(0, x.列.length - 30),
-          位置 = [];
-        x.列.slice(-30).forEach(function (v, i) {
-          if (kmh大きな動き(x.列, 先 + i).length) 位置.push(i);
-        });
-        kmh絵(
-          c,
-          x.列.slice(-30).map(function (v) {
-            return v.値;
-          }),
-          x.平均,
-          位置,
-        );
-        kmh目盛(
-          c,
-          m.コード,
-          x.列.slice(-30).map(function (v) {
-            return v.日;
-          }),
-        );
-        kmh印の行(c, m.コード, x.列);
-      }
-      kmh疑の行(c, "札:線", "値動きの線");
+      var 最 = kmh最新の理由(m.コード);
+      if (最) kmh要素("p", "kmh-小", c, 最.日.slice(5).replace("-", "/") + " " + 最.理由).setAttribute("data-kmh", "札の理由");
+      kmh紹介(c, m.コード);
+      kmh注文の行(c, [["前の日の終わり", 前値 ? kmh値(Math.round(前値 * 10) / 10) + "円" : ""], ["始まりの値段", 末 && 末.始 > 0 ? kmh値(末.始) + "円" : ""], ["25日平均から", x.平均 != null ? kmh率(x.差) : "平均はまだ（" + x.日数 + "日ぶん）"]]);
       var 目標 = kmh目標(m.種);
       kmh疑(kmh要素("p", "", c, "売りの線: " + kmh値(x.今 > 0 ? x.今 * (1 + 目標 / 100) : null) + (x.今 > 0 ? "円（+" + 目標 + "%）" : "（値がまだない）")), "札:売り");
       var 買い = kmh文(c, "", [["用語", "単元株"], "（" + 単元 + "株）で " + kmh円(額100) + " — " + (額100 == null ? "値がまだない" : 単元で ? "✅ 余力で買える" : "✖ 余力では買えない")]);
@@ -977,16 +955,6 @@
       S.setAttribute("data-kmh", "S株で");
       kmh疑(S, "札:S株");
       kmhリンク(c, m);
-      var 操 = kmh要素("div", "kmh-操作", c);
-      kmh疑(操, "札:注文へ");
-      kmhボタン(
-        "🛒 注文へ",
-        操,
-        function () {
-          kmh注文へ(m, x.理由 || "分からない", 単元で ? 単元 : Math.max(1, S株で));
-        },
-        "注文へ",
-      ).disabled = !(x.今 > 0);
       return c;
     }
     // ---------------- 🤖 AI のまとまり
@@ -1257,15 +1225,8 @@
         行.onclick = function () { 開いた札[鍵] = !開いた札[鍵]; kmh描く(); };
         if (!開) return;
         var d = kmh要素("div", "本館部品-紙のカード kmh-札", 場); d.setAttribute("data-kmh", "米持ちの札:" + p.コード);
-        if (x.列.length > 1) {
-          var 窓 = x.列.slice(-30);
-          kmhグラフ(d, 窓.map(function (v) { return { 日: v.日, 値: v.値, 基: v.日 >= p.買った日 ? p.買値 : null }; }), { 低: true, 基を全幅: p.買値, 説明: kmh米の名(p.コード) + " の値動きの線（ドル）。点線は買った値段" });
-          kmh目盛り2(d, [kmh日の字(窓[0].日), kmh日の字(窓[窓.length - 1].日)]);
-          kmh要素("p", "kmh-小", d, "── 1株の値段　┄┄ 買った値段（" + kmhドル(p.買値) + "）");
-        }
-        kmh要素("p", "", d, "払ったお金 " + kmh円(x.元) + " → 今 " + kmh円(x.今額));
-        kmh要素("p", "kmh-小", d, "買った時は1ドル " + Math.round(p.率 * 100) / 100 + "円。" + (p.手数 ? "手数料 " + kmh円(p.手数) + "。" : "") + p.口座);
-        if (p.売り中) kmh要素("p", "kmh-小", d, "⏳ 売り注文中 " + p.売り中 + "株");
+        kmh注文の行(d, [["保有株数", p.株 + "株" + (p.売り中 ? "（うち売り注文中 " + p.売り中 + "株）" : "")], ["取得単価", kmhドル(p.買値)], ["現在値", x.末 ? kmhドル(x.末.値) + "（前の日から " + kmh率(x.末.率) + "）" : "—"], ["買った金額", kmh円(x.元)], ["評価額", kmh円(x.今額)], ["評価損益", x.損 == null ? "—" : kmh印の数(Math.round(x.損), kmh円)], ["買った日", kmh日の字(p.買った日) + "・1ドル " + Math.round(p.率 * 100) / 100 + "円"], ["手数料", p.手数 ? kmh円(p.手数) : ""], ["預り区分", p.口座]]);
+        kmh線の箱(d, p.コード, x.列, { 名: kmh米の名(p.コード), 値の字: kmhドル, 買: { 日: p.買った日, 値: p.買値 } });
         if (x.末) kmhボタン("💴 現物売（練習）", kmh要素("div", "kmh-操作", d), function () { kmh米注文へ("売", p.コード, p); }, "米の売:" + p.id).disabled = !為替 || p.株 - (p.売り中 || 0) <= 0;
       });
       var 記 = 帳.約定.filter(function (q) { return q.取引 === "買"; }).map(function (q) { return { 日: q.日, 字: "🟢 買った　" + kmh米の名(q.コード), 中: q.株 + "株 × " + kmhドル(q.値) + " ＝ " + kmh円(q.額 + q.手数), 注: q.注 }; })
@@ -1281,7 +1242,7 @@
     }
     /** その会社のドルの値の列 [{日（ニューヨークの日付）, 値, 率, 時（日本の時刻の字。その日の途中なら）}] */
     function kmh外の列(コード) {
-      return Object.keys(外.日々 || {}).sort().map(function (d) { var v = 外.日々[d][コード]; return v && v.値 > 0 ? { 日: d, 値: v.値, 率: v.率, 時: v.時 } : null; }).filter(Boolean);
+      return Object.keys(外.日々 || {}).sort().map(function (d) { var v = 外.日々[d][コード]; return v && v.値 > 0 ? { 日: d, 値: v.値, 率: v.率, 始: v.始, 時: v.時 } : null; }).filter(Boolean);
     }
     function kmhドル(n) { return "$" + (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function kmh円のめやす(親) {
@@ -1346,17 +1307,16 @@
       var 頭 = kmh要素("div", "kmh-札の頭", c);
       kmh要素("span", "", 頭, x.名);
       kmh要素("span", "kmh-小", 頭, x.コード + "・" + (x.国 === "米" ? "アメリカ（ナスダック）" : "日本（東証）"));
-      kmh紹介(c, x.コード);
+      if (!ド今) kmh紹介(c, x.コード);
       if (ド今) {
-        kmh色(kmh要素("p", "kmh-札の頭", c, kmhドル(ド今.値) + (為替 ? "（だいたい " + kmh円(ド今.値 * 為替.率) + "）" : "") + "　前の日から " + kmh率(ド今.率)), ド今.率).setAttribute("data-kmh", "ドルの値:" + x.コード);
-        kmh要素("p", "kmh-小", c, ド今.時 ? "日本の " + ド今.時 + " ごろの値段（20分ほど遅れることがある）" : "アメリカの " + kmh日の字(ド今.日, true) + " の終わりの値段");
-        if (ド.length > 1) {
-          var 窓 = ド.slice(-30);
-          kmhグラフ(c, 窓.map(function (v) { return { 日: v.日, 値: v.値, 基: null }; }), { 低: true, 説明: x.名 + " の値動きの線（ドル）" });
-          kmh目盛り2(c, [kmh日の字(窓[0].日), kmh日の字(窓[窓.length - 1].日)]);
-        }
-        kmh円のめやす(c);
+        var ド前 = ド今.率 != null ? ド今.値 / (1 + ド今.率 / 100) : null, ド差 = ド前 ? ド今.値 - ド前 : null;
+        var 値頭 = kmh値の頭(c, { 値: kmhドル(ド今.値), 率: ド今.率, 差: ド差 == null ? null : (ド差 > 0 ? "＋" : ド差 < 0 ? "−" : "") + kmhドル(Math.abs(ド差)), 時: ド今.時 ? "日本の " + ド今.時 + " ごろの値段（20分ほど遅れることがある）" : "アメリカの " + kmh日の字(ド今.日, true) + " の終わりの値段" });
+        値頭.setAttribute("data-kmh", "ドルの値:" + x.コード); if (為替) kmh要素("span", "", 値頭, "だいたい " + kmh円(ド今.値 * 為替.率));
         if (米.帳) kmh米のボタン(c, x.コード, ド今.値);
+        kmh線の箱(c, x.コード, ド, { 名: x.名, 値の字: kmhドル });
+        kmh注文の行(c, [["前の日の終わり", ド前 ? kmhドル(ド前) : ""], ["始まりの値段", ド今.始 > 0 ? kmhドル(ド今.始) : ""]]);
+        kmh円のめやす(c);
+        kmh紹介(c, x.コード);
       } else {
         kmh要素("p", "", c, "値段をここに出すのは、いま準備中。今の値段は、下の「チャート」で見られるよ。").setAttribute("data-kmh", "値段は準備中");
         if (x.国 === "米") kmh円のめやす(c);
@@ -2021,6 +1981,7 @@
           .join(" "),
       });
       箱.appendChild(s);
+      箱.縦 = Y;
       function 字(文, x, y, 印, 寄) {
         var e = kmh要素("span", "kmh-グラフの字", 箱, 文);
         if (印) e.setAttribute("data-kmh", 印);
@@ -2039,6 +2000,54 @@
         字("ここで買った", X(o.点), Y(o.点の値) + (上か ? -17 : 17), "ここで買った");
       }
       return 箱;
+    }
+    // 値動きの線の期間。持っている日だけを描く。足りない分は「いつからの分か」を字で出し、線は引かない
+    var 期間 = [["1日", 0], ["1週", 7], ["1か月", 31], ["3か月", 92], ["1年", 366]], 選んだ期間 = "1か月";
+    /** o = { 値の字(v), 名, 買: {日, 値}, 平均, 印: 大きく動いた日も出す } 。列 = [{日, 値, 率, 始, 時}]（古い順） */
+    function kmh線の箱(親, コード, 列, o) {
+      if (!列.length) return null;
+      var 外箱 = kmh要素("div", "", 親), 帯 = kmh要素("div", "kmh-期間", 外箱), 中 = kmh要素("div", "", 外箱), 末 = 列[列.length - 1], 鈕 = [];
+      外箱.setAttribute("data-kmh", "線の箱:" + コード); 帯.setAttribute("role", "group"); 帯.setAttribute("aria-label", "線の期間");
+      function 描く() {
+        中.textContent = ""; 鈕.forEach(function (b) { var 今 = b.getAttribute("data-期間") === 選んだ期間; b.classList.toggle("kmh-選んだ", 今); b.setAttribute("aria-pressed", 今 ? "true" : "false"); });
+        var 幅 = 期間.filter(function (x) { return x[0] === 選んだ期間; })[0][1], 読 = kmh要素("p", "kmh-小", 中), 窓, 始日 = new Date(Date.parse(末.日 + "T00:00:00Z") - 幅 * 864e5).toISOString().slice(0, 10), 足 = "";
+        読.setAttribute("data-kmh", "線の字:" + コード);
+        if (!幅) {
+          var 前 = 列[列.length - 2], 前値 = 末.前 || (末.率 != null ? 末.値 / (1 + 末.率 / 100) : 前 ? 前.値 : null); 窓 = [];
+          if (前値 > 0) 窓.push({ 日: 末.日, 字: "前の日の終わり", 値: 前値 });
+          if (末.始 > 0) 窓.push({ 日: 末.日, 字: "始まり", 値: 末.始 });
+          窓.push({ 日: 末.日, 字: "いちばん新しい", 値: 末.値 });
+          足 = kmh日の字(末.日) + " の分。前の日の終わり・始まり・いちばん新しい値段の点だけをつないだ線（途中の細かい動きは取れない）";
+        } else {
+          窓 = 列.filter(function (v) { return v.日 >= 始日; });
+          if (Date.parse(列[0].日 + "T00:00:00Z") - Date.parse(始日 + "T00:00:00Z") > 5 * 864e5) 足 = "持っている値段は " + 列[0].日.replace(/-/g, "/") + " から。それより前は、まだ無い（1日ごとに増えていく）";
+        }
+        if (窓.length < 2) { 読.textContent = "線にするには、まだ日数が足りない。"; kmh要素("p", "kmh-小", 中, 足).setAttribute("data-kmh", "線のいつから:" + コード); return; }
+        var 高 = 窓[0], 低 = 窓[0], 点 = null, 買 = 幅 && o.買 ? o.買 : null, 差 = (窓[窓.length - 1].値 / 窓[0].値 - 1) * 100;
+        窓.forEach(function (v, i) { if (v.値 > 高.値) 高 = v; if (v.値 < 低.値) 低 = v; if (買 && 点 == null && v.日 >= 買.日 && (i || v.日 === 買.日)) 点 = i; });
+        var まとめ = (幅 ? "この期間で " : "この日 ") + kmh率(差) + "　高い " + o.値の字(高.値) + "　低い " + o.値の字(低.値);
+        読.textContent = まとめ;
+        var g = kmhグラフ(中, 窓.map(function (v, i) { return { 日: v.日, 値: v.値, 基: 買 ? (窓[0].日 > 買.日 || (点 != null && i >= 点) ? 買.値 : null) : null }; }), { 低: true, 点: 点, 点の値: 買 ? 買.値 : null, 基を全幅: 買 ? 買.値 : null, 説明: o.名 + " の値動きの線（" + 選んだ期間 + "）" + (買 ? "。点線は買った値段" : "") });
+        g.setAttribute("data-kmh", (買 ? "持ちの線:" : "線:") + コード); g.setAttribute("data-読める", ""); g.setAttribute("data-点の数", String(窓.length));
+        if (幅 && o.印) 窓.forEach(function (v, i) { var k = 列.indexOf(v); if (k < 列.length - 30 || !kmh大きな動き(列, k).length) return; var e = kmh要素("span", "kmh-グラフの印", g); e.style.left = (i / (窓.length - 1)) * 100 + "%"; e.style.top = g.縦(v.値) + "%"; });
+        var 針 = kmh要素("span", "kmh-グラフの針", g); 針.hidden = true;
+        function 指す(ev) { var r = g.getBoundingClientRect(), i = Math.max(0, Math.min(窓.length - 1, Math.round(((ev.clientX - r.left) / r.width) * (窓.length - 1)))), v = 窓[i]; 針.hidden = false; 針.style.left = (i / (窓.length - 1)) * 100 + "%"; 読.textContent = "👉 " + (v.字 || kmh日の字(v.日, true)) + "　" + o.値の字(v.値) + (幅 && v.率 != null ? "（前の日から " + kmh率(v.率) + "）" : ""); }
+        g.addEventListener("pointerdown", 指す); g.addEventListener("pointermove", 指す); g.addEventListener("pointerleave", function () { 針.hidden = true; 読.textContent = まとめ; });
+        if (幅) kmh目盛(中, コード, 窓.map(function (v) { return v.日; })); else kmh目盛り2(中, [窓[0].字, 窓[窓.length - 1].字]);
+        if (買) kmh要素("p", "kmh-小", 中, "── 1株の値段　┄┄ 買った値段（" + o.値の字(買.値) + "）");
+        if (足) kmh要素("p", "kmh-小", 中, 足).setAttribute("data-kmh", "線のいつから:" + コード);
+      }
+      期間.forEach(function (x) { var b = kmhボタン(x[0], 帯, function () { 選んだ期間 = x[0]; 描く(); }, "期間:" + x[0]); b.setAttribute("data-期間", x[0]); 鈕.push(b); });
+      描く();
+      return 外箱;
+    }
+    /** 会社の画面の頭: 名前・コード → 大きな今の値段 → 前の日から（証券会社のアプリと同じ並び） */
+    function kmh値の頭(c, o) {
+      var 並 = kmh要素("div", "kmh-並び", c); 並.style.alignItems = "baseline";
+      kmh要素("span", "kmh-大", 並, o.値).setAttribute("data-kmh", "今の値");
+      if (o.率 != null) kmh色(kmh要素("b", "", 並, (o.差 != null ? o.差 + "（" : "") + kmh率(o.率) + (o.差 != null ? "）" : "")), o.率);
+      if (o.時) kmh要素("p", "kmh-小", c, o.時);
+      return 並;
     }
     function kmh目盛り2(親, 日々) {
       var 箱 = kmh要素("div", "kmh-目盛", 親),
@@ -2186,26 +2195,8 @@
       if (!開) return;
       var c = kmh要素("div", "本館部品-紙のカード kmh-札", 場);
       c.setAttribute("data-kmh", "持ちの札:" + p.コード);
-      if (x.列.length) {
-        var 窓 = x.列.slice(-30),
-          点 = null;
-        窓.forEach(function (v, i) {
-          if (点 == null && v.日 >= p.買った日) 点 = i;
-        });
-        if (窓[0].日 > p.買った日) 点 = null; // 買った日はこの線より前
-        var g = kmhグラフ(
-          c,
-          窓.map(function (v, i) {
-            return { 日: v.日, 値: v.値, 基: 点 == null ? (窓[0].日 > p.買った日 ? p.買値 : null) : i >= 点 ? p.買値 : null };
-          }),
-          { 低: true, 点: 点, 点の値: p.買値, 基を全幅: p.買値, 説明: p.名 + " の値動きの線。点線は買った値段" },
-        );
-        g.setAttribute("data-kmh", "持ちの線:" + p.コード);
-        kmh目盛り2(c, [kmh日の字(窓[0].日), kmh日の字(窓[窓.length - 1].日)]);
-        kmh要素("p", "kmh-小", c, "── 1株の値段　┄┄ 買った値段（" + kmh値(p.買値) + "円）");
-        kmh印の行(c, p.コード, x.列);
-      }
-      kmh要素("p", "", c, "買った金額 " + kmh円(x.買額) + " → 今 " + kmh円(x.今額));
+      kmh注文の行(c, [["保有株数", p.株 + "株" + (p.売り中 ? "（うち売り注文中 " + p.売り中 + "株）" : "")], ["取得単価", kmh値(p.買値) + "円"], ["現在値", kmh値(x.今) + "円" + (x.末 && x.末.率 != null ? "（前の日から " + kmh率(x.末.率) + "）" : "")], ["買った金額", kmh円(x.買額)], ["評価額", kmh円(x.今額)], ["評価損益", x.損 == null ? "—" : kmh印の数(Math.round(x.損), kmh円)], ["買った日", kmh日の字(p.買った日)], ["預り区分", p.口座 || "特定"]]);
+      if (x.列.length) { kmh線の箱(c, p.コード, x.列, { 名: p.名, 印: true, 値の字: function (v) { return kmh値(Math.round(v * 10) / 10) + "円"; }, 買: { 日: p.買った日, 値: p.買値 } }); kmh印の行(c, p.コード, x.列); }
       if (x.末) kmh要素("p", "kmh-小", c, kmhいつの値(x.末));
       var 目標 = kmh目標(p.種),
         線 = p.買値 * (1 + 目標 / 100),
@@ -2214,7 +2205,6 @@
         印 = kmh要素("div", "kmh-並び", c);
       if (x.今 != null && x.今 >= 線) kmh要素("span", "kmh-印 kmh-青", 印, "🎯 自分で決めた売りの線（+" + 目標 + "%）に届いた");
       if (日 >= 見直し) kmh要素("span", "kmh-印 kmh-赤", 印, "🔍 買ってから " + 日 + "日。自分で決めた見直しの日");
-      if (p.売り中) kmh要素("span", "kmh-印", 印, "⏳ 売り注文中 " + p.売り中 + "株");
       kmh要素("p", "kmh-小", c, "売りの線 " + kmh値(線) + "円（⚙ 設定で自分が決めた +" + 目標 + "%）・持って " + 日 + "日（休みの日は数えない）・" + (p.口座 || "特定"));
       kmh紹介(c, p.コード);
       if (m) kmhリンク(c, m);
