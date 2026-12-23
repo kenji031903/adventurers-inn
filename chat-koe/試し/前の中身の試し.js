@@ -45,7 +45,7 @@ let 一度 = false;
   await 閉(p, '受け渡し箱'); 今 = 'わけだけ'; await 開(p, '受け渡し箱'); await p.waitForTimeout(7500); let t = await 箱字(); 見る('受け渡し箱: 読めない時は前の中身とわけ（空と見せない）', /めも\.txt/.test(t) && !/まだ何も入っていない/.test(t), t.slice(-200)); await p.context().close();
   p = await 開く頁(); await 開(p, '受け渡し箱'); await p.waitForTimeout(7500); t = await 箱字(); 見る('受け渡し箱: 初めてで読めない時も、空と見せない', !/まだ何も入っていない/.test(t) && /見られない/.test(t), t.slice(-200));
   await p.context().close();
-  今 = 'わけだけ'; p = await 開く頁(); await p.evaluate(() => document.querySelector('.土台-札たち>[data-ページ名="知識の書庫"]').click()); await p.waitForTimeout(1800);
+  今 = 'わけだけ'; p = await 開く頁(); await p.evaluate(() => document.querySelector('.土台-左の品[data-品="知識の書庫/知識の書庫"]').click()); await p.waitForTimeout(1800);
   t = await p.evaluate(() => [...document.querySelectorAll('.sk-紙')].map(e => e.textContent).join('｜')); 見る('書庫: 読めない時に「何もない・空」と見せない', t && !/この棚は空だよ|まだ何もないよ/.test(t) && /読めなかった/.test(t), t.slice(0, 300)); await p.context().close();
   await b.close(); 鯖.close(); 口.close(); console.log(失 ? '❌ ' + 失 + '件' : '✅ 全部通った'); process.exit(失 ? 1 : 0);
 })().catch(e => { console.log('❌ 止まった', e.message.slice(0, 400)); process.exit(1); });

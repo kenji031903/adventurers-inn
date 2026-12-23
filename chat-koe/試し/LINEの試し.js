@@ -66,7 +66,7 @@ const A = 'a'.repeat(16), B = 'b'.repeat(16), C = 'c'.repeat(16), 秘 = 'ひみ�
   await 押す(p, '映す'); await p.evaluate(() => [...document.querySelectorAll('.li-選ぶ行')].find(e => /家族/.test(e.textContent)).querySelector('.li-ボ').click()); await p.waitForTimeout(300);
   見る('2人選んだ', await p.evaluate(() => Object.keys(__橋.選).length === 2)); await 写す(p, '3_選んだ');
   await 押す(p, '‹ 戻る'); const 行 = await 字(p, '.li-行'); 見る('一覧に2部屋・未読の数が出る', 行.length === 2 && /3$/.test(行[0]), 行); await 写す(p, '4_一覧');
-  見る('棒の 💬 の数にも入る', (await 字(p, '.ch-棒の数')).join() >= '4', await 字(p, '.ch-棒の数'));
+  const 戻数 = () => p.evaluate(() => (document.querySelector('.ch-頭の戻る') || { getAttribute: () => null }).getAttribute('data-未読')); 見る('部屋の ‹ の数にも入る', +(await 戻数()) >= 4, await 戻数());
   await 押す(p, '見本 花子'); await p.waitForTimeout(300); 見る('部屋に3通・日の区切り2つ', (await 字(p, '.li-泡')).length === 3 && (await 字(p, '.li-日')).length === 2); 見る('愛莉たちへの入力欄は出ていない', (await 字(p, '.ch-右')).length === 0); await 写す(p, '5_部屋');
   await p.evaluate(([A]) => { __橋.文[A].push({ id: 'a0000009', 部屋: A, 時: Date.now(), だれ: '見本 花子', 自: false, 文: 'いま着いたよ', 種: '' }); __ykLine(); }, [A]); await p.waitForTimeout(300);
   見る('開いたまま新しい文が出る', (await 字(p, '.li-泡')).pop() === 'いま着いたよ');

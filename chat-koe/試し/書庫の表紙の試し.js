@@ -26,7 +26,8 @@ const 絵 = fs.readFileSync(path.join(根, 'apple-touch-icon.png')).toString('ba
       let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const p = await ctx.newPage(); p.setDefaultTimeout(6000); const 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 300)));
-    const 書庫へ = async () => { await p.evaluate(() => { const t = document.querySelector('.土台-札たち>[data-ページ名="知識の書庫"]'); t.click(); }); await p.waitForTimeout(1500); };
+    const 書庫へ = async () => { await p.evaluate(() => { const t = document.querySelector('.土台-左の品[data-品="知識の書庫/知識の書庫"]'); t.click(); }); await p.waitForTimeout(1500); };
+    const 読み直す = async () => { await p.evaluate(() => [...document.querySelectorAll('.sk button[title="読み直す"]')].find(e => e.offsetParent).click()); await p.waitForTimeout(700); }; // いちばん小さい小窓では 右のランタンが半分かさなる
     const 名々 = 所 => p.evaluate(s => [...document.querySelectorAll(s + ' .sk-札')].map(e => e.getAttribute('data-名')), 所), 顔 = () => p.evaluate(() => document.querySelector('.土台-ページ[data-ページ="知識の書庫"]').getAttribute('data-顔')), 写す = async n => { if (先) await p.screenshot({ path: path.join(先, '表紙_' + 幅 + '_' + n + '.png') }); };
     const 押す = async (s, t) => { await p.locator(s, t ? { hasText: t } : {}).filter({ visible: true }).first().click(); await p.waitForTimeout(700); };
     await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(2600); await 書庫へ(); await 写す('1');
@@ -60,8 +61,8 @@ const 絵 = fs.readFileSync(path.join(根, 'apple-touch-icon.png')).toString('ba
       if (幅 < 900) { await p.locator('.土台-ページ[data-ページ="いっしょに書く"] .wk-戻る').click(); await p.waitForTimeout(600); 見る(N + '‹ でチャットへもどる', await p.evaluate(() => document.documentElement.hasAttribute('data-話す') && !!document.querySelector('.土台-左の品').offsetParent)); await 書庫へ(); await 押す('.sk-作る'); await p.waitForTimeout(400); await 押す('.部-選びの品', '冬の旅'); await p.locator('.土台-ページ[data-ページ="いっしょに書く"] .wk-戻る').click(); await p.waitForTimeout(600); 見る(N + '書庫から開いた時は ‹ で書庫へもどる', await p.evaluate(() => { const e = document.querySelector('.sk'); return !!e && !!e.offsetParent; })); }
       else 見る(N + '広い画面ではチャットの横に並ぶ', await p.evaluate(() => { const a = document.querySelector('.土台-話す').getBoundingClientRect(), b = document.querySelector('.土台-ページ[data-ページ="いっしょに書く"]').getBoundingClientRect(); return document.documentElement.hasAttribute('data-話す') ? b.right <= a.left + 2 : true; }), await p.evaluate(() => [innerWidth, document.documentElement.hasAttribute('data-話す')])); }
     // 索引が読めない・棚が読めない
-    門.索引 = '止'; await 書庫へ(); if (await 顔() !== '最近') await 書庫へ(); await 押す('.sk button[title="読み直す"]'); v = await 名々('.sk-札たち'); 見る(N + '索引が読めなくても、いちばん上の棚の新しい紙は出る', v[0] === '見本の絵.png' && v.includes('いちばん上の本.md'), v);
-    門.棚止 = true; await 押す('.sk button[title="読み直す"]'); v = await p.evaluate(() => document.querySelector('.sk-紙').textContent); 見る(N + '全部読めない時は「無い」と言わず、前のカードを残す', !/まだ新しい紙はない/.test(v) && /見本の絵/.test(v), v.slice(0, 200));
+    門.索引 = '止'; await 書庫へ(); if (await 顔() !== '最近') await 書庫へ(); await 読み直す(); v = await 名々('.sk-札たち'); 見る(N + '索引が読めなくても、いちばん上の棚の新しい紙は出る', v[0] === '見本の絵.png' && v.includes('いちばん上の本.md'), v);
+    門.棚止 = true; await 読み直す(); v = await p.evaluate(() => document.querySelector('.sk-紙').textContent); 見る(N + '全部読めない時は「無い」と言わず、前のカードを残す', !/まだ新しい紙はない/.test(v) && /見本の絵/.test(v), v.slice(0, 200));
     見る(N + 'まちがいなし・⚠ 配線 なし', !誤.length && !(await p.evaluate(() => /⚠ 配線/.test(document.body.innerText))), 誤); await ctx.close();
   }
   await b.close(); console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);

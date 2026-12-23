@@ -94,7 +94,9 @@
 // チャット 版84（12-23）: 招待した子の行は ゴウ・ロジ・スイ の名で。横に 中のAIの名
 // チャット 版83（12-23 けんじ「チャット欄にどんどんほかのＡＩを招待していきたい」）: 一覧に 招待した子（Gemma・Qwen・GPT-OSS）の行。押すと 招待の部屋 の面を右に出す（外の '招待'）。さがす も通る。中身と送る所は 招待の部屋.js
 // チャット 版85（12-23 20:28）: 円卓のまとめを 3人の部屋の欄にも書ける（合図 個別へ渡す の 子 に '3人の部屋'）
-土台.塊を登録({ 名前: 'チャット', 版: 'v87', 道具: ['招待', '設定', '三人', '雑談', '円卓', '裏口', 'LINE', '人柄', '席', '画面', '口', '荷物', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', 'マイク', '鍵', '小窓', '部品'], 席: 'ページ', 聞く: ['話が増えた', '返事を読む', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る', '個別へ渡す', '文書の手紙', '文書のひとこと'], 出す: ['下書きの頼み', '下書きを開く', '下書きの札を押した', 'セツナと話した', '声の会話', '質問に答える', '裏の手紙の様子', '裏の書きこみ'] }, function (道具) {
+// チャット 版88（12-23 けんじ「進捗はもういらない。その代わり、チャットのところで質問の返答が返せるように」）: 愛莉や作業机の質問を その相手の部屋に吹き出しで出し、その中で答える（中身は 塊/質問の返事.js）。
+//   まだ返していない数を 一覧のいちばん上と その部屋の上に出し、押すと その質問へ。答えの手紙は 行.渡す に覚え、もう一度送る も同じ中身で
+土台.塊を登録({ 名前: 'チャット', 版: 'v88', 道具: ['質問', '招待', '設定', '三人', '雑談', '円卓', '裏口', 'LINE', '人柄', '席', '画面', '口', '荷物', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', 'マイク', '鍵', '小窓', '部品'], 席: 'ページ', 聞く: ['話が増えた', '返事を読む', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る', '個別へ渡す', '文書の手紙', '文書のひとこと'], 出す: ['下書きの頼み', '下書きを開く', '下書きの札を押した', 'セツナと話した', '声の会話', '裏の手紙の様子', '裏の書きこみ'] }, function (道具) {
   // 版15（12-18 ケンジ「タブ2段は場所だけ取る」）: 💬MAX/🔑API/✨セツナ は、上のタブの「チャット」の席にそのまま入る（1段）。質問箱は右のタブのまま
   var 先の席 = document.createElement('div');
   var デュエット = !!(道具.画面.並び && 道具.画面.並び() === 'duet');
@@ -427,13 +429,14 @@
     if (名々.length) return { 種: '読', 字: '既読' + (Array.isArray(行.宛先) && 行.宛先.length > 1 ? ' ' + 行.宛先.filter(function (n) { return 読[n]; }).join('・') : ''), 下: 下 };
     return 下 && 下.種 !== '眠' ? { 種: '', 字: '', 下: 下 } : 途(/^(📨|⏳|💤)/) ? { 種: '届', 字: '届いた', 下: 下 } : 待.length ? { 種: '送', 字: '送信中' } : null;
   }
-  function 届きを描く(行) { var a = 行 && 泡々[行.id]; if (a && a.届き) a.届き(届き(行)); }
+  function 届きを描く(行) { var a = 行 && 泡々[行.id]; if (a && a.届き) a.届き(届き(行)); if (行 && 行.渡す) 貸し('質問', '届きが変わった', [行.id]); }
   // 届いていない分だけを、けんじの言葉はそのままに もう一度送る。早い返事はもう済んでいるので、本体（手紙）へ直に
   function もう一度送る(id) {
     var 行 = 行を引く(id); if (!行) return; var 落 = 道具.話.全部().filter(function (x) { return x.元 === id && x.落ち && !x.重なり; }); if (!落.length) return;
     var 自動 = /^🤖 /.test(行.文), 言葉 = String(行.文 || '').replace(/^🤖 /, '').replace(/^📮\s*\d+\s*通をまとめて\s*/, '').replace(/^(?:@(?:愛莉|ミスト|奈央|ヒナタ|セツナ)\s+)+/, '');
     if (行.荷 && 行.荷.length) { var 前 = 欄.欄.value.trim(); if (言葉) 欄.入れる((前 ? 前 + '\n' : '') + 言葉); 道具.知らせ.出す('写真やファイルは、もう一度付けて送ってね'); 届きを描く(行); return; }
     落.forEach(function (x) { 道具.話.直す(x.id, { 重なり: true, 落ち: 0, 文: '' }); });
+    if (行.渡す) { 答えの手紙(あての名(落[0]), String(行.渡す), id); return; } // 版87: 質問の答えは 番号の付いた同じ手紙を もう一度
     if (行の部屋(行) === 'API') { パソコンへ送る(言葉, 道具.話.前(6, 'API'), 足す('愛莉', '', { 部屋: 'API', 道: 'API', 状態: '待ち', 元: id }), { API: true, 名: '愛莉', 頭: '', 荷物: [] }); return; }
     var 名々 = []; 落.forEach(function (x) { var n = あての名(x); if (子たち.indexOf(n) < 0) n = '愛莉'; if (名々.indexOf(n) < 0) 名々.push(n); });
     名々.forEach(function (n) { 一人へ(n, 言葉, [], 自動, Array.isArray(行.宛先) && 行.宛先.length ? 行.宛先 : [n], 行.間 === '三人' ? { 番: '', 前: 三('前の話', [道具.話.全部()], []).slice(0, -1) } : null, id, true); });
@@ -465,9 +468,11 @@
     if (見え === '') { if (前) { try { 前.el.remove(); } catch (e) { } delete 泡々[行.id]; } return; }
     if (前 && 前.だれ !== だれ) { try { 前.el.remove(); } catch (e) { } delete 泡々[行.id]; 前 = null; }
     var 畳 = 相談 === 三人 && 今の道 === 'MAX' && だれ !== '知らせ' && 三('二人の', [行], false); // 版81: 3人の部屋では、2人の長い手紙と返しを見出しにたたむ
+    if (前 && 行.問) { 貸し('質問', '描く', [前.el.querySelector('.awa'), 行]); return; } // 版87: 字は変わらない。中の答える所だけ
     if (前) { 前.文を変える(文, { 紙: 行.紙, 下書き札: 行.下書き札 }); 前.待ち(行.状態 === '待ち'); if (畳) 三('たたむ', [前, 行]); return; }
-    泡々[行.id] = 道具.泡.足す(列, だれ, 文, { id: 行.id, 時: 行.時, 待ち: 行.状態 === '待ち', 荷: 行.荷, 紙: 行.紙, 下書き札: 行.下書き札, 絵: 絵の控え[行.id], 大: 大の控え[行.id], 個別へ: 相談 === 'みんな' || 相談 === 三人 ? 個別へ : null, 返信: 返信する, 円卓: デュエット ? function (だれ, 文) { 円卓へ(文); } : null, 声: (function (id) { return function (文) { var 行 = 道具.話.全部().filter(function (x) { return x.id === id; })[0]; if (行 && 読む声 && 読む声[行.だれ]) 鳴らし直す(行, 文); else 道具.声.読む(文); }; })(行.id) });
+    泡々[行.id] = 道具.泡.足す(列, だれ, 文, { id: 行.id, 時: 行.時, 待ち: 行.状態 === '待ち', 荷: 行.荷, 紙: 行.紙, 下書き札: 行.下書き札, 絵: 絵の控え[行.id], 大: 大の控え[行.id], 個別へ: 相談 === 'みんな' || 相談 === 三人 ? 個別へ : null, 返信: 行.問 ? function () { if (!貸し('質問', '答える所へ', [行.id], false)) 返信する(だれ, 行.文); } : 返信する, 円卓: デュエット ? function (だれ, 文) { 円卓へ(文); } : null, 声: (function (id) { return function (文) { var 行 = 道具.話.全部().filter(function (x) { return x.id === id; })[0]; if (行 && 読む声 && 読む声[行.だれ]) 鳴らし直す(行, 文); else 道具.声.読む(文); }; })(行.id) });
     if (泡々[行.id]) 泡々[行.id].だれ = だれ;
+    if (行.問) { 泡々[行.id].el.setAttribute('data-問', '1'); 貸し('質問', '描く', [泡々[行.id].el.querySelector('.awa'), 行]); }
     if (だれ === 'けんじ') 届きを描く(行);
     if (畳 && 泡々[行.id]) 三('たたむ', [泡々[行.id], 行]);
   }
@@ -1177,6 +1182,27 @@
     var 元 = 道具.話.足す('けんじ', String(d.文), { 部屋: '開発', 道: 'パソコン' });
     パソコンへ送る(String(d.文), 前, 道具.話.足す('愛莉', '', { 部屋: '開発', 道: 'パソコン', 状態: '待ち', 元: 元 }), { まとめて: true, 名: '愛莉', 頭: '' });
   });
+  // 版87: 質問の答え。けんじの言葉の行（見せる文）と、番号の付いた手紙（渡す文）を分ける。読むのは いつも パソコンの話す係・セツナが聞いた分は セツナへ
+  function 答えの手紙(名, 渡す, 元) {
+    var セ = 名 === 'セツナ', 部屋 = セ ? 'みんな' : '開発', 前 = 道具.話.前(4, 部屋), 待ち行 = 道具.話.足す(名, '', { 部屋: 部屋, 道: 'パソコン', 状態: '待ち', 元: 元, 宛先: セ ? ['セツナ'] : null });
+    パソコンへ送る((セ ? '【宛先: セツナ】\n' : '') + 渡す, 前, 待ち行, セ ? { まとめて: true, 名: 'セツナ', 頭: '', 宛先: ['セツナ'], セツナだけ: true } : { まとめて: true, 名: '愛莉', 頭: '' });
+  }
+  貸し('質問', '借りる', [{
+    送る: function (名, 見せる, 渡す) { var セ = 名 === 'セツナ', 元 = 道具.話.足す('けんじ', 見せる, { 部屋: セ ? 'みんな' : '開発', 道: 'パソコン', 宛先: セ ? ['セツナ'] : null }); 道具.話.直す(元, { 渡す: 渡す }); 答えの手紙(名, 渡す, 元); return 元; },
+    届き: function (id) { var 行 = 行を引く(id); return 行 ? 届き(行) : null; },
+    泡: function (id) { var a = 泡々[id]; return a && a.el && a.el.isConnected ? a.el.querySelector('.awa') : null; },
+    見えている: function () { return document.documentElement.hasAttribute('data-話す'); },
+    変わった: function () { 問の数を描く(); if (typeof 一覧を描く === 'function') 一覧を描く(); }
+  }]);
+  // まだ返していない質問の数。一覧のいちばん上と、愛莉の部屋の上（押すと その質問へ。押すたびに次へ）
+  var 問の札たち = [];
+  function 問の札() { var b = document.createElement('button'); b.type = 'button'; b.className = 'ch-問の数'; b.hidden = true; b.onclick = 次の質問へ; 問の札たち.push(b); return b; }
+  function 問の数を描く() { var n = 貸し('質問', '数', [], 0) || 0; 問の札たち.forEach(function (b) { b.hidden = !n; b.textContent = '❓ まだ返していない質問 ' + n; 道具.部品.要('span', '', b, '見る ›'); }); }
+  function 次の質問へ() {
+    var y = 貸し('質問', '次', [], null); if (!y) return; 道具.画面.ページを見せる('チャット');
+    if (相談 !== y.だれ || 今の道 !== 'MAX' || 外 || LINEの人) 窓を開く(y.だれ); if (デュエット) 見るにする('話');
+    描き直す(y.id); var e = 泡々[y.id] && 泡々[y.id].el; if (e) { e.classList.add('ch-見つけた'); setTimeout(function () { e.classList.remove('ch-見つけた'); }, 2200); }
+  }
   // 版63: いっしょに書く の窓の頼み {行:'文書:…', 文}。いつもメインの愛莉（パソコン）へ。返事の形の頭は付けない（返し方は手紙の中にある）。だれの口調で返すかも手紙の中（版65）
   道具.掲示板.聞く(道具.合図.文書の手紙, function (d) {
     if (!d || !d.文 || !/^文書:/.test(String(d.行))) return;
@@ -1532,6 +1558,7 @@
     });
     if (線('入口がいる')) 一覧の中.appendChild(線('入口', [function () { LINEを開く('選ぶ'); }]));
     裏口();
+    Array.prototype.forEach.call(箱.querySelectorAll('.ch-頭の戻る'), function (e) { if (全) e.setAttribute('data-未読', 全 > 99 ? '99+' : String(全)); else e.removeAttribute('data-未読'); }); // 下の棒が無くなったので、ほかの部屋の未読は 部屋の ‹ に
     if (数の札) { 数の札.textContent = 全 > 99 ? '99+' : String(全); 数の札.hidden = !全; }
   }
   function 三人の顔(大きさ) { var e = 三('顔', [大きさ], null); if (!e) { e = document.createElement('span'); e.className = '顔の丸'; e.textContent = '3'; } return e; }
@@ -1578,10 +1605,10 @@
     while (箱.firstChild) 右.appendChild(箱.firstChild);
     var 頭 = document.createElement('div'); 頭.className = 'ch-頭';
     var 戻 = document.createElement('button'); 戻.type = 'button'; 戻.className = 'ch-頭の戻る'; 戻.textContent = '‹'; 戻.setAttribute('aria-label', '部屋の一覧へ'); 戻.onclick = function () { 見るにする('一覧'); };
-    頭.appendChild(戻); 先の席.className = 'ch-頭の札'; 頭.appendChild(先の席); 右.insertBefore(頭, 右.firstChild);
+    頭.appendChild(戻); 先の席.className = 'ch-頭の札'; 頭.appendChild(先の席); 右.insertBefore(頭, 右.firstChild); 右.insertBefore(問の札(), 頭.nextSibling);
     一覧 = document.createElement('aside'); 一覧.className = 'ch-部屋一覧';
     var 一覧頭 = document.createElement('div'); 一覧頭.className = 'ch-一覧頭'; 一覧頭.textContent = 'チャット'; 一覧.appendChild(一覧頭);
-    var 探 = document.createElement('input'); 探.type = 'search'; 探.className = 'ch-さがす'; 探.placeholder = '🔍 話をさがす'; 探.setAttribute('aria-label', '話をさがす'); 一覧.appendChild(探); 一覧.探し = 探;
+    var 探 = document.createElement('input'); 探.type = 'search'; 探.className = 'ch-さがす'; 探.placeholder = '🔍 話をさがす'; 探.setAttribute('aria-label', '話をさがす'); 一覧.appendChild(探); 一覧.探し = 探; 一覧.appendChild(問の札()); 問の数を描く();
     var 探針 = 0; 探.addEventListener('input', function () { clearTimeout(探針); 探針 = setTimeout(一覧を描く, 200); });
     一覧の中 = document.createElement('div'); 一覧の中.className = 'ch-一覧の中'; 一覧.appendChild(一覧の中);
     箱.appendChild(一覧); 箱.appendChild(右); var 線の面 = 線('面'); if (線の面) 箱.appendChild(線の面); 線('変わったら', [一覧を描く]);

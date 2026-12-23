@@ -1904,7 +1904,8 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .ch-部屋の数{flex:0 0 auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d9433a;color:#fff;font-size:11.5px;font-weight:700;line-height:20px;text-align:center}
 .ch-探しなし{padding:16px;color:var(--薄い文字,#8a6f50);font-size:14px}
 .ch-頭{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--枠)}
-.ch-頭の戻る{flex:0 0 auto;width:40px;height:44px;border:1px solid var(--枠);border-radius:10px;background:var(--面);font-size:24px;line-height:1;color:inherit}
+.ch-頭の戻る{flex:0 0 auto;width:40px;height:44px;border:1px solid var(--枠);border-radius:10px;background:var(--面);font-size:24px;line-height:1;color:inherit;position:relative}
+.ch-頭の戻る[data-未読]::after{content:attr(data-未読);position:absolute;top:-4px;right:-5px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#d9433a;color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;text-shadow:none}
 .ch-頭の札{flex:1;min-width:0;display:flex;gap:4px}
 .ch-頭の札 .ch-先{flex:1 1 0;min-width:0;height:44px}
 .ch-見つけた{outline:3px solid #ffd27a;outline-offset:2px;border-radius:14px;transition:outline-color 1s}
@@ -2249,3 +2250,27 @@ html[data-軽く] .部-組の札[data-初]{animation:none}
 .部-組の札 .部-タイルの絵{font-size:20px}
 .部-組の札 .部-タイルの画像{width:28px;height:28px;flex:0 0 28px}
 .部-組の札 .部-タイルの字{font-size:11px;line-height:1.15;text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:keep-all;overflow-wrap:anywhere}
+
+/* 質問の返事 版1（12-23）: 吹き出しの中で質問に答える */
+html[data-一枚] .土台-話す .土台-札たち{display:none}
+html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-inset-bottom)}
+.ch-問の数{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 8px 2px;min-height:36px;padding:4px 12px;border:1.5px solid #c98a2b;border-radius:10px;background:#fff3d6;color:#5a3a12;font:inherit;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer}
+.ch-問の数[hidden]{display:none}.ch-問の数>span{flex:none;color:#9a5a10}
+.ch-duet[data-広い] .ch-右>.ch-問の数{display:none}
+.awa-行[data-問] .awa{min-width:min(230px,58vw)}
+.qh-頭{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:4px;font-size:12px;line-height:1.4;color:#8a5a1c}
+.qh-頭>b{font-size:12.5px}.qh-頭>span{color:var(--薄い文字);overflow-wrap:anywhere}
+.qh{margin-top:8px;display:grid;gap:7px;min-width:0}
+.qh-案たち{display:grid;gap:6px}.qh-案たち:empty{display:none}
+.qh-案{min-height:40px;padding:7px 11px;border:1.5px solid var(--枠);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:14px;line-height:1.4;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.qh-案[data-おすすめ]{border-color:#c98a2b;background:#fff7e4}.qh-薦{margin-left:6px;padding:1px 6px;border-radius:6px;background:#c98a2b;color:#fff;font-size:11px;white-space:nowrap}
+.qh-わけ,.qh-小{justify-self:start;min-height:30px;padding:2px 8px;border:0;border-radius:8px;background:none;color:#8a5a1c;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
+.qh-理由{font-size:13px;line-height:1.55;color:var(--薄い文字);overflow-wrap:anywhere}.qh-理由[hidden]{display:none}
+.qh-書く{display:flex;gap:6px;min-width:0}
+.qh-欄{flex:1 1 0;min-width:0;height:40px;box-sizing:border-box;padding:0 10px;border:1.5px solid var(--枠);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:16px}
+.qh-送{flex:0 0 40px;height:40px;padding:0;border:1.5px solid var(--枠);border-radius:10px;background:#f3d999;color:#5a3a12;font-size:16px;cursor:pointer}
+.qh-答え{display:grid;gap:3px;padding:8px 10px;border-radius:10px;background:#eef6ea;border-left:3px solid #4f7d5b;min-width:0}
+.qh-印{font-size:12px;font-weight:700;color:#4f7d5b}.qh-字{white-space:pre-wrap;overflow-wrap:anywhere}
+.qh-様{font-size:12px;color:var(--薄い文字)}.qh-様[data-種=読]{color:#4f7d5b;font-weight:700}
+.qh-落ち{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:#a2442f}.qh-落ち button{min-height:32px;padding:0 10px;border:1px solid currentColor;border-radius:9px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.qh-閉{font-size:12.5px;color:var(--薄い文字)}
