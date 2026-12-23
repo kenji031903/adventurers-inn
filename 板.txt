@@ -1,0 +1,5 @@
+版 http://localhost:8788/chat-koe/ → "false 412 866 2.625 false "
+            Graphics:        0                              0
+           TOTAL PSS:    78450            TOTAL RSS:   161084       TOTAL SWAP PSS:    20966
+            Graphics:        0                              0
+           TOTAL PSS:    82885            TOTAL RSS:   162020       TOTAL SWAP PSS:    20329
