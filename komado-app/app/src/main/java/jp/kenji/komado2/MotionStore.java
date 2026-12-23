@@ -33,7 +33,7 @@ final class MotionStore {
         sp = c.getSharedPreferences("komado_motion", Context.MODE_PRIVATE);
     }
 
-    static boolean okName(String n) { return n != null && n.matches("(大/)?[^/\\\\?#%]{1,60}\\.webm"); }
+    static boolean okName(String n) { return n != null && n.matches("(大/)?[^/\\\\?#%]{1,60}\\.webm|詰/(大/)?[^/\\\\?#%]{1,60}\\.mp4"); }
     private File file(String name) { return new File(dir, Uri.encode(name).replace("%", "_")); }
 
     /** しまってあればそれ、なければ宿から取る。画面の係ではない所（WebView の裏の係）から呼ぶ。同じ動画を同時に2回取らない */

@@ -1,16 +1,50 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}
-v,video{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transition:opacity .25s}
-video.今{opacity:1}
-body[data-向き="-1"] video{transform:scaleX(-1)}</style></head><body>
+video,canvas{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transition:opacity .25s}
+video.今,canvas.今{opacity:1}
+body[data-向き="-1"] video,body[data-向き="-1"] canvas{transform:scaleX(-1)}</style></head><body>
 <video id="a" muted playsinline loop preload="auto"></video><video id="b" muted playsinline loop preload="auto"></video>
+<canvas id="ca"></canvas><canvas id="cb"></canvas>
 <script>
 // 小窓のマスコット（12-21 セツナ）。昔の宿のマスコット（版173・203）と同じ決まり:
 //  6〜14秒ごとに次の動き。昼は 歩く4・立つ3・座る2・話す1・寝る1（寝るは8〜14秒）。夜（22〜7時）は寝る多め。同じ動きは続けない。
 var q = new URLSearchParams(window.__q || location.search), 頭 = q.get('k') || '', 置き場 = q.get('b') || '';
 var 比 = 0, 居る = false, 読み中 = false;
 var 動き = ['立つ', '歩く', '座る', '話す', '寝る'], 今 = '', 止め = false, 時計 = 0, 前 = null, 寝起き = false;
-var 箱 = [document.getElementById('a'), document.getElementById('b')], 表 = 0, 使える = {}, 出た = false, わけ = '';
+// 12-23 v3.2（けんじ「スマホのバッテリー消費が急激に上がった」）: 透明つきの webm は スマホの動画の回路が使えず、1日じゅう計算でほどいていた。
+//   宿に「詰め」（上に色・下に透明の濃さを並べた ふつうの mp4。絵/動く服/詰/）があれば それを回路でほどき、絵の回路（WebGL）で合わせて canvas に出す。無い服・合わせられない端末は 今までの webm
+//   箱 = { v: 今つかう動画, 見: 見せる物（webm は video そのもの、詰めは canvas）, 筆 }
+function 箱を作る(vid, cid) { var w = document.getElementById(vid), c = document.getElementById(cid), p = document.createElement('video'); p.muted = true; p.playsInline = true; p.loop = true; p.preload = 'auto'; return { w: w, p: p, c: c, 筆: c.getContext('2d'), v: w, 見: w, 刻: 0 }; }
+var 機 = null, 機だめ = false;
+function 合わせ機() {
+  if (機 || 機だめ) return 機;
+  try {
+    var c = document.createElement('canvas'), g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+    if (!g) { 機だめ = true; return null; }
+    var x = g.getExtension('WEBGL_debug_renderer_info'), 名 = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER));
+    if (q.get('g') !== '1' && /swiftshader|llvmpipe|software/i.test(名)) { 機だめ = true; return null; }
+    var 段 = function (t, 文) { var o = g.createShader(t); g.shaderSource(o, 文); g.compileShader(o); return o; }, p = g.createProgram();
+    g.attachShader(p, 段(g.VERTEX_SHADER, 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'));
+    g.attachShader(p, 段(g.FRAGMENT_SHADER, 'precision highp float;varying vec2 v;uniform sampler2D t;uniform float h;void main(){float y=clamp(v.y,h,1.-h)*.5;vec3 c=texture2D(t,vec2(v.x,y)).rgb;float a=clamp((texture2D(t,vec2(v.x,y+.5)).g-.012)/.98,0.,1.);gl_FragColor=vec4(min(c,vec3(a)),a);}'));
+    g.bindAttribLocation(p, 0, 'a'); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) { 機だめ = true; return null; } g.useProgram(p);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    g.bindTexture(g.TEXTURE_2D, g.createTexture()); [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER].forEach(function (k) { g.texParameteri(g.TEXTURE_2D, k, g.LINEAR); }); [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T].forEach(function (k) { g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE); });
+    var 縁 = g.getUniformLocation(p, 'h'), 確か = false, 我 = { 描く: function (b) {
+      var v = b.v, w = v.videoWidth, h = v.videoHeight / 2; if (!w || v.readyState < 2) return false;
+      if (b.c.width !== w || b.c.height !== h) { b.c.width = w; b.c.height = h; } if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
+      g.viewport(0, 0, w, h); g.uniform1f(縁, 1 / v.videoHeight); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, v); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+      if (!確か) { var a = new Uint8Array(w * h * 4), 濃 = 0, 透 = 0; g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, a); for (var i = 3; i < a.length; i += 148) { if (a[i] > 230) 濃++; else if (a[i] < 12) 透++; } if (濃 < a.length / 148 * .02 || 透 < a.length / 148 * .05 || g.getError()) return false; 確か = true; }
+      b.筆.clearRect(0, 0, w, h); b.筆.drawImage(c, 0, c.height - h, w, h, 0, 0, w, h); return true;
+    } };
+    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (機 === 我) webmへ(); });
+    return (機 = 我);
+  } catch (e) { 機だめ = true; return null; }
+}
+// 合わせられなくなった: 今の動きを webm で出し直す（出ている絵は、出るまで残る）
+function webmへ() { if (機だめ) return; 機だめ = true; 機 = null; if (今 || 読み中) 見せる(今 || '立つ', function (ok) { if (!ok) { 時計 = setTimeout(次, 3000); } }); }
+// 新しいこまが来た時だけ描く
+function 描き続ける(b) { var 番 = ++b.刻; (function 一(初) { if (b.刻 !== 番 || b.見 !== b.c) return; if (!初) { try { if (!合わせ機() || !機.描く(b)) { if (b.v.readyState >= 2) { webmへ(); return; } } } catch (e) { webmへ(); return; } } if (b.v.requestVideoFrameCallback) b.v.requestVideoFrameCallback(function () { 一(false); }); else setTimeout(function () { requestAnimationFrame(function () { 一(false); }); }, 40); })(true); }
+var 箱 = [箱を作る('a', 'ca'), 箱を作る('b', 'cb')], 表 = 0, 使える = {}, 出た = false, わけ = '';
 // 12-21 v2.3: 出せないときは わけ を小窓に返す（吹き出しで出る）。20秒たっても1つも出ないときも
 var 誤り = { 1: '読みこみを止められた', 2: '動画を取りに行けない（電波）', 3: 'この端末で動画をほどけない', 4: 'この端末で読めない形の動画' };
 var 言った = false;
@@ -18,11 +52,21 @@ function 出せない(w) { if (出た || 言った) return; 言った = true; tr
 setTimeout(function () { if (!出た) 出せない(わけ || '20秒たっても動画が読めない'); }, 20000);
 // 12-22 v2.9: 動画は小窓（MotionStore）が宿から取って端末にしまい、ここへ渡す。まるごと受けてから流すので、途中で止まらない。
 //   404 = その動きは無い（もう選ばない）。ほか（本人確認がまだ・電波）は、少しおいてまた取りに行く
-var 中身 = {};
+var 中身 = {}, 詰め無し = {};
 function 取る(m) {
+  if (合わせ機() && !詰め無し[m]) {
+    var 詰印 = '詰' + 置き場 + m; if (中身[詰印]) return Promise.resolve(中身[詰印]);
+    return fetch(置き場.replace('/m/', '/m/' + encodeURIComponent('詰') + '/') + encodeURIComponent(頭 + m + '.mp4')).then(function (r) {
+      if (r.ok) return r.blob().then(function (b) { return (中身[詰印] = { 詰: true, 住所: URL.createObjectURL(new Blob([b], { type: 'video/mp4' })) }); });
+      詰め無し[m] = true; return ふつうを取る(m); // 詰めの無い服・まだ作られていない動き
+    }, function () { return ふつうを取る(m); });
+  }
+  return ふつうを取る(m);
+}
+function ふつうを取る(m) {
   var 印 = 置き場 + m; if (中身[印]) return Promise.resolve(中身[印]);
   return fetch(置き場 + encodeURIComponent(頭 + m + '.webm')).then(function (r) {
-    if (r.ok) return r.blob().then(function (b) { return (中身[印] = URL.createObjectURL(b.type ? b : new Blob([b], { type: 'video/webm' }))); });
+    if (r.ok) return r.blob().then(function (b) { return (中身[印] = { 住所: URL.createObjectURL(b.type ? b : new Blob([b], { type: 'video/webm' })) }); });
     return r.text().then(function (t) { throw { 無い: r.status === 404, わけ: t }; });
   }, function () { throw { わけ: '動画を取りに行けない' }; });
 }
@@ -39,27 +83,28 @@ function 選ぶ() {
 var 頼み番 = 0;
 function 見せる(m, 次へ) {
   var 番 = ++頼み番; 読み中 = true;
-  取る(m).then(function (住所) {
+  取る(m).then(function (品) {
     if (番 !== 頼み番) return;
-    var v = 箱[1 - 表];
+    var 裏 = 箱[1 - 表], v = 品.詰 ? 裏.p : 裏.w; if (裏.v !== v) try { 裏.v.pause(); } catch (e) { } 裏.v = v; 裏.見.classList.remove('今'); 裏.見 = 品.詰 ? 裏.c : 裏.w; 裏.刻++;
     v.onloadeddata = function () {
-      v.onloadeddata = null; if (!止め) v.play().catch(function () { });
+      v.onloadeddata = null; if (品.詰) { try { if (!機 || !機.描く(裏)) { 機だめ = true; 機 = null; 見せる(m, 次へ); return; } } catch (e) { 機だめ = true; 機 = null; 見せる(m, 次へ); return; } 描き続ける(裏); }
+      if (!止め) v.play().catch(function () { });
       // v3.0: 広がる時は 枠が先・絵が後。せばまる時は 絵が先・枠が後。どの瞬間も、出ている絵は枠の中に全部入る
-      var 新比 = v.videoWidth / Math.max(1, v.videoHeight), 広がる = 新比 > 比 + 0.01; 比 = 新比;
+      var 新比 = v.videoWidth / Math.max(1, 品.詰 ? v.videoHeight / 2 : v.videoHeight), 広がる = 新比 > 比 + 0.01; 比 = 新比;
       if (広がる || !出た) { 枠を伝える(); setTimeout(絵が出たら, 出た ? 80 : 0); } else 絵が出たら(function () { setTimeout(枠を伝える, 280); });
       // 新しい動きの1こま目が 本当に描けてから入れ替える（読めただけで替えると、遅い時に一瞬だれもいなくなる）
       function 絵が出たら(後) { var 済 = false, f = function () { if (済) return; 済 = true; 入れ替え(); if (typeof 後 === 'function') 後(); }; if (!止め && v.requestVideoFrameCallback) { v.requestVideoFrameCallback(function () { requestAnimationFrame(f); }); setTimeout(f, 500); } else f(); }
       function 入れ替え() {
         if (番 !== 頼み番) return; // もう次の動きを頼まれている
         読み中 = false;
-        箱[表].classList.remove('今'); v.classList.add('今'); var 古 = 箱[表]; 表 = 1 - 表;
-        setTimeout(function () { if (箱[表] !== 古) 古.pause(); }, 300);
+        箱[表].見.classList.remove('今'); 裏.見.classList.add('今'); var 古 = 箱[表]; 表 = 1 - 表;
+        setTimeout(function () { if (箱[表] !== 古) 古.v.pause(); }, 300);
         出た = true; try { KomadoMascot.ready(); } catch (e) { }
         今 = m; 次へ && 次へ(true);
       }
     };
-    v.onerror = function () { v.onerror = null; if (番 !== 頼み番) return; 読み中 = false; わけ = 誤り[v.error && v.error.code] || '動画のまちがい'; 使える[m] = false; 次へ && 次へ(false); };
-    v.src = 住所; v.load();
+    v.onerror = function () { v.onerror = null; if (番 !== 頼み番) return; if (品.詰) { 詰め無し[m] = true; 見せる(m, 次へ); return; } 読み中 = false; わけ = 誤り[v.error && v.error.code] || '動画のまちがい'; 使える[m] = false; 次へ && 次へ(false); };
+    v.src = 品.住所; v.load();
   }).catch(function (e) {
     if (番 !== 頼み番) return; 読み中 = false;
     わけ = e && e.わけ || String(e); if (e && e.無い) 使える[m] = false; 次へ && 次へ(false, !(e && e.無い));
@@ -79,12 +124,22 @@ function 次() {
     var 長さ = m === '寝る' ? 8000 + Math.random() * 6000 : 6000 + Math.random() * 8000;
     if (m === '寝る' && (new Date().getHours() >= 22 || new Date().getHours() < 7)) 長さ = 16000 + Math.random() * 14000;
     if (m === '歩く') { var 向き = 1; try { 向き = KomadoMascot.walk(Math.round(長さ)); } catch (e) { } window.__face(向き); }
+    if (節電) { 時計 = setTimeout(function () { ひと休み(m); }, Math.min(長さ, 7000)); return; }
     時計 = setTimeout(次, 長さ);
   });
 }
+// v3.2 節電（⚙ 小窓の「🔋 節電」・スマホの省電力・電池20％から）: 少し動いたら、くり返しの終わりで止まって 25〜45秒 じっとする。その間は1回も描かない
+var 節電 = false, 休み中 = false;
+function ひと休み(m) {
+  if (止め) return; if (!節電) { 次(); return; }
+  if (m === '歩く') { 見せる('立つ', function (ok) { if (ok) 時計 = setTimeout(function () { ひと休み('立つ'); }, 1500); else 時計 = setTimeout(次, 3000); }); return; }
+  var v = 箱[表].v, 残り = v.duration > 0 ? (v.duration - v.currentTime) * 1000 - 60 : 0;
+  時計 = setTimeout(function () { if (止め) return; 休み中 = true; v.pause(); 時計 = setTimeout(function () { 休み中 = false; 次(); }, 25000 + Math.random() * 20000); }, Math.max(0, Math.min(残り, 12000)));
+}
+window.__eco = function (b) { b = !!b; if (b === 節電) return; 節電 = b; if (!b && 休み中 && !止め) { 休み中 = false; clearTimeout(時計); 箱[表].v.play().catch(function () { }); 時計 = setTimeout(次, 3000); } };
 window.__face = function (d) { document.body.setAttribute('data-向き', d < 0 ? '-1' : '1'); };
-window.__pause = function () { 止め = true; clearTimeout(時計); 箱.forEach(function (v) { v.pause(); }); };
-window.__resume = function () { if (!止め) return; 止め = false; 枠を伝える(); 箱[表].play().catch(function () { }); 時計 = setTimeout(次, 2000); };
+window.__pause = function () { 止め = true; clearTimeout(時計); 休み中 = false; 箱.forEach(function (b) { b.v.pause(); }); };
+window.__resume = function () { if (!止め) return; 止め = false; 枠を伝える(); 箱[表].v.play().catch(function () { }); 時計 = setTimeout(次, 2000); };
 window.__wake = function () { if (今 === '寝る') { clearTimeout(時計); 見せる('立つ', function () { 時計 = setTimeout(次, 6000); }); } };
 function 始める() { 見せる('立つ', function (ok, また) { if (!ok) { clearTimeout(時計); if (また) 時計 = setTimeout(始める, 15000); else 次(); return; } 時計 = setTimeout(次, 4000 + Math.random() * 4000); }); }
 // メニューの間（b）は歩かない。歩いている途中なら、その場で立つ

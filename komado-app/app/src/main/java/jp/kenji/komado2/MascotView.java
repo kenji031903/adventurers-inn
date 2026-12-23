@@ -58,7 +58,7 @@ final class MascotView extends FrameLayout {
         if (breath == null) {
             breath = ObjectAnimator.ofFloat(still, "scaleY", 1f, 1.025f);
             breath.setDuration(1900); breath.setRepeatCount(ValueAnimator.INFINITE); breath.setRepeatMode(ValueAnimator.REVERSE);
-            breath.setInterpolator(new AccelerateDecelerateInterpolator());
+            final AccelerateDecelerateInterpolator ad = new AccelerateDecelerateInterpolator(); breath.setInterpolator(t -> Math.round(ad.getInterpolation(t) * 24) / 24f); // v3.2 電池: 1秒60回でなく12回だけ描き替える（動きの幅は同じ）
         }
         post(() -> { if (getHeight() > 0) still.setMaxWidth(Math.round(getHeight() * 1.1f)); still.setPivotX(still.getWidth() / 2f); still.setPivotY(still.getHeight()); if (!breath.isStarted() && motion == null) breath.start(); });
     }
@@ -129,15 +129,15 @@ final class MascotView extends FrameLayout {
                 android.net.Uri u = q.getUrl(); String path = u.getPath() == null ? "" : u.getPath();
                 String name = "komado.invalid".equals(u.getHost()) && path.startsWith("/m/") ? path.substring(3) : null;
                 if (!MotionStore.okName(name)) return answer(404, "なし", null);
-                try { return answer(200, "OK", new java.io.FileInputStream(store.get(name))); }
+                try { return answer(200, "OK", new java.io.FileInputStream(store.get(name)), name.endsWith(".mp4") ? "video/mp4" : "video/webm"); }
                 catch (MotionStore.No e) { return answer(e.status, e.getMessage(), null); }
                 catch (Exception e) { return answer(500, "端末から読めない", null); }
             }
-            @Override public void onPageFinished(WebView v, String url) { if (v != motion) return; pageDone = true; if (paused) pauseBreath(true); if (staying) v.evaluateJavascript("window.__stay&&__stay(true)", null); }
+            @Override public void onPageFinished(WebView v, String url) { if (v != motion) return; pageDone = true; if (paused) pauseBreath(true); if (staying) v.evaluateJavascript("window.__stay&&__stay(true)", null); if (eco) v.evaluateJavascript("window.__eco&&__eco(true)", null); }
         });
         addView(w, new LayoutParams(stageW > 0 ? stageW : ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL));
         motion = w;
-        String q = "?k=" + android.net.Uri.encode(key) + "&b=" + android.net.Uri.encode(dir);
+        String q = "?k=" + android.net.Uri.encode(key) + "&b=" + android.net.Uri.encode(dir) + (BuildConfig.DEBUG ? "&g=1" : ""); // g=1: 試しの機械（絵の回路が無い）でも詰めを合わせる
         String html;
         try (java.io.InputStream in = getContext().getAssets().open("mascot.html")) {
             java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
@@ -148,21 +148,30 @@ final class MascotView extends FrameLayout {
         w.loadDataWithBaseURL(PAGE, html, "text/html", "utf-8", null);
     }
 
-    private static android.webkit.WebResourceResponse answer(int status, String why, java.io.InputStream in) {
+    private static android.webkit.WebResourceResponse answer(int status, String why, java.io.InputStream in) { return answer(status, why, in, "video/webm"); }
+    private static android.webkit.WebResourceResponse answer(int status, String why, java.io.InputStream in, String type) {
         java.util.Map<String, String> h = new java.util.HashMap<>(); h.put("Cache-Control", "no-store");
         if (in == null) return new android.webkit.WebResourceResponse("text/plain", "utf-8", status, "NG", h, new java.io.ByteArrayInputStream(why.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        return new android.webkit.WebResourceResponse("video/webm", null, status, "OK", h, in);
+        return new android.webkit.WebResourceResponse(type, null, status, "OK", h, in);
     }
 
     /** 宿に入れた時に呼ぶ: まだ動画が出せていなければ、待たずにもう一度取りに行く */
     void retry() { if (motion != null && pageDone && !readyOnce) motion.evaluateJavascript("window.__retry&&__retry()", null); }
+
+    /** v3.2 節電: 動く子は ときどきだけ動く。止まった絵は息をしない */
+    private boolean eco;
+    void eco(boolean b) {
+        if (b == eco) return; eco = b;
+        if (motion != null) { if (pageDone) motion.evaluateJavascript("window.__eco&&__eco(" + b + ")", null); }
+        else if (breath != null && !paused) { if (b) breath.pause(); else breath.resume(); }
+    }
 
     /** 見えない間は止める（電池）。動く子のときは動画も止める */
     void pauseBreath(boolean p) {
         if (paused == p && !(p && pageDone && motion != null && !stopped)) return;
         paused = p; stopped = p && pageDone;
         if (motion != null) { if (!pageDone) return; motion.evaluateJavascript(p ? "window.__pause&&__pause()" : "window.__resume&&__resume()", null); if (p) motion.onPause(); else motion.onResume(); return; }
-        if (breath == null) return; if (p) breath.pause(); else breath.resume();
+        if (breath == null) return; if (p || eco) breath.pause(); else breath.resume();
     }
 
     /** 向き（歩く向き）。1 = 右、-1 = 左 */

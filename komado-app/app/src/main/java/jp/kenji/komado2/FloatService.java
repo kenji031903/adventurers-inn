@@ -94,9 +94,29 @@ public final class FloatService extends Service {
         buildLantern();
         login = new LoginKeep(this);
         registerReceiver(screenOn, new android.content.IntentFilter(Intent.ACTION_USER_PRESENT)); // 画面のロックを外した時
+        android.content.IntentFilter pf = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF); pf.addAction(Intent.ACTION_SCREEN_ON); pf.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+        pf.addAction(Intent.ACTION_BATTERY_LOW); pf.addAction(Intent.ACTION_BATTERY_OKAY); pf.addAction(Intent.ACTION_POWER_CONNECTED); pf.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        registerReceiver(power, pf); checkEco();
         login.restoreThen(() -> { refreshNote(); web.loadUrl(BuildConfig.INN_URL); }); // 閉じても、ログインの印を戻してから宿を開く
     }
     private LoginKeep login;
+
+    // ---------- v3.2 電池（12-23 けんじ「スマホのバッテリー消費が急激に上がった」）: 画面が消えている間は動く子も止める。
+    //   節電（⚙ 小窓の「🔋 節電」か、スマホの省電力か、充電していなくて20％以下）の間は、動く子は ときどきだけ動く
+    private boolean screenOff;
+    private final android.content.BroadcastReceiver power = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            String a = i.getAction();
+            if (Intent.ACTION_SCREEN_OFF.equals(a) || Intent.ACTION_SCREEN_ON.equals(a)) { screenOff = Intent.ACTION_SCREEN_OFF.equals(a); if (screenOff) stopWalk(); mascotState(lastFloats); Log.i(TAG, "KOMADO_SCREEN " + (screenOff ? "off" : "on")); }
+            checkEco();
+        }
+    };
+    private void checkEco() {
+        boolean e = prefs.eco(), save = false, low = false;
+        try { save = ((android.os.PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode(); } catch (Exception ignored) { }
+        try { android.os.BatteryManager b = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE); int p = b.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY); low = p > 0 && p <= 20 && !b.isCharging(); } catch (Exception ignored) { }
+        boolean on = e || save || low; if (mascot != null) mascot.eco(on); Log.i(TAG, "KOMADO_ECO " + on + " (" + e + " " + save + " " + low + ")");
+    }
 
     @Override public int onStartCommand(Intent i, int flags, int startId) {
         if (i != null && i.getBooleanExtra("picked", false)) return START_REDELIVER_INTENT; // 選んだ写真を読む許しを受けとるだけ（PickActivity）
@@ -206,6 +226,7 @@ public final class FloatService extends Service {
         if (tts != null) try { tts.shutdown(); } catch (Exception ignored) { }
         listenStop();
         try { unregisterReceiver(screenOn); } catch (Exception ignored) { }
+        try { unregisterReceiver(power); } catch (Exception ignored) { }
         CookieManager.getInstance().flush();
         self = null;
         for (View v : new View[]{webBox, lantern, mascot, bubble}) { try { if (v != null && v.isAttachedToWindow()) wm.removeView(v); } catch (Exception ignored) { } }
@@ -655,6 +676,7 @@ public final class FloatService extends Service {
             }
         });
     }
+    private long walkAt;
     private void startWalk(int dir, int ms) {
         stopWalk();
         if (panelOpen || fullMode || mascot.getVisibility() != View.VISIBLE || dodgeFromY != Integer.MIN_VALUE) return;
@@ -665,7 +687,8 @@ public final class FloatService extends Service {
         walker.addUpdateListener(a -> {
             if (!mascot.isAttachedToWindow()) return;
             int nx = clamp(x0 + Math.round(dist * (float) a.getAnimatedValue()), 0, Math.max(0, areaW() - w));
-            if (nx != mascotLp.x) { mascotLp.x = nx; mascotCx = nx + w / 2f; wm.updateViewLayout(mascot, mascotLp); }
+            long t = SystemClock.uptimeMillis(); if (nx != mascotLp.x && (t - walkAt >= 38 || a.getAnimatedFraction() >= 1f)) { walkAt = t; mascotLp.x = nx; // v3.2 窓を動かすのは1秒24回まで（絵のこま数と同じ。前は60〜120回）
+                mascotCx = nx + w / 2f; wm.updateViewLayout(mascot, mascotLp); }
         });
         walker.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator a) { saveMascotXY(); } });
         walker.start();
@@ -737,6 +760,7 @@ public final class FloatService extends Service {
         if ("mascot".equals(k) || "mascotImage".equals(k)) { mascot.setBitmapAndStart(cachedMascot()); refreshMascotImage(); }
         if ("mascotScale".equals(k)) scaleFromInn();
         if ("mascotMotion".equals(k)) applyMotion();
+        if ("eco".equals(k)) checkEco();
         if ("mascotShown".equals(k)) showFloats(!panelOpen && !fullMode);
     }
 
@@ -824,10 +848,12 @@ public final class FloatService extends Service {
 
     /** v3.0: マスコットが見えるか・動画を回すかを決めるのはここだけ。見えている間は止めない
      *  （前はメニューの間、見えているのに動画の頁を止めていた。寝ている子にさわると枠だけ立った幅に縮み、止まった寝姿がその細い枠で切れていた） */
+    private boolean lastFloats = true;
     private void mascotState(boolean floats) {
+        lastFloats = floats;
         boolean menu = panelOpen && !fullMode && !picking && !hidden && "メニュー".equals(panelKind), on = (floats || menu) && !fullMode && prefs.mascotShown();
         mascot.setVisibility(on ? View.VISIBLE : View.GONE);
-        mascot.pauseBreath(!on); mascot.stay(menu); // メニューの間は歩かせない（その場で足ぶみになるので）
+        mascot.pauseBreath(!on || screenOff); mascot.stay(menu); // メニューの間は歩かせない（その場で足ぶみになるので）
     }
 
     // ---------- v3.0 写真やファイルを選ぶ間（12-22 ケンジ「チャットの方が最前面になっちゃってるから、画像とかを入れるのがやりづらい。一回縮めなきゃいけない」）

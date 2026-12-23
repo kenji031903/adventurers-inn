@@ -14,14 +14,14 @@ put() { cdp chat-koe "YadoKomado.setSetting('$1',JSON.stringify($2))" >/dev/null
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell "echo '_ --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome
 say "Android $(adb shell getprop ro.build.version.release) / 芯 $(adb shell nproc)"; hakaru 何もしない 20
-adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8788/chat-koe/index.html; sleep 12 # 入った印をもらう
-for q in 'k=止' 'k=透' 'k=詰' 'k=詰&h=12'; do E=$(node -e "console.log(encodeURI('http://localhost:8788/karu_tmp/karu.html?$q'))"); adb shell "am force-stop com.android.chrome; am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d '$E'" ; sleep 12
-  adb forward tcp:9333 localabstract:chrome_devtools_remote >/dev/null; timeout 15 node .github/karu/media.js 9333 karu.html >> $T; adb exec-out screencap -p > "$O/${q//[=&]/_}.png"; a=$(timeout 10 node .github/cdp.js 9333 karu.html 'こま()'); hakaru "4本 $q"; say "  こま $a → $(timeout 10 node .github/cdp.js 9333 karu.html 'こま()')"; done
-adb shell am force-stop com.android.chrome
+# （Chrome での4本くらべは 12-23 の1回目で済み。karu-a の前の結果: 透明つき webm = VpxVideoDecoder（計算）、詰め = MediaCodecVideoDecoder（回路））
 adb install -r -g $O/komado2-debug-mihon.apk; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb logcat -c; adb shell am start -W -n $P/.MainActivity; for t in $(seq 1 40); do adb logcat -d | grep -q KOMADO_WARM && break; sleep 1; done; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 5
 put mascot "'セツナ'"; put mascotMotion "''"; sleep 5; hakaru "小窓 止まった絵" 30
 put mascotShown false; sleep 3; hakaru "小窓 マスコットなし（宿だけ裏にいる）" 30; put mascotShown true
 put mascotMotion "'セツナ_'"; sleep 15; timeout 15 node .github/karu/media.js 9222 '!chat-koe' >> $T; hakaru "小窓 動く子" 60
+adb exec-out screencap -p > $O/動く子.png; adb logcat -d | grep -E "KOMADO_(MOTION|STORE|ECO)" | tail -12 | cut -c1-160 >> $T
+for m in 歩く 座る 寝る 話す 立つ; do cdp komado.invalid "(clearTimeout(時計),見せる('$m',function(){}),1)" > /dev/null; sleep 4; adb exec-out screencap -p > $O/動き_$m.png; say "$m $(cdp komado.invalid "今+' '+箱[表].見.tagName+' '+箱[表].v.videoWidth+'x'+箱[表].v.videoHeight+' '+箱[表].v.paused")"; done; cdp komado.invalid "(次(),1)" >/dev/null
+put eco true; sleep 45; hakaru "小窓 動く子・節電" 60; adb exec-out screencap -p > $O/節電.png; put eco false; sleep 3; cdp komado.invalid "'節電 '+節電" >> $T
 adb shell input keyevent KEYCODE_SLEEP; sleep 5; hakaru "小窓 動く子・画面を消した" 30; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 3
 adb shell am start -W -n $P/.MainActivity; sleep 15; adb exec-out screencap -p > $O/宿.png; timeout 15 node .github/karu/media.js 9222 chat-koe >> $T; hakaru "宿をまるごと開いた" 30
 rm -rf karu_tmp; adb logcat -d -s KOMADO:V AndroidRuntime:E > $O/logcat.txt; true
