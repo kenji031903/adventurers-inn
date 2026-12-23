@@ -237,7 +237,7 @@
     var 開いている = function () {
       if (根.hasAttribute('data-話す')) return true;
       var m = document.querySelector('.土台-メニュー'); if (m && !m.hidden) return true;
-      return !!document.querySelector('[data-窓]:not([hidden])');
+      return !!document.querySelector('[data-窓]:not([hidden]),body>.部-選び'); // 版29: 選ぶ札（「何を作る？」など）だけが出ている間も 小窓は開いたまま
     };
     // 版27（12-23 電池）: 小窓を閉じている間は、宿を休ませる（土台の「宿の休み」）。開く・全画面になる（data-小窓 が外れる）時は その場で起こす
     var 出ていない = function () { return 根.hasAttribute('data-小窓') && !温め中 && !開いている(); }, 休みを見る = function () { if (出ていない()) 道具.小窓.休み.閉じた(出ていない); else 道具.小窓.休み.起きる(); };
@@ -282,6 +282,7 @@
     札を知らせる();
     new MutationObserver(見張る).observe(根, { attributes: true, attributeFilter: ['data-話す'] });
     new MutationObserver(見張る).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+    new MutationObserver(function (a) { if (a.some(function (x) { return Array.prototype.some.call(x.removedNodes, function (n) { return n.classList && n.classList.contains('部-選び'); }); })) 見張る(); }).observe(document.body, { childList: true });
     // 版26（12-23 けんじ「移動した位置になるように」）: 灯の高さは1つの値。宿の中で指で動かした時だけ、その場でアプリへ渡す
     //   （前は閉じるたびに宿の灯の高さを測って返していたので、⚙ を先に開いた時などに 古い高さへ戻ることがあった）
     window.__ykAkari = function (y, 全) { var l = 灯(); if (l && l.高さにする && y != null) l.高さにする(y, 全); return true; };

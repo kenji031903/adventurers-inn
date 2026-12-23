@@ -14,7 +14,7 @@
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v20', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v21', 道具: ['部品'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -326,7 +326,7 @@
     札を閉じる(); o = o || {};
     var 中央 = o.所 === 'まん中', 出た時 = 中央 ? Infinity : 0, 押した時 = 0, 地 = 中央 ? 要('div', '部-選びの地', document.body) : null;
     var 札 = 要('div', '部-選び', document.body); 札.地 = 地; 札.setAttribute('role', 'dialog'); if (o.題) { 要('div', '部-選びの題', 札, o.題); 札.setAttribute('aria-label', o.題); }
-    if (o.色) 札.setAttribute('data-色', o.色); if (中央) 札.setAttribute('data-所', 'まん中');
+    if (o.色) 札.setAttribute('data-色', o.色); if (o.左) 札.setAttribute('data-左', ''); if (中央) 札.setAttribute('data-所', 'まん中');
     var 列 = 要('div', '部-選びの列', 札), 様 = null;
     if (中央) { // 押し始めが 画面に出てから0.35秒より後の押しただけを受ける（端末が重くて出るのが遅れても、待ちきれずにもう1度押した指で閉じない）
       requestAnimationFrame(function () { requestAnimationFrame(function () { 出た時 = performance.now(); }); });
@@ -337,11 +337,12 @@
     function 候補を替える(a) {
       列.textContent = '';
       (a || []).forEach(function (x) {
+        if (x.見出し) { 要('div', '部-選びの見出し', 列, x.見出し); return; } // 版19: 候補の間の小さな見出し
         var b = 要('button', '部-選びの品' + (x.小 ? ' 部-選びの小' : ''), 列); b.type = 'button'; if (x.今) b.setAttribute('aria-pressed', 'true');
         if (x.印) Object.keys(x.印).forEach(function (k) { b.setAttribute(k, x.印[k]); });
         if (x.絵) { var im = 要('img', '', b); im.alt = ''; im.src = x.絵; } else if (x.字) 要('span', '部-選びの字', b, x.字);
         要('span', '部-選びの名', b, x.名);
-        b.onclick = function (ev) { ev.stopPropagation(); if (!o.残す || x.閉じる) 札を閉じる(); if (o.選んだ) o.選んだ(x.名); };
+        b.onclick = function (ev) { ev.stopPropagation(); if (!o.残す || x.閉じる) 札を閉じる(); if (o.選んだ) o.選んだ(x.名, x); };
       });
     }
     候補を替える(o.候補);

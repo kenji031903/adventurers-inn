@@ -1687,6 +1687,9 @@ button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2
 .部-選び[data-所="まん中"] .部-選びの列{gap:6px}
 .部-選び[data-所="まん中"] .部-選びの品{justify-content:center;border-color:var(--枠);background:var(--差し色2)}
 .部-選び[data-所="まん中"] .部-選びの小{align-self:center;min-height:40px;padding:4px 18px;font-size:13px;opacity:.85}
+.部-選び[data-所="まん中"][data-左] .部-選びの品:not(.部-選びの小){justify-content:flex-start;padding-left:14px}
+.部-選び[data-左] .部-選びの名{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.部-選びの見出し{margin:6px 4px 0;font-size:12px;font-weight:700;color:var(--薄い文字)}
 .部-選びの様子{font-size:12px;line-height:1.5;min-height:1.5em}
 .部-選び[data-色="夜"]{--面:#2a1626;--枠:#f6b8cf4d;--差し色:#ff9ec0;--差し色2:#ffffff14;--薄い文字:#e8cbd8;--床:#ffffff1f;color:#fff5f8;background:var(--面);border:1px solid var(--枠)}
 .部-選び[data-色="夜"] .部-選びの品[aria-pressed="true"]{border-color:var(--差し色);background:var(--差し色2)}
