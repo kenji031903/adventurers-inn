@@ -8,12 +8,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: fuda, api: 34, moto: "" }
           - { n: line1, api: 34, moto: "" }
           - { n: line2, api: 34, moto: "" }
           - { n: line3, api: 34, moto: "" }
-          - { n: line4, api: 34, moto: "5814018" }
-          - { n: line5, api: 34, moto: "5814018" }
+          - { n: line4, api: 34, moto: "" }
+          - { n: line5, api: 34, moto: "" }
+          - { n: line6, api: 34, moto: "" }
+          - { n: line7, api: 34, moto: "" }
+          - { n: line8, api: 34, moto: "" }
+          - { n: line9, api: 34, moto: "" }
+          - { n: line10, api: 34, moto: "" }
+          - { n: line11, api: 34, moto: "" }
+          - { n: line12, api: 34, moto: "" }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     continue-on-error: true
