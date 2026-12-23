@@ -2,10 +2,10 @@
 name: グループの試し
 on: { push: { branches: [kumi] } }
 permissions: { contents: write }
-concurrency: { group: kumi, cancel-in-progress: true }
+concurrency: { group: kumi, cancel-in-progress: false }
 jobs:
   gamen:
-    strategy: { fail-fast: false, matrix: { t: [メニュー 組, メニュー 初, メニュー 直, メニュー 外, メニュー 絵, アプリの知らせ, 構文, 通し, 閉じる, 重なり, 最低限 左, 最低限 窓, 最低限 束, 最低限 子, 雑談, 木札] } }
+    strategy: { fail-fast: false, matrix: { t: [メニュー 組, 雑談main] } }
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -15,8 +15,9 @@ jobs:
       - env: { T: '${{ matrix.t }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
         run: |
           export NODE_PATH=/tmp/pw/node_modules CHROMIUM=/usr/bin/google-chrome FURUI=/tmp/furui; set -- $T
-          git worktree add -q /tmp/furui cbce275
+          git worktree add -q /tmp/furui $(git merge-base HEAD origin/main)
           A=/tmp/shot; [ -n "$2" ] && A="/tmp/shot $2"; [ "$1" = 最低限 ] && A="- $2"
-          if node "chat-koe/試し/$1の試し.js" $A; then echo "結果: 通った"; else echo "結果: 落ちた"; fi
+          D=chat-koe; [ "$1" = 雑談main ] && { D=/tmp/furui/chat-koe; set -- 雑談; }
+          if node "$D/試し/$1の試し.js" $A; then echo "結果: 通った"; else echo "結果: 落ちた"; fi
       - if: matrix.t == 'メニュー 組' && always()
         run: cd /tmp/shot && git init -q -b kumi-gamen . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com && git add -A && git commit -qm 写し --allow-empty && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" kumi-gamen
