@@ -17,7 +17,7 @@
   function 正装か(n) { return !!(正 && 正.有る(n)); }
   // 使う子の絵を読んでから描く
   // 宿の5人は 立ち絵で描く。絵が読めなかった時は 丸い絵で代わりにせず、描くのをやめる（次に開いた時に もう一度。12-23 夜 けんじ「アイコンのところをキャラ絵をベースに」）
-  function 揃えて(名々, 中) { return (正 ? 正.用意(名々) : Promise.resolve()).then(function () { var 無 = 正 && 名々.filter(function (n) { return 正.人[n] && !正.有る(n); }); if (無 && 無.length && !出方.丸でもよい) throw new Error('立ち絵が読めない: ' + 無.join('・')); return 中(); }); }
+  function 揃えて(列, 中) { var 名々 = 列.map(function (q) { return q[0]; }); return (正 ? 正.用意(名々) : Promise.resolve()).then(function () { var 無 = 正 && 名々.filter(function (n) { return 正.人[n] && !正.有る(n); }); if (無 && 無.length && !出方.丸でもよい) throw new Error('立ち絵が読めない: ' + 無.join('・')); return 正 ? 正.絵を選ぶ(列) : null; }).then(function () { return 中(); }); }
   var 出方 = g0.四コマの出方 || { 丸でもよい: false }, 宿の名 = ''; // 宿の名 = 絵に入れる名前（空なら入れない。12-23 夜 けんじ「外しとこうか」）
   var 人間 = g0.うちの人間; if (!人間 && typeof require === 'function') 人間 = require('./うちの人間.js');
   var 主 = 'うちの人間'; function 主か(n) { return n === 主 || n === 'けんじ'; } // けんじ は、絵の中では いつも「うちの人間」
@@ -178,6 +178,6 @@
   }
   // 絵が見えない人のための説明（X の代わりの字）
   function 替わりの字(本, 型) { var 並 = 型 === true ? '掲示板' : 型 || 本.形, 横 = 並 === '掲示板' || 並 === 'グループ'; return ((並 === '掲示板' ? '掲示板の絵' : 並 === 'グループ' ? 'グループチャットの絵' : '4コマ漫画') + '「' + 本.題 + '」。' + (横 ? レス々(本).map(function (r) { return 名(r.だれ) + '「' + String(r.言葉).replace(/\n/g, '').replace(/「/g, '『').replace(/」/g, '』') + '」'; }).join(' ') : 本.コマ.map(function (k) { return k.言.map(function (r) { return 名(r.だれ) + '「' + r.言葉 + '」'; }).join(' '); }).join(' → '))).slice(0, 300); }
-  var 列の名 = function (本) { return (本.言 || []).concat(本.レス || [], (本.コマ || []).reduce(function (a, k) { return a.concat(k.言 || []); }, [])).map(function (r) { return r.だれ; }); }, 読んで = function (f) { return function (c, 本) { return 揃えて(列の名(本), function () { return f(c, 本); }); }; };
-  g0.四コマの絵 = { 描く: 読んで(描く), 掲示板: 読んで(掲示板), グループ: 読んで(グループ), 場面を描く: 読んで(場面を描く), 一場面: function (c, だれ) { return 揃えて(だれ.map(function (q) { return [].concat(q)[0]; }), function () { return 一場面(c, だれ); }); }, 替わりの字: 替わりの字, 版: 3, 出方: 出方, 作り話か: 作り話か, 小物: Object.keys(小物) }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
+  var 列の名 = function (本) { return (本.言 || []).concat(本.レス || [], (本.コマ || []).reduce(function (a, k) { return a.concat(k.言 || []); }, [])).map(function (r) { return [r.だれ, r.表情]; }); }, 読んで = function (f) { return function (c, 本) { return 揃えて(列の名(本), function () { return f(c, 本); }); }; };
+  g0.四コマの絵 = { 描く: 読んで(描く), 掲示板: 読んで(掲示板), グループ: 読んで(グループ), 場面を描く: 読んで(場面を描く), 一場面: function (c, だれ) { return 揃えて(だれ.map(function (q) { q = [].concat(q); return [q[0], q[1] || 'にこ']; }), function () { return 一場面(c, だれ); }); }, 替わりの字: 替わりの字, 版: 3, 出方: 出方, 作り話か: 作り話か, 小物: Object.keys(小物) }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
