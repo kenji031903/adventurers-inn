@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v33', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v34', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -75,6 +75,19 @@
     LINEを開く: function (id) { return LINE('lineOpen', [String(id)]) === true; },
     LINEの許可: function () { return LINE('lineAccess', []) === true; },
     LINEの知らせ: function (fn) { window.__ykLine = typeof fn === 'function' ? function () { try { fn(); } catch (e) { } } : null; return true; },
+    // 版34（12-23 石ころの指紋）: 使うのは 石ころ の塊だけ。合言葉は LINE と同じ。様子: 'ok'・'none'（端末に指紋の登録なし）・'no'（使えない端末）・''（まだない小窓）
+    指紋の様子: function () { var b = 橋(); return b && typeof b.yubiState === 'function' ? String(LINE('yubiState', []) || '') : ''; },
+    // 指紋(作るか, id) → { id, 値 }（32バイト）。だめな時は Error（わけ つき。端末の鍵が消えていた時は 消えた: true）
+    指紋: function (作る, id) { return new Promise(function (ok, ng) {
+      var 番 = 1 + Math.floor(Math.random() * 1e9), 時計 = setTimeout(function () { 終(); ng(new Error('時間がたったみたい')); }, 120e3);
+      function 終() { clearTimeout(時計); if (window.__ykYubi === 受け) window.__ykYubi = null; }
+      function 受け(n, 様, 誰, 値) {
+        if (n !== 番) return; 終(); if (様 === 'ok' && 誰 === id && 値) { var t = atob(値), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return ok({ id: id, 値: u }); }
+        var e = new Error(様 === 'gone' ? '端末の指紋の登録が変わったので、この登録は使えなくなったよ。登録し直してね' : 様 === 'lock' ? '何度もちがったので、端末が指紋を止めているよ。少し待ってね' : 様 === 'none' ? 'スマホに指紋の登録がないよ' : 様 === 'stop' ? 'やめたか、時間がたったみたい' : 'この端末の指紋は使えなかったよ'); e.消えた = 様 === 'gone'; ng(e);
+      }
+      window.__ykYubi = 受け; if (LINE(作る ? 'yubiMake' : 'yubiOpen', [String(id), 番]) !== true) { 終(); ng(new Error('指紋の札を出せなかったよ。もう一度ね')); }
+    }); },
+    指紋を忘れる: function (id) { return LINE('yubiForget', [String(id)]) === true; },
     吹き出し: function (だれ, 文) { return 呼ぶ('say', [String(だれ || '愛莉'), String(文 || '')]) !== undefined; },
     // 通話の帯（版5）: 声で話している間、アプリが通知に「通話終了・ミュート」を出す（橋の callState。まだない橋では何もしない）。押されたら __ykCall('hangup'|'mute') で戻る
     通話中: function (b, 名, 消音中, 受け) { window.__ykCall = b && typeof 受け === 'function' ? function (a) { try { 受け(String(a)); } catch (e) { } } : null; return 呼ぶ('callState', [!!b, String(名 || '愛莉'), !!消音中]) !== undefined; }

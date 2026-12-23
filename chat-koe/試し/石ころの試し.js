@@ -23,6 +23,8 @@ const 前仕込み = () => {
       this.ふ.本 = d.本; this.ふ.版++; const 版 = this.ふ.版; if (仕 === '切れる') throw new Error('口につながらない'); return { 版 }; } };
 };
 const 橋 = "window.__呼=[];window.YadoKomado={getSettings:()=>'{}',getSetting:()=>'null',setSetting(){},komadoMode:()=>true,close(){__呼.push('close')},lanternAt(){},panelKind(){},menuRect(){},tabs(){}};";
+// 指紋のある新しい小窓のまね: 端末の安全な所の代わりに、この頁の中だけの表（id → 値）。__指.様: 次の答え・__指.状: 端末の様子
+const 指橋 = 橋 + "window.__ykLineKey='かぎ';window.__指={状:'ok',様:'ok',表:JSON.parse(sessionStorage.__t||'{}'),呼:[]};(function(){function 答(id,n,作){__指.呼.push(id);var s=__指.様;if(作&&s==='ok'){__指.表={};__指.表[id]=btoa(String.fromCharCode.apply(null,crypto.getRandomValues(new Uint8Array(32))));}if(s==='ok'&&!__指.表[id])s='gone';setTimeout(function(){window.__ykYubi&&__ykYubi(n,s,id,s==='ok'?__指.表[id]:'')},60);return true}Object.assign(YadoKomado,{yubiState:function(k){return k==='かぎ'?__指.状:''},yubiMake:function(k,id,n){return k==='かぎ'&&答(id,n,1)},yubiOpen:function(k,id,n){return k==='かぎ'&&答(id,n)},yubiForget:function(k,id){if(k!=='かぎ')return false;delete __指.表[id];return true}})})();";
 const 合 = '試しの合言葉1234';
 (async () => {
   const s = http.createServer((q, r) => { let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', 型[path.extname(f)] || 'application/octet-stream');
@@ -69,6 +71,14 @@ const 合 = '試しの合言葉1234';
       // 登録への案内: 一覧にも鍵の画面にも出る。鍵の画面から押すと、1回開けただけで登録の画面まで行く。見本へ戻る入口は無い
       言(/指紋・パターンで開けるようにする/.test(await 字()), 名('一覧に 登録への案内が出る')); await 撮('一覧'); await 錠(); await ある('マスターパスワード'); 言(/指紋・パターンで開けるようにする/.test(await 字()), 名('鍵の画面に 登録への案内が出る')); 言(!/見本/.test((await 字()).replace(/^.*本物の石ころ（宿のふくろ）.*$/m, '')), 名('本物につないだら 見本へ戻る入口が無い'), await 字()); await 撮('鍵の画面');
       await 押す('指紋・パターンで開けるようにする'); await ある('先にマスターパスワードで1回'); await 欄('マスターパスワード').fill(合); await 押す('開く'); 言(await ある('入れてあるよ') && await 欄('マスターパスワード').inputValue() === 合, 名('案内から来たら、開けてすぐ登録の画面（打ち直しなし）'), await 字()); await 押す('戻る'); await ある('足す');
+      if (幅名 === '指紋の小窓') { // 小窓アプリの指紋（道具.小窓.指紋）
+        await 押す('開け方'); 言(await ある('指紋を登録'), 名('新しい小窓では 登録のボタンが出る'), await 字()); await 欄('マスターパスワード').fill(合); await 宿(() => { __指.様 = 'stop'; }); await 押す('指紋を登録'); 言(await ある('やめたか、時間がたったみたい') && await 宿(() => !__宿.ふ.指.length), 名('登録をやめたら 何も預けない'), await 字());
+        await 宿(() => { __指.様 = 'ok'; }); await 欄('マスターパスワード').fill(合); await 押す('指紋を登録'); 言(await ある('この端末は登録してあるよ'), 名('指紋を登録'), await 字()); 言(await 宿(() => { const x = __宿.ふ.指[0], v = Object.values(__指.表)[0]; return /^kb_[\w-]{24}$/.test(x.id) && x.名 === 'スマホの小窓' && !JSON.stringify([__宿.ふ, Object.assign({}, localStorage)]).includes(v); }), 名('宿へ行くのは包んだ鍵だけ。指紋の値は 宿にも端末のしまう所にも無い'));
+        await 押す('戻る'); await ある('足す'); await 錠(); await ある('指紋で開く'); await 押す('指紋で開く'); 言(await ある('作り話の店'), 名('指紋で開く'), await 字()); await 錠(); await 宿(() => { __指.様 = 'lock'; }); await ある('指紋で開く'); await 押す('指紋で開く'); 言(await ある('端末が指紋を止めているよ'), 名('何度もちがった時の言い方'), await 字());
+        await 宿(() => { __指.様 = 'ok'; __指.表 = {}; }); await 押す('指紋で開く'); 言(await ある('登録し直してね'), 名('端末の指の登録が変わったら、登録し直しと言う'), await 字()); await 鍵で開く(); 言(/指紋・パターンで開けるようにする/.test(await 字()), 名('そのあと マスターパスワードで開くと、登録への案内がまた出る'), await 字());
+        await 押す('開け方'); 言(await ある('指紋を登録'), 名('もう一度登録できる')); await 欄('マスターパスワード').fill(合); await 押す('指紋を登録'); await ある('この端末は登録してあるよ'); const 数 = await 宿(() => __宿.ふ.指.length); 言(数 === 2, 名('登録し直し'), 数); await p.locator(箱 + ' .部-行').filter({ hasText: 'この端末' }).click(); await p.locator(箱 + ' .部-行').filter({ hasText: 'この端末' }).click(); 言(await ある('指紋を外したよ', 5000) || await 宿(() => __宿.ふ.指.length === 1 && !Object.keys(__指.表).length), 名('外すと 端末の鍵も消える'), await 字());
+        await 宿(() => { __指.状 = 'none'; }); await 押す('戻る'); await ある('足す'); await 押す('開け方'); 言(await ある('スマホに指紋の登録がないよ'), 名('端末に指の登録が無い時の言い方'), await 字()); 言(!誤.length, 名('あやまりなし'), 誤); await c.close(); return;
+      }
       // 指紋の無い所（小窓・古い端末）: パターンだけ
       await 押す('開け方'); 言(await ある('下のパターンを使ってね'), 名('指紋の無い所では パターンをすすめる'), await 字()); await 撮('開け方');
       await 押す('パターンを決める'); 言(await ある('先に、上の欄へ'), 名('合言葉なしでは登録できない')); await 欄('マスターパスワード').fill('ちがう合言葉99'); await 押す('パターンを決める'); await なぞる([0, 1, 2, 5]); 言(await ある('短いよ'), 名('4つは短いと言う'));
@@ -138,6 +148,6 @@ const 合 = '試しの合言葉1234';
     言(await p.evaluate(合 => { const t = JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)); return !t.includes(合) && !/の店|の端末/.test(t); }, 合), 名('端末に 合言葉も中身も残っていない'));
     言(!誤.length, 名('あやまりなし'), 誤); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/' + 幅名 + '.png' }); await c.close();
   };
-  for (const x of [['スマホ', 412, 915], ['小窓', 412, 915, 橋], ['パソコン', 1440, 860]].filter(x => !process.env.HABA || process.env.HABA === x[0])) await 一(...x).catch(e => 言(false, x[0] + ' 止まった ' + String(e).slice(0, 300)));
+  for (const x of [['スマホ', 412, 915], ['小窓', 412, 915, 橋], ...(process.argv[2] === '鍵' ? [['指紋の小窓', 412, 915, 指橋]] : []), ['パソコン', 1440, 860]].filter(x => !process.env.HABA || process.env.HABA === x[0])) await 一(...x).catch(e => 言(false, x[0] + ' 止まった ' + String(e).slice(0, 300)));
   console.log(だめ ? '❌ ' + だめ + 'つ だめ' : '✅ 全部通った'); await b.close(); s.close(); process.exit(だめ ? 1 : 0);
 })();

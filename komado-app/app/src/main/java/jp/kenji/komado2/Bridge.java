@@ -170,6 +170,11 @@ final class Bridge {
     @JavascriptInterface public boolean lineGone(String k, String json) { if (!key(k)) return false; try { line().gone(new org.json.JSONObject(json)); return true; } catch (Exception e) { return false; } }
     @JavascriptInterface public boolean lineOpen(String k, String id) { if (!key(k)) return false; ui(() -> { String r = line().open(id); android.util.Log.i("KOMADO", "KOMADO_LINE open " + r); if (r.isEmpty()) s.tell("LINE が開けなかったよ"); else s.closePanel(); }); return true; }
     @JavascriptInterface public boolean lineAccess(String k) { if (!key(k)) return false; ui(s::openLineAccess); return true; }
+    // ---------- 12-23 石ころの指紋（中身は FingerActivity）。1つ目は LINE と同じ合言葉。結果は __ykYubi(番, 様子, id, 値) で宿の頁へ
+    @JavascriptInterface public String yubiState(String k) { return key(k) ? FingerActivity.state(s) : ""; }
+    @JavascriptInterface public boolean yubiMake(String k, String id, int no) { return key(k) && s.yubiStart(true, id, no); }
+    @JavascriptInterface public boolean yubiOpen(String k, String id, int no) { return key(k) && s.yubiStart(false, id, no); }
+    @JavascriptInterface public boolean yubiForget(String k, String id) { if (!key(k) || !FingerActivity.idOk(id)) return false; FingerActivity.forget(id); return true; }
     // ---------- 12-23 端末に保存（中身は SaveBox）。1つ目は合言葉。返事の頭が ! なら わけ、空なら「この端末では使えない」（saveChunk だけは 空＝よし）
     private final SaveBox save;
     @JavascriptInterface public String saveBegin(String k, String name, String mime, String size) { return key(k) ? save.begin(name, mime, size) : ""; }

@@ -1,3 +1,4 @@
+// 石ころ（版7 12-23 ケンジ「マスターパスワードのところ、指紋認証かパターン認証を」）: 小窓の中でも 指紋で開ける（小窓アプリ v3.4 から。古い小窓ではパターンのまま）。
 // 石ころ（版6 12-23 ケンジ「石ころ開く速さもうちょっとだけ速くしたいかも」）: 長かったのは 鍵の計算（約0.3秒）でも描く時間でもなく、押してから箱（暗号のまま）を宿へ取りに行く往復（数秒）。
 //   ・宿を開いて落ち着いたら、箱を裏で先に取っておく（メモリの中だけ。端末にはしまわない）。押した時は待たずに鍵の画面、新しい箱はそのあと裏で確かめて入れかえる（打っている字は消さない）。
 //   ・まだ取れていない時に押しても、前に箱を見た端末なら 鍵の画面を先に出す。打ち終わる方が早ければ、箱が着きしだい開ける。
@@ -10,7 +11,7 @@
 //   ・パターン（3×3・5つ以上）: 包んだ鍵は この端末だけ。宿のサーバーには置かない（組み合わせが少なく、総当たりされるため）。
 //     包みは二重: パターンから作った鍵（PBKDF2 60万回）＋ この端末から取り出せない鍵（IndexedDB の CryptoKey）。先に回数を減らしてから試し、5回ちがったら包みごと消す。
 //   ・登録には マスターパスワードが要る（開いた鍵は取り出せない形で持っているため）。生の鍵は包んだらすぐ 0 で消す。塩が変わった（パスワードを替えた）ら、どちらも登録し直し。
-//   ・小窓（WebView）には WebAuthn が無いので 指紋は出ず、パターンだけになる。
+//   ・小窓（WebView）には WebAuthn が無いので、小窓アプリの指紋を借りる（12-23。古い小窓では パターンだけ）。
 // 石ころ（版3 12-23 ケンジ「最小化した後に開き直したら、また閉じちゃう。最小化にしてるうちは見える状態にしたい」「しまえなかったっていうのも出た」）:
 //   ・― で小さくしている間は鍵を閉じない（ほかのアプリへ行っても）。開き直すと、書きかけの欄もそのまま。小さくして30分で閉じる（端末が眠っても 時刻で比べる）。
 //     ✕ と 🔒 はすぐ閉じる。窓を開いて見ている時の「5分さわらない」「画面が隠れた」は前のまま閉じる。
@@ -347,16 +348,21 @@
   }
   var 指紋 = (function () {
     var PRFの塩 = new TextEncoder().encode('ishikoro-prf-v1');
-    function ある() { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get); }
-    function 使えるか() { try { return ある() && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (v) { return v === true; }, function () { return false; }) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } }
+    // 小窓の中（12-23）: WebView には WebAuthn が無いので、小窓アプリの指紋を借りる（道具.小窓.指紋。秘密は端末の安全な所の中だけ）。あとの包み方は同じ
+    function 小窓の様子() { return String(道具.小窓.指紋の様子() || ''); }
+    function 小窓の物(id) { return /^kb_/.test(id); }
+    function ある() { return 小窓の様子() === 'ok' || !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get); }
+    function 使えるか() { if (小窓の様子() === 'ok') return Promise.resolve(true); try { return ある() && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (v) { return v === true; }, function () { return false; }) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } }
     function 名へ(buf) { return b64へ(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
     function 名から(s) { return b64から(s.replace(/-/g, '+').replace(/_/g, '/')); }
     function 値(ids) {
+      if (小窓の様子() === 'ok') { var 小 = ids.filter(小窓の物)[0]; if (!小) return Promise.reject(new Error('この小窓では登録していないよ')); return 道具.小窓.指紋(false, 小).catch(function (e) { if (e.消えた) 道具.しまう.書く(所('この端末の指'), []); throw e; }); }
       return navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: ids.map(function (id) { return { type: 'public-key', id: 名から(id), transports: ['internal'] }; }), userVerification: 'required', timeout: 60000, extensions: { prf: { eval: { first: PRFの塩 } } } } }).then(function (c) {
         var e = c.getClientExtensionResults(), v = e.prf && e.prf.results && e.prf.results.first; if (!v) throw new Error('対応していない'); return { id: 名へ(c.rawId), 値: v };
       });
     }
     function 作る(名) {
+      if (小窓の様子() === 'ok') return 道具.小窓.指紋(true, 'kb_' + 名へ(crypto.getRandomValues(new Uint8Array(18))));
       return navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: '冒険者の宿' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: '石ころ（' + 名 + '）', displayName: '石ころ（' + 名 + '）' },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' }, timeout: 60000, extensions: { prf: { eval: { first: PRFの塩 } } } } }).then(function (c) {
         var p = c.getClientExtensionResults().prf, id = 名へ(c.rawId); if (!p || !(p.enabled || p.results)) throw new Error('対応していない');
@@ -365,8 +371,8 @@
     }
     function 鍵(v) { return 暗.importKey('raw', v, 'HKDF', false, ['deriveKey']).then(function (元) { return 暗.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: new TextEncoder().encode('ishikoro-wrap') }, 元, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }); }
     function わけ(e) { var n = e && e.name; return n === 'NotAllowedError' ? 'やめたか、時間がたったみたい' : n === 'InvalidStateError' ? 'もう登録してあるよ' : /対応していない/.test(e && e.message) || n === 'NotSupportedError' ? 'この端末の指紋は、鍵を開ける形に対応していない。パターンを使ってね' : String(e && e.message || e || ''); }
-    function 忘れさせる(id) { try { if (PublicKeyCredential.signalUnknownCredential) PublicKeyCredential.signalUnknownCredential({ rpId: location.hostname, credentialId: id }).catch(function () { }); } catch (e) { } }
-    return { ある: ある, 使えるか: 使えるか, 値: 値, 作る: 作る, 鍵: 鍵, わけ: わけ, 忘れさせる: 忘れさせる };
+    function 忘れさせる(id) { if (小窓の物(id)) { 道具.小窓.指紋を忘れる(id); return; } try { if (PublicKeyCredential.signalUnknownCredential) PublicKeyCredential.signalUnknownCredential({ rpId: location.hostname, credentialId: id }).catch(function () { }); } catch (e) { } }
+    return { ある: ある, 使えるか: 使えるか, 値: 値, 作る: 作る, 鍵: 鍵, わけ: わけ, 忘れさせる: 忘れさせる, 小窓の様子: 小窓の様子 };
   })();
   var パターン = (function () {
     var 回数 = 5, 少なくとも = 5;
@@ -444,10 +450,10 @@
     var 指言 = 部.様子(c1, 有.length ? 'この端末は登録してあるよ' : '確かめているよ…');
     指紋.使えるか().then(function (b) {
       if (!指言.isConnected || 有.length) return;
-      if (!b) { 指言.textContent = window.YadoKomado ? '小窓の中では指紋が使えないよ。下のパターンを使ってね' : 'この端末・このブラウザでは指紋が使えないよ。下のパターンを使ってね'; return; }
+      if (!b) { 指言.textContent = window.YadoKomado ? (指紋.小窓の様子() === 'none' ? 'スマホに指紋の登録がないよ。スマホの設定で登録するか、下のパターンを使ってね' : 指紋.小窓の様子() ? 'このスマホの指紋は、鍵を守れる形に対応していないよ。下のパターンを使ってね' : '小窓を新しい版にすると、小窓の中でも指紋が使えるよ。いまは下のパターンを使ってね') : 'この端末・このブラウザでは指紋が使えないよ。下のパターンを使ってね'; return; }
       指言.textContent = '端末の指紋（画面のロック）で開けるようにするよ';
       部.ボタン(c1, { 字: '指紋を登録', 絵: '👆', 押す: function (ev) {
-        var b = ev.currentTarget; b.disabled = true; var 名 = /Android|iPhone|iPad/.test(navigator.userAgent) ? 'スマホ' : 'パソコン';
+        var b = ev.currentTarget; b.disabled = true; var 名 = window.YadoKomado ? 'スマホの小窓' : /Android|iPhone|iPad/.test(navigator.userAgent) ? 'スマホ' : 'パソコン';
         確かめて(function (生) {
           言.textContent = '端末の案内にそって、指を当ててね';
           return 指紋.作る(名).then(function (x) { return 指紋.鍵(x.値).then(function (w) { return 封じる生(w, 生); }).then(function (包) {

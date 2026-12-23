@@ -1075,9 +1075,24 @@ public final class FloatService extends Service {
     // ---------- 12-22 v2.8 LINE（NotiService・LineBox）: 橋の line… は、宿の頁そのものにだけ渡す合言葉（__ykLineKey）がないと答えない。
     //   橋は中の枠（別のサイトの埋めこみ）からも見えるので、人の言葉をそちらへ渡さないため
     final String lineKey = java.util.UUID.randomUUID().toString();
-    private static boolean innUrl(String url) { Uri u = Uri.parse(url == null ? "" : url), inn = Uri.parse(BuildConfig.INN_URL); return u.getScheme() != null && u.getScheme().equals(inn.getScheme()) && u.getHost() != null && u.getHost().equals(inn.getHost()); }
+    private static boolean innUrl(String url) { Uri u = Uri.parse(url == null ? "" : url), inn = Uri.parse(BuildConfig.INN_URL); return u.getScheme() != null && u.getScheme().equals(inn.getScheme()) && u.getHost() != null && u.getHost().equals(inn.getHost()) && inn.getPort() == u.getPort(); }
     /** いま出ている頁が宿か（ログインの頁などに合図を渡さない） */
     boolean atInn() { return web != null && pageReady && innUrl(web.getUrl()); }
+    // ---------- 12-23 石ころの指紋（FingerActivity）: 橋の yubi… も同じ合言葉つき。値は、頼んだ時の宿の頁が まだそのまま開いている時だけ、頁の本体へ渡す（中の枠からは見えない）
+    private long yubiPage;
+    boolean yubiStart(boolean make, String id, int no) {
+        if (FingerActivity.up || !FingerActivity.idOk(id)) return false;
+        main.post(() -> {
+            yubiPage = lastStartAt;
+            try { startActivity(new Intent(this, FingerActivity.class).putExtra("make", make).putExtra("id", id).putExtra("no", no).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); }
+            catch (Exception e) { Log.w(TAG, "指紋の画面を出せない", e); yubiDone(no, "no", id, ""); }
+        });
+        return true;
+    }
+    void yubiDone(int no, String state, String id, String v) {
+        if (web == null || lastStartAt != yubiPage || !innUrl(web.getUrl())) return;
+        web.evaluateJavascript("window.__ykYubi&&__ykYubi(" + no + "," + jsStr(state) + "," + jsStr(id) + "," + jsStr(v) + ")", null);
+    }
     private void lineReady(String url) {
         if (!innUrl(url)) return;
         web.evaluateJavascript("window.__ykLineKey=" + jsStr(lineKey) + ";window.__ykLine&&__ykLine()", null);
