@@ -27,7 +27,7 @@
 // 写真は 絵の倉（道具.絵.取る）に頼む: 1回目は宿から切れ切れに読み、2回目からは端末の中からすぐ出す。
 // 見本（🧪）のときは、しまう も 絵の倉 も別の棚（見本/）を使い、本物の写しとまぜない。
 // 絵日記は人に見せないもの。中身は鍵つきの宿の口からだけ読む（GitHub の中には何も置かない）。
-土台.塊を登録({ 名前: '絵日記', 版: 'v13', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', '荷物'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '絵日記', 版: 'v14', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', '荷物'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 曜 = ['日', '月', '火', '水', '木', '金', '土'];
   var 一枚の上 = 24 * 1048576;          // 写真1枚の上限（切れ切れに読むとき）
@@ -118,13 +118,14 @@
     var 計 = 鍵々.reduce(function (s, k) { return s + (+札[k].字 || 0); }, 0);
     for (var i = 0; i < 鍵々.length && (Object.keys(札).length > 上 || 計 > 字の上); i++) {
       var k = 鍵々[i]; if (k === 残す) continue;
-      計 -= +札[k].字 || 0; delete 札[k]; 蔵.書く(棚() + '日/' + k, null);
+      計 -= +札[k].字 || 0; delete 札[k]; var 前 = 蔵.読む(棚() + '日/' + k, null); if (前) 蔵.奥へ(棚() + '日/' + k, 前); 蔵.書く(棚() + '日/' + k, null);
     }
     蔵.書く(棚() + '日の札', 札);
     return 札;
   }
   function 日をしまう(日, 文, 更新) {
-    文 = String(文 || ''); if (文.length > 字の上) return;
+    文 = String(文 || ''); 蔵.奥へ(棚() + '日/' + 日, { 文: 文, 更新: String(更新 || '') }); // 版14: 奥の棚にも置く（手前は30日まで）
+    if (文.length > 字の上) return;
     var 札 = 日の札(); 札[日] = { 見た: Date.now(), 字: 文.length };
     札 = 日の写しを減らす(日の数の上, 日, 札);
     if (!蔵.書く(棚() + '日/' + 日, { 文: 文, 更新: String(更新 || '') })) {
@@ -164,14 +165,28 @@
   // 版3（12-18 ケンジ「開いた瞬間から先に読んでおく」）: 宿を開いて少したったら、窓を開かなくても目録と新しい3日を裏で読む（15分以内に読んでいたら読まない）
   setTimeout(function () { if (道具.鍵.使える() && (!読んだ時 || Date.now() - 読んだ時 > 15 * 60000)) { try { var p = 目録を読む(); if (p && p.catch) p.catch(function () { }); } catch (e) { } } }, 7000);
   // いちばん新しい3日のうち、写しがない日を先に読んでおく
-  var 先読み中 = false;
+  // 版14（12-24 けんじ「読み込みをとにかく極力早く」）: 日の札に指が触れた時に読みはじめ、押したらその返事をそのまま使う（指を離すまでの分だけ早い）。前に読んだ日は写しがすぐ出るので 先に聞かない（門へ行く回数は増やさない）
+  var 先読み中 = false, 先の日 = {};
+  function 日を先に(日) {
+    if (先の日[日]) return 先の日[日];
+    var 写 = 日の写し(日), 行 = 行の(日) || {}; if (写 && (写.待ち || (行.更新 && String(写.更新) === String(行.更新)))) return Promise.resolve(null);
+    var 番 = しまい数[日] || 0, p = 日を取る(日, 行).then(function (r) { if (typeof r.文 === 'string' && (しまい数[日] || 0) === 番 && !しまい待ち(日)) 日をしまう(日, r.文, r.更新); return r; });
+    先の日[日] = p; p.then(null, なにも).then(function () { setTimeout(function () { if (先の日[日] === p) delete 先の日[日]; }, 5000); });
+    return p;
+  }
+  // 前に読んだ日が奥の棚にあって、目録の更新の時と同じなら、宿に聞かない（目録をこの窓で読んだ時だけ。手前の写しと同じ決め）
+  function 日を取る(日, 行) {
+    var 奥 = 行.更新 && 読んだ時 ? 蔵.奥を読む(棚() + '日/' + 日) : Promise.resolve(null);
+    return 奥.then(function (w) { return w && typeof w.文 === 'string' && String(w.更新) === String(行.更新) ? w : 呼ぶ(道.絵日記の1日, { 日: 日 }); });
+  }
+  function 日々を先に(並, 済んだら) {
+    並 = 並.filter(function (d) { return !日の写し(d); }).slice(0, 3); var 残 = 2;
+    function 次() { var d = 並.shift(); if (!d) { if (!--残 && 済んだら) 済んだら(); return; } 日を先に(d).then(次, function () { 並 = []; 次(); }); } 次(); 次();
+  }
+  function 触れたら(b, 日) { b.addEventListener('pointerdown', function () { 日を先に(日).then(null, なにも); }, { passive: true }); }
   function 先読み() {
     if (先読み中 || !目録) return; 先読み中 = true;
-    var 並 = 日々().reverse().filter(function (d) { return !日の写し(d); }).slice(0, 3);
-    (function 次(k) {
-      if (k >= 並.length) { 先読み中 = false; 絵の先読み(); return; }
-      呼ぶ(道.絵日記の1日, { 日: 並[k] }).then(function (r) { if (typeof r.文 === 'string') 日をしまう(並[k], r.文, r.更新); 次(k + 1); }, function () { 先読み中 = false; });
-    })(0);
+    日々を先に(日々().reverse().slice(0, 3), function () { 先読み中 = false; 絵の先読み(); });
   }
 
   // 版9: いちばん新しい日の表紙も先に読んでおく（開いた時に最初に見える1枚だけ。通信を使いすぎない）
@@ -318,7 +333,7 @@
   function 新しい日の札(親, 日) {
     var 行 = 行の(日) || {};
     var b = 部.タイル(親, { 絵: '📔', 字: '', 押す: function () { 日を開く(日); } });
-    b.classList.add('nk-札'); b.setAttribute('data-日', 日);
+    b.classList.add('nk-札'); b.setAttribute('data-日', 日); 触れたら(b, 日);
     表紙を置く(b, 升の絵(日), 日);
     var s = b.querySelector('.部-タイルの字'); s.textContent = 日の題(日);
     if (添える題(行)) 要('small', 'nk-札の題', s, 添える題(行));
@@ -377,7 +392,7 @@
       要('span', 'nk-日の字', b, String(n));
       if (日 === 今日()) b.setAttribute('data-今日', '');
       // 版6（12-19 ケンジ「日を触るとその日の日記を作れるように。デイリーノートみたいに」）: ある日は開く、ない日はその日の ✏️ 書く へ（未来の日は押せない）
-      if (行の(日)) { b.setAttribute('data-ある', ''); b.setAttribute('aria-label', 日の題(日) + ' 日記あり'); b.onclick = function () { 日を開く(日); }; }
+      if (行の(日)) { b.setAttribute('data-ある', ''); b.setAttribute('aria-label', 日の題(日) + ' 日記あり'); b.onclick = function () { 日を開く(日); }; 触れたら(b, 日); }
       else if (日 <= 今日()) { b.setAttribute('data-書ける', ''); b.setAttribute('aria-label', 日の題(日) + ' の日記を書く'); b.title = 'この日の日記を書く'; b.onclick = function () { 書く(日); }; }
       else b.disabled = true;
     })(今の月 + '-' + 二(d), d);
@@ -419,7 +434,7 @@
     並.forEach(function (日) {
       var 行 = 行の(日) || {};
       var b = 部.タイル(板, { 絵: '📔', 字: '', 押す: function () { 日を開く(日); } });
-      b.classList.add('nk-月の札'); b.setAttribute('data-日', 日);
+      b.classList.add('nk-月の札'); b.setAttribute('data-日', 日); 触れたら(b, 日);
       表紙を置く(b, 升の絵(日), 日);
       var s = b.querySelector('.部-タイルの字'); s.textContent = 日の題(日);
       if (添える題(行)) 要('small', 'nk-札の題', s, 添える題(行));
@@ -473,7 +488,7 @@
       // 写しがないとき: 先に目録の写真だけ並べておき、字は部品の読みこみで待つ
       var 先の絵 = (行.写真 || []).filter(Boolean);
       if (先の絵.length) 上の列(日, 先の絵, {});
-      部.読みこみ(場.本, function () { return 呼ぶ(道.絵日記の1日, { 日: 日 }); }, function (親, r) {
+      部.読みこみ(場.本, function () { return 先の日[日] || 日を取る(日, 行); }, function (親, r) {
         if (世 !== 自分) return;
         var 文 = typeof r.文 === 'string' ? r.文 : '';
         日をしまう(日, 文, r.更新);
@@ -484,8 +499,8 @@
       return;
     }
     場.時.textContent = '新しくしているよ…';
-    呼ぶ(道.絵日記の1日, { 日: 日 }).then(function (r) {
-      if (typeof r.文 !== 'string') throw { わけ: '字がない' };
+    (先の日[日] || 呼ぶ(道.絵日記の1日, { 日: 日 })).then(function (r) {
+      if (!r || typeof r.文 !== 'string') throw { わけ: '字がない' };
       if ((しまい数[日] || 0) !== 開いた番) return;
       日をしまう(日, r.文, r.更新);
       if (世 !== 自分) return;
@@ -687,7 +702,7 @@
     if (x) { 蔵.書く(棚() + '下書き/' + 日, x); 札[日] = Date.now(); } else { 蔵.書く(棚() + '下書き/' + 日, null); delete 札[日]; }
     蔵.書く(棚() + '下書きの札', 札);
   }
-  function 写しを捨てる(日) { var 札 = 日の札(); delete 札[日]; 蔵.書く(棚() + '日/' + 日, null); 蔵.書く(棚() + '日の札', 札); }
+  function 写しを捨てる(日) { 蔵.奥へ(棚() + '日/' + 日, null); var 札 = 日の札(); delete 札[日]; 蔵.書く(棚() + '日/' + 日, null); 蔵.書く(棚() + '日の札', 札); }
 
   // ---- 文の頭（--- の間）を直す: 今の宿の 頭を直す・並びに足す と同じ
   function 頭を直す(文, 鍵, 直す) {

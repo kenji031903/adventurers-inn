@@ -24,7 +24,7 @@
 //   宿が小さな絵をくれるなら（木の絵 {小さく:true} → {小さく:true}）先に小さく出して、見えている間に大きい絵へ替える。くれない宿なら1回で終わる。
 //   絵は 絵の倉（道具.絵）に置くので、2回目からは宿を呼ばない。本の字と棚の一覧は しまう に写して、先に出してから裏で新しくする。
 // 見本（🧪）のときは しまう も 絵の倉 も 見本/ の棚を使う（本物の写しとまぜない）。
-土台.塊を登録({ 名前: '知識の書庫', 版: 'v21', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '掲示板', '小窓', '設定'], 席: 'ページ', 聞く: ['書庫で開く', '書庫を先に', '本をしまった'], 出す: ['一緒に直す', '紙を出して', '書きかけを聞く', '作る札を出して'] }, function (道具) {
+土台.塊を登録({ 名前: '知識の書庫', 版: 'v22', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '掲示板', '小窓', '設定'], 席: 'ページ', 聞く: ['書庫で開く', '書庫を先に', '本をしまった'], 出す: ['一緒に直す', '紙を出して', '書きかけを聞く', '作る札を出して'] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 根 = 'v:資料室', 作品箱の印 = '@作品箱';
   // 版5: 段の頭が '@作品箱' なら 作品箱（宿の道の根 'w:now'）。それ以外は資料室
@@ -70,6 +70,16 @@
     蔵.書く(棚() + '近道', 近道か(段) ? 今.filter(function (x) { return x.段.join('/') !== k; }) : 今.concat([{ 名: '⭐ ' + 段[段.length - 1], 段: 段 }]));
     棚を開く(段);
   }
+  // 版22（12-24 けんじ「書庫とかいろいろ、読み込みをとにかく極力早く」）: 棚の札に指が触れた時に聞きはじめ、押したらその返事をそのまま使う（指を離すまでの分だけ早い）。
+  //   門へ行く回数は増やさない: 前に開いた棚（写しがすぐ出る）は先に聞かない。巻くために触れただけの分は 写しにしまうので、次に開く時は聞かずに出る
+  var 先の棚 = {};
+  function 棚の鍵(段) { return '写し/' + 棚() + '棚/' + 段.join('/'); }
+  function 棚を先に(段) {
+    var k = 棚の鍵(段); if (先の棚[k] || 蔵.読む(k, null)) return;
+    var p = 先の棚[k] = 呼ぶ(道.書庫の棚, 宛(段)); function 済() { delete 先の棚[k]; }
+    p.then(function (r) { if (r && Array.isArray(r.中) && JSON.stringify(r).length < 150000 && !蔵.読む(k, null)) 蔵.書く(k, { 時: Date.now(), d: r, 版: r.版 || '' }); }).then(済, 済);
+  }
+  function 触れたら棚(e, 段) { e.addEventListener('pointerdown', function () { 棚を先に(段); }, { passive: true }); }
   function 棚を開く(段) {
     var 紙 = 顔替え('棚'); 居所 = ['棚', 段]; 今の段 = 段; 蔵.書く(棚() + '今の段', 段);
     var 作 = 作品か(段), 見段 = 作 ? 段.slice(1) : 段, 頭 = 作 ? [作品箱の印] : [];
@@ -86,7 +96,7 @@
       近道().forEach(function (x) { var b = 部.ボタン(近, { 字: x.名, 形: '小', 押す: function () { 棚を開く(x.段.slice()); } }); b.title = x.段.join(' / '); });
     }
     var 絞り = 要('input', 'sk-絞り', 紙); 絞り.type = 'search'; 絞り.placeholder = '名前でしぼる'; 絞り.hidden = true;
-    読 = 部.読みこみ(紙, function (前の版) { return 呼ぶ(道.書庫の棚, 宛(段, 前の版 ? { 版: 前の版 } : null)).catch(function (e) { if (作) throw { わけ: '作品箱はまだ宿のサーバーが開けていないよ。☁ でドライブから見てね（' + わけ(e) + '）' }; throw e; }); }, function (親, r) {
+    読 = 部.読みこみ(紙, function (前の版) { return (先の棚[棚の鍵(段)] || 呼ぶ(道.書庫の棚, 宛(段, 前の版 ? { 版: 前の版 } : null))).catch(function (e) { if (作) throw { わけ: '作品箱はまだ宿のサーバーが開けていないよ。☁ でドライブから見てね（' + わけ(e) + '）' }; throw e; }); }, function (親, r) {
       var 並 = Array.isArray(r.中) ? r.中 : [];
       目録に入れる(段, 並);
       if (!並.length) { 部.空(親, 'この棚は空だよ'); return; }
@@ -95,10 +105,13 @@
         var 本か = x.種 === '本';
         var 行 = 部.行(一, { 絵: x.種 === '棚' ? '📁' : 本か ? '📄' : 絵か(x.名) ? '🖼' : 音か(x.名) ? '🔊' : /\.(mp4|webm|mov|m4v)$/i.test(x.名) ? '🎞' : '・', 題: 本か ? String(x.名).replace(/\.md$/i, '') : x.名, 横: 時(x.更新), 押す: x.種 === '棚' ? function () { 棚を開く(段.concat([x.名])); } : 本か ? function () { 本を開く({ 段: 段, 名: x.名 }); } : 絵か(x.名) ? function () { 絵を開く(段, x.名); } : 音か(x.名) ? function () { 音を開く(段, x.名); } : function () { 外の紙(x, 段); } });
         行.setAttribute('data-名', x.名); 行々.push(行);
+        if (x.種 === '棚') 触れたら棚(行, 段.concat([x.名]));
         if (本か) 行.addEventListener('pointerdown', function () { 先に読む(段, x.名); }, { passive: true });
       });
-      // 版7: 棚を開いたら、新しい本から6冊まで裏で先に読んでおく（押したときはもう手元にある）
-      並.filter(function (x) { return x.種 === '本' && !蔵.読む(本の鍵(段, x.名), null); }).sort(function (a, b) { return String(b.更新 || '').localeCompare(String(a.更新 || '')); }).slice(0, 6).reduce(function (p, x) { return p.then(function () { return 先に読む(段, x.名); }); }, Promise.resolve());
+      // 版7: 棚を開いたら、新しい本から6冊まで裏で先に読んでおく（押したときはもう手元にある）。版22: 1冊ずつ待たずに2冊ずつ（数は同じ）
+      var 先々 = 並.filter(function (x) { return x.種 === '本' && !蔵.読む(本の鍵(段, x.名), null); }).sort(function (a, b) { return String(b.更新 || '').localeCompare(String(a.更新 || '')); }).slice(0, 6);
+      function 次の本() { var x = 先々.shift(); return x ? 蔵.奥を読む(本の鍵(段, x.名)).then(function (w) { return 奥で足りる(w, x.更新) ? null : 先に読む(段, x.名); }).then(次の本) : null; }
+      次の本(); 次の本();
       if (r.多い) 要('p', 'sk-注', 親, 'この棚は多いので、宿が途中まで返したよ');
       絞り.hidden = 行々.length < 15;
       絞り.oninput = function () { var q = 絞り.value.trim().toLowerCase(); 行々.forEach(function (e) { e.hidden = !!q && e.getAttribute('data-名').toLowerCase().indexOf(q) < 0; }); };
@@ -135,9 +148,9 @@
       部.見出し(親, '書庫の一覧');
       var 盤2 = 部.タイルたち(親);
       function 棚へ(札名, 段) { return function () { 今の段 = 段; 蔵.書く(棚() + '今の段', 段); 札.選ぶ(札名); }; }
-      部.タイル(盤2, { 絵: '🗄', 字: '資料室ぜんぶ', 押す: 棚へ('資料室', []) }); 部.タイル(盤2, { 絵: '🖼', 字: '作品箱', 押す: 棚へ('作品箱', [作品箱の印]) }); 部.タイル(盤2, { 絵: '📜', 字: '指示書', 押す: function () { 札.選ぶ('指示書'); } });
-      近道().forEach(function (x) { 部.タイル(盤2, { 絵: '⭐', 字: String(x.名).replace(/^⭐\s*/, ''), 押す: 棚へ(作品か(x.段) ? '作品箱' : '資料室', x.段.slice()) }); });
-      (r.棚 || []).slice().sort(function (a, b) { return a.localeCompare(b, 'ja', { numeric: true }); }).forEach(function (n) { 部.タイル(盤2, { 絵: '📁', 字: n, 押す: 棚へ('資料室', [n]) }); });
+      触れたら棚(部.タイル(盤2, { 絵: '🗄', 字: '資料室ぜんぶ', 押す: 棚へ('資料室', []) }), []); 触れたら棚(部.タイル(盤2, { 絵: '🖼', 字: '作品箱', 押す: 棚へ('作品箱', [作品箱の印]) }), [作品箱の印]); 部.タイル(盤2, { 絵: '📜', 字: '指示書', 押す: function () { 札.選ぶ('指示書'); } });
+      近道().forEach(function (x) { 触れたら棚(部.タイル(盤2, { 絵: '⭐', 字: String(x.名).replace(/^⭐\s*/, ''), 押す: 棚へ(作品か(x.段) ? '作品箱' : '資料室', x.段.slice()) }), x.段.slice()); });
+      (r.棚 || []).slice().sort(function (a, b) { return a.localeCompare(b, 'ja', { numeric: true }); }).forEach(function (n) { 触れたら棚(部.タイル(盤2, { 絵: '📁', 字: n, 押す: 棚へ('資料室', [n]) }), [n]); });
       if (帰る所) { 中.scrollTop = 帰る所; 帰る所 = 0; }
     }, { 写し: { しまう: 蔵, 名: function () { return 棚() + '最近'; } } });
     表紙を読む = 読; 表紙の時 = Date.now(); 読.読む();
@@ -210,11 +223,13 @@
   // 版7（12-21 ケンジ「書庫の中身が開く速さも早くしたい」）: 本の先読み。棚を開いたとき・行に指が触れたときに読み始める
   var 先読み = {};
   function 本の鍵(段, 名) { return 棚() + '本/' + 段.concat([名]).join('/'); }
+  // 版22: 奥の棚の写しが、棚に書いてある更新の時より後に読んだ物なら、先読みでは聞かない（押した時は奥からすぐ出る）
+  function 奥で足りる(w, 更新) { var t = Date.parse(String(更新 || '').slice(0, 16).replace(' ', 'T') + ':00+09:00'); return !!(w && w.時 && t && w.時 > t + 120000); }
   function 先に読む(段, 名) {
     var 鍵 = 本の鍵(段, 名), 写 = 蔵.読む(鍵, null);
     if (先読み[鍵]) return 先読み[鍵];
     if (写 && 写.時 && Date.now() - 写.時 < 3 * 60e3) return Promise.resolve(null);
-    var p = 呼ぶ(道.書庫の本, 宛(段.concat([名]), { 版: 写 && 写.版 || '' })).then(function (r) {
+    var p = (写 ? Promise.resolve(写) : 蔵.奥を読む(鍵)).then(function (w) { 写 = w; return 呼ぶ(道.書庫の本, 宛(段.concat([名]), { 版: 写 && 写.版 || '' })); }).then(function (r) {
       if (r.同じ && 写) { 写.時 = Date.now(); 本をしまう(鍵, 写); return r; }
       if (typeof r.文 === 'string') 本をしまう(鍵, { 文: r.文, 版: String(r.版 || ''), 途中: !!r.途中, 時: Date.now() });
       return r;
@@ -247,7 +262,7 @@
       p.then(function (r) {
         if (世 !== 自分) return;
         様.textContent = '';
-        if (r.同じ && 写) { 本の札(鍵); return; }
+        if (r.同じ && 写) { 写.時 = Date.now(); 本をしまう(鍵, 写); 本の札(鍵); return; }
         var 文 = typeof r.文 === 'string' ? r.文 : '';
         写 = { 文: 文, 版: String(r.版 || ''), 途中: !!r.途中, 時: Date.now() }; 本をしまう(鍵, 写);
         描く(文, r.途中);
@@ -258,15 +273,16 @@
       });
     }
     if (写) { 描く(写.文, 写.途中); 本の札(鍵); }
-    if (!(写 && 写.時 && Date.now() - 写.時 < 3 * 60e3)) 読む(); // 版7: 3分以内に読んだ写しなら聞き直さない
+    if (写) { if (!(写.時 && Date.now() - 写.時 < 3 * 60e3)) 読む(); } // 版7: 3分以内に読んだ写しなら聞き直さない
+    else 蔵.奥を読む(鍵).then(function (w) { if (世 !== 自分) return; if (w && typeof w.文 === 'string' && !写) { 写 = w; 描く(w.文, w.途中); 本の札(鍵); } 読む(); });
 
   }
   // 本の写し: 40冊・1冊10万字まで。長く開いていない本から消す
   function 本の札(鍵) { var 札 = 蔵.読む(棚() + '本の札', {}) || {}; 札[鍵] = Date.now(); 蔵.書く(棚() + '本の札', 札); return 札; }
   function 本をしまう(鍵, 写) {
-    if (写.文.length > 100000) return;
+    蔵.奥へ(鍵, 写); if (写.文.length > 100000) return; // 版22: 奥の棚にも置く（手前は40冊まで。前に一度読んだ本は、奥から出してすぐ見せる）
     var 札 = 本の札(鍵), 並 = Object.keys(札).sort(function (a, b) { return 札[a] - 札[b]; });
-    while (並.length > 40) { var k = 並.shift(); delete 札[k]; 蔵.書く(k, null); }
+    while (並.length > 40) { var k = 並.shift(), 前 = 蔵.読む(k, null); delete 札[k]; if (前) 蔵.奥へ(k, 前); 蔵.書く(k, null); }
     蔵.書く(棚() + '本の札', 札);
     if (!蔵.書く(鍵, 写)) { 並.slice(0, 20).forEach(function (k) { delete 札[k]; 蔵.書く(k, null); }); 蔵.書く(棚() + '本の札', 札); 蔵.書く(鍵, 写); }
   }

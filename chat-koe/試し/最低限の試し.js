@@ -98,13 +98,12 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     const 二 = await 端末(門, w === 390 ? 1280 : 390, 800), q = await 二.開く(); await q.waitForTimeout(3000); let v = await 広間(q); 見る(頭 + '別の端末でも その絵', v.絵 === 名 && !v.動, v); await 二.ctx.close();
     // 朝の一枚・小部屋・秘密の部屋
     await のぞく(p, '朝の作戦会議', '当番 = function () { return "セツナ"; }'); v = await のぞく(p, '朝の作戦会議', '(function () { var d = document.createElement("div"); 看板(d, {}); return decodeURIComponent(d.querySelector(".as-人").src).split("/").pop(); })()'); 見る(頭 + '朝の一枚も その絵', v === 名, v);
-    v = await のぞく(p, '小部屋', '(function () { var c = 子("セツナ"), r = []; ["歩く", "座る", "立つ", "寝る"].forEach(function (x) { 着せる(c, "セツナ", x); r.push(decodeURIComponent(c.querySelector(".kb-絵").src).split("/").pop() + c.hasAttribute("data-動く") + c.querySelectorAll(".kb-動層").length); }); return r; })()'); 見る(頭 + '小部屋も その絵', v.every(x => x === 名 + 'false0'), v);
+    // 小部屋は 1223-2339 で進捗のタブと一緒に外したので、ここでは見ない（ファイルは残してある）
     const 秘 = x => のぞく(p, '秘密の部屋', x), 秘姿 = () => p.evaluate(() => [...document.querySelectorAll('.秘-姿層')].map(e => (e.querySelector('.動-絵') ? '動画 ' : '') + decodeURIComponent((e.querySelector('img') || {}).src || '').split('/').pop()));
     await 秘('開く("セツナ")'); await p.waitForTimeout(1500); for (const ポ of ['立つ', '歩く', '座る', '寝る', '話す']) { await 秘('姿("' + ポ + '")'); await p.waitForTimeout(500); const a = await 秘姿(); 見る(頭 + '秘密の部屋: ' + ポ + ' でも その絵', a.length === 1 && a[0] === 名, a); } await 写す(p, '姿_' + 幅名 + '_秘密の部屋');
     // いつもの へ戻す
     await 着せる(p, 'セツナ', 'いつもの'); await p.waitForTimeout(3500); let a = await 秘姿(); 見る(頭 + 'いつもの に戻すと 秘密の部屋も動く姿', a.length === 1 && /動き2_セツナ/.test(a[0]), a); await 写す(p, '姿_' + 幅名 + '_秘密の部屋_いつもの');
     await p.waitForTimeout(2300); await p.close(); p = await 一.開く(); await p.waitForTimeout(3500); v = await 広間(p); 見る(頭 + 'いつもの に戻すと 部屋も動く姿', /動き2_セツナ/.test(v.絵) && v.動, v);
-    v = await のぞく(p, '小部屋', '(function () { var c = 子("セツナ"); c.今ポ = ""; 着せる(c, "セツナ", "立つ"); return decodeURIComponent(c.querySelector(".kb-絵").src).split("/").pop() + c.querySelectorAll(".kb-動層").length; })()'); 見る(頭 + 'いつもの に戻すと 小部屋も動く姿', /^動き2_セツナ_立つ.webp1$/.test(v), v);
     見る(頭 + '前の 立ち絵 も選べるまま', !(await 着せる(p, 'セツナ', '立ち絵'))); await p.waitForTimeout(800); v = await 広間(p); 見る(頭 + '前の 立ち絵 もその絵', v.絵 === '試着_セツナ_立ち絵_立つ.webp' && !v.動, v);
     見る(頭 + '無い絵を取りに行っていない', !門.無い絵.length, [...new Set(門.無い絵)]); 見る(頭 + '最後までまちがいなし', !p.誤.length, p.誤); await 一.ctx.close();
   }
