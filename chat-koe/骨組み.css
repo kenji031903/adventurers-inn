@@ -165,9 +165,16 @@ button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!imp
 /* 話している間の灰色の字（土台のマイクの口の 仮の字。どの欄でも同じ見た目） */
 .土台-仮 { color: var(--仮の字, #8a8a8a); font-style: italic; opacity: .9; white-space: pre-wrap; }
 .nyu .土台-仮 { padding: 4px 10px; font-size: 14px; }
-/* 左右に払ってタブを切りかえたときの、軽いすべり */
-.土台-中[data-払い="左"] .土台-ページ:not([hidden]):not([data-窓]) { animation: 払い左 .22s ease-out; }
-.土台-中[data-払い="右"] .土台-ページ:not([hidden]):not([data-窓]) { animation: 払い右 .22s ease-out; }
+/* 歩み（土台 v100）: 払って戻る・進む。横の指は画面の動きに、縦は今までどおり送る（横に流れる棚・札の列は その中で送れる） */
+.土台-話す,[data-窓="枠"],.土台-背景{touch-action:pan-y pinch-zoom}
+[data-歩み="左"]{animation:払い左 .2s ease-out!important}
+[data-歩み="右"]{animation:払い右 .2s ease-out!important}
+[data-払い中]{will-change:transform;animation:none!important}
+.土台-歩みの印{position:fixed;top:46%;z-index:2100;display:flex;align-items:center;gap:6px;max-width:60vw;min-height:40px;padding:0 14px;border-radius:20px;background:#3b2412d9;color:#f3e2c2;font-size:13px;pointer-events:none;box-shadow:0 2px 10px #0006}
+.土台-歩みの印[hidden]{display:none}.土台-歩みの印>b{font-size:22px;line-height:1}.土台-歩みの印>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.土台-歩みの印[data-側="左"]{left:10px}.土台-歩みの印[data-側="右"]{right:10px;flex-direction:row-reverse}
+.土台-歩みの印[data-決]{background:#c98a2b;color:#fff}
+html{overscroll-behavior-x:none}
 @keyframes 払い左 { from { transform: translateX(24px); opacity: .6; } to { transform: none; opacity: 1; } }
 @keyframes 払い右 { from { transform: translateX(-24px); opacity: .6; } to { transform: none; opacity: 1; } }
 .土台-仮の秒 { font-size: 10px; opacity: .7; padding: 0 10px 2px; white-space: normal; }
