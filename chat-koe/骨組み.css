@@ -544,6 +544,7 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .秘-合言葉入力{display:block;width:100%;height:44px;margin-bottom:10px;padding:0 10px;border:1px solid var(--枠);border-radius:8px;font:inherit;font-size:16px}
 .秘-根{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;background:#2a1626;color:#fff5f8;padding-top:env(safe-area-inset-top)}
 .秘-根[hidden]{display:none}
+@media (min-width:900px){html[data-話す] .秘-根{right:min(var(--話す幅,600px),calc(100% - 32px))}html[data-話す] .秘-頭{flex-wrap:wrap;justify-content:flex-end}} /* 12-23 パソコン: チャットを開いていても、右上の札（🧊・閉じる）と部屋の右がわが 板の下に隠れない */
 .秘-うとうと{position:absolute;inset:0;z-index:215;display:flex;align-items:flex-end;justify-content:center;padding:0 0 18%;border:0;background:rgba(0,0,0,.82);color:#e8d8c8;cursor:pointer}
 .秘-うとうと small{font-size:11px;opacity:.4;letter-spacing:1px}
 /* 動画の窓（耳かき・添い寝・膝枕）。映ったら部屋は display:none */
@@ -2052,6 +2053,12 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .広3-札{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;display:flex;gap:6px;z-index:3}
 .広3-札 button{pointer-events:auto;width:40px;height:40px;border:1px solid #f0c27a88;border-radius:50%;background:rgba(40,26,12,.72);color:#fff3df;font-size:18px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .広3-札 button[hidden]{display:none}
+.広3-札 button span{display:none}
+@media (min-width:640px){ /* 広い画面: チャットの板の左へよける・名前も出す */
+html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) + 12px)}
+.広3-札 [data-広3-替]{width:auto;padding:0 14px 0 11px;border-radius:20px;white-space:nowrap}
+.広3-札 [data-広3-替] span{display:inline;margin-left:6px;font-size:14px;vertical-align:1px}
+}
 .広-根[data-配置] .広3-札{display:none}
 
 /* 回せる部屋の子の止まった絵: 寄っても塗り直さない（絵の置き場をふやさない）。動く絵が出ている間は 見えないが、押す所として残す */
