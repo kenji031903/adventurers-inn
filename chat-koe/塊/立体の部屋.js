@@ -1,3 +1,6 @@
+// 版10（12-23 ケンジ「まだまだ重いかも」・スマホでソファの面やチャットの白い地が抜けた）: 部屋の中の絵は どれも 決まった画素の <canvas> にする。
+//   前は CSS の絵だったので、寄る・回すたびにスマホが いまの大きさで塗り直した写しをため、絵の置き場（タイル）があふれて、塗れない面が抜けていた。canvas は1枚ずつ決まった大きさで、増えない
+//   絵布(cls, 親, 画, 横, 縦, 暗) … その絵を描いた canvas。同じ絵は1回だけ読む
 // 版9（12-23 ケンジ「机とソファーが角度によって回転する」）: 箱を置く に 面たち … 箱1つでなく、面を何枚でも組んで置ける（ソファの座面・背もたれ・ひじ、机の天板・脚）。
 //   面 = { 画, 向: '前'|'後'|'左'|'右'|'上'|'見' , 幅, 高, x, y, z（面の下のまん中。上 はまん中）, 両: うらからも見える, 返: 左右を返す, 暗 }。見 はいつもこちらを向く（ろうそく）
 // 版8（12-23 電池）: o.外の刻み … 歩きを CSS の動きにせず、使う塊が 1秒に何回か 場.進める() を呼んだ時だけ動かす（子の絵の写しと同じ瞬間にまとめて描くため）。進める() は動いている板があれば true
@@ -23,11 +26,32 @@
 //    → 場 = { 根, 床, 壁:{奥,手前,左,右}, 置く(要素, {x,y,z,高さ,幅,影}) → 板, 動かす(板, x, y, 秒), 大きさ(板, 倍), 姿勢(板, {上, 前, 影}), 板の今(板),
 //             寄る(板), 戻す(), 寄せ中(), 見方(), 回す(角), 合わせる(), 消す() }   （x, y は 0〜1 の割合）
 // 版6（12-23 重さ）: 板の場所は left/top ではなく translate で。歩いている間も置き直しの計算と塗り直しが起きない
-土台.塊を登録({ 名前: '立体の部屋', 版: 'v9', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '立体の部屋', 版: 'v10', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   'use strict';
   function 要(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
   function 挟む(v, a, b) { return Math.min(b, Math.max(a, v)); }
   function 軽いか() { return document.documentElement.hasAttribute('data-軽く'); }
+  // 絵: 住所ごとに1回だけ読む。細かさは 床の1px あたり 1.6画素まで（もとの絵より大きくはしない）
+  var 絵たち = {};
+  function 絵を読む(画) { return 絵たち[画] = 絵たち[画] || new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); setTimeout(function () { delete 絵たち[画]; }, 4000); }; // 描き終えたら手放す（読んだ絵をためておかない）
+      i.onerror = function () { delete 絵たち[画]; ok(null); }; i.src = 画; }); }
+  // 焼く(見せる布, 描いた布): 描き終えた絵を1枚の写真（ImageBitmap）にして見せる。描く道具をつけたままの canvas は、止まっていても 画面を描くたびに作り直されていた（モーションの画質 の調べ: 1秒に約400回）
+  function 焼く(c, 元) {
+    if (!window.createImageBitmap || !window.ImageBitmapRenderingContext) { c.width = 元.width; c.height = 元.height; var x = c.getContext('2d'); if (x) x.drawImage(元, 0, 0); return Promise.resolve(c); }
+    var 番 = c._焼 = (c._焼 || 0) + 1;
+    return createImageBitmap(元).then(function (b) { if (番 !== c._焼) { b.close(); return c; } if (c.width !== b.width) c.width = b.width; if (c.height !== b.height) c.height = b.height; c.getContext('bitmaprenderer').transferFromImageBitmap(b); return c; });
+  }
+  function 絵布(cls, 親, 画, 横, 縦, 暗) {
+    var 見せる = 要('canvas', cls, 親), c = document.createElement('canvas'); 見せる.width = 見せる.height = 1; 見せる.setAttribute('data-画', 画);
+    絵を読む(画).then(function (i) {
+      if (!i) return; var k = Math.min(1.6, i.naturalWidth / 横, 4096 / Math.max(横, 縦)); if (k * 横 < 24) k = 24 / 横;
+      c.width = Math.max(2, Math.round(横 * k)); c.height = Math.max(2, Math.round(縦 * k)); var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height);
+      if (暗) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(12,5,0,' + 暗 + ')'; x.fillRect(0, 0, c.width, c.height); }
+      焼く(見せる, c).then(function () { c.width = c.height = 0; 見せる.setAttribute('data-済', ''); });
+    });
+    return 見せる;
+  }
+  function 影布(cls, 親, 濃) { var 見せる = 要('canvas', cls, 親), c = document.createElement('canvas'); c.width = 64; c.height = 32; var x = c.getContext('2d'); x.scale(1, .5); var g = x.createRadialGradient(32, 32, 0, 32, 32, 32); 濃.forEach(function (q) { g.addColorStop(q[0], q[1]); }); x.fillStyle = g; x.fillRect(0, 0, 64, 64); 焼く(見せる, c); return 見せる; }
   var 傾きの幅 = [45, 76], 寄りの幅 = [0.6, 3];
 
   function 作る(親, o) {
@@ -58,7 +82,7 @@
       板.位 = { x: p.x * W, y: p.y * D }; 板.幅 = p.幅 || (p.高さ || 120) * .6; 板.倍 = 1;
       板.style.translate = 板.位.x + 'px ' + 板.位.y + 'px';
       if (p.z) 板.style.setProperty('--立-z', p.z + 'px');
-      if (p.影 !== false && !p.z) { var 影 = 要('div', '立-影', 床); 影.style.translate = 板.style.translate; 影.style.width = 板.幅 + 'px'; 板.影 = 影; }
+      if (p.影 !== false && !p.z) { var 影 = 影布('立-影', 床, [[0, '#000d'], [.55, '#0006'], [1, '#0000']]); 影.style.translate = 板.style.translate; 影.style.width = 板.幅 + 'px'; 板.影 = 影; }
       var 立 = 要('div', '立-立つ', 板); 板.立 = 立;
       if (p.高さ) 立.style.height = p.高さ + 'px';
       if (p.幅) 立.style.width = p.幅 + 'px';
@@ -68,8 +92,8 @@
     // 箱: 面は最大5枚（前・横2・後・上）。裏の面は描かない。x, y は 0〜1、大きさは px。動かす() でそのまま動く
     function 箱を置く(p) {
       var 箱 = 要('div', '立-箱', 床), w = p.幅, d = p.奥, h = p.高; 箱.位 = { x: p.x * W, y: p.y * D }; 箱.style.translate = 箱.位.x + 'px ' + 箱.位.y + 'px';
-      var 影 = 要('div', '立-箱影', 箱); 影.style.cssText = 'left:' + (-w / 2 - 26) + 'px;top:' + (-d / 2 - 14) + 'px;width:' + (w + 52) + 'px;height:' + (d + 44) + 'px';
-      function 面(画, 横, 縦, 左, 上, 形, 暗) { if (!画) return; var e = 要('div', '立-面', 箱); e.style.cssText = 'width:' + 横 + 'px;height:' + 縦 + 'px;left:' + 左 + 'px;top:' + 上 + 'px;transform:' + 形; e.style.backgroundImage = (暗 ? 'linear-gradient(rgba(12,5,0,' + 暗 + '),rgba(12,5,0,' + 暗 + ')),' : '') + 'url("' + 画 + '")'; return e; }
+      var 影 = 影布('立-箱影', 箱, [[0, '#000c'], [.55, '#000c'], [1, '#0000']]); 影.style.cssText = 'left:' + (-w / 2 - 26) + 'px;top:' + (-d / 2 - 14) + 'px;width:' + (w + 52) + 'px;height:' + (d + 44) + 'px';
+      function 面(画, 横, 縦, 左, 上, 形, 暗) { if (!画) return; var e = 絵布('立-面', 箱, 画, 横, 縦, 暗); e.style.cssText = 'width:' + 横 + 'px;height:' + 縦 + 'px;left:' + 左 + 'px;top:' + 上 + 'px;transform:' + 形; return e; }
       if (p.面たち) { p.面たち.forEach(function (m) {
         var 上 = m.向 === '上', 回 = { 前: '', 後: 'rotateZ(180deg) ', 右: 'rotateZ(-90deg) ', 左: 'rotateZ(90deg) ', 見: 'rotateZ(calc(-1 * var(--立-角,0deg))) ' }[m.向];
         var e = 面(m.画, m.幅, m.高, m.x - m.幅 / 2, m.y - m.高 / (上 ? 2 : 1), 'translateZ(' + m.z + 'px) ' + (上 ? '' : 回 + 'rotateX(-90deg)') + (m.返 ? ' scaleX(-1)' : ''), m.暗);
@@ -226,5 +250,5 @@
       消す: function () { cancelAnimationFrame(惰性); cancelAnimationFrame(寄せの番); 寄せ = null; if (ro) ro.disconnect(); else window.removeEventListener('resize', 合わせる); 根.remove(); }
     };
   }
-  道具.立体.預ける({ 作る: 作る });
+  道具.立体.預ける({ 作る: 作る, 絵布: 絵布, 影布: 影布, 焼く: 焼く, 絵を読む: 絵を読む });
 });

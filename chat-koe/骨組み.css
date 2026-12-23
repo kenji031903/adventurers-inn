@@ -846,11 +846,11 @@ html[data-話す] .土台-灯{z-index:2003}
 .立-舞台[data-回し中]{cursor:grabbing}
 .立-地{position:absolute;left:50%;top:54%;width:0;height:0;transform-style:preserve-3d;transform:scale(var(--立-寄り,1))}
 .立-床{position:absolute;left:0;top:0;transform-style:preserve-3d;transform:rotateX(var(--立-傾き,56deg)) rotateZ(var(--立-角,0deg))}
-.立-壁{position:absolute;transform-origin:50% 100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.立-壁{position:absolute;transform-origin:50% 100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .立-板{position:absolute;width:0;height:0;transform-style:preserve-3d;transform:translateZ(var(--立-z,0px)) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(-90deg)}
 .立-立つ{position:absolute;left:0;bottom:0;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;height:120px}
 .立-立つ>img{height:100%;width:auto;display:block;-webkit-user-drag:none}
-.立-影{position:absolute;aspect-ratio:2.4;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,#0008,#0000);pointer-events:none}
+.立-影{position:absolute;aspect-ratio:2.4;transform:translate(-50%,-50%);pointer-events:none}
 /* 秘密の部屋 🧊 3D（12-18）: 色は 愛莉の絵 8の21 から（夜の紺・ロイヤルブルー・ペリウィンクル・ラベンダー・桃色の灯・白い薄カーテン） */
 .秘-部屋[data-立体]{background:radial-gradient(ellipse at 50% 40%,#2a2f7a 0%,#141849 55%,#07081f 100%)!important}
 .秘-部屋[data-立体]>.秘-具の列,.秘-部屋[data-立体]>.秘-寝床{display:none}
@@ -1022,10 +1022,10 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .立-床{transform:rotateX(var(--立-傾き,62deg)) rotateZ(var(--立-角,0deg)) translate(var(--立-x,0px),var(--立-y,0px))}
 .立-板{transform:translateZ(var(--立-z,0px)) rotateZ(calc(-1 * var(--立-角,0deg))) rotateX(calc(-90deg + (90deg - var(--立-傾き,62deg)) * .35)) translateZ(var(--立-前,0px))}
 .立-立つ{transform-origin:50% 100%}
-.立-影{background:radial-gradient(closest-side,#000d,#0006 55%,#0000);transform:translate(-50%,-50%) translateZ(1px) rotate(calc(-1 * var(--立-角,0deg)))}
+.立-影{transform:translate(-50%,-50%) translateZ(1px) rotate(calc(-1 * var(--立-角,0deg)))}
 .立-箱{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
-.立-面{position:absolute;transform-origin:50% 100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-size:100% 100%}
-.立-箱影{position:absolute;transform:translateZ(.6px);background:radial-gradient(closest-side,#000c 55%,#0000);pointer-events:none}
+.立-面{position:absolute;transform-origin:50% 100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.立-箱影{position:absolute;transform:translateZ(.6px);pointer-events:none}
 /* 絵日記の書く・写真（v4） */
 .nk-下{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
 .nk-書く欄{display:block;width:100%;box-sizing:border-box;min-height:56vh;margin:0 0 8px;resize:vertical}
@@ -2034,14 +2034,8 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .広-根[data-立体] .広-舞台>:not(.広-幕){display:none}
 .広-根[data-立体]>.立-舞台{pointer-events:auto;background:radial-gradient(ellipse at 50% 40%,#3a2414,#1c1009 70%)}
 .広3-床の絵{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.広3-壁{background:#3b2412}
+.広3-空{position:absolute;left:0;top:0;width:100%;height:620px;pointer-events:none}
 .広3-壁の絵{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.広3-空{position:absolute;left:0;right:0;top:0;height:620px;overflow:hidden}
-.広3-軌{display:flex;width:max-content;height:620px}
-.広3-軌 img{flex:none;height:620px;max-width:none}
-.広3-ガラス{position:absolute;inset:0;background:linear-gradient(120deg,#fff3 0 12%,#fff0 13% 30%,#fff2 31% 38%,#fff0 39% 62%,#fff3 63% 72%,#fff0 73%);transition:opacity .8s}
-.広-根[data-開] .広3-ガラス{opacity:0}
-.広3-火{position:absolute;left:36%;right:36%;bottom:0;height:52%;pointer-events:none;background:radial-gradient(ellipse at 50% 78%,#ffb54a66,#ff8a2a22 45%,#0000 70%);opacity:.85}
 .広3-床の続き{position:absolute;transform:translateZ(-2px);left:-900px;top:-900px;width:3170px;height:2800px;pointer-events:none}
 .広-根 .立-板,.広-根 .立-立つ{pointer-events:none}
 .広-根[data-立体] .広-子[data-歩] .広-体{animation:none}
@@ -2053,10 +2047,16 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .立-面.広3-つぼ{pointer-events:none;backface-visibility:visible;-webkit-backface-visibility:visible}
 .広3-扉{position:absolute;transform:translateZ(1.4px);width:160px;height:100px;cursor:pointer;background:repeating-linear-gradient(90deg,#6b4423 0 22px,#4d2f16 22px 24px);border:4px solid #3b2410;border-radius:6px;box-shadow:inset 0 0 18px #0009}
 .広3-扉[data-開]{background:#120804}
-.広3-空気{position:absolute;inset:0;pointer-events:none;overflow:hidden;box-shadow:inset 0 0 60px 0 #12060080}
-.広3-暗{position:absolute;inset:0;background:rgba(10,5,0,.46);opacity:0;transition:opacity .5s}
-.広-根[data-暗] .広3-暗{opacity:1}
+.広3-空気{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.広3-ふち{position:absolute;inset:0;width:100%;height:100%}
+.広3-家>canvas{display:block;width:100%;height:100%}
+.広3-暗{position:absolute;inset:0;background:rgba(10,5,0,.46);opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+.広-根[data-暗] .広3-暗{opacity:1;visibility:visible;transition:opacity .5s}
 .広3-札{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;display:flex;gap:6px;z-index:3}
 .広3-札 button{pointer-events:auto;width:40px;height:40px;border:1px solid #f0c27a88;border-radius:50%;background:rgba(40,26,12,.72);color:#fff3df;font-size:18px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .広3-札 button[hidden]{display:none}
 .広-根[data-配置] .広3-札{display:none}
+
+/* 回せる部屋の子の止まった絵: 寄っても塗り直さない（絵の置き場をふやさない）。動く絵が出ている間は 見えないが、押す所として残す */
+.立-立つ .広-子:not([data-動く]) .広-体{will-change:transform}
+.広-根[data-立体]{background:#24150b}
