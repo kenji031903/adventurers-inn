@@ -25,7 +25,6 @@ body{font-family:"Kaisei Decol","Yu Mincho","Hiragino Mincho ProN",serif;color:v
 .awa[data-だれ=自分]{border-radius:12px 12px 4px 12px;background:linear-gradient(#f9e2ae,#f0cd84);border-color:#b98a3e;color:#3b2a18}
 .awa[data-だれ=知らせ]{background:transparent;border:0;box-shadow:none;color:var(--木枠)}
 .awa[data-待ち="1"] .awa-文{color:var(--薄い文字)}
-.awa-声{border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板)}
 .awa-時{color:#7a6a60}
 /* チャットの帯 */
 .ch-帯{background:#f6ecd2;border-bottom:1.5px solid #c8ab6c80}

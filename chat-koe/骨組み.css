@@ -32,7 +32,6 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .awa[data-待ち="1"] .awa-文{color:var(--薄い文字)}
 .awa-名{display:block;font-size:12px;font-weight:700}
 .awa-下{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:2px}
-.awa-声{font-size:12px;padding:2px 8px;border:1px solid var(--枠);border-radius:6px;background:var(--面)}
 .awa-時{font-size:11px;color:var(--薄い文字)}
 /* 読み上げの追い（泡 v7）: 読んでいる1文を黄色で、読み終えた文は少し薄く（円卓の間の .会-文 と同じ色） */
 .awa-文[data-読み中] .awa-区[data-読んだ]{opacity:.62}
@@ -1670,7 +1669,6 @@ body>.土台-声のやり直し{position:fixed;left:50%;transform:translateX(-50
 .awa-行[data-だれ=自分] .awa{border-radius:16px 4px 16px 16px}
 .awa-並び>.awa-下{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;margin:0 0 1px}
 .awa-行[data-だれ=自分] .awa-並び>.awa-下{align-items:flex-end}
-.awa-並び .awa-声{width:26px;height:26px;padding:0;border-radius:50%;font-size:13px;line-height:1;display:grid;place-items:center}
 .awa-並び .awa-時{font-size:10.5px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.awa-顔 video{display:none}.awa-顔[data-動く] img{opacity:1}}
 /* 進捗 版8: ケンジの行と問い（緑） */
@@ -1800,7 +1798,8 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 .sd-ボードの時{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;opacity:.8}
 .sd-ボードの紙{min-height:min(40dvh,480px)}
 .土台-声のやり直し{display:block;margin:6px 0;width:auto}
-.awa-返信{border:0;background:none;padding:0 4px;font-size:13px;opacity:.55;cursor:pointer}.awa-返信:hover{opacity:1}.nyu-話題[data-種="返信"]{border-left:3px solid var(--枠)}
+/* 版30: 🎩・↩・🔊 は同じ見た目（丸なし）・同じ大きさ */
+.awa-押し組 button{box-sizing:border-box;width:36px;height:26px;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;color:inherit;font-size:14px;line-height:1;display:grid;place-items:center;opacity:.6;cursor:pointer}.awa-押し組 button:hover,.awa-押し組 button:focus-visible{opacity:1}.nyu-話題[data-種="返信"]{border-left:3px solid var(--枠)}
 .土台-印[data-切れ]{cursor:pointer;background:#fff3cd;color:#5b3a00;border-color:#d4a93a;font-size:12px}
 .ch-先[data-先="セツナ"]{position:relative}
 .ch-呼ぶ{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;background:var(--面);border:1px solid var(--差し色,#c8ab6c);box-shadow:0 1px 4px #0004;cursor:pointer}
@@ -2004,9 +2003,8 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .zd-様{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px;font-size:13px;line-height:1.5;background:#fff3d6;color:#5a3d06}
 .zd-様[hidden]{display:none}
 .zd-もう一度{flex:0 0 auto;min-height:36px;padding:0 12px;border:1px solid #c8ab6c;border-radius:10px;background:#fff;color:#5a3d06;font:inherit;font-weight:700;cursor:pointer}
-.awa-円卓{font-size:12px}
 .awa-並び>.awa-下{min-width:36px} /* 横の時刻が細いと、短い言葉まで1字だけ折り返していた */
-.awa-押し組{display:inline-flex;gap:0;align-items:center}
+.awa-押し組{display:flex;flex-direction:column;align-items:center}.awa-行[data-だれ=相手] .awa-押し組{margin-left:-5px}.awa-行[data-だれ=自分] .awa-押し組{margin-right:-5px} /* 押す所は広く、絵は時刻の真ん中に */
 .bk-頁:not([hidden]){display:flex;flex-direction:column;min-height:0;height:100%}
 .bk-頁>.bk-箱,.et-面>.bk-箱{flex:1 1 auto;height:auto;min-height:0}
 .bk-箱>.nyu{flex-shrink:0}
