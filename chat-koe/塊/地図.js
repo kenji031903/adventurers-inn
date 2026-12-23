@@ -65,7 +65,7 @@
     ['🧚', '浮かぶ愛莉と、ほかのアプリの上の浮く窓（中身は宿の 一つ窓）', '小窓', 'FloatService', 'OK待ち'],
     ['👂', '端末の聞きとり・ほかのアプリとの音のゆずり合い', '小窓', 'Hashi の listen・MicFocus', 'できた'],
     ['👀', '画面を見る・画面の共有', '小窓', 'ShotService', 'できた'],
-    ['🔔', 'ほかのアプリの通知を読む', '小窓', 'NotiService', 'できた'],
+    ['🔔', 'ほかのアプリの通知を読む（メニューの 🔔 で選ぶ。小窓 v3.4 から）', '小窓', 'NotiBox・NotiService', 'できた'],
     ['🚪', 'アプリや Chrome を開く', '小窓', 'Hashi の openOutside・openChrome', 'できた'],
     ['🔐', 'Google のサインイン・スマホの許可', '小窓', 'GoogleAuth・MainActivity', 'できた'],
     ['⬆', '小窓の更新', '小窓', 'Kousin・komado_wifi.js', 'できた'],

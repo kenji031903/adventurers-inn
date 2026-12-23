@@ -6,11 +6,12 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v30', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v31', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
   function LINE(名, 引数) { return window.__ykLineKey ? 呼ぶ(名, [String(window.__ykLineKey)].concat(引数)) : undefined; }
+  var 知らせの聞き手 = [];
   function タブで(url) { var w = window.open(url, '_blank', 'noopener'); return w !== null; }
   var 口 = {
     ある: function () { return !!橋(); },
@@ -43,10 +44,18 @@
     },
     // 閉じる: 一つ窓（小窓の浮く窓）で ✕ を押したとき。小窓を後ろへ下げる
     閉じる: function () { return 呼ぶ('close') !== undefined; },
-    // 版4: お知らせ（NotiService）。一覧は新しい順の [{app,title,text,when}]。中身はスマホの中だけ
-    通知の一覧: function () { var a = 読む(呼ぶ('notiList'), []); return Array.isArray(a) ? a : []; },
-    通知を開く: function (i, when) { return 呼ぶ('openNoti', [+i || 0, String(when || '')]) !== undefined; },
-    通知の許可: function () { var v = 呼ぶ('notiAllowed'); return v === undefined ? null : !!v; },
+    // 🔔 知らせるアプリ（12-23 小窓 v3.4 の NotiBox）。使うのは アプリの知らせ の塊だけ。LINE と同じ合言葉を1つ目に付ける。中身はスマホの中だけ
+    通知が選べる: function () { var b = 橋(); return !!(b && typeof b.notiState === 'function' && window.__ykLineKey); },
+    通知の様子: function () { var v = 読む(LINE('notiState', []) || null, null) || {}; return { allowed: v.allowed === true, apps: (Array.isArray(v.apps) ? v.apps : []).map(function (x) { return { pkg: String(x.pkg), label: String(x.label || x.pkg).slice(0, 40) }; }) }; },
+    通知を読む: function () { var a = 読む(LINE('notiRead', []) || null, []); return (Array.isArray(a) ? a : []).map(function (x) { return { id: String(x.id), pkg: String(x.pkg || ''), app: String(x.app || ''), title: String(x.title || ''), text: String(x.text || ''), when: +x.when || 0 }; }); },
+    通知のアプリを足す: function (pkg) { return LINE('notiPick', [String(pkg)]) === true; },
+    通知のアプリを外す: function (pkg) { return LINE('notiDrop', [String(pkg)]) === true; },
+    通知を片づける: function () { return LINE('notiClear', []) === true; },
+    通知を開く: function (id) { return LINE('notiOpen', [String(id)]) === true; },
+    通知の許可を開く: function () { return LINE('lineAccess', []) === true; },
+    // 知らせが来たら(fn): 選んだアプリか LINE の通知が届いた時 fn({pkg, app, 鳴らす, 部屋, 選んだ})。題・文・人の名前は入らない。何人でも聞ける。
+    //   鳴らす = 声を出してよいか（マナーモード・おやすみ・通話中・音なしの通知・出しっぱなしの通知は false）。LINE（pkg が jp.naver.line.android）は 部屋の印 と、選んだ人か も。中身だけ替わった時は fn(null)
+    知らせが来たら: function (fn) { if (typeof fn !== 'function') return false; 知らせの聞き手.push(fn); window.__ykKita = function (e) { 知らせの聞き手.forEach(function (f) { try { f(e || null); } catch (x) { } }); }; return true; },
     // 版8: マイクの許可。宿が許可を求める直前に、アプリのランタン（重ねて表示）に ms だけ隠れてもらう（Android の「オーバーレイを検出」よけ）
     一時隠れる: function (ms) { return 呼ぶ('hideOverlay', [Math.max(1000, Math.min(30000, +ms || 8000))]) !== undefined; },
     マイクの許可: function () { var v = 呼ぶ('micAllowed'); return v === undefined ? null : !!v; },

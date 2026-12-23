@@ -12,6 +12,7 @@ adb install -r koe-no-mado/shin-komado-v0.4.apk || true   # 前の試作が入�
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell pm grant $P android.permission.RECORD_AUDIO
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+bash .github/noti-test.sh || true   # 12-23 v3.4 🔔 知らせるアプリ（結果は out/通知の試し.txt）
 bash .github/line-test.sh || true   # 12-22 v2.8 LINE（先に済ませる。結果は out/LINEの試し.txt）
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity

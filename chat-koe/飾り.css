@@ -133,6 +133,7 @@ html[data-小窓] .木札{box-shadow:inset 0 1px 0 #ffffff40}
 .mn-段,.mn-説{color:var(--茶板);font-weight:700}
 .部-アプリ,.部-アプリ絞り,.部-アプリ無し{background:var(--白紙);border:1.5px solid var(--金枠);color:var(--濃茶)}
 .部-アプリのパ{color:var(--茶字)}
+.mn-盤 .ak-行{color:var(--濃茶)}.mn-盤 .ak-アプリ,.mn-盤 .ak-行 .部-行の横{color:var(--茶板)}
 .部-アプリ[aria-pressed=true]{background:#fbeec4;border-color:var(--光金);box-shadow:inset 0 0 0 1.5px var(--光金)}
 .mn-盤[data-えらぶ] .部-タイル[data-星="1"]{outline:3px solid var(--赤);opacity:1}
 .mn-盤[data-えらぶ] .部-タイル[data-星="0"]{opacity:.7}

@@ -86,18 +86,19 @@ final class LineBox {
     boolean toInn() { return !"phone".equals(sp.getString("where", "inn")); }
 
     // ---------- 通知から受けとる
-    synchronized void take(NotiService.Parsed p) {
+    /** fresh = いま届いた物（見直しなら false）。ring = 声で知らせてよいか */
+    synchronized void take(NotiService.Parsed p, boolean fresh, boolean ring) {
         if (p.hidden) { sp.edit().putLong("hidden", System.currentTimeMillis()).apply(); return; }
         long at = System.currentTimeMillis(), ids = sp.getLong("ids", 0);
         if (p.hasChatId) { if (at - ids > DAY) sp.edit().putLong("ids", at).apply(); }
         else if (at - ids < 7 * DAY) return; // この LINE はトークの印を付けている。印のない通知は お知らせ などなので映さない
         if (p.msgs.isEmpty()) return;
         String id = hash(p.key, 16); long last = 0; for (NotiService.Msg m : p.msgs) last = Math.max(last, m.t);
-        boolean pick = false, news = false;
+        boolean pick = false, news = false; long before = 0;
         try (Cursor q = db.rawQuery("SELECT pick, name, last FROM room WHERE id = ?", new String[]{id})) {
             ContentValues v = new ContentValues(); v.put("name", p.name); v.put("grp", p.group ? 1 : 0);
             if (q.moveToFirst()) {
-                pick = q.getInt(0) == 1; v.put("last", Math.max(last, q.getLong(2)));
+                pick = q.getInt(0) == 1; before = q.getLong(2); v.put("last", Math.max(last, before));
                 if (pick && !p.name.equals(q.getString(1))) sp.edit().putBoolean("dirty", true).apply(); // 名前を変えた: 部屋は同じまま、名前だけ直す
                 db.update("room", v, "id = ?", new String[]{id});
             } else { v.put("id", id); v.put("last", last); v.put("pick", 0); v.put("sel", 0); db.insert("room", null, v); trimNames(); news = true; }
@@ -110,6 +111,8 @@ final class LineBox {
         Log.i(TAG, "KOMADO_LINE take pick=" + pick + " in=" + p.msgs.size() + " new=" + add); // 名前も文も書かない
         if (add > 0) { trim(id); flush(); }
         if (add > 0 || news) changed();
+        // v3.4: 宿へ「LINE が来たよ」（選んでいない人の2通目からも）。渡すのは 部屋の印 と 選んだ人か だけ。自分の返事だけの時・同じ通知の出し直しでは言わない
+        if (fresh && !p.msgs.get(p.msgs.size() - 1).me && (pick ? add > 0 : last > before)) NotiBox.get(c).came(NotiService.LINE, ring, id, pick);
     }
 
     /** 1通しまう。同じ通知の出し直し・会話の形の通知の前の分は入れない */
@@ -140,8 +143,7 @@ final class LineBox {
         return false;
     }
     synchronized String state() {
-        boolean ok = allowed(c);
-        if (ok && NotiService.self == null) try { android.service.notification.NotificationListenerService.requestRebind(new ComponentName(c, NotiService.class)); } catch (Exception ignored) { }
+        boolean ok = NotiService.wake(c);
         try {
             return new JSONObject().put("allowed", ok).put("bound", NotiService.self != null).put("where", toInn() ? "inn" : "phone")
                 .put("waiting", toInn() ? count("SELECT COUNT(*) FROM msg WHERE sent = 0 AND room IN (SELECT id FROM room WHERE pick = 1)") : 0)
@@ -183,7 +185,7 @@ final class LineBox {
         if (db.update("room", v, "id = ? AND pick = 0", new String[]{id}) == 0) return false;
         byte[] f = faces.remove(id); if (f != null) saveFace(id, f);
         sp.edit().putBoolean("dirty", true).apply();
-        NotiService s = NotiService.self; if (s != null) main.post(s::scan); // いま通知の欄に残っている分は、選んですぐ映す
+        NotiService s = NotiService.self; if (s != null) main.post(() -> s.scan(NotiService.LINE)); // いま通知の欄に残っている分は、選んですぐ映す
         flush(); changed(); return true;
     }
     /** 部屋ごと消す（文・顔。宿の門の分も）。名前の一覧には残るので、また選べる */
@@ -215,13 +217,18 @@ final class LineBox {
     /** LINE を開く。通知のトークの道が残っていれば そのトークを、なければ LINE の入口を。"talk" "app" "" */
     String open(String id) {
         PendingIntent pi; synchronized (this) { pi = opens.get(id); }
-        if (pi != null) try {
-            ActivityOptions o = ActivityOptions.makeBasic();
-            if (Build.VERSION.SDK_INT >= 34) o.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
-            pi.send(c, 0, null, null, null, null, o.toBundle()); return "talk";
-        } catch (Exception e) { synchronized (this) { opens.remove(id); } }
+        if (pi != null) { if (go(c, pi)) return "talk"; synchronized (this) { opens.remove(id); } }
         Intent l = c.getPackageManager().getLaunchIntentForPackage(NotiService.LINE); if (l == null) return "";
         try { c.startActivity(l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return "app"; } catch (Exception e) { return ""; }
+    }
+
+    /** 通知を押した時と同じ道を開く（🔔 の NotiBox も使う） */
+    static boolean go(Context c, PendingIntent pi) {
+        try {
+            ActivityOptions o = ActivityOptions.makeBasic();
+            if (Build.VERSION.SDK_INT >= 34) o.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+            pi.send(c, 0, null, null, null, null, o.toBundle()); return true;
+        } catch (Exception e) { return false; }
     }
 
     // ---------- 顔（スマホの中だけ。門へは出さない）

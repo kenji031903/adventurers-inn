@@ -5,7 +5,7 @@ name: 小窓を組み立てる
 on:
   push:
     branches: [main]
-    paths: ['komado-app/**', '.github/workflows/komado.yml', '.github/komado-test.sh', '.github/line-test.sh', '.github/inn-server.mjs', '.github/mascot-test.js', '.github/mascot3-test.sh', '.github/yubi.js', '.github/cdp.js']
+    paths: ['komado-app/**', '.github/workflows/komado.yml', '.github/komado-test.sh', '.github/line-test.sh', '.github/noti-test.sh', '.github/inn-server.mjs', '.github/mascot-test.js', '.github/mascot3-test.sh', '.github/yubi.js', '.github/cdp.js']
   workflow_dispatch:
 permissions:
   contents: write

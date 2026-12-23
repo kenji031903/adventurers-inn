@@ -818,7 +818,8 @@ html,body{overflow-x:clip}
 .sd-行[data-済] .sd-行の題{text-decoration:line-through;opacity:.6}
 .sd-行[data-中]{opacity:.75}
 
-.土台-メニュー[data-板] .mn-盤[data-えらぶ]{height:min(56dvh,420px)}
+.土台-メニュー[data-板] .mn-盤[data-えらぶ],.土台-メニュー[data-板] .mn-盤[data-知らせ]{height:min(56dvh,420px)}
+.mn-盤[data-知らせ] .部-アプリ表{flex:1 1 0;min-height:0;max-height:none;margin-bottom:0}.mn-盤[data-知らせ] .部-アプリ絞り{flex:0 0 auto;margin:0}
 /* 窓の枠 版8: へりでも大きさを変えられる（見えない 10px のつかみ） */
 .wk-へり{position:absolute;z-index:2;touch-action:none}
 .wk-へり[data-向き="右"]{top:28px;right:0;bottom:36px;width:10px;cursor:ew-resize}
@@ -1944,6 +1945,10 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .部-アプリのパ{font-size:11px;line-height:1.3;word-break:break-all}
 .部-アプリの印{flex:none;font-size:13px;font-weight:700;white-space:nowrap}
 .部-アプリ無し{padding:8px 10px;border-radius:10px;background:var(--面);color:var(--文字)}
+/* アプリの知らせ v1: 🔔 の盤の1行（アプリの絵・アプリの名前・題・文・時） */
+.ak-行{align-items:flex-start;margin-bottom:5px}.ak-行 .部-行の題{display:flex;flex-direction:column;gap:1px;line-height:1.35}
+.ak-絵{display:block;width:28px;height:28px;object-fit:contain}
+.ak-アプリ{font-size:12px;font-weight:700}.ak-題{font-size:15px}.ak-文{font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 /* ボイスメモ v6: どの道で字にしたかの小さな印（⚡ Groq・☁ Cloudflare・📱 スマホ・🏠 宿のサーバー） */
 .vm-道{margin-left:6px;font-size:11px;opacity:.55;vertical-align:middle}
 /* 窓の枠 v12: ‹ 戻る */
