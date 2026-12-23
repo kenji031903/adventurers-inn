@@ -94,9 +94,22 @@ export async function 米の口(d, env, 倉, 値を聞く, 今) {
   if (!済) return { できない: 'ほかの画面と重なったので、何も変えていない。もう一度押してね' };
   return { 帳, 余力: 使えるお金(帳), 日々: 良.日々, 為替: 率, 回: 次の回(今), 今, できない, 値: 要る ? !!Object.keys(良.日々).length : null };
 }
+/** 終わりの値段を 1日1回だけ取っておく（画面を開かない日も 値動きの線が途切れないように）。取れない日は 20分おきに6回まで。取れた日は 倉も Google も呼ばない */
+const 値の日 = '米の値の日', 終わった回 = 今 => { for (let i = 0; i < 12; i++) { const t = 米の時間(new Date(今 - i * 日).toISOString().slice(0, 10)); if (t && 今 >= t.終 + 30 * 分) return t; } return null; };
+let 取れた日 = '';
+export async function 終わりの値を取っておく(倉, 値を聞く, 今) {
+  const t = 終わった回(今); if (!t || 取れた日 === t.日) return '済み';
+  const r = await 倉.kabu({ 読む: [値の日] }); let 前 = null; try { 前 = r[値の日] ? JSON.parse(r[値の日][0]) : null; } catch (e) { }
+  if (前 && 前.日 === t.日 && (前.済 || 前.回 >= 6)) { 取れた日 = t.日; return '済み'; }
+  let j = null, わけ = ''; try { j = await 値を聞く(); } catch (e) { わけ = String(e && e.message || e).slice(0, 80); }
+  const 本 = (j && j.日々 && j.日々[t.日]) || {}, 数 = Object.keys(本).filter(c => 米の会社[c] && 本[c].値 > 0 && !本[c].時).length, 済 = 数 === Object.keys(米の会社).length;
+  await 倉.kabu({ 書く: [[値の日, JSON.stringify({ 日: t.日, 済, 数, 回: (前 && 前.日 === t.日 ? 前.回 : 0) + 1, わけ: 済 ? '' : (わけ || (j ? j.わけ || '値が足りない' : '道がまだない')) })]] });
+  if (済) 取れた日 = t.日; return 済 ? '取れた' : 'まだ';
+}
 /** 時計（5分ごとに呼ばれる）: 注文が待っている時だけ、取引が始まって25分たってから 20分おきに決めに行く。画面を開かなくても 夜中に買える */
 export async function 米の時計(env, 倉, 値を聞く, 今) {
   今 = 今 || Date.now(); if (Math.floor(今 / (5 * 分)) % 4) return '休み';
+  try { if (await 終わりの値を取っておく(倉, 値を聞く, 今) === '取れた') return '値を取った'; } catch (e) { } // 倉がお休みの時も 注文のほうは見に行く
   const 日々 = [0, 1].map(i => 米の時間(new Date(今 - i * 日).toISOString().slice(0, 10))).filter(Boolean); if (!日々.some(t => 今 >= t.始 + 25 * 分 && 今 < t.終 + 時)) return '休み';
   const 帳 = await 読む(倉); if (!帳.注文.some(o => { const t = 米の時間(o.予定日); return t && 今 >= t.始 + 25 * 分; })) return 'なし';
   const r = await 米の口({ 米: '様子' }, env, 倉, 値を聞く, 今); return r.帳 && r.帳.注文.length < 帳.注文.length ? '決めた' : 'まだ';
