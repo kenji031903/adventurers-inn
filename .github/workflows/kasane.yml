@@ -8,18 +8,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: uwagaki, api: 34 }
-          - { n: fuda, api: 34 }
-          - { n: hozon, api: 34 }
-          - { n: hozon, api: 29 }
-          - { n: yubi, api: 34 }
-          - { n: yubi, api: 30 }
-          - { n: noti, api: 34 }
-          - { n: line, api: 34 }
-          - { n: maiku, api: 34 }
-          - { n: karu, api: 34 }
+          - { n: fuda, api: 34, moto: "" }
+          - { n: line1, api: 34, moto: "" }
+          - { n: line2, api: 34, moto: "" }
+          - { n: line3, api: 34, moto: "" }
+          - { n: line4, api: 34, moto: "5814018" }
+          - { n: line5, api: 34, moto: "5814018" }
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +28,7 @@ jobs:
         with: { gradle-version: '8.14.3' }
       - name: 組み立て
         run: |
-          set +e; mkdir -p out; A="-PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line"
+          set +e; mkdir -p out; [ -n "${{ matrix.moto }}" ] && git checkout -q ${{ matrix.moto }} -- komado-app; A="-PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line"
           (cd komado-app && gradle --no-daemon assembleDebug $A > ../out/組み立て.txt 2>&1); cp komado-app/app/build/outputs/apk/debug/*.apk out/komado2-debug-mihon.apk; cp out/komado2-debug-mihon.apk out/yubi.apk; cp out/komado2-debug-mihon.apk out/v34.apk
           if [ ${{ matrix.n }} = uwagaki ]; then
             git worktree add -f ../mae a392fea; sed -i 's/!"https".equals(u.getScheme())/!inn.getScheme().equals(u.getScheme())/' ../mae/komado-app/app/src/main/java/jp/kenji/komado2/FloatService.java

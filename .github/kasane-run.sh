@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-P=jp.kenji.komado2
+P=jp.kenji.komado2; adb logcat -G 16M
+(adb logcat -b all -v time 2>/dev/null | grep --line-buffered -aE 'am_proc_(died|start|bound)|am_kill|am_crash|am_anr|am_low_memory|killinfo|lowmemorykiller|F DEBUG|Zygote.*exit|has died|Killing [0-9]+|FATAL' | cut -c1-220 > out/死んだわけ.txt) &
 case $1 in
- line) node --no-warnings .github/inn-server.mjs 8788 > /dev/null 2>&1 & adb reverse tcp:8788 tcp:8788; adb install -r -g out/komado2-debug-mihon.apk; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; bash .github/line-test.sh ;;
+ line*) node --no-warnings .github/inn-server.mjs 8788 > /dev/null 2>&1 & adb reverse tcp:8788 tcp:8788; adb install -r -g out/komado2-debug-mihon.apk; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; bash .github/line-test.sh ;;
  uwagaki) bash .github/uwagaki34.sh ;;
  *) bash .github/$1-test.sh ;;
-esac; true
+esac; adb shell cat /proc/meminfo | head -3 >> out/死んだわけ.txt; true

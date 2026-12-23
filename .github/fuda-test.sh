@@ -15,7 +15,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed; adb shell 
 adb install -r -g $O/komado2-debug-mihon.apk; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb logcat -c
 adb shell am start -W -n $P/.MainActivity; for t in $(seq 1 40); do adb logcat -d | grep -q KOMADO_WARM && break; sleep 1; done; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 4
 say "画面 $W x $H 版 $(adb shell dumpsys package $P | grep versionName | tr -d ' \r')"
-shimau デザイン帳; shimau 書く; sleep 3; mi 閉じている
+shimau デザイン帳; shimau メモ; sleep 3; mi 閉じている
 menu; mi メニュー; adb shell input keyevent KEYCODE_BACK; sleep 3; mi メニューを閉じた
 say "== アプリの側で引いて動かす"; a=($(tab デザイン帳)); adb shell input swipe ${a[0]} ${a[1]} $((a[0]+20)) $((H*70/100)) 700; sleep 2; mi 引いた; menu; mi 引いてメニュー
 say "== 宿の側（メニューを開いたまま）で引いて動かす"; adb shell input swipe 40 $((H*70/100)) 60 $((H*22/100)) 1200; sleep 2; mi 宿で引いた; adb shell input keyevent KEYCODE_BACK; sleep 3; mi 宿で引いて閉じた
