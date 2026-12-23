@@ -33,7 +33,8 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
-土台.塊を登録({ 名前: '入力欄', 版: 'v26', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+// 版27（12-23）: 作る の口に 横に置く（送るの左に 同じ丸のボタンを足す。円卓の 新しい会議・まとめて）と 返信を外す
+土台.塊を登録({ 名前: '入力欄', 版: 'v27', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -45,6 +46,13 @@
     // 版17（12-19 ケンジ「外で使う時は小窓のチャットで字にしてコピペ」）: 欄に字がある間だけ ➤ の左に小さな 📋。押すと送らずに写す
     var 写 = document.createElement('button'); 写.className = 'nyu-写'; 写.textContent = '📋'; 写.setAttribute('aria-label', '送らずに写す'); 写.title = '送らずに写す'; 写.hidden = true;
     帯.appendChild(マ); 帯.appendChild(状); 帯.appendChild(写); 帯.appendChild(送);
+    var 横 = null;
+    function 横に置く(p) { // p = { 絵, 印?, 名, 題, 押す }
+      if (!横) { 横 = document.createElement('span'); 横.className = 'nyu-横'; 帯.insertBefore(横, 写); }
+      var b = document.createElement('button'), i = document.createElement('span'); b.type = 'button'; b.className = 'nyu-横のボ'; b.title = p.題 || p.名; b.setAttribute('aria-label', p.名); i.textContent = p.絵; b.appendChild(i);
+      if (p.印) { var 印 = document.createElement('span'); 印.className = 'nyu-横の印'; 印.textContent = p.印; b.appendChild(印); }
+      b.onclick = p.押す; 横.appendChild(b); return b;
+    }
     var 会 = null, 会場 = null, 会中 = false;
     if (typeof o.会話 === 'function') {
       会 = document.createElement('button'); 会.className = 'nyu-会'; 会.textContent = '●'; 会.setAttribute('aria-label', '声で話す');
@@ -165,7 +173,7 @@
       }).then(function (m) { マの今 = m; 見た目(); }, function (e) { 道具.知らせ.出す('マイクが開けなかったよ（' + (e && (e.name || e.message) || e) + '）'); });
     };
     高さ(); 見た目();
-    return { 欄: 欄, 送る: 送る, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { マを止める(true); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); } };
+    return { 欄: 欄, 送る: 送る, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { マを止める(true); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); }, 返信を外す: function () { if (話題の種 === '返信') 話題を付ける(''); }, 横に置く: 横に置く };
   }
   // ---- ＋ 荷物（写真・スクショ・ファイル）。中身はこの端末のメモリだけに置き、送ったら手放す（話の帳には名前しか残さない）
   var 荷の最多 = 6;

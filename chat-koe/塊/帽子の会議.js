@@ -21,7 +21,13 @@
 //   帽子の名は頼みに出さない（出すと「白い帽子の立場から」と名乗る）。それでも付いた名乗り・前置き・「けんじ殿」は 口上を外す が画面の前で外す
 // 帽子の会議 版10（12-23）: お客の席の名を ゴウ・ロジ・スイ で見せる（しまう名は Qwen などのまま）
 // 帽子の会議 版9（12-23 招待したAI）: 上の「🪑 お客」で 招待した子を1人だけ席に呼べる（いつもは空席）。議題だけを渡して意見を1つもらい、まとめ役にも渡す。届かなくても会議は進む
-土台.塊を登録({ 名前: '帽子の会議', 版: 'v10', 道具: ['招待', '円卓', '人柄', '席', '画面', '口', '入力', '部品', 'しまう', '泡', '声', '知らせ', '鍵', '掲示板'], 席: 'ページ', 聞く: [], 出す: ['個別へ渡す'] }, function (道具) {
+// 帽子の会議 版11（12-23 けんじ「リプライっていう形にして、これに答えたよがわかるようにして返事をする。したら、それを受けてみんなが次の意見を出してくれるような感じ」）:
+//   ・意見の札の ↩ で その意見に返事 → 4人が次の意見を出す（巡）。何度でも。↩ なしで送った言葉（気持ち・補足）も同じ。まとめは「まとめて」を押すまで出ない（前は 気持ちを1回送ると すぐ結論が出た）
+//   ・m.巡 = [{ 言: [{ 宛, 元, 名, 引, 文, 時 }], 札: {色:{子, 文, 待ち, 未, だめ}} }]。1回目の意見は今までどおり m.札。前の意見がそろう前に送った言葉は、そろってから聞く（続けて送った分は1回にまとめる）
+//   ・お客（招待したAI）には 今までどおり議題だけ。返事や気持ちは渡さないので、次の意見は出さない。🪑 は 青 の左に いつも出て、会議の途中でも呼べる（言 が空の巡 = 途中で呼んだお客の1枚）
+//   ・送るの左に 送ると同じ丸ボタンで 新しい会議（🎩＋）と まとめて（📝）（けんじ「同じ丸ボタンで統一」「アイコンだけでわかるぐらい」）。新しい会議 = 議題を入れる前にもどる。途中の会議は 前の会議 から続けられる
+//   ・前の形の会議（赤 だけ）は そのまま読める。新しい会議も 赤 に言葉をまとめて入れておくので、前の版の宿でも読める
+土台.塊を登録({ 名前: '帽子の会議', 版: 'v11', 道具: ['招待', '円卓', '人柄', '席', '画面', '口', '入力', '部品', 'しまう', '泡', '声', '知らせ', '鍵', '掲示板'], 席: 'ページ', 聞く: [], 出す: ['個別へ渡す'] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要;
   var 帽子たち = [
     { 色: '白', 役: '事実', 子: 'ヒナタ', 絵: '⚪', 頼み: '分かっていること・分からないこと・確かめたい数字だけを言う。意見やよしあしは言わない' },
@@ -44,7 +50,15 @@
   var 今 = null; // 見ている会議 { 議題, 時, 札:{色:{子, 文, 待ち, だめ}}, 赤, まとめ:{おすすめ, 質問, 待ち, 済}, 読み返し }
   var 進 = null, 一覧中 = false; // 進 = いま進めている会議（終わった後も、次を始めるまで残る）
   var 消した = {}; // みんなにつながらず 始まらなかった会議（しまい直す時に 端末の写しから戻さない）
+  var 生 = {}; // 時 → この画面で動いている会議（返事は この物に届く。前の会議から開き直しても 同じ物を使う）
   function 途中か(m) { return !!(m && !m.まとめ.済); }
+  function 進にする(m) { 進 = m; if (m) { 生[m.時] = m; m.読み返し = false; } 道具.しまう.書く('続き', m ? m.時 : 0); }
+  // 会議の意見を 回ごとに（0 = はじめの意見）
+  function 回々(m) { return [m.札].concat(m.巡.map(function (x) { return x.札; })); }
+  function そろい(札) { return Object.keys(札).every(function (k) { return !札[k].待ち; }); }
+  function 全そろい(m) { return 回々(m).every(そろい); }
+  function 言ある(m) { return m.巡.some(function (x) { return x.言.length; }); }
+  function お客の札たち(m) { return 回々(m).map(function (札) { return 札.客; }).filter(Boolean); }
 
   // 版4: 中身（箱）は1つだけ。窓で開けば窓へ、チャットの一覧から開けば チャットの面へ、同じ物を移す
   var 窓の頁 = 道具.席.ページ({ 名前: '円卓の会議', 絵: '🎩', 見えた: function () { if (箱.parentNode !== 頁) { var f = 借り手.戻る; 頁へ戻す(); if (f) f(); } 描く(); }, 隠れた: function () { } });
@@ -56,11 +70,12 @@
   var 頭 = 要('div', 'bk-頭', 箱);
   var 戻 = 要('button', 'ch-頭の戻る bk-戻る', 頭, '‹'); 戻.type = 'button'; 戻.setAttribute('aria-label', '部屋の一覧へ'); 戻.onclick = function () { if (一覧中) 今へ(); else if (今 && 今.読み返し) 一覧へ(); else if (借り手.戻る) 借り手.戻る(); }; // チャットの面で開いた時だけ見える
   var 題 = 要('div', 'bk-題', 頭, '議題を入れると会議が始まるよ');
+  var 客札 = 部.ボタン(頭, { 絵: '🪑', 字: 見せ名(お客) || 'お客なし', 形: '小', 題: '招待したAIを、お客の席に呼ぶ（議題がその子に渡る）', 押す: function () {
+    部.選ぶ札(客札, { 題: 'お客の席に呼ぶ？（議題がその子に渡るよ）', 候補: [{ 名: 'お客なし', 今: !お客 }].concat(道具.招待.候補(お客)), 選んだ: function (字) { お客 = 道具.招待.候補から(字); 道具.しまう.書く('お客', お客); 客札.querySelector('.部-ボの字').textContent = 見せ名(お客) || 'お客なし'; if (話せるか()) お客を呼ぶ(); else 描く(); } });
+  } });
+  客札.classList.add('bk-客札');
   var 青札 = 部.ボタン(頭, { 絵: '🔵', 字: '青: ' + 青, 形: '小', 題: 'まとめ役（青い帽子）を選ぶ', 押す: function () {
     部.選ぶ札(青札, { 題: '青い帽子（まとめ）', 候補: 青の候補.map(function (n) { return { 名: n, 絵: 道具.泡.顔の絵(n), 今: n === 青 }; }), 選んだ: function (n) { 青 = n; 道具.しまう.書く('青', n); 青札.querySelector('.部-ボの字').textContent = '青: ' + n; 描く(); } });
-  } });
-  var 客札 = 部.ボタン(頭, { 絵: '🪑', 字: 見せ名(お客) || 'お客なし', 形: '小', 題: '招待したAIを、お客の席に呼ぶ（議題がその子に渡る）', 押す: function () {
-    部.選ぶ札(客札, { 題: 'お客の席に呼ぶ？（議題がその子に渡るよ）', 候補: [{ 名: 'お客なし', 今: !お客 }].concat(道具.招待.候補(お客)), 選んだ: function (字) { お客 = 道具.招待.候補から(字); 道具.しまう.書く('お客', お客); 客札.querySelector('.部-ボの字').textContent = 見せ名(お客) || 'お客なし'; 描く(); } });
   } });
   var 戻札 = 部.ボタン(頭, { 絵: '↩', 字: 'もどる', 形: '小', 押す: function () { 今へ(); } });
   var 前札 = 部.ボタン(頭, { 絵: '📜', 字: '前の会議', 形: '小', 押す: function () { 一覧へ(); } });
@@ -83,40 +98,76 @@
   });
   // ---- 机の上の札（帽子の色ごと。あとで読み返せる）
   var 札の列 = 要('div', 'bk-札たち', 巻き);
-  var 議題の全文 = 要('div', 'bk-議題の全文', 札の列), 空の字 = 要('div', 'bk-空', 札の列, '白・黄・黒・緑の4人が同時に考えて、机に札を置くよ。赤はけんじの気持ち（ひとことでOK）、青がおすすめ1つと質問1つにまとめる');
+  var 議題の全文 = 要('div', 'bk-議題の全文', 札の列), 空の字 = 要('div', 'bk-空', 札の列, '白・黄・黒・緑の4人が同時に考えて、机に札を置くよ。そのあと けんじが返事や気持ちを送ると、みんなが次の意見を出すよ。📝 を押すと、青がおすすめ1つと質問1つにまとめる');
   var 巻物 = 要('div', 'bk-巻物', 札の列); 巻物.hidden = true; 巻物.setAttribute('data-色', '青');
+  var 案内 = document.createElement('div'); 案内.className = 'bk-案内'; 案内.textContent = '↩ でその子へ、そのまま送ると みんなへの返事。📝 で まとめるよ。'; 案内.hidden = true; 札の列.insertBefore(案内, 巻物);
   var 前の列 = 要('div', 'bk-前の列', 巻き); 前の列.hidden = true;
   var 下 = 要('div', 'bk-下', 巻き);
   // 顔を押すと その人の意見の頭へ（赤がまだなら 欄へ）
-  function 札は(色) { return [].slice.call(札の列.children).filter(function (c) { return !c.hidden && c.getAttribute('data-色') === 色; })[0] || null; }
+  // 札は 名（'0/白' '1/言' …）で引く。色で引くと その人のいちばん新しい意見（まだ考え中なら 1つ前）
+  function 札たち() { return [].filter.call(札の列.children, function (c) { return !!c._名; }); }
+  function 名の札(名) { return 札たち().filter(function (c) { return c._名 === 名; })[0] || null; }
+  function 札は(色) { if (色 === '青') return 巻物.hidden ? null : 巻物; var L = 札たち().filter(function (c) { return c.getAttribute('data-色') === 色; }), 来た = L.filter(function (c) { return !c.hasAttribute('data-待ち'); }); return (来た.length ? 来た : L).pop() || null; }
   function 送る先(c) { return Math.max(0, c.offsetTop - 顔の列の高さ - 8); }
   var 顔の列の高さ = 50;
   function 送る巻き(上) { try { 巻き.scrollTo({ top: 上, behavior: document.documentElement.hasAttribute('data-軽く') ? 'auto' : 'smooth' }); } catch (e) { 巻き.scrollTop = 上; } }
-  function 飛ぶ(色) { var c = 札は(色); if (c) 送る巻き(送る先(c)); else if (色 === '赤' && 今 && !今.読み返し) 欄.欄.focus(); }
+  function 飛ぶ(色) { var c = 札は(色); 留 = ''; if (c) 送る巻き(送る先(c)); else if (色 === '赤' && 今 && !今.読み返し) 欄.欄.focus(); }
   function 列を見る() { 顔の列.hidden = !(今 && !一覧中 && 巻き.scrollTop > 部屋.offsetTop + 部屋.offsetHeight - 顔の列の高さ); }
   巻き.addEventListener('scroll', 列を見る, { passive: true });
-  var 飛ばす = 部.ボタン(下, { 絵: '⏭', 字: '赤はとばす', 形: '小', 押す: function () { if (赤待ちか()) { 今.赤 = ''; 進める(今); 送る巻き(巻き.scrollHeight); } } });
+  var 留 = ''; // 返事を送ったあと、次の意見が届くたびに画面が飛ばないように、その言葉を上に留めておく（指で動かしたら やめる）
+  ['touchmove', 'wheel', 'pointerdown', 'keydown'].forEach(function (k) { 巻き.addEventListener(k, function () { 留 = ''; }, { passive: true }); });
   var 聞き直し = 部.ボタン(下, { 絵: '🔁', 字: '来ていない意見をもう一度聞く', 形: '小', 押す: function () { 聞き直す(); } });
   var 渡す = 部.ボタン(下, { 絵: '💬', 字: '個別のチャットへ渡す', 形: '小', 題: 'まとめを、選んだ子の欄に書く（まだ送らない）', 押す: function () {
     if (!今 || !今.まとめ.済) return; var 文 = 渡す文();
     部.選ぶ札(渡す, { 題: 'だれに渡す？', 候補: ['愛莉', 'セツナ', 'ミスト', '奈央', 'ヒナタ'].map(function (n) { return { 名: n }; }), 選んだ: function (n) { 道具.掲示板.出す(道具.合図.個別へ渡す, { 文: 文, 子: n }); } });
   } });
   var 欄 = 道具.入力.欄を作る(箱, { 名前: '帽子の会議', 置き文: '議題を入れて会議を開く', 送る: 受ける });
+  // 版11: 送るの左の2つ（送ると同じ丸。字は出さず、長押し・読み上げ用の名だけ）
+  var 新しい = 欄.横に置く({ 絵: '🎩', 印: '＋', 名: '新しい会議', 題: '新しい会議（いまの会議は 📜 前の会議 に残る）', 押す: function () { 新しくする(); } });
+  var まとめ札 = 欄.横に置く({ 絵: '📝', 名: 'まとめて', 題: 'まとめて（みんなの意見を1つにまとめてもらう）', 押す: function () { if (!話せるか()) return; 今.願い = true; 留 = '青'; 進める(今); } });
+  var 返し先 = null; // ↩ を押した札 { 元:'0/白', 宛:'白', 名, 引 }
+  function 返す(元, 宛, 名, 文) {
+    var t = String(文 || '').replace(/\s+/g, ' ').trim(); 返し先 = { 元: 元, 宛: 宛, 名: 名, 引: 短く(t, 60) }; 欄.返信を付ける(名 + '「' + 短く(t, 28) + '」');
+  }
+  function 新しくする() {
+    var 途 = 途中か(今) && 今 === 進; if (進 && !途中か(進)) delete 生[進.時];
+    進にする(null); 今 = null; 一覧中 = false; 返し先 = null; 欄.返信を外す(); 描く(); 巻き.scrollTop = 0; if (途) 道具.知らせ.出す('さっきの会議は 📜 前の会議 から続けられるよ');
+  }
 
-  function 子の名(h) { return h.色 === '青' ? 青 : h.色 === '客' ? (今 ? (今.札.客 ? 今.札.客.子 : '') : お客) : h.子; }
+  function 子の名(h) { return h.色 === '青' ? 青 : h.色 === '客' ? (今 ? (お客の札たち(今).pop() || { 子: '' }).子 : お客) : h.子; }
   function 短く(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
   function 日時(ms) { var d = new Date(ms || Date.now()); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 
-  function 赤待ちか() { return !!(今 && 今 === 進 && !一覧中 && 途中か(今) && 今.赤 == null && !今.まとめ.待ち); }
-  // 欄から: 会議がなければ議題、赤を待っていれば赤の札
+  // けんじが言葉を返せる時（途中の会議を見ていて、まとめ中でない）
+  function 話せるか() { return !!(今 && 今 === 進 && !一覧中 && 途中か(今) && !今.まとめ.待ち); }
+  // 欄から: 会議がなければ議題、途中なら みんなへの言葉（↩ が付いていれば その意見への返事）
   function 受ける(文) {
     文 = String(文 || '').trim(); if (!文) return;
-    if (赤待ちか()) { 今.赤 = 文; 進める(今); 送る巻き(巻き.scrollHeight); return; }
-    始める(文);
+    if (話せるか()) return 言う(文);
+    返し先 = null; 欄.返信を外す(); return 始める(文.replace(/^＞ [^\n]*\n/, ''));
   }
+  function 言う(文) {
+    if (!道具.鍵.使える()) { 道具.知らせ.出す('鍵がまだないよ。⚙ 設定 → 🔌 つながり を見てね'); return false; }
+    var m = 今, 引用 = /^＞ [^\n]*\n/.test(文), 先 = 引用 ? 返し先 : null, 言 = { 文: 文.replace(/^＞ [^\n]*\n/, '').trim(), 時: Date.now() }; 返し先 = null; 欄.返信を外す(); if (!言.文) return;
+    if (先) { 言.宛 = 先.宛; 言.元 = 先.元; 言.名 = 先.名; 言.引 = 先.引; }
+    m.願い = false; var 末 = m.巡[m.巡.length - 1];
+    if (末 && 末.言.length && Object.keys(末.札).every(function (k) { return 末.札[k].未; })) 末.言.push(言);
+    else { 末 = { 言: [言], 札: {} }; 次の子たち().forEach(function (h) { 末.札[h.色] = { 子: h.子, 文: '', 待ち: true, 未: true }; }); m.巡.push(末); }
+    var 名 = m.巡.length + '/言' + (末.言.length - 1); 進める(m); 留 = 名; 留めた所へ();
+  }
+  // 会議の途中で お客を呼ぶ。渡すのは議題だけ。考え中の回があれば そこへ、なければ いちばん後ろに1枚足す
+  function お客を呼ぶ() {
+    var m = 今; if (!お客) return 描く();
+    if (お客の札たち(m).some(function (x) { return x.子 === お客 && !x.だめ; })) { 描く(); 道具.知らせ.出す(見せ名(お客) + 'は、もうこの会議に来ているよ'); return; }
+    if (!道具.鍵.使える()) { 描く(); 道具.知らせ.出す('鍵がまだないよ。⚙ 設定 → 🔌 つながり を見てね'); return; }
+    var L = 回々(m), i = L.length - 1; if (L[i].客 || そろい(L[i])) { m.巡.push({ 言: [], 札: {} }); i++; }
+    var 札 = 回々(m)[i]; 札.客 = { 子: お客, 文: '', 待ち: true }; 考えてもらう(帽子たち[6], m, i); 保存(m); 描く(); 留 = i + '/客'; 留めた所へ();
+  }
+  function 次の子たち() { return 帽子たち.filter(function (h) { return h.色 !== '赤' && h.色 !== '青' && h.色 !== '客'; }); }
+  function 留めた所へ() { var c = 留 && (留 === '青' ? (巻物.hidden ? null : 巻物) : 名の札(留)); if (c) 巻き.scrollTop = 送る先(c); return !!c; }
   function 始める(議題) {
-    if (!道具.鍵.使える()) { 道具.知らせ.出す('鍵がまだないよ。⚙ 設定 → 🔌 つながり を見てね'); 欄にもどす(議題); return; }
-    var m = 進 = 今 = { 議題: 議題, 時: Date.now(), 端: 端, 札: {}, 赤: null, まとめ: { 待ち: false }, 初: true }; 一覧中 = false;
+    if (!道具.鍵.使える()) { 道具.知らせ.出す('鍵がまだないよ。⚙ 設定 → 🔌 つながり を見てね'); return false; }
+    var m = 今 = { 議題: 議題, 時: Date.now(), 端: 端, 札: {}, 巡: [], 赤: null, まとめ: { 待ち: false }, 初: true }; 進にする(m); 一覧中 = false; 留 = ''; 返し先 = null;
     帽子たち.forEach(function (h) { if (h.色 === '赤' || h.色 === '青' || (h.色 === '客' && !お客)) return; m.札[h.色] = { 子: h.子 || お客, 文: '', 待ち: true }; 考えてもらう(h, m); });
     保存(m); 描く(); 巻き.scrollTop = 0;
   }
@@ -124,7 +175,7 @@
   function 聞き直す() {
     var m = 今; if (!m || m !== 進 || !途中か(m) || m.まとめ.待ち) return;
     if (!道具.鍵.使える()) { 道具.知らせ.出す('鍵がまだないよ。⚙ 設定 → 🔌 つながり を見てね'); return; }
-    帽子たち.forEach(function (h) { if (m.札[h.色] && m.札[h.色].だめ) { m.札[h.色] = { 子: h.子 || m.札[h.色].子, 文: '', 待ち: true }; 考えてもらう(h, m); } });
+    回々(m).forEach(function (札, i) { 帽子たち.forEach(function (h) { if (札[h.色] && 札[h.色].だめ) { 札[h.色] = { 子: h.子 || 札[h.色].子, 文: '', 待ち: true }; 考えてもらう(h, m, i); } }); });
     描く();
   }
   // 版8: 5人に同じ 書き方 の決まり（どの子の話し方かは 口調）
@@ -138,49 +189,73 @@
     t = t.replace(/(けんじ|ケンジ|賢治)(?:殿|どの|さん|くん|君|様|さま)(?![々])/g, '$1').replace(/けんじ|ケンジ|賢治/g, n === 'セツナ' ? 'ケンジ' : 'けんじ').trim();
     return t.length >= 6 ? t : 元;
   }
-  function 考えてもらう(h, m) {
+  function 言の字(x) { return (x.名 ? x.名 + 'の意見「' + x.引 + '」への返事: ' : '') + x.文; }
+  // 新しい方から 字数の中に入るだけ（並びは古い順のまま）
+  function 新しい方から(L, 字数) { var 出 = [], n = 0; L.slice().reverse().some(function (t) { if (出.length && n + t.length > 字数) return true; t = t.slice(0, 字数); n += t.length; 出.unshift(t); return false; }); return 出; }
+  function はじめの本文(h, m) {
+    return '（宿の「円卓の会議」で、けんじの議題に1人ずつ意見を出している。あなたは ' + h.子 + '。' + 口調[h.子] + '。\n会議での役は「' + h.役 + '」: ' + h.頼み + '。\n' + 書き方(h.子) + '2〜3文、120字くらい。資料は、議題に名前が出てきた物だけ 紙「名前」と書く）\n\n議題: ' + m.議題;
+  }
+  // 版11: 2回目からの頼み。けんじの言葉を先に置く（長いと うしろが切れるので）。i = 何回目の巡か（1〜）
+  function 次の本文(h, m, i) {
+    var 今回 = m.巡[i - 1].言.map(言の字), 前の言 = []; m.巡.slice(0, i - 1).forEach(function (x) { 前の言 = 前の言.concat(x.言.map(言の字)); });
+    function 前の(色) { for (var k = i - 1; k >= 0; k--) { var x = 回々(m)[k][色]; if (x && !x.だめ && !x.待ち) return x; } return null; }
+    var 自 = 前の(h.色), ほか = 帽子たち.filter(function (y) { return y !== h && 前の(y.色); }).map(function (y) { var x = 前の(y.色); return [(y.色 === '客' ? 見せ名(x.子) : x.子) + '（' + y.役 + '）: ', x.文]; });
+    var 出 = '（宿の「円卓の会議」の続き。あなたは ' + h.子 + '。' + 口調[h.子] + '。\n会議での役は「' + h.役 + '」: ' + h.頼み + '。\nけんじが、みんなの意見を読んで言葉を返した。それを受けて、あなたの次の意見を言う。けんじが教えてくれた意味や事情は その通りに受けとって、合わなくなった前の意見にはこだわらない。前と同じことはくり返さない。役の目線で考えがちがう時は、わけを付けて言ってよい。\n' + 書き方(h.子) + '2〜3文、120字くらい。資料は、議題やけんじの言葉に名前が出てきた物だけ 紙「名前」と書く）\n\n議題: ' + 短く(m.議題, 300) + '\nけんじの言葉: ' + 新しい方から(今回, 700).join('\n') + (自 ? '\n\nあなたの前の意見: ' + 短く(自.文, 200) : '') + (前の言.length ? '\n前のけんじの言葉: ' + 新しい方から(前の言, 300).join(' ／ ') : '');
+    var 幅 = Math.min(120, Math.floor((2380 - 出.length) / Math.max(1, ほか.length)) - 18); // 門に届くのは2400字まで。ほかの子の意見は あいた分だけ
+    return ほか.length && 幅 >= 30 ? 出 + '\nほかの子の前の意見:\n' + ほか.map(function (x) { return x[0] + 短く(x[1], 幅); }).join('\n') : 出;
+  }
+  function 考えてもらう(h, m, i) {
+    var 札 = 回々(m)[i || 0]; if (札[h.色]) delete 札[h.色].未;
     if (h.色 === '客') { // 版9: 招待した子へは 議題だけ（前の会議・ほかの子の意見・けんじの気持ちは渡さない）
-      var n = m.札.客.子; 道具.招待.聞く(n, { 場: '円卓', 本文: m.議題, 前: [] }).then(function (r) { m.札.客 = { 子: n, 文: r.文, 待ち: false, だめ: false }; 進める(m); }, function (e) { m.札.客 = { 子: n, 文: '来られなかった（' + String(e && e.message || e).slice(0, 100) + '）', 待ち: false, だめ: true }; 進める(m); }); return;
+      var n = 札.客.子; 道具.招待.聞く(n, { 場: '円卓', 本文: m.議題, 前: [] }).then(function (r) { 札.客 = { 子: n, 文: r.文, 待ち: false, だめ: false }; 進める(m); }, function (e) { 札.客 = { 子: n, 文: '来られなかった（' + String(e && e.message || e).slice(0, 100) + '）', 待ち: false, だめ: true }; 進める(m); }); return;
     }
-    var 本文 = '（宿の「円卓の会議」で、けんじの議題に1人ずつ意見を出している。あなたは ' + h.子 + '。' + 口調[h.子] + '。\n会議での役は「' + h.役 + '」: ' + h.頼み + '。\n' + 書き方(h.子) + '2〜3文、120字くらい。資料は、議題に名前が出てきた物だけ 紙「名前」と書く）\n\n議題: ' + m.議題;
+    var 本文 = i ? 次の本文(h, m, i) : はじめの本文(h, m);
     道具.口.呼ぶ(道具.道.すぐ話す, { 本文: 本文, 前: [], 宛先: h.子, 会議: true, 声: false, 重さ: '軽い' }, { ms: 30000 }).then(function (r) {
       var 文 = r && !r.無 && r.文 ? 口上を外す(道具.部品.文を整える(String(r.文)), h.子, m.議題) : '';
-      m.札[h.色] = { 子: h.子, 文: 文 || '（考えがまとまらなかった）', 待ち: false, だめ: !文 }; if (文) m.初 = false;
+      札[h.色] = { 子: h.子, 文: 文 || '（考えがまとまらなかった）', 待ち: false, だめ: !文 }; if (文) m.初 = false;
       進める(m);
     }, function (e) {
-      m.札[h.色] = { 子: h.子, 文: '届かなかった（' + (e && e.message || e) + '）', 待ち: false, だめ: true }; 進める(m);
+      札[h.色] = { 子: h.子, 文: '届かなかった（' + (e && e.message || e) + '）', 待ち: false, だめ: true }; 進める(m);
     });
   }
-  // 4人の札と 赤 がそろったら 青 のまとめ
+  // 前の回の4人がそろったら 次の回を聞く（お客は待たない）。全部そろって「まとめて」が押してあれば 青 のまとめ
   function 進める(m) {
-    var そろった = Object.keys(m.札).every(function (k) { return !m.札[k].待ち; });
+    var そろった = そろい(m.札);
     // 版5（12-22 最低限の試し）: つながらない時に、4枚とも「届かなかった」のまま会議が続いて、議題も消えていた → 会議を閉じて、議題を欄にもどす
-    if (そろった && m.初 && Object.keys(m.札).every(function (k) { return k === '客' || m.札[k].だめ; })) {
-      消した[m.時] = 1; if (進 === m) 進 = null; if (今 === m) 今 = null; 会議たち = 会議たち.filter(function (x) { return x.時 !== m.時; }); 端末へ();
+    if (そろった && m.初 && !m.巡.length && Object.keys(m.札).every(function (k) { return k === '客' || m.札[k].だめ; })) {
+      消した[m.時] = 1; delete 生[m.時]; if (進 === m) 進にする(null); if (今 === m) 今 = null; 会議たち = 会議たち.filter(function (x) { return x.時 !== m.時; }); 端末へ();
       描く(); 欄にもどす(m.議題);
       道具.知らせ.出す('みんなにつながらなかったよ。議題は欄にもどしたので、少したってから もう一度送ってね'); return;
     }
-    if (そろった && m.赤 != null && !m.まとめ.待ち && !m.まとめ.済) まとめてもらう(m);
+    m.巡.some(function (x, i) { var 前の回 = 回々(m)[i]; if (次の子たち().some(function (h) { return 前の回[h.色] && 前の回[h.色].待ち; })) return true; 次の子たち().forEach(function (h) { if (x.札[h.色] && x.札[h.色].未) 考えてもらう(h, m, i + 1); }); return false; });
+    if (m.願い && 全そろい(m) && !m.まとめ.待ち && !m.まとめ.済) { m.願い = false; まとめてもらう(m); }
     保存(m); 描く();
   }
   function 欄にもどす(文) { if (!文 || 欄.欄.value.trim()) return; 欄.入れる(文); 欄.欄.dispatchEvent(new Event('input')); }
+  // その色の子が言ったこと（古い順）。無ければ null
+  function 言い分(m, 色) { var L = 回々(m).map(function (札) { return 札[色]; }).filter(function (x) { return x && x.文 && !x.待ち && !x.だめ; }); return L.length ? L : null; }
+  function 言葉たち(m) { var 出 = []; m.巡.forEach(function (x) { 出 = 出.concat(x.言.map(言の字)); }); return 出; }
+  // 版8: けんじの気持ちを 札より前に置く（長いと うしろが切れるので）。版11: けんじの言葉は全部（返した相手つき）、意見は いちばん新しいのを長めに・はじめのを短く
+  function まとめの本文(m, 名) {
+    var 言々 = 言葉たち(m), 頭 = '（宿の「円卓の会議」のまとめ役。あなたは ' + 名 + '。' + 口調[名] + '。\nみんなの意見と けんじの気持ちを読んで、次の2行だけで返す。' + (言々.length ? 'けんじが教えてくれた意味や事情は、はじめの意見より新しくて確か。' : '') + '\nおすすめ: （いちばんよい1つ。理由を短く）\n質問: （けんじに決めてほしいこと1つ）\n' + 書き方(名) + 'ほかの子の口調はまねしない。ほかの文は書かない）\n\n議題: ' + 短く(m.議題, 500) + '\nけんじの気持ち: ' + (新しい方から(言々, 800).join('\n') || '（とばした）') + '\n\n';
+    var 出る = 帽子たち.filter(function (h) { return 言い分(m, h.色); }), 幅 = Math.max(50, Math.min(400, Math.floor((2380 - 頭.length) / Math.max(1, 出る.length)) - 24));
+    return 頭 + 出る.map(function (h) { var L = 言い分(m, h.色), 末 = L[L.length - 1], 名札 = h.色 + '（' + h.役 + '・' + (h.色 === '客' ? 見せ名(末.子) : 末.子) + '）: '; if (L.length < 2 || 幅 < 160) return 名札 + (末.文.length > 幅 ? 短く(末.文, 幅) : 末.文); return 名札 + 短く(末.文, 幅 - 70) + '（はじめは: ' + 短く(L[0].文, 56) + '）'; }).join('\n');
+  }
   function まとめてもらう(m) {
     var 名 = 青; m.まとめ = { 待ち: true, 子: 名 };
-    var 札の字 = 帽子たち.filter(function (h) { return m.札[h.色] && !(h.色 === '客' && m.札.客.だめ); }).map(function (h) { return h.色 + '（' + h.役 + '・' + (h.色 === '客' ? 見せ名(m.札.客.子) : m.札[h.色].子) + '）: ' + m.札[h.色].文; }).join('\n');
-    // 版8: けんじの気持ちを 札より前に置く（前の道は1000字で切るので、長い会議だと 気持ちが読まれないことがあった）
-    var 本文 = '（宿の「円卓の会議」のまとめ役。あなたは ' + 名 + '。' + 口調[名] + '。\nみんなの意見と けんじの気持ちを読んで、次の2行だけで返す。\nおすすめ: （いちばんよい1つ。理由を短く）\n質問: （けんじに決めてほしいこと1つ）\n' + 書き方(名) + 'ほかの子の口調はまねしない。ほかの文は書かない）\n\n議題: ' + m.議題 + '\nけんじの気持ち: ' + (m.赤 || '（とばした）') + '\n\n' + 札の字;
+    var 言々 = 言葉たち(m), 本文 = まとめの本文(m, 名);
     道具.口.呼ぶ(道具.道.すぐ話す, { 本文: 本文, 前: [], 宛先: 名, 会議: true, 声: false, 重さ: '重い', 強い頭: true }, { ms: 45000 }).then(function (r) {
       var t = r && !r.無 && r.文 ? String(r.文) : '';
       var お = /おすすめ[:：]\s*([^\n]+)/.exec(t), 問 = /質問[:：]\s*([^\n]+)/.exec(t);
       if (!t.trim()) return まとめが来ない(m);
       m.まとめ = { 済: true, 子: 名, おすすめ: 口上を外す(お ? お[1].trim() : 道具.部品.文を整える(t), 名, m.議題), 質問: 問 ? 口上を外す(問[1].trim(), 名, m.議題) : '' };
-      保存(m); 描く(); if (今 !== m || 一覧中) 道具.知らせ.出す('🎩 「' + 短く(m.議題, 16) + '」のまとめが出たよ。📜 前の会議 から読めるよ');
+      m.赤 = 言々.join('\n'); 保存(m); 描く(); if (今 !== m || 一覧中) 道具.知らせ.出す('🎩 「' + 短く(m.議題, 16) + '」のまとめが出たよ。📜 前の会議 から読めるよ');
     }, function () { まとめが来ない(m); });
   }
-  // 版5: まとめだけ届かなかった時は、4人の札を残して 赤の番にもどす（もう一度まとめられる）
+  // 版5: まとめだけ届かなかった時は、意見も言葉も残して けんじの番にもどす（もう一度まとめられる）
   function まとめが来ない(m) {
-    m.まとめ = { 待ち: false }; m.前の赤 = m.赤; m.赤 = null; 保存(m); 描く();
-    道具.知らせ.出す('まとめが届かなかったよ。少したってから、ひとこと送るか ⏭ を押すと もう一度まとめるね');
+    m.まとめ = { 待ち: false }; 保存(m); 描く();
+    道具.知らせ.出す('まとめが届かなかったよ。少したってから 📝 を もう一度押してね');
   }
 
   // ---- しまう（端末に60回分。端末をまたぐ分は 揃え の '記録'）
@@ -188,12 +263,17 @@
   function 整える(x) {
     if (!x || typeof x !== 'object' || !(+x.時 > 0) || !x.札 || typeof x.札 !== 'object') return null;
     var ま = x.まとめ && x.まとめ.済 ? { 済: true, 子: String(x.まとめ.子 || '愛莉'), おすすめ: String(x.まとめ.おすすめ || ''), 質問: String(x.まとめ.質問 || '') } : { 待ち: false };
-    var m = { 議題: String(x.議題 || '（議題なし）'), 時: +x.時, 端: x.端 || '', 札: {}, 赤: typeof x.赤 === 'string' ? x.赤 : null, まとめ: ま }; if (x.前の赤) m.前の赤 = String(x.前の赤);
+    var m = { 議題: String(x.議題 || '（議題なし）'), 時: +x.時, 端: x.端 || '', 札: {}, 巡: [], 赤: typeof x.赤 === 'string' ? x.赤 : null, まとめ: ま }; if (x.前の赤) m.前の赤 = String(x.前の赤);
     if (!ま.済 && m.赤 != null) { m.前の赤 = m.赤; m.赤 = null; }
     帽子たち.forEach(function (h) {
       if (h.色 === '赤' || h.色 === '青' || (h.色 === '客' && !(x.札.客 && x.札.客.子))) return; var 札 = x.札[h.色];
       if (札 && typeof 札 === 'object' && !札.待ち) m.札[h.色] = { 子: String(札.子 || h.子), 文: String(札.文 || ''), 待ち: false, だめ: !!札.だめ };
-      else if (札 || !ま.済) m.札[h.色] = { 子: h.子, 文: '（途中で閉じたので、まだ聞けていないよ）', 待ち: false, だめ: true };
+      else if (札 || !ま.済) m.札[h.色] = { 子: h.子 || String(札 && 札.子 || ''), 文: '（途中で閉じたので、まだ聞けていないよ）', 待ち: false, だめ: true };
+    });
+    (Array.isArray(x.巡) ? x.巡 : []).forEach(function (y) { // 版11
+      var 言 = (y && Array.isArray(y.言) ? y.言 : []).filter(function (t) { return t && t.文; }).map(function (t) { return { 文: String(t.文), 時: +t.時 || 0, 宛: String(t.宛 || ''), 元: String(t.元 || ''), 名: String(t.名 || ''), 引: String(t.引 || '') }; }), 客 = y && y.札 && y.札.客; if (!言.length && !(客 && 客.子)) return;
+      var 札 = {}; 帽子たち.forEach(function (h) { var z = y.札 && y.札[h.色]; if (z && typeof z === 'object') 札[h.色] = z.待ち ? { 子: String(z.子 || h.子), 文: '（途中で閉じたので、まだ聞けていないよ）', 待ち: false, だめ: true } : { 子: String(z.子 || h.子), 文: String(z.文 || ''), 待ち: false, だめ: !!z.だめ }; });
+      m.巡.push({ 言: 言, 札: 札 });
     });
     return m;
   }
@@ -212,9 +292,9 @@
     知らせる();
   }
   function 保存(m) {
-    var x = { 議題: m.議題, 時: m.時, 更: Date.now(), 端: m.端 || 端, 札: m.札, 赤: m.赤, まとめ: m.まとめ }; if (m.前の赤) x.前の赤 = m.前の赤;
+    var x = { 議題: m.議題, 時: m.時, 更: Date.now(), 端: m.端 || 端, 札: m.札, 巡: m.巡, 赤: m.赤, まとめ: m.まとめ }; if (m.前の赤) x.前の赤 = m.前の赤;
     x = JSON.parse(JSON.stringify(x)); 会議たち = 会議たち.filter(function (y) { return y.時 !== m.時; }).concat([x]); 端末へ();
-    if (!m.初 && Object.keys(m.札).every(function (k) { return !m.札[k].待ち; }) && !m.まとめ.待ち) 門へ(m.まとめ.済 ? 2000 : 15000);
+    if (!m.初 && 全そろい(m) && !m.まとめ.待ち) 門へ(m.まとめ.済 ? 2000 : 15000);
   }
   // 門の共へは 新しい順に3万字まで。中身が同じなら書かない（門の書きこみは数に限りがある）
   function 門へ(待つ) {
@@ -228,13 +308,14 @@
   }
 
   // ---- 前の会議
-  function 一覧へ() { 一覧中 = true; 会議たち = 足し合わせる(会議たち, 端末から()); 道具.しまう.そろえ直す(); 描く(); 巻き.scrollTop = 0; }
-  function 今へ() { 一覧中 = false; 今 = 進; 描く(); 巻き.scrollTop = 0; }
+  function 一覧へ() { 一覧中 = true; 留 = ''; 会議たち = 足し合わせる(会議たち, 端末から()); 道具.しまう.そろえ直す(); 描く(); 巻き.scrollTop = 0; }
+  function 今へ() { 一覧中 = false; 今 = 進; 留 = ''; 描く(); 巻き.scrollTop = 0; }
   function 開く(x) {
-    var m = 進 && 進.時 === x.時 ? 進 : 整える(x);
+    var m = 生[x.時] || 整える(x); // 新しい会議を始めたあとも、意見を待っている会議は 同じ物を開く
     if (!m) { 道具.知らせ.出す('この会議は読めなかったよ'); return; }
-    if (m !== 進) { if (途中か(m) && !途中か(進)) 進 = m; else m.読み返し = true; } // 途中の会議は、ほかに進めている会議がなければ 続きから
-    今 = m; 一覧中 = false; 描く(); 巻き.scrollTop = 0;
+    if (m !== 進) { if (途中か(m) && !途中か(進)) 進にする(m); else m.読み返し = true; } // 途中の会議は、ほかに進めている会議がなければ 続きから
+    if (m !== 今) { 返し先 = null; 欄.返信を外す(); }
+    今 = m; 一覧中 = false; 留 = ''; 描く(); 巻き.scrollTop = 0;
   }
   function 前の列を描く() {
     前の列.textContent = '';
@@ -252,34 +333,60 @@
   // 司令室へ渡す文（議題・おすすめ・質問と、4人の札のひとこと）
   function 渡す文() {
     var ま = 今.まとめ, L = ['🎩 円卓の会議のまとめ', '議題: ' + 今.議題, '⭐ おすすめ: ' + ま.おすすめ]; if (ま.質問) L.push('❓ ' + ま.質問);
-    帽子たち.forEach(function (h) { var x = h.色 === '赤' ? { 文: 今.赤 } : 今.札[h.色]; if (x && x.文 && !x.だめ && h.色 !== '青') L.push('・' + h.役 + ': ' + 短く(x.文, 70)); });
+    帽子たち.forEach(function (h) { if (h.色 === '青') return; if (h.色 === '赤') { if (言ある(今)) 今.巡.forEach(function (x) { x.言.forEach(function (t) { L.push('・けんじ' + (t.名 ? ' → ' + t.名 : '') + ': ' + 短く(t.文, 120)); }); }); else if (今.赤) L.push('・' + h.役 + ': ' + 短く(今.赤, 70)); return; } var 言 = 言い分(今, h.色); if (言) L.push('・' + h.役 + ': ' + 短く(言[言.length - 1].文, 70)); });
     return L.join('\n');
   }
 
   // 意見の札とまとめ。中身が変わった札だけ作り直す。読んでいる所（いちばん上に見えている札）は動かさない。下まで読んでいた時は、新しく来た札の頭へ
+  // 並べる物: 1回目の意見 →（言葉 → 次の意見）をくり返す。前の形の会議は 赤 の札が1枚
+  function 並べる物() {
+    var 出 = [], m = 今; if (!m) return 出; var 返せる = 話せるか(), 答えた = {};
+    m.巡.forEach(function (x, i) { x.言.forEach(function (t, j) { if (t.元) 答えた[t.元] = (i + 1) + '/言' + j; }); });
+    function 意見(札々, i) { 帽子たち.forEach(function (h) { var 札 = 札々[h.色], 名 = i + '/' + h.色; if (h.色 === '赤' && !i && !言ある(m) && m.まとめ.済 && m.赤) 札 = { 子: 'けんじ', 文: m.赤 }; if (h.色 === '青' || !札) return; 出.push({ 名: 名, 色: h.色, h: h, 札: 札, 返せる: 返せる && !札.待ち && !札.だめ && h.色 !== '赤', 答えた: 答えた[名] || '', 鍵: JSON.stringify([m.時, 札.子, 札.文, !!札.待ち, 返せる && !札.待ち, 答えた[名] || '']) }); }); }
+    意見(m.札, 0);
+    m.巡.forEach(function (x, i) { x.言.forEach(function (t, j) { 出.push({ 名: (i + 1) + '/言' + j, 色: '赤', 言: t, 鍵: JSON.stringify([m.時, t]) }); }); 意見(x.札, i + 1); });
+    return 出;
+  }
+  function 札を作る(o) {
+    var c = document.createElement('div'), 札 = o.札, h = o.h; c.className = o.言 ? 'bk-札 bk-言' : 'bk-札'; c._名 = o.名; c._鍵 = o.鍵; c._来た = !!o.言 || !札.待ち; c.setAttribute('data-色', o.色); c.setAttribute('data-名', o.名);
+    if (o.言) {
+      var 頭 = 要('div', 'bk-札の上', c); 要('span', 'bk-札の色', 頭, '🔴 けんじ' + (o.言.名 ? ' ↩ ' + o.言.名 + 'に答えたよ' : ' → みんなへ'));
+      if (o.言.名) { var 引 = 要('button', 'bk-引用', c, o.言.引); 引.type = 'button'; 引.setAttribute('aria-label', o.言.名 + 'の意見へ'); 引.onclick = function () { var x = 名の札(o.言.元); 留 = ''; if (x) 送る巻き(送る先(x)); }; }
+      要('div', 'bk-札の字', c, o.言.文); 道具.泡.本の札(c, o.言.文); return c;
+    }
+    if (札.待ち) c.setAttribute('data-待ち', '');
+    var 上段 = 要('div', 'bk-札の上', c); 要('span', 'bk-札の色', 上段, h.絵 + ' ' + h.色 + '・' + h.役); 要('span', 'bk-札の名', 上段, h.色 === '客' ? 見せ名(札.子) + '（中は ' + 札.子 + '）' : 札.子);
+    var 字 = 要('div', 'bk-札の字', c, 札.待ち ? '考え中…' : 札.文);
+    if (!札.待ち && !札.だめ && 札.文 && 札.子 !== 'けんじ') { var b = 要('button', 'bk-読む', 上段, '🔊'); b.type = 'button'; b.setAttribute('aria-label', '読む'); b.onclick = function () { 道具.声.止める(); 道具.声.読む(字.textContent); }; }
+    道具.泡.本の札(c, 札.文);
+    if (o.返せる || o.答えた) {
+      var 下段 = 要('div', 'bk-札の下', c);
+      if (o.答えた) { var 印 = 要('button', 'bk-答えた', 下段, '✓ けんじが答えたよ'); 印.type = 'button'; 印.onclick = function () { var x = 名の札(o.答えた); 留 = ''; if (x) 送る巻き(送る先(x)); }; }
+      if (o.返せる) { var 返 = 要('button', 'bk-返す', 下段, '↩ 返事'); 返.type = 'button'; 返.setAttribute('aria-label', 札.子 + 'の意見に返事'); 返.onclick = function () { 返す(o.名, h.色, h.色 === '客' ? 見せ名(札.子) : 札.子, 札.文); }; }
+    }
+    return c;
+  }
   function 札を描く() {
     var 上 = 巻き.scrollTop, 下まで = 上 > 0 && 上 + 巻き.clientHeight >= 巻き.scrollHeight - 48, 目印 = null, 新 = null, ま = 今 && 今.まとめ;
-    if (上 > 0 && !下まで) [].some.call(札の列.children, function (c) { if (!c.hidden && c.offsetTop + c.offsetHeight > 上 + 顔の列の高さ) { 目印 = { 色: c.getAttribute('data-色'), 差: c.offsetTop - 上 }; return true; } return false; });
+    if (上 > 0 && !下まで) 札たち().concat(巻物.hidden ? [] : [巻物]).some(function (c) { if (c.offsetTop + c.offsetHeight > 上 + 顔の列の高さ) { 目印 = { 名: c._名 || '', 差: c.offsetTop - 上 }; return true; } return false; });
     空の字.hidden = !!今; 議題の全文.hidden = true;
     if (今 && 机の題.scrollHeight > 机の題.clientHeight + 2) { 議題の全文.hidden = false; 議題の全文.textContent = '議題: ' + 今.議題; }
-    帽子たち.forEach(function (h) {
-      if (h.色 === '青') return;
-      var 札 = !今 ? null : h.色 === '赤' ? (今.赤 != null ? { 子: 'けんじ', 文: 今.赤 || '（とばした）' } : null) : 今.札[h.色];
-      var 前 = [].filter.call(札の列.children, function (c) { return c.classList.contains('bk-札') && c.getAttribute('data-色') === h.色; })[0], 鍵 = 札 ? JSON.stringify([今.時, 札.子, 札.文, !!札.待ち]) : '';
-      if (前 && 前._鍵 === 鍵) return;
-      if (!札) { if (前) 前.remove(); return; }
-      var c = document.createElement('div'); c.className = 'bk-札'; c._鍵 = 鍵; c.setAttribute('data-色', h.色); if (札.待ち) c.setAttribute('data-待ち', '');
-      var 上段 = 要('div', 'bk-札の上', c); 要('span', 'bk-札の色', 上段, h.絵 + ' ' + h.色 + '・' + h.役); 要('span', 'bk-札の名', 上段, h.色 === '客' ? 見せ名(札.子) + '（中は ' + 札.子 + '）' : 札.子);
-      var 字 = 要('div', 'bk-札の字', c, 札.待ち ? '考え中…' : 札.文);
-      if (!札.待ち && !札.だめ && 札.文 && 札.子 !== 'けんじ') { var b = 要('button', 'bk-読む', 上段, '🔊'); b.type = 'button'; b.setAttribute('aria-label', '読む'); b.onclick = function () { 道具.声.止める(); 道具.声.読む(字.textContent); }; }
-      道具.泡.本の札(c, 札.文);
-      if (前) 札の列.replaceChild(c, 前); else 札の列.insertBefore(c, 次の札(h.色));
-      if (!札.待ち) 新 = 新 || c;
+    var 物 = 並べる物(), 前々 = {}; 札たち().forEach(function (c) { 前々[c._名] = c; });
+    物.forEach(function (o) {
+      var 前 = 前々[o.名], c = 前; delete 前々[o.名];
+      if (!前 || 前._鍵 !== o.鍵) { c = 札を作る(o); if (前) 札の列.replaceChild(c, 前); if (c._来た && !(前 && 前._来た)) 新 = 新 || c; }
+      o.c = c;
     });
-    var 巻鍵 = ま && (ま.済 || ま.待ち) ? JSON.stringify([今.時, ま]) : '';
+    Object.keys(前々).forEach(function (k) { 前々[k].remove(); });
+    物.forEach(function (o) { if (o.c.parentNode !== 札の列) 札の列.insertBefore(o.c, 案内); });
+    // 並びを直す（ふだんは もう並んでいるので何もしない）
+    物.reduce(function (前の, o) { if (前の && 前の.nextSibling !== o.c) 札の列.insertBefore(o.c, 前の.nextSibling); return o.c; }, null);
+    案内.hidden = !(話せるか() && !言ある(今) && !今.願い && 全そろい(今));
+    var 巻鍵 = ま && (ま.済 || ま.待ち || 今.願い) ? JSON.stringify([今.時, ま, !!今.願い]) : '';
     if (巻物._鍵 !== 巻鍵) {
       巻物._鍵 = 巻鍵; 巻物.hidden = !巻鍵; 巻物.textContent = '';
       if (ま && ま.待ち) 要('div', 'bk-巻物の字', 巻物, '🔵 ' + ま.子 + 'がまとめ中…');
+      else if (巻鍵 && !ま.済) 要('div', 'bk-巻物の字', 巻物, '🔵 みんなの意見がそろったら、' + 青 + 'がまとめるよ');
       if (ま && ま.済) {
         要('div', 'bk-巻物の頭', 巻物, '🔵 ' + ま.子 + 'のまとめ');
         要('div', 'bk-巻物の字', 巻物, '⭐ おすすめ: ' + ま.おすすめ);
@@ -287,46 +394,49 @@
       }
       if (巻鍵) 新 = 巻物;
     }
-    if (下まで && 新) 送る巻き(送る先(新));
-    else if (目印) { var m = 札は(目印.色); if (m) 巻き.scrollTop = m.offsetTop - 目印.差; }
+    if (留めた所へ()) { /* 送った言葉を上に留めたまま */ }
+    else if (下まで && 新) 送る巻き(送る先(新));
+    else if (目印) { var 元の = 目印.名 ? 名の札(目印.名) : 巻物; if (元の) 巻き.scrollTop = 元の.offsetTop - 目印.差; }
     列を見る();
   }
-  // 色の並び（帽子たち の順）を保って入れる所
-  function 次の札(色) { var 順 = 帽子たち.map(function (h) { return h.色; }), i = 順.indexOf(色); return [].filter.call(札の列.children, function (c) { return c === 巻物 || (c.classList.contains('bk-札') && 順.indexOf(c.getAttribute('data-色')) > i); })[0] || 巻物; }
-
   // 版9: 席は お客がいれば7つ、いなければ6つ。どちらも円に等しく並べる
   function 角(h) { var 出 = 帽子たち.filter(function (x) { return !!子の名(x); }); return 出.indexOf(h) * 360 / 出.length - 90; }
   function 描く() {
     // 席
     部屋.toggleAttribute('data-客', !!子の名(帽子たち[6]));
     帽子たち.forEach(function (h) {
-      var s = 席々[h.色], 名 = 子の名(h), 札 = 今 && 今.札[h.色]; s.席.style.setProperty('--角', 角(h) + 'deg'); s.席.hidden = s.小.hidden = !名; if (!名) return;
+      var s = 席々[h.色], 名 = 子の名(h); s.席.style.setProperty('--角', 角(h) + 'deg'); s.席.hidden = s.小.hidden = !名; if (!名) return;
       s.名.textContent = h.色 + '・' + (h.色 === '客' ? 見せ名(名) : 名);
       if (s.丸.getAttribute('data-子') !== 名) { s.丸.setAttribute('data-子', 名); s.丸.textContent = ''; s.丸.appendChild(道具.泡.顔の丸(名, { 大きさ: 42 })); } // 版2: 丸い顔は 泡 の部品
       if (s.小丸.getAttribute('data-子') !== 名) { s.小丸.setAttribute('data-子', 名); s.小丸.textContent = ''; s.小丸.appendChild(道具.泡.顔の丸(名, { 大きさ: 32 })); s.小.setAttribute('aria-label', h.色 + '・' + (h.色 === '客' ? 見せ名(名) : 名) + ' の意見へ'); }
-      var 考え中 = !!(今 && !今.読み返し && ((札 && 札.待ち) || (h.色 === '赤' && 赤待ちか()) || (h.色 === '青' && 今.まとめ.待ち)));
-      var 置いた = !!((札 && !札.待ち && !札.だめ) || (h.色 === '赤' && 今 && 今.赤) || (h.色 === '青' && 今 && 今.まとめ.済));
+      var 考え中 = !!(今 && !今.読み返し && (回々(今).some(function (x) { return x[h.色] && x[h.色].待ち; }) || (h.色 === '赤' && 話せるか() && !今.願い) || (h.色 === '青' && 今.まとめ.待ち)));
+      var 置いた = !!((今 && 言い分(今, h.色)) || (h.色 === '赤' && 今 && (今.赤 || 言ある(今))) || (h.色 === '青' && 今 && 今.まとめ.済));
       [s.席, s.小].forEach(function (e) { e.toggleAttribute('data-考え中', 考え中); e.toggleAttribute('data-置いた', 置いた); });
     });
     var 読み = !!(今 && 今.読み返し);
     部屋.hidden = 札の列.hidden = 一覧中; 前の列.hidden = !一覧中;
     題.textContent = 一覧中 ? '📜 前の会議' : 今 ? (読み ? '📜 ' + 日時(今.時) : '🎩 ' + (途中か(今) ? '会議中' : 'まとめが出たよ')) : '議題を入れると会議が始まるよ';
-    青札.hidden = 一覧中 || 読み; 客札.hidden = 一覧中 || 読み || 途中か(進) || !お客たち().length; 前札.hidden = 一覧中; 戻札.hidden = !(一覧中 || 読み); 戻札.querySelector('.部-ボの字').textContent = 途中か(進) ? '今の会議へ' : 'もどる';
+    青札.hidden = 一覧中 || 読み; 客札.hidden = 一覧中 || 読み || !お客たち().length; 客札.toggleAttribute('data-なし', !お客); 客札.setAttribute('aria-label', 'お客を呼ぶ（いまは ' + (見せ名(お客) || 'お客なし') + '）'); 前札.hidden = 一覧中; 戻札.hidden = !(一覧中 || 読み); 戻札.querySelector('.部-ボの字').textContent = 途中か(進) ? '今の会議へ' : 'もどる';
     戻.setAttribute('aria-label', 一覧中 ? '会議へもどる' : 読み ? '前の会議の一覧へ' : '部屋の一覧へ');
+    箱.toggleAttribute('data-会議の頭', !一覧中 && !読み && !客札.hidden); // せまい時は 題をかくして ボタン3つ（🪑 🔵 📜）を優先
     箱.toggleAttribute('data-読むだけ', 一覧中 || (読み && 途中か(進))); // 途中の会議がある間は、前の会議を見ながら 新しい議題を送らない
-    var 赤待ち = 赤待ちか();
-    飛ばす.hidden = !赤待ち; 渡す.hidden = 一覧中 || !(今 && 今.まとめ.済);
-    聞き直し.hidden = !(今 && 今 === 進 && !一覧中 && 途中か(今) && !今.まとめ.待ち && Object.keys(今.札).some(function (k) { return 今.札[k].だめ; }));
-    if (欄 && 欄.欄) 欄.欄.placeholder = 赤待ち ? '🔴 けんじの気持ちは？（ひとことでOK）' : '議題を入れて会議を開く';
+    var 番 = 話せるか();
+    まとめ札.hidden = !(今 && 今 === 進 && 途中か(今)); まとめ札.disabled = !番 || !!今.願い; 新しい.hidden = !今; 渡す.hidden = 一覧中 || !(今 && 今.まとめ.済);
+    聞き直し.hidden = !(今 && 今 === 進 && !一覧中 && 途中か(今) && !今.まとめ.待ち && 回々(今).some(function (札) { return Object.keys(札).some(function (k) { return 札[k].だめ; }); }));
+    if (欄 && 欄.欄) 欄.欄.placeholder = 番 ? '🔴 けんじの気持ちや返事は？' : '議題を入れて会議を開く';
     if (一覧中) { 顔の列.hidden = true; 前の列を描く(); return; }
     // 机の真ん中
     机の題.textContent = 今 ? 今.議題 : '🎩';
     札を描く();
-    if (赤待ち && 今.前の赤) { var 赤 = 今.前の赤; 今.前の赤 = ''; 欄にもどす(赤); }
+    if (番 && 今.前の赤) { var 赤 = 今.前の赤; 今.前の赤 = ''; 欄にもどす(赤); }
   }
   // 開いた時: しまってある会議を読み、この端末で途中だった会議（12時間以内）は続きから
   会議たち = 足し合わせる(端末から(), []);
-  (function () { var x = 会議たち.filter(function (x) { return x.端 === 端 && Date.now() - x.時 < 432e5; }).pop(), m = x && 整える(x); if (途中か(m)) 進 = 今 = m; })();
+  // 版11: 「新しい会議」を押して まっさらにした後は、開き直しても まっさらのまま（続き = 進めている会議の 時。無い時は前の決まり）
+  (function () {
+    var 続 = 道具.しまう.読む('続き', null), x = 会議たち.filter(function (x) { return x.端 === 端 && Date.now() - Math.max(x.時, 続 === x.時 ? +x.更 || 0 : 0) < 432e5 && (続 === null || x.時 === 続); }).pop(), m = x && 整える(x);
+    if (途中か(m)) { 進にする(m); 今 = m; }
+  })();
   描く();
   道具.しまう.そろったら(function (鍵々) { if (鍵々.indexOf('記録') >= 0) 門から(); });
   道具.しまう.そろえが読めたら(門から);
