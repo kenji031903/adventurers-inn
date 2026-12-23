@@ -57,13 +57,13 @@ export function その日の知らせ(列, 前日, その日, 今) {
 
 // ---------- 倉の中（Durable Object）。表 kabu (k, v, t): 'k:7203' = 開示 ｜ 's:日|コード' = 探した答え ｜ '係' = 待ちの列と今日の数
 export function 株の帳(sql, d, 覚え) {
-  if (!覚え.表) { sql.exec('CREATE TABLE IF NOT EXISTS kabu (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); try { sql.exec('SELECT k FROM kabu LIMIT 1').toArray(); 覚え.表 = true; } catch (e) { return {}; } }
+  if (!覚え.表) { sql.exec('CREATE TABLE IF NOT EXISTS kabu (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); try { sql.exec('SELECT k FROM kabu LIMIT 1').toArray(); 覚え.表 = true; } catch (e) { if (/no such table/i.test(String(e && e.message))) return {}; throw e; } }
   if (d.読む) { // 鍵の並び → { 鍵: [値, 時] }
     const 出 = {}; for (let i = 0; i < d.読む.length; i += 80) { const 束 = d.読む.slice(i, i + 80); for (const r of sql.exec('SELECT k, v, t FROM kabu WHERE k IN (' + 束.map(() => '?').join(',') + ')', ...束).toArray()) 出[r.k] = [r.v, r.t]; } return 出;
   }
   if (d.書く) {
     for (const [k, v] of d.書く) sql.exec('INSERT INTO kabu (k, v, t) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, t = excluded.t', k, v, Date.now());
-    if (!覚え.片 || Date.now() - 覚え.片 > 日) { 覚え.片 = Date.now(); sql.exec("DELETE FROM kabu WHERE k LIKE 's:%' AND t < ?", Date.now() - 120 * 日); }
+    if (Math.random() < 0.02) { sql.exec("DELETE FROM kabu WHERE k LIKE 's:%' AND t < ?", Date.now() - 120 * 日); }
     return { 済: true };
   }
   if (d.替える) { // [鍵, 前の版, 新しい字]: 今ある字の「版」が 前の版 と同じ時だけ替える（同時に書いて片方が消えないように）
@@ -73,6 +73,7 @@ export function 株の帳(sql, d, 覚え) {
   }
   return {};
 }
+const 控え = {}; // この門が起きている間だけの写し（倉が休みの時に使う）
 const 開く = (r, k, 無) => { try { return r[k] ? JSON.parse(r[k][0]) : 無; } catch (e) { return 無; } };
 const 今日の = 今 => 今の字(今).slice(0, 10);
 const 係を整える = (係, 今) => { 係 = Object.assign({ 日: '', 数: 0, 待ち: [], 見た: {} }, 係 || {}); if (係.日 !== 今日の(今)) { 係.日 = 今日の(今); 係.数 = 0; } return 係; };
@@ -116,12 +117,13 @@ export async function 株の口(d, env, 倉, 今) {
   }
   const 見 = (Array.isArray(d.見る) ? d.見る : []).slice(0, 900).map(整).filter(Boolean); if (!見.length) return { 答え: {}, 待ち: {} };
   const 番号々 = [...new Set(見.map(x => x[2]))].filter(番号か).sort().slice(0, 80), 最後の日 = 見.reduce((a, x) => x[0] > a ? x[0] : a, '');
-  const r = await 倉.kabu({ 読む: 番号々.map(c => 'k:' + c).concat(見.map(x => 's:' + x[0] + '|' + x[2]), '係') });
+  // 12-24: 倉が休み（今日の無料の分を使い切った など）でも 理由は出す。その間だけ 門の手元の控えを使い、無い会社は その場で取りに行く
+  let 倉休 = false, r; try { r = await 倉.kabu({ 読む: 番号々.map(c => 'k:' + c).concat(見.map(x => 's:' + x[0] + '|' + x[2]), '係') }); } catch (e) { 倉休 = true; r = Object.fromEntries(番号々.filter(c => 控え['k:' + c]).map(c => ['k:' + c, 控え['k:' + c]])); }
   // 公式の知らせ: 古くなった会社だけ、10社ずつ。1回の呼びで 2組まで（残りは 続き: true。画面がもう一度呼ぶ）
   const 会社の終 = {}; 見.forEach(x => { if (!会社の終[x[2]] || 会社の終[x[2]] < x[0]) 会社の終[x[2]] = x[0]; });
   const 古 = 番号々.filter(c => 取り直すか(r['k:' + c] && r['k:' + c][1], 会社の終[c], 今)), 組々 = []; for (let i = 0; i < 古.length; i += 組の数) 組々.push(古.slice(i, i + 組の数));
   let つながらない = '', 書 = [];
-  await Promise.all(組々.slice(0, 2).map(async 組 => { try { const j = await 開示を取る(組, 今); 組.forEach(c => { const v = JSON.stringify({ 始: j.始, 列: j.列々[c] || [] }); r['k:' + c] = [v, 今]; 書.push(['k:' + c, v]); }); } catch (e) { つながらない = String(e && e.message || e).slice(0, 60); } }));
+  await Promise.all(組々.slice(0, 2).map(async 組 => { try { const j = await 開示を取る(組, 今); 組.forEach(c => { const v = JSON.stringify({ 始: j.始, 列: j.列々[c] || [] }); r['k:' + c] = 控え['k:' + c] = [v, 今]; 書.push(['k:' + c, v]); }); } catch (e) { つながらない = String(e && e.message || e).slice(0, 60); } }));
   const 答え = {}, 見たか = {}, 待つ物 = []; let 開示 = {};
   for (const x of 見) {
     const k = x[0] + '|' + x[2], a = {}, rk = r['k:' + x[2]];
@@ -138,8 +140,9 @@ export async function 株の口(d, env, 倉, 今) {
     係.待ち = 列; if (JSON.stringify(列) !== 前の列 && !組々.slice(2).length) 書.push(['係', JSON.stringify(係)]);
     列.forEach((x, i) => { 待ち[x[0] + '|' + x[2]] = 次の時(今, i, 係.数); });
   }
-  if (書.length) { try { await 倉.kabu({ 書く: 書 }); } catch (e) { } } // 書けない日（無料の枠切れ）でも、いま取れた分は画面に返す
-  return { 答え, 待ち, 続き: 組々.length > 2 && !つながらない, つながらない, 探せる: !!env.GROQ_KEY };
+  if (書.length && !倉休) { try { await 倉.kabu({ 書く: 書 }); } catch (e) { 倉休 = true; } } // 書けない日（無料の枠切れ）でも、いま取れた分は画面に返す
+  if (倉休) 待ち = {}; // 列に入れられていないので「〇時ごろ探す」とは言わない
+  return { 答え, 待ち, 続き: 組々.length > 2 && !つながらない && !倉休, 倉休, つながらない, 探せる: !!env.GROQ_KEY };
 }
 // 列の i 番目が 探される見込みの時刻（ms）。時計は5分ごと・朝6時〜夜23時・1日の数に着いたら次の日の朝6時から
 export function 次の時(今, i, 数) {

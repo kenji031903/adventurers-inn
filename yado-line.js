@@ -56,8 +56,7 @@ export function LINEの帳(sql, d, 覚え, 今) {
       if (c.rowsWritten > 0) 書いた++;
     }
     if (書いた) 変わった();
-    if (書いた && 今 - (覚え.片 || 0) > 3600e3) { // 片づけは1時間に1回
-      覚え.片 = 今;
+    if (書いた && Math.random() < 0.03) { // 片づけは ときどき（12-24: 前は手元の覚えで1時間に1回のつもりが、倉が眠るたびに忘れて ほぼ毎回 表をぜんぶ読んでいた）
       for (const id of Object.keys(部屋)) {
         sql.exec('DELETE FROM line_bun WHERE heya = ? AND t < ?', id, 今 - 日数 * 864e5);
         const 境 = sql.exec('SELECT t FROM line_bun WHERE heya = ? ORDER BY t DESC LIMIT 1 OFFSET ?', id, 部屋の上限 - 1).toArray()[0];

@@ -70,11 +70,11 @@ export async function 一つ移す(env, 主, 名) {
   return !!(答 && 答.揃った);
 }
 // 写すのは時計だけ（5分ごとに6つ）。書けない時は、その回はすぐやめて30分休む（何度も書こうとして1日の枠を食わない）
-let 移し終えた = false, 移し休み = 0;
+let 移し終えた = false, 移し休み = 0, 移し途中 = false;
 export async function 少しずつ移す(env, 主) {
-  if (移し終えた || Date.now() < 移し休み) return 0;
+  if (移し終えた || Date.now() < 移し休み || (new Date().getUTCMinutes() >= 10 && !移し途中)) return 0; // 12-24: 写し終えたかの見直しは 1時間に2回だけ（門の手元の覚えは すぐ消えるので、前は 5分ごとに倉の目次を読んでいた）
   const ある = new Set((await 主.himitsu({ する: '一覧' })).map(x => x[0])), まだ = Object.keys(移す表).filter(n => !ある.has(n));
-  if (!まだ.length) { 移し終えた = true; return 0; }
+  移し途中 = まだ.length > 0; if (!まだ.length) { 移し終えた = true; return 0; }
   // 音の本数を先に6つ。読めないものは飛ばして次へ（前のほうで止まって、後ろが永く待たないように）
   let 済 = 0; try { for (const 名 of まだ) { if (await 一つ移す(env, 主, 名)) 済++; if (済 >= 6 || /\.json$/.test(名)) break; } } catch (e) { 移し休み = Date.now() + 1800e3; }
   return まだ.length;
