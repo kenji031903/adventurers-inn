@@ -1,3 +1,4 @@
+// 泡 版28（12-23 けんじ「読み込みもっと早くできたりする？」）: 置き場の分かる絵と本は、返事が届いた時（前の話は 見えた時）に 合図 書庫を先に で先に受け取っておく。届いた絵は札に小さく見せる（札の大きさは はじめから同じ。話がずれない）
 // 泡 版23（12-22 けんじ「愛莉とのやりとりで、もうしないで・今度からこうして、をルールに」）: 返事の中の【約束の候補: …】を 📜 約束に入れる の札に（押すと 約束 の塊が一覧に足す）
 // 泡 版20（12-22 ケンジ「動画は変えないで。立ち絵も元の肌の色でもいいかなぁ」）: セツナの丸い顔と話す動きを 元の色 に（動く姿とそろう）。3番は 顔の服えらび の「3番の褐色」で戻せる
 // 泡 版18（12-22 ケンジ「刹那の立ち絵は3だね」）: セツナの丸い顔と話す動きを 褐色（宿の絵柄より）に。前の顔は 顔の服えらび の「前の色」で戻せる（名を替えたので、前の「踊り子」を選んでいた端末も新しい顔になる）
@@ -21,7 +22,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v27', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v28', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -71,10 +72,11 @@
     if (下) 下書きの札(下.もう一度 ? '🔄 もう一度お願いする' : '💬 紙にしないで、ふつうに聞く', 下.もう一度 ? 'もう一度お願いする' : 'ふつうに聞く', function (c) { if (c.disabled) return; c.disabled = true; 道具.掲示板.出す('下書きの札を押した', { 札: 下, 行: 付.id }); });
     // 版27: 同じ泡の絵と動画は 仲間 として渡す（押した1枚から、‹ › で前後へ）
     var 絵の形 = /\.(png|jpe?g|webp|gif)$/i, 動画の形 = /\.(mp4|webm|mov|m4v)$/i, 仲間 = 本たち.filter(function (x) { return x.段 && !x.棚 && (絵の形.test(x.名) || 動画の形.test(x.名)); });
+    var 小々 = [], 先に = 本たち.some(function (x) { return x.段 && !x.棚; }) ? function () { 先に = null; 道具.掲示板.出す('書庫を先に', { 並: 本たち, 来た: function (i, u) { 小さく見せる(小々[i], u); } }); } : null;
     本たち.forEach(function (x) {
       var c = document.createElement('button'); c.type = 'button'; c.className = 'awa-本';
       var 印 = x.棚 ? '📁' : 絵の形.test(x.名) ? '🖼' : 動画の形.test(x.名) ? '🎞' : /\.(mp3|wav|m4a|ogg|aac)$/i.test(x.名) ? '🔊' : '📄';
-      c.textContent = 印 + ' ' + x.名.replace(/\.md$/i, ''); c.setAttribute('aria-label', '開く: ' + x.名.replace(/\.md$/i, '')); c.title = x.名;
+      var 小 = document.createElement('span'); 小.className = 'awa-印'; 小.textContent = 印; if (x.段 && !x.棚 && 絵の形.test(x.名)) c.className += ' awa-絵の札'; c.appendChild(小); var 字 = document.createElement('span'); 字.className = 'awa-札の名'; 字.textContent = ' ' + x.名.replace(/\.md$/i, ''); c.appendChild(字); 小々.push(小); c.setAttribute('aria-label', '開く: ' + x.名.replace(/\.md$/i, '')); c.title = x.名;
       c.onclick = function (ev) { ev.stopPropagation(); 道具.掲示板.出す('書庫で開く', 仲間.length > 1 && 仲間.indexOf(x) >= 0 ? Object.assign({ 仲間: 仲間 }, x) : x); };
       札列.appendChild(c);
     });
@@ -84,7 +86,20 @@
       c.onclick = function (ev) { ev.stopPropagation(); if (c.disabled) return; c.disabled = true; c.textContent = '📜 入れたよ'; 道具.掲示板.出す('約束に入れる', { 文: 文 }); };
       札列.appendChild(c);
     });
-    親.appendChild(札列); return 札列;
+    親.appendChild(札列); if (先に) { if (付.時 && Date.now() - 付.時 < 10 * 60e3) setTimeout(function () { if (先に) 先に(); }, 0); else 見えたら(札列, function () { if (先に) 先に(); }); } return 札列;
+  }
+  // 見えて少し止まった時に1回だけ（流して通り過ぎた話のために、宿を呼ばない）
+  var 見張り = null;
+  function 見えたら(e, f) {
+    if (typeof IntersectionObserver !== 'function') return;
+    if (!見張り) 見張り = new IntersectionObserver(function (並) { 並.forEach(function (x) { var t = x.target; clearTimeout(t.__見え); if (x.isIntersecting) t.__見え = setTimeout(function () { 見張り.unobserve(t); if (t.isConnected && t.__見えた) t.__見えた(); }, 250); }); });
+    e.__見えた = f; 見張り.observe(e);
+  }
+  // 届いた絵を 札の印の所に小さく（1回だけ小さな絵に描いて、大きい絵は持ち続けない）。立ち絵は上から四角く切る＝顔が見える
+  function 小さく見せる(所, u) {
+    if (!所 || 所.__絵) return; 所.__絵 = true; var im = new Image();
+    im.onload = function () { try { var c = document.createElement('canvas'), w = im.naturalWidth, h = im.naturalHeight, 辺 = Math.min(w, h); c.width = c.height = 88; c.getContext('2d').drawImage(im, (w - 辺) / 2, 0, 辺, 辺, 0, 0, 88, 88); 所.style.backgroundImage = 'url(' + c.toDataURL('image/webp', 0.85) + ')'; 所.setAttribute('data-絵', '1'); } catch (e) { } };
+    im.src = u;
   }
   // 版7（12-19 ケンジ「[[ ]] の表記、【】の方が見やすい」）: 文の中の [[名]]（[[段/名|別名]] も）は 【名】 で見せる。札は下に今までどおり
   function 見せ字(文) { return String(文 == null ? '' : 文).replace(/\[([^\]\n]{1,80})\]\((?!https?:)(?:[^()\n]|\([^()\n]*\))*\)/g, '【$1】').replace(/obsidian:\/\/[^\s「」（）()、。]+/gi, function (x) { var m = /[?&](?:file|path)=([^&]*)/i.exec(x), n = m ? m[1] : x; try { n = decodeURIComponent(n); } catch (e) { } return '【' + n.split(/[\\\/]/).pop().replace(/\.md$/i, '') + '】'; }).replace(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g, function (_, x) { x = x.trim().split(/\s*(?:\/|›)\s*/).pop().replace(/\.md$/i, ''); return '【' + x + '】'; }); }
@@ -298,7 +313,7 @@
       泡.appendChild(荷);
     }
     var 本 = document.createElement('div'); 本.className = 'awa-文'; 字を置く(本, 見せ字(文)); 泡.appendChild(本); if (!文 && o.荷 && o.荷.length) 本.hidden = true;
-    var 付 = { 紙: o.紙, 下書き札: o.下書き札, 子: だれ, id: o.id, 知らせ: だれ === '知らせ' }, 札列 = 本の札(泡, 文, 付);
+    var 付 = { 紙: o.紙, 下書き札: o.下書き札, 子: だれ, id: o.id, 時: o.時, 知らせ: だれ === '知らせ' }, 札列 = 本の札(泡, 文, 付);
     // 版9: 時刻と 🔊 は泡の外（LINE のように泡の横の下すみ）
     var 下 = document.createElement('div'); 下.className = 'awa-下';
     if (種 === '相手') {

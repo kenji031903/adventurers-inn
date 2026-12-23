@@ -40,7 +40,7 @@ const 話 = [
         const する = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {}, k = [d.根].concat(d.道 || []).join('/');
         if (する === '知識の書庫/木の中') return r.fulfill({ json: { 中: [{ 名: '手順.md', 種: '本', 更新: '2026-12-23 11:00' }] } });
         if (する === '知識の書庫/木を読む') return r.fulfill({ json: /手順\.md$/.test(k) ? { 文: '# 手順\n\nはじめの段。', 版: '1:9' } : { 無: true, わけ: '本が見つからない' } });
-        if (する === '知識の書庫/木の絵') { 門.絵.push(k + (u.searchParams.get('新') ? '#新' : '')); await new Promise(ok => setTimeout(ok, 400)); const m = /^v:資料室\/宿\/絵の棚\/正装_候補([123])\.webp$/.exec(k); if (m) return r.fulfill({ json: { b64: 絵(三[m[1] - 1]), 型: 'image/webp', 版: m[1] } }); if (/あいさつ\.wav$/.test(k)) return r.fulfill({ json: { b64: 'UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=', 型: 'audio/wav' } }); if (/無い絵/.test(k) && !門.無い絵) return r.fulfill({ json: { b64: 絵('セツナ/ポーズ_からかう'), 型: 'image/webp' } }); return r.fulfill({ json: { 無: true, わけ: '絵が無い' } }); }
+        if (する === '知識の書庫/木の絵') { 門.絵.push(k + (u.searchParams.get('新') ? '#新' : '')); await new Promise(ok => setTimeout(ok, 400)); if (門.絵止) return r.fulfill({ status: 502, json: { わけ: '試し' } }); const m = /^v:資料室\/宿\/絵の棚\/正装_候補([123])\.webp$/.exec(k); if (m) { const 版 = m[1] + (門.作り直し && m[1] === '1' ? 'b' : ''); return r.fulfill({ json: d.版 === 版 ? { 同じ: true, 版 } : { b64: 絵(版 === '1b' ? 'セツナ/ポーズ_からかう' : 三[m[1] - 1]), 型: 'image/webp', 版 } }); } if (/あいさつ\.wav$/.test(k)) return r.fulfill({ json: { b64: 'UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=', 型: 'audio/wav' } }); if (/無い絵/.test(k) && !門.無い絵) return r.fulfill({ json: { b64: 絵('セツナ/ポーズ_からかう'), 型: 'image/webp' } }); return r.fulfill({ json: { 無: true, わけ: '絵が無い' } }); }
         if (する === '書庫の動画/読む') return r.fulfill({ json: 門.動 === '古い' ? { 道がない: true, 無: true, わけ: 'この口にはまだ無い道' } : { b64: 動画.subarray(d.始め || 0, (d.始め || 0) + (d.長さ || 262144)).toString('base64'), mime: 'video/webm', 全体: 動画.length, 次: -1 } });
         return r.fulfill({ status: 502, json: { わけ: '試し' } });
       }
@@ -56,13 +56,18 @@ const 話 = [
     await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(2600); await 話へ(); await 写す('1話');
     const 並 = await p.evaluate(() => [...document.querySelectorAll('.awa-本')].filter(e => e.offsetParent).map(e => e.textContent)); 見る(N + '3枚の絵が、絵の札で出る', 並.slice(0, 3).join() === '🖼 正装_候補1.webp,🖼 正装_候補2.webp,🖼 正装_候補3.webp', 並);
     見る(N + '動画・声・紙も、種の分かる札で出る', 並.includes('🎞 歩く.webm') && 並.includes('🔊 あいさつ.wav') && 並.includes('📄 手順'), 並);
-    let 前の = '';
+    見る(N + '札に、届いた絵が小さく出る（3枚）', await p.evaluate(() => [...document.querySelectorAll('.awa-絵の札 .awa-印[data-絵]')].length >= 3), 門.絵); 見る(N + '同じ絵を二重に頼まない', new Set(門.絵).size === 門.絵.length, 門.絵); let 前の = '';
     for (const i of [1, 2, 3]) {
-      await 札('正装_候補' + i, 0).click(); await p.waitForTimeout(120); if (i === 1) { const m = await 幕(); 見る(N + '押したらすぐ、読んでいると分かる', !!m && /読んでいるよ/.test(m.字), m || await 書庫()); } await p.waitForTimeout(1200); const m = await 幕();
+      await 札('正装_候補' + i, 0).click(); await p.waitForTimeout(120); if (i === 1) { const m = await 幕(); 見る(N + '先に受け取ってあるので、押したらすぐ絵が出る（0.12秒）', !!m && m.絵, m || await 書庫()); } await p.waitForTimeout(1200); const m = await 幕();
       見る(N + '候補' + i + ': 押した1枚が大きく見える（' + i + ' / 3）', !!m && m.絵 && m.字.includes(i + ' / 3') && m.印 !== 前の && Math.max(m.幅 / 幅, m.高 / 高) > 0.6 && !m.外, m || await 書庫()); if (!m) { await 写す('まちがい' + i); await 話へ(); continue; } 前の = m.印; await 写す('2候補' + i);
       if (i === 2) { await p.locator('.部-見る-帯 button').last().click(); await p.waitForTimeout(1200); const m2 = await 幕(); 見る(N + '› で次の1枚へ', m2.絵 && m2.字.includes('3 / 3') && m2.印 !== m.印, m2); await p.locator('.部-見る-帯 button').first().click(); await p.waitForTimeout(500); const n = 門.絵.length, m3 = await 幕(); 見る(N + '‹ で戻ると、読み直さずにすぐ出る', m3.絵 && m3.印 === m.印 && 門.絵.length === n, [m3, 門.絵]); }
       await 閉じる(); 見る(N + '候補' + i + ': とじると、話の続きに戻る', !(await 幕()) && await 札('正装_候補1').isVisible(), await 書庫());
     }
+    // 作り直された絵・電波なし・遅い宿
+    門.作り直し = true; const 前印 = await p.evaluate(() => { const k = Object.keys(localStorage).find(k => /絵の版$/.test(k)), x = JSON.parse(localStorage.getItem(k)); Object.keys(x).forEach(y => { x[y][1] = 0; }); localStorage.setItem(k, JSON.stringify(x)); return k; });
+    await 札('正装_候補1').click(); await p.waitForTimeout(150); const 古 = await 幕(); await p.waitForTimeout(1300); const 新し = await 幕(); 見る(N + '作り直された絵: 前の絵をすぐ出して、見ているうちに新しくなる', 古.絵 && 新し.絵 && 古.印 !== 新し.印, [古, 新し]); await 閉じる();
+    await 札('正装_候補1').click(); await p.waitForTimeout(150); 見る(N + '次からは、すぐ新しい絵', (await 幕()).印 === 新し.印, 門.絵.slice(-3)); await 閉じる();
+    await p.reload(); await p.waitForTimeout(2600); await 話へ(); { const n = 門.絵.filter(x => !/無い/.test(x)).length; 門.絵止 = true; await 札('正装_候補3').click(); await p.waitForTimeout(250); const m = await 幕(); 見る(N + '宿を開き直しても、宿が止まっていても、一度届いた絵は出る', !!m && m.絵 && 門.絵.filter(x => !/無い|#新/.test(x)).length <= n, [m, 門.絵.slice(-4)]); 門.絵止 = false; await 閉じる(); }
     // 動画・声・紙
     await 札('歩く.webm').click(); await p.waitForTimeout(1800); let m = await 幕(); 見る(N + '動画が宿の中で流れる', !!m && m.動 >= 2, m || await 書庫()); await 写す('3動画'); if (m) await 閉じる(); await 話へ();
     門.動 = '古い'; await p.evaluate(() => caches.keys().then(k => Promise.all(k.map(x => caches.delete(x)))).catch(() => { })); await p.reload(); await p.waitForTimeout(2600); await 話へ(); await 札('歩く.webm').click(); await p.waitForTimeout(1800); m = await 幕(); 見る(N + '動画の道がまだ無い時は、ドライブで見る を出す', !!m && m.ボ.some(x => /ドライブで/.test(x)) && /まだ/.test(m.字) && !m.外, m || await 書庫()); await 写す('4動画の道なし');
@@ -71,7 +76,7 @@ const 話 = [
     await 札('手順').click(); await p.waitForTimeout(1500); k = await 書庫(); 見る(N + '紙（.md の無いリンク）が開く', k.見 && k.題 === '手順' && /はじめの段/.test(k.字), k); await 話へ();
     // 行き止まりにしない
     await 札('無い絵').click(); await p.waitForTimeout(1500); m = await 幕(); 見る(N + '開けない絵: わけと、次の手（もう一度・棚・ドライブ）', !!m && /開けなかった/.test(m.字) && ['もう一度', '棚を見る', 'ドライブで'].every(t => m.ボ.some(x => x.includes(t))) && !m.外, m || await 書庫()); await 写す('5開けない絵');
-    if (m) { 門.無い絵 = false; await 幕を押す('もう一度'); const n = await 幕(); 見る(N + 'もう一度 は、宿に新しく聞き直して開く', n && n.絵 && /無い絵\.png#新$/.test(門.絵[門.絵.length - 1]), [n, 門.絵.slice(-2)]); await 閉じる(); 門.無い絵 = true; await p.reload(); await p.waitForTimeout(2600); await 話へ(); await 札('無い絵').click(); await p.waitForTimeout(1500); await 幕を押す('棚を見る'); k = await 書庫(); 見る(N + '棚を見る で、その棚が開いたままになる', k.見 && !(await 幕()) && /絵の棚/.test(k.字), k); } await 話へ();
+    if (m) { await 幕を押す('棚を見る'); k = await 書庫(); 見る(N + '棚を見る で、その棚が開いたままになる', k.見 && !(await 幕()) && /絵の棚/.test(k.字), k); await 話へ(); await 札('無い絵').click(); await p.waitForTimeout(1500); 門.無い絵 = false; await 幕を押す('もう一度'); const n = await 幕(); 見る(N + 'もう一度 は、宿に新しく聞き直して開く', n && n.絵 && /無い絵\.png#新$/.test(門.絵[門.絵.length - 1]), [n, 門.絵.slice(-2)]); await 閉じる(); } await 話へ();
     await 札('無い紙').click(); await p.waitForTimeout(1500); k = await 書庫(); 見る(N + '開けない紙: わけと、次の手（名前で探す・ドライブ）', k.見 && /読めなかった/.test(k.字) && /名前で探す/.test(k.字) && /ドライブで/.test(k.字), k); await 写す('6開けない紙'); await 話へ();
     await 札('正装_候補2', 1).click(); await p.waitForTimeout(3000); m = await 幕(); 見る(N + '名前だけの絵も、ありそうな棚から見つけて開く', !!m && m.絵, m || await 書庫()); if (m) await 閉じる(); await 話へ();
     await 札('どこにも無い').click(); await p.waitForTimeout(3500); k = await 書庫(); 見る(N + 'どこにも無い時も、ドライブで探す がある', /ドライブで/.test(k.字) && /見つからなかった/.test(k.字), k); await 写す('7どこにも無い');

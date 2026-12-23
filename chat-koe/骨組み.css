@@ -2170,3 +2170,7 @@ html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) +
 .部-見る-様 p{margin:0 0 4px;font-size:15px;line-height:1.6;text-align:center;overflow-wrap:anywhere}
 .部-見る-様 button{min-height:44px;width:100%;max-width:240px;justify-content:center}
 .sk-次の手{margin-top:12px}
+.awa-本.awa-絵の札{min-height:50px;padding-left:4px;display:inline-flex;align-items:center;gap:6px}
+.awa-絵の札 .awa-印{flex:none;width:42px;height:42px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--枠) center/cover no-repeat;font-size:20px}
+.awa-絵の札 .awa-印[data-絵]{font-size:0}
+.awa-絵の札 .awa-札の名{min-width:0;overflow:hidden;text-overflow:ellipsis}

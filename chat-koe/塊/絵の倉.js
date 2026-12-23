@@ -6,13 +6,13 @@
 // 置き場は ブラウザの Cache Storage（スマホなら スマホの中）。使えないときは、開いている間だけの覚えにする。
 // 同じ絵は同じ blob URL を使い回す（ちらつきの決まり: 作り直さない）。
 // ほかの塊は 道具.絵.取る(鍵, 作る) だけを使う。作る() は Blob を返す Promise（宿から読むのは呼ぶ側の仕事）。
-土台.塊を登録({ 名前: '絵の倉', 版: 'v2', 道具: ['絵', '設定', '部品', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '絵の倉', 版: 'v3', 道具: ['絵', '設定', '部品', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 倉の名 = 'chat-koe-絵', 頭 = 'https://絵の倉.invalid/';
   var 覚え = {}, 作り中 = {}, 目次 = 道具.しまう.読む('目次', []) || [];
   function 上限MB() { return +道具.しまう.読む('上限', 80) || 80; }
   var 数の上限 = 600;
   // 棚: 鍵の頭で決まる。上限は棚ごと（絵は ⚙ で選べる・服は 120MB・ドライブの動画は 600MB。端末の空きが少なければブラウザが断るので、その時は置かないだけ）
-  function 棚の名(鍵) { return /^動く絵\/gh:/.test(鍵) ? '服' : /(^|\/)秘密\/動画\//.test(鍵) ? '動画' : '絵'; }
+  function 棚の名(鍵) { return /^動く絵\/gh:/.test(鍵) ? '服' : /(^|\/)(秘密\/動画|書庫の動画)\//.test(鍵) ? '動画' : '絵'; }
   function 棚の上限(名) { return (名 === '服' ? 120 : 名 === '動画' ? 600 : 上限MB()) * 1048576; }
   function 倉() { try { return window.caches ? caches.open(倉の名) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } }
   function 所(鍵) { return 頭 + encodeURIComponent(String(鍵)); }
@@ -56,6 +56,13 @@
     }, function (e) { delete 作り中[鍵]; throw e; });
     作り中[鍵] = p;
     return p;
+  }
+  // しまう: 中身を新しい物に取りかえる（同じ鍵で作り直された絵。前の写しは残さない）。返すのは新しい場所
+  function しまう(鍵, b) {
+    鍵 = String(鍵 || ''); if (!鍵 || !b) return Promise.resolve(null);
+    return 倉().then(function (c) { 見た(鍵, b.size); return c ? c.put(所(鍵), new Response(b, { headers: { 'content-type': b.type || 'image/jpeg' } })).catch(function () { }).then(function () { return 減らす(c); }) : 目次を書く(); }).then(function () {
+      var 前 = 覚え[鍵]; 覚え[鍵] = URL.createObjectURL(b); if (前) setTimeout(function () { try { URL.revokeObjectURL(前); } catch (e) { } }, 60000); return 覚え[鍵];
+    });
   }
   // 端末にある時だけ（宿もネットも呼ばない）。いま読んでいる途中のものは待たずに null
   function あるなら(鍵) {
@@ -147,7 +154,7 @@
     try { if (window.caches) return caches.delete(倉の名).then(function () { return true; }); } catch (e) { }
     return Promise.resolve(true);
   }
-  道具.絵.預ける({ 取る: 取る, あるなら: あるなら, 集める: 集める, 流して見る: 流して見る, 様子: 様子, 空にする: 空にする });
+  道具.絵.預ける({ 取る: 取る, しまう: しまう, あるなら: あるなら, 集める: 集める, 流して見る: 流して見る, 様子: 様子, 空にする: 空にする });
 
   // ⚙ 設定の段: 置いてある量・上限・空にする
   var 部 = 道具.部品, 字 = null;
