@@ -1,4 +1,4 @@
-// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|三|司|司声|切|外|窓|裏|束|左|約|設|卓|会|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|話|三|司|司声|切|外|窓|裏|束|左|約|設|卓|会|既|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
 // ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
@@ -34,12 +34,12 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
           if (組 === '根幹/引き出しの写し') return r.fulfill({ json: 門.写し ? (d.印 === '写1' ? { 変わりなし: true } : { 印: '写1', 行: 門.写し.filter(x => x.時刻ms > (d.から || 0)), つなぎ先: [] }) : { 印: 'なし', 行: [], つなぎ先: [] } });
           if (組 === '根幹/引き出しの知らせ') { if (!門.知らせ) return r.fulfill({ json: { 知らせ: [] } }); return r.fulfill({ json: { 知らせ: 門.知らせ.filter(x => x.時刻ms > (d.から || 0) - 6e5).slice(-10) } }); }
           if (組 === '根幹/引き出しを見る') { const 返 = {}; (d.ids || []).forEach(k => { if (門.返事 && 門.返事[k]) 返[k] = 門.返事[k]; }); return r.fulfill({ json: { 起きてる: true, 返事: 返 } }); }
-          if (組 === 'チャット/話す' || 組 === 'チャット/みんな') { 門.すぐ.push(d); if (門.待たせる) await 門.待たせる(d); if (門.すぐだめ && 門.すぐだめ(d)) return r.fulfill({ json: { 無: true, わけ: '試しのお休み' } }); return r.fulfill({ json: { 文: 門.返し ? 門.返し(d) : '試しの返事だよ。', だれ: d.子 || '愛莉' } }); }
+          if (組 === 'チャット/話す' || 組 === 'チャット/みんな') { 門.すぐ.push(d); if (門.待たせる) await 門.待たせる(d); if (門.すぐだめ && 門.すぐだめ(d)) return r.fulfill({ json: { 無: true, わけ: '試しのお休み' } }); return r.fulfill({ headers: u.searchParams.get('読') ? { 'x-yonda': '1' } : {}, json: { 文: 門.返し ? 門.返し(d) : '試しの返事だよ。', だれ: d.子 || '愛莉' } }); }
           if (/預けた手紙$/.test(組)) { if (門.手紙遅い) { await new Promise(f => setTimeout(f, 門.手紙遅い)); if (門.手紙捨てる) return r.abort().catch(() => { }); } 門.預.push(d.データ || d); if (門.手紙だめ > 0) { 門.手紙だめ--; return r.fulfill({ status: 502, json: { わけ: '宿 429' } }); } return r.fulfill({ json: { 受けた: true, 答え: { id: '20261222-120000-ab' + String(10 + 門.預.length) } } }); }
           { const 返 = 門.宿 && 門.宿(組, d.データ || d); if (返) return r.fulfill({ json: 返 }); }
           return r.fulfill({ status: 502, json: { わけ: '試し' } });
         }
-        if (道 === '/_shoutai' && 門.客) { const d = JSON.parse(体); if (d.様子) return r.fulfill({ json: { 子: {} } }); 門.客.push(d); await new Promise(f => setTimeout(f, 門.客待ち || 300)); return r.fulfill({ json: /入院/.test(体) ? { 止めた: true, わけ: '個人のことらしい言葉（「入院」）が会議にあるので、外のAIには何も渡していないよ' } : { 子: d.子, 文: d.子 + 'の意見だよ。' + 門.客.length, 残り: 300 } }); }
+        if (道 === '/_shoutai' && 門.客) { const d = JSON.parse(体); if (d.様子) return r.fulfill({ json: { 子: {} } }); 門.客.push(d); await new Promise(f => setTimeout(f, 門.客待ち || 300)); return r.fulfill({ headers: u.searchParams.get('読') && !/入院/.test(体) ? { 'x-yonda': '1' } : {}, json: /入院/.test(体) ? { 止めた: true, わけ: '個人のことらしい言葉（「入院」）が会議にあるので、外のAIには何も渡していないよ' } : { 子: d.子, 文: d.子 + 'の意見だよ。' + 門.客.length, 残り: 300 } }); }
         return r.fulfill({ status: 404, json: { わけ: '試し' } });
       }
       let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (門.古い && 道.endsWith('/帽子の会議.js')) f = 門.古い; // 前の版で作った会議を 新しい版で開く試し
@@ -82,7 +82,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
   const 部屋へ = async (p, 名) => { await p.evaluate(() => { const m = [...document.querySelectorAll('.ch-頭の戻る')].find(e => e.offsetParent); if (m) m.click(); }); await p.waitForTimeout(200); const ok = await p.evaluate(n => { const e = document.querySelector('.ch-部屋の行[data-部屋="' + n + '"]'); if (e) e.click(); return !!e; }, 名); await p.waitForTimeout(500); return ok; };
   const 話す = async (p, t, 待) => { await p.locator('.nyu-欄:visible').first().fill(t); await p.locator('.nyu-送:visible').first().click(); await p.waitForTimeout(待 || 1200); };
   const 泡 = p => p.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.offsetParent !== null).map(e => (e.getAttribute('data-だれ') === '自分' ? 'けんじ' : e.getAttribute('data-名') || '?') + ':' + ((e.querySelector('.awa-文') || e).textContent || '').trim()));
-  const 札 = p => p.evaluate(() => [...document.querySelectorAll('.ch-既読')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()));
+  const 札 = p => p.evaluate(() => [...document.querySelectorAll('.awa-届き,.awa-届下')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()));
   const 口調 = { 愛莉: ['看板娘', 'えへへ、おつかれさま〜♪'], ミスト: ['女騎士', 'むっ、無事に戻ったか。上出来だ'], 奈央: ['メイド', 'おかえりなさい。お茶をいれますね'], ヒナタ: ['情報屋', 'おっ、おつかれさん。ええ日やったか'] };
   if (!組 || 組 === '話') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
     const 門 = 門を作る(), 一 = await 端末(門, w, h); let p = await 一.開く(); await チャットへ(p);
@@ -106,19 +106,60 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     for (const n of ['奈央', 'ヒナタ']) { await 部屋へ(q, n); const L = await 泡(q); 見る(幅名 + ' → 別の端末にも ' + n + ' との話', L.includes('けんじ:ただいま、' + n) && L.includes(n + ':' + 口調[n][1]), L); await 話す(q, 'つづきね'); 見る(幅名 + ' → 別の端末でも ' + n + ' は前の話を覚えている', ((門.すぐ[門.すぐ.length - 1] || {}).前 || []).some(x => x.文 === 'ただいま、' + n), (門.すぐ[門.すぐ.length - 1] || {}).前); }
     見る(幅名 + ' 話: 最後までまちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close(); await 二.ctx.close();
   }
+  // ---------- 既: 既読は 相手が考え始めた時に付く（12-23 けんじ）。送信中 → 届いた → 既読。消えない。届かなければ付かずに もう一度送れる
+  if (!組 || 組 === '既') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    // 本物の門と同じ流し方（考え始めたら 見出しと改行が先に来て、答えはあとから）を画面の中で写す
+    const 流す = () => { const f = window.fetch; window.__読 = 900; window.__答 = 1500; window.fetch = (u, o) => { const s = decodeURIComponent(String(u)); if (!/読=1/.test(s) || /様子/.test(o && o.body || '') || !window.__読) return f(u, o); return new Promise(ok => setTimeout(() => { const e = new TextEncoder(); ok(new Response(new ReadableStream({ start(c) { c.enqueue(e.encode('\n')); setTimeout(() => f(u, o).then(r => r.text()).then(t => { c.enqueue(e.encode(t)); c.close(); }), window.__答); } }), { status: 200, headers: { 'x-yonda': '1' } })); }, window.__読)); }; };
+    const 門 = 門を作る(), 一 = await 端末(門, w, h, 流す); let p = await 一.開く(); await チャットへ(p); const 頭 = 幅名 + ' 既読: '; 門.客 = [];
+    const 途 = 進み => ({ 状態: '途中', 本文: '', 進み }), 末札 = async q => { const L = await 札(q); return L[L.length - 1] || ''; }, 言 = L => L.filter(x => !x.startsWith('けんじ:'));
+    // 1. 軽い話: 送信中 → 既読（返事より前）→ 返事
+    門.返し = d => /受けとりの返事/.test(d.本文) ? 'うん、読んでみるね♪' : 'えへへ、おつかれさま〜♪';
+    await 部屋へ(p, '愛莉'); await 話す(p, 'ただいま', 350); 見る(頭 + '軽い話: 送ってすぐは 送信中', await 末札(p) === '送信中', await 札(p)); await 写す(p, '既_' + 幅名 + '_送信中');
+    await p.waitForTimeout(1200); 見る(頭 + '軽い話: 考え始めたら 既読（返事はまだ・考えてるの字は出ない）', await 末札(p) === '既読' && !言(await 泡(p)).length, [await 札(p), await 泡(p)]); await 写す(p, '既_' + 幅名 + '_既読');
+    await p.waitForTimeout(1800); 見る(頭 + '軽い話: 返事のあとも 既読のまま', await 末札(p) === '既読' && 言(await 泡(p)).join() === '愛莉:えへへ、おつかれさま〜♪', [await 札(p), await 泡(p)]);
+    // 2. 仕事の話: 早い返事が来ても、本体が受けとるまで既読は付かない
+    await 話す(p, '明日の予定を教えて', 4500); let id = '20261222-120000-ab' + (10 + 門.預.length); const 手 = 門.預[門.預.length - 1] || {};
+    見る(頭 + '仕事の話: 早い返事は 受けとっただけ・既読はまだ', 言(await 泡(p)).pop() === '愛莉:うん、読んでみるね♪' && /^(届いた|送信中)$/.test(await 末札(p)), [await 泡(p), await 札(p)]); 見る(頭 + '本体への手紙に つなぎ（まだ何も言っていない）が付く', /（つなぎ: [^\n]*うん、読んでみるね[^\n]*まだ何も言っていない/.test(String(手.本文)), String(手.本文).slice(0, 300));
+    門.返事 = { [id]: 途(['手が空くのを待っている']) }; await p.waitForTimeout(6500); 見る(頭 + 'パソコンに着いただけなら 届いた', await 末札(p) === '届いた', await 札(p)); await 写す(p, '既_' + 幅名 + '_届いた');
+    const 前の帳 = 門.時計; await p.waitForTimeout(9000); 見る(頭 + '待っている間に 門の帳へ書き続けない', 門.時計 - 前の帳 <= 1, 門.時計 - 前の帳);
+    門.返事[id] = 途([]); await p.waitForTimeout(6500); 見る(頭 + '愛莉に渡したら 既読', await 末札(p) === '既読' && 言(await 泡(p)).length === 2, [await 札(p), await 泡(p)]);
+    門.返事[id] = 途(['順番を待っている']); await p.waitForTimeout(5000); 見る(頭 + '一度付いた既読は もどらない', await 末札(p) === '既読', await 札(p));
+    await p.waitForTimeout(2500); await p.close(); p = await 一.開く(); await チャットへ(p); await 部屋へ(p, '愛莉'); 見る(頭 + '開き直しても 既読のまま（2つとも）', (await 札(p)).join() === '既読,既読', await 札(p));
+    { const 二 = await 端末(門, w === 390 ? 1280 : 390, 800), q = await 二.開く(); await チャットへ(q); await q.waitForTimeout(1500); await 部屋へ(q, '愛莉'); 見る(頭 + '別の端末でも 既読', (await 札(q)).join() === '既読,既読', await 札(q)); await 二.ctx.close(); }
+    門.返事[id] = { 状態: '済み', 本文: '明日は10時に会議だよ〜♪', 進み: ['愛莉の返事が来た'] }; await p.waitForFunction(() => /明日は10時に会議/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => { }); 見る(頭 + '本体の返事が続きに出る', 言(await 泡(p)).pop() === '愛莉:明日は10時に会議だよ〜♪' && await 末札(p) === '既読', [await 泡(p), await 札(p)]);
+    // 3. 早い返事が 決まりをはみ出したら 一言に替える。雑談でも 確かめが要る話は 本体へ
+    門.返し = d => '私からは確かめられないんだ、ごめんね'; const 前数 = 門.預.length; await 話す(p, '明日の天気と予定を調べて', 4500); let L = 言(await 泡(p)); 見る(頭 + '早い返事: 確かめられない とは言わない', !/確かめられ|ごめん/.test(L[L.length - 1]) && L[L.length - 1].startsWith('愛莉:'), L.slice(-2));
+    await 話す(p, 'げんき？', 4500); L = 言(await 泡(p)); 見る(頭 + '雑談: できない・確かめられない は出さずに、受けとって本体へ', !/確かめられ|ごめん/.test(L.join()) && 門.預.length === 前数 + 2 && /げんき？$/.test(String(門.預[門.預.length - 1].本文)), [L.slice(-3), 門.預.length - 前数]);
+    // 4. 見張りの「届いていない」「もう読んでいる」の知らせ
+    id = '20261222-120000-ab' + (10 + 門.預.length); 門.返事[id] = { 状態: '済み', 本文: '届かなかった。この手紙は、愛莉のチャットに届いていないみたい。もう一度送ってね', 進み: [] }; await p.waitForTimeout(6000);
+    見る(頭 + '続きが届いていない時: もう一度送る が出る（泡にはしない）', /届いてないよ/.test(await 末札(p)) && /もう一度送る/.test(await 末札(p)) && !(await 泡(p)).join().includes('届かなかった'), [await 札(p), (await 泡(p)).slice(-3)]); await 写す(p, '既_' + 幅名 + '_届いてない');
+    const 数 = 門.預.length; await p.locator('.awa-届下 button:visible').last().click(); await p.waitForTimeout(3500); const 再 = 門.預[門.預.length - 1] || {}; 見る(頭 + 'もう一度送る: 同じ言葉が1通だけ・けんじの泡はふえない', 門.預.length === 数 + 1 && /げんき？$/.test(String(再.本文)) && (await 泡(p)).filter(x => x === 'けんじ:げんき？').length === 1, [門.預.length - 数, String(再.本文).slice(-60)]);
+    id = '20261222-120000-ab' + (10 + 門.預.length); 門.返事[id] = { 状態: '済み', 本文: '愛莉は今ほかの作業の途中で、この手紙はもう読んでいるよ。返事が来たら出すね', 進み: [] }; await p.waitForTimeout(6000); 見る(頭 + '「もう読んでいる」は 既読だけになる', await 末札(p) === '既読' && !(await 泡(p)).join().includes('もう読んでいるよ'), [await 札(p), (await 泡(p)).slice(-2)]);
+    await 話す(p, '明日の予定を教えて', 4500); id = '20261222-120000-ab' + (10 + 門.預.length); 門.返事[id] = { 状態: '済み', 本文: '届かなかった。この手紙は、愛莉のチャットに届いていないみたい。もう一度送ってね', 進み: [] }; await p.waitForTimeout(6000);
+    見る(頭 + '届いていない時: 既読は付かず、もう一度送る が出る', /^届いてないよ.*もう一度送る$/.test(await 末札(p)) && (await 札(p)).slice(-2)[0] !== undefined, await 札(p)); await 写す(p, '既_' + 幅名 + '_仕事が届いてない');
+    // 5. 3人の部屋: だれが読んだか
+    門.返し = d => 'はい'; if (await 部屋へ(p, '三人')) { await 話す(p, 'おはよう', 4000); 見る(頭 + '3人の部屋: 読んだ子の名が付く', /^既読/.test(await 末札(p)), await 札(p)); await 写す(p, '既_' + 幅名 + '_三人'); } else 見る(頭 + '3人の部屋が開く', false);
+    // 6. 雑談・招待・円卓
+    門.返し = d => '【愛莉】: えへへ'; await 部屋へ(p, '雑談'); await 話す(p, 'さむいね', 350); 見る(頭 + '雑談: すぐは 送信中', await 末札(p) === '送信中', await 札(p)); await p.waitForTimeout(1100); 見る(頭 + '雑談: 考え始めたら 既読', await 末札(p) === '既読', await 札(p)); await p.waitForTimeout(3500); 見る(頭 + '雑談: 返事のあとも 既読', await 末札(p) === '既読' && (await 泡(p)).some(x => /えへへ/.test(x)), [await 札(p), await 泡(p)]);
+    await p.evaluate(() => { window.__読 = 0; }); 門.止 = '電波'; await 話す(p, 'きこえる？', 3500); 見る(頭 + '雑談: 電波なしは 届いてないよ＋もう一度送る', /^届いてないよ.*もう一度送る$/.test(await 末札(p)), await 札(p)); await 写す(p, '既_' + 幅名 + '_雑談だめ');
+    門.止 = ''; await p.evaluate(() => { window.__読 = 900; }); await p.locator('.awa-届下 button:visible').last().click(); await p.waitForTimeout(5500); 見る(頭 + '雑談: もう一度送ると 既読になる', await 末札(p) === '既読', await 札(p));
+    if (await 部屋へ(p, 'Qwen')) { await 話す(p, 'おう', 350); 見る(頭 + '招待: すぐは 送信中', await 末札(p) === '送信中', await 札(p)); await p.waitForTimeout(1100); 見る(頭 + '招待: 考え始めたら 既読', await 末札(p) === '既読', await 札(p)); await p.waitForTimeout(3000); } else 見る(頭 + '招待の部屋が開く', false);
+    門.返し = () => 'いいと思うよ。'; await 部屋へ(p, '円卓'); await 話す(p, '宿の名前を決めたい', 350); const 卓字 = () => p.evaluate(() => [...document.querySelectorAll('.bk-届き')].map(e => e.textContent)); 見る(頭 + '円卓: すぐは 送信中', (await 卓字()).every(x => x === '送信中…') && (await 卓字()).length >= 4, await 卓字()); await p.waitForTimeout(1000); 見る(頭 + '円卓: 考え始めたら 既読', (await 卓字()).some(x => x === '既読'), await 卓字()); await 写す(p, '既_' + 幅名 + '_円卓');
+    見る(頭 + 'まちがいなし', !p.誤.length, p.誤); await 一.ctx.close();
+  }
   // ---------- つながらない時
   if (!組 || 組 === '切') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) for (const [止, 名] of [['電波', '電波なし'], ['502', '門が止まった'], ['本人', '本人確認が切れた']].filter(x => !process.env.TOME || x[0] === process.env.TOME)) {
     const 門 = 門を作る(), 一 = await 端末(門, w, h); const p = await 一.開く(), 頭 = 幅名 + ' ' + 名 + ': '; await チャットへ(p); 門.返し = d => 口調[d.子][1];
     await 部屋へ(p, '奈央'); await 話す(p, 'ただいま、奈央');
     門.止 = 止; await 話す(p, 'ねむいなあ', 5200); await 写す(p, '切_' + 幅名 + '_' + 名 + '_雑談');
     let L = await 泡(p); 見る(頭 + '前の話は消えない', L.includes('けんじ:ただいま、奈央') && L.includes('けんじ:ねむいなあ'), L);
-    見る(頭 + '雑談: 預かって送り直すと言う', (await 札(p)).some(x => /預かり中/.test(x)) && !/undefined|\[object|届かなかった/.test(L.join()), [L.slice(2), await 札(p)]);
+    見る(頭 + '雑談: 預かって送り直すと言う', (await 札(p)).some(x => /まだ届いてないよ。自動で/.test(x)) && !/undefined|\[object|届かなかった/.test(L.join()), [L.slice(2), await 札(p)]);
     if (止 === '本人') 見る(頭 + '入り直しの帯が出る', await p.evaluate(() => !!document.querySelector('.土台-本人確認')));
-    await 話す(p, '明日の予定を教えて', 9500); L = await 泡(p); await 写す(p, '切_' + 幅名 + '_' + 名 + '_仕事'); 見る(頭 + '仕事の話も預かる', (await 札(p)).filter(x => /預かり中/.test(x)).length === 2, [L.slice(-3), await 札(p)]);
+    await 話す(p, '明日の予定を教えて', 9500); L = await 泡(p); await 写す(p, '切_' + 幅名 + '_' + 名 + '_仕事'); 見る(頭 + '仕事の話も預かる', (await 札(p)).filter(x => /まだ届いてないよ。自動で/.test(x)).length === 2, [L.slice(-3), await 札(p)]);
     await p.close(); 門.預.length = 0; const q = await 一.開く(); 見る(頭 + 'その間に開き直しても 宿が出る', await q.evaluate(() => !!document.querySelector('.土台-灯') && document.querySelectorAll('.広-子').length >= 4)); await チャットへ(q); await 部屋へ(q, '奈央'); L = await 泡(q); 見る(頭 + '開き直しても 前の話と預かりが見える', L.includes('けんじ:ただいま、奈央') && L.includes('けんじ:ねむいなあ'), L);
     門.止 = ''; await q.waitForTimeout(2000); await q.evaluate(() => window.dispatchEvent(new Event('online'))); await q.waitForTimeout(16000);
     const 印 = 門.預.map(x => x.重ね印); 見る(頭 + 'もどったら 2通とも1回ずつ届く', 印.length === 2 && new Set(印).size === 2, 門.預.map(x => [x.重ね印, String(x.本文).slice(-20)]));
-    L = await 札(q); await 写す(q, '切_' + 幅名 + '_' + 名 + '_もどった'); 見る(頭 + 'もどったら 預かり中の札が残らない', L.length && !L.some(x => /預かり中/.test(x)), L); 見る(頭 + 'まちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close();
+    L = await 札(q); await 写す(q, '切_' + 幅名 + '_' + 名 + '_もどった'); 見る(頭 + 'もどったら 預かり中の札が残らない', L.length && !L.some(x => /まだ届いてないよ。自動で/.test(x)), L); 見る(頭 + 'まちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 一.ctx.close();
   }
   // 雑談・円卓・お絵かき の つながらない時（わけが出て、言葉が残る。動きっぱなしにならない）
   if (!組 || 組 === '外') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) for (const [止, 名] of [['電波', '電波なし'], ['502', '門が止まった'], ['本人', '本人確認が切れた']].filter(x => !process.env.TOME || x[0] === process.env.TOME)) {
@@ -142,8 +183,8 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     const 全 = L => L.join('\n');
     // 1. ヒナタあては パソコンの愛莉へ回さない。出られない時は預かって、本人が答える
     { const { 門, 一, p, 出す, 部屋 } = await 始める(); const id = await 出す('ヒナタ', 'はろー、ヒナタ'); 見る(幅名 + ' ヒナタあては パソコンへの手紙にならない', !id && !門.預.length, 門.預.length);
-      見る(幅名 + ' ヒナタ: 預かり中と見える', (await 札(p)).some(x => /預かり中/.test(x)), await 札(p)); 門.すぐだめ = null; 門.返し = d => 'おっ、きこえてるで'; await p.waitForTimeout(12000);
-      let L = await 部屋('ヒナタ'); 見る(幅名 + ' ヒナタ: 呼び直して 本人の返事が出る', L[L.length - 1] === 'ヒナタ:おっ、きこえてるで' && !門.預.length, L); 見る(幅名 + ' ヒナタ: 預かり中が残らない', !(await 札(p)).some(x => /預かり中/.test(x)), await 札(p));
+      見る(幅名 + ' ヒナタ: 預かり中と見える', (await 札(p)).some(x => /まだ届いてないよ。自動で/.test(x)), await 札(p)); 門.すぐだめ = null; 門.返し = d => 'おっ、きこえてるで'; await p.waitForTimeout(12000);
+      let L = await 部屋('ヒナタ'); 見る(幅名 + ' ヒナタ: 呼び直して 本人の返事が出る', L[L.length - 1] === 'ヒナタ:おっ、きこえてるで' && !門.預.length, L); 見る(幅名 + ' ヒナタ: 預かり中が残らない', !(await 札(p)).some(x => /まだ届いてないよ。自動で/.test(x)), await 札(p));
       門.返し = d => '愛莉だよ〜♪'; await 部屋へ(p, '愛莉'); await 話す(p, 'おなかすいた'); 門.返し = () => 'おっ'; await 部屋へ(p, 'ヒナタ'); await 話す(p, 'ひまやな'); const d = 門.すぐ[門.すぐ.length - 1]; 見る(幅名 + ' ヒナタに渡す前の話は ヒナタの窓の分だけ', d.子 === 'ヒナタ' && !JSON.stringify(d.前).includes('おなかすいた') && !JSON.stringify(d.前).includes('愛莉だよ') && JSON.stringify(d.前).includes('はろー、ヒナタ'), d.前);
       見る(幅名 + ' ヒナタ: まちがいなし', !p.誤.length, p.誤); await 一.ctx.close(); }
     // 2. 札つきの まとめ返事 → 子ごとの泡。返事待ちが残らない
@@ -246,7 +287,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     await 端(); await p.locator('.bk-札[data-名="0/白"] .bk-返す').click(); await p.waitForTimeout(200); await 話す(p, 'わくわくする。' + 'でも急がなくていいかな。'.repeat(6) + '赤の最後', 900); await 写す(p, '卓_' + 幅名 + '_5返事'); v = await 卓(); 見る(幅名 + ' 返事を送ると 自分の札と 考え中の4枚が見える', v.札.length === 9 && v.札.filter(x => x[4]).length === 4 && (await 見える字('赤の最後') || Math.abs(v.札[4][1] - v.巻.t - 58) <= 4), v);
     { const 札上 = () => p.evaluate(() => Math.round(document.querySelector('.bk-札[data-名="1/言0"]').getBoundingClientRect().top)), 前 = await 札上(); for (const k of ['緑', '白', '黒', '黄']) await 出す(k); 見る(幅名 + ' 次の意見が届いても 送った言葉が見えたまま', (await 札上()) <= 前 + 2 && (await 札上()) >= Math.min(前, v.巻.t + 54) - 2, [前, await 札上()]); await 写す(p, '卓_' + 幅名 + '_5次の意見'); }
     見る(幅名 + ' 欄の丸ボタン: 3つとも送ると同じ大きさ・重ならない・欄の高さは増えない', await p.evaluate(() => { const q = [...document.querySelectorAll('.bk-箱 .nyu-横のボ,.bk-箱 .nyu-送')].map(e => e.getBoundingClientRect()), 帯 = document.querySelector('.bk-箱 .nyu-帯').getBoundingClientRect(); return q.length === 3 && q.every((r, i) => Math.abs(r.width - 44) < 1 && Math.abs(r.height - 44) < 1 && r.right <= innerWidth && (!i || r.left >= q[i - 1].right + 4)) && 帯.height <= 46; }));
-    await p.locator('.bk-箱 .nyu [aria-label="まとめて"]').click(); await p.waitForTimeout(600); 見る(幅名 + ' 📝 で まとめ中になる', /がまとめ中/.test(await p.locator('.bk-巻物').innerText())); await 出す('青'); await p.waitForTimeout(700); v = await 卓(); await 写す(p, '卓_' + 幅名 + '_6まとめ'); 見る(幅名 + ' まとめが出たら その頭が見える', await p.evaluate(() => { const r = document.querySelector('.bk-巻物の頭').getBoundingClientRect(), m = document.querySelector('.bk-巻き').getBoundingClientRect(); return r.top >= m.top + 40 && r.bottom < m.bottom; }), v); await 端(); 見る(幅名 + ' まとめの最後まで読める', await 見える字('質問の最後'), v);
+    await p.locator('.bk-箱 .nyu [aria-label="まとめて"]').click(); await p.waitForTimeout(600); 見る(幅名 + ' 📝 で まとめ中になる', /に送信中|既読/.test(await p.locator('.bk-巻物').innerText())); await 出す('青'); await p.waitForTimeout(700); v = await 卓(); await 写す(p, '卓_' + 幅名 + '_6まとめ'); 見る(幅名 + ' まとめが出たら その頭が見える', await p.evaluate(() => { const r = document.querySelector('.bk-巻物の頭').getBoundingClientRect(), m = document.querySelector('.bk-巻き').getBoundingClientRect(); return r.top >= m.top + 40 && r.bottom < m.bottom; }), v); await 端(); 見る(幅名 + ' まとめの最後まで読める', await 見える字('質問の最後'), v);
     // 前の会議・窓でも
     await p.locator('.bk-頭 button', { hasText: '前の会議' }).click(); await p.waitForTimeout(400); await p.locator('.bk-前の列 .部-行').first().click(); await p.waitForTimeout(500); v = await 卓(); 見る(幅名 + ' 前の会議: 上から出る・全部ある', v.上 === 0 && v.札.length === 9 && /おすすめの最後/.test(await p.locator('.bk-巻物').innerText()), v); await 端(); 見る(幅名 + ' 前の会議も 最後まで読める', await 見える字('質問の最後'));
     if (w < 900) { if (await p.evaluate(() => /📜/.test(document.querySelector('.bk-題').textContent))) for (let i = 0; i < 2; i++) { await p.locator('.bk-戻る').click(); await p.waitForTimeout(300); } await p.locator('.bk-戻る').click(); await p.waitForTimeout(400); 見る(幅名 + ' ‹ で一覧へ', await p.evaluate(() => !!document.querySelector('.ch-部屋一覧').offsetParent)); }
@@ -275,7 +316,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     // 考え中のまま閉じる → 来た分は残り、来ていない分は 🔁
     止 = d => 色(d) === '緑' || 色(d) === '青'; await 話す(p, '閉じる議題', 1200); await p.close(); 出口 = []; 止 = d => 色(d) === '青'; p = await 一.開く(); await 飾(p); await チャットへ(p); const 一覧の字 = await p.evaluate(() => [...document.querySelectorAll('.ch-部屋の行')].map(e => e.textContent).find(t => /円卓/.test(t))); 見る(幅名 + ' 部屋の一覧に 会議中 と出る', /会議中: 閉じる議題/.test(一覧の字), 一覧の字); await 部屋へ(p, '円卓'); v = await 見え(); await 写す(p, '会_' + 幅名 + '_4途中で閉じた'); 見る(幅名 + ' 考え中に閉じても 来た3人の意見は残る・🔁 が出る', v.札.filter(x => x.includes('閉じる議題の')).length === 3 && /まだ聞けていない/.test(v.札.find(x => /^緑/.test(x))) && v.ボ.some(b => /もう一度聞く/.test(b)), v);
     const 聞いた = 門.すぐ.length; await 押('もう一度聞く', 1200); v = await 見え(); 見る(幅名 + ' 🔁 は 来ていない1人だけ聞く', 門.すぐ.length === 聞いた + 1 && v.札.every(x => x.includes('閉じる議題の')) && !v.ボ.some(b => /もう一度聞く/.test(b)), [門.すぐ.length - 聞いた, v]);
-    await 話す(p, '閉じる前の気持ち', 1300); await 押('まとめて', 700); v = await 見え(); 見る(幅名 + ' まとめ中になる', /がまとめ中/.test(v.巻), v); await p.close(); 出口 = []; 止 = null; p = await 一.開く(); await 飾(p); await チャットへ(p); await 部屋へ(p, '円卓'); v = await 見え(); 見る(幅名 + ' まとめ中に閉じても 意見も気持ちも残る', v.札.length === 9 && v.札[4] === '赤:閉じる前の気持ち' && !v.巻 && /気持ち/.test(v.置), v); await 押('まとめて', 1500); v = await 見え(); 見る(幅名 + ' もう一度送ると まとめが出る', v.巻.includes('閉じる議題の質問の最後'), v);
+    await 話す(p, '閉じる前の気持ち', 1300); await 押('まとめて', 700); v = await 見え(); 見る(幅名 + ' まとめ中になる', /に送信中|既読/.test(v.巻), v); await p.close(); 出口 = []; 止 = null; p = await 一.開く(); await 飾(p); await チャットへ(p); await 部屋へ(p, '円卓'); v = await 見え(); 見る(幅名 + ' まとめ中に閉じても 意見も気持ちも残る', v.札.length === 9 && v.札[4] === '赤:閉じる前の気持ち' && !v.巻 && /気持ち/.test(v.置), v); await 押('まとめて', 1500); v = await 見え(); 見る(幅名 + ' もう一度送ると まとめが出る', v.巻.includes('閉じる議題の質問の最後'), v);
     // まとめを待つ間に 次の議題・裏へ回す
     止 = d => 色(d) === '青'; await 話す(p, '先の議題', 1100); await 押('まとめて', 500); await 話す(p, '次の議題', 1100); await 放す(); 止 = null; await 押('前の会議'); v = await 見え(); 見る(幅名 + ' まとめ中に次を始めても 先のまとめは残る', v.行.length === 7 && /次の議題.*途中/.test(v.行[0]) && /先の議題.*⭐/.test(v.行[1]), v.行); await 押('今の会議へ');
     { const 裏 = await 一.ctx.newCDPSession(p); await 裏.send('Page.setWebLifecycleState', { state: 'frozen' }); await new Promise(f => setTimeout(f, 3000)); await 裏.send('Page.setWebLifecycleState', { state: 'active' }); await p.waitForTimeout(500); await 話す(p, '裏から戻った気持ち', 1500); await 押('まとめて', 1500); v = await 見え(); 見る(幅名 + ' 裏へ回して戻っても 続けられる', v.巻.includes('次の議題の質問の最後'), v); }

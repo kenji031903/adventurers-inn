@@ -1,3 +1,9 @@
+// 石ころ（版4 12-23 ケンジ「別の認証方法を足したいな。毎回パスワードよりかは…指紋無理なら、パターンとかそういう系がいいかも」）: 開け方を2つ足した。マスターパスワードは いつでも使える。
+//   ・指紋（WebAuthn の PRF。前の宿の石ころ v10 と同じ形）: 端末の指紋が出す秘密で 鍵を包み、包んだ物だけを ふくろの 指 に預ける（サーバーの 指を預ける・指を外す）。登録した端末だけにボタンが出る。
+//   ・パターン（3×3・5つ以上）: 包んだ鍵は この端末だけ。宿のサーバーには置かない（組み合わせが少なく、総当たりされるため）。
+//     包みは二重: パターンから作った鍵（PBKDF2 60万回）＋ この端末から取り出せない鍵（IndexedDB の CryptoKey）。先に回数を減らしてから試し、5回ちがったら包みごと消す。
+//   ・登録には マスターパスワードが要る（開いた鍵は取り出せない形で持っているため）。生の鍵は包んだらすぐ 0 で消す。塩が変わった（パスワードを替えた）ら、どちらも登録し直し。
+//   ・小窓（WebView）には WebAuthn が無いので 指紋は出ず、パターンだけになる。
 // 石ころ（版3 12-23 ケンジ「最小化した後に開き直したら、また閉じちゃう。最小化にしてるうちは見える状態にしたい」「しまえなかったっていうのも出た」）:
 //   ・― で小さくしている間は鍵を閉じない（ほかのアプリへ行っても）。開き直すと、書きかけの欄もそのまま。小さくして30分で閉じる（端末が眠っても 時刻で比べる）。
 //     ✕ と 🔒 はすぐ閉じる。窓を開いて見ている時の「5分さわらない」「画面が隠れた」は前のまま閉じる。
@@ -14,7 +20,7 @@
 // 石ころ（版1・見本）: パスワードをしまう石。今の宿の石ころと同じ作り（マスターパスワード → PBKDF2 60万回 → AES-GCM）で、
 // 鍵は端末の中で作り、宿にもこの端末にも「開いた中身」は置かない。閉じると鍵を忘れる。
 // 決まり: 画面が隠れた・窓を閉じた・5分さわらない で閉じる（小さくしている間は30分まで開けておく。版3）。写したパスワードは30秒で消す。
-土台.塊を登録({ 名前: '石ころ', 版: 'v3', 道具: ['席', '画面', '部品', 'しまう', '知らせ', '小窓', '口'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '石ころ', 版: 'v4', 道具: ['席', '画面', '部品', 'しまう', '知らせ', '小窓', '口'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 暗 = window.crypto && crypto.subtle, 道 = 道具.道;
   var 反復 = 600000, 閉じるまで = 5 * 60e3, 開けておく間 = 30 * 60e3, 消すまで = 30e3, 確かめの文 = 'いしころの確かめ', 古い確かめ = '石ころの確かめ';
   // ふくろの口: どちらも Promise。読む() → ふくろ|null、作る(f) → {版}、書く({前の版, 本}) → {版} か {ぶつかった}
@@ -26,12 +32,17 @@
       if ((f.版 || 0) !== x.前の版) return Promise.resolve({ ぶつかった: true });
       f.本 = x.本; f.版 = (f.版 || 0) + 1; 道具.しまう.書く('見本のふくろ', f); return Promise.resolve({ 版: f.版 });
     },
+    指を預ける: function (x) { return 見本の指(function (指) { return 指.filter(function (y) { return y.id !== x.id; }).concat([x]).slice(-6); }); },
+    指を外す: function (x) { return 見本の指(function (指) { return 指.filter(function (y) { return y.id !== x.id; }); }); },
     消す: function () { 道具.しまう.書く('見本のふくろ', null); return Promise.resolve(); }
   };
+  function 見本の指(する) { var f = 道具.しまう.読む('見本のふくろ', null); if (!f) return Promise.reject(new Error('ふくろがないよ')); f.指 = する(f.指 || []); 道具.しまう.書く('見本のふくろ', f); return Promise.resolve({ 数: f.指.length }); }
   var 本物の口 = {
     読む: function () { return 道具.口.呼ぶ(道.ふくろを読む, {}).then(function (r) { if (r && r.無) throw new Error(r.わけ || '読めなかった'); return r && r.有 ? r.ふくろ : null; }); },
     作る: function (f) { return 道具.口.呼ぶ(道.ふくろを作る, { 反復: f.反復, 塩: f.塩, 確かめ: f.確かめ, 本: f.本 }).then(function (r) { if (r && r.無) throw new Error(r.わけ || '作れなかった'); return { 版: r && r.版 || 1 }; }); },
-    書く: function (x) { return 道具.口.呼ぶ(道.ふくろを書く, { 前の版: x.前の版, 本: x.本 }).then(function (r) { if (r && r.無) throw new Error(r.わけ || '書けなかった'); return r && r.ぶつかった ? { ぶつかった: true } : { 版: r && r.版 || x.前の版 + 1 }; }); }
+    書く: function (x) { return 道具.口.呼ぶ(道.ふくろを書く, { 前の版: x.前の版, 本: x.本 }).then(function (r) { if (r && r.無) throw new Error(r.わけ || '書けなかった'); return r && r.ぶつかった ? { ぶつかった: true } : { 版: r && r.版 || x.前の版 + 1 }; }); },
+    指を預ける: function (x) { return 道具.口.呼ぶ(道.指を預ける, x).then(function (r) { if (r && r.無) throw new Error(r.わけ || '預けられなかった'); return r; }); },
+    指を外す: function (x) { return 道具.口.呼ぶ(道.指を外す, { id: x.id }).then(function (r) { if (r && r.無) throw new Error(r.わけ || '外せなかった'); return r; }); }
   };
   function 本物か() { return 道具.しまう.読む('本物につなぐ', false) === true; }
   function 口() { return 本物か() ? 本物の口 : 見本の口; }
@@ -225,24 +236,199 @@
   function 鍵の部屋() {
     面 = '鍵';
     要('div', 'is-石', 中, '🪨');
-    var p = 部.欄(中, { 字: 'マスターパスワード', 型: 'password' });
-    var 言 = 部.様子(中, '');
-    function 開く() {
-      var f = ふくろ; 言.textContent = '開けているよ…';
-      鍵を作る(p.value, b64から(f.塩), f.反復 || 反復).then(function (k) {
-        return 開ける(k, f.確かめ).then(function (t) {
-          if (t !== 確かめの文 && t !== 古い確かめ) throw 0;
-          return 開ける(k, f.本).then(function (s) { if (!開けてよいか()) { p.value = ''; 言.textContent = ''; return; } // 開けている間に、窓が閉じた・画面が隠れた
-            var 新 = ふくろ; 鍵を持つ(k); 本 = そろえる(JSON.parse(s)); ふくろ = f; 最後 = Date.now(); if (窓 === '小') 開けておく = 最後; p.value = ''; 描く(); if (新 !== f) 合わせる(新, 書いた番); });
+    var 指 = この端末の指(), 絵 = パターン.読む(), 言 = 部.様子(中, 指.わけ || 絵.わけ || '');
+    function 開いた(k, f, 文) { 窓を開ける(k, f, 文); }
+    function だめ(わけ) { 言.textContent = わけ; }
+    if (指.ids.length) 部.ボタン(中, { 字: '指紋で開く', 絵: '👆', 形: '送る', 押す: function (ev) {
+      var f = ふくろ, b = ev.currentTarget; b.disabled = true; だめ('指紋を確かめているよ…');
+      指紋.値(指.ids).then(function (x) {
+        var 使 = (f.指 || []).filter(function (y) { return y.id === x.id; })[0]; if (!使) throw new Error('この指紋は預けていないよ');
+        return 指紋.鍵(x.値).then(function (w) { return 開ける生(w, 使); });
+      }).then(使う鍵).then(function (k) { return 見えるまで().then(function () { return 中を開ける(k, f, 開いた); }); }).catch(function (e) { b.disabled = false; だめ('指紋では開けなかったよ（' + 指紋.わけ(e) + '）。下のマスターパスワードでも開けるよ'); });
+    } });
+    if (絵.有) {
+      要('div', 'is-案内', 中, 'パターンをなぞって開く');
+      var 板 = 絵がらの板(中, function (並) {
+        var f = ふくろ; 板.止める(true); だめ('開けているよ…');
+        パターン.開く(並).then(function (生) { return 使う鍵(生); }).then(function (k) { return 中を開ける(k, f, 開いた); }).catch(function (e) {
+          板.止める(false); だめ(e && e.message || 'ちがうみたい'); if (e && e.消えた) { var t = e.message; 描く(); var y = 中.querySelector('.部-様子'); if (y) y.textContent = t; }
         });
-      }).catch(function () { 言.textContent = 'ちがうみたい。もう一度ね'; p.value = ''; p.focus(); });
+      });
+    }
+    var p = 部.欄(中, { 字: 'マスターパスワード', 型: 'password' });
+    function 開く() {
+      var f = ふくろ; だめ('開けているよ…');
+      鍵を作る(p.value, b64から(f.塩), f.反復 || 反復).then(function (k) { return 中を開ける(k, f, function (k, f, 文) { p.value = ''; 開いた(k, f, 文); }); })
+        .catch(function () { だめ('ちがうみたい。もう一度ね'); p.value = ''; p.focus(); });
     }
     p.onkeydown = function (e) { if (e.key === 'Enter') 開く(); };
-    部.ボタン(中, { 字: '開く', 絵: '🔓', 形: '送る', 押す: 開く });
+    部.ボタン(中, { 字: '開く', 絵: '🔓', 形: 指.ids.length ? '普' : '送る', 押す: 開く });
+    if (!指.ids.length && !絵.有 && !言.textContent) 言.textContent = '開いたあと「🔓 開け方」で、指紋やパターンを登録できるよ';
     if (!本物か()) 部.ボタン(中, { 字: '見本の石ころを作り直す', 絵: '🧹', 形: '危', 押す: function (ev) {
       var b = ev.currentTarget; if (b.dataset.もう一度) { 見本の口.消す().then(function () { ふくろ = null; 描く(); }); } else { b.dataset.もう一度 = '1'; b.lastChild.textContent = 'もう一度押すと消すよ'; }
     } });
     つなぎの札(中);
+  }
+  // どの開け方でも、確かめの文 → 本 の順に開ける。ちがう鍵なら だめ になる
+  function 中を開ける(k, f, できた) {
+    return 開ける(k, f.確かめ).then(function (t) {
+      if (t !== 確かめの文 && t !== 古い確かめ) throw new Error('ちがうみたい');
+      return 開ける(k, f.本).then(function (s) { できた(k, f, s); });
+    });
+  }
+  function 窓を開ける(k, f, 文) {
+    if (鍵) return;
+    if (!開けてよいか()) { if (面 === '鍵') 描く(); return; } // 開けている間に、窓が閉じた・画面が隠れた
+    var 新 = ふくろ; 鍵を持つ(k); 本 = そろえる(JSON.parse(文)); ふくろ = f; 最後 = Date.now(); if (窓 === '小') 開けておく = 最後; 描く(); if (新 !== f) 合わせる(新, 書いた番);
+  }
+  // 指紋の札が宿の上に出ている間は「画面が隠れた」になる端末がある。もどるまで少し待つ
+  function 見えるまで() { return new Promise(function (ok) { var 始 = Date.now(); (function 見る() { if (!document.hidden || Date.now() - 始 > 4000) ok(); else setTimeout(見る, 100); })(); }); }
+
+  // ---- 開け方（版4）: 指紋・パターン
+  function 生の鍵(マスター, 塩, 回) { return 暗.importKey('raw', new TextEncoder().encode(マスター), 'PBKDF2', false, ['deriveBits']).then(function (元) { return 暗.deriveBits({ name: 'PBKDF2', salt: 塩, iterations: 回, hash: 'SHA-256' }, 元, 256); }).then(function (b) { return new Uint8Array(b); }); }
+  function 使う鍵(生) { return 暗.importKey('raw', 生, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']).then(function (k) { 生.fill(0); return k; }); }
+  function 封じる生(k, 生) { var iv = crypto.getRandomValues(new Uint8Array(12)); return 暗.encrypt({ name: 'AES-GCM', iv: iv }, k, 生).then(function (c) { return { iv: b64へ(iv), 暗: b64へ(c) }; }); }
+  function 開ける生(k, x) { return 暗.decrypt({ name: 'AES-GCM', iv: b64から(x.iv) }, k, b64から(x.暗)).then(function (b) { return new Uint8Array(b); }); }
+  function 所(名) { return 名 + (本物か() ? '-本物' : '-見本'); }
+  function この端末の指() {
+    var 覚 = 道具.しまう.読む(所('この端末の指'), []) || [], 有 = (ふくろ.指 || []).map(function (x) { return x.id; }), ids = 覚.filter(function (id) { return 有.indexOf(id) >= 0; });
+    if (覚.length && !ids.length) { 道具.しまう.書く(所('この端末の指'), []); return { ids: [], わけ: '指紋は登録し直しになったよ（パスワードが変わったか、外したため）' }; }
+    return { ids: 指紋.ある() ? ids : [], わけ: '' };
+  }
+  var 指紋 = (function () {
+    var PRFの塩 = new TextEncoder().encode('ishikoro-prf-v1');
+    function ある() { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get); }
+    function 使えるか() { try { return ある() && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (v) { return v === true; }, function () { return false; }) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } }
+    function 名へ(buf) { return b64へ(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+    function 名から(s) { return b64から(s.replace(/-/g, '+').replace(/_/g, '/')); }
+    function 値(ids) {
+      return navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: ids.map(function (id) { return { type: 'public-key', id: 名から(id), transports: ['internal'] }; }), userVerification: 'required', timeout: 60000, extensions: { prf: { eval: { first: PRFの塩 } } } } }).then(function (c) {
+        var e = c.getClientExtensionResults(), v = e.prf && e.prf.results && e.prf.results.first; if (!v) throw new Error('対応していない'); return { id: 名へ(c.rawId), 値: v };
+      });
+    }
+    function 作る(名) {
+      return navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: '冒険者の宿' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: '石ころ（' + 名 + '）', displayName: '石ころ（' + 名 + '）' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' }, timeout: 60000, extensions: { prf: { eval: { first: PRFの塩 } } } } }).then(function (c) {
+        var p = c.getClientExtensionResults().prf, id = 名へ(c.rawId); if (!p || !(p.enabled || p.results)) throw new Error('対応していない');
+        return p.results && p.results.first ? { id: id, 値: p.results.first } : 値([id]); // 登録の時に値を出さない端末は、もう1回 指を当ててもらう
+      });
+    }
+    function 鍵(v) { return 暗.importKey('raw', v, 'HKDF', false, ['deriveKey']).then(function (元) { return 暗.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: new TextEncoder().encode('ishikoro-wrap') }, 元, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }); }
+    function わけ(e) { var n = e && e.name; return n === 'NotAllowedError' ? 'やめたか、時間がたったみたい' : n === 'InvalidStateError' ? 'もう登録してあるよ' : /対応していない/.test(e && e.message) || n === 'NotSupportedError' ? 'この端末の指紋は、鍵を開ける形に対応していない。パターンを使ってね' : String(e && e.message || e || ''); }
+    function 忘れさせる(id) { try { if (PublicKeyCredential.signalUnknownCredential) PublicKeyCredential.signalUnknownCredential({ rpId: location.hostname, credentialId: id }).catch(function () { }); } catch (e) { } }
+    return { ある: ある, 使えるか: 使えるか, 値: 値, 作る: 作る, 鍵: 鍵, わけ: わけ, 忘れさせる: 忘れさせる };
+  })();
+  var パターン = (function () {
+    var 回数 = 5, 少なくとも = 5;
+    function 棚(する) { // この端末から取り出せない鍵の置き場
+      return new Promise(function (ok, ng) {
+        var q = indexedDB.open('ishikoro-kagi', 1); q.onupgradeneeded = function () { q.result.createObjectStore('鍵'); }; q.onerror = function () { ng(q.error); };
+        q.onsuccess = function () { var d = q.result, t = d.transaction('鍵', 'readwrite'), r = する(t.objectStore('鍵')); t.oncomplete = function () { d.close(); ok(r && r.result); }; t.onerror = t.onabort = function () { d.close(); ng(t.error); }; };
+      });
+    }
+    function 消す() { var 名 = 所('絵がら'); 道具.しまう.書く(名, null); return 棚(function (s) { return s.delete(名); }).catch(function () { }); }
+    function 読む() {
+      var x = 道具.しまう.読む(所('絵がら'), null); if (!x) return { 有: false };
+      if (x.塩 !== ふくろ.塩) { 消す(); return { 有: false, わけ: 'マスターパスワードが変わったので、パターンは登録し直してね' }; }
+      if (!(x.残り > 0)) { 消す(); return { 有: false }; }
+      return { 有: true, 中: x };
+    }
+    function 絵の鍵(並, 塩, 回) { return 鍵を作る('絵がら:' + 並.join('-'), 塩, 回); }
+    function 登録(並, 生) {
+      var 名 = 所('絵がら'), 塩 = crypto.getRandomValues(new Uint8Array(16)), 元の塩 = ふくろ.塩;
+      return 暗.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']).then(function (端) {
+        return 棚(function (s) { return s.put(端, 名); }).then(function () { return 絵の鍵(並, 塩, 反復); }).then(function (k) { return 封じる生(k, 生); }).then(function (内) { return 封じる(端, JSON.stringify(内)); });
+      }).then(function (外) {
+        生.fill(0); 道具.しまう.書く(名, { 型: 1, 塩: 元の塩, 絵塩: b64へ(塩), 反復: 反復, iv: 外.iv, 暗: 外.暗, 残り: 回数 });
+        var y = 道具.しまう.読む(名, null); if (!y || y.暗 !== 外.暗) { 消す(); throw new Error('この端末にしまえなかった'); }
+      });
+    }
+    // 先に回数を減らしてから試す（途中で宿を閉じても、試した分は減っている）
+    function 開く(並) {
+      var 名 = 所('絵がら'), r = 読む(); if (!r.有) return Promise.reject(消えた('パターンはもう無いよ。マスターパスワードで開いてね'));
+      var x = r.中; x.残り--; 道具.しまう.書く(名, x);
+      return 棚(function (s) { return s.get(名); }).then(function (端) { if (!端) throw 0; return 開ける(端, x); }).then(JSON.parse).catch(function () { 消す(); throw 消えた('この端末のパターンが読めなくなったよ。マスターパスワードで開いて、登録し直してね'); })
+        .then(function (内) { return 絵の鍵(並, b64から(x.絵塩), x.反復).then(function (k) { return 開ける生(k, 内); }).then(function (生) { x.残り = 回数; 道具.しまう.書く(名, x); return 生; }, function () {
+          if (x.残り > 0) throw new Error('ちがうみたい。あと' + x.残り + '回'); 消す(); throw 消えた('5回ちがったので、パターンを消したよ。マスターパスワードで開いてね');
+        }); });
+    }
+    function 消えた(t) { var e = new Error(t); e.消えた = true; return e; }
+    return { 読む: 読む, 登録: 登録, 開く: 開く, 消す: 消す, 少なくとも: 少なくとも };
+  })();
+  // なぞる板（3×3）。まん中を飛びこしたら、間の点も入る（Android と同じ）。済んだ(並び [0..8])
+  function 絵がらの板(親, 済んだ) {
+    var 板 = 要('div', 'is-板', 親), 線 = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), 道筋 = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'), 点 = [], 並 = [], 引き = false, 止 = false, 前 = null, 針 = null;
+    板.setAttribute('role', 'application'); 板.setAttribute('aria-label', 'パターン。点をなぞる'); 板.setAttribute('data-払いなし', '');
+    線.setAttribute('viewBox', '0 0 300 300'); 線.appendChild(道筋); 板.appendChild(線);
+    for (var i = 0; i < 9; i++) 点.push(要('span', 'is-点', 板));
+    function 中心(n) { return [50 + 100 * (n % 3), 50 + 100 * Math.floor(n / 3)]; }
+    function 塗る(先) { 点.forEach(function (e, n) { e.toggleAttribute('data-済', 並.indexOf(n) >= 0); }); 道筋.setAttribute('points', 並.map(中心).concat(先 ? [先] : []).map(function (p) { return p.join(','); }).join(' ')); }
+    function 消す() { clearTimeout(針); 並 = []; 塗る(); }
+    function 足す(n) { if (並.indexOf(n) >= 0) return; var 前n = 並[並.length - 1]; if (前n != null) { var x = 前n % 3 + n % 3, y = Math.floor(前n / 3) + Math.floor(n / 3), 間 = y / 2 * 3 + x / 2; if (x % 2 === 0 && y % 2 === 0 && 並.indexOf(間) < 0) 並.push(間); } 並.push(n); }
+    function 当てる(p) { for (var n = 0; n < 9; n++) { var c = 中心(n); if (Math.hypot(p[0] - c[0], p[1] - c[1]) < 32) 足す(n); } }
+    function 所を(ev) { var r = 板.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * 300, (ev.clientY - r.top) / r.height * 300]; }
+    板.addEventListener('pointerdown', function (ev) { if (止 || ev.button > 0) return; ev.preventDefault(); 消す(); 引き = true; 前 = 所を(ev); try { 板.setPointerCapture(ev.pointerId); } catch (e) { } 当てる(前); 塗る(前); });
+    板.addEventListener('pointermove', function (ev) { if (!引き) return; ev.preventDefault(); var p = 所を(ev), n = Math.ceil(Math.hypot(p[0] - 前[0], p[1] - 前[1]) / 12) || 1; for (var i = 1; i <= n; i++) 当てる([前[0] + (p[0] - 前[0]) * i / n, 前[1] + (p[1] - 前[1]) * i / n]); 前 = p; 塗る(p); });
+    function 離す(やめ) { if (!引き) return; 引き = false; var r = 並.slice(); 塗る(); 針 = setTimeout(消す, 500); if (!やめ && r.length > 1) 済んだ(r); }
+    板.addEventListener('pointerup', function () { 離す(false); }); 板.addEventListener('pointercancel', function () { 離す(true); });
+    板.止める = function (b) { 止 = b; 板.toggleAttribute('data-止', b); };
+    return 板;
+  }
+  // 登録などの間（指紋の札が出ている間も）は鍵を閉じない。終わって まだ隠れていたら閉じる
+  function 預かる(p) { しまい中++; var 終 = function () { return 見えるまで().then(function () { しまい終わり(true); }); }; return p.then(function (v) { return 終().then(function () { return v; }); }, function (e) { return 終().then(function () { throw e; }); }); }
+  function 開け方() {
+    面 = '開け方'; 中.innerHTML = '';
+    var 上 = 部.帯(中); 部.ボタン(上, { 字: '戻る', 絵: '←', 形: '戻る', 押す: 描く });
+    部.見出し(中, '🔓 開け方'); 部.様子(中, 'マスターパスワードは、いつでもそのまま使えるよ。指紋とパターンは、この端末で登録した分だけこの端末で使えるよ');
+    var p = 部.欄(中, { 字: 'マスターパスワード（登録する時だけ）', 型: 'password' }), 言 = 部.様子(中, '');
+    function 確かめて(する) { // 入れてもらった合言葉から 生の鍵 を作り直し、合っているか確かめてから渡す
+      if (!p.value) { 言.textContent = '先に、上の欄へマスターパスワードを入れてね'; p.focus(); return Promise.resolve(false); }
+      言.textContent = '確かめているよ…'; var f = ふくろ, 写;
+      return 預かる(生の鍵(p.value, b64から(f.塩), f.反復 || 反復).then(function (生) {
+        写 = 生.slice(); return 使う鍵(生).then(function (k) { return 開ける(k, f.確かめ); }).then(function (t) { if (t !== 確かめの文 && t !== 古い確かめ) throw 0; }).catch(function () { 写.fill(0); throw new Error('マスターパスワードがちがうみたい'); });
+      }).then(function () { return する(写); })).then(function () { p.value = ''; return true; }, function (e) { if (写) 写.fill(0); 言.textContent = '登録できなかったよ（' + 指紋.わけ(e) + '）'; return false; });
+    }
+    var c1 = 部.カード(中, { 題: '👆 指紋' }), c2 = 部.カード(中, { 題: '⬡ パターン' });
+    var 有 = この端末の指().ids, 指 = ふくろ.指 || [];
+    var 指言 = 部.様子(c1, 有.length ? 'この端末は登録してあるよ' : '確かめているよ…');
+    指紋.使えるか().then(function (b) {
+      if (!指言.isConnected || 有.length) return;
+      if (!b) { 指言.textContent = window.YadoKomado ? '小窓の中では指紋が使えないよ。下のパターンを使ってね' : 'この端末・このブラウザでは指紋が使えないよ。下のパターンを使ってね'; return; }
+      指言.textContent = '端末の指紋（画面のロック）で開けるようにするよ';
+      部.ボタン(c1, { 字: '指紋を登録', 絵: '👆', 押す: function (ev) {
+        var b = ev.currentTarget; b.disabled = true; var 名 = /Android|iPhone|iPad/.test(navigator.userAgent) ? 'スマホ' : 'パソコン';
+        確かめて(function (生) {
+          言.textContent = '端末の案内にそって、指を当ててね';
+          return 指紋.作る(名).then(function (x) { return 指紋.鍵(x.値).then(function (w) { return 封じる生(w, 生); }).then(function (包) {
+            生.fill(0); 言.textContent = 'しまっているよ…'; var y = { id: x.id, 名: 名, iv: 包.iv, 暗: 包.暗 };
+            return 口().指を預ける(y).then(function () { ふくろ.指 = (ふくろ.指 || []).filter(function (z) { return z.id !== y.id; }).concat([y]).slice(-6); 道具.しまう.書く(所('この端末の指'), [y.id]); });
+          }); });
+        }).then(function (ok) { b.disabled = false; if (ok) { 道具.知らせ.出す('👆 指紋を登録したよ'); if (面 === '開け方') 開け方(); } });
+      } });
+    });
+    指.forEach(function (x) {
+      部.行(c1, { 絵: '👆', 題: (x.名 || '端末') + (有.indexOf(x.id) >= 0 ? '（この端末）' : ''), 横: '押すと外す', 押す: function (r) {
+        if (!r.dataset.もう一度) { r.dataset.もう一度 = '1'; 言.textContent = 'もう一度押すと、その端末の指紋を外すよ'; return; }
+        r.disabled = true; 預かる(口().指を外す({ id: x.id })).then(function () { ふくろ.指 = (ふくろ.指 || []).filter(function (y) { return y.id !== x.id; }); 指紋.忘れさせる(x.id); 道具.知らせ.出す('指紋を外したよ'); if (面 === '開け方') 開け方(); }, function (e) { r.disabled = false; 言.textContent = '外せなかったよ（' + わけの字(e) + '）'; });
+      } });
+    });
+    if (パターン.読む().有) {
+      部.様子(c2, 'この端末は登録してあるよ。5回ちがうと消えて、マスターパスワードに戻るよ');
+      部.ボタン(c2, { 字: 'パターンを消す', 絵: '🗑', 形: '危', 押す: function () { パターン.消す().then(function () { 道具.知らせ.出す('パターンを消したよ'); if (面 === '開け方') 開け方(); }); } });
+    } else {
+      var 絵言 = 部.様子(c2, パターン.少なくとも + 'つ以上の点をなぞる形。この端末だけで使えるよ');
+      部.ボタン(c2, { 字: 'パターンを決める', 絵: '⬡', 押す: function (ev) {
+        if (!p.value) { 言.textContent = '先に、上の欄へマスターパスワードを入れてね'; p.focus(); return; }
+        ev.currentTarget.remove(); var 一 = null; 絵言.textContent = 'なぞってね（' + パターン.少なくとも + 'つ以上）';
+        var 板 = 絵がらの板(c2, function (並) {
+          if (並.length < パターン.少なくとも) { 絵言.textContent = '短いよ。' + パターン.少なくとも + 'つ以上つないでね'; return; }
+          if (!一) { 一 = 並.join('-'); 絵言.textContent = 'もう一度、同じ形をなぞってね'; return; }
+          if (一 !== 並.join('-')) { 一 = null; 絵言.textContent = '1回目とちがうよ。はじめからなぞってね'; return; }
+          板.止める(true); 絵言.textContent = ''; 確かめて(function (生) { return パターン.登録(並, 生); }).then(function (ok) { if (ok) { 道具.知らせ.出す('⬡ パターンを登録したよ'); if (面 === '開け方') 開け方(); } else { 一 = null; 板.止める(false); 絵言.textContent = 'なぞってね（' + パターン.少なくとも + 'つ以上）'; } });
+        });
+        板.scrollIntoView({ block: 'nearest' });
+      } });
+    }
   }
   function 種たち() { var s = {}; 本.項目.forEach(function (x) { if (x.カテゴリー) s[x.カテゴリー] = 1; }); return Object.keys(s).sort(); }
   function 一覧() {
@@ -250,6 +436,7 @@
     var 上 = 部.帯(中);
     var q = 部.欄(上, { 字: '', 印: '🔍 さがす', 値: 探す字 }); q.oninput = function () { 探す字 = q.value; 並べる(); };
     部.ボタン(上, { 字: '足す', 絵: '＋', 形: '小', 押す: function () { 直す(null); } });
+    部.ボタン(上, { 字: '開け方', 絵: '🔓', 形: '小', 押す: 開け方 });
     部.ボタン(上, { 字: '閉じる', 絵: '🔒', 形: '小', 押す: function () { 閉じる('鍵を閉じたよ'); } });
     var 札 = 部.札たち(中, [{ 名: 'すべて' }, { 名: '★' }].concat(種たち().map(function (n) { return { 名: n }; })), function (n) { 選び = n; 並べる(); });
     var l = 部.一覧(中);

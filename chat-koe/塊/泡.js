@@ -1,3 +1,4 @@
+// 泡 版29（12-23）: けんじの泡に 既読・届いた・送信中 と、届いていない時の「もう一度送る」。だれの部屋でも ここの1か所（出し方の決めは 届き(様)）
 // 泡 版28（12-23 けんじ「読み込みもっと早くできたりする？」）: 置き場の分かる絵と本は、返事が届いた時（前の話は 見えた時）に 合図 書庫を先に で先に受け取っておく。届いた絵は札に小さく見せる（札の大きさは はじめから同じ。話がずれない）
 // 泡 版23（12-22 けんじ「愛莉とのやりとりで、もうしないで・今度からこうして、をルールに」）: 返事の中の【約束の候補: …】を 📜 約束に入れる の札に（押すと 約束 の塊が一覧に足す）
 // 泡 版20（12-22 ケンジ「動画は変えないで。立ち絵も元の肌の色でもいいかなぁ」）: セツナの丸い顔と話す動きを 元の色 に（動く姿とそろう）。3番は 顔の服えらび の「3番の褐色」で戻せる
@@ -22,7 +23,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v28', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v29', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -327,6 +328,18 @@
     if (種 !== '知らせ' && typeof o.円卓 === 'function') { var 卓 = document.createElement('button'); 卓.type = 'button'; 卓.className = 'awa-返信 awa-円卓'; 卓.textContent = '🎩'; 卓.title = '円卓にかける'; 卓.setAttribute('aria-label', 'この言葉を円卓の会議にかける'); 卓.onclick = function () { o.円卓(だれ, 本.textContent); }; var 前の = 下.lastElementChild; if (前の && 前の.classList.contains('awa-返信')) { var 組 = document.createElement('span'); 組.className = 'awa-押し組'; 下.replaceChild(組, 前の); 組.appendChild(前の); 組.appendChild(卓); } else 下.appendChild(卓); }
     var 時 = document.createElement('span'); 時.className = 'awa-時'; 時.textContent = 時の字(o.時); 下.appendChild(時);
     if (種 === '知らせ') 泡.appendChild(下); else 並び.appendChild(下);
+    // 版29（12-23 けんじ「考え始めた瞬間から既読を」「届いてなかったら既読がつかないとか、見分けられるように」）: けんじの泡の 時刻の上に小さく 送信中・届いた・既読。
+    //   様 = { 種: '送'|'届'|'読'|'', 字, 下: { 字, 押す字, 押す, 種 } } か null。下 = 泡の下の小さな1行（届いていない時だけ。押すともう一度送る）
+    var 届札 = null, 届下 = null;
+    function 届きを書く(様) {
+      if (種 !== '自分') return; 様 = 様 || {};
+      if (様.字) { if (!届札) { 届札 = document.createElement('span'); 届札.className = 'awa-届き'; 下.insertBefore(届札, 時); } if (届札.textContent !== 様.字) 届札.textContent = 様.字; 届札.setAttribute('data-種', 様.種 || ''); }
+      else if (届札) { 届札.remove(); 届札 = null; }
+      var d = 様.下; if (届下) { 届下.remove(); 届下 = null; } 行.toggleAttribute('data-届下', !!d); if (!d) return;
+      届下 = document.createElement('div'); 届下.className = 'awa-届下'; 届下.setAttribute('data-種', d.種 || ''); var s = document.createElement('span'); s.textContent = d.字; 届下.appendChild(s);
+      if (d.押す) { var b = document.createElement('button'); b.type = 'button'; b.textContent = d.押す字 || 'もう一度送る'; b.onclick = function (ev) { ev.stopPropagation(); b.disabled = true; d.押す(); }; 届下.appendChild(b); }
+      行.appendChild(届下);
+    }
     function 待ちにする(b) { var 前は = 行.hasAttribute('data-待ち'); if (b) { 泡.setAttribute('data-待ち', '1'); 行.setAttribute('data-待ち', '1'); 動かす(行, だれ, 0); } else { 泡.removeAttribute('data-待ち'); 行.removeAttribute('data-待ち'); var 丸 = 行.querySelector('.awa-顔'); if (丸 && 丸.querySelector('video')) 止める(丸); if (前は && 種 === '相手') 動かす(行, だれ, 3500); } } // 返事が届いた瞬間だけ少し話す
     列.appendChild(行);
     if (o.待ち) 待ちにする(true);
@@ -339,7 +352,7 @@
         if (札列 && 札列.parentNode) 札列.parentNode.removeChild(札列);
         札列 = 本の札(泡, t, 付); if (札列 && 下.parentNode === 泡) 泡.insertBefore(札列, 下);
       },
-      待ち: 待ちにする
+      待ち: 待ちにする, 届き: 届きを書く
     };
   }
   // 版11: 顔の絵を貸す（円卓の会議など。チャットと同じ顔・同じ服）。けんじ は自分で入れた写真（なければ空）

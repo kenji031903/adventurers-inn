@@ -1,4 +1,5 @@
-// 石ころの試し（12-23 ケンジ「最小化した後に開き直したら、また閉じちゃう」「しまえなかったっていうのも出た」）: node chat-koe/試し/石ころの試し.js
+// 石ころの試し（12-23 ケンジ「最小化した後に開き直したら、また閉じちゃう」「しまえなかったっていうのも出た」）: node chat-koe/試し/石ころの試し.js [鍵]
+//  「鍵」を付けると 開け方の組（指紋・パターン。指紋は Chromium のにせの指紋の部品）
 //  値はどれも作り話。本物のふくろには触らない（にせの宿を画面の中に作り、遅い返事・切れた返事・ぶつかりを起こす）。
 //  R=<前の版の置き場> を付けると、前の版で同じことを起こせる（直す前に落ちるのを確かめた）
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
@@ -13,6 +14,7 @@ const 前仕込み = () => {
   const 待 = ms => new Promise(r => setTimeout(r, ms)), 写 = x => JSON.parse(JSON.stringify(x));
   window.__宿 = { ふ: null, 遅: 30, 書いた: 0, 次: [], // 次: 書く時の仕込み '切れる'（届いたのに返事が切れる）・'届かない'・'だめ:わけ'
     読む: async function () { await 待(this.遅); if (this.読めない) throw new Error('口につながらない'); return this.ふ ? { 有: true, ふくろ: 写(this.ふ) } : { 有: false }; },
+    指: async function (d, 足) { await 待(this.遅); if (足) this.送 = 写(d); this.ふ.指 = this.ふ.指.filter(x => x.id !== d.id).concat(足 ? [{ id: d.id, 名: d.名, iv: d.iv, 暗: d.暗 }] : []); return { 数: this.ふ.指.length }; },
     作る: async function (d) { await 待(this.遅); this.ふ = { 反復: d.反復, 塩: d.塩, 確かめ: d.確かめ, 本: d.本, 版: 1, 指: [] }; return { 版: 1 }; },
     書く: async function (d) { const 仕 = this.次.shift() || ''; await 待(this.遅); this.書いた++;
       if (仕 === '届かない') throw new Error('口につながらない'); if (/^だめ:/.test(仕)) throw new Error(仕.slice(3));
@@ -24,7 +26,7 @@ const 合 = '試しの合言葉1234';
 (async () => {
   const s = http.createServer((q, r) => { let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', 型[path.extname(f)] || 'application/octet-stream');
     if (f.endsWith('版.json') && 版) return r.end(JSON.stringify({ 版 }));
-    if (f.endsWith('見本の宿.js')) return r.end(fs.readFileSync(f, 'utf8').replace('ふくろを読む: function () {', '$& if (window.__宿) return __黙る(__宿.読む());').replace('ふくろを作る: function (d) {', '$& if (window.__宿) return __黙る(__宿.作る(d));').replace('ふくろを書く: function (d) {', '$& if (window.__宿) return __黙る(__宿.書く(d));'));
+    if (f.endsWith('見本の宿.js')) return r.end(fs.readFileSync(f, 'utf8').replace('ふくろを読む: function () {', '$& if (window.__宿) return __黙る(__宿.読む());').replace('ふくろを作る: function (d) {', '$& if (window.__宿) return __黙る(__宿.作る(d));').replace('ふくろを書く: function (d) {', '$& if (window.__宿) return __黙る(__宿.書く(d));').replace('指を預ける: function (d) {', '$& if (window.__宿) return __黙る(__宿.指(d, 1));').replace('指を外す: function (d) {', '$& if (window.__宿) return __黙る(__宿.指(d, 0));'));
     if (f.endsWith('裏の掲示板.js')) return r.end(fs.readFileSync(f, 'utf8').replace("}, function (道具) {", "}, function (道具) { window.__画 = 道具.画面;")); fs.createReadStream(f).pipe(r); }); await new Promise(r => s.listen(0, r));
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] });
   const 一 = async (幅名, w, h, 前) => {
@@ -39,6 +41,37 @@ const 合 = '試しの合言葉1234';
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); await p.waitForFunction(() => window.__画 && document.querySelector('.土台-灯'), null, { timeout: 30000 }); await 待(前 ? 4000 : 1500);
     await 開く(); await ある('本物の石ころにつなぐ'); await 押す('本物の石ころにつなぐ'); await 待(100); await 押す('もう一度押すとつなぐ'); await ある('石ころを作る');
     await 欄('マスターパスワード').fill(合); await 欄('もう一度').fill(合); await 押す('作る'); 言(await ある('足す'), 名('作って開く'));
+    if (process.argv[2] === '鍵') {
+      const 錠 = async () => { if (!/🔒/.test(await 字())) { await 押す('戻る'); await ある('🔒'); } await p.evaluate(箱 => { const e = [...document.querySelectorAll(箱 + ' .部-ボ')].find(e => e.innerText.includes('🔒')); if (e) e.click(); }, 箱); };
+      const なぞる = async 並 => { const 板 = p.locator(箱 + ' .is-板'); await 板.scrollIntoViewIfNeeded(); const q = await 板.boundingBox(), 点 = n => [q.x + q.width * (n % 3 * 2 + 1) / 6, q.y + q.height * (Math.floor(n / 3) * 2 + 1) / 6]; await p.mouse.move(...点(並[0])); await p.mouse.down(); for (const n of 並.slice(1)) await p.mouse.move(...点(n), { steps: 2 }); await p.mouse.up(); };
+      const 覚 = k => p.evaluate(k => { const x = Object.keys(localStorage).find(n => n.includes(k)); return x ? localStorage.getItem(x) : null; }, k), 撮 = async n => { if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/' + 幅名 + '_' + n + '.png' }); };
+      await 押す('足す'); await 欄('名前').fill('作り話の店'); await 押す('しまう'); await ある('お気に入り'); await 押す('戻る'); await ある('足す');
+      // 指紋の無い所（小窓・古い端末）: パターンだけ
+      await 押す('開け方'); 言(await ある('下のパターンを使ってね'), 名('指紋の無い所では パターンをすすめる'), await 字()); await 撮('開け方');
+      await 押す('パターンを決める'); 言(await ある('先に、上の欄へ'), 名('合言葉なしでは登録できない')); await 欄('マスターパスワード').fill('ちがう合言葉99'); await 押す('パターンを決める'); await なぞる([0, 1, 2, 5]); 言(await ある('短いよ'), 名('4つは短いと言う'));
+      const 形 = [0, 1, 2, 5, 8, 7]; await なぞる(形); await ある('もう一度、同じ形'); await なぞる(形); 言(await ある('マスターパスワードがちがう') && !(await 覚('絵がら')), 名('合言葉がちがうと登録しない'), await 字());
+      await 欄('マスターパスワード').fill(合); await なぞる(形); await ある('もう一度、同じ形'); await なぞる([0, 3, 6, 7, 8]); 言(await ある('1回目とちがう'), 名('2回の形がちがうと やり直し')); await なぞる(形); await ある('もう一度、同じ形'); await なぞる(形); 言(await ある('パターンを消す'), 名('パターンを登録'), await 字());
+      const 紙 = await 覚('絵がら'); 言(紙 && !/0-1-2-5-8-7/.test(紙) && !(await 宿(() => JSON.stringify(__宿.ふ))).includes(JSON.parse(紙).暗 || 'x') && !(await 宿(() => __宿.送)), 名('形そのものは残らず、宿のサーバーへも送らない'), 紙);
+      言(await p.evaluate(() => new Promise(ok => { const q = indexedDB.open('ishikoro-kagi', 1); q.onsuccess = () => { const r = q.result.transaction('鍵').objectStore('鍵').getAll(); r.onsuccess = () => { q.result.close(); ok(r.result.length === 1 && r.result[0].extractable === false); }; }; })), 名('端末の鍵は 取り出せない形'));
+      await 錠(); await ある('なぞって開く'); await 待(200); await 撮('鍵の部屋'); 言(/マスターパスワード/.test(await 字()), 名('マスターパスワードの欄はいつもある')); await なぞる(形); 言(await ある('作り話の店'), 名('パターンで開く'), await 字());
+      // ちがう形: 減る → 正しければ戻る → 5回で消える
+      await 錠(); await ある('なぞって開く'); await なぞる([0, 3, 6, 7, 8]); 言(await ある('あと4回'), 名('ちがうと残りを言う'), await 字()); await 待(550); await なぞる(形); await ある('作り話の店'); await 錠(); await ある('なぞって開く');
+      for (let i = 0; i < 5; i++) { await 待(600); await なぞる([0, 3, 6, 7, 8]); await ある(i < 4 ? 'あと' + (4 - i) + '回' : 'パターンを消したよ'); }
+      言(await ある('パターンを消したよ') && !(await p.locator(箱 + ' .is-板').count()) && !JSON.parse(await 覚('絵がら') || 'null'), 名('5回ちがうと消えて、マスターパスワードに戻る'), await 字()); 言(await 鍵で開く(), 名('マスターパスワードで開ける'));
+      // 指紋
+      if (!前) {
+        const cdp = await c.newCDPSession(p); await cdp.send('WebAuthn.enable'); const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true } });
+        await 押す('開け方'); 言(await ある('指紋を登録'), 名('指紋のある所では 登録のボタンが出る'), await 字()); await 欄('マスターパスワード').fill(合); await 押す('指紋を登録'); 言(await ある('この端末は登録してあるよ', 9000), 名('指紋を登録'), await 字());
+        言(await 宿(() => __宿.ふ.指.length === 1 && Object.keys(__宿.送).sort().join() === ['id', 'iv', '名', '暗'].sort().join()), 名('サーバーへ行くのは 包んだ鍵だけ'), await 宿(() => Object.keys(__宿.送 || {})));
+        await 押す('戻る'); await ある('足す'); await 錠(); await ある('指紋で開く'); await 撮('鍵の部屋_指紋'); await 押す('指紋で開く'); 言(await ある('作り話の店', 9000), 名('指紋で開く'), await 字());
+        await 錠(); await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false }); await ある('指紋で開く'); await 押す('指紋で開く'); 言(await ある('指紋では開けなかったよ', 9000), 名('指紋がちがうと開かない'), await 字()); await cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: true }); await 鍵で開く();
+        // しまう → 指紋の包みは残る。パスワードを替えた（塩が変わり 指が空）→ 両方登録し直し
+        await 押す('足す'); await 欄('名前').fill('あとの店'); await 押す('しまう'); await ある('お気に入り'); 言(await 宿(() => __宿.ふ.指.length) === 1, 名('しまっても 指紋の登録は残る')); await 押す('戻る'); await ある('足す');
+        await 押す('開け方'); await 欄('マスターパスワード').fill(合); await 押す('パターンを決める'); await なぞる(形); await ある('もう一度、同じ形'); await なぞる(形); await ある('パターンを消す'); await 押す('戻る'); await ある('足す'); await 押す('最小化'); await 宿(() => { __宿.ふ.塩 = btoa('0123456789abcdef'); __宿.ふ.版++; __宿.ふ.指 = []; }); await 札();
+        言(await ある('登録し直し') && !(await p.locator(箱 + ' .is-板').count()) && !/指紋で開く/.test(await 字()), 名('パスワードが変わったら、指紋もパターンも登録し直し'), await 字());
+      }
+      言(await p.evaluate(合 => { const t = JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)) + JSON.stringify(__宿.ふ); return !t.includes(合) && !/の店/.test(t); }, 合), 名('端末にも宿にも 合言葉も中身も残っていない')); 言(!誤.length, 名('あやまりなし'), 誤); await c.close(); return;
+    }
     // 1) 小さくしても閉じない・書きかけも残る
     await 押す('足す'); await 欄('名前').fill('作り話の店'); await 欄('ID').fill('tsukuri'); await 欄('メモ').fill('書きかけ');
     await 押す('最小化'); await 待(500); if (!前) await 宿(() => __隠す(true)); await 待(300); await 宿(() => { __ず += 20 * 60e3; }); await 待(400); await 宿(() => __隠す(false)); await 待(200); 言(await 札(), 名('左の札がある')); await 待(500);

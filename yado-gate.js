@@ -544,7 +544,7 @@ async function ジェミニで(env, 頭, msgs) {
   return null;
 }
 // 返すのは 答え（本館と同じ形）か null（門ではしない＝今の道へ）
-async function 門のAI(env, 組, データ文) {
+async function 門のAI(env, 組, データ文, 始めた) {
   if ((!env.ANTHROPIC_KEY && !env.GEMINI_KEY) || !env.KURA || !門で話す組[組]) return null;
   let d = null; try { d = JSON.parse(データ文 || 'null'); } catch (e) { return null; }
   d = d && typeof d === 'object' ? d : {};
@@ -563,6 +563,7 @@ async function 門のAI(env, 組, データ文) {
     // 12-22 21:35 けんじの「はろーヒナタ」が愛莉へ回った: 倉の1日の書きこみが尽きると 回数を記せずに落ち、ヒナタが黙っていた。無料の枠なので、倉が止まった時は門の手元で数えて呼ぶ
     let 守り = null; try { 守り = await 主.ai({ ジェミニ: true }); } catch (e) { 守り = ジェミニの控えで数える(); }
     if (守り && 守り.ok) {
+      if (始めた) 始めた();
       const g = await ジェミニで(env, ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットするヒナタ。けんじとは仲間で、呼ぶときは「けんじ」。', AIの人柄.ヒナタ, '決まり: 1〜3文で短く。** や「」の記号、箇条書きは使わない。知らないことや確かめられないことは作らず、わからんなあと正直に言う。', 時刻].join('\n'), msgs);
       if (g && g.文) { const 文 = AI字(g.文.replace(/^\s*ヒナタ\s*[:：]\s*/, '').replace(/\*\*/g, ''), 300); if (文) return { だれ: 'ヒナタ', 文, 道: '門', 頭: 'Gemini' }; }
     }
@@ -570,6 +571,7 @@ async function 門のAI(env, 組, データ文) {
   if (!env.ANTHROPIC_KEY) return null;
   const 前の守り = await 主.ai({ 前: true, 週: AIの週() });
   if (!前の守り.ok) return { 無: true, わけ: 前の守り.わけ };
+  if (始めた) 始めた();
   let r;
   try {
     r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': String(env.ANTHROPIC_KEY).trim(), 'anthropic-version': '2023-06-01' },
@@ -594,13 +596,31 @@ async function 門のAI(env, 組, データ文) {
 }
 
 const 聞き直し中 = new Map();
-async function 先へ(req, env, ctx) {
+// 12-23 既読（けんじ「考え始めた瞬間から既読をつけたい」「うまく届いてなかったら既読がつかないとか」）: 画面が 読=1 を付けた時だけ、
+//   AI が考え始めた瞬間（本当に呼ぶ直前）に 見出し（x-yonda）と改行1つを先に返し、答えは同じ1本の続きで流す。呼ぶ数も倉への書きこみも増えない
+//   考え始める前に決まった答え（回数の上限・断り・まちがい）は、今までどおりの形で返す（x-yonda は付かない＝既読は付かない）
+//   先に返したあとで だめになった時は 番号を変えられないので、{門の番号, わけ} を本文に入れる（土台が まちがい に直す）
+export async function 考え始めたら先に返す(ctx, する) {
+  let 始; const 合図 = new Promise(ok => { 始 = ok; }), 答 = Promise.resolve().then(() => する(() => 始(true)));
+  if (!await Promise.race([合図, 答.then(() => false, () => false)])) return 答;
+  const { readable, writable } = new TransformStream(), 筆 = writable.getWriter(), 字 = new TextEncoder();
+  ctx.waitUntil((async () => {
+    try {
+      await 筆.write(字.encode('\n'));
+      let t; try { const r = await 答; t = await r.text(); if (r.status !== 200) { let w = ''; try { w = String((JSON.parse(t) || {}).わけ || ''); } catch (e) { } t = JSON.stringify({ 門の番号: r.status, わけ: w.slice(0, 160) }); } }
+      catch (e) { t = JSON.stringify({ 門の番号: 502, わけ: '門で止まった（宿の道: ' + String(e && e.message || e).slice(0, 120) + '）' }); }
+      await 筆.write(字.encode(t)); await 筆.close();
+    } catch (e) { try { await 筆.abort(e); } catch (e2) { } } // 画面が閉じた
+  })());
+  return new Response(readable, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store, no-transform', 'x-robots-tag': 'noindex', 'x-kura': 'ai-mon', 'x-yonda': '1' } });
+}
+async function 先へ(req, env, ctx, 始めた) {
   if (!env.YADO_KEY) return 返す({ わけ: 'まだ鍵がしまわれていない' }, 404);
   const u = new URL(req.url), 塊 = String(u.searchParams.get('塊') || ''), する = String(u.searchParams.get('する') || ''), AI = u.searchParams.get('AI') === '1', 新 = u.searchParams.get('新') === '1';
   if (!塊 || !する || 塊.length > 40 || する.length > 40) return 返す({ わけ: '道がない' }, 400);
   const データ文 = await req.text(), 組 = 塊 + '/' + する, 若さ = AI ? null : 写す道[組];
   if (AI && 門で話す組[組] && (env.ANTHROPIC_KEY || env.GEMINI_KEY)) { // 12-22 夜: 鍵がある時は 門が直に AI を呼ぶ（だめなら下の今の道へ）
-    try { const j = await 門のAI(env, 組, データ文); if (j) return new Response(JSON.stringify(j), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-kura': 'ai-mon' } }); } catch (e) { }
+    try { const j = await 門のAI(env, 組, データ文, 始めた); if (j) return new Response(JSON.stringify(j), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-kura': 'ai-mon' } }); } catch (e) { }
   }
   const 口 = await 本館の口(env); if (!口) return 返す({ わけ: '宿の口がわからない' }, 503);
   if (若さ == null || !env.KURA) {
@@ -797,7 +817,7 @@ export default {
     if (u.pathname === '/_suzu') return 呼び鈴(env);
     if (u.pathname === '/_listen') return 聞きとる(req, env);
     // 12-22 ケンジ「進捗で質問が読めない。サーバー500」: 門の中で投げた（宿へつながらない・倉が止まった など）ときも 500 にせず、どこで止まったかを返す
-    if (u.pathname === '/_saki') { try { const 答 = await 先へ(req, env, ctx); 呼びを送る(env, ctx); return 答; } catch (e) { return 返す({ わけ: '門で止まった（宿の道: ' + String(e && e.message || e).slice(0, 120) + '）', 門: true }, 502); } }
+    if (u.pathname === '/_saki') { try { const 答 = u.searchParams.get('読') === '1' ? await 考え始めたら先に返す(ctx, 始めた => 先へ(req, env, ctx, 始めた)) : await 先へ(req, env, ctx); 呼びを送る(env, ctx); return 答; } catch (e) { return 返す({ わけ: '門で止まった（宿の道: ' + String(e && e.message || e).slice(0, 120) + '）', 門: true }, 502); } }
     if (u.pathname === '/_kotae') { try { return await 答えの帳(req, env); } catch (e) { return 返す({ わけ: '門で止まった（倉: ' + String(e && e.message || e).slice(0, 120) + '）', 門: true }, 502); } }
     if (u.pathname === '/_shirabe') { // 12-22 ヒナタの調べ物。人だけ（合鍵は上で止まる）。中身も場所も残さない
       const 文 = await req.text(); if (文.length > 2000) return 返す({ わけ: '長すぎる' }, 413);
@@ -814,7 +834,7 @@ export default {
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 40000) return 返す({ わけ: '長すぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
-      try { return 返す(await 招待の口(d, env, 絵の倉(env)), 200); } catch (e) { return 返す({ わけ: '門で止まった（招待: ' + String(e && e.message || e).slice(0, 80) + '）', 門: true }, 502); }
+      try { const 聞く = async 始めた => 返す(await 招待の口(d, env, 絵の倉(env), undefined, 始めた), 200); return u.searchParams.get('読') === '1' ? await 考え始めたら先に返す(ctx, 聞く) : await 聞く(); } catch (e) { return 返す({ わけ: '門で止まった（招待: ' + String(e && e.message || e).slice(0, 80) + '）', 門: true }, 502); }
     }
     if (u.pathname === '/_hasshin') { // 12-23 X とインスタの発信。人だけ（合鍵は上で止まる）
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);

@@ -72,8 +72,8 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
   雑.length = 0; 返し = () => '【ヒナタ】: おっ'; await p.locator('.zd-面 .nyu-欄').fill('ひとつめ'); await p.locator('.zd-面 .nyu-送').click(); await p.locator('.zd-面 .nyu-欄').fill('ふたつめ'); await p.locator('.zd-面 .nyu-送').click(); await p.locator('.zd-面 .nyu-欄').fill('みっつめ'); await p.locator('.zd-面 .nyu-送').click(); await p.waitForTimeout(4500);
   見る('続けて3通でも 呼ぶのは2回まで', 雑.length <= 2 && 雑.length > 0 && /ふたつめ[\s\S]*みっつめ/.test(雑[雑.length - 1].本文), 雑.map(d => d.本文.slice(-40)));
   // 届かない → もう一度
-  雑.length = 0; 返し = () => null; await 話す(p, '.zd-面', 'きこえる？', 1500); 見る('だめな時は わけ と もう一度 が出る', /返事が来なかった/.test((await 字(p, '.zd-様')).join())); await 写す(p, '4_だめ');
-  返し = () => '【愛莉】: 聞こえてるよ〜♪'; await p.locator('.zd-もう一度').click(); await p.waitForTimeout(1800); 見る('もう一度で返事が来る・言葉は二重にならない', (await 泡(p)).slice(-2).join('|') === 'けんじ:きこえる？|愛莉:聞こえてるよ〜♪' && !(await 字(p, '.zd-様')).length, (await 泡(p)).slice(-3));
+  雑.length = 0; 返し = () => null; await 話す(p, '.zd-面', 'きこえる？', 1500); 見る('だめな時は 届いてないよ と もう一度送る が出る', /^届いてないよ.*もう一度送る$/.test((await 字(p, '.awa-届下')).join()), await 字(p, '.awa-届下')); await 写す(p, '4_だめ');
+  返し = () => '【愛莉】: 聞こえてるよ〜♪'; await p.locator('.zd-面 .awa-届下 button').click(); await p.waitForTimeout(1800); 見る('もう一度で返事が来る・言葉は二重にならない', (await 泡(p)).slice(-2).join('|') === 'けんじ:きこえる？|愛莉:聞こえてるよ〜♪' && !(await 字(p, '.zd-様')).length, (await 泡(p)).slice(-3));
   const 回 = 雑.length; await p.waitForTimeout(6000); 見る('話しかけない間は 勝手に呼ばない', 雑.length === 回);
   // 混ざらない
   await 部屋へ(p, '愛莉'); 見る('愛莉の部屋に雑談が出ない', !(await 字(p, '.ch-右 .awa')).some(t => /寒かった|焼肉/.test(t))); await 話す(p, '.ch-右', '宿の設定を直して', 8000);
