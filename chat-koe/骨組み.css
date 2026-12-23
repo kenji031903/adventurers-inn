@@ -2220,3 +2220,30 @@ html[data-話す] .広3-札{right:calc(min(var(--話す幅,600px),100% - 32px) +
 :root[data-板待ち] [data-品="仕事道具/ボード"]{position:relative}
 :root[data-板待ち] [data-品="仕事道具/ボード"]::after{content:"";position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#e08a2c;box-shadow:0 0 0 2px #fff8}
 @media (max-width:345px){.sd-ボードの下{flex-wrap:wrap}} /* 小さい小窓: 6つのボタンと「未送信」の字が切れないように2段に */
+/* グループ（部品 版22・メニュー 版15）: 重ね絵 = 中の先頭2つの絵を少しずらして重ねた印。大きさは字の大きさ（em）で決まる */
+.部-重ね{position:relative;display:inline-block;flex:0 0 auto;width:1.55em;height:1.4em;font-size:26px;line-height:1}
+.部-重ねの絵{position:absolute;width:1em;height:1em;display:flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;overflow:visible}
+.部-重ねの絵 img{width:100%;height:100%;object-fit:contain;display:block}
+.部-重ねの絵[data-面="後ろ"]{left:0;top:0}
+.部-重ねの絵[data-面="手前"]{right:0;bottom:0;filter:drop-shadow(0 0 1px #1e0f05) drop-shadow(-1px -1px 1px #1e0f05b0)}
+.部-重ねの絵[data-空]{border-radius:.24em;background:#fff6dc4d;border:1.5px solid #fff6dcb3;box-sizing:border-box}
+.mn-盤 .部-タイル .部-重ね{font-size:20px}
+.mn-並び名 .部-重ね{font-size:16px;vertical-align:-5px}
+.mn-組の名行{display:flex;align-items:center;gap:8px}
+.mn-組の名行 .mn-名欄{flex:1}
+.mn-組にする{width:100%;min-height:44px;font-size:13px;position:sticky;top:0;z-index:2}
+.mn-組にする[disabled]{filter:saturate(.5) brightness(.82)}
+/* 開いたグループの札（メニューの板の中でも、画面にじかに置いても同じ形） */
+.部-組の幕{position:absolute;inset:0;z-index:5;background:#0005}
+.部-組の幕[data-外]{position:fixed;z-index:9000}
+.部-組の札{position:absolute;background:var(--面,#fff);border:1px solid var(--枠);box-sizing:border-box;width:min(calc(100% - 16px),376px);max-height:calc(100% - 16px);overflow:auto;overscroll-behavior:contain;padding:8px;border-radius:14px}
+.部-組の札[data-初]{animation:部-組 .16s ease-out;transform-origin:50% 0}
+html[data-軽く] .部-組の札[data-初]{animation:none}
+@keyframes 部-組{from{opacity:0;transform:scale(.92)}}
+.部-組の閉{position:absolute;right:2px;top:0;width:40px;height:34px;padding:0;border:0;background:none;font:inherit;font-size:16px;color:inherit}
+.部-組の名{font-size:14px;font-weight:700;text-align:center;margin:0 34px 6px;overflow-wrap:anywhere}
+.部-組の札 .部-タイルたち{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:58px;gap:6px}
+.部-組の札 .部-タイル{min-width:0;height:58px;min-height:0;padding:2px;gap:2px}
+.部-組の札 .部-タイルの絵{font-size:20px}
+.部-組の札 .部-タイルの画像{width:28px;height:28px;flex:0 0 28px}
+.部-組の札 .部-タイルの字{font-size:11px;line-height:1.15;text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:keep-all;overflow-wrap:anywhere}
