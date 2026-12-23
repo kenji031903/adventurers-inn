@@ -1,9 +1,10 @@
 // LINEの部屋 版1（12-22 ケンジ「特定の人だけ宿のチャットにラインを映すことってできる？ 通知で把握した文章をそのままうつすだけで。俺にとって大事な人だけをチャットに追加する感じ」）
 // ・小窓 v2.8 が LINE の通知を読み、ケンジが選んだ人の分だけをスマホの箱にしまう（写真・アルバム・返事は LINE の中）。ここは それを部屋の形で見せるだけ。
-// ・相手の人の私的な言葉なので、話の帳（愛莉たちの記録）・手紙・ひとりごと・お知らせ には 1文字も渡さない。読み上げに渡すのは 名前だけで、この端末の声だけ（版2。文の中身と、パソコンの声・門・AI・記録 には渡さない）。
+// ・相手の人の私的な言葉なので、話の帳（愛莉たちの記録）・手紙・ひとりごと・お知らせ には 1文字も渡さない。読み上げに渡すのは 名前だけ（版2）。
+//   版3（12-23 けんじ「名前も入れちゃっていいよ」）: 選んだ人の名前の入った「〇〇さんからLINEが来てるよ」だけは、けんじのパソコンの声のソフトで作ってもらい、この端末に覚える（覚えた声 の塊。AI・記録・話の帳 には渡さない）。文の中身は今までどおり どこにも渡さない。
 //   この塊は 合図を1つも出さず、AI の道も借りない。チャットに貸すのは「一覧の1行」と「面」だけ（チャットは文を受けとらない）。
 // ・スマホ（小窓）は 橋から直に読む。パソコンは 宿の門 /_line から読む（道具.口.LINEの帳。この塊だけが呼べる）。手元には残さず、開くたびに読む。
-土台.塊を登録({ 名前: 'LINEの部屋', 版: 'v2', 道具: ['LINE', '小窓', '部品', '設定', 'しまう', '口', '泡', '画面', '知らせ', '声', 'マイク'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: 'LINEの部屋', 版: 'v3', 道具: ['LINE', '覚えた声', '小窓', '部品', '設定', 'しまう', '口', '泡', '画面', '知らせ', '声', 'マイク'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 窓 = 道具.小窓, 作る = 部.要;
   var 部屋々 = {}, 文々 = {}, 顔々 = {}, 今の人 = '', 聞き手 = [], もう無い = {};
   var 門 = { から: 0, 針: 0, 中: false, 前: 0, 部屋: {}, わけ: '' };
@@ -45,7 +46,7 @@
     }, function (e) { 門.中 = false; 門.わけ = String(e && e.message || e); });
   }
   // 小窓からの「変わったよ」（中身は来ない。ここから取りに行く）
-  窓.LINEの知らせ(function () { スマホから(); 来たかを見る(); 変わった(); if (今の人 === '選ぶ') 描く(true); 段を描く(); });
+  窓.LINEの知らせ(function () { スマホから(); 来たかを見る(); 変わった(); if (document.querySelector('.li-声の段')) return; if (今の人 === '選ぶ') 描く(true); 段を描く(); }); // 読みを直している途中は 選ぶ画面を描き直さない
   // 門を見に行くのは、チャットを見ている間だけ。パソコンで部屋がある時は1分に1回、スマホや まだ部屋がない時は10分に1回。変わっていなければ門は倉を読まない
   function 見ている() { return !document.hidden && document.documentElement.hasAttribute('data-話す') && 道具.画面.今() === 'チャット'; }
   setInterval(function () { if (!見ている()) return; var 間 = !橋がある() && Object.keys(部屋々).length ? 60000 : 600000; if (Date.now() - 門.前 > 間 - 5000) 門から(); }, 60000);
@@ -60,12 +61,12 @@
   function 隠しの時() { return +様子().hidden || 0; }
   function 来たかを見る() {
     if (!橋がある()) return;
-    var L = 窓.LINEの名前たち(), 初め = !来た印, 今 = Date.now(); if (初め) { 来た印 = {}; 隠しの印 = 隠しの時(); }
+    var L = 窓.LINEの名前たち(), 初め = !来た印; 声を頼む(L); var 今 = Date.now(); if (初め) { 来た印 = {}; 隠しの印 = 隠しの時(); }
     L.forEach(function (x) {
       if (!x || !x.id) return; var t = +x.t || 0, 前 = 来た印[x.id]; 来た印[x.id] = Math.max(t, 前 || 0);
       if (初め || !(t > (前 || 0)) || 今 - t > 10 * 60e3) return;
       if (x.on) { var 行 = 列に(x.id), 末 = 行[行.length - 1]; if (末 && 末.自) return; if (見ている() && 今の人 === x.id) return; }
-      来たよ(x.on ? 'n:' + x.id : 'だれか', x.on ? 呼び名(x) : '');
+      来たよ(x.on ? 'n:' + x.id : 'だれか', x.on ? 声の名(x) : '');
     });
     if (初め || ++見た回 % 3 || !(隠しの印 || !L.length)) return;
     var h = 隠しの時(); if (h > 隠しの印) { 隠しの印 = h; if (今 - h < 10 * 60e3) 来たよ('だれか', ''); }
@@ -75,6 +76,12 @@
     if (!n || n === '名前なし') return '';
     return x.group || /(?:さん|ちゃん|くん|君|様|さま|先生|殿)$/.test(n) ? n : n + 'さん';
   }
+  // 版3: 出ているマスコットの子の声で言う（作って覚えるのは 覚えた声 の塊）。選んである人の分は先に作っておく。読みは、聞いてちがっていたら 選ぶ画面の 🔊 で直せる
+  var 読み々 = 道具.しまう.読む('読み', {}); if (!読み々 || typeof 読み々 !== 'object') 読み々 = {};
+  var 名なしの文 = 'ラインが来てるよ'; // 声のソフトが「エルアイエヌイー」と読まないように カナで渡す
+  function 声の名(x) { return 読み々[x.id] || 呼び名(x); }
+  function 声の文(名) { return 名 + 'からラインが来てるよ'; }
+  function 声を頼む(L) { 道具.覚えた声.頼む('LINE', [{ 文: 名なしの文, みんな: true }].concat(L.filter(function (x) { return x && x.on && 声の名(x); }).map(function (x) { return { 文: 声の文(声の名(x)) }; }))); }
   function 来たよ(鍵, 名) {
     if (道具.しまう.共に読む('音:LINE', true) === false) return;
     if (Date.now() - (言った時[鍵] || 0) < (鍵 === 'だれか' ? 5 : 2) * 60e3) return; 言った時[鍵] = Date.now();
@@ -85,7 +92,7 @@
         if (Date.now() - 始 > 180e3) { たまり = null; return; }
         if (道具.マイク.持ち主() || 道具.声.鳴っているか() || 道具.声.待ち()) return 言う();
         var 名々 = たまり; たまり = null;
-        道具.声.読む((名々.length > 2 ? 名々.slice(0, 2).join('と') + 'たちから' : 名々.length ? 名々.join('と') + 'から' : '') + 'LINEが来てるよ', { 高さ: 1.1, 速さ: 1.05 });
+        道具.覚えた声.言う(名々.slice(0, 3).map(声の文), 名なしの文, (名々.length > 2 ? 名々.slice(0, 2).join('と') + 'たちから' : 名々.length ? 名々.join('と') + 'から' : '') + 'LINEが来てるよ');
       }, 3000);
     })();
   }
@@ -139,7 +146,7 @@
   function 片づけ(id) { delete 部屋々[id]; delete 門.部屋[id]; delete 文々[id]; delete 顔々[id]; if (今の人 === id && 戻る先) 戻る先(); 変わった(); 段を描く(); if (今の人 === '選ぶ') 描く(true); }
 
   function 描く(下へ) {
-    if (今の人 === '選ぶ') return 選ぶを描く();
+    if (今の人 === '選ぶ') return !下へ && 面.querySelector('.li-声の段') ? undefined : 選ぶを描く();
     var id = 今の人, h = 部屋々[id]; if (!h) return;
     var 下にいる = 下へ || 列.scrollHeight - 列.scrollTop - 列.clientHeight < 80, 前の上 = 列.scrollTop, 前の丈 = 列.scrollHeight;
     頭.textContent = ''; 列.textContent = ''; 足.textContent = '';
@@ -204,8 +211,24 @@
   function 選ぶ行(箱, x) {
     var r = 作る('div', 'li-選ぶ行', 箱); r.appendChild(顔(x.id, x.name, 36));
     var 体 = 作る('div', 'li-選ぶ体', r); 作る('b', '', 体, x.name + (x.group ? '（グループ）' : '')); if (x.t) 作る('small', '', 体, '最後に来たのは ' + 日の字(x.t) + ' ' + 時分(x.t));
+    if (x.on && 橋がある()) 丸ボ(r, '🔊', 'li-薄 li-声', function () { 声の段(r, x); }).setAttribute('aria-label', x.name + ' の声を聞く・読みを直す');
     if (x.on) もう一度で(丸ボ(r, '外す', 'li-薄'), '写しも消す？', function () { 消す(x.id); });
     else 丸ボ(r, '映す', '', function () { if (窓.LINEを選ぶ(x.id)) { delete 外した[x.id]; 道具.しまう.書く('外した', 外した); スマホから(); 変わった(); 選ぶの中(箱); } });
+  }
+  // 🔊: 来た時の声を聞く・読みを直す（選んだ人の行の下に開く）
+  function 声の段(行の, x) {
+    var 次 = 行の.nextSibling; if (次 && 次.className === 'li-声の段') { 次.remove(); return; }
+    var 段 = document.createElement('div'); 段.className = 'li-声の段'; 行の.parentNode.insertBefore(段, 次);
+    作る('label', '', 段, '読み（ちがっていたら ひらがなで直してね）'); var 欄 = document.createElement('input'); 欄.type = 'text'; 欄.maxLength = 30; 欄.value = 声の名(x); 欄.setAttribute('aria-label', '名前の読み'); 段.appendChild(欄);
+    var 並 = 作る('div', 'li-声の並', 段), 今 = 作る('small', '', 段, ''), 中 = false;
+    function 鳴らす(作り直す) {
+      if (中) return; var 名 = 欄.value.trim().slice(0, 30), 元 = 呼び名(x); if (!名) 名 = 欄.value = 元;
+      if (!名) { 今.textContent = '読みを入れてね'; return; }
+      if (名 === 元) delete 読み々[x.id]; else 読み々[x.id] = 名; 道具.しまう.書く('読み', 読み々); 声を頼む(窓.LINEの名前たち());
+      中 = true; 今.textContent = 道具.覚えた声.今の子() + 'の声を用意してるよ…';
+      道具.覚えた声.聞く(声の文(名), 作り直す).then(function (r) { 中 = false; 今.textContent = r === 'ok' ? '🔊 この声をスマホに覚えたよ' : 'パソコンの声が来なかったよ。パソコンが起きたら、自分で作っておくね'; });
+    }
+    丸ボ(並, '▶ 聞く', '', function () { 鳴らす(false); }); 丸ボ(並, '作り直す', 'li-薄', function () { 鳴らす(true); });
   }
   var 段 = 道具.設定.置く({ 名前: 'LINE', 絵: '💚', 見えた: function () { 段を描く(true); } });
   function 段が見える() { return !!(段 && 段.isConnected && 段.clientHeight > 0); }

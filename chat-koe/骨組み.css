@@ -2002,6 +2002,7 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .li-見出し{margin:10px 0 0;font-size:14px}
 .li-手順{margin:0;padding-left:1.4em;font-size:14px;line-height:1.7}
 .li-選ぶ行{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #0001}
+.li-声の段{display:flex;flex-direction:column;gap:6px;padding:8px 0 10px;border-bottom:1px solid #0001;font-size:13px}.li-声の段 input{min-height:44px;padding:0 10px;border:1px solid #1f8f4a;border-radius:10px;background:#fff;color:#1c2b1c;font:inherit;font-size:16px}.li-声の並{display:flex;gap:8px}.li-声の並 .li-ボ{flex:1}.li-ボ.li-声{padding:0 10px}
 .li-選ぶ体{flex:1;min-width:0;display:flex;flex-direction:column}.li-選ぶ体 b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li-選ぶ体 small{font-size:12px;color:#5f775f}
 
 /* チャット v53（12-22）: 一覧から開く ほかの塊の面（🍵 雑談の部屋・🎩 円卓の会議）。中は 右（話）の代わりに出る */
