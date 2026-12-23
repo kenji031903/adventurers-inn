@@ -1,0 +1,302 @@
+12-23 19:06:44.581 I/lowmemorykiller(  133): lmkd data connection established
+12-23 19:06:52.152 I/am_proc_start(  521): [0,829,10166,com.android.systemui,service,{com.android.systemui/com.android.systemui.wallpapers.ImageWallpaper}]
+12-23 19:06:52.165 I/am_proc_start(  521): [0,831,10173,com.google.android.permissioncontroller,service,{com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionControllerSer
+12-23 19:06:52.195 I/am_proc_bound(  521): [0,831,com.google.android.permissioncontroller]
+12-23 19:06:52.206 I/am_proc_bound(  521): [0,829,com.android.systemui]
+12-23 19:06:52.584 D/SystemServerTimingAsync(  521): InitThreadPoolExec:WebViewFactoryPreparation
+12-23 19:06:52.584 D/SystemServerInitThreadPool(  521): Started executing WebViewFactoryPreparation
+12-23 19:06:52.584 I/SystemServer(  521): WebViewFactoryPreparation
+12-23 19:06:52.584 D/SystemServerTimingAsync(  521): WebViewFactoryPreparation
+12-23 19:06:52.586 E/AppOps  (  521): 	at android.webkit.WebViewFactory.onWebViewProviderChanged(WebViewFactory.java:555)
+12-23 19:06:52.591 V/SystemServerTimingAsync(  521): WebViewFactoryPreparation took to complete: 7ms
+12-23 19:06:52.591 D/SystemServerInitThreadPool(  521): Finished executing WebViewFactoryPreparation
+12-23 19:06:52.591 V/SystemServerTimingAsync(  521): InitThreadPoolExec:WebViewFactoryPreparation took to complete: 7ms
+12-23 19:06:52.596 I/am_proc_start(  521): [0,949,1037,WebViewLoader-x86_64,,]
+12-23 19:06:52.650 I/am_proc_bound(  521): [0,949,WebViewLoader-x86_64]
+12-23 19:06:52.750 I/am_proc_start(  521): [0,980,1073,com.android.networkstack.process,service,{com.google.android.networkstack/com.android.server.NetworkStackService}]
+12-23 19:06:52.792 I/ActivityManager(  521): Process WebViewLoader-x86_64 (pid 949) has died: psvc PER 
+12-23 19:06:52.792 I/am_proc_died(  521): [0,949,WebViewLoader-x86_64,-700,0]
+12-23 19:06:52.792 I/Zygote  (  335): Process 949 exited cleanly (0)
+12-23 19:06:52.795 I/am_low_memory(  521): 3
+12-23 19:06:52.802 I/am_proc_bound(  521): [0,980,com.android.networkstack.process]
+12-23 19:06:52.870 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:06:53.023 I/am_proc_start(  521): [0,1022,1002,com.google.android.bluetooth,service,{com.google.android.bluetooth/com.android.bluetooth.btservice.AdapterService}]
+12-23 19:06:53.027 I/am_proc_bound(  521): [0,1022,com.google.android.bluetooth]
+12-23 19:06:53.029 I/am_proc_start(  521): [0,1034,1068,com.android.se,added application,com.android.se]
+12-23 19:06:53.037 I/am_proc_start(  521): [0,1039,1001,com.android.phone,added application,com.android.phone]
+12-23 19:06:53.044 I/am_proc_start(  521): [0,1046,1000,com.android.settings,top-activity,{com.android.settings/com.android.settings.FallbackHome}]
+12-23 19:06:53.044 I/am_proc_bound(  521): [0,1034,com.android.se]
+12-23 19:06:53.063 I/am_proc_bound(  521): [0,1039,com.android.phone]
+12-23 19:06:53.066 I/am_proc_bound(  521): [0,1046,com.android.settings]
+12-23 19:06:53.130 I/am_proc_start(  521): [0,1086,10169,com.google.android.apps.nexuslauncher,service,{com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService}]
+12-23 19:06:53.207 I/am_proc_start(  521): [0,1117,1002,com.android.bluetooth,content provider,{com.android.bluetooth/com.google.android.bluetooth.BluetoothLegacyMigration}]
+12-23 19:06:53.212 I/am_proc_bound(  521): [0,1086,com.google.android.apps.nexuslauncher]
+12-23 19:06:53.318 I/am_proc_bound(  521): [0,1117,com.android.bluetooth]
+12-23 19:06:53.850 I/am_proc_start(  521): [0,1279,10171,com.google.android.cellbroadcastreceiver,broadcast,{com.google.android.cellbroadcastreceiver/com.android.cellbroadcastreceiver.CellBroadcastReceiver}]
+12-23 19:06:53.904 I/am_proc_bound(  521): [0,1279,com.google.android.cellbroadcastreceiver]
+12-23 19:06:53.986 I/am_proc_start(  521): [0,1330,10091,com.android.cellbroadcastreceiver,content provider,{com.android.cellbroadcastreceiver/com.android.cellbroadcastreceiver.LegacyCellBroadcastContentProvider}]
+12-23 19:06:54.019 I/am_proc_bound(  521): [0,1330,com.android.cellbroadcastreceiver]
+12-23 19:06:54.127 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:06:54.198 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:06:54.403 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:06:54.527 I/am_proc_start(  521): [0,1422,10131,com.google.android.gms.persistent,broadcast,{com.google.android.gms/com.google.android.gms.chimera.GmsIntentOperationService$PersistentTrustedReceiver}]
+12-23 19:06:54.566 I/am_proc_bound(  521): [0,1422,com.google.android.gms.persistent]
+12-23 19:06:54.819 I/am_proc_start(  521): [0,1449,10165,com.android.carrierconfig,service,{com.android.carrierconfig/com.android.carrierconfig.DefaultCarrierConfigService}]
+12-23 19:06:54.848 I/am_proc_bound(  521): [0,1449,com.android.carrierconfig]
+12-23 19:06:55.160 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:06:55.485 I/am_proc_start(  521): [0,1471,10131,com.google.android.gms,service,{com.google.android.gms/com.google.android.gms.chimera.GmsIntentOperationService}]
+12-23 19:06:55.565 I/am_proc_bound(  521): [0,1471,com.google.android.gms]
+12-23 19:06:55.630 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:06:55.663 I/am_proc_start(  521): [0,1503,10085,android.process.acore,content provider,{com.android.providers.blockednumber/com.android.providers.blockednumber.BlockedNumberProvider}]
+12-23 19:06:55.679 I/am_proc_bound(  521): [0,1503,android.process.acore]
+12-23 19:06:55.808 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:06:55.872 I/am_proc_start(  521): [0,1558,10142,com.google.android.inputmethod.latin,service,{com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME}]
+12-23 19:06:55.898 I/am_proc_start(  521): [0,1563,10183,com.google.android.ext.services,on-hold,]
+12-23 19:06:55.910 I/am_proc_start(  521): [0,1573,10119,com.google.android.apps.wellbeing,on-hold,]
+12-23 19:06:55.969 I/am_proc_bound(  521): [0,1558,com.google.android.inputmethod.latin]
+12-23 19:06:55.980 I/am_proc_bound(  521): [0,1563,com.google.android.ext.services]
+12-23 19:06:56.007 I/am_proc_bound(  521): [0,1573,com.google.android.apps.wellbeing]
+12-23 19:06:56.402 I/am_proc_start(  521): [0,1637,10191,com.google.android.providers.media.module,service,{com.google.android.providers.media.module/com.android.providers.media.fuse.ExternalStorageServiceImpl}]
+12-23 19:06:56.449 I/am_proc_start(  521): [0,1646,10125,com.google.android.as,service,{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService}]
+12-23 19:06:56.481 I/am_proc_bound(  521): [0,1637,com.google.android.providers.media.module]
+12-23 19:06:56.516 I/am_proc_start(  521): [0,1666,10132,com.google.android.googlequicksearchbox:interactor,service,{com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService}
+12-23 19:06:56.535 I/am_proc_bound(  521): [0,1646,com.google.android.as]
+12-23 19:06:56.553 I/am_proc_start(  521): [0,1680,10103,com.android.printspooler,service,{com.android.printspooler/com.android.printspooler.model.PrintSpoolerService}]
+12-23 19:06:56.609 I/am_proc_start(  521): [0,1692,10131,com.google.process.gservices,content provider,{com.google.android.gsf/com.google.android.gsf.gservices.GservicesProvider}]
+12-23 19:06:56.732 I/am_proc_bound(  521): [0,1680,com.android.printspooler]
+12-23 19:06:56.771 I/am_proc_bound(  521): [0,1692,com.google.process.gservices]
+12-23 19:06:56.787 I/am_proc_bound(  521): [0,1666,com.google.android.googlequicksearchbox:interactor]
+12-23 19:06:56.792 I/am_proc_start(  521): [0,1737,1000,com.android.emulator.multidisplay,added application,com.android.emulator.multidisplay]
+12-23 19:06:56.889 I/am_proc_start(  521): [0,1743,10176,com.google.android.devicelockcontroller,broadcast,{com.google.android.devicelockcontroller/com.android.devicelockcontroller.receivers.LockedBootCompletedReceiver}]
+12-23 19:06:57.002 I/am_proc_bound(  521): [0,1737,com.android.emulator.multidisplay]
+12-23 19:06:57.007 I/am_proc_start(  521): [0,1772,10156,com.google.android.apps.youtube.music,service,{com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.mediabrowser.MusicBrowserService}]
+12-23 19:06:57.020 I/am_proc_start(  521): [0,1794,10157,com.google.android.googlesdksetup,top-activity,{com.google.android.googlesdksetup/com.google.android.googlesdksetup.DefaultActivity}]
+12-23 19:06:57.036 I/am_proc_start(  521): [0,1795,10132,com.google.android.googlequicksearchbox:search,service,{com.google.android.googlequicksearchbox/com.google.android.apps.gsa.staticplugins.mediabrowser.PodcastsMedi
+12-23 19:06:57.037 I/am_proc_bound(  521): [0,1743,com.google.android.devicelockcontroller]
+12-23 19:06:57.088 I/am_proc_bound(  521): [0,1772,com.google.android.apps.youtube.music]
+12-23 19:06:57.105 I/am_proc_start(  521): [0,1801,10139,com.google.android.youtube,service,{com.google.android.youtube/com.google.android.apps.youtube.app.extensions.mediabrowser.impl.MainAppMediaBrowserService}]
+12-23 19:06:57.127 I/am_proc_bound(  521): [0,1794,com.google.android.googlesdksetup]
+12-23 19:06:57.162 I/am_proc_start(  521): [0,1834,10098,com.android.managedprovisioning,broadcast,{com.android.managedprovisioning/com.android.managedprovisioning.ota.PreBootListener}]
+12-23 19:06:57.263 I/am_proc_start(  521): [0,1844,10131,com.google.process.gapps,content provider,{com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}]
+12-23 19:06:57.302 I/am_proc_bound(  521): [0,1801,com.google.android.youtube]
+12-23 19:06:57.314 I/am_proc_bound(  521): [0,1834,com.android.managedprovisioning]
+12-23 19:06:57.352 I/am_proc_bound(  521): [0,1795,com.google.android.googlequicksearchbox:search]
+12-23 19:06:57.354 I/am_proc_bound(  521): [0,1844,com.google.process.gapps]
+12-23 19:06:57.592 I/am_proc_start(  521): [0,1939,10089,com.android.providers.calendar,broadcast,{com.android.providers.calendar/com.android.providers.calendar.CalendarUpgradeReceiver}]
+12-23 19:06:57.725 I/am_proc_bound(  521): [0,1939,com.android.providers.calendar]
+12-23 19:06:57.967 I/am_proc_start(  521): [0,2015,10087,android.process.media,content provider,{com.android.providers.media/com.android.providers.media.LegacyMediaProvider}]
+12-23 19:06:58.013 I/am_proc_start(  521): [0,2028,1000,com.android.keychain,service,{com.android.keychain/com.android.keychain.KeyChainService}]
+12-23 19:06:58.069 I/am_proc_bound(  521): [0,2015,android.process.media]
+12-23 19:06:58.110 I/am_proc_start(  521): [0,2052,10108,com.android.carrierdefaultapp,broadcast,{com.android.carrierdefaultapp/com.android.carrierdefaultapp.CarrierDefaultBroadcastReceiver}]
+12-23 19:06:58.140 I/am_proc_bound(  521): [0,2028,com.android.keychain]
+12-23 19:06:58.189 I/am_proc_bound(  521): [0,2052,com.android.carrierdefaultapp]
+12-23 19:06:58.633 I/am_proc_start(  521): [0,2133,10154,com.google.android.contacts,content provider,{com.google.android.contacts/com.google.android.apps.contacts.othercontacts.OtherContactsProvider}]
+12-23 19:06:58.813 I/am_proc_bound(  521): [0,2133,com.google.android.contacts]
+12-23 19:06:59.427 I/am_proc_start(  521): [0,2274,10124,com.google.android.partnersetup,broadcast,{com.google.android.partnersetup/com.google.android.partnersetup.PhoneStateReceiver}]
+12-23 19:06:59.439 I/am_proc_start(  521): [0,2279,10122,com.google.android.as.oss,service,{com.google.android.as.oss/com.google.android.apps.miphone.astrea.grpc.AstreaGrpcService}]
+12-23 19:06:59.600 I/am_proc_bound(  521): [0,2274,com.google.android.partnersetup]
+12-23 19:06:59.783 I/am_proc_bound(  521): [0,2279,com.google.android.as.oss]
+12-23 19:06:59.795 I/am_proc_start(  521): [0,2303,1000,com.android.localtransport,service,{com.android.localtransport/com.android.localtransport.LocalTransportService}]
+12-23 19:06:59.930 I/am_proc_start(  521): [0,2350,10084,com.android.externalstorage,broadcast,{com.android.externalstorage/com.android.externalstorage.MountReceiver}]
+12-23 19:07:00.398 I/am_proc_bound(  521): [0,2303,com.android.localtransport]
+12-23 19:07:01.042 I/am_proc_start(  521): [0,2437,10159,com.google.android.apps.wallpaper,content provider,{com.google.android.apps.wallpaper/com.google.android.apps.wallpaper.provider.RecentWallpapersProvider}]
+12-23 19:07:01.056 I/am_proc_bound(  521): [0,2437,com.google.android.apps.wallpaper]
+12-23 19:07:01.068 I/am_proc_bound(  521): [0,2350,com.android.externalstorage]
+12-23 19:07:01.197 I/am_proc_start(  521): [0,2550,10145,com.google.android.gm,content provider,{com.google.android.gm/com.android.exchange.provider.ExchangeDirectoryProvider}]
+12-23 19:07:01.340 I/am_wtf  (  521): [0,521,system_server,-1,ActivityManager,Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: BTOP; uidBFSL: [BFSL]; intent
+12-23 19:07:02.279 I/am_proc_bound(  521): [0,2550,com.google.android.gm]
+12-23 19:07:02.890 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:07:02.938 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:07:03.086 I/am_proc_start(  521): [0,2668,10149,com.google.android.tts,service,{com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTtsService}]
+12-23 19:07:03.219 I/am_proc_start(  521): [0,2719,10117,com.android.imsserviceentitlement,broadcast,{com.android.imsserviceentitlement/com.android.imsserviceentitlement.ImsEntitlementReceiver}]
+12-23 19:07:03.393 I/am_proc_start(  521): [0,2729,10131,com.google.android.gms.unstable,service,{com.google.android.gms/com.google.android.gms.droidguard.DroidGuardService}]
+12-23 19:07:03.432 I/am_proc_start(  521): [0,2764,10150,com.android.chrome,service,{com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}]
+12-23 19:07:03.558 I/am_proc_bound(  521): [0,2668,com.google.android.tts]
+12-23 19:07:03.584 I/am_proc_bound(  521): [0,2719,com.android.imsserviceentitlement]
+12-23 19:07:03.601 I/WindowManager(  521): ANR in ActivityRecord{d987296 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}.  Reason: Input dispatching timed out (Application does not have a focused wind
+12-23 19:07:03.609 I/am_proc_bound(  521): [0,2729,com.google.android.gms.unstable]
+12-23 19:07:03.678 I/am_anr  (  521): [0,1086,com.google.android.apps.nexuslauncher,885767749,Input dispatching timed out (Application does not have a focused window)]
+12-23 19:07:03.690 I/am_proc_start(  521): [0,2829,10099,com.google.android.documentsui,broadcast,{com.google.android.documentsui/com.android.documentsui.PreBootReceiver}]
+12-23 19:07:04.258 I/am_proc_bound(  521): [0,2764,com.android.chrome]
+12-23 19:07:04.311 I/am_proc_bound(  521): [0,2829,com.google.android.documentsui]
+12-23 19:07:04.954 I/WebViewFactory( 1795): Loading com.google.android.webview version 113.0.5672.136 (code 567263637)
+12-23 19:07:05.499 I/am_wtf  (  521): [0,521,system_server,-1,ActivityManager,Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10119; uidState: BTOP; uidBFSL: [BFSL]; intent
+12-23 19:07:06.010 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:07:06.431 I/am_proc_start(  521): [0,3071,10135,com.google.android.webview:webview_service,service,{com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}]
+12-23 19:07:06.716 I/am_proc_start(  521): [0,3106,10128,com.google.android.dialer,broadcast,{com.google.android.dialer/com.android.dialer.theme.base.ThemeSettingReceiver}]
+12-23 19:07:06.748 I/am_proc_bound(  521): [0,3071,com.google.android.webview:webview_service]
+12-23 19:07:07.197 I/am_proc_bound(  521): [0,3106,com.google.android.dialer]
+12-23 19:07:10.712 I/am_proc_start(  521): [0,3471,10192,jp.kenji.komado2,next-top-activity,{jp.kenji.komado2/jp.kenji.komado2.MainActivity}]
+12-23 19:07:10.859 I/am_proc_start(  521): [0,3494,10094,com.google.android.packageinstaller,broadcast,{com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver}]
+12-23 19:07:11.482 I/am_proc_bound(  521): [0,3494,com.google.android.packageinstaller]
+12-23 19:07:11.588 I/am_proc_start(  521): [0,3570,10116,com.android.traceur,broadcast,{com.android.traceur/com.android.traceur.Receiver}]
+12-23 19:07:11.854 I/am_proc_bound(  521): [0,3471,jp.kenji.komado2]
+12-23 19:07:12.003 I/am_proc_bound(  521): [0,3570,com.android.traceur]
+12-23 19:07:12.261 E/ActivityManager(  521): ANR in com.google.android.apps.nexuslauncher (com.google.android.apps.nexuslauncher/.NexusLauncherActivity)
+12-23 19:07:12.261 I/ActivityManager(  521): Killing 1086:com.google.android.apps.nexuslauncher/u0a169 (adj 100): bg anr
+12-23 19:07:12.261 I/am_kill (  521): [0,1086,com.google.android.apps.nexuslauncher,100,bg anr]
+12-23 19:07:12.270 I/WebViewFactory( 3471): Loading com.google.android.webview version 113.0.5672.136 (code 567263637)
+12-23 19:07:12.769 I/am_proc_start(  521): [0,3648,99000,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,,{jp.kenji.komado2/org.chromium.content.app.SandboxedProcessServi
+12-23 19:07:12.769 I/am_proc_bound(  521): [0,3648,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0]
+12-23 19:07:12.807 I/am_proc_start(  521): [0,3700,10126,com.google.android.onetimeinitializer,broadcast,{com.google.android.onetimeinitializer/com.google.android.onetimeinitializer.OneTimeInitializerReceiver}]
+12-23 19:07:12.859 I/Zygote  (  335): Process 1086 exited due to signal 9 (Killed)
+12-23 19:07:12.864 I/am_proc_died(  521): [0,1086,com.google.android.apps.nexuslauncher,100,5]
+12-23 19:07:12.943 I/am_proc_start(  521): [0,3714,10169,com.google.android.apps.nexuslauncher,service,{com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService}]
+12-23 19:07:13.207 I/am_proc_bound(  521): [0,3714,com.google.android.apps.nexuslauncher]
+12-23 19:07:13.225 I/am_proc_bound(  521): [0,3700,com.google.android.onetimeinitializer]
+12-23 19:07:13.360 I/am_proc_start(  521): [0,3747,10135,com.google.android.webview:webview_apk,service,{com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}]
+12-23 19:07:13.426 I/am_proc_bound(  521): [0,3747,com.google.android.webview:webview_apk]
+12-23 19:07:14.029 I/am_wtf  (  521): [0,980,com.android.networkstack.process,680050253,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:07:14.408 I/am_proc_start(  521): [0,3808,10188,com.google.android.rkpdapp,service,{com.google.android.rkpdapp/com.android.rkpdapp.service.RemoteProvisioningService}]
+12-23 19:07:14.761 I/am_proc_start(  521): [0,3826,10147,com.android.camera2,broadcast,{com.android.camera2/com.android.camera.SetActivitiesCameraReceiver}]
+12-23 19:07:14.769 I/am_proc_bound(  521): [0,3808,com.google.android.rkpdapp]
+12-23 19:07:14.967 I/am_proc_bound(  521): [0,3826,com.android.camera2]
+12-23 19:07:16.061 I/am_proc_start(  521): [0,3908,1000,com.android.dynsystem,broadcast,{com.android.dynsystem/com.android.dynsystem.BootCompletedReceiver}]
+12-23 19:07:16.339 I/am_proc_bound(  521): [0,3908,com.android.dynsystem]
+12-23 19:07:16.746 I/am_proc_start(  521): [0,3964,1000,com.android.dynsystem:dynsystem,service,{com.android.dynsystem/com.android.dynsystem.DynamicSystemInstallationService}]
+12-23 19:07:17.275 I/am_proc_start(  521): [0,3971,10092,com.android.intentresolver,broadcast,{com.android.intentresolver/com.android.intentresolver.ChooserActivityReEnabler}]
+12-23 19:07:17.511 I/am_proc_bound(  521): [0,3964,com.android.dynsystem:dynsystem]
+12-23 19:07:18.222 I/am_proc_bound(  521): [0,3971,com.android.intentresolver]
+12-23 19:07:18.723 I/am_proc_start(  521): [0,4041,1027,com.android.nfc,broadcast,{com.android.nfc/com.android.nfc.NfcBootCompletedReceiver}]
+12-23 19:07:18.922 I/ActivityManager(  521): Killing 3971:com.android.intentresolver/u0a92 (adj 0): change com.android.intentresolver
+12-23 19:07:18.922 I/am_kill (  521): [0,3971,com.android.intentresolver,0,change com.android.intentresolver]
+12-23 19:07:18.942 I/Zygote  (  335): Process 3971 exited due to signal 9 (Killed)
+12-23 19:07:19.082 I/am_proc_bound(  521): [0,4041,com.android.nfc]
+12-23 19:07:19.507 I/ActivityManager(  521): Killing 4041:com.android.nfc/1027 (adj 0): change com.android.nfc
+12-23 19:07:19.507 I/am_kill (  521): [0,4041,com.android.nfc,0,change com.android.nfc]
+12-23 19:07:19.513 I/Zygote  (  335): Process 4041 exited due to signal 9 (Killed)
+12-23 19:07:19.914 I/am_proc_start(  521): [0,4096,2000,com.android.shell,broadcast,{com.android.shell/com.android.shell.HeapDumpReceiver}]
+12-23 19:07:20.403 I/am_proc_bound(  521): [0,4096,com.android.shell]
+12-23 19:07:20.496 I/am_proc_start(  521): [0,4130,10130,com.google.android.configupdater,broadcast,{com.google.android.configupdater/com.google.android.configupdater.MainReceiver}]
+12-23 19:07:20.546 I/ActivityManager(  521): Killing 2550:com.google.android.gm/u0a145 (adj 0): change com.google.android.gm
+12-23 19:07:20.547 I/am_kill (  521): [0,2550,com.google.android.gm,0,change com.google.android.gm]
+12-23 19:07:20.946 I/Zygote  (  335): Process 2550 exited due to signal 9 (Killed)
+12-23 19:07:21.052 I/am_proc_bound(  521): [0,4130,com.google.android.configupdater]
+12-23 19:07:21.104 I/am_proc_start(  521): [0,4160,10123,com.google.android.projection.gearhead:shared,broadcast,{com.google.android.projection.gearhead/com.google.android.apps.auto.components.app.fzero.FzeroReceiver}]
+12-23 19:07:21.211 I/am_proc_bound(  521): [0,4160,com.google.android.projection.gearhead:shared]
+12-23 19:07:21.735 I/am_proc_start(  521): [0,4222,10145,com.google.android.gm,broadcast,{com.google.android.gm/com.google.android.libraries.internal.growth.growthkit.tiktok.GrowthKitBootCompletedListener_Receiver}]
+12-23 19:07:22.048 I/am_proc_bound(  521): [0,4222,com.google.android.gm]
+12-23 19:07:22.639 I/am_proc_start(  521): [0,4318,10118,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.contextualcards.impl.
+12-23 19:07:23.117 I/am_proc_bound(  521): [0,4318,com.google.android.settings.intelligence]
+12-23 19:07:23.118 I/am_wtf  (  521): [0,521,system_server,-1,ActivityManager,Sending non-protected broadcast com.android.settings.battery.action.PERIODIC_JOB_RECHECK from system 1046:com.android.settings/1000 pkg com.an
+12-23 19:07:23.822 I/ActivityManager(  521): Killing 4318:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence
+12-23 19:07:23.822 I/am_kill (  521): [0,4318,com.google.android.settings.intelligence,0,change com.google.android.settings.intelligence]
+12-23 19:07:24.012 I/am_proc_start(  521): [0,4384,10118,com.google.android.settings.intelligence,broadcast,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.batterywidget.impl.Ba
+12-23 19:07:24.013 I/Zygote  (  335): Process 4318 exited due to signal 9 (Killed)
+12-23 19:07:24.548 I/am_proc_bound(  521): [0,4384,com.google.android.settings.intelligence]
+12-23 19:07:25.323 I/am_wtf  (  521): [0,1046,com.android.settings,952745541,DeviceStateAutoRotHelpr,Mismatch between number of device states and device states descriptions.]
+12-23 19:07:25.341 I/am_wtf  (  521): [0,1046,com.android.settings,952745541,DeviceStateAutoRotHelpr,Mismatch between number of device states and device states descriptions.]
+12-23 19:07:25.644 I/am_wtf  (  521): [0,1046,com.android.settings,952745541,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:07:27.320 I/am_proc_start(  521): [0,4534,10163,com.android.emergency,content provider,{com.android.emergency/com.android.emergency.EmergencySearchIndexablesProvider}]
+12-23 19:07:27.395 I/am_proc_start(  521): [0,4535,10129,com.google.android.apps.messaging,content provider,{com.google.android.apps.messaging/com.google.android.apps.messaging.settings.search.MessagesSearchIndexablesPro
+12-23 19:07:27.396 I/am_proc_bound(  521): [0,4535,com.google.android.apps.messaging]
+12-23 19:07:27.451 I/am_proc_start(  521): [0,4562,10131,com.google.android.gms.ui,content provider,{com.google.android.gms/com.google.android.gms.accountsettings.content.SettingsSearchContentProvider}]
+12-23 19:07:27.498 I/am_proc_start(  521): [0,4569,10138,com.google.android.marvin.talkback,content provider,{com.google.android.marvin.talkback/com.google.android.accessibility.talkback.preference.search.TalkBackSearchI
+12-23 19:07:27.510 I/am_proc_bound(  521): [0,4534,com.android.emergency]
+12-23 19:07:27.536 I/am_proc_start(  521): [0,4574,10184,com.google.android.healthconnect.controller,content provider,{com.google.android.healthconnect.controller/com.android.healthconnect.controller.searchindexables.Hea
+12-23 19:07:27.626 I/am_proc_bound(  521): [0,4574,com.google.android.healthconnect.controller]
+12-23 19:07:27.633 I/am_proc_bound(  521): [0,4562,com.google.android.gms.ui]
+12-23 19:07:27.789 I/am_proc_bound(  521): [0,4569,com.google.android.marvin.talkback]
+12-23 19:07:30.895 I/KOMADO  ( 3471): KOMADO_LINE connected
+12-23 19:07:30.909 I/KOMADO  ( 3471): KOMADO_LINE take pick=false in=1 new=0
+12-23 19:07:35.324 I/KOMADO  ( 3471): KOMADO_LINE take pick=false in=1 new=0
+12-23 19:07:36.457 I/KOMADO  ( 3471): KOMADO_LINE take pick=false in=1 new=0
+12-23 19:07:37.348 I/am_wtf  (  521): [0,1046,com.android.settings,952745541,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:07:39.948 I/KOMADO  ( 3471): KOMADO_LINE sent 0
+12-23 19:07:39.984 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=1
+12-23 19:07:39.985 I/KOMADO  ( 3471): KOMADO_LINE sent 0
+12-23 19:07:39.986 I/KOMADO  ( 3471): KOMADO_LINE take pick=false in=1 new=0
+12-23 19:07:39.998 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=1
+12-23 19:07:40.012 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=0
+12-23 19:07:40.017 I/KOMADO  ( 3471): KOMADO_LINE take pick=false in=1 new=0
+12-23 19:07:40.022 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=0
+12-23 19:07:40.081 I/KOMADO  ( 3471): KOMADO_LINE sent 2
+12-23 19:07:42.470 I/am_proc_start(  521): [0,4964,10132,com.google.android.googlequicksearchbox,broadcast,{com.google.android.googlequicksearchbox/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBack
+12-23 19:07:42.499 I/am_proc_bound(  521): [0,4964,com.google.android.googlequicksearchbox]
+12-23 19:07:46.878 I/am_proc_start(  521): [0,5115,10129,com.google.android.apps.messaging:rcs,service,{com.google.android.apps.messaging/com.google.android.ims.service.JibeService}]
+12-23 19:07:46.907 I/am_proc_bound(  521): [0,5115,com.google.android.apps.messaging:rcs]
+12-23 19:07:47.294 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=1
+12-23 19:07:47.361 I/KOMADO  ( 3471): KOMADO_LINE sent 1
+12-23 19:07:48.600 I/am_wtf  (  521): [0,521,system_server,-1,SettingsToPropertiesMapper,key=persist.device_config.storage_native_boot.transcode_compat_manifest value=com.yelp.android,0,com.yy.biu,0,com.groupme.android,0
+12-23 19:07:48.966 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=0
+12-23 19:07:50.101 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=1
+12-23 19:07:50.112 I/KOMADO  ( 3471): KOMADO_LINE sent 1
+12-23 19:07:50.466 I/am_proc_start(  521): [0,5213,10135,com.google.android.webview,broadcast,{com.google.android.webview/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver}]
+12-23 19:07:50.496 I/am_proc_bound(  521): [0,5213,com.google.android.webview]
+12-23 19:07:51.460 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=2 new=2
+12-23 19:07:51.529 I/KOMADO  ( 3471): KOMADO_LINE sent 2
+12-23 19:07:52.544 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=4 new=2
+12-23 19:07:52.614 I/KOMADO  ( 3471): KOMADO_LINE sent 2
+12-23 19:07:52.668 I/am_wtf  (  521): [0,1046,com.android.settings,952745541,DeviceStateAutoRotHelpr,Mismatch between number of device states and device states descriptions.]
+12-23 19:07:52.807 I/ActivityManager(  521): Killing 4384:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence
+12-23 19:07:52.807 I/am_kill (  521): [0,4384,com.google.android.settings.intelligence,0,change com.google.android.settings.intelligence]
+12-23 19:07:52.887 I/am_wtf  (  521): [0,1046,com.android.settings,952745541,DeviceStateAutoRotHelpr,Mismatch between number of device states and device states descriptions.]
+12-23 19:07:52.917 I/Zygote  (  335): Process 4384 exited due to signal 9 (Killed)
+12-23 19:07:52.933 I/am_proc_start(  521): [0,5268,10118,com.google.android.settings.intelligence,service,{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.routines.impl.ComputeNe
+12-23 19:07:52.991 I/am_wtf  (  521): [0,1046,com.android.settings,952745541,SystemServiceRegistry,No service published for: ethernet]
+12-23 19:07:53.203 I/am_proc_bound(  521): [0,5268,com.google.android.settings.intelligence]
+12-23 19:07:53.908 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=1
+12-23 19:07:53.969 I/KOMADO  ( 3471): KOMADO_LINE sent 1
+12-23 19:07:58.226 I/lowmemorykiller(  133): lmkd data connection established
+12-23 19:07:58.258 I/lowmemorykiller(  133): Using psi monitors for memory pressure detection
+12-23 19:07:58.258 I/lowmemorykiller(  133): Properties reinitilized
+12-23 19:07:58.258 I/lowmemorykiller( 5411): lmkd updated properties successfully
+12-23 19:07:58.258 I/lowmemorykiller(  133): lmkd data connection dropped
+12-23 19:07:58.258 I/lowmemorykiller(  133): closing lmkd data connection
+12-23 19:07:59.209 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=1
+12-23 19:07:59.247 I/KOMADO  ( 3471): KOMADO_LINE send stop (Stop)
+12-23 19:07:59.790 I/am_wtf  (  521): [0,521,system_server,-1,SettingsToPropertiesMapper,key=persist.device_config.storage_native_boot.transcode_compat_manifest value=com.yelp.android,0,com.yy.biu,0,com.groupme.android,0
+12-23 19:08:01.038 I/lowmemorykiller(  133): lmkd data connection established
+12-23 19:08:01.066 I/lowmemorykiller(  133): Using psi monitors for memory pressure detection
+12-23 19:08:01.066 I/lowmemorykiller(  133): Properties reinitilized
+12-23 19:08:01.066 I/lowmemorykiller( 5479): lmkd updated properties successfully
+12-23 19:08:01.066 I/lowmemorykiller(  133): lmkd data connection dropped
+12-23 19:08:01.066 I/lowmemorykiller(  133): closing lmkd data connection
+12-23 19:08:02.439 I/KOMADO  ( 3471): KOMADO_LINE take pick=true in=1 new=1
+12-23 19:08:02.728 I/KOMADO  ( 3471): KOMADO_LINE sent 2
+12-23 19:08:02.772 I/ActivityManager(  521): Process com.google.android.gms.persistent (pid 1422) has died: fg  BFGS
+12-23 19:08:02.773 I/am_proc_died(  521): [0,1422,com.google.android.gms.persistent,0,5]
+12-23 19:08:02.786 I/Zygote  (  335): Process 1422 exited due to signal 9 (Killed)
+12-23 19:08:02.797 I/Zygote  (  335): Process 1471 exited due to signal 9 (Killed)
+12-23 19:08:02.816 I/ActivityManager(  521): Process com.google.android.gms (pid 1471) has died: fg  BFGS
+12-23 19:08:02.816 I/am_proc_died(  521): [0,1471,com.google.android.gms,0,5]
+12-23 19:08:02.825 I/am_proc_start(  521): [0,5504,10131,com.google.android.gms.persistent,service,{com.google.android.gms/com.google.android.gms.chimera.PersistentBoundBrokerService}]
+12-23 19:08:02.858 I/am_proc_bound(  521): [0,5504,com.google.android.gms.persistent]
+12-23 19:08:02.933 I/am_proc_start(  521): [0,5525,10131,com.google.android.gms,content provider,{com.google.android.gms/com.google.android.gms.people.service.galprovider.PeopleGalProvider}]
+12-23 19:08:02.961 I/am_proc_bound(  521): [0,5525,com.google.android.gms]
+12-23 19:08:03.636 I/ActivityManager(  521): Process com.google.android.gms.ui (pid 4562) has died: fg  SVC 
+12-23 19:08:03.636 I/am_proc_died(  521): [0,4562,com.google.android.gms.ui,0,10]
+12-23 19:08:03.637 I/Zygote  (  335): Process 4562 exited due to signal 9 (Killed)
+12-23 19:08:04.643 I/am_proc_start(  521): [0,5748,10131,com.google.android.gms.ui,service,{com.google.android.gms/com.google.android.gms.chimera.UiIntentOperationService}]
+12-23 19:08:04.666 I/am_proc_bound(  521): [0,5748,com.google.android.gms.ui]
+12-23 19:08:16.478 I/KOMADO  ( 3471): KOMADO_LINE open talk
+12-23 19:08:31.745 I/ActivityManager(  521): Killing 3471:jp.kenji.komado2/u0a192 (adj 0): stop jp.kenji.komado2 due to from pid 6111
+12-23 19:08:31.747 I/am_kill (  521): [0,3471,jp.kenji.komado2,0,stop jp.kenji.komado2 due to from pid 6111]
+12-23 19:08:31.758 I/ActivityManager(  521): Killing 3648:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed
+12-23 19:08:31.758 I/am_kill (  521): [0,3648,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,0,isolated not needed]
+12-23 19:08:31.923 I/Zygote  (  335): Process 3471 exited due to signal 9 (Killed)
+12-23 19:08:32.014 I/Zygote  ( 1000): Process 3648 exited cleanly (0)
+12-23 19:08:32.022 I/am_proc_died(  521): [0,3648,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,0,10]
+12-23 19:08:32.050 I/am_wtf  (  521): [0,521,system_server,-1,NotificationListeners,unable to notify listener (removed): ManagedServiceInfo[component=ComponentInfo{jp.kenji.komado2/jp.kenji.komado2.NotiService},userid=0,
+12-23 19:08:32.119 I/am_proc_start(  521): [0,6116,10192,jp.kenji.komado2,service,{jp.kenji.komado2/jp.kenji.komado2.NotiService}]
+12-23 19:08:32.385 I/am_proc_bound(  521): [0,6116,jp.kenji.komado2]
+12-23 19:08:32.811 I/KOMADO  ( 6116): KOMADO_LINE connected
+12-23 19:08:34.192 I/KOMADO  ( 6116): KOMADO_LINE take pick=true in=1 new=1
+12-23 19:08:34.219 I/WebViewFactory( 6116): Loading com.google.android.webview version 113.0.5672.136 (code 567263637)
+12-23 19:08:34.755 I/KOMADO  ( 6116): KOMADO_LINE sent 1
+12-23 19:08:35.917 I/am_proc_start(  521): [0,6184,99001,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,,{jp.kenji.komado2/org.chromium.content.app.SandboxedProcessServi
+12-23 19:08:35.980 I/am_proc_bound(  521): [0,6184,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0]
+12-23 19:08:51.266 I/KOMADO  ( 6116): KOMADO_LINE take pick=true in=1 new=1
+12-23 19:08:51.801 I/KOMADO  ( 6116): KOMADO_LINE sent 1
+12-23 19:08:52.299 I/KOMADO  ( 6116): KOMADO_LINE take pick=false in=1 new=0
+12-23 19:08:59.511 I/KOMADO  ( 6116): KOMADO_LINE disconnected
+12-23 19:08:59.537 I/ActivityManager(  521): Killing 6116:jp.kenji.komado2/u0a192 (adj 0): stop jp.kenji.komado2 due to clear data
+12-23 19:08:59.538 I/am_kill (  521): [0,6116,jp.kenji.komado2,0,stop jp.kenji.komado2 due to clear data]
+12-23 19:08:59.540 I/ActivityManager(  521): Killing 6184:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i1 (adj 0): isolated not needed
+12-23 19:08:59.540 I/am_kill (  521): [0,6184,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,0,isolated not needed]
+12-23 19:08:59.603 I/Zygote  (  335): Process 6116 exited due to signal 9 (Killed)
+12-23 19:08:59.606 I/Zygote  ( 1000): Process 6184 exited due to signal 9 (Killed)
+12-23 19:08:59.641 I/am_proc_died(  521): [0,6184,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,0,10]
+12-23 19:09:01.259 I/Zygote  (  335): Process 2350 exited due to signal 9 (Killed)
+12-23 19:09:01.260 I/ActivityManager(  521): Process com.android.externalstorage (pid 2350) has died: cch+99 CEM 
+12-23 19:09:01.260 I/am_proc_died(  521): [0,2350,com.android.externalstorage,999,19]
