@@ -1,0 +1,33 @@
+【前】 版 versionName=3.2
+   入れた日       firstInstallTime=2026-12-23 18:50:39
+   設定 "[\"mascot=愛莉\",\"mascotMotion=愛莉_星空ドレス_\",\"mascotScale=1.4\",\"eco=false\",\"ecoMode=off\",\"試しの印=のこる\"]"
+   宿の覚え "のこる / tameshi=nokoru"
+   LINE の選び "[{\"id\":\"17a26f4b8c83fd95\",\"name\":\"見本花子\",\"group\":false,\"t\":1798051905382,\"on\":true}]"
+   LINE の箱 "上書きの前の文|はじめの文"
+   通知へのアクセス 1 重ねて表示 SYSTEM_ALERT_WINDOW: allow; time=+7s402ms ago (running) マイク android.permission.RECORD_AUDIO:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED] 通知を出す android.permission.POST_NOTIFICATIONS:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+12-23 18:51:52.729  3153  3153 I KOMADO  : KOMADO_LANTERN 1038 1056
+12-23 18:51:53.019  3153  3153 I KOMADO  : KOMADO_MASCOT 114 1451
+上書き Success
+何も押さなくても浮かび直したか: 動いている 1
+【あと】 版 versionName=3.4
+   入れた日       firstInstallTime=2026-12-23 18:50:39
+   設定 "[\"mascot=愛莉\",\"mascotMotion=愛莉_星空ドレス_\",\"mascotScale=1.4\",\"eco=false\",\"ecoMode=off\",\"試しの印=のこる\"]"
+   宿の覚え "のこる / tameshi=nokoru"
+   LINE の選び "[{\"id\":\"17a26f4b8c83fd95\",\"name\":\"見本花子\",\"group\":false,\"t\":1798051905382,\"on\":true}]"
+   LINE の箱 "上書きの前の文|はじめの文"
+   通知へのアクセス 1 重ねて表示 SYSTEM_ALERT_WINDOW: allow; time=+15s505ms ago (running) マイク android.permission.RECORD_AUDIO:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED] 通知を出す android.permission.POST_NOTIFICATIONS:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+12-23 18:52:26.778  6223  6223 I KOMADO  : KOMADO_MASCOT 965 1451
+12-23 18:52:26.778  6223  6223 I KOMADO  : KOMADO_MASCOT 965 1451
+あとから来た LINE "上書きのあとの文|上書きの前の文|はじめの文"
+🔔 ははじめ空 "{\"allowed\":true,\"apps\":[]}"
+指紋の様子 "none" / 節電 "{\"level\":100,\"charging\":true,\"on\":false}"
+落ちた数 0
+【もう1回開き直し】 版 versionName=3.4
+   入れた日       firstInstallTime=2026-12-23 18:50:39
+   設定 "[\"mascot=愛莉\",\"mascotMotion=愛莉_星空ドレス_\",\"mascotScale=1.4\",\"eco=false\",\"ecoMode=off\",\"試しの印=のこる\"]"
+   宿の覚え "のこる / tameshi=nokoru"
+   LINE の選び "[{\"id\":\"17a26f4b8c83fd95\",\"name\":\"見本花子\",\"group\":false,\"t\":1798051960045,\"on\":true}]"
+   LINE の箱 "上書きのあとの文|上書きの前の文|はじめの文"
+   通知へのアクセス 1 重ねて表示 SYSTEM_ALERT_WINDOW: allow; time=+45s918ms ago (running) マイク android.permission.RECORD_AUDIO:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED] 通知を出す android.permission.POST_NOTIFICATIONS:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+前の版には戻せないか: INSTALL_FAILED_VERSION_DOWNGRADE
+落ちた数 0
