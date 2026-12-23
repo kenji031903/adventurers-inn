@@ -1,3 +1,4 @@
+// 泡 版30（12-23）: 🎩・↩・🔊 を時刻の上に縦一列（同じ見た目）
 // 泡 版29（12-23）: けんじの泡に 既読・届いた・送信中 と、届いていない時の「もう一度送る」。だれの部屋でも ここの1か所（出し方の決めは 届き(様)）
 // 泡 版28（12-23 けんじ「読み込みもっと早くできたりする？」）: 置き場の分かる絵と本は、返事が届いた時（前の話は 見えた時）に 合図 書庫を先に で先に受け取っておく。届いた絵は札に小さく見せる（札の大きさは はじめから同じ。話がずれない）
 // 泡 版23（12-22 けんじ「愛莉とのやりとりで、もうしないで・今度からこうして、をルールに」）: 返事の中の【約束の候補: …】を 📜 約束に入れる の札に（押すと 約束 の塊が一覧に足す）
@@ -23,7 +24,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v29', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v30', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -320,12 +321,14 @@
     if (種 === '相手') {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'awa-声'; b.textContent = '🔊'; b.setAttribute('aria-label', 'もう一度読む');
       b.onclick = function () { var 読む文 = 本.textContent; 道具.声.止める(); 読み上げを追う(本); if (typeof o.声 === 'function') { try { o.声(読む文); } catch (e) { 道具.声.読む(読む文); } } else 道具.声.読む(読む文); 動かす(行, だれ, Math.min(20000, 1500 + 本.textContent.length * 130)); };
-      下.appendChild(b);
+      var 声ボ = b;
     }
     // 版15（12-21 ケンジ「メッセージにリプライ送れるように」）: ↩ を押すと、その言葉を引いて返す（欄の上に札が出る）
-    if (種 !== '知らせ' && typeof o.返信 === 'function') { var 返 = document.createElement('button'); 返.type = 'button'; 返.className = 'awa-返信'; 返.textContent = '↩'; 返.setAttribute('aria-label', 'この言葉に返信'); 返.onclick = function () { o.返信(だれ, 本.textContent); }; 下.appendChild(返); }
+    if (種 !== '知らせ' && typeof o.返信 === 'function') { var 返 = document.createElement('button'); 返.type = 'button'; 返.className = 'awa-返信'; 返.textContent = '↩'; 返.setAttribute('aria-label', 'この言葉に返信'); 返.onclick = function () { o.返信(だれ, 本.textContent); }; }
     // 版19（12-22 円卓をチャットに）: 🎩 を押すと、その言葉を円卓の会議の議題にする（借りる側が 円卓 を渡した時だけ）
-    if (種 !== '知らせ' && typeof o.円卓 === 'function') { var 卓 = document.createElement('button'); 卓.type = 'button'; 卓.className = 'awa-返信 awa-円卓'; 卓.textContent = '🎩'; 卓.title = '円卓にかける'; 卓.setAttribute('aria-label', 'この言葉を円卓の会議にかける'); 卓.onclick = function () { o.円卓(だれ, 本.textContent); }; var 前の = 下.lastElementChild; if (前の && 前の.classList.contains('awa-返信')) { var 組 = document.createElement('span'); 組.className = 'awa-押し組'; 下.replaceChild(組, 前の); 組.appendChild(前の); 組.appendChild(卓); } else 下.appendChild(卓); }
+    if (種 !== '知らせ' && typeof o.円卓 === 'function') { var 卓 = document.createElement('button'); 卓.type = 'button'; 卓.className = 'awa-返信 awa-円卓'; 卓.textContent = '🎩'; 卓.title = '円卓にかける'; 卓.setAttribute('aria-label', 'この言葉を円卓の会議にかける'); 卓.onclick = function () { o.円卓(だれ, 本.textContent); }; }
+    // 版30（12-23 けんじ「帽子ボタンとリプライボタンは縦に。音声ボタンの方を他2つに合わせて、縦一列で。時間の上のところね」）: 🎩・↩・🔊 は同じ見た目（丸なし）で、時刻の上に縦一列
+    var 押し列 = [卓, 返, 声ボ].filter(Boolean); if (押し列.length) { var 組 = document.createElement('span'); 組.className = 'awa-押し組'; 押し列.forEach(function (x) { 組.appendChild(x); }); 下.appendChild(組); }
     var 時 = document.createElement('span'); 時.className = 'awa-時'; 時.textContent = 時の字(o.時); 下.appendChild(時);
     if (種 === '知らせ') 泡.appendChild(下); else 並び.appendChild(下);
     // 版29（12-23 けんじ「考え始めた瞬間から既読を」「届いてなかったら既読がつかないとか、見分けられるように」）: けんじの泡の 時刻の上に小さく 送信中・届いた・既読。
