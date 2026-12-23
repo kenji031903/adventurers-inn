@@ -11,7 +11,7 @@ const 昔 = '/honkan/塊/個室/';
 const 曲 = ['耳かき_手前', '耳かき_奥', '寝息_声_v3_1', '寝息_声_v3_2', '寝息_声_v3_3', '寝息_すぅ_1', '寝息_すぅ_2', '寝息_すぅ_3', '寝息_ふぅ_1', '寝息_ふぅ_2', '寝息_ふぅ_3', 'ささやき', 'ささやき_左', '耳かきBGM_1', '吐息_短', '吐息_長', '寝息', '小声',
   '寝息_声_v2_1', '寝息_声_v2_2', '寝息_声_v2_3', '寝息_声_1周_1', '寝息_声_1周_2', '寝息_声_1周_3', '寝息_声_v4_そっと_1', '寝息_声_v4_そっと_2', '寝息_声_v4_そっと_3', '寝息_声_v4_ぬくもり_1', '寝息_声_v4_ぬくもり_2', '寝息_声_v4_ぬくもり_3', '寝息_声_v4_ゆったり_1', '寝息_声_v4_ゆったり_2', '寝息_声_v4_ゆったり_3'];
 const 絵 = ['bed', 'stage', 'box', 'sweets', 'seat', 'desk', 'chandelier'];
-export const 移す表 = Object.assign({ '秘密の部屋の言葉.json': 昔 + '個室.js' }, Object.fromEntries(絵.map(n => ['my_secret_' + n + '.webp', 昔 + '絵/my_secret_' + n + '.webp'])), Object.fromEntries(曲.map(n => [n + '.mp3', 昔 + '曲/' + n + '.mp3'])));
+export const 移す表 = Object.assign({}, Object.fromEntries(絵.map(n => ['my_secret_' + n + '.webp', 昔 + '絵/my_secret_' + n + '.webp'])), Object.fromEntries(曲.map(n => [n + '.mp3', 昔 + '曲/' + n + '.mp3'])), { '秘密の部屋の言葉.json': 昔 + '個室.js' }); // 言葉は取り出す計算が重いので、いちばん後に
 export function 名よいか(名) { return /^[^\/\\\u0000-\u001f]{1,60}\.(mp3|webm|mp4|webp|png|json)$/.test(名) && !/^\./.test(名); }
 function 型(名) { return 型表[名.split('.').pop()] || 'application/octet-stream'; }
 
@@ -75,7 +75,8 @@ export async function 少しずつ移す(env, 主) {
   if (移し終えた || Date.now() < 移し休み) return 0;
   const ある = new Set((await 主.himitsu({ する: '一覧' })).map(x => x[0])), まだ = Object.keys(移す表).filter(n => !ある.has(n));
   if (!まだ.length) { 移し終えた = true; return 0; }
-  try { for (const 名 of まだ.slice(0, 6)) await 一つ移す(env, 主, 名); } catch (e) { 移し休み = Date.now() + 1800e3; }
+  // 音の本数を先に6つ。読めないものは飛ばして次へ（前のほうで止まって、後ろが永く待たないように）
+  let 済 = 0; try { for (const 名 of まだ) { if (await 一つ移す(env, 主, 名)) 済++; if (済 >= 6 || /\.json$/.test(名)) break; } } catch (e) { 移し休み = Date.now() + 1800e3; }
   return まだ.length;
 }
 
