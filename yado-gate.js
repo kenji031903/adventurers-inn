@@ -198,8 +198,9 @@ export class YadoKura extends DurableObject {
   // 12-22 夜: 門が宿（GAS）を呼んだ数（今日・日本の日付）。手元の覚えだけ（倉が眠ると0から。目安）
   yobi_tasu(束) {
     const d = 枠の日(); // 12-23: Cloudflare の枠と同じ日（0:00 UTC）
-    if (!this.呼び || this.呼び.日 !== d) this.呼び = { 日: d, 計: 0, 種: {}, 始め: Date.now(), 門: 0, 門種: {} };
-    this.呼び.計 += +束.n || 0; this.呼び.門 += +束.門 || 0;
+    if (!this.呼び || this.呼び.日 !== d) this.呼び = { 日: d, 計: 0, 種: {}, 始め: Date.now(), 門: 0, 門種: {}, 倉: 0, 倉種: {} };
+    this.呼び.計 += +束.n || 0; this.呼び.門 += +束.門 || 0; this.呼び.倉 = (this.呼び.倉 || 0) + (+束.倉 || 0); if (!this.呼び.倉種) this.呼び.倉種 = {};
+    for (const k of Object.keys(束.倉種 || {}).slice(0, 80)) this.呼び.倉種[k] = (this.呼び.倉種[k] || 0) + (+束.倉種[k] || 0);
     for (const k of Object.keys(束.門種 || {}).slice(0, 40)) this.呼び.門種[k] = (this.呼び.門種[k] || 0) + (+束.門種[k] || 0);
     for (const k of Object.keys(束.種 || {}).slice(0, 200)) this.呼び.種[k] = (this.呼び.種[k] || 0) + (+束.種[k] || 0);
     return this.呼び.計;
@@ -247,7 +248,7 @@ export class YadoKura extends DurableObject {
     const y = this.呼び || { 計: 0, 種: {} }; let a = null; try { a = this.ai({}); } catch (e) { a = null; }
     let k = null; try { k = this.kazu(this.わたし(), 枠の日(), 0); } catch (e) { k = null; }
     const 合計 = k ? k.計 : this.合計見込み();
-    return { 門のAI: a, 日: 枠の日(), 書いた行: 合計, 倉ごと: k ? k.各 : null, この倉: this.数.書, 読んだ行: this.数.読, 内わけ: this.数.種, 段: this.段(), 節約: this.節約(), 枠切れ: !!(this.枠切れ && Date.now() - this.枠切れ < 600e3), 宿を呼んだ: y.計, 呼んだ内わけ: y.種, 門を呼んだ: y.門 || 0, 門の内わけ: y.門種 || {}, 数え始め: y.始め || 0 };
+    return { 門のAI: a, 日: 枠の日(), 書いた行: 合計, 倉ごと: k ? k.各 : null, この倉: this.数.書, 読んだ行: this.数.読, 内わけ: this.数.種, 段: this.段(), 節約: this.節約(), 枠切れ: !!(this.枠切れ && Date.now() - this.枠切れ < 600e3), 宿を呼んだ: y.計, 呼んだ内わけ: y.種, 門を呼んだ: y.門 || 0, 門の内わけ: y.門種 || {}, 倉を呼んだ: y.倉 || 0, 倉の呼びの内わけ: Object.fromEntries(Object.entries(y.倉種 || {}).sort((a, b) => b[1] - a[1]).slice(0, 8)), 数え始め: y.始め || 0 };
   }
   時々(名, fn, 間) { const 今 = Date.now(); if (今 - (this.片[名] || 0) < (間 || 3600e3)) return; this.片[名] = 今; try { fn(); } catch (e) { } }
   // 12-19 答えの帳: 進捗で答えた・中止にした質問の鍵（同じ鍵は1回だけ＝先の答えを残す）。30日・2000件まで
@@ -437,23 +438,29 @@ export class YadoKura extends DurableObject {
 function 同じ中身(a, b) {
   try { const x = a instanceof ArrayBuffer ? new Uint8Array(a) : ArrayBuffer.isView(a) ? new Uint8Array(a.buffer, a.byteOffset, a.byteLength) : new TextEncoder().encode(String(a)); const y = b instanceof ArrayBuffer ? new Uint8Array(b) : ArrayBuffer.isView(b) ? new Uint8Array(b.buffer, b.byteOffset, b.byteLength) : new TextEncoder().encode(String(b)); if (x.length !== y.length) return false; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false; return true; } catch (e) { return false; }
 }
-function 倉(env) { return env.KURA.get(env.KURA.idFromName('宿の倉')); }
-function 絵の倉(env) { return env.KURA.get(env.KURA.idFromName('絵の倉')); }
+// 12-23 9時すぎ: 門から倉への呼び出し（Durable Object の無料は1日10万回）も数える。stub の口を1回呼ぶたびに1つ（目安。倉どうしの呼び出しは数えない）
+function 数える倉(stub, 名) {
+  return new Proxy(stub, { get(t, p) { const v = t[p]; if (typeof p !== 'string' || p === 'then' || typeof v !== 'function') return v; return (...a) => { 呼んだ.倉++; const k = 名 + '.' + p; 呼んだ.倉種[k] = (呼んだ.倉種[k] || 0) + 1; return t[p](...a); }; } });
+}
+function 倉を取る(env, 名) { return 数える倉(env.KURA.get(env.KURA.idFromName(名)), 名); }
+function 倉(env) { return 倉を取る(env, '宿の倉'); }
+function 絵の倉(env) { return 倉を取る(env, '絵の倉'); }
 const 発信の回 = '2-57/5 * * * *'; // wrangler.jsonc の crons の2つ目と同じ字にする
-function 発信の倉(env) { return env.KURA.get(env.KURA.idFromName('発信の倉')); }
-function 秘密の倉(env) { return env.KURA.get(env.KURA.idFromName('秘密の倉')); }
-function 株の倉(env) { return env.KURA.get(env.KURA.idFromName('株の倉')); }
-function LINEの倉(env) { return env.KURA.get(env.KURA.idFromName('LINEの倉')); }
+function 発信の倉(env) { return 倉を取る(env, '発信の倉'); }
+function 秘密の倉(env) { return 倉を取る(env, '秘密の倉'); }
+function 株の倉(env) { return 倉を取る(env, '株の倉'); }
+function LINEの倉(env) { return 倉を取る(env, 'LINEの倉'); }
 async function 印(文) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(文))); return Array.from(h.slice(0, 12), b => b.toString(16).padStart(2, '0')).join(''); }
 function 空か(体) { const t = String(体 || '').trim(); return !t || t === 'null' || t === '{}'; }
 // 宿（GAS）を呼ぶ。データは画面から来た JSON の文字のまま入れる（大きな写真でも読み直さない）
 // 12-22 夜（ケンジ「宿のチャットが動かない」・本館とつながらない（その他））: Google の UrlFetch は1つのアカウントで1日2万回まで。
 //   門から宿（GAS）を呼ぶたびに数える（JSONの口 は ほぼ毎回 本館を UrlFetch で呼ぶ）。数は この門の中で貯めて、30秒に1回 倉の手元の覚えへ（倉の書きこみは増やさない）
-const 呼んだ = { n: 0, 種: {}, 前: 0, 門: 0, 門種: {} }; // 12-23: 門が受けた呼び出しの数も（Workers の無料は1日10万回・倉への呼び出しも1日10万回）。手元の覚えをまとめて送る
+const 呼んだ = { n: 0, 種: {}, 前: 0, 門: 0, 門種: {}, 倉: 0, 倉種: {} }; // 12-23: 門が受けた呼び出しの数も（Workers の無料は1日10万回・倉への呼び出しも1日10万回）。手元の覚えをまとめて送る
 function 呼びを数える(組) { 呼んだ.n++; 呼んだ.種[組] = (呼んだ.種[組] || 0) + 1; }
 function 呼びを送る(env, ctx, 急ぐ) {
-  if (!env.KURA || (!呼んだ.n && !呼んだ.門) || (!急ぐ && Date.now() - 呼んだ.前 < 120e3)) return;
-  const 束 = { n: 呼んだ.n, 種: 呼んだ.種, 門: 呼んだ.門, 門種: 呼んだ.門種 }; 呼んだ.n = 0; 呼んだ.種 = {}; 呼んだ.門 = 0; 呼んだ.門種 = {}; 呼んだ.前 = Date.now();
+  if (!env.KURA || (!呼んだ.n && !呼んだ.門 && !呼んだ.倉) || (!急ぐ && Date.now() - 呼んだ.前 < 120e3)) return;
+  const 束 = { n: 呼んだ.n, 種: 呼んだ.種, 門: 呼んだ.門, 門種: 呼んだ.門種, 倉: 呼んだ.倉 + 1, 倉種: 呼んだ.倉種 }; 呼んだ.n = 0; 呼んだ.種 = {}; 呼んだ.門 = 0; 呼んだ.門種 = {}; 呼んだ.倉 = 0; 呼んだ.倉種 = {}; 呼んだ.前 = Date.now(); // 倉 +1 = この送る呼び出しの分
+  if (束.倉種) 束.倉種['宿の倉.yobi_tasu'] = (束.倉種['宿の倉.yobi_tasu'] || 0) + 1;
   ctx.waitUntil(Promise.resolve().then(() => 倉(env).yobi_tasu(束)).catch(() => { }));
 }
 async function 宿を呼ぶ(env, 口, 塊, する, データ文, AI) {
