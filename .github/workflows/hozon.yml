@@ -8,7 +8,7 @@ permissions:
 concurrency: { group: hozon, cancel-in-progress: true }
 jobs:
   gamen:
-    strategy: { fail-fast: false, matrix: { ban: [a, b, c, d] } }
+    strategy: { fail-fast: false, matrix: { ban: [a, b, c, d, e] } }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -16,15 +16,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: |
-          mkdir -p out /tmp/pw; (cd /tmp/pw && npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1.63.0 >/dev/null 2>&1); sudo apt-get install -yq fonts-noto-cjk fonts-noto-color-emoji >/dev/null 2>&1
+          set +e; mkdir -p out /tmp/pw; (cd /tmp/pw && npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1.63.0 >/dev/null 2>&1); sudo apt-get install -yq fonts-noto-cjk fonts-noto-color-emoji >/dev/null 2>&1
           export NODE_PATH=/tmp/pw/node_modules CHROMIUM=$(which google-chrome); cd chat-koe/試し; O=../../out
           hashiru() { n=$1; shift; timeout 900 node "$@" > "$O/$n.txt" 2>&1; echo "終わり $?" >> "$O/$n.txt"; }
           case ${{ matrix.ban }} in
             a) hashiru 保存_390 保存の試し.js $O 390 ;;
-            b) hashiru 保存_330 保存の試し.js $O 330; hashiru 保存_1280 保存の試し.js $O 1280 ;;
+            b) hashiru 保存_1280 保存の試し.js $O 1280 ;;
+            e) hashiru 保存_330 保存の試し.js $O 330 ;;
             c) hashiru 構文 構文の試し.js; hashiru リンク_390 保管庫のリンクの試し.js - 390; hashiru 絵 絵の試し.js; hashiru 通し 通しの試し.js ;;
             d) hashiru 写真と動画 写真と動画の試し.js; hashiru 泡 書庫の表紙の試し.js; hashiru 窓 最低限の試し.js - 窓 ;;
-          esac; true
+          esac; exit 0
       - name: 枝に置く
         if: always()
         run: |
