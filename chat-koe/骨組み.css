@@ -1713,7 +1713,7 @@ button.awa-顔:focus-visible{outline:2px solid var(--差し色);outline-offset:2
 .bk-空{font-size:14px;color:var(--薄い文字);padding:4px;line-height:1.6}
 .bk-議題の全文[hidden],.bk-空[hidden],.bk-巻物[hidden]{display:none}
 .bk-札,.bk-巻物{border-radius:10px;padding:8px 12px 10px;border:1px solid var(--枠);border-top:5px solid var(--bk-色);background:var(--面);font-size:16px;line-height:1.65;min-width:0}
-.bk-札[data-待ち] .bk-札の字{color:var(--薄い文字)}
+.bk-札[data-待ち] .bk-札の字,.bk-札[data-休み] .bk-札の字{color:var(--薄い文字)}
 .bk-札の上{display:flex;align-items:center;gap:6px;min-height:32px;margin-bottom:2px;font-size:13px;font-weight:700}
 .bk-札の名{margin-left:auto;color:var(--薄い文字)}
 .bk-読む{border:0;background:none;min-width:40px;height:36px;margin:-2px -8px -2px 0;padding:0;font-size:16px;cursor:pointer}

@@ -15,7 +15,7 @@
 //   ・倉は Cloudflare の中だけ（中身はケンジの宿の返事と同じ。外へは出さない）。1つ 1.9MB を超える返事は写さない
 import { DurableObject } from 'cloudflare:workers';
 import { LINEの帳 } from './yado-line.js'; // 12-22 選んだ人の LINE（/_line）。中身は yado-line.js だけが知っている
-import { 招待の口, 招待の帳 } from './yado-shoutai.js'; // 12-23 招待したAI（/_shoutai）
+import { 招待の口, 招待の帳, 人のことらしい } from './yado-shoutai.js'; // 12-23 招待したAI（/_shoutai）
 import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（/_shirabe）
 import { 日々の口で } from './yado-hibi.js'; // 12-22 毎日使う道具は 前の宿を通さず 新しい口へ（住所が入るまでは何も変わらない）
 import { 絵の口, 絵の帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
@@ -521,7 +521,7 @@ function AIの額(u) { u = u || {}; return ((+u.input_tokens || 0) + (+u.cache_c
 //   今の話か前の話にあれば Gemini には送らず、今までどおり Claude（ANTHROPIC_KEY）で返す。前の話もヒナタの窓の分だけ（画面がそう送る）
 //   お金のかかる設定はしない（課金の設定は鍵の側にも宿の側にも無い）。1日 ジェミニの日の上限 回まで。だめなら Claude → 今の道
 const ジェミニの型 = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'], ジェミニの日の上限 = 200;
-const 人のことらしい = /利用者|ご利用|要介護|要支援|介護度|介護保険|ケアマネ|ケアプラン|包括|担当者会議|サ担|ご本人|ご家族|家族さん|主治医|入院|退院|診断|認知症|病名|服薬|処方|生年月日|住所|丁目|番地|電話|携帯|\d{2,4}[-ー－]\d{2,4}[-ー－]\d{3,4}|〒|LINE|ライン|様(?![々子])/;
+// 人のことらしい（見分けの言葉）は yado-shoutai.js の1か所（ヒナタの Gemini と、招待したAIの円卓が同じ物を使う）
 const ジェミニの控え = { 日: '', 数: 0 }, ジェミニの控えの上限 = 60; // 倉が止まっている間だけ使う数（この門が起きている間）
 function ジェミニの控えで数える() { const 日 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); if (ジェミニの控え.日 !== 日) { ジェミニの控え.日 = 日; ジェミニの控え.数 = 0; } return ++ジェミニの控え.数 <= ジェミニの控えの上限 ? { ok: true } : { ok: false, わけ: 'ヒナタ（Gemini）は今日はもう話しすぎ' }; }
 function ジェミニに送ってよいか(文々) { return !文々.some(t => 人のことらしい.test(String(t || ''))); }
