@@ -49,6 +49,7 @@ const 絵 = fs.readFileSync(path.join(根, 'apple-touch-icon.png')).toString('ba
     await 書庫へ(); if (await 顔() !== '最近') await 書庫へ(); v = await 名々('.sk-横札'); 見る(N + '書きかけの紙が、表紙の上に出る（中身の頭も）', v.length === 1 && await p.evaluate(() => /手袋を忘れない/.test(document.querySelector('.sk-横札').textContent)), v); 見る(N + '名前を決めていない紙は、はじめの行が名前になる', v[0] === '冬の旅', v); await 写す('5書きかけ');
     await 押す('.sk-横札 .sk-札'); 見る(N + '押すと、その紙の続きから', await p.evaluate(() => /手袋を忘れない/.test(document.querySelector('.ik-本').textContent)));
     await 書庫へ(); await 押す('.sk-作る'); await p.waitForTimeout(400); await 押す('.部-選びの品', '下書き'); await p.waitForTimeout(500); 見る(N + '新しく作る → 下書きをお願いする: 頼む欄が開く', await p.evaluate(() => { const t = document.querySelector('.ik-頼 textarea'); return !!t && !!t.offsetParent; }));
+    for (const [名, 字] of [['表を作る', '一つめ'], ['スライドを作る', '1枚目の題']]) { await 書庫へ(); await 押す('.sk-作る'); await p.waitForTimeout(400); await 押す('.部-選びの品', 名); await p.waitForTimeout(700); 見る(N + '新しく作る → ' + 名 + ': 形の入った紙が開く', await p.evaluate(t => document.querySelector('.ik-本').textContent.includes(t), 字)); await 写す('6' + 名); }
     // 索引が読めない・棚が読めない
     門.索引 = '止'; await 書庫へ(); if (await 顔() !== '最近') await 書庫へ(); await 押す('.sk button[title="読み直す"]'); v = await 名々('.sk-札たち'); 見る(N + '索引が読めなくても、いちばん上の棚の新しい紙は出る', v[0] === '見本の絵.png' && v.includes('いちばん上の本.md'), v);
     門.棚止 = true; await 押す('.sk button[title="読み直す"]'); v = await p.evaluate(() => document.querySelector('.sk-紙').textContent); 見る(N + '全部読めない時は「無い」と言わず、前のカードを残す', !/まだ新しい紙はない/.test(v) && /見本の絵/.test(v), v.slice(0, 200));

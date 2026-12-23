@@ -414,11 +414,13 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
     var n = P.印.length, ぶ = P.頼み.reduce(function (a, r) { return a + (r.ぶ ? r.ぶ.length : 0); }, 0); 直し列.hidden = !n && !ぶ; 直し字.textContent = '✏ 直し ' + n + 'か所' + (ぶ ? '・入れてない案 ' + ぶ : '');
   }
   function ほか() {
-    var P = 紙, 品 = [{ 名: 'Googleドキュメントに書き出す', 字: '📄' }].concat(P.書出 ? [{ 名: '前に書き出した物を開く', 字: '🔗' }] : []).concat([{ 名: '全部写す', 字: '📋' }, { 名: '受け渡し箱に置く', 字: '📥' }, { 名: '名前を変える', 字: '🏷' }]);
+    var P = 紙, 品 = [{ 名: 'Googleドキュメントに書き出す', 字: '📄' }, { 名: 'スプレッドシートに書き出す', 字: '📊' }, { 名: 'スライドに書き出す', 字: '🎬' }].concat(P.書出 ? [{ 名: '前に書き出した物を開く', 字: '🔗' }] : []).concat([{ 名: '全部写す', 字: '📋' }, { 名: '受け渡し箱に置く', 字: '📥' }, { 名: '名前を変える', 字: '🏷' }]);
     if (P.所 && 設.書ける && P.控え) 品.push({ 名: '書庫をしまう前の形に戻す', 字: '↩' });
     品.push({ 名: '話し終わりを待つ長さ: ' + 蔵.読む('話し終わり', 'ふつう'), 字: '👂' }, { 名: 蔵.読む('声で返す', true) !== false ? '返事を声で読むのをやめる' : '話している時は返事を声で読む', 字: '🔊' }, { 名: 'この紙を片づける', 字: '🗑' });
     部.選ぶ札(他ボ, { 題: 'この紙を…', 候補: 品, 選んだ: function (n) {
-      if (n === 'Googleドキュメントに書き出す') 書き出す(P);
+      if (n === 'Googleドキュメントに書き出す') 書き出す(P, 'ド');
+      else if (n === 'スプレッドシートに書き出す') 書き出す(P, '表');
+      else if (n === 'スライドに書き出す') 書き出す(P, 'ス');
       else if (n === '前に書き出した物を開く') 道具.小窓.外で開く(P.書出.url);
       else if (n === '全部写す') { Promise.resolve(道具.小窓.写す(P.文)).then(function (ok) { 道具.知らせ.出す(ok === false ? '写せなかったよ' : '全部写したよ。貼りつけできるよ'); }, function () { 道具.知らせ.出す('写せなかったよ'); }); }
       else if (n === '受け渡し箱に置く') { var 名 = P.名.replace(/\.md$/i, '') + '_直した形_' + 時刻(Date.now()).replace(/[/: ]/g, '') + '.md'; 道具.口.呼ぶ(道具.道.受け渡し箱に置く, { 文: P.文, 名前: 名 }, { ms: 60000 }).then(function (r) { if (!r || r.無 || r.まちがい) throw r || {}; 道具.知らせ.出す('受け渡し箱に「' + (r.名前 || 名) + '」を置いたよ'); }).catch(function (e) { 道具.知らせ.出す('置けなかったよ（' + わけ(e) + '）'); }); }
@@ -429,29 +431,33 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
       else if (n === 'この紙を片づける') { if (!confirm('「' + P.名 + '」を、この端末から片づける？' + (P.所 ? '（書庫の本はそのまま）' : '（元には戻せないよ）'))) return; 片づける(P); }
     } });
   }
-  // ================= Google ドキュメントへ書き出す（いつも新しい1枚を作る。紙はこのまま・共有は付けない）
-  //   ① 宿のサーバーに ドキュメントを作る口があれば、本物の Google ドキュメントに。② まだ無ければ Word の形（.docx）で受け渡し箱に置き、Google ドキュメントで開く（見出し・箇条・表は同じ）
-  var 書き中 = false;
-  function 書き出す(P) {
+  // ================= Google のドキュメント・スプレッドシート・スライドへ書き出す（いつも新しい1つを作る。紙はこのまま・共有は付けない）
+  //   ① 宿のサーバーに作る口があれば、本物の Google の形に。② まだ無ければ Office の形（.docx .xlsx .pptx）で受け渡し箱に置き、Google のアプリで開く（中身は同じ）
+  var 書き中 = false, 書き先 = {
+    ド: { 名: 'Google ドキュメント', 絵: '📄', 尾: '.docx', 型: 'wordprocessingml.document', 所: 'document', 組む: 'docx' },
+    表: { 名: 'Google スプレッドシート', 絵: '📊', 尾: '.xlsx', 型: 'spreadsheetml.sheet', 所: 'spreadsheets', 組む: 'xlsx' },
+    ス: { 名: 'Google スライド', 絵: '🎬', 尾: '.pptx', 型: 'presentationml.presentation', 所: 'presentation', 組む: 'pptx' } };
+  function 書き出す(P, 種) {
+    var 先 = 書き先[種 = 書き先[種] ? 種 : 'ド'];
     if (!P || 書き中) return; if (編集 && P === 紙) 編集を閉じる(); if (!P.文.trim()) { 道具.知らせ.出す('まだ何も書いてないよ'); return; }
-    書き中 = true; 出し字.textContent = '📄 Google ドキュメントに書き出しているよ…'; 開くボ.hidden = true; 出し列.hidden = false;
-    var 題 = P.名.replace(/\.md$/i, '').trim() || '紙';
-    (window.書き出し ? Promise.resolve() : 設.一つ読む('塊/書き出し.js')).then(function () {
-      var 段 = window.書き出し.段々に(P.文, 芯);
-      if (Date.now() - (+蔵.読む('ドキュメントの口なし', 0) || 0) < 6 * 36e5) return 箱へ(段);
-      return 道具.口.呼ぶ(道具.道.文書をドキュメントに, { 題: 題, 段: 段 }, { ms: 60000, 一度だけ: true }).then(function (r) {
-        if (r && !r.無 && !r.まちがい && /^https:\/\/docs\.google\.com\/document\/d\/[\w-]+\/edit$/.test(String(r.url))) return { url: r.url, 種: 'ド', 名: 題 };
-        if (r && r.道がない) 蔵.書く('ドキュメントの口なし', Date.now()); return 箱へ(段);
+    書き中 = true; 出し字.textContent = 先.絵 + ' ' + 先.名 + 'に書き出しているよ…'; 開くボ.hidden = true; 出し列.hidden = false;
+    var 題 = P.名.replace(/\.md$/i, '').trim() || '紙', 住所 = new RegExp('^https://docs\\.google\\.com/' + 先.所 + '/d/[\\w-]+/edit$'), 口なし = 種 === 'ド' ? 'ドキュメントの口なし' : '表の口なし';
+    (window.書き出し && window.書き出し.pptx ? Promise.resolve() : 設.一つ読む('塊/書き出し.js')).then(function () {
+      var 段 = window.書き出し.段々に(P.文, 芯), 束 = 種 === 'ド' ? '' : window.書き出し.b64に(window.書き出し[先.組む](段));
+      if (Date.now() - (+蔵.読む(口なし, 0) || 0) < 1 * 36e5) return 箱へ(段);
+      return (種 === 'ド' ? 道具.口.呼ぶ(道具.道.文書をドキュメントに, { 題: 題, 段: 段 }, { ms: 60000, 一度だけ: true }) : 道具.口.呼ぶ(道具.道.文書を表かスライドに, { 題: 題, 種: 種 === '表' ? '表' : 'スライド', b64: 束 }, { ms: 90000, 一度だけ: true })).then(function (r) {
+        if (r && !r.無 && !r.まちがい && 住所.test(String(r.url))) return { url: r.url, 種: 種, 名: 題 };
+        if (r && r.道がない) 蔵.書く(口なし, Date.now()); return 箱へ(段);
       }, function () { return 箱へ(段); });
     }).then(function (o) {
-      書き中 = false; P.書出 = { url: o.url, 種: o.種, 時: Date.now() }; 覚える(P); if (P !== 紙) { 道具.知らせ.出す('📄 「' + 短く(題, 14) + '」を書き出したよ'); return; }
-      出し字.textContent = o.種 === 'ド' ? '📄 Google ドキュメントにできたよ。ドライブの「いっしょに書く」に入れたよ' : '📄 書き出せたよ。「' + o.名 + '」で受け渡し箱に入れたよ。Google ドキュメントで開けるよ'; 開くボ.hidden = false; 出し列.hidden = false;
-    }).catch(function (e) { 書き中 = false; 出し字.textContent = '📄 書き出せなかったよ（' + わけ(e) + '）。紙はここに残ってるよ'; 開くボ.hidden = true; 出し列.hidden = P !== 紙; if (P !== 紙) 道具.知らせ.出す(出し字.textContent); });
+      書き中 = false; P.書出 = { url: o.url, 種: o.種, 時: Date.now() }; 覚える(P); if (P !== 紙) { 道具.知らせ.出す(先.絵 + ' 「' + 短く(題, 14) + '」を書き出したよ'); return; }
+      出し字.textContent = o.種 !== '箱' ? 先.絵 + ' ' + 先.名 + 'にできたよ。ドライブの「いっしょに書く」に入れたよ' : 先.絵 + ' 書き出せたよ。「' + o.名 + '」で受け渡し箱に入れたよ。' + 先.名 + 'で開けるよ'; 開くボ.title = 先.名 + 'で開く'; 開くボ.hidden = false; 出し列.hidden = false;
+    }).catch(function (e) { 書き中 = false; 出し字.textContent = 先.絵 + ' 書き出せなかったよ（' + わけ(e) + '）。紙はここに残ってるよ'; 開くボ.hidden = true; 出し列.hidden = P !== 紙; if (P !== 紙) 道具.知らせ.出す(出し字.textContent); });
     function 箱へ(段) {
-      var 名 = 題.replace(/[\/:*?"<>|\s]+/g, '_').slice(0, 60) + '.docx';
-      return 道具.口.呼ぶ(道具.道.受け渡し箱に置く, { 名前: 名, 型: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', b64: window.書き出し.b64に(window.書き出し.docx(段)) }, { ms: 60000, 一度だけ: true }).then(function (r) {
+      var 名 = 題.replace(/[\/:*?"<>|\s]+/g, '_').slice(0, 60) + 先.尾, 探す = function (n) { return 'https://drive.google.com/drive/search?q=' + encodeURIComponent(n); };
+      return 道具.口.呼ぶ(道具.道.受け渡し箱に置く, { 名前: 名, 型: 'application/vnd.openxmlformats-officedocument.' + 先.型, b64: window.書き出し.b64に(window.書き出し[先.組む](段)) }, { ms: 60000, 一度だけ: true }).then(function (r) {
         if (!r || r.無 || r.まちがい) throw r || {}; var 置 = r.名前 || 名;
-        return 道具.口.呼ぶ(道具.道.受け渡し箱, {}, { ms: 60000 }).then(function (l) { var x = ((l && l.品) || []).filter(function (y) { return y.名前 === 置 && /^[\w-]{10,}$/.test(String(y.id)); })[0]; return { url: x ? 'https://docs.google.com/document/d/' + x.id + '/edit' : 'https://drive.google.com/drive/search?q=' + encodeURIComponent(置), 種: '箱', 名: 置 }; }, function () { return { url: 'https://drive.google.com/drive/search?q=' + encodeURIComponent(置), 種: '箱', 名: 置 }; });
+        return 道具.口.呼ぶ(道具.道.受け渡し箱, {}, { ms: 60000 }).then(function (l) { var x = ((l && l.品) || []).filter(function (y) { return y.名前 === 置 && /^[\w-]{10,}$/.test(String(y.id)); })[0]; return { url: x ? 'https://docs.google.com/' + 先.所 + '/d/' + x.id + '/edit' : 探す(置), 種: '箱', 名: 置 }; }, function () { return { url: 探す(置), 種: '箱', 名: 置 }; });
       });
     }
   }
@@ -544,12 +550,16 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   function 下書きを置く(d) { var x = d.紙, P = 取る(x.id); if (!P) { P = 新しい紙(String(x.題 || '下書き').slice(0, 60), String(x.文), null); P.id = x.id; P.前[0].わけ = '下書きのはじめの形'; 置く(P); if (!紙 && 見えてる) 棚を見せる(); } return P; }
   function 下書きを開く(d) { var P = 下書きを置く(d); if (P === 紙) return; if (紙) { 編集を閉じる(true); 話を止める(false); 覚える(紙); } 紙を出す(P); }
   function 白い紙() { var P = 新しい紙('新しい紙 ' + 時刻(Date.now()), '', null); P.仮名 = true; 置く(P); 紙を出す(P); 編集を開く(0, 0); }
+  // 表・スライドの紙: 形だけ入った紙。直しは いつもどおり（自分で・話して）。書き出すと そのまま 表・スライドになる
+  var ひな形 = { 表: ['新しい表', '# 新しい表\n\n| 品 | 数 | メモ |\n|---|---|---|\n| 一つめ | 1 |  |\n| 二つめ | 2 |  |\n'], スライド: ['新しいスライド', '# 新しいスライド\n\nここに ひとこと\n\n## 1枚目の題\n\n- 言いたいこと\n- もう一つ\n\n## 2枚目の題\n\n- 見出し（##）ごとに1枚になるよ\n'] };
+  function 形の紙(種) { var h = ひな形[種], P = 新しい紙(h[0] + ' ' + 時刻(Date.now()), h[1], null); P.仮名 = true; P.前[0].わけ = 'はじめの形'; 置く(P); 紙を出す(P); 道具.知らせ.出す(種 === '表' ? '下の欄で「旅の費用の表にして」のように頼めるよ。できたら ⋯ から スプレッドシートに' : '下の欄で「〇〇の紹介にして」のように頼めるよ。できたら ⋯ から スライドに'); }
   function 仮の名を付ける(P) { // 名前を決めていない紙は、はじめの行を名前に（⋯ で名前を変えたら そのまま）
     if (!P || !P.仮名) return; var l = P.文.split('\n').map(function (x) { return x.replace(/^\s*(#{1,6}\s+|[-*+]\s+(\[.\]\s*)?|\d+[.)]\s+|>\s*)/, '').replace(/[*`=~]{1,2}/g, '').trim(); }).filter(Boolean)[0]; if (l) P.名 = l.slice(0, 40);
   }
   function 紙を出して(d) { // 書庫の表紙から: {id} か {新しく: '紙' | '頼み'}
     if (紙) { 編集を閉じる(true); 話を止める(false); 覚える(紙); }
     if (d.新しく === '紙') 白い紙();
+    else if (ひな形[d.新しく]) 形の紙(d.新しく);
     else if (d.新しく === '頼み') { 頼み開く = true; 棚を見せる(); var t = 棚面.querySelector('.ik-頼 textarea'); if (t) t.focus(); }
     else { var P = d.id && 取る(String(d.id)); if (P) 紙を出す(P); else { 棚を見せる(); 道具.知らせ.出す('その紙は、もうこの端末に無いよ'); } }
   }

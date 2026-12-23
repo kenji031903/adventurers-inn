@@ -21,5 +21,13 @@ const li = t => 体.find(x => x.型 === 'li' && x.文 === t); 見る('番号は�
 見る('太字とリンクが字の所だけに付く', JSON.stringify(体[0].太) === '[[4,7,true]]' && li('札幌 地図').先[0][2] === 'https://example.com/a' && li('札幌 地図').先[0][0] === 3 && 体.find(x => x.型 === '表').c[0][0].全太 === true, [体[0].太, li('札幌 地図').先]);
 w.呼ぶ({ 題: 'もう1枚', 段 }); 見る('2回目は新しい1枚・棚は1つのまま', Object.keys(w.物).length === 2 && w.枝.length === 1, w.物);
 w = 世界(); 見る('中身が無い時は何も作らない', w.呼ぶ({ 題: 'x', 段: [] }).無 === true && !Object.keys(w.物).length); w = 世界(true); r = w.呼ぶ({ 題: 'x', 段 }); 見る('途中で止まったら、わけを返して 書きかけだけ片づける', r.無 && /こわれた/.test(r.わけ) && w.物.doc1.捨, r);
+{ // 表・スライド: Google の形に変えて置いてもらう頼みの形
+  const 送 = [], 作 = (番, 返型) => vm.createContext({ JSON, Math, String, Array, Object, honkanText_: (s, n) => String(s == null ? '' : s).trim().slice(0, n), honkanSub_: () => ({ getId: () => 'TANA' }), ScriptApp: { getOAuthToken: () => 'x' }, DriveApp: { getRootFolder: () => ({}) }, Utilities: { getUuid: () => 'a-b', newBlob: s => ({ getBytes: () => [...Buffer.from(s)] }), base64Decode: s => [...Buffer.from(s, 'base64')] }, UrlFetchApp: { fetch: (u, o) => { 送.push([u, o]); return { getResponseCode: () => 番, getContentText: () => JSON.stringify({ id: 'GID1234567890', mimeType: 返型 }) }; } } });
+  for (const [種, 組む, 型, 所] of [['表', 'xlsx', 'spreadsheet', 'spreadsheets'], ['スライド', 'pptx', 'presentation', 'presentation']]) {
+    const c = 作(200, 'application/vnd.google-apps.' + 型); vm.runInContext(源, c); const 中 = 書[組む](段), b64 = Buffer.from(中).toString('base64'), r = vm.runInContext('hibiHyouSlide_', c)({ 題: '冬の旅', 種, b64 }), 体 = Buffer.from(送[送.length - 1][1].payload), 頭 = 体.toString('latin1');
+    見る(種 + ': 新しい1つを「いっしょに書く」の棚に・住所が返る・中身はそのまま', r.url === 'https://docs.google.com/' + 所 + '/d/GID1234567890/edit' && JSON.parse(体.toString('utf8').split('\r\n')[3]).mimeType === 'application/vnd.google-apps.' + 型 && JSON.parse(体.toString('utf8').split('\r\n')[3]).parents[0] === 'TANA' && 体.includes(Buffer.from(中)) && /^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\?/.test(送[送.length - 1][0]), r);
+    const c2 = 作(200, 'application/zip'); vm.runInContext(源, c2); 見る(種 + ': 形が変わっていなければ できたと言わない', vm.runInContext('hibiHyouSlide_', c2)({ 題: 'x', 種, b64 }).無 === true); const 前 = 送.length; 見る(種 + ': ちがう中身・知らない種は 送らない', vm.runInContext('hibiHyouSlide_', c)({ 題: 'x', 種, b64: 'AAAA' }).無 && vm.runInContext('hibiHyouSlide_', c)({ 題: 'x', 種: '絵', b64 }).無 && 送.length === 前);
+  }
+}
 見る('共有に触る言葉が無い', !/setSharing|addEditor|addViewer|ANYONE/.test(源));
 console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った'); process.exit(失 ? 1 : 0);

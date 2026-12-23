@@ -1,4 +1,4 @@
-// 書き出しの芯（版1）2026-12-23 セツナ（けんじ「Google ドキュメントにエクスポートできるように」）: 紙（Markdown）を 段の並び に読み、Word の形（.docx）に組む。画面も通信も持たない（node でも動く＝試し/書き出しの試し.js）
+// 書き出しの芯（版2: 表計算 .xlsx とスライド .pptx も。版1:）2026-12-23 セツナ（けんじ「Google ドキュメントにエクスポートできるように」）: 紙（Markdown）を 段の並び に読み、Word の形（.docx）に組む。画面も通信も持たない（node でも動く＝試し/書き出しの試し.js）
 //  ・段の並びは Google ドキュメントを作る口（hibi-no-kuchi の いっしょに書く/ドキュメントにする）へもそのまま渡す。見出し・箇条・番号・太字・表・引用・リンクの読み方はここ1か所
 //  段: {k:'h', 深:1〜4, 字} {k:'p', 字} {k:'li', 番:false|true, 深:0〜4, 始?:番号, 字} {k:'q', 字} {k:'pre', 字} {k:'hr'} {k:'表', 行:[[字…]…]}　　字: [[文, 太(0|1), 先('' か https://…)]…]
 (function (根) {
@@ -69,6 +69,100 @@
       ['word/_rels/document.xml.rels', 頭 + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="k1" Type="' + 関 + 'styles" Target="styles.xml"/><Relationship Id="k2" Type="' + 関 + 'numbering" Target="numbering.xml"/>' + 先々.map(function (u, i) { return '<Relationship Id="s' + (i + 1) + '" Type="' + 関 + 'hyperlink" Target="' + 逃(u) + '" TargetMode="External"/>'; }).join('') + '</Relationships>']
     ]);
   }
+  // ---- 表計算の形（.xlsx。版2 12-23 けんじ「グーグル系のやつなら一緒に作れる？」）: 紙の中の表1つが シート1枚。表が無ければ 1行を1マスに。= で始まる字も ただの字のまま（式にしない）
+  var 関2 = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', 束関 = 'http://schemas.openxmlformats.org/package/2006/relationships', 束型 = 'http://schemas.openxmlformats.org/package/2006/content-types';
+  function 平(字) { return (字 || []).map(function (x) { return x[0]; }).join(''); }
+  function 関係(並) { return 頭 + '<Relationships xmlns="' + 束関 + '">' + 並.map(function (x) { return '<Relationship Id="' + x[0] + '" Type="' + 関2 + '/' + x[1] + '" Target="' + x[2] + '"/>'; }).join('') + '</Relationships>'; }
+  function 型録(並) { return 頭 + '<Types xmlns="' + 束型 + '"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + 並.map(function (x) { return '<Override PartName="' + x[0] + '" ContentType="application/vnd.openxmlformats-officedocument.' + x[1] + '+xml"/>'; }).join('') + '</Types>'; }
+  function 列名(i) { var s = ''; i++; while (i > 0) { s = String.fromCharCode(65 + (i - 1) % 26) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function 表々に(段々) {
+    var 出 = [], 見出し = '', 使 = {}; 段々.forEach(function (b) {
+      if (b.k === 'h') 見出し = 平(b.字); if (b.k !== '表') return;
+      出.push({ 名: 見出し || '表', 頭: true, 行: b.行.map(function (r) { return r.map(平); }) });
+    });
+    if (!出.length) 出.push({ 名: '紙', 行: 段々.filter(function (b) { return b.k !== 'hr'; }).map(function (b) { return [平(b.字)]; }) });
+    出.forEach(function (x) { var 名 = x.名.replace(/[\[\]:*?\/\\']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 26) || '表', n = 名, i = 2; while (使[n.toLowerCase()]) n = 名 + ' ' + i++; 使[n.toLowerCase()] = 1; x.名 = n; }); return 出;
+  }
+  function xlsx(段々) {
+    var 表々 = 表々に(段々), X = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    function 幅(s) { return String(s).split('\n').reduce(function (a, l) { var n = 0; for (var i = 0; i < l.length; i++) n += l.charCodeAt(i) > 255 ? 2 : 1; return Math.max(a, n); }, 0); }
+    function マス(v, r, c, 太) {
+      var 所 = 列名(c) + (r + 1), t = String(v).trim(), 点 = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t);
+      if (!太 && t.length < 16 && (点 || /^-?(0|[1-9]\d*)(\.\d+)?$/.test(t))) return '<c r="' + 所 + '"' + (点 ? ' s="2"' : '') + '><v>' + t.replace(/,/g, '') + '</v></c>';
+      return t ? '<c r="' + 所 + '" t="inlineStr" s="' + (太 ? 1 : 3) + '"><is><t xml:space="preserve">' + 逃(v) + '</t></is></c>' : 太 ? '<c r="' + 所 + '" s="1"/>' : '';
+    }
+    var 品 = [
+      ['[Content_Types].xml', 型録([['/xl/workbook.xml', 'spreadsheetml.sheet.main'], ['/xl/styles.xml', 'spreadsheetml.styles']].concat(表々.map(function (x, i) { return ['/xl/worksheets/sheet' + (i + 1) + '.xml', 'spreadsheetml.worksheet']; })))],
+      ['_rels/.rels', 関係([['r1', 'officeDocument', 'xl/workbook.xml']])],
+      ['xl/workbook.xml', 頭 + '<workbook ' + X + ' xmlns:r="' + 関2 + '"><sheets>' + 表々.map(function (x, i) { return '<sheet name="' + 逃(x.名) + '" sheetId="' + (i + 1) + '" r:id="r' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', 関係(表々.map(function (x, i) { return ['r' + (i + 1), 'worksheet', 'worksheets/sheet' + (i + 1) + '.xml']; }).concat([['s1', 'styles', 'styles.xml']]))],
+      ['xl/styles.xml', 頭 + '<styleSheet ' + X + '><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF6E7CF"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']
+    ];
+    表々.forEach(function (x, i) {
+      var 列数 = Math.max.apply(null, x.行.map(function (r) { return r.length; }).concat([1])), 列々 = ''; for (var c = 0; c < 列数; c++) 列々 += '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + Math.min(48, Math.max(9, Math.max.apply(null, x.行.map(function (r) { return 幅(r[c] == null ? '' : r[c]); })) + 3)) + '" customWidth="1"/>';
+      品.push(['xl/worksheets/sheet' + (i + 1) + '.xml', 頭 + '<worksheet ' + X + '><sheetViews><sheetView workbookViewId="0">' + (x.頭 ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' : '') + '</sheetView></sheetViews><cols>' + 列々 + '</cols><sheetData>' + x.行.map(function (r, n) { return '<row r="' + (n + 1) + '">' + r.map(function (v, c) { return マス(v, n, c, x.頭 && n === 0); }).join('') + '</row>'; }).join('') + '</sheetData></worksheet>']);
+    });
+    return 束ねる(品);
+  }
+  // ---- スライドの形（.pptx）: 見出し（# ##）ごとに1枚・--- でも次の枚へ。1枚に入りきらない分は「つづき」へ。表は表のまま
+  function 枚々に(段々) {
+    var 出 = [], 今 = null; function 次(題, 表紙) { 今 = { 題: 題, 表紙: !!表紙, 物: [], 量: 0 }; 出.push(今); }
+    function 丈(b) { return 平(b.字).split('\n').reduce(function (a, l) { return a + Math.max(1, Math.ceil(l.length / 34)); }, 0); }
+    function 続(題, か) { 題 = 題.replace(/（つづき）$/, ''); return か && 題 ? 題 + '（つづき）' : 題; }
+    段々.forEach(function (b) {
+      if (b.k === 'h' && (b.深 <= 2 || !今)) { 次(平(b.字), !出.length && b.深 === 1); return; }
+      if (b.k === 'hr') { if (今 && 今.物.length) 今 = null; return; }
+      if (b.k === 'p' && !平(b.字).trim()) return;
+      if (!今) 次('', false);
+      if (今.表紙 && (b.k !== 'p' || 今.物.length >= 2)) { var 題0 = 今.題; 次(題0, false); }
+      if (b.k === '表') { for (var k = 1, 始 = true; 始 || k < b.行.length; k += 8, 始 = false) { if (今.物.length) 次(続(今.題, k > 1), false); 今.物.push({ k: '表', 行: [b.行[0]].concat(b.行.slice(k, k + 8)) }); 今.量 = 99; } return; }
+      var n = 丈(b); if (今.物.length && 今.量 + n > 10) 次(続(今.題, true), false); 今.物.push(b); 今.量 += n;
+    });
+    if (!出.length) 次('', false); return 出.slice(0, 100);
+  }
+  function pptx(段々) {
+    var 枚々 = 枚々に(段々), N = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + 関2 + '" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"', 色 = 'B9681C';
+    var 木 = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+    function 所(x, y, w, h) { return '<a:xfrm><a:off x="' + x + '" y="' + y + '"/><a:ext cx="' + w + '" cy="' + h + '"/></a:xfrm>'; }
+    function 走(字, 大, 追) { return 字.map(function (x) { return String(x[0]).split('\n').map(function (l) { return '<a:r><a:rPr lang="ja-JP" sz="' + 大 + '"' + (x[1] || 追 ? ' b="1"' : '') + '/><a:t>' + 逃(l) + '</a:t></a:r>'; }).join('<a:br/>'); }).join(''); }
+    function 枠(id, 名, ph, 位, 中, 本文) { return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="' + 名 + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph ' + ph + '/></p:nvPr></p:nvSpPr><p:spPr>' + 位 + '</p:spPr><p:txBody><a:bodyPr' + (本文 || '') + '><a:normAutofit/></a:bodyPr><a:lstStyle/>' + 中 + '</p:txBody></p:sp>'; }
+    function 帯(id, x, y, w, h) { return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="帯' + id + '"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>' + 所(x, y, w, h) + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="' + 色 + '"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>'; }
+    var 題所 = 所(609600, 380000, 10972800, 860000), 体所 = 所(609600, 1420000, 10972800, 4900000), 表題所 = 所(914400, 2050000, 10363200, 1500000), 副所 = 所(914400, 3750000, 10363200, 1300000);
+    function 段(b) {
+      var 番 = b.k === 'li' && b.番, 点 = b.k === 'li' && !b.番, 深 = b.k === 'li' ? Math.min(4, b.深) : 0, 字下 = 点 || 番 ? 342900 + 深 * 400000 : b.k === 'q' ? 300000 : 0;
+      return '<a:p><a:pPr marL="' + 字下 + '" indent="' + (点 || 番 ? -342900 : 0) + '"' + (深 ? ' lvl="' + 深 + '"' : '') + '><a:spcBef><a:spcPts val="600"/></a:spcBef>' + (点 ? '<a:buFont typeface="Arial"/><a:buChar char="•"/>' : 番 ? '<a:buFont typeface="+mj-lt"/><a:buAutoNum type="arabicPeriod"' + (b.始 > 1 ? ' startAt="' + b.始 + '"' : '') + '/>' : '<a:buNone/>') + '</a:pPr>' + 走(b.字, 2000, b.k === 'h') + '</a:p>';
+    }
+    function 表に(id, 行) {
+      var 列 = 行[0].length, w = Math.floor(10972800 / 列), 高 = Math.min(560000, Math.floor(4700000 / 行.length));
+      return '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="' + id + '" name="表"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="609600" y="1480000"/><a:ext cx="' + w * 列 + '" cy="' + 高 * 行.length + '"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>' + Array(列 + 1).join('<a:gridCol w="' + w + '"/>') + '</a:tblGrid>' + 行.map(function (r, i) { return '<a:tr h="' + 高 + '">' + r.map(function (c) { var 線 = ['L', 'R', 'T', 'B'].map(function (k) { return '<a:ln' + k + ' w="9525"><a:solidFill><a:srgbClr val="C9B79A"/></a:solidFill></a:ln' + k + '>'; }).join(''); return '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p>' + 走(c, 1600, i === 0) + '</a:p></a:txBody><a:tcPr anchor="ctr">' + 線 + '<a:solidFill><a:srgbClr val="' + (i ? 'FFFFFF' : 'F6E7CF') + '"/></a:solidFill></a:tcPr></a:tc>'; }).join('') + '</a:tr>'; }).join('') + '</a:tbl></a:graphicData></a:graphic></p:graphicFrame>';
+    }
+    function 頁(m) {
+      if (!m.題 && !m.表紙) return m.物[0] && m.物[0].k === '表' ? 表に(4, m.物[0].行) : m.物.length ? 枠(3, '中身', 'idx="1"', '', m.物.map(段).join('')) : '';
+      var 題 = '<a:p>' + 走([[m.題, 0]], m.表紙 ? 4000 : 2800, true) + '</a:p>';
+      if (m.表紙) return 帯(9, 914400, 3600000, 1800000, 50000) + 枠(2, '題', 'type="ctrTitle"', '', 題) + (m.物.length ? 枠(3, '副題', 'type="subTitle" idx="1"', '', m.物.map(function (b) { return '<a:p><a:pPr marL="0" indent="0"><a:buNone/></a:pPr>' + 走(b.字, 2000) + '</a:p>'; }).join('')) : '');
+      if (m.物[0] && m.物[0].k === '表') return 帯(9, 609600, 1260000, 1200000, 40000) + 枠(2, '題', 'type="title"', '', 題) + 表に(4, m.物[0].行);
+      return 帯(9, 609600, 1260000, 1200000, 40000) + 枠(2, '題', 'type="title"', '', 題) + (m.物.length ? 枠(3, '中身', 'idx="1"', '', m.物.map(段).join('')) : '');
+    }
+    function 図(名, 中, 後) { return 頭 + '<p:' + 名 + ' ' + N + '><p:cSld><p:spTree>' + 木 + 中 + '</p:spTree></p:cSld>' + 後 + '</p:' + 名 + '>'; }
+    var 空字 = '<a:p><a:endParaRPr lang="ja-JP"/></a:p>', 写 = '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>', 色々 = [['dk1', '3A2C1C'], ['lt1', 'FFFFFF'], ['dk2', '5A4630'], ['lt2', 'FBF5EA'], ['accent1', 色], ['accent2', 'D98A2B'], ['accent3', '4F7F6B'], ['accent4', '4F6FA8'], ['accent5', 'A05A7A'], ['accent6', '8A7A5C'], ['hlink', '1155CC'], ['folHlink', '6A4C93']];
+    var 塗 = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', 主題 = 頭 + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="宿"><a:themeElements><a:clrScheme name="宿">' + 色々.map(function (c) { return '<a:' + c[0] + '><a:srgbClr val="' + c[1] + '"/></a:' + c[0] + '>'; }).join('') + '</a:clrScheme><a:fontScheme name="宿"><a:majorFont><a:latin typeface="Arial"/><a:ea typeface="Noto Sans JP"/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Arial"/><a:ea typeface="Noto Sans JP"/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="宿"><a:fillStyleLst>' + 塗 + 塗 + 塗 + '</a:fillStyleLst><a:lnStyleLst><a:ln w="9525">' + 塗 + '</a:ln><a:ln w="9525">' + 塗 + '</a:ln><a:ln w="9525">' + 塗 + '</a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst>' + 塗 + 塗 + 塗 + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>';
+    function 段形(名, 大, 太) { var L = ''; for (var i = 1; i <= 5; i++) L += '<a:lvl' + i + 'pPr marL="' + (名 === 'bodyStyle' ? 342900 + (i - 1) * 400000 : 0) + '" indent="' + (名 === 'bodyStyle' ? -342900 : 0) + '" algn="l"><a:buNone/><a:defRPr sz="' + 大 + '"' + (太 ? ' b="1"' : '') + '><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/></a:defRPr></a:lvl' + i + 'pPr>'; return '<p:' + 名 + '>' + L + '</p:' + 名 + '>'; }
+    var P = 'presentationml.', 品 = [
+      ['[Content_Types].xml', 型録([['/ppt/presentation.xml', P + 'presentation.main'], ['/ppt/slideMasters/slideMaster1.xml', P + 'slideMaster'], ['/ppt/slideLayouts/slideLayout1.xml', P + 'slideLayout'], ['/ppt/slideLayouts/slideLayout2.xml', P + 'slideLayout'], ['/ppt/theme/theme1.xml', 'theme']].concat(枚々.map(function (m, i) { return ['/ppt/slides/slide' + (i + 1) + '.xml', P + 'slide']; })))],
+      ['_rels/.rels', 関係([['r1', 'officeDocument', 'ppt/presentation.xml']])],
+      ['ppt/presentation.xml', 頭 + '<p:presentation ' + N + '><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="m1"/></p:sldMasterIdLst><p:sldIdLst>' + 枚々.map(function (m, i) { return '<p:sldId id="' + (256 + i) + '" r:id="s' + (i + 1) + '"/>'; }).join('') + '</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>'],
+      ['ppt/_rels/presentation.xml.rels', 関係([['m1', 'slideMaster', 'slideMasters/slideMaster1.xml'], ['t1', 'theme', 'theme/theme1.xml']].concat(枚々.map(function (m, i) { return ['s' + (i + 1), 'slide', 'slides/slide' + (i + 1) + '.xml']; })))],
+      ['ppt/theme/theme1.xml', 主題],
+      ['ppt/slideMasters/slideMaster1.xml', 図('sldMaster', 枠(2, '題', 'type="title"', 題所, 空字, ' anchor="b"') + 枠(3, '中身', 'type="body" idx="1"', 体所, 空字), '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="l1"/><p:sldLayoutId id="2147483650" r:id="l2"/></p:sldLayoutIdLst><p:txStyles>' + 段形('titleStyle', 2800, true) + 段形('bodyStyle', 2000) + 段形('otherStyle', 1800) + '</p:txStyles>')],
+      ['ppt/slideMasters/_rels/slideMaster1.xml.rels', 関係([['l1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['l2', 'slideLayout', '../slideLayouts/slideLayout2.xml'], ['t1', 'theme', '../theme/theme1.xml']])],
+      ['ppt/slideLayouts/slideLayout1.xml', 図('sldLayout', 枠(2, '題', 'type="ctrTitle"', 表題所, 空字, ' anchor="b"') + 枠(3, '副題', 'type="subTitle" idx="1"', 副所, 空字), 写).replace('<p:sldLayout ', '<p:sldLayout type="title" ').replace('<p:cSld>', '<p:cSld name="表紙">')],
+      ['ppt/slideLayouts/_rels/slideLayout1.xml.rels', 関係([['m1', 'slideMaster', '../slideMasters/slideMaster1.xml']])],
+      ['ppt/slideLayouts/slideLayout2.xml', 図('sldLayout', 枠(2, '題', 'type="title"', 題所, 空字, ' anchor="b"') + 枠(3, '中身', 'idx="1"', 体所, 空字), 写).replace('<p:sldLayout ', '<p:sldLayout type="obj" ').replace('<p:cSld>', '<p:cSld name="題と中身">')],
+      ['ppt/slideLayouts/_rels/slideLayout2.xml.rels', 関係([['m1', 'slideMaster', '../slideMasters/slideMaster1.xml']])]
+    ];
+    枚々.forEach(function (m, i) { 品.push(['ppt/slides/slide' + (i + 1) + '.xml', 図('sld', 頁(m), 写)], ['ppt/slides/_rels/slide' + (i + 1) + '.xml.rels', 関係([['l1', 'slideLayout', '../slideLayouts/slideLayout' + (m.表紙 ? 1 : 2) + '.xml']])]); });
+    return 束ねる(品);
+  }
   // ---- zip（縮めずに束ねるだけ）
   var 表; function crc(b) { if (!表) { 表 = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; 表[n] = c >>> 0; } } var r = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) r = 表[(r ^ b[i]) & 255] ^ (r >>> 8); return (r ^ 0xFFFFFFFF) >>> 0; }
   function 束ねる(品) {
@@ -82,6 +176,6 @@
     var 出 = new Uint8Array(片.reduce(function (a, p) { return a + p.length; }, 0)), p = 0; 片.forEach(function (x) { 出.set(x, p); p += x.length; }); return 出;
   }
   function b64に(b) { var s = ''; for (var i = 0; i < b.length; i += 8190) s += String.fromCharCode.apply(null, b.subarray(i, i + 8190)); return btoa(s); }
-  var 口 = { 段々に: 段々に, docx: docx, b64に: b64に };
+  var 口 = { 段々に: 段々に, docx: docx, xlsx: xlsx, pptx: pptx, 表々に: 表々に, 枚々に: 枚々に, b64に: b64に };
   if (typeof module === 'object' && module.exports) module.exports = 口; else 根.書き出し = 口;
 })(typeof window === 'object' ? window : this);

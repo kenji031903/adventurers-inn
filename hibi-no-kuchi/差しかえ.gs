@@ -38,6 +38,21 @@ function hibiDocument_(d) {
     return { id: doc.getId(), url: 'https://docs.google.com/document/d/' + doc.getId() + '/edit', 名前: 題 };
   } catch (e) { try { DriveApp.getFileById(doc.getId()).setTrashed(true); } catch (x) { } return { 無: true, わけ: '途中で止まった: ' + String(e && e.message || e).slice(0, 80) }; } // 自分が今作った 書きかけの1枚だけを片づける
 }
+/** いっしょに書く → Google スプレッドシート・スライド（2026-12-23 セツナ・けんじ「グーグル系のやつなら一緒に作れる？」。本館には無い、この口だけの働き）
+ *   { 題, 種: '表' | 'スライド', b64 } → { id, url, 名前 }。b64 は画面（chat-koe/塊/書き出し.js）が組んだ .xlsx・.pptx。ドライブに「Google の形に変えて」置いてもらう（株の見張りの 計算の表 と同じ道・同じ許可）
+ *   いつも新しい1つを作るだけ。置き場はマイドライブの「いっしょに書く」。今ある物は開かない・直さない・消さない。共有は付けない */
+function hibiHyouSlide_(d) {
+  d = d || {}; var 形 = { '表': ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.google-apps.spreadsheet', 'spreadsheets'], 'スライド': ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/vnd.google-apps.presentation', 'presentation'] }[String(d.種)];
+  var 題 = honkanText_(d.題, 100).replace(/\n/g, ' ') || '紙', b64 = String(d.b64 || ''); if (!形) return { 無: true, わけ: '表かスライドだけ' };
+  if (!/^UEsDB[A-Za-z0-9+\/=]+$/.test(b64) || b64.length > 6000000) return { 無: true, わけ: '中身がないか、大きすぎる' };
+  var 境 = 'hibi' + Utilities.getUuid().replace(/-/g, ''), 棚 = honkanSub_(DriveApp.getRootFolder(), 'いっしょに書く');
+  var 頭 = '--' + 境 + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: 題, parents: [棚.getId()], mimeType: 形[1] }) + '\r\n--' + 境 + '\r\nContent-Type: ' + 形[0] + '\r\n\r\n';
+  var 荷 = Utilities.newBlob(頭).getBytes().concat(Utilities.base64Decode(b64)).concat(Utilities.newBlob('\r\n--' + 境 + '--').getBytes());
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,mimeType', { method: 'post', contentType: 'multipart/related; boundary=' + 境, payload: 荷, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+  var j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) { j = {}; }
+  if (r.getResponseCode() >= 300 || !/^[\w-]{10,}$/.test(String(j.id || '')) || j.mimeType !== 形[1]) return { 無: true, わけ: 'Google の形にできなかった（' + r.getResponseCode() + '）' };
+  return { id: j.id, url: 'https://docs.google.com/' + 形[2] + '/d/' + j.id + '/edit', 名前: 題 };
+}
 /** 外の株の値（2026-12-23 セツナ・けんじ「AI 関連の企業も」。本館には無い、この口だけの働き）
  *   {} → { 日々: { アメリカの日付: { コード: { 値, 率, 始, 時 } } }, 今, 取った, わけ }。始 はその日の始まりの値段（取れた時だけ。練習の売り買いが使う）。時 は取引の途中の値だけに付く（取った日本の時刻。値は20分ほど遅れることがある）
  *   ・値は Google の表の関数 GOOGLEFINANCE（株の見張りが前から使っている 計算の表）。新しい許可・鍵・契約は要らない
@@ -75,4 +90,153 @@ function hibiSotoNoKabu_() {
   Object.keys(帳.日々).sort().slice(0, -120).forEach(function (k) { delete 帳.日々[k]; });
   塊_株の見張り_書く('外の値の帳.json', 帳);
   return 返す();
+}
+/** 書庫に書く（2026-12-23 セツナ・けんじ「保管庫、読めるだけじゃなく編集できるように」「写しはゴミ箱でお願いね」。本館には無い、この口だけの働き）
+ *   直す   { 根, 道:[棚…, 名.md], 版, 直し:[{ 元, 新 }], 続き? } → { 版, 控え, 結果 , 文?（読んだあとに よそで変わっていた時だけ） }。1つでも合わなければ何も書かず { 書かない:true, 文, 版, 結果:[{ok, わけ}] }
+ *   作る   { 題, 文, 根?, 段?, 印 } → { 根, 段, 名, 版, 更新 }。いつも新しい1枚（同じ名前があれば（2）…）。棚を言わなければ 本館の ✍ 書く と同じ棚
+ *   前の形 { 根, 道 } → { 並:[{ 控え, 時, 字数 }] }（ゴミ箱に残っている分。新しい順）
+ *   戻す   { 根, 道, 控え, それでも? } → { 文, 版, 控え }。書いたあとに よそでも直されていたら、書かずに { 書かない:true, 変わった:true }
+ * 決まり: ・書けるのは 資料室と作品箱の .md だけ。指示書・決まり・約束・道具など、愛莉たちが動くのに使う本は 読むだけ（HIBI_読むだけの棚・本）
+ *         ・書く前に 今の形を必ず控える。置き場は 保管庫の隣の ゴミ箱/日付/版/〈道を __ でつないだ名〉/日時.md（パソコンの 土台.js の 版を取る と同じ付け方。7日で消すのも パソコンの片づけ）
+ *         ・控えを読み返して同じと分かってから書き、書いたあとも読み返す。ちがえば前の形に戻す。消す・名前を変える・丸ごと上書きする道は無い
+ *         ・画面へ渡す文は メールアドレスを伏せてあるので、伏せ字のある段は受けない（本物を伏せ字でつぶさない） */
+var HIBI_伏せ字 = '（メールアドレス）', HIBI_読むだけの棚 = /(指示書|決まり|心得|約束|スキル|フック|スクリプト|道具|土台)|^旧/, HIBI_読むだけの本 = /^(CLAUDE|SKILL|AGENTS|GEMINI|MEMORY)\.md$|指示書|決まり|心得|約束|仕組み帳/i; // 画面の 塊/文書の直し.js の 読むだけ と同じ
+function hibiShoko_(すること) { return { '直す': hibiShokoNaosu_, '作る': hibiShokoTsukuru_, '前の形': hibiShokoMae_, '戻す': hibiShokoModosu_ }[すること]; }
+function hibiShokoMiseru_(t) { return t.replace(/\r\n/g, '\n').slice(0, HONKAN_TREE_TEXT_MAX).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, HIBI_伏せ字).slice(0, 塊_知識の書庫_上限); }
+function hibiShokoHan_(f) { var x = DriveApp.getFileById(f.getId()); return x.getLastUpdated().getTime() + ':' + x.getSize(); }
+function hibiShokoYomu_(f) { return DriveApp.getFileById(f.getId()).getBlob().getDataAsString('UTF-8'); }
+function hibiShokoShirushi_(t) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, t, Utilities.Charset.UTF_8)); }
+/** 書いていい棚か → わけ（書けるなら ''） */
+function hibiShokoTana_(根, 段) {
+  if (根 !== 'v:資料室' && 根 !== 'w:now') return 'この棚は ここからは書けない';
+  if (段.length > 11 || 段.some(function (s) { return !honkanTreeSegOk_(s); })) return '棚の名がちがう';
+  if (honkanTreeHidden_(根, 段, true)) return '宿には出さない棚';
+  if (段.some(function (s) { return HIBI_読むだけの棚.test(s); })) return '読むだけの棚（愛莉たちが動くのに使う本）';
+  return '';
+}
+/** 書いていい本を1つ見つける → { f } か { わけ } */
+function hibiShokoHon_(根, 道) {
+  var 名 = 道[道.length - 1] || '', 段 = 道.slice(0, -1);
+  if (!honkanTreeSegOk_(名) || !/\.md$/i.test(名)) return { わけ: '.md だけ書ける' };
+  var わけ = hibiShokoTana_(根, 段); if (わけ) return { わけ: わけ };
+  if (honkanTreeHidden_(根, 道, false)) return { わけ: '宿には出さない本' };
+  if (HIBI_読むだけの本.test(名) || (根 === 'v:資料室' && HONKAN_LIBRARY_MIRROR[道.join('/')])) return { わけ: '読むだけの本（愛莉たちが動くのに使う本）' };
+  var dir = honkanTreeDir_(根, 段); if (!dir) return { わけ: '棚が見つからない' };
+  var it = dir.getFilesByName(名), 本々 = []; while (it.hasNext() && 本々.length < 3) { var f = it.next(); if (!f.isTrashed()) 本々.push(f); }
+  if (!本々.length) return { わけ: '本が見つからない' };
+  if (本々.length > 1) return { わけ: '同じ名前の本が2つある。どちらか分からないので書かない' };
+  return { f: 本々[0] };
+}
+/** 今の字 → { 生, 文（改行は \n にそろえる）, 巻（\r\n の本か） } か { わけ } */
+function hibiShokoJi_(f) {
+  if (f.getSize() > HONKAN_TREE_TEXT_MAX * 4) return { わけ: '大きすぎる' };
+  var 生 = hibiShokoYomu_(f); if (生.length > HONKAN_TREE_TEXT_MAX) return { わけ: '大きすぎる' };
+  if (生.indexOf('\uFFFD') >= 0) return { わけ: '字の形（UTF-8）がちがうので書かない' };
+  var 巻 = 生.indexOf('\r\n') >= 0; if (巻 && /(^|[^\r])\n/.test(生)) return { わけ: '改行の形がまざっているので書かない' };
+  return { 生: 生, 文: 巻 ? 生.replace(/\r\n/g, '\n') : 生, 巻: 巻 };
+}
+function hibiShokoGomi_() { var v = honkanVault_(), 上 = v && v.getParents(); return 上 && 上.hasNext() ? honkanFind_(上.next(), 'ゴミ箱') : null; }
+function hibiShokoHanNoMei_(根, 道) { return [根 === 'w:now' ? '作品箱' : '資料室'].concat(道).join('__'); }
+/** 今の形を ゴミ箱の日付の棚の「版」に控える → 控えの id。ゴミ箱が見つからない・読み返して同じでない時は投げる（＝本には何も書かない） */
+function hibiShokoHikae_(根, 道, 生, あと) {
+  var 箱 = hibiShokoGomi_(); if (!箱) throw new Error('ゴミ箱の棚が見つからないので、何も書かなかった');
+  var 今 = new Date(), 棚 = honkanSub_(honkanSub_(honkanSub_(箱, Utilities.formatDate(今, 'Asia/Tokyo', 'yyyy-MM-dd')), '版'), hibiShokoHanNoMei_(根, 道));
+  var 頭 = Utilities.formatDate(今, 'Asia/Tokyo', 'yyyy-MM-dd-HH-mm-ss'), 名 = 頭 + '.md'; for (var i = 2; i < 20 && 棚.getFilesByName(名).hasNext(); i++) 名 = 頭 + '-' + i + '.md';
+  var c = 棚.createFile(名, 生, 'text/markdown'); c.setDescription(hibiShokoNafuda_(根, 道, あと));
+  if (hibiShokoYomu_(c) !== 生) throw new Error('前の形を控えられなかったので、何も書かなかった');
+  return c.getId();
+}
+function hibiShokoNafuda_(根, 道, あと) { return JSON.stringify({ 根: 根, 道: 道, あと: hibiShokoShirushi_(あと) }); }
+/** この本の控えを id から → { c, あと } か null（棚の名が同じで、ゴミ箱の中にある物だけ） */
+function hibiShokoHikaeWo_(根, 道, id) {
+  if (!/^[A-Za-z0-9_-]{10,100}$/.test(id)) return null;
+  var c = null; try { c = DriveApp.getFileById(id); if (c.isTrashed()) c = null; } catch (e) { c = null; } if (!c) return null;
+  var 箱 = hibiShokoGomi_(), 親 = c.getParents(), p = 親.hasNext() ? 親.next() : null, 中 = false; if (!箱 || !p || p.getName() !== hibiShokoHanNoMei_(根, 道)) return null;
+  for (var i = 0; p && i < 6 && !中; i++) { 中 = p.getId() === 箱.getId(); var u = p.getParents(); p = u.hasNext() ? u.next() : null; }
+  if (!中) return null; var 印 = null; try { 印 = JSON.parse(c.getDescription()); } catch (e) { 印 = null; }
+  return { c: c, あと: 印 && 印.あと || '' };
+}
+/** 書いて、読み返す。ちがったら前の形に戻して投げる */
+function hibiShokoKaku_(f, 新, 前) {
+  try { f.setContent(新); if (hibiShokoYomu_(f) === 新) return; } catch (e) { /* 下で戻す */ }
+  try { f.setContent(前); } catch (e) { /* 控えは残っている */ }
+  throw new Error('書けなかった（前の形に戻した。控えもある）');
+}
+/** 文書の直し.js の 当てる（厳しく）と同じ決まり: 元 が1か所だけにそのままある時だけ。重なりは断る */
+function hibiShokoAteru_(文, 直し) {
+  var 決 = 直し.map(function (x) {
+    var 元 = x.元, 新 = x.新, r = { ok: false, 新: 新 };
+    if (新.indexOf(HIBI_伏せ字) >= 0 || 元.indexOf(HIBI_伏せ字) >= 0) { r.わけ = '伏せ字'; return r; }
+    if (!元) { if (文 || !新) { r.わけ = 'ない'; return r; } r.始 = r.終 = 0; r.ok = true; return r; }
+    var p = 文.indexOf(元); if (p < 0) { r.わけ = 'ない'; return r; }
+    if (文.indexOf(元, p + 1) >= 0) { r.わけ = 'いくつも'; return r; }
+    r.始 = p; r.終 = p + 元.length; r.ok = true; return r;
+  });
+  決.forEach(function (r, i) { if (r.ok && 決.some(function (y, k) { return k < i && y.ok && r.始 < y.終 && y.始 < r.終; })) { r.ok = false; r.わけ = '重なり'; } });
+  var 出 = '', 前 = 0; 決.filter(function (r) { return r.ok; }).sort(function (a, b) { return a.始 - b.始; }).forEach(function (r) { 出 += 文.slice(前, r.始) + r.新; 前 = r.終; });
+  return { 文: 出 + 文.slice(前), 結果: 決.map(function (r) { return r.ok ? { ok: true } : { ok: false, わけ: r.わけ }; }) };
+}
+function hibiShokoMichi_(d) { return { 根: String(d && d.根 || ''), 道: Array.isArray(d && d.道) ? d.道.map(String) : [] }; }
+/** 1度に1つだけ（別の端末と同時に書かない）。止まったら わけを返す */
+function hibiShokoJunban_(する) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(15000)) return { 無: true, わけ: 'いま混んでいる。少し待ってもう一度' };
+  try { return する(); } catch (e) { return { 無: true, わけ: String(e && e.message || e).slice(0, 80) }; } finally { lock.releaseLock(); }
+}
+function hibiShokoNaosu_(d) {
+  var m = hibiShokoMichi_(d), 直し = Array.isArray(d && d.直し) ? d.直し : [];
+  if (!直し.length || 直し.length > 200) return { 無: true, わけ: '直す所がない（または多すぎる）' };
+  if (直し.some(function (x) { return !x || typeof x.元 !== 'string' || typeof x.新 !== 'string'; }) || JSON.stringify(直し).length > 600000) return { 無: true, わけ: '直しの形がちがう' };
+  直し = 直し.map(function (x) { return { 元: x.元.replace(/\r\n/g, '\n'), 新: x.新.replace(/\r\n/g, '\n') }; });
+  return hibiShokoJunban_(function () {
+    var 本 = hibiShokoHon_(m.根, m.道); if (!本.f) return { 無: true, わけ: 本.わけ };
+    var 版 = hibiShokoHan_(本.f), 字 = hibiShokoJi_(本.f); if (字.わけ) return { 無: true, わけ: 字.わけ };
+    var o = hibiShokoAteru_(字.文, 直し);
+    if (o.結果.some(function (r) { return !r.ok; })) return { 書かない: true, 文: hibiShokoMiseru_(字.生), 版: 版, 結果: o.結果 };
+    if (o.文.length > HONKAN_TREE_TEXT_MAX) return { 無: true, わけ: '長すぎる' };
+    var 新 = 字.巻 ? o.文.replace(/\n/g, '\r\n') : o.文; if (新 === 字.生) return { 版: 版, 控え: '', 結果: o.結果 };
+    // 続き = 同じ人が書き続けている間の控え。今の字が その時に自分が書いた字のままなら、控えは はじめの1つのまま（5秒ごとに写しを増やさない。戻すと はじめの形へ）
+    var 続 = hibiShokoHikaeWo_(m.根, m.道, String(d.続き || '')), 続く = !!(続 && 続.あと === hibiShokoShirushi_(字.生)), 控え = 続く ? 続.c.getId() : hibiShokoHikae_(m.根, m.道, 字.生, 新);
+    hibiShokoKaku_(本.f, 新, 字.生); if (続く) 続.c.setDescription(hibiShokoNafuda_(m.根, m.道, 新));
+    var 返 = { 版: hibiShokoHan_(本.f), 控え: 控え, 結果: o.結果 }; if (String(d.版 || '') !== 版) 返.文 = hibiShokoMiseru_(新);
+    return 返;
+  });
+}
+function hibiShokoTsukuru_(d) {
+  d = d || {}; var 文 = String(d.文 == null ? '' : d.文).replace(/\r\n?/g, '\n'), 任せ = !Array.isArray(d.段), 根 = 任せ ? 'v:資料室' : String(d.根 || ''), 段 = 任せ ? [HONKAN_WRITE_SHELF] : d.段.map(String), 印 = String(d.印 || '');
+  if (!文.trim()) return { 無: true, わけ: '文が空' }; if (文.length > HONKAN_WRITE_MAX) return { 無: true, わけ: '長すぎる（' + HONKAN_WRITE_MAX + ' 字まで）' };
+  if (!/^[A-Za-z0-9_-]{4,60}$/.test(印)) return { 無: true, わけ: '紙の印がない' };
+  var 題 = String(d.題 == null ? '' : d.題).replace(/\.md$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').replace(/^[._\s]+/, '').trim().slice(0, 60).trim() || '無題 ' + Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyyMMdd_HHmm');
+  if (HIBI_読むだけの本.test(題 + '.md')) return { 無: true, わけ: 'その名前は、愛莉たちが動くのに使う本とまぎれるので使えない' };
+  var わけ = hibiShokoTana_(根, 段); if (わけ) return { 無: true, わけ: わけ };
+  return hibiShokoJunban_(function () {
+    var C = CacheService.getScriptCache(), 覚 = C.get('shoko_' + 印); if (覚) return JSON.parse(覚); // 返事が届かず もう1度来た時に、2枚作らない
+    var dir = 任せ ? honkanSub_(honkanTreeDir_(根, []), HONKAN_WRITE_SHELF) : honkanTreeDir_(根, 段); if (!dir) return { 無: true, わけ: '棚が見つからない' };
+    var 名 = 題 + '.md'; for (var i = 2; i < 100 && dir.getFilesByName(名).hasNext(); i++) 名 = 題 + '（' + i + '）.md';
+    if (dir.getFilesByName(名).hasNext()) return { 無: true, わけ: '同じ名前が多すぎる' };
+    var f = dir.createFile(名, 文, 'text/markdown'); if (hibiShokoYomu_(f) !== 文) throw new Error('書いた字を読み返せなかった。棚の「' + 名 + '」を見てね');
+    var 返 = { 根: 根, 段: 段, 名: 名, 版: hibiShokoHan_(f), 更新: Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm') };
+    try { C.put('shoko_' + 印, JSON.stringify(返), 21600); } catch (e) { }
+    return 返;
+  });
+}
+function hibiShokoMae_(d) {
+  var m = hibiShokoMichi_(d), 本 = hibiShokoHon_(m.根, m.道), 並 = []; if (!本.f) return { 無: true, わけ: 本.わけ };
+  var 箱 = hibiShokoGomi_(), 名 = hibiShokoHanNoMei_(m.根, m.道);
+  for (var i = 0; 箱 && i < 9 && 並.length < 40; i++) {
+    var 日 = honkanFind_(箱, Utilities.formatDate(new Date(Date.now() - i * 864e5), 'Asia/Tokyo', 'yyyy-MM-dd')), 版 = 日 && honkanFind_(日, '版'), 棚 = 版 && honkanFind_(版, 名), it = 棚 && 棚.getFiles();
+    while (it && it.hasNext() && 並.length < 40) { var f = it.next(), t = /^(\d{4}-\d\d-\d\d)-(\d\d)-(\d\d)-(\d\d)(-\d+)?\.md$/.exec(f.getName()); if (t) 並.push({ 控え: f.getId(), 時: t[1] + ' ' + t[2] + ':' + t[3], 並び: f.getName().slice(0, -3), 大きさ: f.getSize() }); }
+  }
+  並.sort(function (a, b) { return a.並び < b.並び ? 1 : a.並び > b.並び ? -1 : 0; }); return { 並: 並.map(function (x) { return { 控え: x.控え, 時: x.時, 大きさ: x.大きさ }; }) };
+}
+function hibiShokoModosu_(d) {
+  var m = hibiShokoMichi_(d);
+  return hibiShokoJunban_(function () {
+    var 控 = hibiShokoHikaeWo_(m.根, m.道, String(d && d.控え || '')); if (!控) return { 無: true, わけ: 'その前の形は見つからない（7日で消える）' };
+    var 本 = hibiShokoHon_(m.根, m.道); if (!本.f) return { 無: true, わけ: 本.わけ };
+    var 今 = hibiShokoYomu_(本.f), 前 = hibiShokoYomu_(控.c);
+    if (今 === 前) return { 文: hibiShokoMiseru_(前), 版: hibiShokoHan_(本.f), 控え: '' };
+    if (!(d.それでも === true) && 控.あと !== hibiShokoShirushi_(今)) return { 書かない: true, 変わった: true, 版: hibiShokoHan_(本.f) };
+    var 控え = hibiShokoHikae_(m.根, m.道, 今, 前); hibiShokoKaku_(本.f, 前, 今);
+    return { 文: hibiShokoMiseru_(前), 版: hibiShokoHan_(本.f), 控え: 控え };
+  });
 }
