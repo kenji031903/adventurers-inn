@@ -130,10 +130,6 @@ html[data-軽く] .宿マ[data-録る="1"]{animation:none}
 .wk-中>*{flex-shrink:0}
 .wk-中>.ch-列{flex:1 1 auto;min-height:120px}
 .wk-札置き{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:35;display:flex;flex-direction:column;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
-.wk-札置き[data-側="右"]{left:auto;right:0}
-.wk-札置き[data-側="右"] .wk-左の札{border-left:1px solid var(--枠);border-right:0;border-radius:10px 0 0 10px}
-.wk-札置き[data-つかみ="1"] .wk-左の札{transform:scale(1.12);box-shadow:0 6px 16px #0006}
-.wk-左の札{width:44px;height:44px;border:1px solid var(--枠);border-left:0;border-radius:0 10px 10px 0;background:var(--面);font-size:20px;box-shadow:0 2px 6px #0003}
 /* キーボード（試し） */
 .kb-帯{display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px}
 .kb-小{min-height:36px;padding:0 12px;border:1px solid var(--枠);border-radius:8px;background:var(--面);font-size:13px}
@@ -519,10 +515,14 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .土台-話す .土台-札たち{padding:6px;overflow-x:auto;scrollbar-width:none}
 .土台-話す .土台-札たち::-webkit-scrollbar{display:none}
 .土台-話す .土台-中{flex:1;min-height:0;position:relative}
-.土台-灯{position:fixed;right:0;top:44%;z-index:26;width:32px;height:60px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--濃い枠);border-right:0;border-radius:16px 0 0 16px;background:var(--面)}
+/* 木札（12-23 けんじ「最小化したタブも木に。ずっと木でサイズも変わらず」）: 右のランタンと、左のしまった窓のタブの、同じ部品。形はここだけ・木の色は 飾り.css の .木札。
+   数字を変える時は、小窓アプリの WoodTab.java も同じにする（幅32・高さ60・角16・縁2・ランタン22×32・丸い紙24・印15） */
+.木札{width:32px;height:60px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--濃い枠);border-right:0;border-radius:16px 0 0 16px;background:var(--面);touch-action:none;pointer-events:auto}
+.木札[data-端="左"]{border:1px solid var(--濃い枠);border-left:0;border-radius:0 16px 16px 0}
+.木札[data-引き="1"]{cursor:grabbing;filter:brightness(1.15)}
+.土台-灯{position:fixed;right:0;top:44%;z-index:26}
 .土台-灯 svg{width:22px;height:32px;display:block;pointer-events:none}
 html[data-話す] .土台-灯{right:min(var(--話す幅,600px),calc(100% - 32px));z-index:23} /* 12-18 ケンジ「パソコンだとまだランタン浮いてる」: チャットが開いている間、ランタンはチャットの板の一部。窓が上にかぶったら窓の下にもぐる（窓の上に浮かない） */
-.土台-灯[data-引き="1"]{cursor:grabbing;filter:brightness(1.15)}
 html[data-話す] .ma-子,html[data-話す] .ma-ひとこと{display:none!important}
 html[data-一つ窓] .土台-灯,html[data-一つ窓] .土台-背景,html[data-一つ窓] .土台-話す{display:none!important}
 /* チャットの欄（今の宿と同じ: 横いっぱいの欄、下に丸いボタンの列） */
@@ -547,12 +547,10 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .ma-大きさ{display:flex;align-items:center;gap:8px;margin:8px 0}
 .ma-大きさ input{flex:1;min-width:0}
 
-/* ---- 窓の枠 版4: 左の札は1枚ずつ上下に引いて動かす（札置きは左はしの細い層。札は data-y の割合で縦に置く） ---- */
+/* ---- 窓の枠 版14: 左の札は 木札。1枚ずつ上下に引いて動かす（札置きは左はしの細い層） ---- */
 .wk-札置き{top:0;bottom:0;transform:none;display:block;width:0;overflow:visible;pointer-events:none}
-.wk-左の札{position:absolute;left:0;margin-top:-35px;width:40px;height:70px;padding:3px 0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;border:1px solid var(--濃い枠);border-left:0;border-radius:0 14px 14px 0;background:var(--面);box-shadow:none;font-size:13px;line-height:1}
-.wk-左の札 svg{width:22px;height:32px;display:block;pointer-events:none}
-.wk-札の絵{font-size:14px;line-height:1;pointer-events:none}
-.wk-左の札[data-引き="1"]{cursor:grabbing;z-index:1}
+.wk-左の札{position:absolute;left:0}
+.wk-札の絵{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:15px;line-height:1;pointer-events:none}
 
 /* ---- 設定 版2: 段の札は折り返して全部見せる（横に流すと左はしが切れて見つからなかった）。札の帯は窓の上に貼りつく ---- */
 .st-帯{position:sticky;top:0;z-index:3;margin:0 0 6px;background:var(--面);container-type:inline-size}
@@ -815,10 +813,6 @@ html,body{overflow-x:clip}
 .sd-行[data-済] .sd-行の題{text-decoration:line-through;opacity:.6}
 .sd-行[data-中]{opacity:.75}
 
-/* 窓の枠 版7: しまった窓の札 = 右のランタンと同じ寸法（幅32・高さ60・角16）。中は窓の印を丸い紙にのせて出すだけ */
-.wk-左の札{width:32px;height:60px;margin-top:-30px;padding:0;gap:0}
-.wk-左の札 svg{display:none}
-.wk-札の絵{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:15px;line-height:1}
 .土台-メニュー[data-板] .mn-盤[data-えらぶ]{height:min(56dvh,420px)}
 /* 窓の枠 版8: へりでも大きさを変えられる（見えない 10px のつかみ） */
 .wk-へり{position:absolute;z-index:2;touch-action:none}
@@ -903,6 +897,8 @@ html[data-話す] .土台-灯{z-index:2003}
 .土台-灯{z-index:2001}
 /* 12-21 ケンジ「パソコンでマスコットメニューがチャットに隠れる」: メニューはチャットの板より上、ランタンより下 */
 .土台-メニュー{z-index:2002}
+/* 12-23 けんじ「メニュー開いてる時も、ずっと木でサイズも変わらず、そのまんま」: 小窓では、メニューを開いても 木札（ランタンとタブ）は手前に見えたまま */
+html[data-小窓][data-メニュー]:not([data-話す]) .土台-灯,html[data-小窓][data-メニュー]:not([data-話す]) .wk-札置き{z-index:2003}
 /* 12-18 ケンジ「タブ2段は場所だけ取る」: チャットの 💬MAX/🔑API/✨セツナ を上のタブの席に入れて1段に。質問箱は右のタブ。様子（起きてる・返事待ち）は右上に小さく浮かべる */
 .土台-札の席{grid-column:span 3;display:flex;gap:4px;min-width:0}
 .土台-札の席 .ch-先{flex:1 1 0;min-width:0;max-width:none;height:46px}

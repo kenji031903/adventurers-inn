@@ -66,8 +66,7 @@ public final class FloatService extends Service {
     private FrameLayout webBox; // ③ の入れ物
     WebView web;
     private WindowManager.LayoutParams webLp;
-    private LanternView lantern;
-    private WindowManager.LayoutParams lanternLp;
+    private WoodTab lantern;
     private MascotView mascot;
     private WindowManager.LayoutParams mascotLp;
     private TextView bubble;
@@ -507,34 +506,38 @@ public final class FloatService extends Service {
     }
 
     // ---------- ① ランタン
-    @SuppressLint("ClickableViewAccessibility")
     private void buildLantern() {
-        lantern = new LanternView(this);
-        lanternLp = overlayLp(px(32), px(60));
-        lanternLp.gravity = Gravity.TOP | Gravity.END;
-        lanternLp.y = lanternTop();
-        lantern.setOnTouchListener(new View.OnTouchListener() {
+        lantern = new WoodTab(this, "", null);
+        addWood(lantern, () -> openPanel("話す"), this::keepLantern);
+        lantern.post(this::logPositions);
+    }
+
+    /** 木の札を1枚置く（ランタンも、しまった窓のタブも。v3.3）。上下に引いて動かせる。少ししか動かなければ「押した」 */
+    @SuppressLint("ClickableViewAccessibility")
+    private void addWood(WoodTab v, Runnable tap, Runnable put) {
+        v.lp = overlayLp(px(WoodTab.W), px(WoodTab.H));
+        v.lp.gravity = Gravity.TOP | (v.left ? Gravity.START : Gravity.END);
+        v.lp.y = woodTop(v);
+        v.setOnTouchListener(new View.OnTouchListener() {
             float sy; int y0; boolean moved;
-            @Override public boolean onTouch(View v, MotionEvent e) {
+            @Override public boolean onTouch(View x, MotionEvent e) {
                 switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN: sy = e.getRawY(); y0 = lanternLp.y; moved = false; lantern.setPressedLook(true); return true;
+                    case MotionEvent.ACTION_DOWN: sy = e.getRawY(); y0 = v.lp.y; moved = false; v.setPressedLook(true); return true;
                     case MotionEvent.ACTION_MOVE:
                         float d = e.getRawY() - sy;
                         if (!moved && Math.abs(d) < px(8)) return true;
-                        moved = lanternHeld = true; lanternLp.y = clamp(y0 + Math.round(d), fullH() * 8 / 100 - px(30), Math.min(fullH() * 92 / 100 - px(30), areaH() - px(68)));
-                        wm.updateViewLayout(lantern, lanternLp); return true;
+                        moved = v.held = true; v.lp.y = clamp(y0 + Math.round(d), fullH() * 8 / 100 - px(30), Math.min(fullH() * 92 / 100 - px(30), areaH() - px(68)));
+                        if (v.isAttachedToWindow()) wm.updateViewLayout(v, v.lp); return true;
                     case MotionEvent.ACTION_UP:
-                        lantern.setPressedLook(false); lanternHeld = false;
-                        if (moved) keepLantern();
-                        else openPanel("話す");
+                        v.setPressedLook(false); v.held = false;
+                        if (moved) put.run(); else tap.run();
                         return true;
-                    case MotionEvent.ACTION_CANCEL: lantern.setPressedLook(false); lanternHeld = false; if (moved) keepLantern(); return true; // 引いている途中で OS に取られても、置いた所は覚える
+                    case MotionEvent.ACTION_CANCEL: v.setPressedLook(false); v.held = false; if (moved) put.run(); return true; // 引いている途中で OS に取られても、置いた所は覚える
                 }
                 return false;
             }
         });
-        wm.addView(lantern, lanternLp);
-        lantern.post(this::logPositions);
+        wm.addView(v, v.lp);
     }
 
     // ---------- ② マスコット
@@ -821,15 +824,23 @@ public final class FloatService extends Service {
         int m = Math.max(h, fullHs.get(areaW(), 0)); fullHs.put(areaW(), m); return m;
     }
     private boolean landscape() { return areaW() > fullH(); }
-    private int lanternTop() { return clamp(Math.round(prefs.lanternY(landscape()) * fullH()) - px(30), 0, Math.max(0, areaH() - px(68))); }
+    private int woodTop(WoodTab v) {
+        float y = !v.left ? prefs.lanternY(landscape()) : landscape() && v.yLand >= 0 ? v.yLand : v.y;
+        return clamp(Math.round(y * fullH()) - px(30), 0, Math.max(0, areaH() - px(68)));
+    }
+    /** 札の今の高さ（中心が、キーボードの無い画面の何割か） */
+    private float woodY(WoodTab v) { return Math.round((v.lp.y + px(30)) * 10000f / fullH()) / 10000f; }
     /** 指を離した所を覚える */
-    private void keepLantern() { prefs.lanternY(landscape(), (lanternLp.y + px(30)) / (float) fullH()); logPositions(); }
-    private boolean lanternHeld; // 指でつかんで動かしている間は、勝手に置き直さない
+    private void keepLantern() { prefs.lanternY(landscape(), woodY(lantern)); logPositions(); }
     private void placeLantern() {
-        if (lanternHeld) return;
-        lanternLp.y = lanternTop();
-        if (lantern.isAttachedToWindow()) wm.updateViewLayout(lantern, lanternLp);
+        placeWood(lantern);
+        for (WoodTab v : tabViews) placeWood(v);
         lantern.post(this::logPositions);
+    }
+    private void placeWood(WoodTab v) {
+        if (v.held) return;
+        v.lp.y = woodTop(v);
+        if (v.isAttachedToWindow()) wm.updateViewLayout(v, v.lp);
     }
     private String lanternArgs() { return prefs.lanternY(landscape()) + "," + fullH() / getResources().getDisplayMetrics().density; }
     /** 開いたまま向きが変わった時: 宿の灯も、その向きで覚えた所へ */
@@ -880,34 +891,42 @@ public final class FloatService extends Service {
     }
 
     // ---------- 最小化した窓の札（12-21 ケンジ「仕事道具とかの最小化の札、マスコットメニューを閉じると消える。ランタンと同じく常に出して」）
-    private final java.util.ArrayList<View> tabViews = new java.util.ArrayList<>();
+    //   v3.3（12-23 けんじ）: ランタンと同じ木の札（WoodTab）で描き、指で動かせる。場所の元は宿（窓ごとに覚えている）。ここで動かしたら、その場で宿へ渡す
+    private final java.util.ArrayList<WoodTab> tabViews = new java.util.ArrayList<>();
     private String tabsJson = "[]";
     void setTabs(String json) {
         if (json == null) json = "[]";
-        if (json.equals(tabsJson) && tabViews.size() > 0) return;
+        if (json.equals(tabsJson)) return;
         tabsJson = json;
-        for (View v : tabViews) { try { wm.removeView(v); } catch (Exception ignored) { } }
-        tabViews.clear();
         try {
             org.json.JSONArray a = new org.json.JSONArray(json);
-            for (int i = 0; i < a.length() && i < 8; i++) {
+            java.util.ArrayList<WoodTab> old = new java.util.ArrayList<>(tabViews), now = new java.util.ArrayList<>();
+            for (int i = 0; i < a.length() && now.size() < 8; i++) {
                 org.json.JSONObject o = a.getJSONObject(i);
-                final String name = o.optString("名", ""); if (name.isEmpty()) continue;
-                android.widget.TextView t = new android.widget.TextView(this);
-                t.setText(o.optString("絵", "🗔")); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18); t.setGravity(Gravity.CENTER);
-                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-                bg.setColor(Color.parseColor("#6B4423")); bg.setStroke(px(2), Color.parseColor("#D4A93A"));
-                float r = px(14); bg.setCornerRadii(new float[]{0, 0, r, r, r, r, 0, 0});
-                t.setBackground(bg); t.setElevation(px(4)); t.setContentDescription(name + "を開く");
-                WindowManager.LayoutParams lp = overlayLp(px(32), px(56));
-                double y = o.optDouble("y", 0.4); if (Double.isNaN(y)) y = 0.4;
-                lp.y = clamp((int) Math.round(y * fullH()) - px(28), px(8), fullH() - px(64));
-                t.setOnClickListener(v -> openPanel("札:" + name));
-                t.setVisibility(lantern != null && lantern.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
-                wm.addView(t, lp); tabViews.add(t);
+                String name = o.optString("名", ""), mark = o.optString("絵", "🗔"); if (name.isEmpty()) continue;
+                WoodTab t = null; for (WoodTab v : old) if (v.name.equals(name)) t = v; // 同じ窓の札は作り直さない（動かした時に、ちらつかない）
+                boolean fresh = t == null;
+                if (fresh) t = new WoodTab(this, name, mark); else { old.remove(t); t.setMark(mark); }
+                t.y = rate(o.optDouble("y", 0.4), 0.4f); t.yLand = rate(o.optDouble("横", -1), -1f);
+                if (fresh) {
+                    final WoodTab v = t;
+                    v.setVisibility(lantern != null && lantern.getVisibility() == View.VISIBLE && !picking ? View.VISIBLE : View.GONE);
+                    addWood(v, () -> openPanel("札:" + v.name), () -> keepTab(v));
+                } else placeWood(t);
+                now.add(t);
             }
+            for (WoodTab v : old) { try { wm.removeView(v); } catch (Exception ignored) { } }
+            tabViews.clear(); tabViews.addAll(now);
             Log.i(TAG, "KOMADO_TABS " + tabViews.size());
         } catch (Exception e) { Log.w(TAG, "KOMADO_TABS bad " + e); }
+        if (lantern != null) lantern.post(this::logPositions);
+    }
+    private static float rate(double y, float def) { return Double.isNaN(y) || y < 0 || y > 1 ? def : (float) y; }
+    /** タブを指で置いた: 宿がその窓の場所として覚える（宿の中で動かしたのと同じ所に入る） */
+    private void keepTab(WoodTab v) {
+        float y = woodY(v); if (landscape()) v.yLand = y; else v.y = y;
+        web.evaluateJavascript("(window.__ykFuda&&__ykFuda(" + jsStr(v.name) + "," + y + "," + fullH() / getResources().getDisplayMetrics().density + "))", null);
+        logPositions();
     }
 
     private final Runnable unhide = () -> { hidden = false; if (!picking) showFloats(!panelOpen && !fullMode); };
@@ -1052,6 +1071,7 @@ public final class FloatService extends Service {
     private void logPositions() {
         int[] a = new int[2]; lantern.getLocationOnScreen(a);
         Log.i(TAG, "KOMADO_LANTERN " + (a[0] + lantern.getWidth() / 2) + " " + (a[1] + lantern.getHeight() / 2));
+        for (WoodTab v : tabViews) { v.getLocationOnScreen(a); Log.i(TAG, "KOMADO_TAB " + (a[0] + v.getWidth() / 2) + " " + (a[1] + v.getHeight() / 2) + " " + v.name); }
         mascot.post(() -> { int[] b = new int[2]; mascot.getLocationOnScreen(b); Log.i(TAG, "KOMADO_MASCOT " + (b[0] + mascot.getWidth() / 2) + " " + (b[1] + mascot.getHeight() / 2)); });
     }
 }
