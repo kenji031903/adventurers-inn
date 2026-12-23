@@ -108,7 +108,7 @@ function 残り回(客, 子, w) { return 客.口 === 'Groq' ? Math.max(0, Groq�
 
 let 仮 = { 日: '', 回: 0 }; // 数える所が止まっている間は、門の手元で 10回まで
 // d = { 様子: true } → { 子: { 名: { 作, 口, 残り } } } ／ { 子, 場, 本文, 前: [{ だれ, 文 }] } → { 文, 残り } か { わけ, いっぱい?, 止めた? }
-export async function 招待の口(d, env, 倉, 取る = fetch) {
+export async function 招待の口(d, env, 倉, 取る = fetch, 始めた) { // 始めた: 考え始めた合図（枠と見分けを通って、AI を呼ぶ直前に1回。既読に使う）
   d = d && typeof d === 'object' ? d : {};
   if (d.様子) { let w = null; try { w = await 倉.e({ 招待: { する: '枠' } }); } catch (e) { } const 出 = {}; for (const n of Object.keys(お客たち)) 出[n] = { 作: お客たち[n].作, 口: お客たち[n].口, 残り: w ? 残り回(お客たち[n], n, w) : null }; return { 子: 出 }; }
   if (!有(お客たち, d.子)) return { わけ: 'その子は招待していない' };
@@ -128,6 +128,7 @@ export async function 招待の口(d, env, 倉, 取る = fetch) {
   let 結 = null;
   for (const 念 of ['', '返事は必ず、ひらがなを使った自然な日本語だけで書く']) {
     const 文々 = 頼む文(子, 場, 前, 本文, 念), 見 = await 数える(文々); if (取.いっぱい) return 結 && 結.文 ? 結 : いっぱい;
+    if (始めた) 始めた();
     const r = await 一度呼ぶ(客, 文々, 最大 + 考, env, 取る);
     if (!仮で) { const 本 = typeof r.文 === 'string' && r.出 ? 量に(客, r.入, r.出) : r.わけ && !r.時間切れ ? 0 : 見; try { await 倉.e({ 招待: { する: '直す', 子, 日: 取.日, 差: 本 - 見, 回: r.わけ && !r.時間切れ ? -1 : 0 } }); } catch (e) { } }
     if (r.わけ) return r.いっぱい ? いっぱい : { わけ: r.わけ, 来られない: r.来られない };
