@@ -11,8 +11,9 @@ final class Prefs {
 
     Prefs(Context c) { sp = c.getSharedPreferences("komado", Context.MODE_PRIVATE); }
 
-    float lanternY() { return sp.getFloat("lanternY", 0.44f); }
-    void lanternY(float y) { sp.edit().putFloat("lanternY", Math.max(0.08f, Math.min(0.92f, y))).apply(); }
+    /** 灯の高さ（キーボードの無い画面の何割か）。縦と横は別に覚え、横がまだなら縦と同じ */
+    float lanternY(boolean land) { float y = sp.getFloat("lanternY", 0.44f); return land ? sp.getFloat("lanternYLand", y) : y; }
+    void lanternY(boolean land, float y) { sp.edit().putFloat(land ? "lanternYLand" : "lanternY", Math.max(0.08f, Math.min(0.92f, y))).apply(); }
 
     int mascotX(int def) { return sp.getInt("mascotX", def); }
     int mascotY(int def) { return sp.getInt("mascotY", def); }

@@ -441,7 +441,7 @@ public final class FloatService extends Service {
         setPanelFlags(false);
         wm.addView(webBox, webLp);
         // 窓の大きさ（状態バー・下のボタンを除いた所）が分かったら、ランタンをその高さの割合の所へ置き直す
-        webBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot && lantern != null) { moveLanternTo(prefs.lanternY()); lantern.post(this::logPositions); }
+        webBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if ((b - t != ob - ot || r - l != or - ol) && lantern != null) { placeLantern(); if (panelOpen && pageReady) tellLantern(); }
             if (r - l != or - ol && mascot != null) mascot.post(() -> { dodgeFromY = Integer.MIN_VALUE; mascotLp.height = mascotH(); mascotLp.y = prefs.mascotY(mascotLp.y); mascotCx = prefs.mascotX(mascotLp.x) + standW() / 2f; fitMascot();
                 if (panelOpen) web.postDelayed(() -> { if (panelOpen) web.evaluateJavascript("(function(){var m=document.querySelector('.土台-メニュー');if(!m||m.hidden)return '';var r=m.getBoundingClientRect();return r.top+' '+r.bottom})()", at -> { try { String[] q = at.replace("\"", "").split(" "); dodgeMenu(Float.parseFloat(q[0]), Float.parseFloat(q[1])); } catch (Exception ignored) { } }); }, 400); }); // スマホを横に・縦にした時（メニューが出ていれば、新しい場所を聞いてよけ直す）
         });
@@ -479,7 +479,7 @@ public final class FloatService extends Service {
         lantern = new LanternView(this);
         lanternLp = overlayLp(px(32), px(60));
         lanternLp.gravity = Gravity.TOP | Gravity.END;
-        lanternLp.y = lanternTop(prefs.lanternY());
+        lanternLp.y = lanternTop();
         lantern.setOnTouchListener(new View.OnTouchListener() {
             float sy; int y0; boolean moved;
             @Override public boolean onTouch(View v, MotionEvent e) {
@@ -488,14 +488,14 @@ public final class FloatService extends Service {
                     case MotionEvent.ACTION_MOVE:
                         float d = e.getRawY() - sy;
                         if (!moved && Math.abs(d) < px(8)) return true;
-                        moved = true; lanternLp.y = clamp(y0 + Math.round(d), areaH() * 8 / 100 - px(30), areaH() * 92 / 100 - px(30));
+                        moved = lanternHeld = true; lanternLp.y = clamp(y0 + Math.round(d), fullH() * 8 / 100 - px(30), Math.min(fullH() * 92 / 100 - px(30), areaH() - px(68)));
                         wm.updateViewLayout(lantern, lanternLp); return true;
                     case MotionEvent.ACTION_UP:
-                        lantern.setPressedLook(false);
-                        if (moved) prefs.lanternY((lanternLp.y + px(30)) / (float) areaH());
+                        lantern.setPressedLook(false); lanternHeld = false;
+                        if (moved) keepLantern();
                         else openPanel("話す");
                         return true;
-                    case MotionEvent.ACTION_CANCEL: lantern.setPressedLook(false); return true;
+                    case MotionEvent.ACTION_CANCEL: lantern.setPressedLook(false); lanternHeld = false; if (moved) keepLantern(); return true; // 引いている途中で OS に取られても、置いた所は覚える
                 }
                 return false;
             }
@@ -739,10 +739,9 @@ public final class FloatService extends Service {
         panelKind = "話す".equals(what) ? "他" : "メニュー"; // チャットの間だけマスコットを隠す（宿と同じ）。メニューや窓の間は出したまま
         if (!pageReady) { pendingOpen = what; showPanelNow(); return; } // まだ温め中: 先に窓を出し、宿が読めたら開く
         openAskedAt = SystemClock.uptimeMillis();
-        float y = prefs.lanternY();
         String js;
-        if ("設定".equals(what)) js = "(window.__ykSettei?(__ykSettei(),'ok'):'none')";
-        else js = "(window.__ykOpen?(__ykOpen(" + jsStr(what) + "," + y + "),'ok'):'none')";
+        if ("設定".equals(what)) js = "(window.__ykAkari&&__ykAkari(" + lanternArgs() + "),window.__ykSettei?(__ykSettei(),'ok'):'none')";
+        else js = "(window.__ykOpen?(__ykOpen(" + jsStr(what) + "," + lanternArgs() + "),'ok'):'none')";
         web.evaluateJavascript(js, r -> {
             // 宿が開いた絵を描き終えた瞬間に窓を見せる（その前に見せると、閉じた姿が一瞬見える＝ちらつき）
             web.postVisualStateCallback(openAskedAt, new WebView.VisualStateCallback() {
@@ -776,11 +775,31 @@ public final class FloatService extends Service {
         web.evaluateJavascript("(window.__ykBack?(__ykBack(),'ok'):'none')", r -> { if (!"\"ok\"".equals(r)) closePanel(); else main.postDelayed(this::closePanel, 900); });
     }
 
-    void moveLanternTo(float y) {
-        prefs.lanternY(y); lanternLp.y = lanternTop(prefs.lanternY());
+    // ---------- v3.1 灯は置いた所に居る（12-23 けんじ「小窓のチャット、ちょこちょこ下に戻っちゃう。移動した位置になるようにしたいな」）
+    //   前は「いま見えている高さの何割」で覚えていた。キーボードが出ている間に上へ置くと、閉じて画面が高くなった時に、その割合の分だけ下がっていた。
+    //   覚えるのは キーボードの無い高さ（fullH）の何割。縦と横は別。キーボードに隠れる時だけ、見える所まで上げて、閉じたら覚えた所へ戻す
+    private final android.util.SparseIntArray fullHs = new android.util.SparseIntArray(); // 幅 → その向きでいちばん高かった高さ
+    private int fullH() {
+        int h = areaH();
+        if (webBox == null || webBox.getHeight() <= 0) return h;
+        int m = Math.max(h, fullHs.get(areaW(), 0)); fullHs.put(areaW(), m); return m;
+    }
+    private boolean landscape() { return areaW() > fullH(); }
+    private int lanternTop() { return clamp(Math.round(prefs.lanternY(landscape()) * fullH()) - px(30), 0, Math.max(0, areaH() - px(68))); }
+    /** 指を離した所を覚える */
+    private void keepLantern() { prefs.lanternY(landscape(), (lanternLp.y + px(30)) / (float) fullH()); logPositions(); }
+    private boolean lanternHeld; // 指でつかんで動かしている間は、勝手に置き直さない
+    private void placeLantern() {
+        if (lanternHeld) return;
+        lanternLp.y = lanternTop();
         if (lantern.isAttachedToWindow()) wm.updateViewLayout(lantern, lanternLp);
         lantern.post(this::logPositions);
     }
+    private String lanternArgs() { return prefs.lanternY(landscape()) + "," + fullH() / getResources().getDisplayMetrics().density; }
+    /** 開いたまま向きが変わった時: 宿の灯も、その向きで覚えた所へ */
+    private void tellLantern() { web.evaluateJavascript("(window.__ykAkari&&__ykAkari(" + lanternArgs() + "))", null); }
+    /** 宿の中で灯を動かした（橋の lanternAt。キーボードの無い高さの何割か） */
+    void moveLanternTo(float y) { prefs.lanternY(landscape(), y); placeLantern(); }
 
     private void showFloats(boolean b) {
         if (fullMode) b = false; // 宿をまるごと出している間は、浮いている灯とマスコットは出さない（宿の中にいるので2人になる）
@@ -844,7 +863,7 @@ public final class FloatService extends Service {
                 t.setBackground(bg); t.setElevation(px(4)); t.setContentDescription(name + "を開く");
                 WindowManager.LayoutParams lp = overlayLp(px(32), px(56));
                 double y = o.optDouble("y", 0.4); if (Double.isNaN(y)) y = 0.4;
-                lp.y = clamp((int) Math.round(y * areaH()) - px(28), px(8), areaH() - px(64));
+                lp.y = clamp((int) Math.round(y * fullH()) - px(28), px(8), fullH() - px(64));
                 t.setOnClickListener(v -> openPanel("札:" + name));
                 t.setVisibility(lantern != null && lantern.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
                 wm.addView(t, lp); tabViews.add(t);
@@ -989,7 +1008,6 @@ public final class FloatService extends Service {
     private static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
     private int areaH() { int h = webBox != null ? webBox.getHeight() : 0; return h > 0 ? h : getResources().getDisplayMetrics().heightPixels; }
     private int areaW() { int w = webBox != null ? webBox.getWidth() : 0; return w > 0 ? w : getResources().getDisplayMetrics().widthPixels; }
-    private int lanternTop(float y) { return Math.round(y * areaH()) - px(30); }
     private static String jsStr(String s) { return org.json.JSONObject.quote(s == null ? "" : s); }
 
     /** 試し（エミュレータ）が押す場所を知るための1行 */
