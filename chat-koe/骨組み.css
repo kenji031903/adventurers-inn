@@ -409,7 +409,7 @@ html[data-軽く] .as-紙{box-shadow:none;background:var(--面)}
 .広-子{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 .広-影{position:absolute;border-radius:50%;background:radial-gradient(ellipse at center,rgba(20,8,0,.88) 0%,rgba(20,8,0,.6) 40%,rgba(30,12,0,0) 72%)}
 .広-体{position:absolute;pointer-events:auto!important;cursor:pointer;transform-origin:50% 100%;-webkit-tap-highlight-color:transparent}
-.広-子[data-歩] .広-体{animation:広-弾み .3s ease-in-out infinite alternate}
+.広-子[data-歩] .広-体{animation:広-弾み .3s steps(8) infinite alternate}
 @keyframes 広-弾み{from{transform:translateY(0)}to{transform:translateY(-3.2px)}}
 .広-子[data-座] .広-体{transform:scale(.88)}
 .広-しぐさ{position:absolute;left:0;transform:translateX(-50%);font-size:36px;line-height:1;white-space:nowrap}
@@ -421,6 +421,7 @@ html[data-軽く] .as-紙{box-shadow:none;background:var(--面)}
 
 /* 止まる: 隠れている間・軽くする間は、動きを全部止める */
 .広-根[data-止] *,.広-根[data-止] *::after{animation-play-state:paused!important}
+html[data-ひかえめ] .広-軌{animation-play-state:paused!important}
 html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!important;transition:none!important}
 
 /* 土台 v14: いちばん後ろの背景・🏮 話す板 */

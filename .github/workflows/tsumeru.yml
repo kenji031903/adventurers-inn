@@ -1,0 +1,24 @@
+# 動く服を詰める（12-23 電池）: 絵/動く服 の webm が新しくなったら、スマホの回路で流せる形（詰/）を作り直して main に入れる。人は何もしなくていい
+name: 動く服を詰める
+on:
+  push:
+    branches: [main]
+    paths: ['chat-koe/絵/動く服/*.webm', 'chat-koe/絵/動く服/大/*.webm', 'chat-koe/道具/詰める.js']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: tsumeru, cancel-in-progress: false }
+jobs:
+  tsumeru:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg > /dev/null
+      - run: node chat-koe/道具/詰める.js
+      - run: |
+          git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          git add -A chat-koe/絵/動く服/詰
+          git diff --cached --quiet && exit 0
+          git commit -qm "動く服: 詰め（電池にやさしい形）を作り直した"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done; exit 1

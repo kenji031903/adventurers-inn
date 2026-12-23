@@ -1,0 +1,31 @@
+// 電池の試し（12-23 けんじ「スマホのバッテリー消費が急激に上がった」）: node chat-koe/試し/電池の試し.js
+//  1) 動く絵は 詰め（回路でほどける形）で出る。合わせられない端末では 透明つきの webm にもどる  2) チャットで部屋が隠れたら 動画も空も止まり、閉じたら続きから動く
+//  3) 小窓を閉じている間は 20秒で休み、門へ聞きに行かない。開けばその場で起きる。返事を待つ間は休まない  4) ひかえめ: 立つ・座るは2人まで、空は止まる
+const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const 根 = path.join(__dirname, '../..'), 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.webm': 'video/webm', '.mp4': 'video/mp4' };
+const 服 = "(()=>{const 頭='チャットと声/宿の広間/服/',着={愛莉:['愛莉_星空ドレス_',['立つ','歩く','話す','座る']],ミスト:['ミスト_騎士の服_',['立つ','歩く','話す','座る']],奈央:['奈央_メイド服_',['立つ','歩く','話す']]};for(const k in 着){const g={};for(const p of 着[k][1])g[p]={絵:'絵/動き5_'+着[k][0]+p+'.webp',動く:'gh:'+着[k][0]+p+'.webm'};localStorage.setItem(頭+k,JSON.stringify({絵:g['立つ'].絵,動く:g['立つ'].動く,ポーズ:g}));}})();";
+const 目 = "const 作=document.createElement.bind(document);window.__動画=[];document.createElement=function(t,o){const e=作(t,o);if(t==='video')__動画.push(e);return e;};";
+const 橋 = "window.__呼=[];window.YadoKomado={getSettings:()=>'{}',getSetting:()=>'null',setSetting(){},komadoMode:()=>true,close(){__呼.push('close')},lanternAt(){},panelKind(){},menuRect(){},tabs(){}};";
+const 合 = v => "localStorage.setItem('チャットと声/動く絵/合わせ','\"" + v + "\"');";
+let だめ = 0; const 言 = (ok, 文, 他) => { if (!ok) だめ++; console.log((ok ? '✅ ' : '❌ ') + 文 + (他 === undefined ? '' : '  ' + JSON.stringify(他))); };
+(async () => {
+  const s = http.createServer((q, r) => { let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', 型[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(r); }); await new Promise(r => s.listen(0, r));
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const 開く = async 前 => { const c = await b.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); await c.addInitScript(目 + 前); const p = await c.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200))); await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); return p; };
+  const 様 = p => p.evaluate(() => { const v = __動画.filter(e => e.src && !e.paused); return { 止: document.querySelector('.広-根').hasAttribute('data-止'), 動: v.length, 詰: v.filter(e => e.videoHeight > 900).length, 布: document.querySelectorAll('.広-根 canvas').length, 空: getComputedStyle(document.querySelector('.広-軌')).animationPlayState }; });
+  const 一 = async () => { // 詰め・後ろ
+    const p = await 開く(服 + 合('入')); await p.waitForTimeout(12000); let a = await 様(p); 言(a.動 >= 3 && a.詰 === a.動 && a.布 >= 3 && !a.止, '動く絵は詰めで出る', a);
+    const 塗 = await p.evaluate(() => [...document.querySelectorAll('.広-根 canvas')].map(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let 濃 = 0, 透 = 0; for (let i = 3; i < d.length; i += 40) d[i] > 230 ? 濃++ : d[i] < 12 ? 透++ : 0; return [Math.round(濃 / d.length * 4000), Math.round(透 / d.length * 4000)]; })); 言(塗.length && 塗.every(x => x[0] > 5 && x[1] > 20), 'まわりは透明に抜けている（濃い％・透明％）', 塗);
+    await p.evaluate(() => document.querySelector('.土台-灯').click()); await p.waitForTimeout(3000); a = await 様(p); 言(a.止 && a.動 === 0 && a.空 === 'paused', 'チャットで部屋が隠れたら 動画も空も止まる', a);
+    await p.evaluate(() => document.querySelector('.土台-灯').click()); await p.waitForTimeout(2500); a = await 様(p); 言(!a.止 && a.動 >= 3 && a.空 === 'running', '閉じたら続きから動く', a); 言(!p.誤.length, 'あやまりなし', p.誤); await p.context().close(); };
+  const 二 = async () => { const p = await 開く(服 + 合('切')); await p.waitForTimeout(12000); const a = await 様(p); 言(a.動 >= 3 && a.詰 === 0, '合わせられない端末では webm で動く', a); 言(!p.誤.length, 'あやまりなし', p.誤); await p.context().close(); };
+  const 三 = async () => { const p = await 開く(服 + "localStorage.setItem('チャットと声/着せ替え/軽さ','\"控\"');"); await p.waitForTimeout(12000); const 山 = []; for (let i = 0; i < 8; i++) { const a = await 様(p); a.歩話 = await p.evaluate(() => document.querySelectorAll('.広-子[data-歩]:not([data-隠]),.広-子[data-話]:not([data-隠])').length); 山.push(a); await p.waitForTimeout(700); } 言(山.every(a => a.動 <= Math.max(2, a.歩話) + 1 && a.空 === 'paused') && 山.some(a => a.動 > 0), 'ひかえめ: 動くのは少しずつ、空は止まる', 山.map(a => [a.動, a.歩話])); await p.context().close(); };
+  const 四 = async () => { // 小窓
+    const p = await 開く(服 + 橋); let 頼 = 0; p.on('request', r => { if (!/\.(js|css|webp|png|json|woff2?|webm|mp4)(\?|$)/.test(r.url())) 頼++; }); await p.waitForTimeout(32000); 言(await p.evaluate(() => document.hidden), '小窓を閉じて30秒: 宿は休んでいる'); const a = await p.evaluate(() => __動画.filter(e => e.src && !e.paused).length); 言(a === 0, '動画は1つも動いていない', a);
+    頼 = 0; await p.waitForTimeout(35000); 言(頼 <= 1, '休みの間 門へ聞きに行かない', 頼);
+    const t = await p.evaluate(() => { __ykOpen('話す'); return [document.hidden, document.documentElement.hasAttribute('data-話す')]; }); 言(!t[0] && t[1], '開けばその場で起きる', t); await p.waitForTimeout(24000); 言(!(await p.evaluate(() => document.hidden)), '開いている間は休まない');
+    await p.evaluate(() => { const k = 'チャットと声/チャット/待ち'; void k; __ykBack(); }); await p.waitForTimeout(27000); 言(await p.evaluate(() => document.hidden), '閉じたらまた休む'); await p.evaluate(() => document.documentElement.removeAttribute('data-小窓')); await p.waitForTimeout(300); 言(!(await p.evaluate(() => document.hidden)), '全画面の宿になったら起きる'); 言(!p.誤.length, 'あやまりなし', p.誤); await p.context().close(); };
+  const 五 = async () => { const p = await 開く(橋 + "localStorage.setItem('チャットと声/チャット/待ち',JSON.stringify([{id:'試し1',名:'愛莉',始め:Date.now(),行:'x',文:'x'}]));"); await p.waitForTimeout(40000); 言(!(await p.evaluate(() => document.hidden)), '返事を待っている間は休まない'); await p.context().close(); };
+  await Promise.all([四(), 五(), (async () => { await 一(); await 二(); await 三(); })()].map(x => x.catch(e => 言(false, '止まった ' + String(e).slice(0, 200)))));
+  console.log(だめ ? '❌ ' + だめ + 'つ だめ' : '✅ 全部通った'); await b.close(); s.close(); process.exit(だめ ? 1 : 0);
+})();

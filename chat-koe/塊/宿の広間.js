@@ -53,7 +53,7 @@
 //   ・窓: あけたことを端末に覚えない。部屋を切りかえた時と、あけて3分たった時に閉まる。花びらは あけてから25秒でやむ（前は あいている間ずっと12枚が舞い、部屋ぜんぶを1秒60回描き直していた）
 //   ・回せる部屋の子: 動くのは一度に2人まで（話す・歩く が先。ほかの子は6秒ずつ順番に動き、待つ間は最後の絵のまま）。回している間はみんな止まる。動画は 動く絵 の 布 で出す
 //   ・回せる部屋の家具: 部屋の絵と同じ描き方の絵（絵/広間/立体/）。棚とカウンターは据えつけの箱（こちらを向かない）、敷物は床の絵と1枚に。動かしていない家具は この部屋に合う場所（立の席）に置き、歩く道・行き先も そこに合わせる
-土台.塊を登録({ 名前: '宿の広間', 版: 'v35', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v36', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -594,14 +594,27 @@
   時の色(); setInterval(function () { if (!document.hidden) 時の色(); }, 5 * 60 * 1000);
 
   // ---------------- 止まる時（隠れている・軽くする）
-  function 止まるか() { return document.hidden || 軽いか() || html.hasAttribute('data-秘密') || 調整中; } // 版15: 秘密の部屋の間・ゲージの間も止まる
+  // 版36（12-23 けんじ「スマホのバッテリー消費が急激に上がった」）: 後ろ … チャット・窓・ページが部屋をほとんど隠している間は、外の景色・歩き・動く絵を止めて待つ（消さないので、閉じればその場で続きから動く）
+  //   前は、スマホでチャットを開いている間も 後ろで全員が動き続けていた。小窓の中（部屋は出ない）では 動画も手放す
+  var 後ろ = false;
+  function 隠しているか(e) { if (!e || e.hidden || !e.offsetParent && getComputedStyle(e).position !== 'fixed') return false; var r = e.getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight; return (Math.min(r.right, w) - Math.max(r.left, 0)) * (Math.min(r.bottom, h) - Math.max(r.top, 0)) >= w * h * .8 && Math.min(r.right, w) - Math.max(r.left, 0) >= w * .9; }
+  function 後ろか() {
+    if (html.hasAttribute('data-小窓')) return true; if (document.hidden) return 後ろ;
+    if (!根.offsetParent) return true;
+    if (html.hasAttribute('data-話す') && 隠しているか(document.querySelector('.土台-話す'))) return true;
+    var a = document.querySelectorAll('[data-窓]:not([hidden])'); for (var i = 0; i < a.length; i++) if (隠しているか(a[i])) return true;
+    return false;
+  }
+  function 後ろを見る() { var b = 後ろか(); if (b === 後ろ) return; 後ろ = b; 動きの番(); if (b) みんな止まる(false); else みんな動く(); }
+  function 止まるか() { return 後ろ || 消すか(); }
+  function 消すか() { return document.hidden || 軽いか() || html.hasAttribute('data-秘密') || 調整中 || html.hasAttribute('data-小窓'); } // 版15: 秘密の部屋の間・ゲージの間も止まる
   function 止めの印() { if (止まるか()) 根.setAttribute('data-止', ''); else 根.removeAttribute('data-止'); }
 
   // ---------------- 歩く（1区切り = transition 1回。毎フレームの JS はない）
   function 動かす(c, x, y, 秒) {
     if (立 && c.板) { var q = 立の点(x, y); 立.場.動かす(c.板, q.x, q.y, 秒); c.e.style.transition = 'none'; c.e.style.transform = 'scale(' + (立の倍 * (c.大 || 1)).toFixed(3) + ')'; return; }
     var S = 倍(x, y) * (c.hm || 1) * (c.大 || 1);
-    c.e.style.transition = 秒 > 0 ? 'transform ' + 秒.toFixed(2) + 's linear' : 'none';
+    c.e.style.transition = 秒 > 0 ? 'transform ' + 秒.toFixed(2) + 's steps(' + Math.max(1, Math.round(秒 * 30)) + ')' : 'none'; // 版36: 1秒30こま（前は画面の速さ＝60〜120回で描き替えていた。絵のほうは1秒24こま）
     c.e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + S.toFixed(3) + ')';
   }
   // 経験の帳 lu-075: すれちがう子どうしで前後が行ったり来たりすると ちらつく。歩く間は 12px より動いた時だけ前後を変える（止まる時・置く時は すぐ変える）
@@ -827,7 +840,7 @@
   function 見えるか(c) { if (立) return true; var v = 見える床(); return c.x > v.左 - 140 && c.x < v.右 + 140; }
   function 姿の動き(c) {
     if (立 && c.板 && c.板.影) c.板.影.hidden = !!c.隠;
-    var g = c.組, ポ = !g || 止まるか() || c.隠 || !見えるか(c) ? '' : c.話し中 ? '話す' : c.e.hasAttribute('data-歩') ? '歩く' : c.座 ? '座る' : '立つ';
+    var g = c.組, ポ = !g || 消すか() || c.隠 || !見えるか(c) ? '' : c.話し中 ? '話す' : c.e.hasAttribute('data-歩') ? '歩く' : c.座 ? '座る' : '立つ';
     if (ポ && !(g[ポ] && g[ポ].動く)) ポ = g['立つ'] && g['立つ'].動く ? '立つ' : '';
     if (ポ === c.今ポ) return; c.今ポ = ポ;
     // 版18・19（ケンジ「切り替わる時に微妙に2重になる」「愛莉が二重になってる」）・版31（12-22「なんかすごいことになってる」）:
@@ -840,18 +853,18 @@
   function みんなの動き() { 子表.forEach(姿の動き); 動きの番(); }
   // 版34: 回せる部屋で いま動いていい子。話す・歩く は3人まで、立つ・座る は合わせて2人になるまで6秒ずつ順番に。見えない子・回している間は休み
   function 動きの番() {
-    var 動く = [];
-    if (立 && !立.回し中) {
+    var 動く = [], 順に = !!立 || html.hasAttribute('data-ひかえめ');
+    if (順に && !後ろ && !(立 && 立.回し中)) {
       var 幅 = window.innerWidth, 待 = []; 子表.forEach(function (c) { if (!c.台 || !c.今ポ || c.隠) return; var r = c.e.getBoundingClientRect(); if (r.left < -40 || r.left > 幅 + 40) return; if (c.今ポ === '話す' || c.今ポ === '歩く') 動く.push(c); else 待.push(c); });
       動く.sort(function (a, b) { return (b.話し中 ? 1 : 0) - (a.話し中 ? 1 : 0); }); 動く = 動く.slice(0, 3);
       for (var n = Math.floor(Date.now() / 6000), i = 0; i < 待.length && 動く.length < 2; i++) 動く.push(待[(n + i) % 待.length]);
     }
-    子表.forEach(function (c) { var 休 = !!立 && 動く.indexOf(c) < 0; if (c.台 && c.休 !== 休) { c.休 = 休; c.台.休む(休); } });
+    子表.forEach(function (c) { var 休 = 後ろ || 順に && 動く.indexOf(c) < 0; if (c.台 && c.休 !== 休) { c.休 = 休; c.台.休む(休); } });
   }
   子表.forEach(function (c) { try { new MutationObserver(function () { 姿の動き(c); }).observe(c.e, { attributes: true, attributeFilter: ['data-歩', 'data-座', 'data-話', 'data-隠'] }); } catch (e) { } });
   // 版19（ケンジ「愛莉が二重。マスコットが重なってる？」）: 部屋のマスコットの知らせは 6秒ごとに言い直す（取りこぼしても浮いている体が残らない）
   var 言い直し = 0;
-  setInterval(function () { みんなの動き(); if (++言い直し % 4 === 0) { 知らせた = null; 役を見直す(false); } }, 1500); // 部屋を替えた・隠れた・軽くした を拾う（比べるだけ）
+  setInterval(function () { 後ろを見る(); みんなの動き(); if (++言い直し % 4 === 0) { 知らせた = null; 役を見直す(false); } }, 1500); // 部屋を替えた・隠れた・軽くした を拾う（比べるだけ）
   function 姿を替える(c, 服) {
     服 = 道具.動く絵.整える(服, c.名); // 版30: 出さないことにした動きを抜く
     組を決める(c, 服);
@@ -1001,7 +1014,8 @@
       if (軽) { if (軽いか()) みんな止まる(true); else みんな動く(); }
       if (秘) { 役を見直す(false); if (html.hasAttribute('data-秘密')) みんな止まる(false); else { 子表.forEach(function (c) { var 前 = c.大; 子の大きさを読む(c); if (前 !== c.大) 動かす(c, c.x, c.y, 0); }); みんな動く(); } }
       if (話) { 並べる(); 役を見直す(false); }
-    }).observe(html, { attributes: true, attributeFilter: ['data-軽く', 'data-話す', 'data-秘密'] });
+      setTimeout(後ろを見る, 480); if (後ろ && !html.hasAttribute('data-話す')) 後ろを見る(); // 板が出きってから止める。閉じる時は すぐ動く
+    }).observe(html, { attributes: true, attributeFilter: ['data-軽く', 'data-ひかえめ', 'data-話す', 'data-秘密', 'data-小窓'] });
   } catch (e) { }
   // ---------------- 🧊 指で回せる部屋（版32 試作）
   //  壁の絵: 窓の壁（奥・手前）と 暖炉の壁（左）と 扉の壁（右）は、ケンジの Canva で描いた絵を切って貼ったもの（絵/広間/立体/）。窓の所は透けていて、後ろに今までの空の絵が流れる。床は窓の壁の腰板から板を切り出して敷いた。
