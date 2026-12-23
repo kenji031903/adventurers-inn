@@ -1883,6 +1883,7 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .土台-左の中::-webkit-scrollbar{display:none}
 .土台-左の中>.土台-左の品{display:flex}
 .土台-左の画像{width:24px;height:24px;object-fit:contain}
+.土台-左の品 .部-重ね{font-size:20px}
 .土台-左の筆{flex:0 0 auto;width:44px;height:36px;margin-top:auto;padding:0;border:1px solid #f3e2c255;border-radius:10px;background:#00000026;color:#f3e2c2;font-size:16px;line-height:1;cursor:pointer}
 .mn-編む[data-左] .mn-絵欄,.mn-編む[data-左] .mn-名欄{display:none}
 .mn-編む[data-左]{display:block}.mn-編む[data-左] .mn-戻す{width:100%;white-space:nowrap}
