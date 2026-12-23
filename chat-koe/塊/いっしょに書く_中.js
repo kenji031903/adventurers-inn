@@ -385,13 +385,14 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
     if (切.残り() != null && !待ち見せ) { 待ち見せ = true; 仮を出す('👂 続けて話していいよ。話し終わったら送るね'); }
   }, 150); }
   function 続きを足す(前, 文) { 前 = 前.trim(); return !前 ? 文 : 前 + (/[。、！？!?.,\n]$/.test(前) ? '' : /[A-Za-z0-9]$/.test(前) && /^[A-Za-z0-9]/.test(文) ? ' ' : '、') + 文; }
-  function 話の見た目() { マ.setAttribute('data-録る', 話し中 ? '1' : ''); マ.title = 話し中 ? '聞くのをやめる' : '話して直す'; マ.setAttribute('aria-pressed', 話し中 ? 'true' : 'false'); 欄.placeholder = 話し中 ? '聞いてるよ。直したいことを話してね' : '例: ここをもっと短く'; }
+  function 話の見た目() { マ.setAttribute('data-録る', 話し中 ? '1' : ''); if (!話し中) マ.setAttribute('data-届かず', ''); マ.title = 話し中 ? '聞くのをやめる' : '話して直す'; マ.setAttribute('aria-pressed', 話し中 ? 'true' : 'false'); 欄.placeholder = 話し中 ? '聞いてるよ。直したいことを話してね' : '例: ここをもっと短く'; }
   function 話す入切() {
     if (話し中) { 話を止める(true); return; } if (開け中) return; 開け中 = true; if (編集) 編集を閉じる(); var 私 = ++世;
     道具.マイク.借りる({
       黙りms: 1100, 最長ms: 25000,
       さえぎる: function () { },
-      大きさ: function (v, 声) { if (声 && !道具.声.鳴っているか()) 切.声(); },
+      大きさ: function (v, 声) { マ.style.setProperty('--声', (+v || 0).toFixed(2)); if (声 && !道具.声.鳴っているか()) 切.声(); },
+      届き: function (b, わけ) { if (私 !== 世 || !話し中) return; マ.setAttribute('data-届かず', b ? '' : '1'); 仮を出す(b ? '🎧 聞いてるよ' : '🔇 ' + わけ); },
       聞き始め: function () { 待ち見せ = false; 仮を出す('🟢 聞いてるよ…'); },
       仮の字: function (文) { 仮を出す('🗣 ' + 文); },
       送りはじめ: function () { if (私 !== 世) return; 切.片を出した(); 見張る(); if (!欄.value.trim()) 仮を出す('✍ 字にしてるよ…'); },
