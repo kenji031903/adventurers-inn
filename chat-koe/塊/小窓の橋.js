@@ -300,6 +300,6 @@
     // 小窓のメニューの「ホーム」: 重ね窓を閉じて、小窓のアプリで宿をまるごと開く（ケンジ「ホーム押しても宿に飛ばない」）
     window.__ykHome = function () { if (!根.hasAttribute('data-小窓') || typeof 橋().openFull !== 'function') return false; 道具.画面.ホームへ(); 呼ぶ('openFull'); return true; };
     // 戻るボタン: 開いているもの（メニュー・チャット・窓）を全部閉じる → 見張りが close を呼ぶ
-    window.__ykBack = function () { 道具.画面.ホームへ(); return true; };
+    window.__ykBack = function () { 道具.画面.ホームへ(true); return true; }; // 版29: 小さくしてある窓の札は残す（前は戻るボタンで札まで消えていた）
   }
 });

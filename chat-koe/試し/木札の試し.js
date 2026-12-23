@@ -19,7 +19,7 @@ const 橋 = () => { window.__K = []; window.YadoKomado = { getSettings: () => '{
   const 中 = async (p, 名) => (await 姿(p, 名) || {}).中;
   const 引く = async (p, 名, y) => { const a = await p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, 選(名)); await p.mouse.move(a[0], a[1]); await p.mouse.down(); await p.mouse.move(a[0] + 5, (a[1] + y) / 2, { steps: 4 }); await p.mouse.move(a[0] + 9, y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(500); };
   const 大きさ = async (p, w, h) => { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(350); };
-  const 甲 = 'デザイン帳', 乙 = '仕事道具';
+  const 甲 = 'デザイン帳', 乙 = '書く';
   for (const [形, アプリ, w, h, 携帯] of [['スマホ', false, 390, 800, true], ['小窓', true, 390, 800, true], ['パソコン', false, 1300, 800, false]]) {
     console.log('== ' + 形); const p = await 開く(アプリ, w, h, 携帯);
     if (アプリ) await p.evaluate(() => __ykOpen('メニュー', 0.44, 800)); await p.waitForTimeout(500); if (アプリ) await p.evaluate(() => __画.メニューを開く(false));
@@ -35,6 +35,7 @@ const 橋 = () => { window.__K = []; window.YadoKomado = { getSettings: () => '{
     if (携帯) { await 大きさ(p, 800, 390); await 引く(p, 甲, 90); await 写す(p, 形 + '_横'); 見る('横で置いた', await 中(p, 甲), 90); await 大きさ(p, w, h); 見る('縦は 縦の所', await 中(p, 甲), 600); }
     if (アプリ) { 見る('アプリへ 横の場所も', await p.evaluate(() => { const x = window.__札.find(x => x.名 === 'デザイン帳'); return [Math.round(x.y * 800), Math.round(x.横 * 390)]; }), [600, 90]);
       見る('アプリで動かした場所を 宿が覚える', await p.evaluate(() => __ykFuda('デザイン帳', 0.25, 800)), true); await p.waitForTimeout(300); 見る('同じ所に出る', await 中(p, 甲), 200); 見る('アプリへ同じ値が返る', await p.evaluate(() => window.__札.find(x => x.名 === 'デザイン帳').y), 0.25); await p.evaluate(() => __ykFuda('デザイン帳', 0.75, 800)); 見る('無い札は 何もしない', await p.evaluate(() => __ykFuda('ないよ', 0.5, 800)), false); }
+    if (アプリ) { await p.evaluate(() => { __画.メニューを開く(true); }); await p.waitForTimeout(600); await 引く(p, 乙, 300); 見る('メニューを開いたまま引いても メニューは閉じない', [await 中(p, 乙), await p.evaluate(() => !document.querySelector('.土台-メニュー').hidden)], [300, true]); await p.evaluate(() => __ykBack()); await p.waitForTimeout(500); 見る('戻るボタンでも 札は残る', await p.evaluate(() => document.querySelectorAll('.wk-左の札').length), 2); }
     await p.evaluate(q => document.querySelector(q).click(), 選(甲)); await p.waitForTimeout(500); 見る('押すと窓が戻り、札は消える', await p.evaluate(q => [!!document.querySelector(q), [...document.querySelectorAll('[data-窓]')].some(e => !e.hidden)], 選(甲)), [false, true]);
     await p.evaluate(() => { const w = [...document.querySelectorAll('[data-窓]')].filter(e => !e.hidden).pop(); w.querySelector('[aria-label="最小化"]').click(); }); await p.waitForTimeout(400); 見る('またしまっても 同じ所', await 中(p, 甲), 600);
     if (!携帯) { await p.evaluate(() => document.querySelector('.土台-灯').click()); await p.waitForTimeout(900); await 写す(p, 形 + '_チャット'); 見る('チャットを開いても タブは変わらない', 同じ(await 姿(p, 甲)), 同じ(札)); 見る('チャットを開いても ランタンは同じ木', 同じ(await 姿(p)), 同じ(灯)); }

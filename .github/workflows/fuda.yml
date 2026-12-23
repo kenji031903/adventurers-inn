@@ -4,7 +4,7 @@ permissions: { contents: write }
 concurrency: { group: fuda, cancel-in-progress: true }
 jobs:
   gamen:
-    strategy: { fail-fast: false, matrix: { t: [木札, 灯の場所, 閉じる, 石ころ, 通し, 構文, マスコットの大きさ, 重なり, パソコンの入口, 電池, 最低限 窓, 最低限 左, 最低限 外, メニュー] } }
+    strategy: { fail-fast: false, matrix: { t: [木札, 灯の場所, 閉じる, 石ころ, 通し, 構文, マスコットの大きさ, 重なり, パソコンの入口, 最低限 窓, 最低限 左, 最低限 外, メニュー, 電池, 電池 前] } }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -13,7 +13,7 @@ jobs:
       - env: { T: '${{ matrix.t }}', PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
         run: |
           export NODE_PATH=/tmp/pw/node_modules CHROMIUM=/usr/bin/google-chrome; set -- $T
-          if [ -n "$2" ]; then node "chat-koe/試し/$1の試し.js" - $2; elif [ "$1" = 木札 ]; then node chat-koe/試し/木札の試し.js /tmp/shot; else node "chat-koe/試し/$1の試し.js"; fi
+          if [ "$2" = 前 ]; then git fetch -q --depth 1 origin main && git worktree add -q ../mae FETCH_HEAD && node ../mae/chat-koe/試し/電池の試し.js; elif [ -n "$2" ]; then node "chat-koe/試し/$1の試し.js" - $2; elif [ "$1" = 木札 ]; then node chat-koe/試し/木札の試し.js /tmp/shot; else node "chat-koe/試し/$1の試し.js"; fi
       - if: matrix.t == '木札' && always()
         run: cd /tmp/shot && git init -q -b fuda-gamen . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com && git add -A && git commit -qm 写し --allow-empty && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" fuda-gamen
   sumaho:

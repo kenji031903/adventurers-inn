@@ -1348,12 +1348,12 @@
     var 開ける = b === undefined ? 画面.メニュー.hidden : !!b;
     if (開ける && 画面.メニュー.hidden) { メニューを開いた時 = Date.now(); メニューを描く(true); }
     if (!開ける && !画面.メニュー.hidden) 揃え.急ぐ(); // v57: 閉じたら、編集した分をまとめて門へ
-    画面.メニュー.hidden = !開ける;
+    画面.メニュー.hidden = !開ける; if (開ける) document.documentElement.setAttribute('data-メニュー', ''); else document.documentElement.removeAttribute('data-メニュー'); // 小窓で、木札をメニューより手前に出す印（骨組み.css）
   }
   // ホーム: メニュー・🏮 話す板・開いている窓を閉じて、宿の部屋だけにする
-  function ホームへ() {
+  function ホームへ(札は残す) { // 札は残す === true: 小さくしてある窓は閉じない（小窓の戻るボタン。v83）
     メニューを開く(false); 話すを開く(false);
-    Object.keys(画面.ページ).forEach(function (k) { var q = 画面.ページ[k]; q.左から = false; try { if (q.窓 && q.窓.状態() !== '閉じ') q.窓.閉じる(); } catch (e) { 記録('ホーム', e, q.塊); } });
+    Object.keys(画面.ページ).forEach(function (k) { var q = 画面.ページ[k]; q.左から = false; try { if (q.窓 && q.窓.状態() !== '閉じ' && !(札は残す === true && q.窓.状態() === '小')) q.窓.閉じる(); } catch (e) { 記録('ホーム', e, q.塊); } });
   }
 
   // ---------------- 画面を消さない（長い録音のあいだ。持ち主ごとに数える）
