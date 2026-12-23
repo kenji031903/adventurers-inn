@@ -472,7 +472,8 @@
   }
   function 動画の元(段, 名, 覚えで) {
     var 道 = 棚() + 段.concat([名]).join('/'), 前 = 動画の頭[道];
-    return (覚えで && 前 && Date.now() - 前.時 < 600e3 ? Promise.resolve(前.頭) : 動画の切れ(段, 名, 0, 動画の長).then(function (頭) { 動画の頭 = {}; 動画の頭[道] = { 頭: 頭, 時: Date.now() }; return 頭; })).then(function (頭) {
+    if (!覚えで || !前 || Date.now() - 前.時 > 600e3) { 動画の頭 = {}; 前 = 動画の頭[道] = { 約: 動画の切れ(段, 名, 0, 動画の長), 時: Date.now() }; 前.約.catch(function () { if (動画の頭[道] === 前) delete 動画の頭[道]; }); }
+    return 前.約.then(function (頭) {
       return { 鍵: 棚() + '書庫の動画/' + 段.concat([名]).join('/') + '#' + 頭.版, o: { 切れ: 動画の長, 型: 頭.型, 大きさ: 頭.全体, 上: 300 * 1048576, 読む: function (始め, 長さ) { return 始め === 0 && 長さ === 動画の長 ? Promise.resolve(頭) : 動画の切れ(段, 名, 始め, 長さ); } } };
     });
   }
