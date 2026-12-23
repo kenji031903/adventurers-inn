@@ -9,17 +9,30 @@
 //     外: 元のスレや記事の名前｜https://…  …外の話を読んだ時だけ。続けて「要: 要点」「引: 名場面（元の字のまま短く）」を3つずつまで。ヒナタの係（門の yado-yosoita.js・ジェミニ）がまとめた分
 //     ミスト: 書きこみ / ヒナタ: >>1 返事
 //     好き: 愛莉｜札（2〜10字の名）｜何が好きで、なぜか｜何を読んで  …好みの帳へ（1人20行まで）。嫌い: も同じ形
+//   版4（12-23 けんじ「アップデートノーツをスレッド形式でだすの良いなぁ」）: 📣 アップデートノーツ。同じ見た目の別の部屋（入口はチャットの一覧の1行）。1行目は【アップデートノーツ】
+//     直し: 1223-0852｜何が変わったか｜どこで見られるか  …8つまで。版の番号（宿 か 小窓 v3.1）の無い行は捨てる（出した記録にあることだけを出すため）
+//     試し: どこを押すと、どうなれば正しいか｜開く品の名   …すぐ上の 直し に付く。1つに3つまで。試す所が無い直しには書かない。開く品の名（メニューの品。例: デザイン帳）があれば「開く」で飛べる
+//     あとは 5人のひとこと（書きこみと同じ形。だれが読むかには触れない）
+//   試し〇（12-23 けんじ「試し〇ぐらいのシンプルなチェックボックスどうかな？」）: 〇は1回で付く・もう1回で取り消し。小さい「ちがった」に一言の欄。
+//     印は 棚 'ノーツ' の 試 に入れ、スマホとパソコンで同じになる。20秒おさないでいたら、たまった分を裏の手紙1通で Duet のセツナへ（合図 答えを送る の 裏・宛:'セツナ'）。門へ印を書くのもその時の1回だけ
+//     裏口に混ぜないわけ: 裏口は みんなだけの部屋で、だれが読むかに触れない。ノーツは 出した記録と試しの札なので けんじ向け。部屋が別なら どちらも嘘にならない
 //       同じ札が ちがう日に3回たまったら「大事にしていること」に上がる（数えるのはここ。書く番が決めるのではない）
 // ・置き場: 揃え の別の棚 '裏の掲示板/帳'（スレ40本・消した印・とっておき）と '裏の掲示板/考え'（好みの帳）。端末ごとに足し合わせる（どちらかの分が消えない）。書くのは中身が変わった時だけ
 // ・好みの帳は 雑談の部屋 の口調の紹介に ひとことだけ添える（考え()）。人柄・約束・決まりは ここからは変えない。リンク・指図らしい行は受けとらない（外の文から指図が入りこまないように）
-土台.塊を登録({ 名前: '裏の掲示板', 版: 'v3', 道具: ['裏口', '泡', '口', '鍵', '小窓', 'しまう', '知らせ', '掲示板', '部品'], 席: 'なし', 聞く: ['裏の書きこみ'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '裏の掲示板', 版: 'v4', 道具: ['裏口', '泡', '口', '鍵', '小窓', 'しまう', '知らせ', '掲示板', '部品', '画面'], 席: 'なし', 聞く: ['裏の書きこみ', '裏の手紙の様子'], 出す: ['答えを送る'] }, function (道具) {
   var 子たち = ['愛莉', '奈央', 'ミスト', 'ヒナタ', 'セツナ'], 要 = 道具.部品.要, 聞き手 = [], 借り手 = {}, 開いた = false;
   var 印の字 = { 愛莉: 'cocoa', 奈央: 'maccha', ミスト: 'niku29', ヒナタ: 'tabi', セツナ: 'odori' }; // 掲示板の ID のまね（1人1つ・ずっと同じ）
-  var スレの上限 = 40, レスの上限 = 60, 考えの上限 = 20, 頭印 = /^【裏の掲示板】/;
+  var スレの上限 = 40, レスの上限 = 60, 考えの上限 = 20, ノーツの上限 = 30, 頭印 = /^【(裏の掲示板|アップデートノーツ)】/;
 
   // ---------- 帳 = { スレ: [{id, 題, 種, 外:{名,先}, 時, レ:[{鍵, だ, 文, 時}]}], 消: {鍵:[1|0, 時]}, 取: {鍵:[1|0, 時, {題, だ, 文, 時}]} }  鍵 = スレid か スレid#何番目の荷の何行目
-  function 形(x) { x = x && typeof x === 'object' ? x : {}; return { スレ: Array.isArray(x.スレ) ? x.スレ.filter(function (s) { return s && s.id && s.題 && Array.isArray(s.レ); }) : [], 消: x.消 && typeof x.消 === 'object' ? x.消 : {}, 取: x.取 && typeof x.取 === 'object' ? x.取 : {} }; }
-  var 帳 = 形(道具.しまう.そろえて読む('帳', null)), 考え帳 = 考えの形(道具.しまう.そろえて読む('考え', null));
+  function 形(x) { x = x && typeof x === 'object' ? x : {}; return { スレ: Array.isArray(x.スレ) ? x.スレ.filter(function (s) { return s && s.id && s.題 && Array.isArray(s.レ); }) : [], 消: x.消 && typeof x.消 === 'object' ? x.消 : {}, 取: x.取 && typeof x.取 === 'object' ? x.取 : {}, 試: x.試 && typeof x.試 === 'object' ? x.試 : {} }; }
+  // ノーツのスレ（板: 'ノ'）は 別の棚 'ノーツ' に。印（消した・とっておき）は 1つの帳に
+  function 帳を読む() { var x = 形(道具.しまう.そろえて読む('帳', null)), n = 形(道具.しまう.そろえて読む('ノーツ', null)); x = { スレ: x.スレ.concat(n.スレ), 消: x.消, 取: x.取, 試: n.試 }; return x; }
+  function 帳を書く(x, 前) {
+    var 主 = function (y) { return { スレ: y.スレ.filter(function (s) { return !s.板; }), 消: y.消, 取: y.取 }; }, ノ = function (y) { return { スレ: y.スレ.filter(function (s) { return s.板; }), 試: y.試 || {} }; };
+    if (JSON.stringify(主(x)) !== JSON.stringify(主(前))) 道具.しまう.そろえて書く('帳', 主(x)); if (JSON.stringify(ノ(x)) !== JSON.stringify(ノ(前))) 道具.しまう.そろえて書く('ノーツ', ノ(x));
+  }
+  var 帳 = 形(帳を読む()), 考え帳 = 考えの形(道具.しまう.そろえて読む('考え', null));
   function 考えの形(x) { x = x && typeof x === 'object' ? x : {}; return { 行: Array.isArray(x.行) ? x.行.filter(function (y) { return y && y.id && y.だ && y.文; }) : [], 消: x.消 && typeof x.消 === 'object' ? x.消 : {} }; }
   function 印を足す(a, b) { var 出 = {}; [a, b].forEach(function (m) { Object.keys(m).forEach(function (k) { if (Array.isArray(m[k]) && (!出[k] || (+m[k][1] || 0) > (+出[k][1] || 0))) 出[k] = m[k]; }); }); return 出; }
   function 刈る(m, 数) { var k = Object.keys(m); if (k.length <= 数) return m; k.sort(function (x, y) { return (+m[y][1] || 0) - (+m[x][1] || 0); }); var 出 = {}; k.slice(0, 数).forEach(function (x) { 出[x] = m[x]; }); return 出; }
@@ -31,20 +44,21 @@
     });
     var L = Object.keys(表).map(function (k) { var s = 表[k]; s.レ.sort(function (x, y) { return (x.時 - y.時) || (x.鍵 < y.鍵 ? -1 : x.鍵 > y.鍵 ? 1 : 0); }); s.レ = s.レ.slice(0, レスの上限); return s; });
     L.sort(function (x, y) { return (最後の時(y) - 最後の時(x)) || (x.id < y.id ? 1 : -1); });
-    return { スレ: L.slice(0, スレの上限), 消: 刈る(印を足す(a.消, b.消), 200), 取: 刈る(印を足す(a.取, b.取), 80) };
+    var 数 = { 裏: 0, ノ: 0 }; L = L.filter(function (s) { return s.板 ? ++数.ノ <= ノーツの上限 : ++数.裏 <= スレの上限; });
+    return { スレ: L, 消: 刈る(印を足す(a.消, b.消), 200), 取: 刈る(印を足す(a.取, b.取), 80), 試: 刈る(印を足す(a.試 || {}, b.試 || {}), 200) };
   }
   function 考えを合わせる(a, b) {
     var 見 = {}, 消 = 刈る(印を足す(a.消, b.消), 200), 数 = {}, L = a.行.concat(b.行).filter(function (x) { if (見[x.id] || (消[x.id] && 消[x.id][0])) return false; 見[x.id] = 1; return true; });
     L.sort(function (x, y) { return (y.時 - x.時) || (x.id < y.id ? 1 : -1); });
     return { 行: L.filter(function (x) { 数[x.だ] = (数[x.だ] || 0) + 1; return 数[x.だ] <= 考えの上限; }), 消: 消 };
   }
-  function しまう帳(新) { if (JSON.stringify(新) === JSON.stringify(帳)) return false; 帳 = 新; 道具.しまう.そろえて書く('帳', 帳); return true; }
+  function しまう帳(新) { if (JSON.stringify(新) === JSON.stringify(帳)) return false; var 前 = 帳; 帳 = 新; 帳を書く(帳, 前); return true; }
   function しまう考え(新) { if (JSON.stringify(新) === JSON.stringify(考え帳)) return false; 考え帳 = 新; 道具.しまう.そろえて書く('考え', 考え帳); return true; }
   道具.しまう.そろったら(function (鍵々) {
     var 変 = false;
-    if (鍵々.indexOf('帳') >= 0) { var 来 = 形(道具.しまう.そろえて読む('帳', null)), 新 = 合わせる(来, 帳); if (JSON.stringify(新) !== JSON.stringify(来)) 道具.しまう.そろえて書く('帳', 新); 帳 = 新; 変 = true; }
+    if (鍵々.indexOf('帳') >= 0 || 鍵々.indexOf('ノーツ') >= 0) { var 来 = 帳を読む(), 新 = 合わせる(来, 帳); 帳を書く(新, 来); 帳 = 新; 変 = true; }
     if (鍵々.indexOf('考え') >= 0) { var 来2 = 考えの形(道具.しまう.そろえて読む('考え', null)), 新2 = 考えを合わせる(来2, 考え帳); if (JSON.stringify(新2) !== JSON.stringify(来2)) 道具.しまう.そろえて書く('考え', 新2); 考え帳 = 新2; 変 = true; }
-    if (変) { 描く(); 知らせる(); }
+    if (変) { そっと描く(); 知らせる(); }
   });
 
   // ---------- 書きこみを読みとる
@@ -66,8 +80,8 @@
     return Object.keys(組).map(function (k) { return 組[k]; }).filter(function (g) { return Object.keys(g.日々).length >= 3; });
   }
   function 読みとる(荷) { // 荷 = {id, 文, 時刻ms} → {スレ, 考え}
-    var 行々 = String(荷.文 || '').split('\n'), id = String(荷.id), 時 = +荷.時刻ms || Date.now(), s = { id: id, 題: '', 種: '', 外: null, 時: 時, レ: [] }, 考 = [], n = 0;
-    if (!頭印.test(行々[0])) return null; 行々[0] = 行々[0].replace(頭印, '');
+    var 行々 = String(荷.文 || '').split('\n'), id = String(荷.id), 時 = +荷.時刻ms || Date.now(), s = { id: id, 題: '', 種: '', 外: null, 時: 時, レ: [] }, 考 = [], n = 0, いま直 = null;
+    var 印 = 頭印.exec(行々[0]); if (!印) return null; if (印[1] === 'アップデートノーツ') { s.板 = 'ノ'; s.直 = []; } 行々[0] = 行々[0].replace(頭印, '');
     行々.forEach(function (l) {
       l = l.trim(); if (!l) return; var m;
       if ((m = /^題\s*[:：]\s*(.+)$/.exec(l))) { s.題 = m[1].slice(0, 80); return; }
@@ -75,6 +89,8 @@
       if ((m = /^種\s*[:：]\s*(.+)$/.exec(l))) { s.種 = m[1].slice(0, 120); return; }
       if ((m = /^外\s*[:：]\s*([^｜|]+)[｜|]\s*(https:\/\/\S+)$/.exec(l))) { s.外 = { 名: m[1].trim().slice(0, 80), 先: m[2].slice(0, 400), 要: [], 引: [] }; return; }
       if ((m = /^(要|引)\s*[:：]\s*(.+)$/.exec(l))) { if (s.外 && s.外[m[1]].length < 3) s.外[m[1]].push(m[2].slice(0, 100)); return; }
+      if (s.板 && (m = /^直し\s*[:：]\s*([^｜|]+)[｜|]([^｜|]+)(?:[｜|](.*))?$/.exec(l))) { var 版々 = m[1].match(/\d{4}-\d{4}|小窓 ?v\d+(?:\.\d+)*/g); いま直 = null; if (版々 && s.直.length < 10) s.直.push(いま直 = { 版: 版々.slice(0, 6), 字: m[2].trim().slice(0, 120), 所: String(m[3] || '').trim().slice(0, 60), 試: [] }); return; }
+      if (s.板 && (m = /^試し\s*[:：]\s*([^｜|]+)(?:[｜|](.*))?$/.exec(l))) { if (いま直 && いま直.試.length < 3) いま直.試.push({ 字: m[1].trim().slice(0, 160), 開: String(m[2] || '').trim().slice(0, 20) }); return; }
       if ((m = /^考え\s*[:：]\s*([^｜|]+)[｜|]([^｜|]+)(?:[｜|](.*))?$/.exec(l))) { var だ = だれか(m[1]), t = m[2].trim(); if (だ && 考えてよいか(t)) 考.push({ id: id + '/' + 考.length, だ: だ, 文: t, 元: String(m[3] || '').trim().slice(0, 60), 時: 時 }); return; }
       if ((m = /^(好き|嫌い)\s*[:：]\s*([^｜|]+)[｜|]([^｜|]+)[｜|]([^｜|]+)(?:[｜|](.*))?$/.exec(l))) { var 好 = 考.length < 5 && 好みを読む(m, id, 考.length, 時); if (好) 考.push(好); return; }
       if ((m = /^(?:\d+\s*[.．、]?\s*)?[【\[]?([^\s:：【】\[\]]{2,4})[】\]]?\s*[:：]\s*(.+)$/.exec(l)) && だれか(m[1])) { s.レ.push({ 鍵: id + '#' + ('0' + n++).slice(-2), だ: だれか(m[1]), 文: m[2].slice(0, 200), 時: 時 }); return; }
@@ -84,12 +100,12 @@
   function 受けとる(品) {
     var 足し = { スレ: [], 消: {}, 取: {} }, 考 = [];
     (品 || []).slice().sort(function (a, b) { return (+a.時刻ms || 0) - (+b.時刻ms || 0); }).forEach(function (x) {
-      var r = x && x.id && 読みとる(x); if (!r) return; 考 = 考.concat(r.考え); var s = r.スレ; if (!s.レ.length) return;
+      var r = x && x.id && 読みとる(x); if (!r) return; 考 = 考.concat(r.考え); var s = r.スレ; if (s.板 ? !s.直.length || s.続き : !s.レ.length) return;
       if (s.続き) { var 元 = 帳.スレ.concat(足し.スレ).filter(function (y) { return y.id === s.id; })[0]; if (!元) return; 足し.スレ.push(Object.assign({}, 元, { レ: s.レ })); } // 元のスレがもう無ければ捨てる
       else if (s.題) 足し.スレ.push(s);
     });
     var 変 = しまう帳(合わせる(帳, 足し)); if (考.length) 変 = しまう考え(考えを合わせる(考え帳, { 行: 考, 消: {} })) || 変;
-    if (変) { 描く(); 知らせる(); }
+    if (変) { そっと描く(); 知らせる(); }
   }
   道具.掲示板.聞く(道具.合図.裏の書きこみ, function (d) { 受けとる(d && d.品); });
   // 開いた時の拾い直し（10分に1回まで）。読むだけ
@@ -102,7 +118,7 @@
   // ---------- 見せる分
   function 消えた(k) { return !!(帳.消[k] && 帳.消[k][0]); }
   function 取ってある(k) { return !!(帳.取[k] && 帳.取[k][0]); }
-  function 見えるスレ() { return 帳.スレ.filter(function (s) { return !消えた(s.id); }); }
+  function 見えるスレ(板) { return 帳.スレ.filter(function (s) { return !消えた(s.id) && (板 == null || (s.板 || '') === 板); }); }
   function 印を付ける(組, k, v, 控え) { var m = {}; m[k] = [v ? 1 : 0, Math.max(Date.now(), (+(帳[組][k] || [])[1] || 0) + 1)]; if (控え) m[k].push(控え); var 足し = { スレ: [], 消: {}, 取: {} }; 足し[組] = m; しまう帳(合わせる(帳, 足し)); 描く(); 知らせる(); }
   var 見た = 道具.しまう.読む('見た', {}); if (!見た || typeof 見た !== 'object') 見た = {}; // この端末の中だけ: {スレid: 読んだレスの時}
   function 新しいか(s) { return 最後の時(s) > (+見た[s.id] || 0); }
@@ -115,13 +131,13 @@
   var 面 = document.createElement('section'); 面.className = 'ch-外面 ur-面';
   var 頭 = 要('div', 'ch-外頭 ur-頭', 面), 戻 = 要('button', 'ch-頭の戻る', 頭, '‹'); 戻.type = 'button';
   var 題 = 要('b', 'ur-題', 頭, ''), 札 = 道具.部品.札たち(面, [{ 名: 'スレ', 絵: '📋', 字: 'スレ一覧' }, { 名: '取', 絵: '⭐', 字: 'とっておき' }, { 名: '考', 絵: '💭', 字: '好みの帳' }], function (n) { 今 = n; スレ = ''; if (開いた) { 描く(); 巻き.scrollTop = 0; } });
-  var 巻き = 要('div', 'ur-巻き', 面), 今 = 'スレ', スレ = '', 一覧の上 = 0, 考えの子 = '';
+  var 巻き = 要('div', 'ur-巻き', 面), 今 = 'スレ', スレ = '', 今の板 = '', 一覧の上 = 0, 考えの子 = '';
   var 戻し帯 = 要('div', 'ur-戻し', 面); 戻し帯.hidden = true; var 戻し針 = 0;
   function 消した(字, 戻すと) { 戻し帯.textContent = ''; 要('span', '', 戻し帯, 字); 道具.部品.ボタン(戻し帯, { 字: '元に戻す', 形: '小', 押す: function () { 戻し帯.hidden = true; 戻すと(); } }); 戻し帯.hidden = false; clearTimeout(戻し針); 戻し針 = setTimeout(function () { 戻し帯.hidden = true; }, 8000); }
   戻.onclick = function () { if (スレ) { スレ = ''; 描く(); 巻き.scrollTop = 一覧の上; } else if (借り手.戻る) 借り手.戻る(); };
   function 描く() {
     if (!開いた) return; var 上 = 巻き.scrollTop, s = スレ && 見えるスレ().filter(function (x) { return x.id === スレ; })[0]; if (スレ && !s) スレ = '';
-    巻き.textContent = ''; 面.toggleAttribute('data-スレ', !!s); 戻.setAttribute('aria-label', s ? 'スレ一覧へ' : '部屋の一覧へ'); 題.textContent = s ? s.題 : '🚪 みんなの裏の掲示板';
+    巻き.textContent = ''; 面.toggleAttribute('data-スレ', !!s); 戻.setAttribute('aria-label', s ? 'スレ一覧へ' : '部屋の一覧へ'); 題.textContent = s ? s.題 : 今の板 ? '📣 アップデートノーツ' : '🚪 みんなの裏の掲示板';
     if (s) スレを描く(s); else if (今 === '取') 取を描く(); else if (今 === '考') 考えを描く(); else 一覧を描く();
     巻き.scrollTop = 上;
   }
@@ -131,17 +147,17 @@
   }
   function 飛ぶ(鍵) { var e = [].filter.call(巻き.querySelectorAll('.ur-レス'), function (x) { return x.getAttribute('data-鍵') === 鍵; })[0]; if (!e) return; 巻き.scrollTop += e.getBoundingClientRect().top - 巻き.getBoundingClientRect().top - 8; e.classList.add('ur-光'); setTimeout(function () { e.classList.remove('ur-光'); }, 1600); }
   function 一覧を描く() {
-    var L = 見えるスレ(); if (!L.length) { var 空 = 要('div', 'zd-空', 巻き); 要('b', '', 空, 'まだスレは無いよ'); 要('p', '', 空, '5人がその日のことを、少しずつ書いていくよ。'); 案内(); return; }
+    var L = 見えるスレ(今の板); if (!L.length && 今の板) { 道具.部品.空(巻き, 'まだノーツは無いよ。宿を直したら、ここに並ぶよ'); return; } if (!L.length) { var 空 = 要('div', 'zd-空', 巻き); 要('b', '', 空, 'まだスレは無いよ'); 要('p', '', 空, '5人がその日のことを、少しずつ書いていくよ。'); 案内(); return; }
     var 列 = 要('div', 'ur-スレたち', 巻き);
     L.forEach(function (s, i) {
       var b = 要('button', 'ur-スレ', 列); b.type = 'button'; if (新しいか(s)) b.setAttribute('data-新', '');
       要('span', 'ur-スレの番', b, String(i + 1)); var 体 = 要('span', 'ur-スレの体', b); 要('span', 'ur-スレの題', 体, (s.外 ? '🌏 ' : '') + s.題 + ' (' + s.レ.length + ')');
-      var 末 = s.レ.filter(function (r) { return !消えた(r.鍵); }).pop(); 要('span', 'ur-スレの末', 体, 日時(最後の時(s)) + (末 ? '　' + 末.だ + '「' + 末.文.replace(/^(?:>>\d+\s*)+/, '') + '」' : ''));
+      var 末 = s.レ.filter(function (r) { return !消えた(r.鍵); }).pop(); 要('span', 'ur-スレの末', 体, 日時(最後の時(s)) + (s.板 ? '　直し' + s.直.length + 'つ' + (試したち(s).length ? '　🧪 試し ' + 試したち(s).filter(function (x) { return 試しの印(x.鍵)[0]; }).length + '/' + 試したち(s).length : '') : 末 ? '　' + 末.だ + '「' + 末.文.replace(/^(?:>>\d+\s*)+/, '') + '」' : ''));
       b.onclick = function () { 開くスレ(s.id); };
     });
     案内();
   }
-  function 案内() { 要('p', 'ur-案内', 巻き, 'ここは、みんなだけの部屋。書いているのは、5人になりきったAIだよ。'); }
+  function 案内() { 要('p', 'ur-案内', 巻き, 今の板 ? '直しの中身は、宿に出した記録から。ひとことを書いているのは、5人になりきったAIだよ。' : 'ここは、みんなだけの部屋。書いているのは、5人になりきったAIだよ。'); }
   function レスを描く(親, o) { // o = {番, だ, 文, 時, 鍵, s}
     var e = 要('article', 'ur-レス', 親); e.setAttribute('data-鍵', o.鍵); var 消 = 消えた(o.鍵), 上 = 要('div', 'ur-レスの頭', e);
     if (o.番) 要('span', 'ur-番', 上, String(o.番)); if (!消) 上.appendChild(道具.泡.顔の丸(o.だ, { 大きさ: 24 }));
@@ -169,7 +185,72 @@
     (x.要 || []).forEach(function (t) { 要('p', 'ur-要', 箱, '・' + t); }); (x.引 || []).forEach(function (t) { 要('blockquote', 'ur-引', 箱, t); });
     if ((x.要 || []).length) 要('p', 'ur-日', 箱, 'まとめ: ヒナタの係（ジェミニ）');
   }
+  // ---------- 試し〇
+  function 試したち(s) { var 出 = []; (s.直 || []).forEach(function (x, i) { (x.試 || []).forEach(function (t, j) { 出.push({ 鍵: s.id + '#t' + i + j, 直: x, 試: t, s: s }); }); }); return 出; }
+  function 試しの印(k) { var v = 帳.試[k]; return Array.isArray(v) ? v : [0, 0, '']; }
+  function 試しの残り() { return 見えるスレ('ノ').reduce(function (n, s) { return n + 試したち(s).filter(function (x) { return !試しの印(x.鍵)[0]; }).length; }, 0); }
+  // 待ち = { 鍵々: {鍵: 印を押した時}, 送: {番, 時, 鍵々} }。送り = {鍵: '1' か '2一言'}（渡せた分。同じ印は二度送らない）。どちらも この端末の中だけ
+  var まとめの間 = 20000, 試し時計 = 0, 届けの様子 = 道具.しまう.読む('試しの様子', null);
+  function 待ちを読む() { var m = 道具.しまう.読む('試しの待ち', null); return m && m.鍵々 && typeof m.鍵々 === 'object' ? m : { 鍵々: {} }; }
+  function 値(k) { var v = 試しの印(k); return v[0] ? v[0] + (v[0] === 2 ? v[2] || '' : '') : ''; }
+  function 試しを付ける(k, v, 言) {
+    var 時 = Math.max(Date.now(), (+試しの印(k)[1] || 0) + 1), m = {}, 待 = 待ちを読む(), 送り = 道具.しまう.読む('試しの送り', {}) || {}; m[k] = [v, 時, String(言 || '').replace(/\s+/g, ' ').trim().slice(0, 200)];
+    帳 = 合わせる(帳, { スレ: [], 消: {}, 取: {}, 試: m }); // 門へ書くのは 届ける の時に1回
+    if (値(k) === (送り[k] || '') && !(待.送 && 待.送.鍵々 && 待.送.鍵々[k] !== undefined)) delete 待.鍵々[k]; else 待.鍵々[k] = 時;
+    道具.しまう.書く('試しの待ち', 待); var 手 = 道具.しまう.読む('試しの手元', {}) || {}; 手[k] = m[k]; 道具.しまう.書く('試しの手元', 手);
+    届けの様子 = Object.keys(待.鍵々).length ? { 様子: 'まとめ中', 時: Date.now() } : null; 道具.しまう.書く('試しの様子', 届けの様子); clearTimeout(試し時計); 試し時計 = setTimeout(試しを届ける, まとめの間); 描く(); 知らせる();
+  }
+  function 試しを届ける() {
+    clearTimeout(試し時計); 試し時計 = 0; 帳を書く(帳, 形(帳を読む())); 道具.しまう.書く('試しの手元', null);
+    var 待 = 待ちを読む(), 行々 = [], 送る鍵 = {}, 全 = {}; 帳.スレ.forEach(function (s) { if (s.板) 試したち(s).forEach(function (x) { 全[x.鍵] = x; }); });
+    Object.keys(待.鍵々).forEach(function (k) {
+      var x = 全[k], v = 試しの印(k); if (!x) { delete 待.鍵々[k]; return; } 送る鍵[k] = 値(k);
+      行々.push('・' + (v[0] === 1 ? '〇' : v[0] === 2 ? 'ちがった' : '印を取り消した') + '｜' + x.直.版.join('・') + '｜' + x.試.字 + '（ノーツ「' + x.s.題 + '」の「' + x.直.字 + '」）' + (v[0] === 2 && v[2] ? '\n　けんじの一言: ' + v[2] : ''));
+    });
+    if (!行々.length) { 道具.しまう.書く('試しの待ち', 待); return; }
+    var 番 = Date.now(); 待.送 = { 番: 番, 鍵々: 送る鍵 }; 道具.しまう.書く('試しの待ち', 待); // 渡せたと分かるまで 待ち は消さない（途中で閉じても 次に開いた時にもう一度）
+    道具.掲示板.出す(道具.合図.答えを送る, { 文: '【宛先: セツナ】（試しの結果 = アップデートノーツの「試し〇」。宿の話には出ない裏の手紙なので、宿への返事は要らないよ）\n' + 行々.join('\n'), 件: 行々.length, 裏: true, 宛: 'セツナ', 件名: '試し', 版: 番 });
+  }
+  道具.掲示板.聞く(道具.合図.裏の手紙の様子, function (d) {
+    if (!d || d.件 !== '試し') return; var 待 = 待ちを読む();
+    if (/^(届けた|貯めた|送り直し中|受けとった)$/.test(d.様子) && 待.送 && +待.送.番 === +d.版) {
+      var 送り = 道具.しまう.読む('試しの送り', {}) || {}; Object.keys(待.送.鍵々).forEach(function (k) { delete 送り[k]; 送り[k] = 待.送.鍵々[k]; if (値(k) === 待.送.鍵々[k]) delete 待.鍵々[k]; });
+      var 並 = Object.keys(送り); 並.slice(0, Math.max(0, 並.length - 200)).forEach(function (k) { delete 送り[k]; }); 道具.しまう.書く('試しの送り', 送り); delete 待.送; 道具.しまう.書く('試しの待ち', 待);
+      if (Object.keys(待.鍵々).length && !試し時計) 試し時計 = setTimeout(試しを届ける, まとめの間);
+    }
+    届けの様子 = { 様子: Object.keys(待.鍵々).length && !/^(送っている|届かなかった|鍵がない)$/.test(d.様子) ? 'まとめ中' : String(d.様子 || ''), 時: +d.時 || Date.now() }; 道具.しまう.書く('試しの様子', 届けの様子); 様子の字();
+  });
+  { var 手元の印 = 道具.しまう.読む('試しの手元', null); if (手元の印 && typeof 手元の印 === 'object') 帳 = 合わせる(帳, { スレ: [], 消: {}, 取: {}, 試: 手元の印 }); }
+  if (Object.keys(待ちを読む().鍵々).length) 試し時計 = setTimeout(試しを届ける, まとめの間); // 前に閉じた時に残った分
+  var 様子の行 = null, 様子の言葉 = { まとめ中: '少し待って、まとめて届けるよ', 送っている: '届けているところ…', 届けた: '届けたよ', 貯めた: '届けたよ', 受けとった: '届けたよ', 送り直し中: '届かなかったので、宿が送り直しているよ', 届かなかった: '届かなかったよ', 鍵がない: '鍵がまだないので届けられないよ' };
+  function 様子の字() {
+    if (!様子の行 || !様子の行.isConnected) return; 様子の行.textContent = ''; var y = 届けの様子 && 届けの様子.様子;
+    要('span', '', 様子の行, '📮 セツナへ: ' + (y ? (様子の言葉[y] || y) + '（' + new Date(届けの様子.時).getHours() + ':' + 二(new Date(届けの様子.時).getMinutes()) + '）' : '押した分を、まとめて届けるよ'));
+    if (y === '届かなかった' || y === '鍵がない') 道具.部品.ボタン(様子の行, { 字: 'もう一度届ける', 形: '小', 押す: 試しを届ける });
+  }
+  var 書きかけ = {}, 開いた欄 = '', あとで描く = false;
+  function そっと描く() { var a = document.activeElement; if (a && a.tagName === 'INPUT' && 巻き.contains(a)) { あとで描く = true; return; } 描く(); } // 一言を打っている間は 描き直さない
+  function 試しを描く(親, x) {
+    var v = 試しの印(x.鍵), 箱 = 要('div', 'ur-試し', 親); 箱.setAttribute('data-印', String(v[0]));
+    要('p', 'ur-試しの字', 箱, '🧪 ' + x.試.字); var 列 = 要('div', 'ur-試しの列', 箱);
+    var 丸 = 道具.部品.ボタン(列, { 絵: v[0] === 1 ? '✅' : '⭕', 字: '試し〇', 形: '普', 押す: function () { 開いた欄 = ''; 試しを付ける(x.鍵, v[0] === 1 ? 0 : 1); } }); 丸.classList.add('ur-丸'); 丸.setAttribute('aria-pressed', String(v[0] === 1));
+    if (x.試.開 && 道具.画面.品がある(x.試.開)) 道具.部品.ボタン(列, { 字: '開く ›', 形: '小', 題: x.試.開 + ' を開く', 押す: function () { 道具.画面.品を開く(x.試.開); } });
+    var 違 = 要('button', 'ur-違', 列, 'ちがった'); 違.type = 'button'; 違.setAttribute('aria-pressed', String(v[0] === 2));
+    違.onclick = function () { if (v[0] === 2) { 開いた欄 = ''; 試しを付ける(x.鍵, 0); return; } 開いた欄 = 開いた欄 === x.鍵 ? '' : x.鍵; 描く(); var i = 巻き.querySelector('.ur-一言 input'); if (i) i.focus(); };
+    if (v[0] === 2) 要('p', 'ur-直しの所', 箱, '✗ ちがった' + (v[2] ? ': ' + v[2] : ''));
+    if (開いた欄 !== x.鍵) return;
+    var 欄 = 要('form', 'ur-一言', 箱), i = 道具.部品.欄(欄, { 字: 'どうちがった？（書かなくても送れるよ）', 値: 書きかけ[x.鍵] || '' }); i.maxLength = 200;
+    i.oninput = function () { 書きかけ[x.鍵] = i.value; }; i.onblur = function () { if (あとで描く) { あとで描く = false; setTimeout(描く, 250); } };
+    var 送 = 道具.部品.ボタン(欄, { 字: '送る', 形: '小' }); 送.type = 'submit'; 欄.onsubmit = function (e) { e.preventDefault(); 開いた欄 = ''; delete 書きかけ[x.鍵]; 試しを付ける(x.鍵, 2, i.value); };
+  }
+  // ノーツの札: 何が変わったか・どこで見られるか・版と、そのすぐ下に 試すところ
+  function ノーツを描く(s) {
+    var 箱 = 要('section', 'ur-外の札 ur-ノーツ', 巻き); 要('b', 'ur-ノの頭', 箱, '🛠 変わったこと');
+    var 試々 = 試したち(s); s.直.forEach(function (x) { var r = 要('div', 'ur-直し', 箱); 要('p', 'ur-直しの字', r, x.字); if (x.所) 要('p', 'ur-直しの所', r, '📍 ' + x.所); 要('p', 'ur-直しの版', r, x.版.join('・')); 試々.forEach(function (y) { if (y.直 === x) 試しを描く(r, y); }); });
+    if (試々.length) { 様子の行 = 要('p', 'ur-直しの版 ur-届け', 箱); 様子の字(); }
+  }
   function スレを描く(s) {
+    if (s.板) ノーツを描く(s);
     if (s.外) 外を描く(s.外);
     s.レ.forEach(function (r, i) { レスを描く(巻き, { 番: i + 1, だ: r.だ, 文: r.文, 時: r.時, 鍵: r.鍵, s: s }); });
     var 下 = 要('div', 'ur-下', 巻き); if (s.種) 要('p', 'ur-種', 下, '🌱 もとの出来事: ' + s.種);
@@ -202,8 +283,8 @@
 
   道具.裏口.預ける(Object.freeze({
     面: function () { return 面; },
-    様子: function () { var L = 見えるスレ(); return { 数: L.length, 新: L.some(新しいか) }; },
-    見せる: function (o) { 借り手 = o || {}; 開いた = true; スレ = ''; 札.選ぶ('スレ'); 見に行く(); },
+    様子: function (板) { var L = 見えるスレ(板 ? 'ノ' : ''); if (板) return L.length ? { 時: 最後の時(L[0]), 文: L[0].題, 未読: L.filter(新しいか).length, 試し: 試しの残り() } : null; return { 数: L.length, 新: L.some(新しいか) }; },
+    見せる: function (o) { 借り手 = o || {}; 今の板 = 借り手.板 ? 'ノ' : ''; 開いた欄 = ''; 面.toggleAttribute('data-ノーツ', !!今の板); 開いた = true; スレ = ''; 札.選ぶ('スレ'); 見に行く(); },
     しまう: function () { 開いた = false; スレ = ''; 巻き.textContent = ''; 戻し帯.hidden = true; },
     変わったら: function (f) { if (typeof f === 'function') 聞き手.push(f); },
     // 雑談の部屋が借りる: その子の 大事にしていること（無ければ いちばん新しい好み）を1つ。無ければ空

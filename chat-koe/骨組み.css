@@ -1934,7 +1934,23 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .ch-裏口[aria-current=true]{background:var(--印,#ffe7b8)}
 .ch-裏口の絵{font-size:17px}
 .ch-裏口[data-新]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--差し色,#b5722e)}
-.ch-duet[data-外="裏口"]>.ur-面{display:flex}
+.ch-duet[data-外="裏口"]>.ur-面,.ch-duet[data-外="ノーツ"]>.ur-面{display:flex}
+.ur-面[data-ノーツ]>.部-札たち{display:none}
+.ur-ノの頭{display:block;font-size:14px}
+.ur-直し{padding:8px 0;border-bottom:1px dashed var(--枠)}.ur-直し:last-child{border-bottom:0;padding-bottom:0}
+.ur-直しの字{margin:4px 0 0;font-size:15.5px;line-height:1.6;overflow-wrap:anywhere}.ur-直し .ur-直しの字{margin:0}
+.ur-直しの所{margin:2px 0 0;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
+.ur-直しの版{margin:2px 0 0;font-size:12px;color:var(--薄い文字,#8a6f50)}
+.ur-試し{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:#0000000d}
+.ur-試しの字{margin:0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.ur-試しの列{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}
+.ur-丸{min-height:44px;min-width:118px;font-size:16px;font-weight:700}
+.ur-丸[aria-pressed="true"]{background:#2f7a43;border-color:#2f7a43;color:#fff}
+.ur-試しの列 .部-ボ[data-形="小"]{min-height:44px}
+.ur-違{min-height:44px;margin-left:auto;padding:0 6px;border:0;background:none;color:var(--薄い文字,#8a6f50);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.ur-違[aria-pressed="true"]{color:#a33a24;font-weight:700}
+.ur-一言{display:flex;align-items:flex-end;gap:8px;margin:4px 0 0}.ur-一言 .部-欄{flex:1;min-width:0}.ur-一言 .部-欄の中{font-size:16px;min-height:44px;width:100%;box-sizing:border-box}.ur-一言 .部-ボ{min-height:44px;margin:6px 0}
+.ur-届け{padding-top:8px}.ur-届け .部-ボ{margin-left:8px}
 .ur-頭{min-height:44px}
 .ch-duet[data-広い] .ur-面[data-スレ] .ch-頭の戻る{display:block}
 .ur-題{flex:1;min-width:0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
