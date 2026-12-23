@@ -1,0 +1,6 @@
+// 動画をほどいているのが 機械（ハード）か ソフトかを聞く: node media.js <port> <url に含む字>
+const [port, part] = process.argv.slice(2);
+(async () => { const l = await (await fetch(`http://127.0.0.1:${port}/json`)).json(), pg = l.find(p => p.type === 'page' && (part[0] === '!' ? !String(p.url).includes(part.slice(1)) : String(p.url).includes(part))); if (!pg) return console.log('頁なし', l.map(p => p.url));
+  const ws = new WebSocket(pg.webSocketDebuggerUrl); await new Promise((a, b) => { ws.onopen = a; ws.onerror = b; }); const P = {};
+  ws.onmessage = m => { const j = JSON.parse(m.data); if (j.method === 'Media.playerPropertiesChanged') { const o = P[j.params.playerId] = P[j.params.playerId] || {}; j.params.properties.forEach(x => { if (/Decoder|Codec|Resolution|url|Url/i.test(x.name)) o[x.name] = String(x.value).slice(0, 80); }); } };
+  ws.send(JSON.stringify({ id: 1, method: 'Media.enable' })); await new Promise(r => setTimeout(r, 2500)); for (const k in P) console.log(JSON.stringify(P[k])); console.log('版', await (await fetch(`http://127.0.0.1:${port}/json/version`)).text().then(t => (/"Browser": "([^"]*)/.exec(t) || [])[1])); ws.close(); process.exit(0); })().catch(e => { console.log('だめ', e && e.message); process.exit(0); });
