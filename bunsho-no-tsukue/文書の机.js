@@ -64,8 +64,8 @@ module.exports = function 文書の机(o) {
   const 見回り = setInterval(() => { if (席 && !席.仕 && 今() - 席.最後 > 休む) 閉じる(席); }, 60e3); if (見回り.unref) 見回り.unref();
 
   return {
-    // 荷物・API・送り先・装い・合図 の付いた手紙は受けない（今までの道のまま）
-    受けるか(b, files) { return !!b && b.種類 === '話す' && b.窓 === 'チャット' && !b.API && !b.送り先 && !b.装い && !b.合図 && !((b.荷物 || []).length) && !(files && files.got && files.got.length) && String(b.本文 || '').startsWith(頭) && だめ < 3; },
+    // 荷物・API・送り先・ふだんでない装い・合図 の付いた手紙は受けない（今までの道のまま）
+    受けるか(b, files) { return !!b && b.種類 === '話す' && b.窓 === 'チャット' && !b.API && !b.送り先 && (!b.装い || b.装い === 'ふだん') && !b.合図 && !((b.荷物 || []).length) && !(files && files.got && files.got.length) && String(b.本文 || '').startsWith(頭) && だめ < 3; },
     受ける(b, 今までの道) {
       const n = ++番, t0 = 今();
       o.返す(b.id, { 状態: '途中', 進み: ['文書を読んでいる'] });

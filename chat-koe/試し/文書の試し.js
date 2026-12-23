@@ -1,4 +1,4 @@
-// いっしょに書く（文書の窓）の試し（12-22）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/文書の試し.js [写す先か -] [芯|390|1280|しまう|切|声|息|相手|まぜ|はやさ|頼|束|書出]（組を書くとその組だけ）
+// いっしょに書く（文書の窓）の試し（12-22）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/文書の試し.js [写す先か -] [芯|390|1280|しまう|切|声|息|相手|まぜ|はやさ|頼|束|書出|席]（組を書くとその組だけ）
 // ・芯（文書の直し.js）は node でそのまま。画面は にせの門（本物の宿・鍵・愛莉・書庫には触らない）。文書は全部ここで作った物
 const fs = require('fs'), path = require('path'), 芯 = require('../塊/文書の直し.js');
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
@@ -253,6 +253,23 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
     await 頼む(p, 'ここを短く'); const 着1 = await 待つ('来てね。'), t1 = 門.手紙[0], 遅1 = 着1 - t1.時 - かかる, 数1 = 門.見た数; 見る('はやさ（' + 道 + '）: 返事ができてから ' + 遅1 + 'ms で字が変わる・見に行った数 ' + 数1, 遅1 < (道 === '門' ? 700 : 2800) && 数1 <= (道 === '門' ? 4 : 14), [遅1, 数1]);
     if (道 === '門') { await 頼む(p, 'もう少しやわらかく'); await p.waitForTimeout(500); await 頼む(p, 'それと題も'); await p.waitForTimeout(800); 見る('はやさ: 続きの手紙は短い（' + t1.文.length + '字 → ' + 門.手紙[1].文.length + '字）', 門.手紙[1].文.length < 420 && /^【文書の窓】/.test(門.手紙[1].文) && /《ここ》[\s\S]*来てね。/.test(門.手紙[1].文), 門.手紙[1].文); 見る('はやさ: 前の返事が着く前の頼みには、そう書く', /まだ宿に着く前/.test(門.手紙[2].文) && !/まだ宿に着く前/.test(門.手紙[1].文), 門.手紙[2] && 門.手紙[2].文); 見る('はやさ: 待っている途中に出した次の頼みも 届く', !!(await 待つ('来てほしいな。')) && (await 段(p)).some(x => x.endsWith('来てほしいな。'))); }
     見る('はやさ（' + 道 + '）: まちがいなし', !p.誤.length, p.誤); await p.context().close();
+  }
+
+  // ---------- 席（12-23 本物の手紙が「文書の席」でなく愛莉本人へ行っていた・1時間半おくれて届いた）
+  if (!組 || 組 === '席') {
+    const 机 = require('../../bunsho-no-tsukue/文書の机.js')({ log: () => { }, 返す: () => { }, 起こす: () => { throw new Error('呼ばない'); } });
+    // パソコンの 門の手紙.js と 見張りの確かめ が作る形（パソコンに入っている机は、装い が空でないと受けない）
+    const 着く = t => { const d = t.荷; return { id: t.id, 種類: '話す', 本文: d.本文, 荷物: d.荷物 || [], 窓: d.窓 === 'チャット' ? 'チャット' : '', 合図: d.合図 || '', API: d.API === true || undefined, 送り先: d.送り先 || '', 装い: d.装い || '' }; }, 席へ = t => !!t && 机.受けるか(着く(t)) && !着く(t).装い;
+    const 門 = 門を作る(); let 返 = null; 門.答え = t => 返 && 返(t); const p = await 開く(門, 390, 800, () => { }); await 窓へ(p); await p.waitForTimeout(700); await 押(p, 'れんしゅうの紙'); await p.waitForTimeout(300); await 段を押す(p, '今年も冒険者'); await 頼む(p, 'ここを短く'); await p.waitForTimeout(700);
+    見る('席: 窓の手紙は、パソコンの文書の席が受ける形で出る', 席へ(門.手紙[0]), 門.手紙[0] && 門.手紙[0].荷);
+    // 待っている間に宿を閉じて、2時間後に開いた。返事はもう着いている
+    const おくらせる = 時 => p.evaluate(時 => { const k = Object.keys(localStorage).find(k => /チャット\/待ち$/.test(k)), v = JSON.parse(localStorage.getItem(k)); let 数 = 0; const 直 = x => { if (Array.isArray(x)) x.forEach(直); else if (x && typeof x === 'object') { if (typeof x.始め === 'number') { x.始め -= 時 * 36e5; 数++; } Object.values(x).forEach(直); } }; 直(v); localStorage.setItem(k, JSON.stringify(v)); return 数; }, 時);
+    const 閉じて = async (時) => { const 前 = p.url(); await p.goto('https://yado.test/chat-koe/版.json'); const 数 = await おくらせる(時); await p.goto(前); await p.waitForTimeout(5000); await p.evaluate(() => { if (!document.querySelector('.ik') || !document.querySelector('.ik').offsetParent) [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('いっしょに書く')).click(); }); await p.waitForTimeout(900); return 数; };
+    返 = () => 直し(['とても楽しい会にしたいと思っておりますので、', '楽しい会にします。']); const 数1 = await 閉じて(9); let d = await 段(p); 見る('席: 9時間後に開いても、着いていた返事が紙に入る（「来なかった」にしない）', 数1 === 1 && d.some(x => /楽しい会にします。/.test(x)), [数1, d, await p.evaluate(() => document.querySelector('.ik').innerText.slice(0, 300))]);
+    返 = null; await 段を押す(p, 'これは、れんしゅう'); await 頼む(p, 'ここも'); await p.waitForTimeout(700); const 数2 = await 閉じて(2); await p.waitForTimeout(2500); 見る('席: 見に行っても無い時は、今までどおり「来なかった」と出る', 数2 === 1 && /返事が来なかったよ/.test(await p.evaluate(() => document.querySelector('.ik').innerText)), [数2, await p.evaluate(() => document.querySelector('.ik').innerText.slice(0, 500))]);
+    見る('席: まちがいなし', !p.誤.length, p.誤); await p.context().close();
+    const 門2 = 門を作る(); 門2.答え = () => null; const q = await 開く(門2, 390, 800, () => { }); await 話で(q, 'みんな', '旅のしおり書いて'); await q.waitForTimeout(800); 見る('席: チャットから頼んだ下書きも、席が受ける形で出る', 席へ(門2.手紙[0]) && /ペラ1枚/.test(門2.手紙[0].文), 門2.手紙.map(x => x.荷)); 机.閉じる();
+    await 話で(q, 'みんな', 'おはよう'); await q.waitForTimeout(800); 見る('席: ふだんの手紙は 装い の札も道も今までどおり', 門2.手紙.length === 2 && 門2.手紙[1].荷.装い === 'ふだん' && !机.受けるか(着く(門2.手紙[1])), 門2.手紙.map(x => x.荷)); await q.context().close();
   }
 
   // ---------- つながらない時・こわれた時
