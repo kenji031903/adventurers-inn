@@ -32,6 +32,10 @@ heya() { cdp chat-koe "(function(){var f=[].filter.call(document.querySelectorAl
 printf '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><textarea style="width:95%%;height:50vh;font-size:20px" placeholder="よその欄"></textarea>' > chat-koe/utsu.html
 adb shell "echo '_ --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put secure show_ime_with_hard_keyboard 1; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0
+# 小窓のアイコンで宿をまるごと開いて打つ（ZEN=1 の時は、これと小窓のチャットだけ。Android 14 と 15 で見る）
+zen() { say "== まるごとの宿で打つ"; adb shell am start -W -n $P/.MainActivity; sleep 4; cdp chat-koe "(function(){if(!document.documentElement.hasAttribute('data-話す'))document.querySelector('.土台-灯').click()})()" >/dev/null; sleep 1.5; heya; mi まるごと
+  local a=($(ran)) h=$(naka | sed 's/.*高 \([0-9]*\).*/\1/'); adb shell input tap ${a[0]} $((a[1] + H - h)); sleep 3; mi まるごとで打つ; adb shell input text zen; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 2; mi まるごとで閉じた; adb shell input keyevent KEYCODE_HOME; sleep 3; mi 小窓に戻った; }
+if [ -n "$ZEN" ]; then start; say "Android $(adb shell getprop ro.build.version.release) 版 $(adb shell dumpsys package $P | grep versionName | tr -d ' \r')"; zen; adb shell input keyevent KEYCODE_BACK; sleep 2; akeru; heya; mi 小窓のチャット; adb shell input tap $(ran); sleep 3; mi 小窓で打つ; adb logcat -d -s KOMADO:V AndroidRuntime:E > $O/logcat.txt; exit 0; fi
 start; say "画面 $W x $H 細かさ $DEN 版 $(adb shell dumpsys package $P | grep versionName | tr -d ' \r')"
 mi はじめ
 say "== 設定を先に開いて閉じる（一度もチャットを開いていない）"; drag $((H*25/100)); mi 上に置いた
@@ -47,5 +51,5 @@ for k in 1 2; do akeru; adb shell input tap $(ran); sleep 2.5; adb shell input k
 say "== 開いたまま、キーボードごと閉じる"; akeru; adb shell input tap $(ran); sleep 2.5; adb shell input tap $(naka | cut -d' ' -f1,2); sleep 2.5; mi 灯で閉じた
 say "== 横と縦"; hoka; mi 縦; for k in 1 2 3; do adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0; sleep 1; adb shell settings put system user_rotation 1; sleep 4; adb shell dumpsys window displays | grep -q 'cur=2400x1080' && break; done; mi 横; drag $((W*70/100)); mi 横で下へ; akeru; mi 横でチャット; adb shell settings put system user_rotation 0; sleep 4; mi チャットのまま縦に; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi 縦で閉じた; adb shell settings put system user_rotation 1; sleep 4; mi また横; adb shell settings put system user_rotation 0; sleep 4; mi また縦
 say "== 入れ直し"; adb shell input keyevent KEYCODE_HOME; sleep 1; start; mi 入れ直した; akeru; adb shell input keyevent KEYCODE_BACK; sleep 2.5; mi 入れ直して開け閉め
-say "== まるごとの宿で打つ"; adb shell am start -W -n $P/.MainActivity; sleep 4; cdp chat-koe "(function(){if(!document.documentElement.hasAttribute('data-話す'))document.querySelector('.土台-灯').click()})()" >/dev/null; sleep 1.5; heya; mi まるごと; adb shell input tap $(ran); sleep 3; mi まるごとで打つ; nakadrag $((H*20/100)); adb shell input keyevent KEYCODE_BACK; sleep 2; mi まるごとで閉じた; adb shell input keyevent KEYCODE_HOME; sleep 3; mi 小窓に戻った
+zen
 adb logcat -d | grep -cE 'FATAL EXCEPTION' | sed 's/^/落ちた数 /' >> $T; adb logcat -d -s KOMADO:V AndroidRuntime:E > $O/logcat.txt; true

@@ -1,3 +1,4 @@
+# matrix: mae＝前の版 / ima＝今の版（api 34・zen ''）/ zen＝まるごとの宿のキーボードだけ
 # 小窓の場所の試し（12-23 セツナ）: 灯を置いた所に居るか。前の版（v3.0）と今の版を並べて試す。結果は komado-ichi-mae / komado-ichi-ima 枝
 name: 小窓の場所の試し
 on:
@@ -10,7 +11,7 @@ permissions:
 concurrency: { group: komado-ichi, cancel-in-progress: true }
 jobs:
   ichi:
-    strategy: { fail-fast: false, matrix: { ban: [mae, ima] } }
+    strategy: { fail-fast: false, matrix: { include: [ { ban: zen34, api: 34, zen: '1' }, { ban: zen35, api: 35, zen: '1' } ] } }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -35,12 +36,12 @@ jobs:
       - name: エミュレータで試す
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout 900 bash .github/ichi-test.sh || true
+          script: ZEN=${{ matrix.zen }} timeout 900 bash .github/ichi-test.sh || true
       - name: 枝に置く
         if: always()
         run: |
