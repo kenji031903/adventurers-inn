@@ -31,7 +31,7 @@ public final class FingerActivity extends Activity {
     private static final byte[] SALT = "ishikoro-prf-v1".getBytes(StandardCharsets.UTF_8);
     static volatile boolean up;
     private final CancellationSignal cancel = new CancellationSignal();
-    private boolean sent, made, again; private int no; private String id;
+    private boolean sent, made, again, asked; private int no; private String id;
 
     static boolean idOk(String id) { return id != null && id.matches("kb_[A-Za-z0-9_-]{16,40}"); }
 
@@ -59,8 +59,12 @@ public final class FingerActivity extends Activity {
         super.onCreate(b); up = true;
         no = getIntent().getIntExtra("no", 0); id = getIntent().getStringExtra("id"); made = getIntent().getBooleanExtra("make", false);
         if (b != null || Build.VERSION.SDK_INT < 28 || !idOk(id)) { send(b != null ? "stop" : "no", ""); return; }
-        ask(made);
+        getWindow().getDecorView().postDelayed(this::first, 2500); // 前に出た合図が来ない端末でも、待たせたままにしない
     }
+
+    // 札は、この画面が本当にいちばん前に出てから出す。早すぎると、端末（Android 14 で確認）が「頼んだアプリが前にいない」と見て、出たばかりの札を消してしまう
+    @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) getWindow().getDecorView().postDelayed(this::first, 60); }
+    private void first() { if (asked || sent || isFinishing() || isDestroyed()) return; asked = true; ask(made); }
 
     private void ask(boolean make) {
         Mac mac;
