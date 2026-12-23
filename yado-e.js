@@ -36,7 +36,10 @@ export function 絵の帳(sql, d, 覚え) {
     sql.exec('CREATE TABLE IF NOT EXISTS e (id INTEGER PRIMARY KEY, bun TEXT, ko TEXT, katachi TEXT, ryou INTEGER, sho TEXT, e TEXT)');
     覚え.表 = true;
   }
-  const 枠 = () => sql.exec('SELECT tsukatta, mai FROM waku WHERE hi = ?', 今日()).toArray()[0] || { tsukatta: 0, mai: 0 };
+  // 12-23: 招待したAI（yado-shoutai.js の maneki）も同じ財布なので、使った量に足して見る（合わせて 絵の上限 まで）
+  if (!覚え.招待の表) { sql.exec('CREATE TABLE IF NOT EXISTS maneki (hi TEXT, ko TEXT, kai INTEGER, ryou REAL, PRIMARY KEY (hi, ko))'); 覚え.招待の表 = true; }
+  const 招待 = () => Math.ceil(+sql.exec('SELECT COALESCE(SUM(ryou), 0) AS r FROM maneki WHERE hi = ?', 今日()).one().r || 0);
+  const 枠 = () => { const w = sql.exec('SELECT tsukatta, mai FROM waku WHERE hi = ?', 今日()).toArray()[0] || { tsukatta: 0, mai: 0 }; return { tsukatta: w.tsukatta + 招待(), mai: w.mai }; };
   if (d.する === '枠') { const w = 枠(); return { 使った: w.tsukatta, 枚: w.mai }; }
   if (d.する === '取る') { // 描く前に 先に枠を取る（同時に押しても超えない）
     const w = 枠(); if (w.tsukatta + d.値 > 絵の上限) return { いっぱい: true, 使った: w.tsukatta, 枚: w.mai };
