@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v28', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ'] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v29', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ'] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -265,7 +265,7 @@
     var 札を知らせる = function () {
       clearTimeout(札の時計);
       札の時計 = setTimeout(function () {
-        var 列 = Array.prototype.map.call(document.querySelectorAll('.wk-左の札'), function (b) { var e = b.querySelector('.wk-札の絵'); return { 名: b.title, 絵: e ? e.textContent : '🗔', y: +b.getAttribute('data-y') || 0.4 }; });
+        var 列 = Array.prototype.map.call(document.querySelectorAll('.wk-左の札'), function (b) { var e = b.querySelector('.wk-札の絵'); var h = b.高さ ? b.高さ() : { 縦: 0.4 }, o = { 名: b.title, 絵: e ? e.textContent : '🗔', y: h.縦 }; if (h.横 != null) o.横 = h.横; return o; }); // y＝縦の時の何割・横＝横の時（まだ動かしていなければ無し）
         var j = JSON.stringify(列); if (j === 前の札) return; 前の札 = j; 呼ぶ('tabs', [j]);
       }, 120);
     };
@@ -276,6 +276,8 @@
     // 版26（12-23 けんじ「移動した位置になるように」）: 灯の高さは1つの値。宿の中で指で動かした時だけ、その場でアプリへ渡す
     //   （前は閉じるたびに宿の灯の高さを測って返していたので、⚙ を先に開いた時などに 古い高さへ戻ることがあった）
     window.__ykAkari = function (y, 全) { var l = 灯(); if (l && l.高さにする && y != null) l.高さにする(y, 全); return true; };
+    // 版29（12-23 けんじ「このタブも動かせるように」）: 小窓が閉じている間に、アプリの側でタブを引いて置いた。宿が覚えて、次に開いた時も同じ所に出す
+    window.__ykFuda = function (名, y, 全) { var b = 札を探す(String(名)); if (b && b.高さにする) b.高さにする(y, 全); return !!b; };
     灯を待つ();
     function 灯を待つ() { var l = 灯(); if (l) l.addEventListener('置いた', function (e) { 呼ぶ('lanternAt', [String(e.detail)]); }); else setTimeout(灯を待つ, 300); }
     window.__ykOpen = function (何, y, 全) {
