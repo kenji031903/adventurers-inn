@@ -1,0 +1,17 @@
+Android 14 / 芯 2
+何もしない | 全部 193%  system_server 29.9 / .gms.persistent 17.5 / id.gms.unstable 13.8 / putmethod.latin 10.5 / gle.android.gms 9.0 / kworker/1:1H-kverityd 8.9 / s.nexuslauncher 7.7 / kworker/1:1-virtio_vsock 5.3 / .apps.wallpaper 4.8
+電池10%・省電力・節電は初めのまま: about:blank → "節電 false" / about:blank → "120回見て 止まっていた0回・こまが進まない0回・くり返しの継ぎ目を通った3回"
+橋: http://localhost:8788/chat-koe/ → "{\"level\":10,\"charging\":false,\"on\":false}"
+減ったら・10%: about:blank → "節電 true"
+減ったら・24%: about:blank → "節電 false"
+減ったら25%から・24%: about:blank → "節電 true"
+減ったら・充電中: about:blank → "節電 false"
+いつも: about:blank → "節電 true" / about:blank → "120回見て 止まっていた76回・こまが進まない75回・くり返しの継ぎ目を通った1回"
+切るに戻す: about:blank → "節電 false" / about:blank → "120回見て 止まっていた0回・こまが進まない0回・くり返しの継ぎ目を通った4回"
+12-23 18:50:58.000  4634  4634 I KOMADO  : KOMADO_ECO false (off 20% / 100% true)
+12-23 18:53:15.154  4634  4634 I KOMADO  : KOMADO_ECO true (low 20% / 10% false)
+12-23 18:53:18.809  4634  4634 I KOMADO  : KOMADO_ECO false (low 20% / 24% false)
+12-23 18:53:21.620  4634  4634 I KOMADO  : KOMADO_ECO true (low 25% / 24% false)
+12-23 18:53:25.368  4634  4634 I KOMADO  : KOMADO_ECO false (low 25% / 24% true)
+12-23 18:53:30.338  4634  4634 I KOMADO  : KOMADO_ECO true (always 25% / 80% false)
+12-23 18:54:35.910  4634  4634 I KOMADO  : KOMADO_ECO false (off 25% / 80% false)
