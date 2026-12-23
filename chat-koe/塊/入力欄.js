@@ -33,19 +33,22 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
+// 版28（12-23 けんじ「マイクは同じ機能なのに部品違いがいろんなところにある・絶対いつでも呼び出せるように」）: 声を聞いて字を入れる仕組みは 声を付ける の1つだけに。
+//   チャットの欄もここから借りる（前はチャットだけ別の作りで、スマホの文字起こしはチャットだけ・声のやり直しはほかの欄だけ だった）。ボタンの形は 部品.マイク。
+//   待つ(ms) … 字になり終わるまで待つ口（しまう・送る の前に）。欄が閉じたあとに来た字は メモ に入れて なくさない
 // 版27（12-23）: 作る の口に 横に置く（送るの左に 同じ丸のボタンを足す。円卓の 新しい会議・まとめて）と 返信を外す
-土台.塊を登録({ 名前: '入力欄', 版: 'v27', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v28', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す'] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
     var 欄 = document.createElement('textarea'); 欄.className = 'nyu-欄'; 欄.rows = 1; 欄.placeholder = o.置き文 || '話す';
     var 帯 = document.createElement('div'); 帯.className = 'nyu-帯';
-    var マ = document.createElement('button'); マ.className = 'nyu-マ'; マ.textContent = '🎤'; マ.setAttribute('aria-label', '声で書く');
+    var マ = 道具.部品.マイク(帯, { 肌: 'nyu-マ', 押す: function () { 声.押す(); } });
     var 状 = document.createElement('span'); 状.className = 'nyu-状';
     var 送 = document.createElement('button'); 送.className = 'nyu-送'; 送.textContent = '➤'; 送.setAttribute('aria-label', '送る');
     // 版17（12-19 ケンジ「外で使う時は小窓のチャットで字にしてコピペ」）: 欄に字がある間だけ ➤ の左に小さな 📋。押すと送らずに写す
     var 写 = document.createElement('button'); 写.className = 'nyu-写'; 写.textContent = '📋'; 写.setAttribute('aria-label', '送らずに写す'); 写.title = '送らずに写す'; 写.hidden = true;
-    帯.appendChild(マ); 帯.appendChild(状); 帯.appendChild(写); 帯.appendChild(送);
+    帯.appendChild(状); 帯.appendChild(写); 帯.appendChild(送);
     var 横 = null;
     function 横に置く(p) { // p = { 絵, 印?, 名, 題, 押す }
       if (!横) { 横 = document.createElement('span'); 横.className = 'nyu-横'; 帯.insertBefore(横, 写); }
@@ -62,7 +65,7 @@
     }
     function 会話を始める(追加) {
       if (!会 || 会中) return false;
-      if (マの今) マを止める(true);
+      声.捨てる();
       会中 = true; 枠.setAttribute('data-会話', '1'); 会場.hidden = false;
       o.会話(会場, function 戻す() { 会中 = false; 枠.removeAttribute('data-会話'); 会場.hidden = true; 会場.textContent = ''; }, 追加 || {});
       return true;
@@ -99,29 +102,23 @@
     };
     // スマホは Enter で改行、パソコンは Ctrl+Enter で送る
     欄.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && !ev.isComposing) { ev.preventDefault(); 送る(); } });
-    var 送り待ち = 0;
-    function 送る() {
-      // 録っている・字にしている途中: 止めて、字になったら送る
-      if (マの今 || 字待ち) {
-        if (!送り待ち) { 送り待ち = setTimeout(待ちを送る, 12000); 仮の最後 = 仮.textContent || 仮の最後; }
-        if (マの今) マを止める(false); 状.textContent = '字にしてから送るね…';
-        setTimeout(function () { if (送り待ち && !マの今 && !字待ち) 待ちを送る(); }, 1500); // 止めても字にする片がなかったとき
+    var 送り待ち = false;
+    function 送る(待った) {
+      // 録っている・字にしている途中: 止めて、字になったら送る（字が来なければ灰色の字で）
+      if (待った !== true && 声.忙しいか()) {
+        if (送り待ち) return; 送り待ち = true; 仮の最後 = 仮.textContent || 仮の最後;
+        声.止める(); 状.textContent = '字にしてから送るね…';
+        声.待つ(12000).then(function () { 送り待ち = false; if (!欄.value.trim() && 仮の最後) { 欄.value = 仮の最後; 高さ(); } 仮の最後 = ''; 仮を見せる(''); 状を描く(); 送る(true); });
         return;
       }
       var v = 欄.value.trim(), 品 = 荷 ? 荷.品() : [];
       if (荷 && 荷.読み中()) { 道具.知らせ.出す('写真を縮めているところ。少し待ってね'); return; }
       if (!v && !品.length) return;
-      if (マの今) マを止める(true);
       if (typeof o.送る !== 'function') return;
       if (o.送る(頭(v), 品) === false) return; // 送れなかったときは 欄も棚もそのまま
       欄.value = ''; 道具.しまう.書く(下書きの鍵, ''); 高さ(); if (荷) 荷.空に();
     }
-    function 待ちを送る() {
-      clearTimeout(送り待ち); 送り待ち = 0;
-      if (!欄.value.trim() && 仮の最後) { 欄.value = 仮の最後; 高さ(); } // 字が来なかったら灰色の字で
-      仮の最後 = ''; 仮を見せる(''); 見た目(); 送る();
-    }
-    送.onclick = 送る;
+    送.onclick = function () { 送る(); };
     if (貯) {
       貯.ためるを押した = function () {
         var v = 欄.value.trim(), 品 = 荷 ? 荷.品() : [];
@@ -136,44 +133,11 @@
         欄.focus();
       };
     }
-    var マの今 = null, 字待ち = 0; // 送り待ち は上（送る の前）
-    function 見た目() { マ.setAttribute('data-光る', マの今 ? '1' : '0'); マ.textContent = マの今 ? '■' : '🎤'; 状.textContent = マの今 ? '🔴 録ってるよ' : 字待ち ? '字にしてるよ…' : ''; }
-    function マを止める(送らず) { var m = マの今; マの今 = null; if (m) m.止める(!送らず); 見た目(); }
-    // 版23（12-21 ケンジ「チャットのマイクが最初の数秒しか聞き取らない。Gboard の音声入力を使っている」）: 6秒ごとの片と3秒ごとの灰色の字で
-    //   字にするサーバーを何度も呼び、すぐ「混んでいる」になって2つめ以降の片が落ちていた。スマホの文字起こし（小窓は Android・Chrome は Google の聞きとり。
-    //   Gboard と同じ仕組み）があればそちらで聞く。黙っても止まらず、■ を押すまで聞き続ける。ないときだけ 今までの録って字にする道
-    function 端末で書く() {
-      var 決まった = '';
-      return 道具.マイク.端末で聞く({
-        字になった: function (文) { 仮を見せる(''); 欄.value += (/[A-Za-z0-9]$/.test(欄.value) && /^[A-Za-z0-9]/.test(文) ? ' ' : '') + 文; 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); 決まった = 文; },
-        仮の字: function (文) { 仮を見せる(文); },
-        おわり: function (わけ) { var 残り = 仮.textContent; if (残り) { 欄.value += 残り; 高さ(); } 仮を見せる(''); マの今 = null; 見た目(); if (わけ && !/止め/.test(わけ)) 道具.知らせ.出す('🎤 聞きとりが止まったよ（' + わけ + '）'); },
-        取られた: function () { マの今 = null; 見た目(); }
-      }).then(function (k) {
-        マの今 = { 止める: function () { var 残り = 仮.textContent; k.止める(); if (残り) { 欄.value += 残り; 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); 仮の最後 = ''; } 仮を見せる(''); } };
-        見た目();
-      });
-    }
-    マ.onclick = function () {
-      if (マの今) { マを止める(false); return; }
-      if (道具.マイク.端末で聞ける && 道具.マイク.端末で聞ける()) { 端末で書く().catch(function (e) { 道具.知らせ.出す('🎤 スマホの文字起こしが開けなかったよ（' + (e && (e.message || e.name) || e) + '）'); }); return; }
-      道具.マイク.借りる({
-        いつも録る: true, 最長ms: 85000, 区切りms: 6000, // 12-19: 9秒を過ぎた次の息つぎで区切って、話している間に前の片を字にしておく（止めた後は最後の片だけ待つ）
-        仮の字: function (文, 番, 秒) { 仮を見せる(文, 秒); },
-        送りはじめ: function () { 字待ち++; 見た目(); },
-        字になった: function (文, わけ) {
-          字待ち = Math.max(0, 字待ち - 1); 仮を見せる('');
-          if (文) { 欄.value += (/[A-Za-z0-9]$/.test(欄.value) && /^[A-Za-z0-9]/.test(文) ? ' ' : '') + 文; 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); }
-          else if (わけ && !送り待ち) 道具.知らせ.出す('字にできなかったよ（' + わけ + '）');
-          見た目();
-          if (送り待ち && !字待ち && !マの今) 待ちを送る();
-        },
-        長すぎ: function () { 道具.知らせ.出す('85秒になったので、区切って字にするね'); },
-        取られた: function () { マの今 = null; 見た目(); }
-      }).then(function (m) { マの今 = m; 見た目(); }, function (e) { 道具.知らせ.出す('マイクが開けなかったよ（' + (e && (e.name || e.message) || e) + '）'); });
-    };
-    高さ(); 見た目();
-    return { 欄: 欄, 送る: 送る, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { マを止める(true); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); }, 返信を外す: function () { if (話題の種 === '返信') 話題を付ける(''); }, 横に置く: 横に置く };
+    // 🎤 はどの欄とも同じ 声を付ける（この下）。ここは 灰色の字の置き場と、様子の字だけ
+    function 状を描く() { if (!送り待ち && !声.忙しいか()) 仮の最後 = ''; if (!送り待ち) 状.textContent = 声.録ってるか() ? '🔴 録ってるよ' : 声.忙しいか() ? '字にしてるよ…' : ''; }
+    var 声 = 声を付ける(欄, マ, { 仮: 仮, 仮を見せる: 仮を見せる, 末尾に: true, 変わった: function () { if (声) 状を描く(); } });
+    高さ();
+    return { 欄: 欄, 送る: function () { 送る(); }, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { 声.捨てる(); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); }, 返信を外す: function () { if (話題の種 === '返信') 話題を付ける(''); }, 横に置く: 横に置く };
   }
   // ---- ＋ 荷物（写真・スクショ・ファイル）。中身はこの端末のメモリだけに置き、送ったら手放す（話の帳には名前しか残さない）
   var 荷の最多 = 6;
@@ -455,26 +419,34 @@
     口.外の口 = { 数: function () { return 引きの品().length; }, 足す: ためる };
     return 口;
   }
-  // 版16（12-19 ケンジ「メモとホワイトボードにも宿のマイク。話してるそばから灰色の字、止めると字に」）: どの欄にも同じ 🎤 を付ける口（横: マイクの形はここ1か所）
-  //   声を付ける(欄, ボタン, o?) → { 押す(), 止める() }。ボタンの 押す から .押す() を呼ぶ（録りはじめ・もう一度で止める）。塊の始めより入力欄が後に起きることもあるので、最初に押したときに付けてよい。話している間は欄のすぐ下に灰色の字、字になったらカーソルの所へ入れる。
-  //   o.入った(欄) 字が入ったあと（しまう・保存など）。欄の input も鳴らす
+  // 声を付ける（版16 12-19「メモとホワイトボードにも宿のマイク。話してるそばから灰色の字、止めると字に」・版28 で宿じゅうの 🎤 がこれ1つに）
+  //   声を付ける(欄, ボタン, o?) → { 押す(), 止める(), 捨てる(), 録ってるか(), 忙しいか(), 待つ(ms) }。ボタンは 部品.マイク（無しでもよい）。押す() で録りはじめ・もう一度で止める
+  //   スマホの文字起こし（小窓は Android・Chrome は Google の聞きとり）があれば先に使う。黙っても止まらず ■ まで聞く。無い時は 録って 宿の聞きとり で字にする
+  //   o.仮 灰色の字の置き場（なければ欄のすぐ下に作る）・o.仮を見せる(字, 秒) 見せ方・o.末尾に いつも文の終わりに足す（なければカーソルの所）・o.入った(欄)・o.変わった() 録る／止まる／字になるたび
+  var 控えの受け手たち = []; // 控えの声が字になった時、待っている欄に渡す（受け手は塊に1つしか置けないので、欄ごとの分はここに並べる）
+  if (道具.マイク.控えの受け手) 道具.マイク.控えの受け手(function (x, 文) { return 控えの受け手たち.some(function (f) { return f(x, 文); }); });
   function 声を付ける(欄, ボ, o) {
-    o = o || {}; var 今 = null, 待ち = 0;
-    var 仮 = o.仮 || document.createElement('div'); // o.仮: 灰色の字を出す場所を借り手が持ってくるとき（どこでもマイクの吹き出し）
+    o = o || {}; var 今 = null, 待ち = 0, 開け中 = 0, 待ち人 = [], 仮の今 = '';
+    var 仮 = o.仮 || document.createElement('div');
     if (!o.仮) { 仮.className = '土台-仮 土台-欄の仮'; 仮.hidden = true; if (欄.parentNode) 欄.parentNode.insertBefore(仮, 欄.nextSibling); }
-    ボ.setAttribute('aria-label', '声で書く');
-    function 見た目() { ボ.setAttribute('data-光る', 今 ? '1' : '0'); ボ.setAttribute('data-録る', 今 ? '1' : ''); if (今) ボ.title = 'とめる'; else ボ.title = 待ち ? '字にしてるよ…' : '声で書く'; }
-    function 仮を見せる(t) { 仮.textContent = t || ''; 仮.hidden = !t; }
+    function 忙しいか() { return !!今 || 待ち > 0; }
+    function 見た目() {
+      if (ボ) { ボ.setAttribute('data-録る', 今 ? '1' : ''); ボ.setAttribute('aria-pressed', 今 ? 'true' : 'false'); ボ.title = 今 ? 'とめる' : 待ち ? '字にしてるよ…' : '声で書く'; ボ.setAttribute('aria-label', 今 ? '声で書くのを止める' : '声で書く'); }
+      if (typeof o.変わった === 'function') try { o.変わった(); } catch (e) { }
+      if (!忙しいか()) { var 人 = 待ち人; 待ち人 = []; 人.forEach(function (f) { f(); }); }
+    }
+    function 仮を見せる(t, 秒) { 仮の今 = t || ''; if (o.仮を見せる) { o.仮を見せる(仮の今, 秒); return; } 仮.textContent = 仮の今; 仮.hidden = !t; if (t) 仮.scrollTop = 仮.scrollHeight; }
     function 入れる(文) {
-      if (!文 || !欄.isConnected) return;
-      var 根 = 欄.getRootNode ? 欄.getRootNode() : document, v = 欄.value, 位 = typeof 欄.selectionStart === 'number' && (document.activeElement === 欄 || 根.activeElement === 欄) ? 欄.selectionStart : v.length;
+      if (!文) return;
+      if (!欄.isConnected) { 道具.掲示板.出す(道具.合図.メモに足す, { 文: 文 }); 道具.知らせ.出す('🎤 欄が閉じていたから、話した字は 📝 メモ に入れておいたよ'); return; }
+      var 根 = 欄.getRootNode ? 欄.getRootNode() : document, v = 欄.value, 位 = !o.末尾に && typeof 欄.selectionStart === 'number' && (document.activeElement === 欄 || 根.activeElement === 欄) ? 欄.selectionStart : v.length;
       var 前 = v.slice(0, 位), 間 = /[A-Za-z0-9]$/.test(前) && /^[A-Za-z0-9]/.test(文) ? ' ' : ''; // 日本語どうしは空けない
       欄.value = 前 + 間 + 文 + v.slice(位);
       try { var k = (前 + 間 + 文).length; 欄.setSelectionRange(k, k); } catch (e) { }
       try { 欄.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { }
       if (typeof o.入った === 'function') try { o.入った(欄); } catch (e) { }
     }
-    function 止める(捨てる) { var m = 今; 今 = null; if (m) try { m.止める(!捨てる); } catch (e) { } 見た目(); }
+    function 止める(捨てる) { var m = 今; 今 = null; 開け中 = 0; if (m) try { m.止める(!捨てる); } catch (e) { } if (捨てる) 仮を見せる(''); 見た目(); }
     // 版18（12-21 ケンジ「混んでいて字にできないとき、話したのが徒労に終わる」）: 字にできなかった片の音は手もとに残す。
     //   まず3秒後に1回だけ自分でやり直し、それでもだめなら 欄の下に「🔁 もう一度字にする」を出す（押すと順に字にして、欄に入れる）
     var 音々 = {}, 失敗 = [], やり直しボ = null;
@@ -492,7 +464,7 @@
     var 控えid = typeof WeakMap === 'function' ? new WeakMap() : null;
     function 控えておく(w) { if (控えid && !控えid.has(w) && 道具.マイク.控える) 控えid.set(w, 道具.マイク.控える(w, '入力欄')); }
     function 控えを消す(w) { var id = 控えid && 控えid.get(w); if (id && 道具.マイク.控えから消す) 道具.マイク.控えから消す(id); }
-    if (道具.マイク.控えの受け手) 道具.マイク.控えの受け手(function (x, 文) {
+    控えの受け手たち.push(function (x, 文) {
       var w = 失敗.filter(function (v) { return 控えid && 控えid.get(v) === x.id; })[0]; if (!w || !文) return false;
       失敗 = 失敗.filter(function (v) { return v !== w; }); 入れる(文); やり直しを見せる(); return true;
     });
@@ -502,28 +474,51 @@
         return p.then(function () { return 道具.マイク.字にする(w).then(function (x) { if (x && x.文) { 控えを消す(w); 入れる(x.文); } else { 失敗.push(w); 最後 = x; } }, function () { 失敗.push(w); }); });
       }, Promise.resolve()).then(function () { やり直しを見せる(); if (失敗.length) 道具.知らせ.出す('まだ字にできなかったよ（' + (最後 && 最後.わけ || '混んでいる') + '）。声は残してあって、あとで自分でも字にするよ'); });
     }
-    function 押す() {
-      if (今) { 止める(false); return; }
-      道具.マイク.借りる({
-        いつも録る: true, 最長ms: 85000, 区切りms: 6000, // 12-19: 9秒を過ぎた次の息つぎで区切って、話している間に前の片を字にしておく（止めた後は最後の片だけ待つ）
+    // スマホの文字起こし（12-21 ケンジ「最初の数秒しか聞き取らない」で チャットに入れた道）。混まない・黙っても続く。字だけで音は残らないので、止めた時・切れた時に灰色の字も入れる
+    function 端末で() {
+      function 残りを入れる() { var t = 仮の今; 仮を見せる(''); if (t) 入れる(t); }
+      return 道具.マイク.端末で聞く({
+        字になった: function (文) { 仮を見せる(''); 入れる(文); },
         仮の字: function (文) { 仮を見せる(文); },
+        おわり: function (わけ) { 残りを入れる(); 今 = null; 見た目(); if (わけ && !/止め/.test(わけ)) 道具.知らせ.出す('🎤 聞きとりが止まったよ（' + わけ + '）'); },
+        取られた: function () { 残りを入れる(); 今 = null; 開け中 = 0; 見た目(); }
+      }).then(function (k) { return { 止める: function (送る) { k.止める(); if (送る) 残りを入れる(); } }; });
+    }
+    function 録って() {
+      return 道具.マイク.借りる({
+        いつも録る: true, 最長ms: 85000, 区切りms: 6000, // 12-19: 6秒を過ぎた次の息つぎで区切って、話している間に前の片を字にしておく（止めた後は最後の片だけ待つ）
+        仮の字: function (文, 番, 秒) { if (今) 仮を見せる(文, 秒); },
         片ができた: function (wav, 秒, 番) { if (秒 >= 1) 音々[番] = wav; },
         送りはじめ: function () { 待ち++; 見た目(); },
-        字になった: function (文, わけ, 番, y) {
-          待ち = Math.max(0, 待ち - 1); 仮を見せる('');
+        字になった: function (文, わけ, 番) {
+          仮を見せる('');
           var w = 音々[番]; delete 音々[番];
+          function 済んだ() { 待ち = Math.max(0, 待ち - 1); 見た目(); }
+          function だめ() { 失敗.push(w); 控えておく(w); やり直しを見せる(); 済んだ(); }
           if (文) 入れる(文);
           else if (わけ && w) { // 3秒後に1回だけ自分でやり直す。だめなら残して 🔁（版24: 混んでいたら 待つ秒 のあとにも自分で）
-            setTimeout(function () { 道具.マイク.字にする(w).then(function (x) { if (x && x.文) 入れる(x.文); else { 失敗.push(w); 控えておく(w); やり直しを見せる(); } }, function () { 失敗.push(w); 控えておく(w); やり直しを見せる(); }); }, 3000);
+            setTimeout(function () { 道具.マイク.字にする(w).then(function (x) { if (x && x.文) { 入れる(x.文); 済んだ(); } else だめ(); }, だめ); }, 3000); return;
           } else if (わけ) 道具.知らせ.出す('字にできなかったよ（' + わけ + '）');
-          見た目();
+          済んだ();
         },
         長すぎ: function () { 道具.知らせ.出す('85秒になったので、区切って字にするね'); },
-        取られた: function () { 今 = null; 仮を見せる(''); 見た目(); }
-      }).then(function (m) { 今 = m; 見た目(); }, function (e) { 道具.知らせ.出す('マイクが開けなかったよ（' + (e && (e.name || e.message) || e) + '）'); });
+        取られた: function () { 今 = null; 開け中 = 0; 仮を見せる(''); 見た目(); }
+      });
+    }
+    function 押す() {
+      if (今) { 止める(false); return; }
+      if (開け中 && Date.now() - 開け中 < 6000) return; // 開いている途中の二度押し。許可の窓で止まったままなら、6秒たてばまた押せる
+      var 私 = 開け中 = Date.now(), 端 = 道具.マイク.端末で聞ける && 道具.マイク.端末で聞ける();
+      (端 ? 端末で() : 録って()).then(function (m) { if (開け中 !== 私) { try { m.止める(false); } catch (e) { } return; } 開け中 = 0; 今 = m; 見た目(); }, function (e) {
+        if (開け中 === 私) 開け中 = 0;
+        道具.知らせ.出す((端 ? '🎤 スマホの文字起こしが開けなかったよ（' : 'マイクが開けなかったよ（') + (e && (e.message || e.name) || e) + '）');
+      });
     }
     見た目();
-    return { 押す: 押す, 止める: function () { 止める(false); }, 録ってるか: function () { return !!今; } };
+    return {
+      押す: 押す, 止める: function () { 止める(false); }, 捨てる: function () { if (今 || 開け中) 止める(true); }, 録ってるか: function () { return !!今; }, 忙しいか: 忙しいか,
+      待つ: function (ms) { return new Promise(function (ok) { if (!忙しいか()) return ok(true); var 針 = setTimeout(function () { ok(false); }, ms || 12000); 待ち人.push(function () { clearTimeout(針); ok(true); }); }); }
+    };
   }
-  道具.入力.預ける(Object.freeze({ 版: 'v16', 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
+  道具.入力.預ける(Object.freeze({ 版: 'v28', 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
 });
