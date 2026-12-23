@@ -1,6 +1,7 @@
-// マスコットメニューを スマホ（小窓）とパソコンで同じにする試し（12-22 夜）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/メニューの試し.js [写す先|-] [初|直|外|絵]（組を書くとその組だけ。4つは別々に同時に回せる）
+// マスコットメニューを スマホ（小窓）とパソコンで同じにする試し（12-22 夜）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/メニューの試し.js [写す先|-] [初|直|外|絵|組]（組を書くとその組だけ。5つは別々に同時に回せる）
 // ・にせの門（共の棚だけ。時が古い書きこみは受けない = 本物の tomo_oku と同じ）と、にせの小窓の橋。本物の宿・鍵・AI には触らない
 // ・MOTO=<別の宿の根> で、前の版でも同じ試しを回せる（前は ❌ になる所が、直した所）
+// ・組「組」（🗂 グループ）は FURUI=<グループの無い前の版の宿の根> を渡すと、前の版の端末との混ざりも見る
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const 根 = process.env.MOTO || path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json' };
@@ -15,8 +16,9 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] });
   const 門を作る = () => ({ 共: {}, 止: '', 書: 0, 書いた鍵: [], 読: 0 });
-  async function 端末(門, 小窓, 前) {
-    const ctx = await b.newContext({ viewport: 小窓 ? { width: 390, height: 800 } : { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  async function 端末(門, 小窓, 前, o) {
+    o = o || {}; const 宿の根 = o.根 || 根;
+    const ctx = await b.newContext({ viewport: o.大きさ || (小窓 ? { width: 390, height: 800 } : { width: 1280, height: 800 }), hasTouch: !!小窓, serviceWorkers: 'block' });
     if (小窓) await ctx.addInitScript(() => {
       const アプリ表 = { 'jp.naver.line.android': ['LINE', '#0c0'], 'jp.co.crowdworks.androidapp': ['クラウドワークス', '#07f'], 'com.betsu.app': ['べつのアプリ', '#f0f'] };
       const 絵 = 色 => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = 色; x.beginPath(); x.arc(48, 48, 46, 0, 7); x.fill(); return c.toDataURL('image/png'); };
@@ -38,11 +40,11 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
         }
         return r.fulfill({ status: 道 === '/_saki' ? 502 : 404, json: { わけ: '試し' } }); // _saki の 404 は「倉がない」の合図なので使わない
       }
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html';
+      let f = path.join(宿の根, 道); if (f.endsWith('/')) f += 'index.html';
       if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
-    const 開く = async () => { const p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(3500); return p; };
+    const 開く = async () => { const p = await ctx.newPage(); p.誤 = []; p.setDefaultTimeout(8000); p.on('pageerror', e => p.誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(3500); return p; };
     return { ctx, 開く };
   }
   const メ = '.土台-メニュー';
@@ -51,6 +53,7 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
   const 様 = async p => p.evaluate(m => { const e = document.querySelector(m); return { 札: [...e.querySelectorAll('.mn-頭 [data-タブ]')].map(x => x.textContent.trim()), 品: [...e.querySelectorAll('.mn-盤 [data-品]')].map(x => x.getAttribute('data-品')), 字: (e.querySelector('.mn-盤') || {}).textContent, 画像: [...e.querySelectorAll('.mn-盤 [data-品="自分/bapp"] img')].length }; }, メ);
   const 押す = async (p, 字, 中) => { const ok = await p.evaluate(([m, 字, 中]) => { const x = [...document.querySelectorAll(m + ' ' + (中 || '') + ' button')].find(e => e.textContent.trim().indexOf(字) >= 0); if (!x) return false; x.click(); return true; }, [メ, 字, 中 || '']); await 待(200); return ok; };
   const 名を変える = async (p, 名) => { await 押す(p, '✏'); await p.fill(メ + ' .mn-名欄', 名, { timeout: 5000 }); await p.dispatchEvent(メ + ' .mn-名欄', 'change'); await 待(200); };
+  const 名を変え2 = async (p, 名) => { await p.fill(メ + ' .mn-名欄', 名, { timeout: 5000 }); await p.dispatchEvent(メ + ' .mn-名欄', 'change'); await 待(200); };
   const 並びで = async (p, 鍵, 字) => { await p.evaluate(([m, k, 字]) => { const r = [...document.querySelectorAll(m + ' .mn-並び品')].find(e => e.getAttribute('data-品') === k); [...r.querySelectorAll('button')].find(e => e.textContent.trim() === 字).click(); }, [メ, 鍵, 字]); await 待(150); };
   const 写す = async (p, 名) => { if (先) await p.screenshot({ path: path.join(先, 名 + '.png') }); };
   const ひと = 門 => (門.共['揃え:メニュー/ひとつ'] || {}).値;
@@ -142,6 +145,55 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
   // 小窓のないブラウザのスマホ（アプリの絵をもらえない）は絵文字のまま
   const pc = await 端末(g, false), c = await pc.開く(); await 待(1000); await 出す(c); await タブへ(c, 'アプリ'); const ce = await 絵々(c); 見る('パソコン: アプリは隠れたまま・リンクは出る', Object.keys(ce).join() === 'blink', ce);
   見る('まちがいなし（絵）', !p.誤.length && !c.誤.length, [p.誤, c.誤]);
+  }
+  if (!組 || 組 === '組') {
+  console.log('--- 8. 🗂 グループ（ボタンは1つも消えない・前の版の端末と混ざってもよい）');
+  const 前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: [{ 種: 'よく使う', 名前: 'けんじ用', 絵: '🍺', 印: ['仕事道具/仕事道具', '自分/bapp', 'いっしょに書く/いっしょに書く', '自分/blink', '土台/ホーム', '自分/bcw', '無くなった品/昔'] }] } }, 見た品: 全品,
+    自分のボタン: [{ id: 'bapp', 名前: 'LINE', リンク: アプリ('jp.naver.line.android'), 種: 'アプリ' }, { id: 'blink', 名前: 'ブログ', リンク: 'https://example.com/', 種: 'リンク', 絵: '📚' }, { id: 'bcw', 名前: 'クラウド', リンク: アプリ('jp.co.crowdworks.androidapp'), 種: 'アプリ' }] };
+  const 元の印 = 前.揃え['メニュー/タブ'].値[0].印, g = 門を作る(), t = await 端末(g, true, 前), pc = await 端末(g, false), s = await t.開く(); await 待(1800); const c = await pc.開く(); await 待(1200);
+  const 並べ = a => a.slice().sort().join(), 印 = () => ひと(g).札[0].印, 組々 = () => ((g.共['揃え:メニュー/グループ'] || {}).値 || { 組: [] }).組;
+  const 選ぶ = async (p, 鍵) => { await p.evaluate(([m, k]) => document.querySelector(m + ' .mn-盤 .部-タイル[data-品="' + k + '"]').click(), [メ, 鍵]); await 待(120); };
+  const 開け = async (p, 字) => { await p.evaluate(([m, 字]) => [...document.querySelectorAll(m + ' .mn-盤 .部-タイル[data-品^="グループ/"]')].find(e => e.textContent.includes(字)).click(), [メ, 字]); await 待(500); };
+  const 札は = p => p.evaluate(m => { const x = document.querySelector(m + ' .部-組の札'); if (!x) return null; const r = x.getBoundingClientRect(), q = document.querySelector(m).getBoundingClientRect(); return { 名: x.querySelector('.部-組の名').textContent, 品: [...x.querySelectorAll('[data-品]')].map(e => e.getAttribute('data-品')), 中に: r.left >= q.left && r.right <= q.right + 1 && r.top >= q.top && r.bottom <= q.bottom + 1 }; }, メ);
+  await 出す(s); let v = await 様(s); 見る('前の並びのまま・勝手に分けない', v.品.join() === 元の印.slice(0, -1).join() && !組々().length, v.品);
+  await 押す(s, '✏'); await 押す(s, '🗂 グループに分ける'); 見る('選ぶ前は「グループにする」を押せない', await s.evaluate(m => document.querySelector(m + ' .mn-組にする').disabled, メ));
+  await 選ぶ(s, '自分/bcw'); await 選ぶ(s, '自分/bapp'); await 写す(s, '組_選ぶ'); await 押す(s, '🗂 グループにする（2こ）'); await 写す(s, '組_直す');
+  await s.fill(メ + ' .mn-組の名', 'お仕事'); await 押す(s, 'グループの一覧へもどる'); v = await 様(s); 見る('名前を打ってすぐ別のボタンを押しても、名前が残る', /お仕事/.test(v.字), v.字);
+  await 押す(s, '✔'); await 待(600); v = await 様(s); await 写す(s, '組_並び');
+  見る('グループが、前にあった方の所に1つ出る', v.品.map(k => k.replace(/^グループ.*/, '組')).join() === '仕事道具/仕事道具,組,いっしょに書く/いっしょに書く,自分/blink,土台/ホーム', v.品);
+  見る('門の並びには全部のボタンが残っている', 並べ(印()) === 並べ(元の印) && 印().indexOf('自分/bcw') === 印().indexOf('自分/bapp') + 1, 印()); 見る('グループは別の鍵に置く（前からの束の形は変えない）', 組々().length === 1 && 組々()[0].名前 === 'お仕事' && !('組' in ひと(g)), [組々(), Object.keys(ひと(g))]);
+  const 形 = await s.evaluate(m => { const 全 = [...document.querySelectorAll(m + ' .mn-盤 .部-タイル')], e = 全.find(x => /^グループ/.test(x.getAttribute('data-品'))), ふ = 全.find(x => x !== e), 箱 = x => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(n => Math.round(n)); }, a = 箱(e.querySelector('[data-面="後ろ"]')), b = 箱(e.querySelector('[data-面="手前"]')), z = e.querySelector('.部-タイルの字'), zf = ふ.querySelector('.部-タイルの字'), 板 = 箱(e); return { 面: e.querySelectorAll('.部-重ねの絵').length, 画: e.querySelectorAll('.部-重ね img').length, 同: Math.abs(e.offsetWidth - ふ.offsetWidth) <= 1 && e.offsetHeight === ふ.offsetHeight && getComputedStyle(e).backgroundImage === getComputedStyle(ふ).backgroundImage && getComputedStyle(z).fontSize === getComputedStyle(zf).fontSize, 被る: b[0] > a[0] && b[1] > a[1] && b[0] < a[2] && b[1] < a[3], 収: a[1] >= 板[1] && b[3] <= 箱(z)[1] + 1 && 箱(z)[3] <= 板[3] + 1, a, b, 板 }; }, メ);
+  見る('マークは2つの絵がずれて被る・タイルの大きさと字はほかと同じ・名前も見える', 形.面 === 2 && 形.画 === 2 && 形.同 && 形.被る && 形.収, 形);
+  // 押すとその場で開く
+  await s.tap(メ + ' [data-品^="グループ/"]'); await 待(80); await s.evaluate(m => document.querySelector(m + ' .部-組の札 .部-タイル').click(), メ); await 待(400); let k = await 札は(s); await 写す(s, '組_開く');
+  見る('押すと開く・中が順に並ぶ・板の中に収まる', k && k.名 === 'お仕事' && k.品.join() === '自分/bapp,自分/bcw' && k.中に, k); 見る('続けてさわった指では、中のアプリを開かない', !(await s.evaluate(() => window.__開いた)));
+  await s.evaluate(m => { const x = document.querySelector(m + ' .部-組の幕'); x.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); x.click(); }, メ); await 待(200); 見る('外を押すと閉じて、メニューは開いたまま', !(await 札は(s)) && !(await s.evaluate(m => document.querySelector(m).hidden, メ)));
+  await 開け(s, 'お仕事'); await s.evaluate(m => document.querySelector(m + ' .部-組の札 [data-品="自分/bcw"]').click(), メ); await 待(400); 見る('中のアプリが開いて、メニューが閉じる', await s.evaluate(m => /crowdworks/.test((window.__開いた || []).join()) && document.querySelector(m).hidden, メ), await s.evaluate(() => window.__開いた));
+  // パソコン: アプリだけのグループは出さない・消さない
+  await 出す(c); await 待(1500); v = await 様(c); 見る('パソコン: アプリだけのグループは出さない', v.品.join() === '仕事道具/仕事道具,いっしょに書く/いっしょに書く,自分/blink,土台/ホーム', v.品);
+  await 押す(c, '✏'); await 押す(c, '並び順をかえる'); await 並びで(c, 'いっしょに書く/いっしょに書く', '▲'); await 押す(c, '✔'); await 待(900); 見る('パソコンで並べかえても、隠れたグループは2番目のまま', 組々().length === 1 && 印().slice(0, 4).join() === 'いっしょに書く/いっしょに書く,自分/bapp,自分/bcw,仕事道具/仕事道具' && 並べ(印()) === 並べ(元の印), 印());
+  await 押す(c, '✏'); await 押す(c, '🗂 グループに分ける'); await 選ぶ(c, '自分/blink'); await 選ぶ(c, '土台/ホーム'); await 選ぶ(c, '仕事道具/仕事道具'); await 押す(c, '🗂 グループにする（3こ）'); await c.fill(メ + ' .mn-組の名', 'まとめ'); await 並びで(c, '土台/ホーム', '▲'); await 並びで(c, '仕事道具/仕事道具', '外へ出す'); await 写す(c, '組_パソコン編集');
+  await c.evaluate(m => document.querySelector(m + ' .mn-盤 [data-足す][data-品="いっしょに書く/いっしょに書く"]').click(), メ); await 待(150); await 押す(c, '✔'); await 閉じ(c); await 待(900);
+  await 出す(s); await 待(1500); v = await 様(s); 見る('パソコンで作ったグループがスマホに出る', v.品.map(k => k.replace(/^グループ.*/, '組')).join() === '組,組,仕事道具/仕事道具' && /お仕事/.test(v.字) && /まとめ/.test(v.字), [v.品, v.字]); await 開け(s, 'まとめ'); k = await 札は(s); 見る('中の順・外へ出す・あとから入れる', k.品.join() === '土台/ホーム,自分/blink,いっしょに書く/いっしょに書く' && 並べ(印()) === 並べ(元の印), [k.品, 印()]); await s.keyboard.press('Escape'); await 待(150); 見る('Esc でも閉じる', !(await 札は(s)));
+  // 同時の編集: 片方が名前だけ・片方が並びだけ
+  await 出す(c); await 待(1200); await 押す(c, '✏'); await 押す(c, '🗂 グループに分ける'); await 開け(c, 'まとめ'); await c.fill(メ + ' .mn-組の名', '道具'); await 押す(s, '✏'); await 押す(s, '並び順をかえる'); await 並びで(s, '仕事道具/仕事道具', '▲'); await 写す(s, '組_並び順'); await 閉じ(s); await 待(600); await 閉じ(c); await 待(2500);
+  見る('同時に、片方が名前・片方が並びを変えても、両方残る', 組々().some(x => x.名前 === '道具') && 印().indexOf('仕事道具/仕事道具') < 3 && 並べ(印()) === 並べ(元の印), [組々(), 印()]);
+  // 前の版の端末と混ざる
+  if (process.env.FURUI) {
+    const 古 = await 端末(g, false, null, { 根: process.env.FURUI }), f = await 古.開く(); await 待(1200); await 出す(f); await 待(1200); v = await 様(f); 見る('前の版: ボタンがばらで全部見える・壊れない', 並べ(v.品) === 並べ(元の印.filter(k => !/bapp|bcw|昔/.test(k))) && !f.誤.length, [v.品, f.誤]);
+    const 前組 = JSON.stringify(組々()); await 押す(f, '✏'); await 押す(f, '並び順をかえる'); await f.evaluate(m => [...document.querySelectorAll(m + ' .mn-並び品')][1].querySelector('button').click(), メ); await 名を変え2(f, '古い宿'); await 閉じ(f); await 待(1500);
+    見る('前の版で編集しても、グループは消えない・ボタンも全部ある', JSON.stringify(組々()) === 前組 && 並べ(印()) === 並べ(元の印) && ひと(g).札[0].名前 === '古い宿', [組々(), 印()]);
+    await 出す(s); await 待(1500); v = await 様(s); 見る('そのあとスマホでも、グループのまま', /古い宿/.test(v.札[0]) && v.品.filter(k => /^グループ/.test(k)).length === 2, v); await 閉じ(s); await 古.ctx.close();
+  }
+  // とく・消す・前のメニュー
+  await 出す(s); await 待(1000); await 押す(s, '✏'); await 押す(s, '🗂 グループに分ける'); await 開け(s, 'お仕事'); await 並びで(s, '自分/bapp', '外へ出す'); await 押す(s, '✔'); await 待(300); await 写す(s, '組_1つだけ'); v = await s.evaluate(m => [...document.querySelectorAll(m + ' [data-品^="グループ/"]')].map(e => e.querySelectorAll('[data-空]').length), メ); 見る('中が1つだけのグループは、後ろに白い札', v.join() === '1,0' || v.join() === '0,1', v);
+  await 押す(s, '✏'); await 押す(s, '🗂 グループに分ける'); await 開け(s, 'お仕事'); await 押す(s, 'グループをとく'); v = await 様(s); 見る('といても中のボタンは残る', 組々 && v.品.includes('自分/bcw') && v.品.filter(k => /^グループ/.test(k)).length === 1, v.品); await 閉じ(s); await 待(900); 見る('門でも、といたグループだけ無くなった', 組々().length === 1 && 並べ(印()) === 並べ(元の印), [組々(), 印()]);
+  await 出す(s); await 押す(s, '✏'); await 押す(s, '前のメニュー'); await 写す(s, '組_前のメニュー'); v = await 様(s); 見る('前のメニューにグループの数が出る', /グループ 2こ/.test(v.字), v.字);
+  await s.evaluate(m => { const r = [...document.querySelectorAll(m + ' .mn-前の品')].find(e => /グループ 2こ/.test(e.textContent)); r.querySelector('button').click(); }, メ); await 閉じ(s); await 待(900); 見る('グループごと前に戻せる', 組々().length === 2, 組々());
+  await 出す(s); await 押す(s, '✏'); await 押す(s, '前のメニュー'); await s.evaluate(m => { const r = [...document.querySelectorAll(m + ' .mn-前の品')].find(e => /同じにする前のスマホ/.test(e.textContent)); r.querySelector('button').click(); }, メ); await 閉じ(s); await 待(900); 見る('グループを作る前の形にも戻せる', 組々().length === 0 && 印().join() === 元の印.join(), [組々(), 印()]);
+  見る('まちがいなし（グループ）', !s.誤.length && !c.誤.length, [s.誤, c.誤]); for (const p of [s, c]) { const 警 = await p.evaluate(() => { const e = document.querySelector('.土台-警告'); return e && !e.hidden ? e.textContent : ''; }); 見る('配線の警告なし（グループ）', !警, 警); }
+  // 小さい小窓でも収まる・多い時も中で送れる
+  { const 多 = 全品.slice(0, 18), g2 = 門を作る(), 小 = await 端末(g2, true, { 揃え: { 'メニュー/タブ': { 時: 1000, 値: [{ 種: 'よく使う', 印: 多.concat(['土台/ホーム']) }] }, 'メニュー/グループ': { 時: 1000, 値: { 版: 1, 組: [{ id: 'gx', 札: 'よく使う', 名前: 'たくさん', 中: 多.filter(k => k !== '土台/ホーム') }] } } }, 見た品: 全品, 自分のボタン: [] }, { 大きさ: { width: 320, height: 430 } }), p = await 小.開く(); await 出す(p); await 開け(p, 'たくさん'); await 写す(p, '組_小さい小窓'); k = await 札は(p); 見る('小さい小窓で、18このグループも板の中に収まる', k && k.中に && k.品.length >= 17, k); await p.tap(メ + ' .部-組の閉'); await 待(200); 見る('大きいグループも ✕ で閉じられる', !(await 札は(p)) && !(await p.evaluate(m => document.querySelector(m).hidden, メ))); await 小.ctx.close(); }
   }
   await b.close(); console.log(落ち ? '❌ ' + 落ち + ' 件落ちた' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
