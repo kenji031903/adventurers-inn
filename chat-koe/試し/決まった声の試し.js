@@ -65,7 +65,7 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
   見る(r.鳴.length === 2 && r.鳴.every(x => x === 'running') && !r.端末.length, 'ひとりごと: その子の声で鳴り、端末の声は使わない', JSON.stringify(r));
   { // ⚙ → 🎧 声 の中の 🔊 声の見本: 本物の見本の音が、押した物だけ全部鳴る
     const 件 = await p.evaluate(async () => { const 眠 = ms => new Promise(f => setTimeout(f, ms)); document.documentElement.removeAttribute('data-話す'); [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('設定')).click(); await 眠(500); const 札 = [...document.querySelectorAll('.st-帯 .板札')].find(e => e.textContent.endsWith('声')); if (!札) return { わけ: '札が無い' }; 札.click(); await 眠(900); const ボ = [...document.querySelectorAll('.部-ボ')].filter(e => /^▶(聞く|今の声)/.test(e.textContent) && e.getClientRects().length), 出 = []; for (const b of ボ) { const 前 = __鳴.length; b.click(); await 眠(700); 出.push(__鳴.length - 前); } await 眠(5500); return { ボ: ボ.length, 出, 全: __鳴.length, 端末: __端末.length }; });
-    見る(件.ボ === 4 && 件.出.join() === '1,1,0,1' && !件.端末, '声の見本: 今の声と作った2つは押すとすぐ鳴る・書き方ちがいの1つはパソコンが無い所では鳴らない', JSON.stringify(件));
+    見る(件.ボ === 4 && 件.出.join() === '1,1,1,1' && !件.端末, '声の見本: 4つとも、パソコンが無くても押すとすぐ鳴る', JSON.stringify(件));
   }
   { // 目録の音が全部あって、名が中身から付いている（差しかえた音が、前の音の覚えに隠れない）
     const fs = require('fs'), 道 = require('path').join(__dirname, '..', '声'), 目 = JSON.parse(fs.readFileSync(道 + '/目録.json', 'utf8')).声; let 数え = 0; const だめ = [];
