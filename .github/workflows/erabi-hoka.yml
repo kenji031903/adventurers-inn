@@ -7,14 +7,14 @@ jobs:
   hoka:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { t: ["通し 線", "開くか 重なり", "古い道具 メニュー", "株 株の理由 発信", "文書 マイク", "note", "保存 石ころ", "アプリの知らせ 節電"] } }
+    strategy: { fail-fast: false, matrix: { t: ["芯 390", "1280 しまう", "切 声 息", "相手 まぜ はやさ", "頼 束", "書出 席", "作る"] } }
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji >/dev/null 2>&1; mkdir -p out ../pw && (cd ../pw && npm init -y >/dev/null && npm i --no-save playwright@1.56.0 >/dev/null 2>&1)
+          sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji pandoc poppler-utils >/dev/null 2>&1; mkdir -p out ../pw && (cd ../pw && npm init -y >/dev/null && npm i --no-save playwright@1.56.0 >/dev/null 2>&1)
           echo "NODE_PATH=$PWD/../pw/node_modules" >> $GITHUB_ENV; echo "CHROMIUM=$(which google-chrome)" >> $GITHUB_ENV
       - run: |
-          set +e; for t in ${{ matrix.t }}; do f=chat-koe/試し/${t}の試し.js; [ -f $f ] || continue; echo "== $t"; timeout 400 node $f > /tmp/t.txt 2>&1; echo "終 $?"; grep -E '❌|✅ 全|Error' /tmp/t.txt | head -12; done > out/ほか_${{ strategy.job-index }}.txt; cat out/ほか_*.txt; true
+          set +e; for t in ${{ matrix.t }}; do f="chat-koe/試し/文書の試し.js - $t"; echo "== $t"; timeout 400 node $f > /tmp/t.txt 2>&1; echo "終 $?"; grep -E '❌|✅ 全|Error' /tmp/t.txt | head -12; done > out/ほか_${{ strategy.job-index }}.txt; cat out/ほか_*.txt; true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "h-${{ strategy.job-index }}", path: out, retention-days: 1 }
