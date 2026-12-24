@@ -58,7 +58,7 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
 (async () => {
   await new Promise(r => 鯖.listen(0, r)); const 口 = 'http://localhost:' + 鯖.address().port + '/chat-koe/';
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] });
-  for (const [姿, w, h, 小窓, 指] of [['パソコン', 1280, 850], ['スマホ', 390, 800, false, true], ['小窓', 412, 780, true, true], ['小さい小窓', 300, 420, true, true]]) {
+  for (const [姿, w, h, 小窓, 指] of [['パソコン', 1280, 850], ['スマホ', 390, 800, false, true], ['小窓', 412, 780, true, true], ['小さい小窓', 300, 420, true, true]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!指, locale: 'ja-JP', timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' }); await ctx.addInitScript(手); if (小窓) await ctx.addInitScript(橋); await ctx.route(/^https:/, r => r.abort());
     const p = await ctx.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); p.on('dialog', d => d.accept());
     const 開く = async 名 => { await p.evaluate(名 => { const e = [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes(名)); if (e) e.click(); }, 名); await 待(900); };

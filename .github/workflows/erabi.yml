@@ -6,20 +6,31 @@ concurrency: { group: erabi, cancel-in-progress: true }
 jobs:
   chrome:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { k: [mae, ima] } }
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { k: [mae, ima], h: [パソコン, スマホ, 小窓, 小さい小窓], exclude: [{ k: mae, h: スマホ }, { k: mae, h: 小さい小窓 }] } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '22' }
       - run: |
           sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji >/dev/null 2>&1; mkdir -p out ../pw && (cd ../pw && npm init -y >/dev/null && npm i --no-save playwright@1.56.0 >/dev/null 2>&1)
-          D=$PWD; if [ ${{ matrix.k }} = mae ]; then git fetch -q --depth 1 origin 0f7441a5 2>/dev/null || git fetch -q --depth 1 origin main; git worktree add -f ../mae FETCH_HEAD; D=$PWD/../mae; fi
-          export NODE_PATH=$PWD/../pw/node_modules CHROMIUM=$(which google-chrome); google-chrome --version
-          timeout 2400 node chat-koe/試し/欄の試し.js "$D" out > out/欄の試し.txt 2>&1; tail -60 out/欄の試し.txt
-          if [ ${{ matrix.k }} = ima ]; then for t in 構文 通し 開くか 古い道具 文書 note 線 重なり メニュー 占い 発信; do f=chat-koe/試し/${t}の試し.js; [ -f $f ] && { echo "== $t"; timeout 500 node $f > /tmp/t.txt 2>&1; echo "終 $?"; grep -E '❌|✅ 全|Error' /tmp/t.txt | head -12; }; done > out/ほかの試し.txt; cat out/ほかの試し.txt; fi; true
+          echo "NODE_PATH=$PWD/../pw/node_modules" >> $GITHUB_ENV; echo "CHROMIUM=$(which google-chrome)" >> $GITHUB_ENV
+      - run: |
+          D=$PWD; if [ ${{ matrix.k }} = mae ]; then git fetch -q --depth 1 origin main; git worktree add -f ../mae FETCH_HEAD; D=$PWD/../mae; fi
+          HABA=${{ matrix.h }} timeout 1200 node chat-koe/試し/欄の試し.js "$D" out > out/欄_${{ matrix.h }}.txt 2>&1; tail -60 out/欄_*.txt; true
       - uses: actions/upload-artifact@v4
-        with: { name: "c-${{ matrix.k }}", path: out, retention-days: 1 }
+        with: { name: "c-${{ matrix.k }}-${{ strategy.job-index }}", path: out, retention-days: 1 }
+  hoka:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { t: ["通し 開くか 線 重なり", "古い道具 メニュー 株 発信", "文書 note マイク", "保存 アプリの知らせ 石ころ 節電"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji >/dev/null 2>&1; mkdir -p out ../pw && (cd ../pw && npm init -y >/dev/null && npm i --no-save playwright@1.56.0 >/dev/null 2>&1)
+          echo "NODE_PATH=$PWD/../pw/node_modules" >> $GITHUB_ENV; echo "CHROMIUM=$(which google-chrome)" >> $GITHUB_ENV
+      - run: |
+          for t in ${{ matrix.t }}; do f=chat-koe/試し/${t}の試し.js; [ -f $f ] || continue; echo "== $t"; timeout 400 node $f > /tmp/t.txt 2>&1; echo "終 $?"; grep -E '❌|✅ 全|Error' /tmp/t.txt | head -12; done > out/ほか_${{ strategy.job-index }}.txt; cat out/ほか_*.txt; true
+      - uses: actions/upload-artifact@v4
+        with: { name: "h-${{ strategy.job-index }}", path: out, retention-days: 1 }
   sumaho:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -51,7 +62,7 @@ jobs:
         if: always()
         with: { name: k-sumaho, path: out, retention-days: 1 }
   matomeru:
-    needs: [chrome, sumaho]
+    needs: [chrome, hoka, sumaho]
     if: always()
     runs-on: ubuntu-latest
     steps:
