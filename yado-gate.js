@@ -328,7 +328,7 @@ export class YadoKura extends DurableObject {
   tokei_mae() {
     const 時 = (new Date().getUTCHours() + 9) % 24, 分 = new Date().getUTCMinutes(); if (時 >= 9 && (時 > 9 || 分 >= 8)) this.片づける();
     let 鈴 = [], 作 = null, 出 = 0; try { 鈴 = this.suzu_list(); } catch (e) { } this.種('索引'); try { const x = this.sakuin_yomu('tsukuri'); 作 = x ? x.v : null; 出 = (this.sql.exec("SELECT t FROM sakuin WHERE k = 'deki'").toArray()[0] || {}).t || 0; } catch (e) { }
-    const 日 = this.今日を読む(), 報 = 日.片 && !日.報3 && (日.報回 || 0) < 6 && !日.不明 && 日.日 <= '2026-12-26' ? this.今日を報せる() : null; // 直しが効いたかを見る はじめの3日だけ
+    const 日 = this.今日を読む(), 報 = !日.不明 && 日.片 && ((!日.報3 && (日.報回 || 0) < 6 && 日.日 <= '2026-12-26') || (日.日 === '2026-12-24' && Date.now() > Date.UTC(2026, 11, 24, 0, 44) && !日.途中)) ? this.今日を報せる() : null; if (報 && 日.報3) { 日.途中 = 1; this.今日をしまう(); 報.途中 = 1; } // 直しが効いたかを見る はじめの3日だけ
     return { 鈴, 作, 出, 線: this.線の数(), 報, 断り: 日.不明 ? this.断り || '？' : '' };
   }
   // 12-19 答えの帳: 進捗で答えた・中止にした質問の鍵（同じ鍵は1回だけ＝先の答えを残す）。30日・2000件まで
@@ -945,7 +945,7 @@ export default {
     if (!env.KURA) return 本館を起こす(env).catch(() => { });
     let 前 = null, 倉のわけ = ''; try { 前 = await 倉(env).tokei_mae(); } catch (e) { 倉のわけ = '呼べない: ' + String(e && e.message || e).slice(0, 300); } if (前 && 前.断り) 倉のわけ = '読めない: ' + 前.断り; // 倉が今日の分を使い切っている間は、温めも索引もしない
     if (倉のわけ && Date.now() < Date.UTC(2026, 11, 24, 6)) { const 他 = {}; for (const [n, f] of [['LINEの倉', () => LINEの倉(env).line({ 読む: true, から: Date.now() })], ['株の倉', () => 株の倉(env).kabu({ 読む: ['設定'] })], ['保存の倉', () => 保存の倉(env).わたし()]]) try { await f(); 他[n] = 'ok'; } catch (e) { 他[n] = String(e && e.message || e).slice(0, 200); } await 上げ口に置く(env, 'kazu' + new Date().toISOString().replace(/\D/g, '').slice(0, 12), { 形: '倉が止まったわけ', 時: Date.now(), 宿の倉: 倉のわけ, 他 }).catch(() => { }); } // 12-24 だけ: 9時に枠が戻ったはずなのに倉が答えない時、断りの文だけを ドライブへ
-    if (前 && 前.報) await 上げ口に置く(env, 'kazu' + 前.報.きのう.日.replace(/-/g, ''), 前.報).then(() => 倉(env).報せた(''), e => 倉(env).報せた(String(e && e.message || e).slice(0, 200))).catch(() => { }); // ほかの仕事より先に（置けたら印。だめなら次の5分でもう一度、6回まで）
+    if (前 && 前.報) await 上げ口に置く(env, 'kazu' + 前.報.きのう.日.replace(/-/g, '') + (前.報.途中 ? 'b' : ''), 前.報).then(() => 倉(env).報せた(''), e => 倉(env).報せた(String(e && e.message || e).slice(0, 200))).catch(() => { }); // ほかの仕事より先に（置けたら印。だめなら次の5分でもう一度、6回まで）
     if (前) await Promise.all([温める(env, 前.線 > 0).catch(() => { }), 索引を進める(env, 前).catch(() => { }), (前.鈴.length ? 鈴を確かめる(env, false, 前.鈴) : Promise.resolve()).catch(() => { })]);
     呼びを送る(env, ctx);
   })()); },
