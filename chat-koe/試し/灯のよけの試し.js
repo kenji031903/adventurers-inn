@@ -1,0 +1,22 @@
+// ランタンのよけの試し（12-24）。node chat-koe/試し/灯のよけの試し.js （CHROMIUM と NODE_PATH は 重なりの試し.js と同じ）
+// ・まだ置いていない時だけ、窓のボタンや字の上から よける ・空いていれば動かない ・置いた所・小窓のアプリが持つ所は変えない ・閉じたら いつもの高さ
+const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const 根 = process.env.R || path.resolve(__dirname, '../..'), 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp' };
+(async () => {
+  const s = http.createServer((q, r) => { let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', 型[path.extname(f)] || 'application/octet-stream'); if (f.endsWith('裏の掲示板.js')) return r.end(fs.readFileSync(f, 'utf8').replace('}, function (道具) {', '}, function (道具) { window.__画 = 道具.画面;')); fs.createReadStream(f).pipe(r); });
+  await new Promise(r => s.listen(0, r)); const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox'] }); let 落ち = 0; const 誤 = [];
+  const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + n + (ok ? '' : ' ← ' + JSON.stringify(補))); };
+  const 開く = async () => { const c = await b.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => 誤.push(e.message)); await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); await p.waitForTimeout(2200);
+    // 作り物の窓の中身: 右はしに ボタンが 100〜500 に並び、500 より下は空き
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = '壁'; d.style.cssText = 'position:fixed;inset:60px 0 0 0;background:#eee;z-index:1500;overflow:auto;display:none'; d.innerHTML = '<div style="height:440px"></div><div style="height:900px"></div>'; const u = d.firstChild; for (let i = 0; i < 11; i++) { const x = document.createElement('button'); x.textContent = 'ボタン' + i; x.style.cssText = 'display:block;width:100%;height:40px'; u.appendChild(x); } document.body.appendChild(d); }); return p; };
+  const 中 = p => p.evaluate(() => { const r = document.querySelector('.土台-灯').getBoundingClientRect(); return Math.round(r.top + r.height / 2); }), 出す = (p, v) => p.evaluate(v => { document.getElementById('壁').style.display = v; document.body.click(); }, v ? 'block' : 'none');
+  let p = await 開く(); 見る('はじめの高さ', await 中(p) === 352, await 中(p)); await p.evaluate(() => document.body.click()); await p.waitForTimeout(1200); const 素 = await 中(p); 見る('空いていれば 動かない', 素 === 352, 素);
+  await 出す(p, true); await p.waitForTimeout(1300); const よ = await 中(p); 見る('ボタンの上から 空いている高さへ よける', よ > 526 && よ < 780, よ); await p.evaluate(() => document.body.click()); await p.waitForTimeout(1200); 見る('　よけた所が空いている間は 動かない', await 中(p) === よ, await 中(p));
+  見る('　よけた所は 覚えない', await p.evaluate(() => { const g = document.querySelector('.土台-灯').高さ(); return g.縦 === 0.44; }));
+  await p.evaluate(() => { const g = document.querySelector('.土台-灯').getBoundingClientRect(); window.__中 = [g.left + 16, g.top + 30]; }); const [x, y] = await p.evaluate(() => __中); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, 300, { steps: 5 }); await p.mouse.move(x, 200, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(1300);
+  見る('指で置いた所は、ボタンの上でも そのまま', await 中(p) === 200, await 中(p)); await p.evaluate(() => { document.getElementById('壁').scrollTop = 50; }); await p.waitForTimeout(1000); 見る('　スクロールしても そこ', await 中(p) === 200, await 中(p));
+  p = await 開く(); await p.evaluate(() => document.querySelector('.土台-灯').高さにする(0.4, 800)); await 出す(p, true); await p.waitForTimeout(1300); 見る('小窓のアプリが持つ高さも そのまま', await 中(p) === 320, await 中(p));
+  p = await 開く(); await p.evaluate(() => __画.ページを見せる('設定')); await p.waitForTimeout(3200); const 重 = await p.evaluate(() => { const g = document.querySelector('.土台-灯'), r = g.getBoundingClientRect(); let n = 0; for (const dy of [4, 17, 30, 43, 56]) for (const dx of [2, 14, 26]) { const e = document.elementsFromPoint(r.left + dx, r.top + dy).filter(e => !g.contains(e))[0]; if (e && e.closest('button,input,label,a,select')) n++; } return n; });
+  見る('本物の窓（設定）でも 押す物に重ならない', 重 === 0, [重, await 中(p)]); 見る('まちがいの知らせ', !誤.length, 誤);
+  await b.close(); s.close(); console.log(落ち ? '❌ 落ちた ' + 落ち + ' 件' : '✅ ぜんぶ通った'); process.exit(落ち ? 1 : 0);
+})();

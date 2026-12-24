@@ -544,6 +544,7 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .木札[data-端="左"]{border:1px solid var(--濃い枠);border-left:0;border-radius:0 16px 16px 0}
 .木札[data-引き="1"]{cursor:grabbing;filter:brightness(1.15)}
 .土台-灯{position:fixed;right:0;top:44%;z-index:26}
+.土台-灯[data-よけ]{transition:top .32s cubic-bezier(.3,.9,.35,1)}html[data-軽く] .土台-灯[data-よけ]{transition:none}
 .土台-灯 svg{width:22px;height:32px;display:block;pointer-events:none}
 html[data-話す] .土台-灯{right:min(var(--話す幅,600px),calc(100% - 32px));z-index:23} /* 12-18 ケンジ「パソコンだとまだランタン浮いてる」: チャットが開いている間、ランタンはチャットの板の一部。窓が上にかぶったら窓の下にもぐる（窓の上に浮かない） */
 html[data-話す] .ma-子,html[data-話す] .ma-ひとこと{display:none!important}
@@ -2059,6 +2060,7 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .ch-裏口{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;min-height:44px;margin:14px auto 4px;padding:0 18px;border:0;border-radius:10px;background:transparent;color:var(--薄い文字,#8a6f50);font:inherit;font-size:13px;cursor:pointer}
 .ch-裏口[aria-current=true]{background:var(--印,#ffe7b8)}
 .ch-裏口の絵{font-size:17px}
+.ch-裏口.ch-控え{margin:0 auto 10px}
 .ch-裏口[data-新]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--差し色,#b5722e)}
 .ch-duet[data-外="裏口"]>.ur-面{display:flex}
 .ur-絞り{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}

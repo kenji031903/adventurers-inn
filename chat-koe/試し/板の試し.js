@@ -25,7 +25,7 @@ let だめ = 0; const 言 = (ok, 文, 他) => { if (!ok) だめ++; console.log((
   // 窓は 上と下に部屋が残るぶん要る。70MB で見る（直す前の回せる部屋は これで下が抜ける）
   const 二 = async 立 => {
     const c = await b.newContext({ viewport: { width: 411, height: 914 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); await c.addInitScript(服 + "localStorage.setItem('チャットと声/宿の広間/立体','\"" + 立 + "\"');"); const p = await c.newPage(), 名 = 立 ? '回せる部屋' : 'ふつうの部屋';
-    await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); await p.waitForTimeout(11000);
+    await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); await p.addStyleTag({ content: '.土台-灯{visibility:hidden}' }); await p.waitForTimeout(11000); // 右はしの地の色を見るので ランタンはどける（窓の空いた所へ よけて来る）
     const 色 = 点 => 色を見る(p, 点); // 青は205から: 選んでいる部屋の行の うすい黄色（255/243/214）に当たることがある
     // 窓（設定・ホワイトボード）: 地が下まで抜けない・上と下に部屋が見える・動かす／閉じると その場で家具がもどる
     const 押 = n => p.evaluate(n => { const b = [...document.querySelectorAll('button')].find(e => e.textContent.replace(/\s/g, '').endsWith(n)); if (b) b.click(); return !!b; }, n);
