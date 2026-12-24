@@ -9,7 +9,7 @@ const 根 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), �
 const 引 = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] || '' : ''; }, 読む = f => fs.readFileSync(f, 'utf8');
 const 日本 = t => new Date(t + 9 * 3600e3).toISOString(), 始め = Date.now(), だけ = 引('--だけ').split(',').filter(Boolean), 上限 = 15 * 60e3, 全体の上限 = (+process.env.ZENTAI_FUN || 240) * 60e3;
 // 組に分けて流す試し（1つが長いので。組の名は その試しの頭の説明どおり）
-const 分ける = { '最低限の試し.js': ['子', '話', '切', '外', '窓', '裏', '束', '左', '約'].map(k => ['-', k]), '文書の試し.js': ['芯', '390', '1280', 'しまう', '切', '声', '息', '相手', 'まぜ', 'はやさ', '頼', '束', '書出', '席', '作る'].map(k => ['-', k]) }; // 文書は組ごと（組で にせのマイクの音が変わる。続けて流すと「相手」が にせの落ちになる）
+const 分ける = { '欄の試し.js': ['パソコン', 'スマホ', '小窓', '小さい小窓'].map(k => ['-', k]), '最低限の試し.js': ['子', '話', '切', '外', '窓', '裏', '束', '左', '約'].map(k => ['-', k]), '文書の試し.js': ['芯', '390', '1280', 'しまう', '切', '声', '息', '相手', 'まぜ', 'はやさ', '頼', '束', '書出', '席', '作る'].map(k => ['-', k]) }; // 文書は組ごと（組で にせのマイクの音が変わる。続けて流すと「相手」が にせの落ちになる）
 function 流す(f, 引数) {
   return new Promise(ok => {
     const t = Date.now(), c = spawn(process.execPath, [path.join(試, f), ...引数], { cwd: 根, env: process.env, stdio: ['ignore', 'pipe', 'pipe'], detached: true }); let 字 = '', 切 = false; const 足す = b => { 字 = (字 + b).slice(-200000); };

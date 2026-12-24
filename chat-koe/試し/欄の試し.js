@@ -1,9 +1,9 @@
 // 打てない・選べない欄が無いか（12-25 ケンジ「入力欄が打てないとかプルダウン選べないページがある。100の目標の日付指定」）
-// 使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/欄の試し.js [宿の置き場] [写す先]
+// 使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/欄の試し.js [宿の置き場か -] [写す先 か パソコン|スマホ|小窓|小さい小窓]（姿1つで 2〜4分）
 // ・見本の宿で、メニューの品を1つずつ開き、見えている欄を全部さわる: 字の欄＝1字ずつ打って全部入るか・日付と時間＝打てるか（パソコン）・小窓では 選び・日付・時間の板が出て、選んだ値が入るか
 // ・100の目標: 開く → 日付を選ぶ → 読み直しても残る。小窓の 確かめ（はい／やめる）。見たい物が出るまで押す道は 奥 に書く
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
-const 根 = path.resolve(process.argv[2] || path.join(__dirname, '..', '..')), 先 = process.argv[3] || '';
+const 姿名 = ['パソコン', 'スマホ', '小窓', '小さい小窓'], 引 = process.argv.slice(2), だけ = process.env.HABA || 引.find(x => 姿名.includes(x)) || '', 根 = path.resolve(引[0] && 引[0] !== '-' ? 引[0] : path.join(__dirname, '..', '..')), 先 = 姿名.includes(引[1]) ? '' : 引[1] || '';
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/json' };
 const 鯖 = http.createServer((q, s) => { let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!fs.existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('Content-Type', 型[path.extname(f)] || 'application/octet-stream'); s.end(fs.readFileSync(f)); });
 let 落ち = 0, 数 = {}; const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + n + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 400))); };
@@ -69,7 +69,7 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
   { // 日付の欄の並び（年月日か 月日年か）は 機械の言葉で変わるので、先に見る
     const p = await (await b.newContext({ locale: 'ja-JP' })).newPage(); await p.setContent('<input type=date max=9999-12-31 autofocus>'); await p.focus('input'); await p.keyboard.type('20310827', { delay: 20 }); if (await p.inputValue('input') !== '2031-08-27') 日付の字 = '08272031'; console.log('日付の打ち方 ' + 日付の字); await p.context().close();
   }
-  for (const [姿, w, h, 小窓, 指] of [['パソコン', 1280, 850], ['スマホ', 390, 800, false, true], ['小窓', 412, 780, true, true], ['小さい小窓', 300, 420, true, true]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+  for (const [姿, w, h, 小窓, 指] of [['パソコン', 1280, 850], ['スマホ', 390, 800, false, true], ['小窓', 412, 780, true, true], ['小さい小窓', 300, 420, true, true]].filter(x => !だけ || x[0] === だけ)) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!指, locale: 'ja-JP', timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' }); await ctx.addInitScript(手); if (小窓) await ctx.addInitScript(橋); await ctx.route(/^https:/, r => r.abort());
     const p = await ctx.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); p.on('dialog', d => d.accept()); p.on('console', m => { if (/選ぶ板/.test(m.text())) console.log('  ' + m.text()); });
     const 開く = async 名 => { await p.evaluate(名 => { const e = [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes(名)); if (e) e.click(); }, 名); await 待(900); await p.evaluate(名 => { const b = [...document.querySelectorAll('.wk-左の札')].find(b => b.title.includes(名)); if (b) b.click(); }, 名); await 待(400); }; // 読み直したあとは、前に開いていた窓が左の札で戻っていることがある
