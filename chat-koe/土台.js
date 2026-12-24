@@ -548,6 +548,22 @@
       window.addEventListener('click', function () { if (次で) 渡す(); }, true);
       window.addEventListener('pagehide', function () { if (待) 渡す(); });
     }
+    // 欄を直して、そのまま次の欄を押した時: 前の欄の change で画面が描き直されると、いま押した欄が消えて、打てない・一覧がすぐ閉じる（100の目標の数・株の下げの理由）。
+    //   押した欄が消えていたら、描き直されてできた同じ欄を見つけて、そこへ入り直す（選びは一覧も開き直す）
+    function 欄たち(根) { return [].slice.call(根.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select')); }
+    function 札は(x) { return [x.tagName, x.type, x.getAttribute('data-f'), x.getAttribute('data-kmh'), x.getAttribute('aria-label'), x.name, x.placeholder].join('|'); }
+    var 押した欄 = null;
+    window.addEventListener('mousedown', function (e) {
+      var x = 本物(e); 押した欄 = null; if (e.button > 0 || !x || !x.matches || !x.matches('input, textarea, select')) return;
+      var 根 = x.getRootNode(), 札 = 札は(x), 同 = 欄たち(根).filter(function (y) { return 札は(y) === 札; }), 私 = 押した欄 = { x: x, 根: 根, 札: 札, 番: 同.indexOf(x) }; if (私.番 < 0) { 押した欄 = null; return; }
+      setTimeout(function () { 拾う(私); }, 0);
+    }, true);
+    window.addEventListener('click', function () { var 私 = 押した欄; if (私) setTimeout(function () { 拾う(私); }, 0); }, true);
+    function 拾う(私) {
+      if (押した欄 !== 私 || 私.x.isConnected) return; 押した欄 = null;
+      var y = 欄たち(私.根).filter(function (z) { return 札は(z) === 私.札; })[私.番]; if (!y || y.disabled) return;
+      try { y.focus({ preventScroll: true }); if (/^(text|search|url|tel|password|textarea)$/.test(y.type)) y.setSelectionRange(y.value.length, y.value.length); if (!小窓 && y.showPicker && (y.tagName === 'SELECT' || (木札.指か() && /^(date|time)$/.test(y.type)))) y.showPicker(); } catch (e) { }
+    }
     見張る(document);
     return Object.freeze({ 見張る: 見張る, 閉じる: 閉じる, 開いているか: function () { return !!板; }, 確かめる: 確かめる, 字を聞く: 字を聞く, 知らせる: 知らせる });
   })();

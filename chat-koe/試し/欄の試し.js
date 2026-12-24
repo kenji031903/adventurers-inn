@@ -65,10 +65,10 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
   for (const [姿, w, h, 小窓, 指] of [['パソコン', 1280, 850], ['スマホ', 390, 800, false, true], ['小窓', 412, 780, true, true], ['小さい小窓', 300, 420, true, true]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!指, locale: 'ja-JP', timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' }); await ctx.addInitScript(手); if (小窓) await ctx.addInitScript(橋); await ctx.route(/^https:/, r => r.abort());
     const p = await ctx.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); p.on('dialog', d => d.accept());
-    const 開く = async 名 => { await p.evaluate(名 => { const e = [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes(名)); if (e) e.click(); }, 名); await 待(900); };
+    const 開く = async 名 => { await p.evaluate(名 => { const e = [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes(名)); if (e) e.click(); }, 名); await 待(900); await p.evaluate(名 => { const b = [...document.querySelectorAll('.wk-左の札')].find(b => b.title.includes(名)); if (b) b.click(); }, 名); await 待(400); }; // 読み直したあとは、前に開いていた窓が左の札で戻っていることがある
     const 写す = async n => { if (先) await p.screenshot({ path: path.join(先, 姿 + '_' + n + '.jpg'), type: 'jpeg', quality: 70 }); };
     const 置く = async () => { await p.goto(口); await p.waitForFunction(() => window.土台 && window.土台.様子().開いた, null, { timeout: 30000 }).catch(() => { }); await 待(1500); };
-    const さわる = async (s, 字) => { const h = (await p.evaluateHandle(([s, 字]) => __見え(s).find(e => !字 || new RegExp(字).test(e.textContent)) || null, [s, 字 || ''])).asElement(); if (!h) return false; const q = await 所(h); await 押す(p, q.x, q.y, 指); await 待(200); return h; };
+    const さわる = async (s, 字) => { const h = (await p.evaluateHandle(([s, 字]) => __見え(s).find(e => !字 || new RegExp(字).test(e.textContent)) || null, [s, 字 || ''])).asElement(); if (!h) return false; let q = await 所(h); for (let i = 0; i < 12 && !q.当; i++) { await 待(400); q = await 所(h); } /* お知らせの字が上に出ていたら、消えるのを待つ */ await 押す(p, q.x, q.y, 指); await 待(200); return h; };
     await 置く();
     // ---- 100の目標
     await 開く('100の目標'); await p.waitForFunction(() => window.__見え('[data-act=name]').length > 3, null, { timeout: 15000 }).catch(() => { });
@@ -83,6 +83,11 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
       const h = await さわる('[data-f=due]'), 箱 = await h.boundingBox(); await p.mouse.click(箱.x + 14, 箱.y + 箱.height / 2); for (const c of 日付の字) { await p.keyboard.type(c); await 待(60); }
       await 写す('目標2_打った'); await さわる('[data-f=memo]'); for (const c of 'めも1') { await p.keyboard.type(c); await 待(30); } 見る(姿 + ' 100の目標: 日付を打ったあと、押したメモに続けて打てる', await p.evaluate(() => (__見え('[data-f=memo]')[0] || {}).value === 'めも1'), await p.evaluate(() => (__見え('[data-f=memo]')[0] || {}).value));
       const 名 = await さわる('[data-f=name]'); if (名) { await p.keyboard.press('End'); await p.keyboard.type('改'); await さわる('[data-f=why]'); await p.keyboard.press('End'); await p.keyboard.type('だから'); 見る(姿 + ' 100の目標: 名前を直して、すぐ理由の欄に打てる', await p.evaluate(() => /だから/.test((__見え('[data-f=why]')[0] || {}).value) && /改/.test((__見え('[data-f=name]')[0] || {}).value))); }
+    }
+    // 数を直して、すぐ次の欄や選びを押す（前の欄の change で描き直されて、押した欄が消えていた）
+    if (!小窓) {
+      await p.evaluate(() => { const g = __深('[data-act=gear]')[0]; g.click(); }); await 待(400); const 数h = await さわる('input[type=number]'); if (数h) { await p.keyboard.press('End'); await p.keyboard.type('1'); await さわる('[data-f=json]'); await 待(150); for (const c of 'つづき') await p.keyboard.type(c); 見る(姿 + ' 100の目標: 数を直して、すぐ次の欄に打てる', await p.evaluate(() => /つづき/.test((__見え('[data-f=json]')[0] || {}).value))); }
+      await p.evaluate(() => { __深('[data-act=gear]')[0].click(); }); await 待(300);
     }
     if (姿 !== 'スマホ') {
       const 今 = () => p.evaluate(() => (__見え('[data-f=due]')[0] || {}).value); 見る(姿 + ' 100の目標: 選んだ日付が入る', await 今() === '2031-08-27', await 今());
