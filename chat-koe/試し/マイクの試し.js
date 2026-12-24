@@ -1,5 +1,5 @@
 // マイクの試し（12-23 けんじ「マイクは同じ機能なのに部品違いがいろんなところにある・1回書いた後 2回目が出ない」の戻り止め）
-//   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/マイクの試し.js [写しの置き場か -] [組: 出|形|声|端|日|文|無|離|パ]
+//   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/マイクの試し.js [写しの置き場か -] [組: 出|形|声|端|日|文|無|離|耳|パ]
 //   にせの門とにせの声（4秒鳴って2秒黙る）。本物の宿・鍵・AI には触らない
 const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..');
 const 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
@@ -19,8 +19,8 @@ const 日記の答え = (道, d) => 道 === '絵日記/目録' ? { 目録: { 日
       const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort(); const 道 = decodeURIComponent(u.pathname), 体 = r.request().postData() || '';
       if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
       if (道 === '/_kotae') return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
-      if (道 === '/_listen') { const 仮 = !!r.request().headers()['x-kari']; if (!仮) 門.聞 = (門.聞 || 0) + 1; const n = 門.聞; if (!仮) await new Promise(f => setTimeout(f, 門.字秒 || 300)); return r.fulfill({ json: 仮 ? { 文: 'はなしている途中' } : 門.だめ && 門.だめ(n) ? { 文: '', わけ: '混んでいる', 混雑: true, 待つ秒: 60 } : { 文: '声' + n + '。' } }); }
-      if (道 === '/_saki') { let d = {}; try { d = JSON.parse(体 || '{}') || {}; } catch (e) { } d = d.データ || d; const 名 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), a = 日記の答え(名, d); (門.呼 = 門.呼 || []).push([名, d]); return r.fulfill(a ? { json: a } : { status: 502, json: { わけ: '試し' } }); }
+      if (道 === '/_listen') { const 仮 = !!r.request().headers()['x-kari']; if (!仮) 門.聞 = (門.聞 || 0) + 1; const n = 門.聞; if (!仮) await new Promise(f => setTimeout(f, 門.字秒 || 300)); return r.fulfill({ json: 仮 ? { 文: 'はなしている途中' } : 門.だめ && 門.だめ(n) ? { 文: '', わけ: '混んでいる', 混雑: true, 待つ秒: 60 } : Object.assign({ 文: '声' + n + '。' }, 門.あやしい && 門.あやしい(n) ? { あやしい: true } : {}) }); }
+      if (道 === '/_saki') { let d = {}; try { d = JSON.parse(体 || '{}') || {}; } catch (e) { } d = d.データ || d; const 名 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), a = 日記の答え(名, d) || (門.答 && 門.答(名, d)); (門.呼 = 門.呼 || []).push([名, d]); return r.fulfill(a ? { json: a } : { status: 502, json: { わけ: '試し' } }); }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
       let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); let 体2 = fs.readFileSync(f); if (/\/土台\.js$/.test(道)) 体2 = String(体2).replace('window.土台 = Object.freeze(', 'window.__声の口 = 声の口; window.__休み = 宿の休み; window.土台 = Object.freeze('); return r.fulfill({ body: 体2, contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
@@ -137,6 +137,24 @@ const 日記の答え = (道, d) => 道 === '絵日記/目録' ? { 目録: { 日
     await p.evaluate(() => __ykHeard('のこり', false)); await p.locator('.dm-玉').tap(); await p.waitForTimeout(1200); if (ある) 見る('離: 止めたら 待たせた声を読む', await p.evaluate(() => __記.some(x => x[1] === 'あと0'))); 見る('離: 灰色の字も入る', (await p.locator('#試 .甲').inputValue()) === 'のこり', await p.locator('#試 .甲').inputValue());
     await p.locator('.dm-玉').tap(); await p.waitForTimeout(900); await p.evaluate(() => { __ykHeard('とじる前', false); __記.length = 0; __休み.閉じた(() => true); }); await p.waitForTimeout(1500); 見る('離: 小窓を閉じたら マイクを離し、そこまでの字は入る', await p.evaluate(() => __記.some(x => x[0] === '止')) && (await p.locator('#試 .甲').inputValue()) === 'のこりとじる前' && !(await 札(p)).録, await p.locator('#試 .甲').inputValue()); await p.waitForTimeout(800);
     await p.locator('.dm-玉').tap(); await p.waitForTimeout(900); const 数 = await p.evaluate(() => { __記.length = 0; window.dispatchEvent(new Event('pagehide')); return __記.filter(x => x[0] === '止').length; }); 見る('離: ページを離れる時に 必ず離す', 数 >= 1, 数); await p.終('離:');
+  }
+  // ---------- 耳: ● の会話（12-24 けんじ「イヤホンありだと、こんな感じになっちゃう」）
+  if (!組 || 組 === '耳') {
+    const 仕込み = () => { window.__線 = []; window.__記 = []; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async c => { if (window.__遅) await new Promise(f => setTimeout(f, window.__遅)); const s = await g(c); window.__記.push('開'); window.__線.push(...s.getTracks()); return s; };
+      window.YadoKomado = { earMic: b => { window.__記.push(b ? '耳へ' : '返す'); return b ? 'ためしのイヤホン' : ''; }, speak: (t, a, c, 印) => { window.__記.push('言 ' + t); setTimeout(() => window.__ykSpoke && window.__ykSpoke(印), 300); return true; }, stopSpeak: () => true, listenStop: () => true, micState: () => '{"call":true}' }; };
+    const 門 = { 仕込み, あやしい: n => n === 1 || n === 2, 答: 名 => 名 === 'ハンズフリー/話す' ? { 文: 'うんうん。', だれ: '愛莉' } : null }, 送り = () => (門.呼 || []).filter(x => x[0] === 'ハンズフリー/話す').map(x => x[1].本文), p = await 開く(門, 390, 780);
+    const 会 = p.locator('.nyu-会:visible').first(), 状 = () => p.evaluate(() => document.querySelector('.ks-状').innerText), 記 = () => p.evaluate(() => window.__記.join('|')), 生き = () => p.evaluate(() => window.__線.filter(t => t.readyState === 'live').length);
+    await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(700); await p.evaluate(() => { const e = document.querySelector('.ch-部屋の行[data-部屋="愛莉"]'); if (e && e.getClientRects().length) e.click(); }); await p.waitForTimeout(500);
+    const 相 = await p.evaluate(() => { const c = [...document.querySelectorAll('.ks-選び')].find(e => /相づち/.test(e.textContent)); if (!c) return false; c.querySelector('input').checked = false; return true; }); 見る('耳:（用意）相づちを切る', 相);
+    await 会.tap(); await p.waitForTimeout(1200); 見る('耳: ● を押すと、マイクを開いてから イヤホンへ替える', /開\|耳へ/.test(await 記()), await 記()); 
+    const 待つ = async (f, 名, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await p.waitForTimeout(150); } return false; };
+    見る('耳: 自信のない字は 送らずに聞き返す', await 待つ(async () => /もう一度言ってね/.test(await 状()) && /声1/.test(await 状()), '', 12000) && !送り().length, [await 状(), 送り()]); await p.写('聞き返し'); 見る('耳: 声でも聞き返す', /言 ごめん、よく聞こえなかった/.test(await 記()), await 記());
+    見る('耳: 2回目は スマホを近づけてと言う', await 待つ(async () => /近づけ/.test(await 状()), '', 14000) && !送り().length, await 状());
+    await p.locator('.ks-このまま:visible').click(); 見る('耳: 「このまま送る」で その字が送れる', await 待つ(() => /声2/.test(送り().join()), '', 3000), 送り());
+    見る('耳: はっきり聞こえた字は そのまま送る', await 待つ(() => /声3/.test(送り().join()), '', 16000), 送り());
+    await p.locator('.ks-大:visible').tap(); await p.waitForTimeout(500); 見る('耳: やめたら イヤホンもマイクも返す', /返す$/.test((await 記()).replace(/\|言 [^|]*/g, '')) && !(await 生き()), [await 記(), await 生き()]);
+    const 数 = 送り().length; await p.evaluate(() => { window.__状 = []; new MutationObserver(() => { const e = document.querySelector('.ks-状'); if (e) window.__状.push(e.textContent); }).observe(document.body, { childList: true, characterData: true, subtree: true }); }); await 会.tap(); await p.waitForTimeout(1500); const 聞 = await p.evaluate(() => window.__状.join('|')); await p.locator('.ks-大:visible').tap(); await p.waitForTimeout(600); await p.evaluate(() => { window.__遅 = 1500; }); await 会.tap(); await p.waitForTimeout(500); await p.locator('.ks-大:visible').tap(); await p.waitForTimeout(9000); 見る('耳: イヤホンのマイクで聞いていると 分かる', /イヤホンのマイク/.test(聞), 聞); 見る('耳: 開ききる前に ■ を押したら、マイクは残らない・何も送らない（前は 印なしで聞き続けていた）', !(await 生き()) && 送り().length === 数 && await 会.isVisible(), [await 生き(), 送り()]);
+    await p.終('耳:');
   }
   await b.close(); try { fs.unlinkSync(音); } catch (e) { }
   console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
