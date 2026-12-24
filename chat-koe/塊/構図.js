@@ -21,7 +21,7 @@
   function 景(P, 寄, 中) { P.g.白地 = true; try { 景を描く(P, 寄, 中); } finally { P.g.白地 = false; } }
   function 景を描く(P, 寄, 中) { 宿.描く(P.g, P.場所 || '広間', P.x, P.y, P.w, P.h, { 寄: 寄 || 1, 中: 中 }); }
   // 一枚絵の時だけ: 白い背景の下のほうに、点々を うすく上がるように足す
-  function 点(P, 濃) { if (正.一枚か && 正.一枚か()) P.道具.網(P.g, P.x, P.y, P.w, P.h, function (a) { return Math.max(0, a - 0.5) * 2 * 濃; }, 14); }
+  function 点(P, 濃) { if (正.一枚か && 正.一枚か() && !宿.絵か()) P.道具.網(P.g, P.x, P.y, P.w, P.h, function (a) { return Math.max(0, a - 0.5) * 2 * 濃; }, 14); }
   function 白(P, 色) { P.g.fillStyle = 色 || '#fff'; P.g.fillRect(P.x, P.y, P.w, P.h); }
   // 気持ちに合わせた うしろの網・線（どアップの時）
   function 気(P, r, cx, cy) {
@@ -33,7 +33,7 @@
   function 柱(P, 右) { var a = 右 ? P.x + P.w - 30 : P.x - 6, g = P.g; 塗(g, 'M ' + a + ' ' + (P.y - 6) + ' L ' + (a + 36) + ' ' + (P.y - 6) + ' L ' + (a + 36) + ' ' + (P.y + P.h + 6) + ' L ' + a + ' ' + (P.y + P.h + 6) + ' Z', '#e6e4ea', 5); 引(g, 'M ' + (a + 14) + ' ' + P.y + ' L ' + (a + 14) + ' ' + (P.y + P.h * 0.6) + ' M ' + (a + 22) + ' ' + (P.y + P.h * 0.35) + ' L ' + (a + 22) + ' ' + (P.y + P.h), 2.5, '#b9b6c1'); }
   function 右帯(a, b, 口, 寄, 揃) { return { 帯: [a, b], 揃: 揃 || 'r', 口: 口, 寄: 寄 == null ? 0.2 : 寄 }; } function 左帯(a, b, 口, 寄, 揃) { return { 帯: [a, b], 揃: 揃 || 'l', 口: 口, 寄: 寄 == null ? 0.4 : 寄 }; }
   // カウンターの向こうと こっち。けんじは カウンターの前に立つ
-  function 小さく(P, 所, 大) { P.役.forEach(function (r, j) { if (!主か(r.だれ)) 人(P, r, { x: 所[j], 上: 0.27, 大: 大, 向: j ? 1 : -1 }); }); 宿.台(P.g, P.x + P.w * 0.24, P.y + P.h * 0.75, P.w * 0.52, P.y + P.h + 6); P.役.forEach(function (r, j) { if (主か(r.だれ)) 人(P, r, { x: 所[j], 足: 0.97, 大: 大 * 1.14 }); }); }
+  function 小さく(P, 所, 大) { P.役.forEach(function (r, j) { if (!主か(r.だれ)) 人(P, r, { x: 所[j], 上: 宿.絵か() ? 0.23 : 0.27, 大: 大, 向: j ? 1 : -1 }); }); 宿.台(P.g, P.x + P.w * 0.24, P.y + P.h * 0.75, P.w * 0.52, P.y + P.h + 6); P.役.forEach(function (r, j) { if (主か(r.だれ)) 人(P, r, { x: 所[j], 足: 0.97, 大: 大 * 1.14 }); }); }
   var 々 = {
     // ── 2人
     引き: { 人: 2, 広: 1, 割: [右帯(0.70, 0.985, [0.665, 0.52]), 左帯(0.015, 0.30, [0.345, 0.56])], 描: function (P) { 景(P); 小さく(P, [0.595, 0.41], 122); } },
