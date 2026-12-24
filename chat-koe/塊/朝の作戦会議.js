@@ -9,7 +9,8 @@
 //   alert{place, warn[{n,lv}], tc[{no,name,where,risk,strong,hpa,wind,course,speed,say}], eq[{at,where,maxi}]},
 //   events[{t,all,s,e,k,場}], mine{tomorrow{day,events,go,back}}, partner{today,tomorrow}, tasks{items[{l,id,t,due,g}],total,err}, dues[{day,t}], 隠す, err}
 // 読みこみ・もう一度・ボタンは 部品 から借りる（横の仕組み）。見た目は 骨組み.css の as-* だけ。
-土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v6', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '絵', '鍵', '掲示板', '動く絵'], 席: 'ページ', 聞く: ['質問の数'], 出す: [] }, function (道具) {
+// 版7（12-24）: 裏で先に読んだ後（宿を開いて6秒〜5分）に開くと、真っ白のままだった。まだ描いていなければ 必ず描く
+土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v7', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '絵', '鍵', '掲示板', '動く絵'], 席: 'ページ', 聞く: ['質問の数'], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 当番たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'];
   var 立ち絵 = { 愛莉: '絵/C_愛莉.webp', ミスト: '絵/C_ミスト.webp', 奈央: '絵/C_奈央.webp', ヒナタ: '絵/C_ヒナタ.webp', セツナ: '絵/セツナ/ポーズ_手をふる.webp' };
@@ -29,7 +30,7 @@
 
   var 箱 = 道具.席.ページ({ 名前: '朝の作戦会議', 見出し: '朝の一枚', 絵: '🌅', 見えた: function () {
     見えている = true; clearInterval(今の針); 今の針 = setInterval(function () { if (!document.hidden) 塗る(); }, 60000); 塗る();
-    if (!読んだ時 || Date.now() - 読んだ時 > 300000 || (分 && 分.date && 分.date !== 今日())) 読み.読む();
+    if (!分 || !読んだ時 || Date.now() - 読んだ時 > 300000 || (分 && 分.date && 分.date !== 今日())) 読み.読む();
   }, 隠れた: function () { 見えている = false; clearInterval(今の針); 済みを流す(); } });
   箱.classList.add('as');
   var 読み = 部.読みこみ(部.中(箱), function () {

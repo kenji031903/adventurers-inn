@@ -205,6 +205,7 @@ html{overscroll-behavior-x:none}
 .部-帯{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--枠)}
 .部-中{flex:1;min-height:0;overflow:auto;padding:8px}
 .部-空,.部-様子,.部-読みこみ{color:var(--薄い文字);font-size:13px;padding:6px 2px}
+.wk-中>.部-様子,.土台-ページ>.部-様子{padding-left:10px;padding-right:10px} /* 窓のふちに字がくっついて欠けて見えた */
 .部-読みこみ{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.部-読みこみ[hidden]{display:none}
 .部-札たち{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;border-bottom:1px solid var(--枠)}
 .部-札{flex:0 0 auto;min-height:38px;padding:4px 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字)}
@@ -532,7 +533,7 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 @keyframes 土台-灯出る{from{transform:translateX(min(var(--話す幅,600px),calc(100vw - 32px)))}62%{transform:translateX(-6px)}to{transform:none}}
 @keyframes 土台-灯しまう{from{transform:translateX(calc(-1 * min(var(--話す幅,600px),calc(100vw - 32px))))}to{transform:none}}
 .土台-話す頭{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 12px;font-weight:700}
-.土台-話す題{flex:1;min-width:0}
+.土台-話す題{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .土台-話す閉{width:44px;height:44px;border:1px solid var(--枠);border-radius:8px;background:var(--面);font-size:18px;padding:0}
 .土台-話す .土台-札たち{padding:6px;overflow-x:auto;scrollbar-width:none}
 .土台-話す .土台-札たち::-webkit-scrollbar{display:none}
