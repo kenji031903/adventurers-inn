@@ -13,9 +13,9 @@ let だめ = 0; const 言 = (ok, 文, 他) => { if (!ok) だめ++; console.log((
     const c = await b.newContext({ viewport: { width: 411, height: 914 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); await c.addInitScript(服 + "localStorage.setItem('チャットと声/宿の広間/立体','\"" + 立 + "\"');"); const p = await c.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); const 名 = 立 ? '回せる部屋' : 'ふつうの部屋';
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); await p.waitForTimeout(11000);
     const 灯 = () => p.evaluate(() => document.querySelector('.土台-灯').click());
-    const 色 = 点 => 色を見る(p, 点);
+    const 色 = 点 => 色を見る(p, 点); // 青は205から: 選んでいる部屋の行の うすい黄色（255/243/214）に当たることがある
     for (let k = 1; k <= 3; k++) {
-      await 灯(); await p.waitForTimeout(k === 1 ? 1500 : 700); const 点 = await 色([[.95, .2], [.95, .45], [.95, .68], [.95, .8], [.4, .8]]); 言(点.every(q => q[0] > 240 && q[1] > 235 && q[2] > 225), 名 + ' ' + k + '回目: 板の地は 下まで白い', 点.map(q => q.join('/')));
+      await 灯(); await p.waitForTimeout(k === 1 ? 1500 : 700); const 点 = await 色([[.95, .2], [.95, .45], [.95, .68], [.95, .8], [.4, .8]]); 言(点.every(q => q[0] > 240 && q[1] > 235 && q[2] > 205), 名 + ' ' + k + '回目: 板の地は 下まで白い', 点.map(q => q.join('/')));
       const 切 = await p.evaluate(() => document.querySelector('.広-根').style.clipPath); 言(/^inset\(0(px)? /.test(切), 名 + ' 板に隠れた所は切り落とす', 切);
       await 灯(); await p.waitForTimeout(90); const 途 = await p.evaluate(() => { const l = document.querySelector('.土台-話す'), q = document.querySelector('.土台-左の品'), m = document.querySelector('.土台-話す .土台-中'); if (!l.hasAttribute('data-閉じ中') || !q || !q.offsetParent) return null; const a = q.getBoundingClientRect(), d = m.getBoundingClientRect(); return a.right <= d.left + 2; }); 言(途 !== false, 名 + ' 閉じる途中も 左の棒は左のまま', 途);
       言(await p.evaluate(() => !document.querySelector('.広-根').style.clipPath), 名 + ' 閉じる時は 先に部屋がもどる'); await p.waitForTimeout(900);
@@ -26,7 +26,7 @@ let だめ = 0; const 言 = (ok, 文, 他) => { if (!ok) だめ++; console.log((
   const 二 = async 立 => {
     const c = await b.newContext({ viewport: { width: 411, height: 914 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); await c.addInitScript(服 + "localStorage.setItem('チャットと声/宿の広間/立体','\"" + 立 + "\"');"); const p = await c.newPage(), 名 = 立 ? '回せる部屋' : 'ふつうの部屋';
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); await p.waitForTimeout(11000);
-    const 色 = 点 => 色を見る(p, 点);
+    const 色 = 点 => 色を見る(p, 点); // 青は205から: 選んでいる部屋の行の うすい黄色（255/243/214）に当たることがある
     // 窓（設定・ホワイトボード）: 地が下まで抜けない・上と下に部屋が見える・動かす／閉じると その場で家具がもどる
     const 押 = n => p.evaluate(n => { const b = [...document.querySelectorAll('button')].find(e => e.textContent.replace(/\s/g, '').endsWith(n)); if (b) b.click(); return !!b; }, n);
     for (const n of ['設定', 'ホワイトボード']) { await 押(n); await p.waitForTimeout(1500); const 枠 = await p.evaluate(() => { const a = [...document.querySelectorAll('.土台-窓置き>[data-窓]:not([hidden])')].sort((a, b) => b.style.zIndex - a.style.zIndex)[0].getBoundingClientRect(); return [a.top / innerHeight, a.bottom / innerHeight]; }); const 点 = await 色([.35, .6, .8, .93].map(q => [.985, 枠[0] + (枠[1] - 枠[0]) * q])); 言(点.every(q => q[0] > 150 && q[1] > 140 && q[2] > 120), 名 + ' 窓「' + n + '」の地は 下まで抜けない', 点.map(q => q.join('/'))); }
