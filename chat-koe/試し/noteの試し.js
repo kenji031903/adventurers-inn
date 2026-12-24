@@ -61,6 +61,9 @@ const { JSDOM } = require(process.env.JSDOM), 待 = ms => new Promise(f => setTi
   await q.押('note も直したよ'); await 待(40); 見る('「直したよ」で また同じに', /note と同じだよ/.test(q.字())); await q.押('戻る'); await q.押('しまう'); await 待(40); 見る('書庫にしまうと、住所と出した時だけを ほかの端末へ（字は送らない）', q.そろえた === 1 && JSON.stringify(q.そろえ).length < 200 && q.そろえ.note記事['v:資料室/書いたもの/はじめての note.md'].url.endsWith('n0a1b2c3'), q.そろえ);
   // ほかの端末で同じ本を開く
   const z = 宿を作る({}, q.そろえ); z.合図('一緒に直す', { 段: ['書いたもの'], 名: 'はじめての note.md', 文: q.紙().文, 版: '1' }); await 待(120); 見る('ほかの端末: note の記事と分かる', z.ボ('note に直しを戻す').length === 1, z.字().slice(-300)); await z.押('note に直しを戻す'); await 待(80); 見る('ほかの端末: 今の本文を貼れば くらべられる', /ほかの端末で note に出した/.test(z.字()) && !!z.w.document.querySelector('.ik-貼る')); await z.貼る(形.noteに(形.分ける(q.紙().文.replace('またね。', 'おわり。')).本, 書, 芯).html, ''); await 待(60); 見る('ほかの端末: 変わった段が並ぶ', z.w.document.querySelectorAll('[data-戻す]').length >= 1 && /またね。/.test(z.字()), z.字().slice(-500));
+  { const n = 宿を作る(); n.合図('一緒に直す', { 段: ['けんじの書いたもの'], 名: 'noteの下書き_海.md', 文: '# 海の話\n\n【ケンジに聞く: いつ行った？】\n', 版: '1' }); await 待(120); 見る('書庫の「noteの下書き…」は、はじめから note の記事', n.紙().形 === 'note' && n.ボ('note に出す').length === 1, n.字().slice(-300));
+    await n.押('note に出す'); await 待(80); 見る('聞きかけの印が残っていたら、出す前に言う', /聞きかけの所が1つ/.test(n.字()), n.字().slice(-600));
+    const f = 宿を作る(); f.合図('一緒に直す', { 段: ['日常'], 名: 'note.md', 文: 'あ\n', 版: '1' }); await 待(120); 見る('ふつうの本は 文書のまま', f.紙().形 !== 'note', f.紙().形); }
   // 出した記事を取りこむ
   const y = 宿を作る(); y.見えた(); await 待(80); y.合図('紙を出して', { 新しく: 'note取' }); await 待(100); 見る('取りこむ: 貼る所が出る', !!y.w.document.querySelector('.ik-貼る') && !y.ボ('いっしょに直す').length, y.字().slice(-300));
   await y.貼る('', ''); 見る('取りこむ: 空なら そう言う', /中身が空/.test(y.字()));
