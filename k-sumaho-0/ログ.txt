@@ -1,0 +1,8 @@
+12-24 16:50:43.203   518  2040 I ActivityManager: Killing 5901:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i1 (adj 0): isolated not needed
+12-24 16:50:45.433   518  2387 I AppsFilter: interaction: PackageSetting{b095b91 jp.kenji.komado2/10192} -> PackageSetting{c6eee43 com.android.simappdialog.auto_generated_rro_product__/10030} BLOCKED
+12-24 16:50:45.433   518  2387 I AppsFilter: interaction: PackageSetting{b095b91 jp.kenji.komado2/10192} -> PackageSetting{ab625f0 com.android.simappdialog/10111} BLOCKED
+12-24 16:50:45.437   518  2387 I AppsFilter: interaction: PackageSetting{b095b91 jp.kenji.komado2/10192} -> PackageSetting{99afdc3 com.google.android.wifi.dialog/10190} BLOCKED
+12-24 16:50:45.505   518   548 I ActivityManager: Start proc 6711:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {jp.kenji.komado2/org.chromium.content.app.SandboxedProcessService0:0}
+12-24 16:50:45.516  6711  6711 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-24 16:50:45.521  6674  6722 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-24 16:50:55.135   518  2055 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/6674 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@d4ee3daorg.chromium.content.browser.AudioFocusDelegate@89fa00b callingPack=jp.kenji.komado2 req=1 flags=0x0 sdk=35
