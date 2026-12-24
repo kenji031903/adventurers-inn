@@ -37,7 +37,7 @@
     照れ: { 目: [目は({ 内: -2, 外: 10, 頂: -64, 下: 62, 瞳: [22, 8], 幅: 50, 丈: 66 }), 目は({ 内: -4, 外: 12, 頂: -66, 下: 62, 瞳: [24, 8], 幅: 50, 丈: 66 })], 眉: [{ 内: -10, 外: 5 }, { 内: -16, 外: 8 }], 口: ['ほほえみ', '波'], 頬: 2 },
     ねむい: { 目: [目は({ 内: 14, 外: 12, 頂: -4, 下: 50, 瞳: [0, 16], 幅: 52, 丈: 60 }), 目は({ 内: 16, 外: 14, 頂: 2, 下: 48, 瞳: [0, 18], 幅: 52, 丈: 60 })], 眉: [{ 内: -5, 外: 4 }, { 内: -9, 外: 6 }], 口: ['お小', 'お小'], 傾: 3 } };
   // あとから足した8つ（一枚絵だけにある）。前の描き方の時は、近い表情で描く
-  var 近い = { わらう: 'にこ', なく: 'しょんぼり', おどろく: 'きょとん', こまる: 'しょんぼり', かんがえる: 'ふつう', ウインク: 'にやり', てへぺろ: 'にやり', うっとり: '照れ' }; Object.keys(近い).forEach(function (h) { 表情々[h] = 表情々[近い[h]]; });
+  var 近い = { おこる: 'むっ', わらう: 'にこ', なく: 'しょんぼり', おどろく: 'きょとん', こまる: 'しょんぼり', かんがえる: 'ふつう', ウインク: 'にやり', てへぺろ: 'にやり', うっとり: '照れ' }; Object.keys(近い).forEach(function (h) { 表情々[h] = 表情々[近い[h]]; });
   function 間(a, b, t) { if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * t; if (Array.isArray(a)) return a.map(function (x, i) { return 間(x, b[i], t); }); var o = {}; Object.keys(Object.assign({}, a, b)).forEach(function (n) { o[n] = 間(a[n] == null ? 0 : a[n], b[n] == null ? 0 : b[n], t); }); return o; }
   function 筆(g, d, 塗, 色, 太) { 道(g, d); if (塗) { g.fillStyle = 塗; g.fill(); } if (色) { g.lineWidth = 太; g.strokeStyle = 色; g.stroke(); } }
   function 玉(g, x, y, a, b, 塗) { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fillStyle = 塗; g.fill(); }
