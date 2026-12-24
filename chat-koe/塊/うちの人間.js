@@ -48,7 +48,7 @@
     g.restore();
   }
   function 描く(g, 表情, x, y, k, 他) {
-    var t = 表情々[表情] || 表情々.ふつう, s = 姿々[他 && 他.姿] || 姿々[t[0]], 手 = function (前) { s.手.forEach(function (p) { if (!!p[2] === 前) 丸(g, p[0], p[1], 13, 肌, 6); }); }, 前腕 = function () { (s.前 || []).forEach(function (d) { 管(g, d, そで); }); };
+    var t = 表情々[String(表情).replace(/^ギザ/, '').replace('おこる', 'むっ')] || 表情々.ふつう, s = 姿々[他 && 他.姿] || 姿々[t[0]], 手 = function (前) { s.手.forEach(function (p) { if (!!p[2] === 前) 丸(g, p[0], p[1], 13, 肌, 6); }); }, 前腕 = function () { (s.前 || []).forEach(function (d) { 管(g, d, そで); }); };
     g.save(); g.translate(x, y); g.scale((他 && 他.向 < 0 ? -1 : 1) * (k || 1), k || 1); g.translate(0, (s.浮 || 0) + (s.下げ || 0)); if (s.傾) { g.translate(0, -100); g.rotate(s.傾); g.translate(0, 100); } g.lineJoin = g.lineCap = 'round'; 胴(g, s); 手(false); if (!s.前が上) 前腕(); if (!s.裏) 鍵束(g);
     g.save(); g.translate(s.横 ? 6 : 0, -212 + (s.頭下 || 0)); g.scale(s.横 ? 0.78 : 0.88, 0.88); if (s.裏) 頭(g); else 頭(g, t[1], t[2], t[3], s.横 ? 9 : 0); g.restore(); if (s.前が上) 前腕(); 手(true); g.restore();
   }

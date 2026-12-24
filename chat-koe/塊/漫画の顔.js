@@ -111,7 +111,7 @@
     g.restore();
   }
   function 描く(g, だれ, 表情, x, y, 大, 他) {
-    var 人物 = 人[だれ], 顔 = 表情々[表情] || 表情々.ふつう, 向; if (!人物) return; 他 = 他 || {}; 向 = 他.向 || 0; var 側 = 向 > 0 ? -1 : 1, 胸 = 他.胸 !== false;
+    var 人物 = 人[だれ], 顔 = 表情々[String(表情).replace(/^ギザ/, '').replace('おこる', 'むっ')] || 表情々.ふつう, 向; if (!人物) return; 他 = 他 || {}; 向 = 他.向 || 0; var 側 = 向 > 0 ? -1 : 1, 胸 = 他.胸 !== false;
     g.save(); g.translate(x, y); g.scale(大 / 82, 大 / 82); g.lineJoin = g.lineCap = 'round';
     var 頭 = function () { g.translate(0, 70); g.rotate((顔.傾 || 0) * (向 || 1)); g.translate(0, -70); };
     g.save(); 頭(); 人物.後(g, 人物.髪); g.restore(); 人物.体(g, 人物.髪);
