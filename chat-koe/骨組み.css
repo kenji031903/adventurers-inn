@@ -395,6 +395,8 @@ html[data-軽く] .nk .nk-札:active,html[data-軽く] .nk .nk-月の札:active{
 .as-言う{position:relative;margin:-22px 14px 0;padding:11px 14px;background:var(--面);border:1.5px solid var(--星);border-radius:14px;font-size:14.5px;line-height:1.6;box-shadow:0 2px 6px #0003;z-index:1}
 .as-言う b{display:inline-block;margin-right:8px;font-family:"Kaisei Decol",serif;font-weight:700}
 .as-言う::before{content:"";position:absolute;right:64px;top:-8px;width:13px;height:13px;background:var(--面);border:solid var(--星);border-width:1.5px 0 0 1.5px;transform:rotate(45deg)}
+.as-様子{display:flex;gap:7px;align-items:baseline;margin:9px 14px 0;padding:7px 12px;border-radius:11px;background:var(--面);border:1px solid var(--枠);font-size:13.5px;line-height:1.5}
+.as-様子[hidden]{display:none}.as-様子[data-様=手]{border-color:var(--星);border-width:2px;font-weight:700}
 .as-要点{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 14px 0}
 .as-点{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:9px 6px;border:1px solid var(--枠);border-radius:12px;background:linear-gradient(180deg,var(--面),var(--差し色2));color:inherit;font:inherit;text-align:center;cursor:pointer}
 .as-点[hidden]{display:none}
@@ -449,10 +451,10 @@ html[data-軽く] .nk .nk-札:active,html[data-軽く] .nk .nk-月の札:active{
 .as-近い{color:var(--危ない);font-weight:700}
 @container (min-width:640px){
 .as-看板{height:250px}.as-日{left:30px;top:20px}.as-日付 b{font-size:48px}.as-曜{font-size:17px}.as-空の字{flex-direction:row;gap:12px;font-size:15px}.as-言う::before{right:138px}.as-人{right:9%;height:520px}.as-人[data-だれ=セツナ]{right:5%;height:480px}.as-空{background-size:cover;background-position:50% 70%}
-.as-言う,.as-要点,.as-断り,.as-紙>.as-行{margin-left:24px!important;margin-right:24px!important}.as-紙>div>.as-段,.as-紙>.as-段{margin-left:24px;margin-right:24px}
+.as-言う,.as-様子,.as-要点,.as-断り,.as-紙>.as-行{margin-left:24px!important;margin-right:24px!important}.as-紙>div>.as-段,.as-紙>.as-段{margin-left:24px;margin-right:24px}
 .as-二段{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 24px;align-items:start}.as-二段 .as-段{margin-left:0!important;margin-right:0!important}
 .as-足{margin:16px 26px 0}.as-記事{columns:2;column-gap:26px}.as-記事 li{break-inside:avoid}.as-記事 li+li{border-top:0}}
-@container (max-width:340px){.as-日付 b{font-size:30px}.as-人{right:-24px}.as-点 b{font-size:12px}.as-段,.as-言う,.as-要点{margin-left:8px;margin-right:8px}}
+@container (max-width:340px){.as-日付 b{font-size:30px}.as-人{right:-24px}.as-点 b{font-size:12px}.as-段,.as-言う,.as-様子,.as-要点{margin-left:8px;margin-right:8px}}
 html[data-軽く] .as-段,html[data-軽く] .as-言う{box-shadow:none}
 html[data-軽く] .as-人{filter:none}
 

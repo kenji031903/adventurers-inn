@@ -20,6 +20,9 @@ yado-shirabe.js
 yado-e.js
 yado-hasshin.js
 yado-hibi.js
+yado-hikae.js
+yado-hozon.js
+yado-mimawari.js
 yado-himitsu.js
 yado-kabu.js
 yado-beikabu.js
@@ -30,4 +33,6 @@ bunsho-no-tsukue
 fuku-no-dougu
 komado-app
 dasu-mae.js
+modosu.js
+mimawari
 notes-no-dougu

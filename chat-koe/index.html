@@ -89,6 +89,8 @@
   }
   function 困った(落ちた, わけ, 門) {
     document.title = '宿が開けなかった';
+    // 12-24 毎朝の見まわりが気づけるように、門へ一言だけ残す（本人確認が切れている時は届かないので出さない）
+    if (!門) try { fetch('/_kotae', { method: 'POST', credentials: 'same-origin', redirect: 'manual', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ つまずき: { 版: window.宿の版 || '', 列: [{ どこ: '宿が開けなかった', わけ: わけ + (落ちた.length ? '（' + 落ちた.slice(0, 3).join('、') + '）' : ''), 塊: '' }] } }) }).catch(function () { }); } catch (e) { }
     var d = document.createElement('div');
     d.setAttribute('style', 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#2a1a0e;color:#f4e6cf;font:16px/1.7 sans-serif;z-index:99999;padding:24px');
     var 中 = '<div style="max-width:460px;background:#3e2614;border:2px solid #8a5a2b;border-radius:14px;padding:22px">'
@@ -104,7 +106,7 @@
     document.getElementById('宿-入り直す').onclick = function () { try { sessionStorage.removeItem('chat-koe-入り直し'); } catch (e) { } location.replace(行き先('入り直し')); };
   }
   // このページ自体が古い写しなら（版がちがえば）その場で1回だけ読み直す。戻るボタンで出た古い画面（bfcache）も同じ
-  var この版 = '1224-1150';
+  var この版 = '1224-1221';
   function 版を見る(はじめ) {
     return fetch('版.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var v = String(j.版 || '');

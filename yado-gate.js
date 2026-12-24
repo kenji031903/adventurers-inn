@@ -26,6 +26,7 @@ import { 秘密の口, 秘密の帳, 少しずつ移す } from './yado-himitsu.j
 import { 保存の口, 保存の帳, 保存の道か, 置く間 } from './yado-hozon.js'; // 12-23 絵と動画を端末に保存（今の小窓のための、2時間だけの預かり所。/_hozon）。中身は yado-hozon.js だけが知っている
 import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示板の外の話（1日1回）。中身は yado-yosoita.js だけが知っている
 import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い話を消す } from './yado-hikae.js'; // 12-24 チャットの古い話を 消す前に 月ごとにドライブへ。中身は yado-hikae.js だけが知っている
+import { 見る時, 日曜の時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名 } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -150,6 +151,23 @@ async function 控えの口(env, 塊, する, データ) {
   const h = await 日々の口で(env, 塊, する, JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊, すること: する, データ })), j = h ? JSON.parse(文字(new Uint8Array(h.中))) : null;
   if (j && j.名 && する === '作る') try { await 倉(env).sutete((await 古くする名(塊, する, JSON.stringify(データ))).名々); } catch (e) { } // 書庫の棚の写しは 古くなった
   return j;
+}
+// 12-24 毎朝の見まわり: 門の側で見る物を集めて、紙をドライブへ、札を倉へ（中身と決まりは yado-mimawari.js）
+const 置き場を読む = async (env, 道) => { const r = await env.ASSETS.fetch(new Request('https://yado.invalid' + encodeURI(道))); return r.ok ? await r.text() : null; };
+async function 見まわり(env, 材, 倉のわけ) {
+  const 今 = Date.now(), 答え = async h => { const t = h && h.中 ? new TextDecoder().decode(h.中) : ''; return h && h.番号 === 200 && t.charAt(0) === '{' && !/"まちがい"\s*:/.test(t.slice(0, 300)) ? { ok: true } : { ok: false, わけ: h ? '返事がおかしい（' + h.番号 + ' ' + ((/"(?:まちがい|わけ)"\s*:\s*"([^"]{0,80})/.exec(t.slice(0, 400)) || [])[1] || '') + '）' : '答えない' }; };
+  const 門 = await 門で見る({
+    読む: 道 => 置き場を読む(env, 道), 置き場の版: async () => { const r = await fetch('https://raw.githubusercontent.com/kenji031903/adventurers-inn/main/chat-koe/' + encodeURIComponent('版.json'), { signal: AbortSignal.timeout(8000) }); return r.ok ? await r.text() : null; }, 鍵: () => 鍵を確かめる(env), 手もと: !!env.HIBI_試し, 待つ: env.MIMAWARI_待つ,
+    口で: async () => { const 口 = await 本館の口(env); return 口 ? 答え(await 宿を呼ぶ(env, 口, '根幹', '引き出しを見る', '{"ids":[]}', false)) : { ok: false, わけ: '宿の口がわからない' }; },
+    日々で: async () => 答え(await 日々の口で(env, '占い', '帳を読む', JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊: '占い', すること: '帳を読む', データ: {} })))
+  }, 倉のわけ), 出 = 紙にする(今, 材 ? 材.時 : '門だけ', 材, 門, 枠の上);
+  await 上げ口に置く(env, 紙の名('mimawari', 今, 材 && 材.時 === '昼' ? 'b' : ''), 出.紙); // 置けなければ ここで止まる（印が付かないので 次の5分でもう一度）
+  if (材) await 倉(env).見まわった(出.札);
+}
+// 日曜に GitHub の機械が流した 全部の試しの結果を、番が読める所（ドライブ）へ。その日の分が届いていなければ、それも書く
+async function 日曜の紙を置く(env) {
+  const 今 = Date.now(); let j = null; try { j = JSON.parse(await 置き場を読む(env, '/chat-koe/見まわり/日曜.json')); } catch (e) { }
+  await 上げ口に置く(env, 紙の名('nichiyou', 今), j && j.日 === 日の名(今) ? j : { 形: '日曜の試し', 日: 日の名(今), 届いていない: true, 前の日: j && j.日 || '' });
 }
 async function 本館を起こす(env) {
   if (!env.YADO_KEY) return;
@@ -362,6 +380,19 @@ export class YadoKura extends DurableObject {
     const x = this.今日を読む(); if (x.不明 || x.控報 || !(x.控済 || (x.控枚 || 0) >= 4 || (x.控回 || 0) >= 8)) return null; x.控報 = 1; this.今日をしまう(); const 数 = q => { try { return this.sql.exec(q).toArray()[0].n; } catch (e) { return '？'; } }; this.種('数');
     return { 形: '控えの数', 日: x.日, 時: Date.now(), 今日残した紙: x.控枚 || 0, うまくいかないわけ: x.控わけ || '', 門の話: 数('SELECT COUNT(*) AS n FROM hanashi'), 残した話: 数('SELECT COUNT(*) AS n FROM hikae WHERE kami > 0'), 紙: 数("SELECT COUNT(*) AS n FROM hikae_kami WHERE machi = ''"), 確かめ待ちの紙: 数("SELECT COUNT(*) AS n FROM hikae_kami WHERE machi != ''"), 片づけ: x.話の片 || null };
   }
+  // 12-24 毎朝の見まわり: 今日まだなら、倉の側の数を渡す（1日1回。うまく置けなければ 次の5分でもう一度、4回まで）。見た日は 今日の1行に置くので、ふだんは何も読まない
+  見まわる物() {
+    const 今 = Date.now(), 時 = 見る時(今), 日 = 日の名(今), x = this.今日を読む(); if (!時 || x.不明 || x.見済 === 日) return null;
+    const もう = x.見回 && x.見回[0] === 日 ? x.見回[1] : 0; if (もう >= 4) return null; x.見回 = [日, もう + 1]; this.今日をしまう();
+    this.種('数'); let 前の札 = null; try { 前の札 = JSON.parse(this.tomo_yomu(['見まわり'])['見まわり'].値); } catch (e) { } this.種('数');
+    if (時 === '昼' && 前の札 && 前の札.日 === 日) { x.見済 = 日; this.今日をしまう(); return null; } // けさ もう見ている
+    const 表 = {}; for (const n of ['hanashi', 'tegami', 'shina', 'kotae']) try { 表[n] = this.sql.exec('SELECT COUNT(*) AS n FROM ' + n).one().n; } catch (e) { }
+    let 大 = null, 昨 = null; try { 大 = Math.round(this.生.databaseSize / 1048576); } catch (e) { } try { const r = this.生.exec('SELECT v FROM kyou WHERE hi = ?', 枠の日(今 - 864e5)).toArray()[0]; 昨 = r ? JSON.parse(r.v) : null; } catch (e) { }
+    const 遅 = 時 === '昼' && 前の札 ? '枠が戻ってから見た（倉か時計が止まっていた）' : ''; // はじめて動く日は 遅れに数えない
+    return { 時, 朝: 時 === '朝', 遅れた: 遅, 今日: 時 === '昼' && 昨 ? 昨 : x, つまずき: [].concat((昨 && 昨.つま) || [], x.つま || []), 表, 大きさMB: 大 };
+  }
+  見まわった(札) { try { this.tomo_yomu([]); this.種('数'); this.sql.exec('INSERT INTO tomo (k, v, jikan, t) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, jikan = excluded.jikan, t = excluded.t', '見まわり', JSON.stringify(札), 札.時, 札.時); } catch (e) { } const x = this.今日を読む(); x.見済 = 札.日; this.今日をしまう(); }
+  tsumazuki(d) { const x = this.今日を読む(); if (x.不明) return false; const 後 = つまずきを足す(x.つま, d); if (JSON.stringify(後) === JSON.stringify(x.つま || [])) return false; x.つま = 後; this.今日をしまう(); return true; }
   hikae_kaita(n, 所) { this.種('控え'); return 控えを書いた(this.sql, n, 所); }
   hikae_sunda(n) { this.種('控え'); const 数 = 控えた(this.sql, n, Date.now()), x = this.今日を読む(); x.控枚 = (x.控枚 || 0) + 1; x.控わけ = ''; this.今日をしまう(); return 数; }
   hikae_dame(わけ) { const x = this.今日を読む(); x.控わけ = わけ; this.今日をしまう(); }
@@ -370,7 +401,8 @@ export class YadoKura extends DurableObject {
     const 時 = (new Date().getUTCHours() + 9) % 24, 分 = new Date().getUTCMinutes(); if (時 >= 9 && (時 > 9 || 分 >= 8)) this.片づける();
     let 鈴 = [], 作 = null, 出 = 0; try { 鈴 = this.suzu_list(); } catch (e) { } this.種('索引'); try { const x = this.sakuin_yomu('tsukuri'); 作 = x ? x.v : null; 出 = (this.sql.exec("SELECT t FROM sakuin WHERE k = 'deki'").toArray()[0] || {}).t || 0; } catch (e) { }
     const 日 = this.今日を読む(), 報 = !日.不明 && 日.片 && ((!日.報3 && (日.報回 || 0) < 6 && 日.日 <= '2026-12-26') || (日.日 === '2026-12-24' && Date.now() > Date.UTC(2026, 11, 24, 0, 44) && !日.途中)) ? this.今日を報せる() : null; if (報 && 日.報3) { 日.途中 = 1; this.今日をしまう(); 報.途中 = 1; } // 直しが効いたかを見る はじめの3日だけ
-    return { 鈴, 作, 出, 線: this.線の数(), 報, 控: this.控える物(), 控報: this.控えの報(), 断り: 日.不明 ? this.断り || '？' : '' };
+    const 見 = this.見まわる物();
+    return { 鈴, 作, 出, 線: this.線の数(), 報, 見, 控: 見 ? null : this.控える物(), 控報: this.控えの報(), 断り: 日.不明 ? this.断り || '？' : '' };
   }
   // 12-19 答えの帳: 進捗で答えた・中止にした質問の鍵（同じ鍵は1回だけ＝先の答えを残す）。30日・2000件まで
   kotaeru(列) {
@@ -872,6 +904,7 @@ async function 帳の答え(d, env, 主) {
     for (const k of Object.keys(生)) { try { 値[k] = { 値: JSON.parse(生[k].値), 時: 生[k].時 }; } catch (e) { } }
     return { 本体: { 値 }, 番号: 200 };
   }
+  if (d && d.つまずき && typeof d.つまずき === 'object') { await 主.tsumazuki(d.つまずき); return { 本体: { 済: true }, 番号: 200 }; } // 12-24 端末での配線のまちがい（字だけ・話の中身は入らない）。毎朝の見まわりが読む
   if (d && d.読む) return { 本体: { 答え: await 主.kotae_list(+d.から || 0), 今: Date.now() }, 番号: 200 };
   if (d && d.倉の数) return { 本体: Object.assign(await 主.数え(), { 鍵の様子: await 鍵を確かめる(env) }), 番号: 200 }; // 12-22: 今日 倉に何行書いたか（つながりの画面が出す）
   // 12-23 書庫の表紙の新着: 索引の全部でなく、新しい方からいくつかの紙だけ（棚は入れない）
@@ -989,6 +1022,9 @@ export default {
     if (倉のわけ && Date.now() < Date.UTC(2026, 11, 24, 6)) { const 他 = {}; for (const [n, f] of [['LINEの倉', () => LINEの倉(env).line({ 読む: true, から: Date.now() })], ['株の倉', () => 株の倉(env).kabu({ 読む: ['設定'] })], ['保存の倉', () => 保存の倉(env).わたし()]]) try { await f(); 他[n] = 'ok'; } catch (e) { 他[n] = String(e && e.message || e).slice(0, 200); } await 上げ口に置く(env, 'kazu' + new Date().toISOString().replace(/\D/g, '').slice(0, 12), { 形: '倉が止まったわけ', 時: Date.now(), 宿の倉: 倉のわけ, 他 }).catch(() => { }); } // 12-24 だけ: 9時に枠が戻ったはずなのに倉が答えない時、断りの文だけを ドライブへ
     if (前 && 前.報) await 上げ口に置く(env, 'kazu' + 前.報.きのう.日.replace(/-/g, '') + (前.報.途中 ? 'b' : ''), 前.報).then(() => 倉(env).報せた(''), e => 倉(env).報せた(String(e && e.message || e).slice(0, 200))).catch(() => { }); // ほかの仕事より先に（置けたら印。だめなら次の5分でもう一度、6回まで）
     if (前 && 前.控報 && !前.控) await 上げ口に置く(env, 'hikae' + 前.控報.日.replace(/-/g, ''), 前.控報).catch(() => { });
+    // 12-24 毎朝の見まわり（この回は 温め・索引・控え を休む。1回に外を呼べる数の上限のため）。倉が答えない朝は 5:50 の回だけ、門だけで見て ドライブへ
+    if (日曜の時(Date.now())) await 日曜の紙を置く(env).catch(() => { });
+    if ((前 && 前.見) || (倉のわけ && 見る時(Date.now()) === '朝' && ev.scheduledTime && 見る時(ev.scheduledTime - 300e3) !== '朝')) { await 見まわり(env, 前 && 前.見, 倉のわけ).catch(() => { }); return 呼びを送る(env, ctx); }
     if (前) await Promise.all([温める(env, 前.線 > 0).catch(() => { }), (前.控 ? 控えを残す(前.控, (塊, する, データ) => 控えの口(env, 塊, する, データ), 倉(env)).catch(e => 倉(env).hikae_dame(String(e && e.message || e).slice(0, 160))) : 索引を進める(env, 前)).catch(() => { }), /* 控えのある回は 索引を休む（1回に外を呼べる数の上限） */ (前.鈴.length ? 鈴を確かめる(env, false, 前.鈴) : Promise.resolve()).catch(() => { })]);
     呼びを送る(env, ctx);
   })()); },

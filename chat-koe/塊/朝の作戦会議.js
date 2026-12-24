@@ -10,7 +10,9 @@
 //   events[{t,all,s,e,k,場}], mine{tomorrow{day,events,go,back}}, partner{today,tomorrow}, tasks{items[{l,id,t,due,g}],total,err}, dues[{day,t}], 隠す, err}
 // 読みこみ・もう一度・ボタンは 部品 から借りる（横の仕組み）。見た目は 骨組み.css の as-* だけ。
 // 版7（12-24）: 裏で先に読んだ後（宿を開いて6秒〜5分）に開くと、真っ白のままだった。まだ描いていなければ 必ず描く
-土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v7', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '絵', '鍵', '掲示板', '動く絵'], 席: 'ページ', 聞く: ['質問の数'], 出す: [] }, function (道具) {
+// 版8（12-24 けんじ「直すとこまでやってほしい」）: 当番のひとことの下に「宿の様子」の1行。毎朝の見まわり（門の yado-mimawari.js、AIなし）の結果を読むだけ:
+//   直したよ（見まわり/直した帳.json。直した係が書く）→ けんじの手がいる → いま見ている → 宿は元気 → 見まわりがまだ（10時をすぎても来ない日だけ）。読めない時は 何も出さない（元気とは言わない）
+土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v8', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '絵', '鍵', '掲示板', '動く絵'], 席: 'ページ', 聞く: ['質問の数'], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 当番たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'];
   var 立ち絵 = { 愛莉: '絵/C_愛莉.webp', ミスト: '絵/C_ミスト.webp', 奈央: '絵/C_奈央.webp', ヒナタ: '絵/C_ヒナタ.webp', セツナ: '絵/セツナ/ポーズ_手をふる.webp' };
@@ -19,6 +21,25 @@
   // 宿と同じ「日」: 朝6時（日本）で日が変わる
   function 今日() { return new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10); }
   function 日付(s) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? +m[1] + '/' + +m[2] : String(s || ''); }
+  // ---------------- 宿の様子の1行
+  var 様子の分 = null, 様子の時 = 0, 様子の箱 = null;
+  function 直した行(帳) { return ((帳 && Array.isArray(帳.列)) ? 帳.列 : []).filter(function (x) { return x && x.文 && +x.時 && Date.now() - x.時 < 30 * 36e5 && x.時 <= Date.now() + 6e5; }).sort(function (a, b) { return b.時 - a.時; }); }
+  function 様子の字(y) {
+    if (!y) return null; var 札 = y.札, 直 = 直した行(y.帳), 暦 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), けさ = 札 && 札.日 === 暦, 時 = けさ && 札.時 ? new Date(札.時 + 9 * 36e5).toISOString().slice(11, 16).replace(/^0/, '') : '';
+    if (けさ && 札.様子 === '手がいる') return ['🙋', 'けんじの手がいる所があるよ: ' + ((札.手 || []).join('・') || '宿') + '。くわしくは セツナが話すね', '手'];
+    if (直.length) return ['🔧', '直したよ: ' + 直.slice(0, 2).map(function (x) { return String(x.文).slice(0, 60); }).join('／') + (直.length > 2 ? ' ほか' + (直.length - 2) + 'こ' : ''), '直'];
+    if (けさ && 札.様子 === '見ている') return ['🔍', '気になる所を見つけたから、セツナが見ているよ', '見'];
+    if (けさ && 札.様子 === '元気') return ['🏠', '宿は元気だよ（' + 時 + ' に見まわったよ）', '元気'];
+    return y.札を読めた && 日本().時 >= 10 ? ['💤', 'けさの見まわりが、まだ来ていないよ', 'まだ'] : null;
+  }
+  function 様子を塗る() { if (!様子の箱) return; var x = 様子の字(様子の分); 様子の箱.hidden = !x; if (!x) return; 様子の箱.setAttribute('data-様', x[2]); 様子の箱.textContent = ''; 要('span', '', 様子の箱, x[0]); 要('span', '', 様子の箱, x[1]); }
+  function 様子を読む() { // 5分に1回まで。線があれば線で（門の呼びは増えない）
+    if (Date.now() - 様子の時 < 300000 || 見本か()) return; 様子の時 = Date.now(); var y = { 札: null, 札を読めた: false, 帳: null };
+    Promise.all([
+      道具.口.門がある() ? 道具.口.門の帳({ 共: { 読む: ['見まわり'] } }).then(function (r) { if (!r || !r.値) return; y.札を読めた = true; var v = r.値['見まわり']; y.札 = v && v.値 && typeof v.値 === 'object' ? v.値 : null; }).catch(function () { }) : null,
+      fetch('見まわり/直した帳.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { y.帳 = j; }).catch(function () { })
+    ]).then(function () { 様子の分 = y; 様子を塗る(); });
+  }
   function 当番() { return 当番たち[Math.floor((Date.now() + 3 * 36e5) / 864e5) % 当番たち.length]; }
   function 字(親, 文) { 親.appendChild(document.createTextNode(文)); }
   function 見本か() { try { return !!(道具.鍵.見本か && 道具.鍵.見本か()); } catch (e) { return false; } }
@@ -71,6 +92,7 @@
     if (祝い[日.slice(5)]) 要('span', 'as-祝い', 二, 祝い[日.slice(5)]);
     if (w) { var 空字 = 要('div', 'as-空の字', 左); 要('span', '', 空字, w.icon + ' ' + w.label); 要('span', '', 空字, w.max + '° / ' + w.min + '°'); }
     var 言 = 要('div', 'as-言う', 紙); 要('b', '', 言, だれ); var 文 = 要('span', '', 言); 塗り直す.push(function () { 文.textContent = ひとこと(だれ, m); });
+    様子の箱 = 要('div', 'as-様子', 紙); 様子の箱.hidden = true; 塗り直す.push(様子を塗る); 様子を読む();
   }
 
   // ---------------- 要点の3つ（つぎの予定・やること・着るもの）。押すと その段へ
