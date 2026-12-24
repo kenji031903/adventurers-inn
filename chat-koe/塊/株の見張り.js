@@ -6,7 +6,7 @@
 本館.塊を登録(
   {
     名前: "株の見張り",
-    版: "v12",
+    版: "v13",
     頭: "kmh",
     道具: ["席", "画面", "サーバー", "知らせ", "掲示板", "モード", "しまう"],
     席: "メニュー",
@@ -1099,13 +1099,22 @@
       if (!問 && !売 && 要 > 米.余力) 問 = "使えるお金が " + kmh円(要 - 米.余力) + " 足りない" + (すぐ ? "" : "（値動きにそなえて5%多めに取っておくため）");
       return { 売: 売, 持: 持, コード: コード, 末: 末, 株: 株, ドル: ドル, 口座: 口座, 額: 額, 手: 手, 要: 要, すぐ: すぐ, 問題: 問 };
     }
+    /** 数を直して、そのまま選びを押した時: ここで描き直すと、開いた一覧が消える。選び終わるか、選びを離れるまで待つ */
+    function kmh選びのあとで(f) {
+      setTimeout(function () {
+        var a = 場 && 場.getRootNode().activeElement;
+        if (!a || a.tagName !== "SELECT" || !場.contains(a)) return f();
+        var 済 = false, 渡す = function () { if (済) return; 済 = true; a.removeEventListener("change", 渡す, true); a.removeEventListener("blur", 渡す); f(); };
+        a.addEventListener("change", 渡す, true); a.addEventListener("blur", 渡す);
+      }, 0);
+    }
     /** − 数 ＋。数は字か、打ちこめる箱（入 = 変えた時に呼ぶ） */
     function kmh刻み(親, o) {
       var r = kmh要素("div", "kmh-刻み" + (o.広い ? " kmh-広い" : ""), 親);
       kmhボタン(o.減字 || "−", r, o.減, o.印 + "を減らす").disabled = !!o.減だめ;
       if (o.入) {
         var 入 = kmh要素("input", "kmh-入れ", r); 入.type = "number"; 入.min = "1"; 入.step = "1"; 入.inputMode = "numeric"; 入.value = String(o.数 || ""); 入.setAttribute("data-kmh", o.数の印); 入.setAttribute("aria-label", o.数の印);
-        入.onchange = function () { o.入(Math.max(0, Math.round(Number(入.value)) || 0)); };
+        入.onchange = function () { kmh選びのあとで(function () { o.入(Math.max(0, Math.round(Number(入.value)) || 0)); }); };
       } else kmh要素("span", "kmh-数", r, o.数).setAttribute("data-kmh", o.数の印);
       if (o.単位) kmh要素("span", "", r, o.単位);
       kmhボタン(o.増字 || "＋", r, o.増, o.印 + "を増やす").disabled = !!o.増だめ;

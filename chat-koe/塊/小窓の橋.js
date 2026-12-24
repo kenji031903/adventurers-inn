@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v34', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v35', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -378,6 +378,6 @@
     // 小窓のメニューの「ホーム」: 重ね窓を閉じて、小窓のアプリで宿をまるごと開く（ケンジ「ホーム押しても宿に飛ばない」）
     window.__ykHome = function () { if (!根.hasAttribute('data-小窓') || typeof 橋().openFull !== 'function') return false; 道具.画面.ホームへ(); 呼ぶ('openFull'); return true; };
     // 戻るボタン: 開いているもの（メニュー・チャット・窓）を全部閉じる → 見張りが close を呼ぶ
-    window.__ykBack = function () { 道具.画面.ホームへ(true); return true; }; // 版29: 小さくしてある窓の札は残す（前は戻るボタンで札まで消えていた）
+    window.__ykBack = function () { window.土台.選ぶ板.閉じる(); 道具.画面.ホームへ(true); return true; }; // 版29: 小さくしてある窓の札は残す（前は戻るボタンで札まで消えていた）
   }
 });
