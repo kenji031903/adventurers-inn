@@ -208,7 +208,7 @@ const 計 = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0);
 export function 今日の段(x) { const p = Math.max(計(x.書) / 枠の上.書, 計(x.読) / 枠の上.読, 計(x.門) / 枠の上.門, 計(x.倉) / 枠の上.倉); return 段の割合.filter(w => p >= w).length; }
 export class YadoKura extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.生 = ctx.storage.sql;
+    super(ctx, env); this.生 = ctx.storage.sql; this.起きた時 = Date.now();
     // 数え方: 読んだ行・書いた行は sql.exec の rowsRead・rowsWritten（読み終わってから見る。始めに見ると1行しか数えない）。
     //   倉はすぐ眠って手元の数が消えるので、ためずに「くじ引き」で記す: 小さい分は たまに だけ記し、その時に 当たりにくさの分だけ大きく数える（ならすと本当の数になる。記す手間は少ない）
     this.今の種 = '他'; this.未 = null; this.今日 = null; this.聞いた段 = 0; this.聞いた日 = ''; this.枠切れ = 0; this.枠切れの日 = '';
@@ -217,7 +217,7 @@ export class YadoKura extends DurableObject {
       const 書く = 書く文.test(String(q)), 作る = !書く && 表を作る文.test(String(q));
       if (!作る) { const わけ = 主.休むか(書く); if (わけ) { const e = new Error(わけ); e.休み = true; throw e; } }
       let c, 行; try { c = 主.生.exec(q, ...a); 行 = c.toArray(); } catch (e) {
-        主.断り = 枠の日() + ' ' + String(e && e.message || e).slice(0, 200);
+        主.断り = 枠の日() + ' ' + String(e && e.message || e).slice(0, 200); if (満ちたか(e && e.message)) 主.起き直す();
         if (書く ? 枠切れらしい(e) : 満ちたか(e && e.message)) { 主.枠切れ = Date.now(); 主.枠切れの日 = 枠の日(); }
         if (作る) return 空の答え; // 表があれば何もしない文。書けない日に これで読みまで止めない（表が本当に無ければ 次の読みで分かる）
         throw e;
@@ -233,6 +233,8 @@ export class YadoKura extends DurableObject {
     } catch (e) { }
   }
   種(名) { this.今の種 = 名; return this; }
+  // 朝9時に枠が戻ったあとも「使い切った」と断られ続ける時は、5分ごとに 倉を起き直させる（12-24 は 9時を過ぎても断られ続け、9:29 に門を出し直した時に戻った。断りが起きている倉に残っているだけかもしれないため）
+  起き直す() { if (this.直し予約 || Date.now() - this.起きた時 < 300e3 || new Date().getUTCHours() > 3) return; this.直し予約 = true; setTimeout(() => { try { this.ctx.abort('枠が戻ったかを見るため起き直す'); } catch (e) { this.直し予約 = false; this.起きた時 = Date.now(); } }, 200); }
   // ---- 線（12-24 けんじ「門を通るときって、なるべく一回のほうがいいのかな」）: 画面は開いた時に1回だけ門を通って 倉と線（WebSocket）をつなぎ、話の帳・手紙・メーターなどは みんなその1本で行き来する。
   //   ・画面から聞きに来なくても、変わった時に倉から「話が変わったよ」と知らせる（見回りがいらない。届くのも早い）
   //   ・線で来た伝言は 20通で1回と数えられ、門の呼びには入らない。倉から送る方は数に入らない。だれも話さない間は 線をつないだまま倉は眠る（ctx.acceptWebSocket）
