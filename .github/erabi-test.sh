@@ -9,7 +9,7 @@ tap() { local q; q=$(xy "$1" "$2"); sleep 0.5; q=$(xy "$1" "$2"); [ "$q" = な�
 J() { cdp "(function(){$F $1})()"; }
 ita() { J "var b=document.querySelector('.土台-選ぶ板');return b?'宿の板が出た':'板なし'"; }
 mado() { adb shell dumpsys window windows | grep -E 'Window #[0-9]+ Window' | grep -c "$P" | tr -d '\r'; }
-hiraku() { cdp "(function(){var h=[].slice.call(document.querySelectorAll('.wk-左の札')).find(function(b){return b.title.indexOf('$1')>=0});if(h){h.click();return '札'}var e=[].slice.call(document.querySelectorAll('.土台-メニューの品')).find(function(e){return e.textContent.indexOf('$1')>=0});if(e)e.click();return !!e})()" >/dev/null; sleep 4; }
+hiraku() { local q; q=$(cdp "(function(){var m=document.querySelector('.土台-メニュー'),B=function(t){return [].slice.call(m.querySelectorAll('button')).find(function(b){return b.textContent.indexOf(t)>=0})};var h=[].slice.call(document.querySelectorAll('.wk-左の札')).find(function(b){return b.title.indexOf('$1')>=0});if(h){h.click();return '札'}if(!m.hidden){var a=B('📱');a&&a.click();for(var i=0;i<4&&!B('$1');i++){var o=B('▼');if(!o)break;o.click()}}var e=B('$1');if(e){e.click();return '品'}var u=window.__ykOpen&&window.__ykOpen('$1');return '口 '+u+' '+[].slice.call(m.querySelectorAll('button')).map(function(b){return b.textContent}).join('/')})()"); say "  開く: $q"; sleep 5; }
 naka() { # $1 = 名札
   hiraku 100の目標; tap '[data-act=name]' '' 1.5; sha $1_1_開いた
   local a=$(mado); tap '[data-f=due]' '' 2; say "$1 日付を押す: $(ita) ・窓の数 $a → $(mado)"; sha $1_2_日付
