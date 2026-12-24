@@ -84,7 +84,7 @@
   }
   // 形: 丸（ふつう）・ギザ（あわて・きらきら）・もや（しょんぼり・ためいき・ねむい）
   function 吹き出し(g, b, x, y, 先x, 先y, 表情) { var 尾なし = 先x == null; if (尾なし) { 先x = x; 先y = y + b.h / 2; }
-    var cx = x + b.w / 2, cy = y + b.h / 2, 形 = /あわて|きらきら/.test(表情) ? 'ギザ' : /しょんぼり|ためいき|ねむい/.test(表情) ? 'もや' : '丸', 右 = 先x > cx, 根x = 右 ? x + b.w - 14 : x + 14, 根y = Math.max(y + 46, Math.min(y + b.h - 46, 先y + 6));
+    var cx = x + b.w / 2, cy = y + b.h / 2, 形 = /あわて|きらきら|おどろく/.test(表情) ? 'ギザ' : /しょんぼり|ためいき|ねむい|なく|こまる/.test(表情) ? 'もや' : '丸', 右 = 先x > cx, 根x = 右 ? x + b.w - 14 : x + 14, 根y = Math.max(y + 46, Math.min(y + b.h - 46, 先y + 6));
     var 尾 = function () { g.beginPath(); if (形 === 'もや' || 尾なし) return; g.moveTo(根x - (右 ? 10 : -10), 根y - 17); g.lineTo(先x, 先y); g.lineTo(根x - (右 ? 10 : -10), 根y + 17); g.closePath(); };
     var 体 = function () { if (形 !== 'ギザ') return 角丸(g, x, y, b.w, b.h, Math.min(46, b.w / 2.2)); var n = Math.round((b.w + b.h) / 26); g.beginPath(); for (var i = 0; i < n * 2; i++) { var a = i * Math.PI / n, c = Math.cos(a), s = Math.sin(a), e = 0.36, k = i % 2 ? 1 : 1.09 + (i % 4 ? 0.03 : 0); g[i ? 'lineTo' : 'moveTo'](cx + Math.sign(c) * Math.pow(Math.abs(c), e) * b.w / 2 * k, cy + Math.sign(s) * Math.pow(Math.abs(s), e) * b.h / 2 * (i % 2 ? 1 : 1.05)); } g.closePath(); };
     g.save(); g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = 線; g.fillStyle = '#fff'; 体(); g.stroke(); 尾(); if (形 !== 'もや') g.stroke(); 体(); g.fill(); if (形 !== 'もや') { 尾(); g.fill(); } else if (!尾なし) { 丸(g, 根x + (先x - 根x) * 0.4, 根y + 14, 9, '#fff', 4); 丸(g, 根x + (先x - 根x) * 0.75, 根y + 22, 6, '#fff', 4); }

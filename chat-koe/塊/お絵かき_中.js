@@ -71,11 +71,13 @@ window.お絵かきの中 = function (道具, 親) {
   function 絵の名() { return '宿の絵_' + new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16).replace('T', '_').replace(':', ''); } // 終わりの形（.png など）は 端末に保存 が中身から付ける
   function 落とすボ(帯, 絵) { var b = 部.ボタン(帯, { 絵: '💾', 字: 'この端末に保存', 押す: function () { if (b.disabled) return; b.disabled = true; Promise.resolve(絵()).then(function (u) { return 道具.小窓.端末に保存({ 名: 絵の名(), 中: u }); }).then(function (r) { 道具.知らせ.出す('💾 ' + r.字); }, function (e) { 道具.知らせ.出す('保存できなかったよ（' + わけ字(e).slice(0, 60) + '）'); }).then(function () { b.disabled = false; }); } }); }
   // 残す前に軽くする（webp。使えない端末は jpeg）と、棚の小さな絵
+  //   描くのは 荷物 の塊の 縮める（ただ1つの所・版2 12-25）。1.3e6字 ≒ 975000バイトを越えたら画質を下げる
   function 縮める(u) {
-    return new Promise(function (ok, ng) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ng(new Error('絵が読めない')); }; i.src = u; }).then(function (i) {
-      function 出す(最, 質) { var k = Math.min(1, 最 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height); var d = c.toDataURL('image/webp', 質); return /^data:image\/webp/.test(d) ? d : c.toDataURL('image/jpeg', 質); }
-      var 大 = 出す(1024, 0.9); if (大.length > 1.3e6) 大 = 出す(1024, 0.7); return { 絵: 大, 小: 出す(240, 0.7) };
-    });
+    var 荷 = 道具.荷物, m = /^data:([^;,]+)[^,]*,/.exec(u), 元 = m ? 荷.b64から(u.slice(m[0].length), m[1]) : null;
+    function 字(r) { return 荷.b64にする(r.blob).then(function (b) { return 'data:' + r.blob.type + ';base64,' + b; }); }
+    function 出す(段, 重さ) { return 荷.縮める(元, { 型: 'image/webp', 次の型: 'image/jpeg', 段: 段, 重さ: 重さ, 下地: true }).then(字); }
+    if (!元) return Promise.reject(new Error('絵が読めない'));
+    return 出す([[1024, 0.9], [1024, 0.7]], 975000).then(function (大) { return 出す([[240, 0.7]]).then(function (小) { return { 絵: 大, 小: 小 }; }); });
   }
 
   // ---------- 見くらべ（同じポーズを Canva の絵と並べる）
