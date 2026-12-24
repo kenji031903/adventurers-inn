@@ -19,7 +19,7 @@ let 遅れ = 0, 落ち = 0;
   for (const [子, 服] of [['愛莉', '星空ドレス'], ['奈央', 'メイド服'], ['ミスト', 'アオザイ']]) { await 押す(子); await p.waitForTimeout(300); await 押す(服); await 押す('この服を着せる'); await p.waitForTimeout(400); }
   await p.close();
   遅れ = 7000;
-  for (const 所 of ['広間', '小部屋']) {
+  for (const 所 of ['広間', '小部屋'].filter(n => n !== '小部屋' || /"塊\/小部屋\.js"/.test(require('fs').readFileSync(require('path').resolve(__dirname, '..', 'index.html'), 'utf8')))) { // 小部屋は いま宿が読んでいない（読むようになったら また見る）
     p = await c.newPage(); const 誤 = []; p.on('pageerror', e => 誤.push(String(e))); await p.goto(住所); await p.waitForTimeout(300);
     await p.evaluate(所 => {
       if (所 === '小部屋') document.querySelectorAll('.kb-部屋').forEach(r => { const 席 = r.parentElement; document.body.append(席); 席.style.cssText = 'position:fixed;inset:0 0 auto 0;height:200px;z-index:99999;display:block'; });

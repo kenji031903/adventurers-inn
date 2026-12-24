@@ -1,4 +1,4 @@
-# 日曜の全体の試し（12-24）。土曜の深夜3:07（日本）に 宿の試しを全部流して、結果を chat-koe/見まわり/日曜.json に置く。門が 8:20 にドライブへ写し、番が読んで直す。AI なし
+# 日曜の全体の試し（12-24）。土曜の深夜3:07（日本）に 宿の試しを4つに分けて全部流し、結果を chat-koe/見まわり/日曜.json に置く。門が 8:20 にドライブへ写し、番が読んで直す。AI なし
 name: 日曜の全体の試し
 on:
   schedule: [{ cron: '7 18 * * 6' }]
@@ -6,26 +6,42 @@ on:
 permissions: { contents: write }
 concurrency: { group: nichiyou, cancel-in-progress: true }
 jobs:
-  zenbu:
+  nagasu:
+    strategy: { fail-fast: false, matrix: { kumi: [1, 2, 3, 4] } }
     runs-on: ubuntu-latest
-    timeout-minutes: 280
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - run: bash mimawari/youi.sh 全部
-        timeout-minutes: 30
+        timeout-minutes: 15
         continue-on-error: true
-      - run: node mimawari/nichiyou.mjs --出す "$RUNNER_TEMP/kekka.json"
+      - run: node mimawari/nichiyou.mjs --組 ${{ matrix.kumi }}/4 --出す "$RUNNER_TEMP/kekka/${{ matrix.kumi }}.json"
         continue-on-error: true
-        env: { ZENTAI_FUN: '200' }
-      - name: 結果を置く
+        env: { ZENTAI_FUN: '90' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'kumi-${{ matrix.kumi }}', path: '${{ runner.temp }}/kekka/*.json', retention-days: 3, if-no-files-found: ignore }
+  matomeru:
+    needs: nagasu
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/download-artifact@v4
+        with: { path: '${{ runner.temp }}/kumi', pattern: 'kumi-*' }
+        continue-on-error: true
+      - name: まとめて置く
+        continue-on-error: true
         run: |
-          test -s "$RUNNER_TEMP/kekka.json" || exit 0
+          mkdir -p "$RUNNER_TEMP/kumi"; git config user.name yado-mimawari; git config user.email yado-mimawari@users.noreply.github.com
+          node mimawari/nichiyou.mjs --合わせる "$RUNNER_TEMP/kumi" --組数 4 --出す "$RUNNER_TEMP/kekka.json"
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main && mkdir -p chat-koe/見まわり && cp "$RUNNER_TEMP/kekka.json" chat-koe/見まわり/日曜.json
-            git add chat-koe/見まわり/日曜.json && git commit -qm "見まわり: 日曜の全体の試しの結果（画面の版は変わらない）" && git push -q origin HEAD:main && exit 0
+            git add chat-koe/見まわり/日曜.json && git commit -qm "見まわり: 全体の試しの結果（画面の版は変わらない）" && git push -q origin HEAD:main && exit 0
             sleep 15
           done
-          exit 0
