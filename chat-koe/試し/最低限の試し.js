@@ -13,6 +13,8 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
   function 門を作る() { return { 共: {}, 帳: new Map(), 時計: Date.now(), すぐ: [], 預: [], 門手紙: [], 無い絵: [], 止: '', 返し: null, 回: {} }; }
   async function 端末(門, 幅, 高, 前仕込み) {
     const ctx = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block' });
+    // 12-25: ここは 軽い頭と本体の道を見る試しなので、愛莉の早い返事は ⚙ の「AIが書く」にして開く（決まったひとことの方は 早い返事の試し。DOU=定型 で そのまま流せる）
+    if (process.env.DOU !== '定型') await ctx.addInitScript(() => { try { if (window === top && !localStorage.getItem('チャットと声/揃え')) localStorage.setItem('チャットと声/揃え', JSON.stringify({ 'チャット/早い返事の道': { 値: 'AI', 時: 1 } })); } catch (e) { } });
     if (前仕込み) await ctx.addInitScript(前仕込み);
     await ctx.route(/.*/, async r => {
       const q = r.request(), u = new URL(q.url()); if (u.hostname !== 'yado.test') return r.abort();
