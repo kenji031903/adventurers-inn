@@ -446,7 +446,7 @@ export async function 補う(env, 倉, 話を読む, 今, 一回) {
   return '下書きを' + 作 + '本足した' + (わけ ? '（' + わけ + '）' : '');
 }
 
-export const 絵の今の版 = 3; // chat-koe/塊/四コマ.js の 版 とそろえる
+export const 絵の今の版 = 4; // chat-koe/塊/四コマ.js の 版 とそろえる
 const 絵の下の版 = 3; // これより前の絵には 宿の名前が入っているので、出さない（12-24）
 const 絵の形 = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/;
 async function 出す物(倉, r, 見た中, 送られた絵) { // 見ていた文と絵が しまってある物と同じかを確かめて、印を付ける
