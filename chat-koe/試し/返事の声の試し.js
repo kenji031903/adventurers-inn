@@ -57,7 +57,8 @@ const A = 'a'.repeat(16), B = 'b'.repeat(16), C = 'c'.repeat(16), G = 'd'.repeat
   const まで = async (p, 字, ms) => { for (const 終 = Date.now() + ms; Date.now() < 終;) { if ((await 読(p)).some(t => t.includes(字))) return true; await p.waitForTimeout(150); } return false; };
   const 早送り = (p, 分) => p.evaluate(分 => { const D = Date.now; Date.now = () => D() + 分 * 60e3; }, 分);
 
-  let p = await 開く({ 'チャットと声/共/音:ひとりごと': 'true' });
+  const AIの道 = { 'チャットと声/揃え': JSON.stringify({ 'チャット/早い返事の道': { 値: 'AI', 時: Date.now() } }) }; // 12-25: 先の一言を AI が書く道での読み上げを見る（決まったひとことの声は 早い返事の試し）
+  let p = await 開く(Object.assign({ 'チャットと声/共/音:ひとりごと': 'true' }, AIの道));
   見る('読みこみでまちがいなし', !p.誤.length, p.誤); 見る('⚠ 配線 が出ていない', !(await p.evaluate(() => /⚠ 配線/.test(document.body.innerText)))); 見る('開いただけでは、何も言わない（独り言も、もう来ていた LINE も）', !(await 読(p)).length, await 読(p));
   // 二段の返事: 先の一言と、あとから来る本当の返事の両方
   await 部屋へ(p, '愛莉'); await 送る(p, '明日の予定を調べて、まとめて教えて'); 見る('先の一言を読む', await まで(p, '受けとった', 9000) || (await 読(p)).length > 0, await 読(p));
@@ -89,7 +90,7 @@ const A = 'a'.repeat(16), B = 'b'.repeat(16), C = 'c'.repeat(16), G = 'd'.repeat
   見る('終わりまでまちがいなし', !p.誤.length, p.誤); await p.context().close();
 
   // パソコンの声で読む・音の「鳴り終わり」が1回来なくても、次の返事は鳴る
-  p = await 開く(); p.音 = true; await p.evaluate(() => { window.__鳴 = 0; window.__止め = false; const 元 = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { __鳴++; if (__止め) { __止め = false; return; } return 元.apply(this, arguments); }; });
+  p = await 開く(AIの道); p.音 = true; await p.evaluate(() => { window.__鳴 = 0; window.__止め = false; const 元 = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { __鳴++; if (__止め) { __止め = false; return; } return 元.apply(this, arguments); }; });
   const 鳴 = async (n, ms) => { for (const 終 = Date.now() + ms; Date.now() < 終;) { if (await p.evaluate(() => __鳴) >= n) return true; await p.waitForTimeout(150); } return false; };
   await 部屋へ(p, '愛莉'); await 送る(p, '資料を調べて、まとめて教えて'); await 鳴(1, 9000); await p.waitForTimeout(1500); await p.evaluate(() => { __止め = true; }); p.返[p.預[0]] = { 状態: '済み', 済み: true, 本文: '調べたよ' };
   見る('本当の返事を パソコンの声で読む', await 鳴(2, 12000) && !(await 読(p)).length, [await p.evaluate(() => __鳴), await 読(p)]);

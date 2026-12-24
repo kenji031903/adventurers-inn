@@ -227,6 +227,11 @@ html{overscroll-behavior-x:none}
 .部-タイル[aria-current=true]{outline:3px solid var(--差し色)}
 .部-タイルの絵{font-size:28px;line-height:1}
 .部-タイルの画像{width:64px;height:64px;object-fit:contain}
+.ch-早い道{padding:10px 0 4px}
+.ch-早い道の題{padding:0 0 6px}
+.ch-早い道の列{display:flex;flex-wrap:wrap;gap:8px}
+.ch-早い道の札{min-height:44px;padding:8px 14px;border:1px solid #8a6a3a88;border-radius:12px;background:#fffaf0;color:#3b2a17;font:inherit;cursor:pointer}
+.ch-早い道の札[aria-checked=true]{background:#ffdf9c;border-color:#8a5a1a;font-weight:700}
 .部-スイッチ{display:flex;align-items:center;gap:8px;padding:6px 0}
 .部-対{display:flex;gap:8px;padding:3px 0;border-bottom:1px dashed var(--枠)}
 .部-対の名{color:var(--薄い文字);min-width:6em}

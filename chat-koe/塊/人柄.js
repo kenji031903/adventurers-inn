@@ -91,14 +91,16 @@
     return (目録の約束 = p);
   }
   function 音の列(j, 名, 文) { var a = j.声[名] && j.声[名][文]; return Array.isArray(a) && a.length ? a : null; }
-  function 音を読む(道) { // 1つの音 → base64（土台の 声.足す に渡す形）。30こまで覚える
+  function 音を読む(道) { // 1つの音 → base64（土台の 声.足す に渡す形）。120こまで覚える
     if (覚え[道]) return Promise.resolve(覚え[道]);
     return fetch(声の道 + 道.split('/').map(encodeURIComponent).join('/')).then(function (r) { if (!r.ok) throw new Error('音 ' + r.status); return r.arrayBuffer(); }).then(function (b) {
       var u = new Uint8Array(b), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
-      覚え[道] = btoa(s); 覚え順.push(道); if (覚え順.length > 30) delete 覚え[覚え順.shift()];
+      覚え[道] = btoa(s); 覚え順.push(道); if (覚え順.length > 120) delete 覚え[覚え順.shift()];
       return 覚え[道];
     });
   }
+  // 声を先に読む: 目録にある音を1つずつ端末に読んでおく（早い返事が、押してすぐ鳴るように）。読めない物は飛ばす
+  function 声を先に読む(名, 文々) { return 目録().then(function (j) { return (文々 || []).reduce(function (p, t) { return (音の列(j, 名, t) || []).reduce(function (q, f) { return q.then(function () { return 音を読む(f).catch(function () { }); }); }, p); }, Promise.resolve()); }); }
   // その子の声で言う。返り値の約束: 'ok'（鳴らした）/'ない'（その音がまだ無い。読む側が決める）/'だまる'（返事の声の途中・マイクの途中・画面をまだ押していない）
   //   割りこむ: さわって続けて話させた時、前の決まったセリフだけを止めて替える（返事の声は止めない）
   function 声で言う(名, 文, o) { return 流す(function (j) { return 音の列(j, 名, 文); }, o); }
@@ -142,7 +144,7 @@
     });
   }
   道具.人柄.預ける(Object.freeze({
-    さわった: さわった, 声で言う: 声で言う, 音を流す: 音を流す, セリフたち: セリフたち, 声の様子: 声の様子,
+    さわった: さわった, 声で言う: 声で言う, 声を先に読む: 声を先に読む, 音を流す: 音を流す, セリフたち: セリフたち, 声の様子: 声の様子,
     頭: function (名) { return 引く(名, '頭'); },
     紹介: function (名) { return 引く(名, '紹介'); },
     受けとり: function (名) { var a = 引く(名, '受けとり') || 引く('愛莉', '受けとり'); return a[Math.floor(Math.random() * a.length)]; },
