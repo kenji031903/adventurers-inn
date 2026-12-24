@@ -21,20 +21,19 @@ naka() { # $1 = 名札
   if J "return !!document.querySelector('.土台-選ぶ板')" | grep -q true; then tap '.選板-列 .選板-ボ' '名前順'; fi; say "$1 並べ替えの値: $(J "var e=__v('[data-f=sort]');return e&&e.value")"
   tap '[data-f=memo]' '' 2; adb shell input text abc123; sleep 1; say "$1 メモに打つ: $(J "var e=__v('[data-f=memo]');return e&&e.value") ・キーボード $(adb shell dumpsys input_method | grep -oE 'mInputShown=[a-z]+' | head -1)"; sha $1_6_メモ
   J "var e=__f('[data-act=gear]')[0];document.activeElement.blur();e.click();return 1" >/dev/null; sleep 1; tap '[data-act=reset]' '' 2; say "$1 はじめにもどす を押す: $(J "var b=document.querySelector('.選板-文');return b?'確かめが出た: '+b.textContent:'宿の確かめなし'") ・窓の数 $a → $(mado) ・$(adb logcat -d | grep -ciE 'Cannot create a dialog' ) 回「ダイアログを作れない」"; sha $1_7_確かめ
-  tap '.選板-下 .選板-ボ' 'やめる' 1; [ $(mado) -gt $a ] && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; J "var e=__f('[data-act=gear]')[0];e.click();return 1" >/dev/null
-  hiraku 占い; J "var b=__f('button').filter(function(e){return e.checkVisibility()}).map(function(e){return e.textContent.trim().slice(0,12)});return b.join('|').slice(0,400)" >> $T; }
+  tap '.選板-下 .選板-ボ' 'やめる' 1; [ $(mado) -gt $a ] && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; J "var e=__f('[data-act=gear]')[0];e.click();return 1" >/dev/null; }
 hajime() { adb logcat -c; adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity >/dev/null; for t in $(seq 1 40); do adb logcat -d | grep -q KOMADO_WARM && break; sleep 1; done; sleep 5; }
 adb reverse tcp:8788 tcp:8788; adb shell settings put secure immersive_mode_confirmations confirmed; adb install -r -g $O/komado2-debug-mihon.apk >/dev/null; adb shell appops set $P SYSTEM_ALERT_WINDOW allow
-for K in 前 今; do
+for K in ${1:-前 今}; do
   pkill -f inn-server.mjs; [ $K = 前 ] && S=../mae/.github/inn-server.mjs || S=.github/inn-server.mjs; node --no-warnings $S 8788 >/dev/null 2>&1 & sleep 1
   adb shell pm clear $P >/dev/null; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell pm grant $P android.permission.RECORD_AUDIO
   hajime; say "==== $K まるごと: $(cdp "[innerWidth,innerHeight,devicePixelRatio,!!window.YadoKomado,document.documentElement.hasAttribute('data-小窓'),window.土台&&土台.版,navigator.userAgent.match(/Chrome.[0-9.]+/)[0]].join(' ')")"
-  sha ${K}_まる_0; naka ${K}_まる
+  UE=$(cdp 'Math.round(screen.height*devicePixelRatio-innerHeight*devicePixelRatio)' | tr -d '"'); H=$(adb shell wm size | grep -oE '[0-9]+$' | tail -1); I=$(cdp 'Math.round(innerHeight*devicePixelRatio)' | tr -d '"'); UE=$((H-I)); say "頁の上の空き $UE"; sha ${K}_まる_0; naka ${K}_まる; UE=0
   adb shell input keyevent KEYCODE_HOME; sleep 5; hajime; adb shell input keyevent KEYCODE_HOME; sleep 5
-  L=$(adb logcat -d | grep KOMADO_LANTERN | tail -1 | awk '{print $(NF-1), $NF}'); adb shell input tap $L; sleep 4; sha ${K}_浮_0
+  for k in 1 2 3; do L=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}'); adb shell input tap $L; sleep 4; cdp "String(!document.querySelector('.土台-メニュー').hidden)" | grep -q true && break; done; say "マスコット $L"; sha ${K}_浮_0
   say "==== $K 浮いた小窓: $(cdp "[innerWidth,innerHeight,devicePixelRatio,document.documentElement.hasAttribute('data-小窓'),document.documentElement.hasAttribute('data-話す')].join(' ')")"
   naka ${K}_浮
-  if [ $K = 今 ]; then hajime; hiraku 100の目標; say "開き直したあとの日付: $(J "var o=[];__f('[data-act=name]').forEach(function(e){});var e=__v('[data-act=name]');e&&e.click();var d=__v('[data-f=due]');return d&&d.value")"; fi
+  hajime; hiraku 100の目標; J "var e=[].slice.call(document.querySelectorAll('.wk-左の札')).find(function(b){return b.title.indexOf('100の目標')>=0});if(e)e.click();return 1" >/dev/null; sleep 2; say "$K 開き直したあとの日付: $(J "var e=__f('.gl-row [data-act=name]').find(function(e){return /日本酒作り/.test(e.textContent)});e&&e.click();var d=__f('[data-f=due]')[0];return d&&d.value") ・メモ: $(J "var d=__f('[data-f=memo]')[0];return d&&d.value")" 
   say "落ちた $(adb logcat -d | grep -c 'FATAL EXCEPTION') 回"
 done
 adb logcat -d | grep -iE 'dialog|chromium' | tail -30 > $O/ログ.txt; true

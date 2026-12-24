@@ -6,6 +6,7 @@ concurrency: { group: erabi-s, cancel-in-progress: true }
 jobs:
   sumaho:
     runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { k: [前, 今] } }
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -28,12 +29,12 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout 1800 bash .github/erabi-test.sh || true
+          script: timeout 1800 bash .github/erabi-test.sh ${{ matrix.k }} || true
       - run: rm -f out/*.apk; cat out/選びの試し.txt; true
         if: always()
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: k-sumaho, path: out, retention-days: 1 }
+        with: { name: "k-sumaho-${{ strategy.job-index }}", path: out, retention-days: 1 }
   matomeru:
     needs: [sumaho]
     if: always()
