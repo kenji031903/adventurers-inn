@@ -1,4 +1,4 @@
-# 出した直後の見張り（12-24）。main に出た版が開くかを見て、3回とも開かなければ 前の版に自分で戻す（mimawari/miharu.mjs）。AI なし・公開の間は無料（非公開にした後は 月2,000分の無料の分から。1回 約3分）
+# 出した直後の見張り（12-24）。main に出た版が開くかを見て、3回とも開かなければ 前の版に自分で戻す（mimawari/miharu.mjs）。AI なし・公開の間は無料（非公開にした後は 月2,000分の無料の分から。1回 約1分）
 name: 出した直後の見張り
 on:
   push:
@@ -6,7 +6,7 @@ on:
     paths: ['chat-koe/**', 'yado-*.js', 'wrangler.jsonc', '!chat-koe/見まわり/**', '!chat-koe/声/**', '!chat-koe/曲/**', '!chat-koe/**/*.md']
   workflow_dispatch:
 permissions: { contents: write }
-concurrency: { group: miharu, cancel-in-progress: true }
+# 続けて出ても 前の見張りを止めない（止めると「Run cancelled」の知らせが けんじに行きうる。あとから来た版があれば 前の見張りは戻さずに終わる）
 jobs:
   miru:
     runs-on: ubuntu-latest
