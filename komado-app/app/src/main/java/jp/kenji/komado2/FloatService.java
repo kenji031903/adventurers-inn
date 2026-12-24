@@ -188,6 +188,7 @@ public final class FloatService extends Service {
     //   ・宿が止めるのを忘れても、マイクを握ったままにしない: 宿のページが変わる・画面が消えて20秒・何も聞こえないまま90秒（一度でも聞こえたあとは3分）で 自分から離す
     //   ・音の目もり（__ykLevel）とマイクの様子（Bridge.micState）を宿に渡す。宿は、声が入っている時だけ光らせ、来ていない時は わけを出す
     //   ・聞いている間は 端末の声を止め、ほかのアプリの音楽などには静かにしてもらう（音の順番 AudioFocus）。止めたら返す
+    // v3.5（12-24 聞きとりのつなぎ目の短い抜け）: 1つ聞き終わるたびに作り直していたのをやめ、同じ聞き手で すぐ次を聞く
     private android.speech.SpeechRecognizer rec; private volatile boolean listening; private String recLang = "ja-JP"; private int recFails, recNo; private long recHeardAt, recLevelAt; private boolean recAnyHeard; private Object recFocus;
     void listenStart(String lang) {
         if (lang != null && !lang.isEmpty()) recLang = lang;
@@ -273,25 +274,41 @@ public final class FloatService extends Service {
         if (!listening || no != recNo) return;
         recDrop();
         final android.speech.SpeechRecognizer me = rec = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+        final Intent it = recIntent();
         rec.setRecognitionListener(new android.speech.RecognitionListener() {
-            private boolean mine() { return listening && no == recNo && me == rec; }
-            @Override public void onReadyForSpeech(android.os.Bundle b) { if (mine()) Log.i(TAG, "KOMADO_LISTEN ready"); }
+            private boolean ready, ever, more, gone; private int turn;
+            private boolean mine() { return listening && no == recNo && me == rec && !gone; }
+            private boolean stale() { return more && !ready; } // 次を頼んだあと、始まる前に来た知らせ＝前の分の残りか、続けて使えない端末
+            /** 1つ聞き終わったら、作り直さずに そのまま次を聞く（つなぎ目の抜けを短く）。だめな端末では、今までの作り直しに戻る */
+            private void next() {
+                if (!ever || recNoReuse >= 2) { again(no, 150); return; }
+                more = true; ready = false; final int k = ++turn;
+                main.post(() -> { if (mine() && k == turn) try { me.startListening(it); } catch (Exception e) { redo(); } });
+                main.postDelayed(() -> { if (mine() && k == turn && !ready) redo(); }, 1500);
+            }
+            private void redo() { gone = true; recNoReuse++; Log.i(TAG, "KOMADO_LISTEN redo " + recNoReuse); again(no, 150); }
+            @Override public void onReadyForSpeech(android.os.Bundle b) { if (!mine()) return; if (more) recNoReuse = 0; ready = ever = true; Log.i(TAG, "KOMADO_LISTEN ready"); }
             @Override public void onBeginningOfSpeech() { }
             @Override public void onRmsChanged(float v) { long t = SystemClock.uptimeMillis(); if (!mine() || t - recLevelAt < 100 || web == null) return; recLevelAt = t; web.evaluateJavascript("window.__ykLevel&&__ykLevel(" + v + ")", null); }
             @Override public void onBufferReceived(byte[] b) { }
             @Override public void onEndOfSpeech() { }
             @Override public void onEvent(int t, android.os.Bundle b) { }
-            @Override public void onPartialResults(android.os.Bundle b) { if (mine()) heard(b, false); }
-            @Override public void onResults(android.os.Bundle b) { if (!mine()) return; recFails = 0; heard(b, true); again(no, 150); }
+            @Override public void onPartialResults(android.os.Bundle b) { if (mine() && !stale()) heard(b, false); }
+            @Override public void onResults(android.os.Bundle b) { if (!mine() || stale()) return; recFails = 0; next(); heard(b, true); }
             @Override public void onError(int e) {
                 if (!mine()) return;
                 if (e == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { listenEnd("マイクの許可がないよ"); return; }
-                if (e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { recFails = 0; again(no, 150); return; }
+                if (stale()) { redo(); return; }
+                if (e == android.speech.SpeechRecognizer.ERROR_NO_MATCH || e == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { recFails = 0; next(); return; }
                 Log.i(TAG, "KOMADO_LISTEN error " + e + " " + recFails + " " + micState());
                 if (++recFails > 5) { listenEnd(recWhy(e)); return; }
                 recDrop(); again(no, 400L * recFails); // 混んでいる時は、離してから だんだん長く待つ
             }
         });
+        try { rec.startListening(it); } catch (Exception ex) { listenEnd("音声認識を始められなかった"); }
+    }
+    private int recNoReuse; // 続けて聞くのが だめだった数。2つ続いたら、この端末では毎回作り直す
+    private Intent recIntent() {
         Intent it = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         it.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, recLang);
@@ -299,7 +316,7 @@ public final class FloatService extends Service {
         it.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
         it.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
         it.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 4000L);
-        try { rec.startListening(it); } catch (Exception ex) { listenEnd("音声認識を始められなかった"); }
+        return it;
     }
     private void again(int no, long ms) { if (listening && no == recNo) main.postDelayed(() -> recOnce(no), ms); }
     private void recDrop() { android.speech.SpeechRecognizer x = rec; rec = null; if (x != null) try { x.cancel(); x.destroy(); } catch (Exception ignored) { } }

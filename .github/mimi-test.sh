@@ -15,7 +15,7 @@ N="JSON.stringify([__片,__名])"
 hajime
 say "1 許可なしの WebView が並べるマイク:"; J "$G" >/dev/null; sleep 4; say "  $(J "$N")"; say "  $(michi)"; adb logcat -d | grep -iE "bluetooth" | grep -iE "cr_|chromium|permission" | head -5 | tee -a $T
 say "2 イヤホンなしで earMic: [$(J "String(YadoKomado.earMic(true))")]"
-mimi 1; say "3 録っている間に、イヤホン（のかわり）へ: [$(J "String(YadoKomado.earMic(true))")]"; sleep 3; say "  3秒あと $(michi)"; A=$(J "__片"); sleep 2; say "  音の片は来つづけるか: $A → $(J "__片")　$(J "String(YadoKomado.micState())")"
+mimi 2; say "3 録っている間に、イヤホン（のかわり）へ: [$(J "String(YadoKomado.earMic(true))")]"; sleep 3; say "  3秒あと $(michi)"; A=$(J "__片"); sleep 2; say "  音の片は来つづけるか: $A → $(J "__片")　$(J "String(YadoKomado.micState())")"
 J "String(YadoKomado.earMic(false))" >/dev/null; sleep 1; say "4 返したあと: $(michi) $(J "String(YadoKomado.micState())")"; J "(__s.getTracks().forEach(function(t){t.stop()}),__a.close(),1)" >/dev/null; sleep 2; say "  録るのをやめたあと: $(michi)"
 W="(window.__聞=[],window.__終='',window.__ykHeard=function(t,k){__聞.push(t+(k?'。':'…'))},window.__ykListenEnd=function(w){__終=w},String(YadoKomado.listenStart('ja-JP')))"
 J "$W" >/dev/null; sleep 6; say "5 🎤（文字起こし）: $(J "JSON.stringify([__聞.slice(0,3),__終])") $(michi) $(J "String(YadoKomado.micState())")"
