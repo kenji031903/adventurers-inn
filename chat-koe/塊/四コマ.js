@@ -19,12 +19,12 @@
   // 宿の5人は 立ち絵で描く。絵が読めなかった時は 丸い絵で代わりにせず、描くのをやめる（次に開いた時に もう一度。12-23 夜 けんじ「アイコンのところをキャラ絵をベースに」）
   // 一枚絵（茶色の細い線＋水彩ふうの影）で描く時は、枠・背景・字の 黒と灰色も 茶色に寄せる。色の設定だけを横取りする（白と、色のあるものは そのまま）
   var 茶の段 = [[0, [74, 48, 40]], [0.45, [158, 134, 120]], [0.8, [222, 208, 196]], [0.93, [246, 240, 232]], [1, [255, 255, 255]]];
-  function 茶(v) {
+  function 茶(v, 白地) {
     var m = typeof v === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v); if (!m) return v; var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1], c = [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); if (Math.max.apply(null, c) - Math.min.apply(null, c) > 26) return v;
-    var L = Math.max(0, ((c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255 - 0.1) / 0.9), i = 1; while (i < 4 && L > 茶の段[i][0]) i++; var a = 茶の段[i - 1], b = 茶の段[i], t = Math.min(1, (L - a[0]) / (b[0] - a[0])); return 'rgb(' + a[1].map(function (x, j) { return Math.round(x + (b[1][j] - x) * t); }).join(',') + ')';
+    var L = Math.max(0, ((c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255 - 0.1) / 0.9), i = 1; if (白地) L = L > 0.8 ? 1 : Math.min(1, 0.22 + L * 0.95); while (i < 4 && L > 茶の段[i][0]) i++; var a = 茶の段[i - 1], b = 茶の段[i], t = Math.min(1, (L - a[0]) / (b[0] - a[0])); return 'rgb(' + a[1].map(function (x, j) { return Math.round(x + (b[1][j] - x) * t); }).join(',') + ')';
   }
   function 色を寄せる(c, 要る) {
-    var g = c.getContext('2d'); ['fillStyle', 'strokeStyle'].forEach(function (n) { delete g[n]; if (!要る) return; var p = Object.getPrototypeOf(g), d; while (p && !(d = Object.getOwnPropertyDescriptor(p, n))) p = Object.getPrototypeOf(p); if (d && d.set) Object.defineProperty(g, n, { configurable: true, get: function () { return d.get.call(g); }, set: function (v) { d.set.call(g, 茶(v)); } }); });
+    var g = c.getContext('2d'); ['fillStyle', 'strokeStyle'].forEach(function (n) { delete g[n]; if (!要る) return; var p = Object.getPrototypeOf(g), d; while (p && !(d = Object.getOwnPropertyDescriptor(p, n))) p = Object.getPrototypeOf(p); if (d && d.set) Object.defineProperty(g, n, { configurable: true, get: function () { return d.get.call(g); }, set: function (v) { d.set.call(g, 茶(v, g.白地)); } }); });
   }
   function 揃えて(列, 中, c) { var 名々 = 列.map(function (q) { return q[0]; }); return (正 ? 正.用意(名々) : Promise.resolve()).then(function () { var 無 = 正 && 名々.filter(function (n) { return 正.人[n] && !正.有る(n); }); if (無 && 無.length && !出方.丸でもよい) throw new Error('立ち絵が読めない: ' + 無.join('・')); return 正 ? 正.絵を選ぶ(列) : null; }).then(function (一枚) { if (c) 色を寄せる(c, 一枚 === true); return 中(); }); }
   var 出方 = g0.四コマの出方 || { 丸でもよい: false }, 宿の名 = ''; // 宿の名 = 絵に入れる名前（空なら入れない。12-23 夜 けんじ「外しとこうか」）

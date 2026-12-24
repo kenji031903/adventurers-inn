@@ -79,7 +79,7 @@
     愛莉: { きらきら: { 頭: [618, 9], 丈: 500, 裏: 0, 版: 1 }, にやり: { 頭: [435, 9], 丈: 500, 裏: 0, 版: 1, くせ: 1 }, おこる: { 頭: [548, 9], 丈: 500, 裏: 0, 版: 1, くせ: 1 } },
     奈央: { ふつう: { 頭: [591, 42], 丈: 500, 裏: 0, 版: 1 }, ためいき: { 頭: [490, 44], 丈: 500, 裏: 0, 版: 1 } },
     セツナ: { にやり: { 頭: [422, 6], 丈: 500, 裏: 0, 版: 1 } }
-  }, 一枚の絵 = {}, 一枚で = false;
+  }, 一枚の絵 = {}, 白い絵 = {}, 一枚で = false;
   var 代わり = { ふつう: ['にこ', 'きらきら', 'どや', 'にやり'], にこ: ['きらきら', 'ふつう', 'どや', 'にやり'], きらきら: ['にこ', 'どや', 'ふつう', 'にやり'], どや: ['にやり', 'きらきら', 'にこ', 'ふつう'], にやり: ['どや', '照れ', 'ふつう', 'にこ'], 照れ: ['にこ', 'にやり', 'きらきら', 'ふつう', 'どや'], むっ: ['ためいき', 'おこる', 'きょとん'], ためいき: ['ねむい', 'しょんぼり', 'むっ', 'きょとん'], しょんぼり: ['ためいき', '照れ', 'むっ', 'きょとん'], ねむい: ['ためいき', 'ふつう', 'むっ'], きょとん: ['あわて', 'ふつう', 'きらきら', 'むっ'], あわて: ['きょとん', 'しょんぼり', 'おこる', 'むっ'] };
   function 一枚の名(だれ, 表情) { var a = 出.一枚[だれ]; if (!a) return ''; if (a[表情]) return 表情; return (代わり[表情] || []).filter(function (h) { return a[h] && !a[h].くせ; })[0] || (代わり[表情] || []).filter(function (h) { return a[h]; })[0] || ''; }
   // 列 = [[だれ, 表情], …]。全員の一枚絵がそろって読めた時だけ、一枚絵で描く
@@ -87,9 +87,11 @@
     一枚で = false; var 組 = (列 || []).filter(function (q) { return 人[q[0]]; }).map(function (q) { return [q[0], 一枚の名(q[0], q[1] || 'ふつう')]; }); if (!組.length || 組.some(function (q) { return !q[1]; })) return Promise.resolve(false);
     return Promise.all(組.map(function (q) { var 鍵 = q.join('_'); if (一枚の絵[鍵]) return null; return 出.読む('表情/' + 鍵, 出.一枚[q[0]][q[1]].版 || 1).then(function (i) { 一枚の絵[鍵] = i; }); })).then(function () { return 一枚で = true; }, function (e) { try { console.warn('[一枚絵]', e && e.message); } catch (x) { } return false; });
   }
+  // 白いふち: 絵の形を白1色にして、少しずつずらして下に敷く。うしろの背景が 毛先にくっつかない（漫画の白フチ）
+  function 白い形(i, 名) { if (白い絵[名] && 白い絵[名].元 === i) return 白い絵[名]; try { var 紙 = g0.構図.紙(i.width, i.height), h = 紙.getContext('2d'); h.drawImage(i, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = '#fff'; h.fillRect(0, 0, i.width, i.height); 紙.元 = i; return 白い絵[名] = 紙; } catch (e) { return null; } }
   function 一枚を描く(g, だれ, 表情, x, 上, 高, 向, 底) { // 底 = コマの下のふち。絵の体がそこまで届かない時は、少しだけ大きくして、残りは下へずらす（体の切れ目を見せない）
     var h = 一枚の名(だれ, 表情), a = 出.一枚[だれ][h], i = 一枚の絵[だれ + '_' + h], k = 高 / a.丈, 返 = a.裏 && a.裏 === 向, 体 = i && i.height - a.頭[1] - 3; if (!i) return false; if (底 && 上 + 体 * k < 底) { k = Math.min(k * 1.14, (底 - 上) / 体); 上 = Math.max(上, 底 - 体 * k); }
-    g.save(); g.translate(x, 上); g.scale(返 ? -k : k, k); g.translate(-a.頭[0], -a.頭[1]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0); g.restore(); return true;
+    g.save(); g.translate(x, 上); g.scale(返 ? -k : k, k); g.translate(-a.頭[0], -a.頭[1]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; var 白 = 白い形(i, だれ + '_' + h), 幅 = Math.min(5, 高 * 0.022) / k; if (白) for (var n = 0; n < 16; n++) g.drawImage(白, Math.cos(n * Math.PI / 8) * 幅, Math.sin(n * Math.PI / 8) * 幅); g.drawImage(i, 0, 0); g.restore(); return true;
   }
   function 用意(名々) { return Promise.all((名々 || Object.keys(人)).filter(function (n, i, a) { return 人[n] && a.indexOf(n) === i; }).map(function (n) { if (絵[n]) return null; 待[n] = 待[n] || 出.読む(n).then(null, function () { return 出.読む(n); }).then(function (i) { 絵[n] = i; }, function (e) { try { console.warn('[正装の顔]', e && e.message); } catch (x) { } }).then(function () { delete 待[n]; }); return 待[n]; })); }
   function 有る(n) { return !!絵[n]; }
