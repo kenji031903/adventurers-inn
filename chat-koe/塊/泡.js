@@ -1,3 +1,4 @@
+// 泡 版35（12-25）: けんじのアイコンの写真を選ぶ・読む・縮めるのを 荷物 の塊（ただ1つの所）へ。選べなかった時は わけ を言う。しまう所と形は前と同じ（前に選んだ顔はそのまま）
 // 泡 版34（12-24 けんじ「前回開いてたところを思い出すようにしてほしい。開き直した時、常に最新に飛ばされるとさかのぼらないといけない」）: どの部屋でも使う 続き を1か所に
 // 泡 版31（12-23 けんじ「一枚の立ち絵だけでいい」）: セツナの顔えらびに「正装」を足した（はじめの顔は 元の色 のまま）
 // 泡 版30（12-23）: 🎩・↩・🔊 を時刻の上に縦一列（同じ見た目）
@@ -26,7 +27,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v34', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v35', 道具: ['泡', '荷物', '声', '部品', '掲示板', 'しまう', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -155,27 +156,21 @@
       var m = 道具.しまう.読む('顔の服', {}) || {}; m[だれ] = 名; 道具.しまう.書く('顔の服', m); 顔を替える(だれ);
     } });
   }
+  var 顔の欄 = null;
   function 自分の顔を選ぶ(丸) {
     var 候補 = [{ 名: '写真を選ぶ', 字: '📷' }]; if (自分の顔()) 候補.push({ 名: 'ダミーに戻す', 字: 'ケ' });
     道具.部品.選ぶ札(丸, { 題: 'けんじのアイコン', 候補: 候補, 選んだ: function (名) {
       if (名 === 'ダミーに戻す') { 道具.しまう.書く('自分の顔', ''); 顔を替える(自分); return; }
-      var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
-      f.onchange = function () { var x = f.files && f.files[0]; if (!x) return; 丸めて縮める(x).then(function (u) { if (u) { 道具.しまう.書く('自分の顔', u); 顔を替える(自分); } }); };
-      f.click();
+      if (!顔の欄) 顔の欄 = 道具.荷物.欄(document.body, function (fs) {
+        丸めて縮める(fs[0]).then(function (u) { 道具.しまう.書く('自分の顔', u); 顔を替える(自分); }, function (e) { 道具.知らせ.出す('写真を読めなかったよ（' + String(e && e.message || e).slice(0, 40) + '）'); });
+      });
+      顔の欄.開く({ 型: 'image/*' });
     } });
   }
   // 選んだ写真を 真ん中で正方形に切って 160px に（この端末にしまう。重さは数十KB）
   function 丸めて縮める(file) {
-    return new Promise(function (ok) {
-      var url = URL.createObjectURL(file), im = new Image();
-      im.onload = function () {
-        var s = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 160;
-        try { c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 160, 160); } catch (e) { URL.revokeObjectURL(url); return ok(''); }
-        URL.revokeObjectURL(url); var u = ''; try { u = c.toDataURL('image/webp', 0.85); if (!/^data:image\/webp/.test(u)) u = c.toDataURL('image/jpeg', 0.85); } catch (e) { } ok(u);
-      };
-      im.onerror = function () { URL.revokeObjectURL(url); ok(''); };
-      im.src = url;
-    });
+    return 道具.荷物.写す(file).then(function (f) { return 道具.荷物.縮める(f, { 型: 'image/webp', 次の型: 'image/jpeg', 段: [[160, 0.85]], 切る: true }); })
+      .then(function (r) { return 道具.荷物.b64にする(r.blob).then(function (b) { return 'data:' + r.blob.type + ';base64,' + b; }); });
   }
   // 動きは1度に1つの泡だけ（重さを抑える）。止めると静止画に戻る
   var 動いてる = null, 動き止め = 0;
