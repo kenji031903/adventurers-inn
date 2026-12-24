@@ -89,7 +89,7 @@ window.noteへの中 = function (道具, o) {
   }
   function 足もと(P, 直しあり) {
     部.見出し(o.本, 'ほかのやり方'); var 列 = 要('div', 'ik-列', o.本); 列.style.flexWrap = 'wrap';
-    if (直しあり) { var b = 部.ボタン(列, { 絵: '📋', 字: '本文を丸ごと写す', 形: '小', 押す: function () { if (confirm('note の本文を全部選んで貼りかえる用だよ。note で入れた画像や埋めこみは消えるから、画像がある記事では使わないでね。写す？')) 本文を写す(形.分ける(P.文).本, b); } }); }
+    if (直しあり) { var b = 部.ボタン(列, { 絵: '📋', 字: '本文を丸ごと写す', 形: '小', 押す: function () { 道具.画面.確かめる('note の本文を全部選んで貼りかえる用だよ。note で入れた画像や埋めこみは消えるから、画像がある記事では使わないでね。写す？', function () { 本文を写す(形.分ける(P.文).本, b); }); } }); }
     部.ボタン(列, { 絵: '🔄', 字: 'note の方でも直した', 形: '小', 押す: function () { くらべる面(P); } });
     var i = 住所欄(P.note.url); i.style.flex = '1 1 200px'; 列.appendChild(i); i.addEventListener('change', function () { var u = 形.住所(i.value); if (i.value.trim() && !u) { 道具.知らせ.出す('note の記事の住所じゃないみたい'); return; } P.note.url = u; o.覚える(P); o.印(P); 道具.知らせ.出す(u ? '住所を覚えたよ' : '住所を外したよ'); });
   }
@@ -99,8 +99,8 @@ window.noteへの中 = function (道具, o) {
     段取り('1', 'note で記事を開いて、右上の ⋯ →「編集」。本文を全部選んで写す', function (t) { 部.ボタン(t, { 絵: '🔗', 字: 'note を開く', 押す: function () { 道具.小窓.外で開く((P.note && P.note.url) || 'https://note.com/'); } }); });
     段取り('2', 'ここに貼る'); 貼る箱(o.本, function (題, 文) {
       var 前 = P.note && typeof P.note.文 === 'string' ? P.note.文 : null, 今題 = 題 || (前 != null ? 形.分ける(前).題 : '') || 形.分ける(P.文).題, 新 = (今題 ? '# ' + 今題 + '\n\n' : '') + 文 + '\n', だめ = 0;
-      if (前 != null && 前 !== 新) { var r = 芯.当てる(新, 芯.差(前, P.文), { 目安: 0 }); だめ = r.結果.filter(function (x) { return !x.ok; }).length; if (だめ) { if (!confirm('note と紙の両方で直した所が' + だめ + 'つあるよ。紙はこのままにして、ちがう所を並べるね。いい？')) return; } else o.写し取る(P, r.文, 'note の今の形を入れる前'); }
-      P.note = { url: (P.note && P.note.url) || '', 時: Date.now(), 文: 新 }; o.覚える(P); o.印(P); 出す面(P);
+      if (前 != null && 前 !== 新) { var r = 芯.当てる(新, 芯.差(前, P.文), { 目安: 0 }); だめ = r.結果.filter(function (x) { return !x.ok; }).length; if (だめ) { 道具.画面.確かめる('note と紙の両方で直した所が' + だめ + 'つあるよ。紙はこのままにして、ちがう所を並べるね。いい？', 覚えて出す); return; } o.写し取る(P, r.文, 'note の今の形を入れる前'); }
+      覚えて出す(); function 覚えて出す() { P.note = { url: (P.note && P.note.url) || '', 時: Date.now(), 文: 新 }; o.覚える(P); o.印(P); 出す面(P); }
     });
   }
 

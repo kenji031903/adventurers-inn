@@ -2321,3 +2321,30 @@ html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-
 .qh-閉{font-size:12.5px;color:var(--薄い文字)}
 /* 12-23 夜 けんじ「重さと速さ」: 長い一覧は、見えている行だけ並べて描く（見た目は同じ） */
 [data-ページ="地図"] .部-行{content-visibility:auto;contain-intrinsic-size:auto 46px}
+
+/* 選ぶ板（土台の 選ぶ板。小窓の中の 選び・日付・時間・確かめ）: 宿の木の額ぶちに、紙の面 */
+.土台-選ぶ板{position:fixed;inset:0;z-index:100000;background:#0007;display:flex;align-items:flex-end;justify-content:center;touch-action:manipulation;font:16px/1.45 var(--字体,system-ui,sans-serif)}
+.選板-箱{box-sizing:border-box;width:min(520px,100%);max-height:min(82%,640px);display:flex;flex-direction:column;overflow:hidden;border-radius:16px 16px 0 0;border:3px solid #2e1a0b;border-bottom:0;background:#fbf3e0;color:#2e1a0b;box-shadow:inset 0 0 0 2px #c79a5b,0 -8px 24px #0008;padding-bottom:env(safe-area-inset-bottom)}
+.選板-頭{flex:none;padding:9px 16px;font-weight:700;color:#fdf1d6;text-shadow:0 1px 2px #000;text-align:center;border-bottom:2px solid #2e1a0b;background:linear-gradient(#ffffff1a,#0000002e),var(--本館-木目,none) center/220px,#7a5230;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.選板-ボ{appearance:none;box-sizing:border-box;margin:0;min-width:0;min-height:44px;padding:4px 10px;border:1px solid #d3bb8f;border-radius:10px;background:#fffdf6;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.選板-ボ:active{background:#f3deae}
+.選板-ボ[data-今]{background:#f6d58c;border-color:#a87424;font-weight:700}
+.選板-ボ:disabled{opacity:.35}
+.選板-列{overflow:auto;overscroll-behavior:contain;padding:8px;display:flex;flex-direction:column;gap:4px}
+.選板-列 .選板-ボ{flex:none;width:100%;text-align:left;padding:8px 14px;overflow-wrap:anywhere}
+.選板-組{flex:none;padding:8px 6px 2px;font-size:13px;font-weight:700;color:#7a4f1f}
+.選板-下{flex:none;display:flex;justify-content:space-between;gap:10px;padding:8px 12px 12px}
+.選板-下 .選板-ボ{min-width:104px}
+.選板-月{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 4px}
+.選板-月 .選板-ボ{min-width:52px;font-weight:700}
+.選板-表{padding:2px 12px 4px;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.選板-表 .選板-ボ{padding:0;min-height:42px}
+.選板-表[data-面="年"]{grid-template-columns:repeat(4,minmax(0,1fr));height:min(46vh,300px);align-content:start}
+.選板-表[data-面="月"]{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.選板-表 .選板-ボ[data-今日]{box-shadow:inset 0 0 0 2px #a87424;font-weight:700}
+.選板-曜{text-align:center;font-size:13px;color:#7a4f1f}.選板-曜[data-曜="0"]{color:#b5322a}.選板-曜[data-曜="6"]{color:#2a62a8}
+.選板-見{flex:none;text-align:center;font-size:24px;font-weight:700;padding:8px 0 2px;color:#5a3a1c}
+.選板-時分{display:flex;gap:10px;padding:4px 12px;height:min(40vh,290px)}
+.選板-数{flex:1;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}.選板-数 .選板-ボ{flex:none}
+.選板-文{padding:14px 16px 6px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+.選板-欄{box-sizing:border-box;width:calc(100% - 24px);margin:12px 12px 4px;min-height:46px;padding:8px 12px;border:1px solid #a87424;border-radius:10px;background:#fff;color:#2e1a0b;font:inherit;font-size:16px}
