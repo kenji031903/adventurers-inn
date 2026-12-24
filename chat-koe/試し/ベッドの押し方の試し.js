@@ -19,6 +19,7 @@ let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.lo
     const cd = await c.newCDPSession(p), 秘 = x => p.evaluate(x => __秘(x), x), 名 = 主 + (三 ? ' 3D ' : ' 2D ');
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/'); await p.evaluate(() => { document.addEventListener('pointerdown', e => { window.__down = e.timeStamp; }, true); document.addEventListener('pointerup', e => { window.__up = e.timeStamp; }, true); }); await p.waitForTimeout(1200); await 秘(`蔵.書く('立体','${三}');開く('${主}')`); await p.waitForTimeout(2000);
     if (await 秘(`!!場`) !== !!三) await 秘(三 ? `立体にする()` : `立体をやめる()`);
+    await p.addStyleTag({ content: '.土台-知らせ{display:none!important}' }); // 「試しが届いたよ」の帯が ベッドの上に出ている間は 1回目が帯を閉じる（宿の決まりどおり）ので、ここでは出さない
     const 所 = () => p.evaluate(() => { const 箱 = document.querySelector('.秘3-ベッド .立-面'), e = 箱 || [...document.querySelectorAll('.秘-具[data-秘具="bed"],.秘-寝床')].filter(e => { const r = e.getBoundingClientRect(); return !e.hidden && r.width > 20 && r.height > 20; })[0]; const r = (箱 || e.querySelector('b') || e).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .62]; }); // 3D は ベッドの箱の布団の面（v17）
     const 指 = async (x, y, ぶれ, ms) => { const T = (type, q) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: q }); await T('touchStart', [{ x, y }]); const n = Math.max(1, Math.round(ms / 40)); for (let i = 1; i <= n; i++) { await p.waitForTimeout(ms / n); if (ぶれ) await T('touchMove', [{ x: x + ぶれ * i / n, y: y + ぶれ * .3 * i / n }]); } await T('touchEnd', []); return p.evaluate(() => [Math.round(__up - __down), !!document.querySelector('.部-ゲージ,[data-ゲージ]')]); };
     const 窓 = () => p.evaluate(() => { const w = [...document.querySelectorAll('.部-選び')], r = w[0] && w[0].getBoundingClientRect(); return [w.length, r ? Math.round(r.left) + ',' + Math.round(r.top) : '']; });
@@ -27,12 +28,12 @@ let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.lo
     await 秘(`具の大.stage = .45, 具の大きさ(部屋.querySelector('.秘-具[data-秘具="stage"]'))`); // 見本の家具の絵は四角く塗りつぶされていて、本物とちがってベッドにかぶる
     const 位置 = new Set();
     for (const [題, 仕込み] of 場面) {
-      let 開 = 0, 全 = 0; const だめ = [];
+      let 開 = 0, 全 = 0, 測れない = 0; const だめ = [];
       for (const [ぶれ, ms] of [[0, 60], [5, 90], [11, 140], [15, 120], [3, 420]]) {
         await 秘(`clearTimeout(愛.時計);止める();` + 仕込み + `;clearTimeout(愛.時計)`); await p.waitForTimeout(題 === '部屋が動いている' ? 90 : 題 === 'そのまま' ? 60 : 500); await 秘(`clearTimeout(愛.時計)`);
-        const [x, y] = await 所(); const 本当 = await 指(x - ぶれ / 2, y, ぶれ, ms); await p.waitForTimeout(480); 全++; const [n, 位] = await 窓(); if (n === 1) { 開++; 位置.add(位); } else だめ.push([ぶれ, ms, n, '本当に押していた ' + 本当]); await 閉();
+        let 本当; for (let 回 = 0; 回 < 4; 回++) { const [x, y] = await 所(); 本当 = await 指(x - ぶれ / 2, y, ぶれ, ms); if (本当[0] < ms + 500) break; await p.waitForTimeout(300); await 閉(); await p.waitForTimeout(300); } if (本当[0] >= ms + 500) { 測れない++; await 閉(); continue; } await p.waitForTimeout(480); 全++; /* 機械が重くて 指のまねが何秒もの長押しになった回は押し直し、4回ともなら数えない（12-24） */ let [n, 位] = await 窓(); for (let i = 0; i < 10 && !n; i++) { await p.waitForTimeout(200); [n, 位] = await 窓(); } if (n === 1) { 開++; 位置.add(位); } else だめ.push([ぶれ, ms, n, '本当に押していた ' + 本当]); await 閉();
       }
-      見る(名 + 題 + ': ' + 全 + '回とも開く', 開 === 全, だめ);
+      見る(名 + 題 + ': ' + 全 + '回とも開く' + (測れない ? '（重くて測れなかった ' + 測れない + '回）' : ''), 開 === 全 && 全 >= 2, だめ);
     }
     await 秘(`clearTimeout(愛.時計);止める();愛.x=.15;愛.y=.9;置き直す(0)`); await p.waitForTimeout(700); const [x, y] = await 所(); await 指(x, y, 0, 40); await p.waitForTimeout(90); await 指(x, y, 0, 40); await p.waitForTimeout(700); 見る(名 + '続けて2回押しても 窓は1枚・勝手に選ばれない', (await 窓())[0] === 1 && !(await 秘(`!!添`)), await 窓());
     見る(名 + '窓が出ている間は部屋が休む', await 秘(`根.hasAttribute('data-休む')`)); await p.waitForTimeout(3000); 見る(名 + '選ぶまで開いたまま', (await 窓())[0] === 1); await 閉(); 見る(名 + '閉じると残らない・部屋が動き出す', (await 窓())[0] === 0 && !(await 秘(`根.hasAttribute('data-休む')`)));
