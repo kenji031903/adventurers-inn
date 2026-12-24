@@ -25,9 +25,9 @@
   function 白(P, 色) { P.g.fillStyle = 色 || '#fff'; P.g.fillRect(P.x, P.y, P.w, P.h); }
   // 気持ちに合わせた うしろの網・線（どアップの時）
   function 気(P, r, cx, cy) {
-    var d = P.道具, t = r.表情; 白(P); if (/むっ|どや|あわて|きょとん/.test(t)) return d.集中線(P.g, P.x, P.y, P.w, P.h, P.x + P.w * cx, P.y + P.h * cy, 250);
+    var d = P.道具, t = r.表情; 白(P); if (/むっ|どや|あわて|きょとん|おどろく/.test(t)) return d.集中線(P.g, P.x, P.y, P.w, P.h, P.x + P.w * cx, P.y + P.h * cy, 250);
     if (/きらきら|照れ|にこ/.test(t)) { d.網(P.g, P.x, P.y, P.w, P.h, function (a) { return 0.15 + a * 0.75; }, 15); [[0.05, 0.2, 16], [0.94, 0.82, 20], [0.6, 0.14, 13], [0.08, 0.85, 14]].forEach(function (q) { d.花(P.g, P.x + P.w * q[0], P.y + P.h * q[1], q[2]); }); return; }
-    d.網(P.g, P.x, P.y, P.w, P.h, /しょんぼり|ためいき|ねむい/.test(t) ? function (a) { return 1.15 - a * 1.1; } : function (a) { return 1.05 - a * 0.7; }, 14);
+    d.網(P.g, P.x, P.y, P.w, P.h, /しょんぼり|ためいき|ねむい|なく|こまる/.test(t) ? function (a) { return 1.15 - a * 1.1; } : function (a) { return 1.05 - a * 0.7; }, 14);
   }
   // のぞく時の柱（ふちの木の柱のかげから 顔を出す）
   function 柱(P, 右) { var a = 右 ? P.x + P.w - 30 : P.x - 6, g = P.g; 塗(g, 'M ' + a + ' ' + (P.y - 6) + ' L ' + (a + 36) + ' ' + (P.y - 6) + ' L ' + (a + 36) + ' ' + (P.y + P.h + 6) + ' L ' + a + ' ' + (P.y + P.h + 6) + ' Z', '#e6e4ea', 5); 引(g, 'M ' + (a + 14) + ' ' + P.y + ' L ' + (a + 14) + ' ' + (P.y + P.h * 0.6) + ' M ' + (a + 22) + ' ' + (P.y + P.h * 0.35) + ' L ' + (a + 22) + ' ' + (P.y + P.h), 2.5, '#b9b6c1'); }

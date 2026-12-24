@@ -362,12 +362,12 @@ export async function 鍵つき(env, 倉) { if (env.BUFFER_KEY) return env; cons
 // ---------- 束を ドライブの受け渡し箱から取りこむ（置くのは 毎週の係。名前は 発信の束_….json）。取りこんだら箱から片づける（ゴミ箱へ・7日で消える）
 export async function 箱を見る(env, 倉, 箱) {
   if (!箱) return { 数: 0 }; const l = await 箱('一覧', {}); if (!l || !Array.isArray(l.品)) return { 数: 0, わけ: '受け渡し箱が読めない' };
-  let 数 = 0, 題材 = 0, 替えた = 0, わけ = '';
-  for (const x of l.品.filter(x => x && !x.棚 && /^発信の束_[^/]*\.json$/.test(x.名前 || '')).sort((a, b) => a.更新 - b.更新).slice(0, 3)) {
+  let 数 = 0, 題材 = 0, 替えた = 0, わけ = ''; const 束々 = l.品.filter(x => x && !x.棚 && /^発信の束_[^/]*\.json$/.test(x.名前 || '')).sort((a, b) => a.更新 - b.更新);
+  for (const x of 束々.slice(0, 3)) {
     const f = await 箱('取り出す', { id: x.id, 名前: x.名前 }); if (!f || typeof f.文 !== 'string') { わけ = '束が読めない'; continue; }
     const r = await 束を入れる(倉, f.文); if (r.わけ) { わけ = r.わけ; continue; } 数 += r.下書き; 題材 += r.題材; 替えた += r.替えた || 0; await 箱('片づけ', { id: x.id, 名前: x.名前 });
   }
-  return { 数, 題材, 替えた, わけ };
+  return { 数, 題材, 替えた, わけ, 残り: Math.max(0, 束々.length - 3) }; // 残り = 次の3つ。画面が続けて もう1回呼ぶ
 }
 // もう入っている下書きを、文か絵だけ新しくする: [{ 元: 前の文, 文: 新しい文, 場面 か 絵 }]。同じ場所・同じ順のまま。けんじが手で直したもの（絵の外しも）と、もう並べたものは さわらない
 async function 差しかえる(倉, 列, 下書き) {
