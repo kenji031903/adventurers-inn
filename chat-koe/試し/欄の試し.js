@@ -16,7 +16,7 @@ const 手 = () => { // 影の箱の中まで見る手
   window.__名 = e => (e.getAttribute('data-f') || e.getAttribute('aria-label') || e.placeholder || e.name || (e.labels && e.labels[0] && e.labels[0].textContent) || e.className || '?').trim().slice(0, 24);
 };
 const 欄の字 = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=button]):not([type=submit]):not([type=hidden]), textarea, [contenteditable=true], select';
-let 日付の字 = '20310827'; const 待 = ms => new Promise(f => setTimeout(f, ms));
+let 日付の字 = '20310827', 開く印 = false; /* この Chrome で、開いた選びに :open が付くか（付かない機械では、同じ選びへ入り直せたかだけを見る） */ const 待 = ms => new Promise(f => setTimeout(f, ms));
 // メニューの品 → そこから欄が出るまで押す物（影の箱の中も。字か [属] で）
 const 奥 = {
   '100の目標': [['[data-act=name]'], ['[data-act=addopen]'], ['[data-act=gear]']],
@@ -44,7 +44,7 @@ async function 欄を見る(p, 頁, 姿, 済, 小窓) { const 指か = 姿 !== '
         await 押す(p, s.x, s.y, true); const 板 = await p.evaluate(() => { const b = document.querySelector('.土台-選ぶ板'); return b && b.getBoundingClientRect().height > 50; }); if (!板) { だめ('板が出ない'); continue; }
         await p.evaluate(() => document.querySelector('.土台-選ぶ板').click()); if (await p.evaluate(() => !!document.querySelector('.土台-選ぶ板'))) だめ('板がしまえない');
       } else if (s.型 === 'select') {
-await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown', ev => { window.__止 = ev.defaultPrevented; }, { once: true }); }); await 押す(p, s.x, s.y, 指か); if (!指か && await p.evaluate(() => window.__止) !== false) だめ('押しても一覧が開かない（止められた）'); if (!await h.evaluate(e => e.isConnected)) { await 待(700); const 開 = await p.evaluate(名 => { const a = __今(); let o = null; try { o = a.matches(':open'); } catch (e) { } return { ok: !!a && a.tagName === 'SELECT' && __名(a) === 名 && o !== false, 今: a && a.tagName + '/' + (a.shadowRoot ? '器' : __名(a)), 開: o, 押: !!navigator.userActivation && navigator.userActivation.isActive }; }, s.名); if (!開.ok) だめ(['押すと欄が消えて、一覧も開かない', 開]); } await p.keyboard.press('Escape');
+await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown', ev => { window.__止 = ev.defaultPrevented; }, { once: true }); }); await 押す(p, s.x, s.y, 指か); if (!指か && await p.evaluate(() => window.__止) !== false) だめ('押しても一覧が開かない（止められた）'); if (await h.evaluate(e => e.isConnected)) 開く印 = 開く印 || await h.evaluate(e => { try { return e.matches(':open'); } catch (x) { return false; } }); else { await 待(700); const 開 = await p.evaluate(([名, 印]) => { const a = __今(); let o = null; try { o = a.matches(':open'); } catch (e) { } return { ok: !!a && a.tagName === 'SELECT' && __名(a) === 名 && (o !== false || !印), 今: a && a.tagName + '/' + (a.shadowRoot ? '器' : __名(a)), 開: o, 押: !!navigator.userActivation && navigator.userActivation.isActive }; }, [s.名, 開く印]); if (!開.ok) だめ(['押すと欄が消えて、一覧も開かない', 開]); } await p.keyboard.press('Escape');
       } else {
         if (指か) continue; // スマホの Chrome は端末の板が出る（ここでは見えない）
         const 前 = await h.evaluate(e => e.value); await 押す(p, s.x - Math.min(40, s.x / 4), s.y); await h.evaluate(e => { if (__今() !== e) e.focus(); });
@@ -123,5 +123,5 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
     見る(姿 + ' 見た欄 ' + (数[姿] || 0) + 'こ・まちがいなし', (数[姿] || 0) > 20 && !誤.length, 誤); if (先) fs.writeFileSync(path.join(先, 姿 + '_見た欄.txt'), [...済].sort().join('\n'));
     await ctx.close();
   }
-  await b.close(); 鯖.close(); console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
+  await b.close(); 鯖.close(); console.log('選びの :open が見える機械か ' + 開く印); console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
