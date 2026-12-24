@@ -23,14 +23,20 @@ const 奥 = {
   '占い': [['[data-fort-go], button', /名簿|だれを占う|はじめる|人を足す|登録/]],
   '予定': [['.sd-暦の足す']], '仕事': [['.sd-暦の足す']], '株': [['button', /^注文$|🛒/]], 'BGM': []
 };
-async function 押す(p, x, y, 指) { if (指) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await 待(140); }
-async function 所(h) { await h.evaluate(e => e.scrollIntoView({ block: 'center', inline: 'nearest' })); await 待(60); return h.evaluate(e => { const r = e.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 60), y = r.top + Math.min(r.height / 2, 40), t = __上(x, y); return { x, y, 当: !!t && (t === e || e.contains(t)), 上: t ? t.tagName + '.' + t.className : '', 型: e.tagName === 'SELECT' ? 'select' : e.type || 'ce', 名: __名(e), 使: !e.disabled && !e.readOnly, 生: e.isConnected }; }); }
+async function 押す(p, x, y, 指) { if (指) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await 待(指 ? 260 : 140); }
+async function 所(h) {
+  let q; for (const 寄 of ['center', 'start', 'end', 'center']) { // お知らせの字や下の帯がかぶっていたら、送る所を変えて見る
+    await h.evaluate((e, 寄) => e.scrollIntoView({ block: 寄, inline: 'nearest' }), 寄); await 待(60);
+    q = await h.evaluate(e => { const r = e.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 60), y = r.top + Math.min(r.height / 2, 40), t = __上(x, y), 窓 = n => { while (n) { const w = n.closest && n.closest('[data-窓], .土台-話す, .土台-メニュー'); if (w) return w; n = n.getRootNode().host; } return null; }; return { x, y, 当: !!t && (t === e || e.contains(t)), 別: !!t && 窓(t) !== 窓(e) && !!窓(t), 上: t ? t.tagName + '.' + t.className : '', 型: e.tagName === 'SELECT' ? 'select' : e.type || 'ce', 名: __名(e), 使: !e.disabled && !e.readOnly, 生: e.isConnected }; });
+    if (q.当 || q.別) return q;
+  } return q;
+}
 async function 欄を見る(p, 頁, 姿, 済, 小窓) { const 指か = 姿 !== 'パソコン';
   await p.evaluate(() => { const 地 = document.querySelector('.部-選びの地'); if (地) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } if (document.querySelector('.部-選びの地')) { document.querySelectorAll('.部-選びの地,.部-選び').forEach(e => e.remove()); } }); // 「何を作る？」の札が前に出ていたら しまう
   const hs = await p.evaluateHandle(s => __見え(s), 欄の字), n = await hs.evaluate(a => a.length);
   for (let i = 0; i < n; i++) {
     const h = await hs.evaluateHandle((a, i) => a[i], i); if (!await h.evaluate(e => e.isConnected)) continue;
-    const s = await 所(h), k = 頁 + '/' + s.型 + '/' + s.名; if (済.has(k) || !s.使) continue; 済.add(k); 数[姿] = (数[姿] || 0) + 1;
+    const s = await 所(h), k = 頁 + '/' + s.型 + '/' + s.名; if (済.has(k) || !s.使 || s.別) continue; // 別 = ほかの窓の後ろにいる欄（その窓を開いた時に見る） 済.add(k); 数[姿] = (数[姿] || 0) + 1;
     const だめ = w => 見る(姿 + ' ' + k, false, w);
     if (!s.当) { だめ('押しても届かない: 上に ' + s.上); continue; }
     if (/^(select|date|time)$/.test(s.型)) {
@@ -38,7 +44,7 @@ async function 欄を見る(p, 頁, 姿, 済, 小窓) { const 指か = 姿 !== '
         await 押す(p, s.x, s.y, true); const 板 = await p.evaluate(() => { const b = document.querySelector('.土台-選ぶ板'); return b && b.getBoundingClientRect().height > 50; }); if (!板) { だめ('板が出ない'); continue; }
         await p.evaluate(() => document.querySelector('.土台-選ぶ板').click()); if (await p.evaluate(() => !!document.querySelector('.土台-選ぶ板'))) だめ('板がしまえない');
       } else if (s.型 === 'select') {
-await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown', ev => { window.__止 = ev.defaultPrevented; }, { once: true }); }); await 押す(p, s.x, s.y, 指か); if (!指か && await p.evaluate(() => window.__止) !== false) だめ('押しても一覧が開かない（止められた）'); if (!await h.evaluate(e => e.isConnected)) だめ('押すと欄が消える'); await p.keyboard.press('Escape');
+await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown', ev => { window.__止 = ev.defaultPrevented; }, { once: true }); }); await 押す(p, s.x, s.y, 指か); if (!指か && await p.evaluate(() => window.__止) !== false) だめ('押しても一覧が開かない（止められた）'); if (!await h.evaluate(e => e.isConnected)) { await 待(200); const 開 = await p.evaluate(名 => { const a = __今(); let o = null; try { o = a.matches(':open'); } catch (e) { } return a && a.tagName === 'SELECT' && __名(a) === 名 && o !== false; }, s.名); if (!開) だめ('押すと欄が消えて、一覧も開かない'); } await p.keyboard.press('Escape');
       } else {
         if (指か) continue; // スマホの Chrome は端末の板が出る（ここでは見えない）
         const 前 = await h.evaluate(e => e.value); await 押す(p, s.x - Math.min(40, s.x / 4), s.y); await h.evaluate(e => { if (__今() !== e) e.focus(); });
