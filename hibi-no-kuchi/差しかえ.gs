@@ -261,3 +261,25 @@ function hibiShokoDouga_(d) {
   if (!b) { if (C) try { C.remove(ck); } catch (e) { /* 次は棚からたどる */ } return { 無: true, わけ: '読めなかった' }; }
   return { b64: Utilities.base64Encode(b), mime: { webm: 'video/webm', mov: 'video/quicktime' }[形[1].toLowerCase()] || 'video/mp4', 全体: 札.全体, 次: 終り + 1 < 札.全体 ? 終り + 1 : -1, 版: 札.版 }; // 版: 同じ名で作り直した動画を、端末が前の物と取りちがえないため
 }
+/** 絵日記に写真・動画の名前を足す（2026-12-25 セツナ。けんじの 12-20 の日記で、写真が28枚あるのに文に5枚しか残らなかったことがあった）
+ *   本館の同じ名の関数とのちがいは1つだけ: 日記の紙はあるのに 文が空・途中までしか読めなかった時は、書かずに待って読み直す（前は 空の文に足して書き、前の文が消えることがあった）。
+ *   5回とも読めない時は 書かずに { 済:true, 更新:0, 抜け:true }。写真はもう棚にあるので送り直させない（二重になる）。名前は、宿の画面が読み直して足す（写真がそろうまで・日記に戻す） */
+function honkanDiaryAttachName_(日, 名) {
+  日 = String(日); var q = null, 読めない = false;
+  for (var k = 0; k < 5; k++) {
+    if (k > 0) Utilities.sleep(500 + k * 400 + Math.floor(Math.random() * 400));
+    var r = honkanDiaryRead_(日); 読めない = !hibiDiaryYometa_(日, r); if (読めない) continue;
+    q = honkanDiaryWrite_(日, honkanDiaryChatPhotoAppend_(r.無 ? '' : r.文, 名), r.無 ? 0 : r.更新);
+    if (q && !q.ぶつかった && !q.無) return { 済: true, 更新: q.更新 };
+    if (q && q.無) break;
+  }
+  return 読めない ? { 済: true, 更新: 0, 抜け: true } : { わけ: String((q && q.わけ) || 'ほかの所で書かれていた') };
+}
+/** 日記を まるごと読めたか: 紙の重さ（バイト）と、読めた文の重さをくらべる。紙があるのに「無い」と返った時・20万字で切れた時も「読めていない」 */
+function hibiDiaryYometa_(日, r) {
+  if (!r) return false;
+  var x = honkanDiaryDayFile_(日, false), 札 = x && x.札 || null, 冒 = honkanDiaryNoteFile_(日);
+  if (r.無) return !札 && !冒;
+  var f = r.出どころ ? 冒 : 札; if (!f || typeof r.文 !== 'string') return false;
+  return Utilities.newBlob(r.文).getBytes().length + 8 >= f.getSize(); // 8 は 頭の見えない印（BOM）などの分
+}
