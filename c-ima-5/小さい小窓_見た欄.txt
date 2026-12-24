@@ -1,0 +1,52 @@
+100の目標/date/?
+100の目標/date/due
+100の目標/date/newdue
+100の目標/number/きょうの数
+100の目標/number/今年の数
+100の目標/number/今月の数
+100の目標/select/sort
+100の目標/text/name
+100の目標/text/newname
+100の目標/text/search
+100の目標/textarea/json
+100の目標/textarea/memo
+100の目標/textarea/why
+BGM/select/1階の酒場の曲
+BGM/select/いま鳴らす部屋
+BGM/select/みんなの部屋の曲
+BGM/select/ハーブ店の曲
+BGM/select/占いの小部屋の曲
+BGM/select/妖精の村の曲
+BGM/select/宿（作業部屋・マイルーム）の曲
+BGM/select/星の海の曲
+お絵かき/textarea/例: 雪の夜、宿の前で手をふっている
+カレンダー/date/日
+カレンダー/date/期日
+カレンダー/text/なくてもよい
+カレンダー/text/やることを足す（例: 申込書を出す）
+カレンダー/text/例: 打ち合わせ
+カレンダー/time/始め
+カレンダー/time/終わり
+キーボード/textarea/ここに字が入るよ。➤ でチャットへ
+ホワイトボード/textarea/ボード
+円卓の会議/textarea/議題を入れて会議を開く
+動画を服にする/text/例: 袖の透けている所を残してね
+動画を服にする/text/例: 騎士の服
+占い/date/birth
+占い/select/blood
+占い/text/name
+占い/text/例: 会社の先輩・甘いものが好き
+占い/text/例: 東京都
+占い/time/time
+受け渡し箱/textarea/わたしたい字をここに
+最初/number/きょうの数
+最初/number/今月の数
+株のシミュレーター/number/株数
+株のシミュレーター/select/下げの理由
+株のシミュレーター/select/銘柄
+発信/time/毎日の時間
+知識の書庫/search/名前で探す（資料室と作品箱）
+石ころ/password/もう一度
+石ころ/password/マスターパスワード（8字以上）
+絵日記/text/言葉
+絵日記/textarea/日記を書く
