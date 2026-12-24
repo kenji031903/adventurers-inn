@@ -552,9 +552,9 @@
     //   押した欄が消えていたら、描き直されてできた同じ欄を見つけて、そこへ入り直す（選びは一覧も開き直す）
     function 欄たち(根) { return [].slice.call(根.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select')); }
     function 札は(x) { return [x.tagName, x.type, x.getAttribute('data-f'), x.getAttribute('data-kmh'), x.getAttribute('aria-label'), x.name, x.placeholder].join('|'); }
-    var 押した欄 = null;
+    var 押した欄 = null, 下げている = false; window.addEventListener('mouseup', function () { 下げている = false; }, true);
     window.addEventListener('mousedown', function (e) {
-      var x = 本物(e); 押した欄 = null; if (e.button > 0 || !x || !x.matches || !x.matches('input, textarea, select')) return;
+      var x = 本物(e); 押した欄 = null; 下げている = true; if (e.button > 0 || !x || !x.matches || !x.matches('input, textarea, select')) return;
       var 根 = x.getRootNode(), 札 = 札は(x), 同 = 欄たち(根).filter(function (y) { return 札は(y) === 札; }), 私 = 押した欄 = { x: x, 根: 根, 札: 札, 番: 同.indexOf(x) }; if (私.番 < 0) { 押した欄 = null; return; }
       [0, 60, 200, 500].forEach(function (ms) { setTimeout(function () { 拾う(私); }, ms); }); // 描き直しは、その場のことも、返事を待って少しあとのこともある
     }, true);
@@ -562,7 +562,10 @@
     function 拾う(私) {
       if (押した欄 !== 私 || 私.x.isConnected) return; 押した欄 = null; if (私.根.activeElement && 私.根.activeElement !== document.body && 私.根.activeElement.matches('input, textarea, select')) return; // もう別の欄にいる
       var y = 欄たち(私.根).filter(function (z) { return 札は(z) === 私.札; })[私.番]; if (!y || y.disabled) return;
-      try { y.focus({ preventScroll: true }); if (/^(text|search|url|tel|password|textarea)$/.test(y.type)) y.setSelectionRange(y.value.length, y.value.length); if (!小窓 && y.showPicker && (y.tagName === 'SELECT' || (木札.指か() && /^(date|time)$/.test(y.type)))) y.showPicker(); } catch (e) { }
+      try { y.focus({ preventScroll: true }); if (/^(text|search|url|tel|password|textarea)$/.test(y.type)) y.setSelectionRange(y.value.length, y.value.length); } catch (e) { }
+      if (小窓 || !y.showPicker || !(y.tagName === 'SELECT' || (木札.指か() && /^(date|time)$/.test(y.type)))) return;
+      function 開() { try { if (y.isConnected) y.showPicker(); } catch (e) { console.debug('選ぶ板: 一覧を開き直せない ' + e.name); } }
+      if (下げている) window.addEventListener('mouseup', function () { setTimeout(開, 30); }, { capture: true, once: true }); else setTimeout(開, 30); // 指やボタンを離したあとに開く（押している間に開くと、離した時に閉じる）
     }
     見張る(document);
     return Object.freeze({ 見張る: 見張る, 閉じる: 閉じる, 開いているか: function () { return !!板; }, 確かめる: 確かめる, 字を聞く: 字を聞く, 知らせる: 知らせる });

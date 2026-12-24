@@ -1,8 +1,8 @@
 # 打てない・選べない欄の試し（12-25）。本物の Chrome（パソコン・スマホの形）と、試しのスマホの小窓。結果は枝 erabi-kekka
 name: 欄の試し
-on: { push: { branches: [erabi-tameshi], paths: ['chat-koe/**'] }, workflow_dispatch: {} }
+on: { push: { branches: [erabi-tameshi2], paths: ['chat-koe/**'] }, workflow_dispatch: {} }
 permissions: { contents: write }
-concurrency: { group: erabi, cancel-in-progress: true }
+concurrency: { group: erabi2, cancel-in-progress: true }
 jobs:
   chrome:
     runs-on: ubuntu-latest

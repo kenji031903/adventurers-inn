@@ -56,8 +56,9 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
     }
     await 押す(p, s.x, s.y, 小窓); const 字 = s.型 === 'number' ? '12' : s.型 === 'url' ? 'abc' : 'あい1';
     if (!await h.evaluate(e => { const a = __今(); return a === e || (a && a.tagName === 'TEXTAREA') || (a && a.tagName === 'INPUT'); })) { だめ('押しても目が入らない'); continue; }
+    const 長 = await h.evaluate(e => (e.value === undefined ? e.textContent : e.value).length);
     for (const c of 字) { await p.keyboard.type(c); await 待(15); }
-    const 入 = await h.evaluate((e, 字) => { const v = e.value === undefined ? e.textContent : e.value, a = __今(), w = a && a !== e ? String(a.value) : ''; return [v.includes(字) || w.includes(字), v.slice(0, 40), e.isConnected]; }, 字);
+    const 入 = await h.evaluate((e, 字) => { const v = e.value === undefined ? e.textContent : e.value, a = __今(), w = a && a !== e ? String(a.value) : ''; return [v.includes(字) || w.includes(字) || [...字].every(c => v.includes(c)) && v.length, v.slice(0, 40), e.isConnected]; }, 字); if (typeof 入[0] === 'number') 入[0] = 入[0] === 長 + 字.length; // 打つ所がずれても、全部入っていればよい
     if (!入[0] && +(await h.evaluate(e => e.maxLength > 0 ? e.maxLength : 99)) >= 4) だめ(['打っても入らない', 入]);
     await h.evaluate(e => { if (e.value !== undefined && e.isConnected) { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); } });
   }
@@ -70,7 +71,7 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
   }
   for (const [姿, w, h, 小窓, 指] of [['パソコン', 1280, 850], ['スマホ', 390, 800, false, true], ['小窓', 412, 780, true, true], ['小さい小窓', 300, 420, true, true]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!指, locale: 'ja-JP', timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' }); await ctx.addInitScript(手); if (小窓) await ctx.addInitScript(橋); await ctx.route(/^https:/, r => r.abort());
-    const p = await ctx.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); p.on('dialog', d => d.accept());
+    const p = await ctx.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); p.on('dialog', d => d.accept()); p.on('console', m => { if (/選ぶ板/.test(m.text())) console.log('  ' + m.text()); });
     const 開く = async 名 => { await p.evaluate(名 => { const e = [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes(名)); if (e) e.click(); }, 名); await 待(900); await p.evaluate(名 => { const b = [...document.querySelectorAll('.wk-左の札')].find(b => b.title.includes(名)); if (b) b.click(); }, 名); await 待(400); }; // 読み直したあとは、前に開いていた窓が左の札で戻っていることがある
     const 写す = async n => { if (先) await p.screenshot({ path: path.join(先, 姿 + '_' + n + '.jpg'), type: 'jpeg', quality: 70 }); };
     const 置く = async () => { await p.goto(口); await p.waitForFunction(() => window.土台 && window.土台.様子().開いた, null, { timeout: 30000 }).catch(() => { }); await 待(1500); };

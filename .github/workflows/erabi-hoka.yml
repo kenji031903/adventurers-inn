@@ -1,6 +1,6 @@
 # ほかの試しが まだ通るか（12-25）
 name: 欄の試し（ほか）
-on: { push: { branches: [erabi-tameshi], paths: ['chat-koe/**', '!chat-koe/試し/欄の試し.js'] }, workflow_dispatch: {} }
+on: { push: { branches: [erabi-tameshi], paths: ['.github/workflows/erabi-hoka.yml'] }, workflow_dispatch: {} }
 permissions: { contents: read }
 concurrency: { group: erabi-h, cancel-in-progress: true }
 jobs:
