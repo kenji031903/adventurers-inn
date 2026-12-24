@@ -72,6 +72,21 @@ const 口 = http.createServer((q, r) => { const a = []; q.on('data', c => a.push
     様 = '断り'; await 開(p, '受け渡し箱'); await p.waitForTimeout(1000); await 入れる([await 品(p, 7)]); 見る('受け渡し箱: 断られた物は預からず、わけを言う', await 出た(p, '重すぎる') && await 残り(p) === 0); 様 = 'よい';
     見る('受け渡し箱: 前の中身は消えていない', 箱.some(x => x.id === 'mae1')); 見る('受け渡し箱: 同じ物が2つ無い', new Set(箱.map(x => x.b64 || x.文)).size === 箱.length); await c.close();
   })();
+  if (!組 || 組 === 'デザイン帳') await (async () => {
+    帳 = 始めの帳(); 様 = 'よい'; const c = await 部屋(); let p = await 開く頁(c); await 開(p, 'デザイン帳'); await p.waitForTimeout(1500);
+    const 札 = () => p.evaluate(() => document.querySelector('.品-古い器[data-古い塊="デザイン帳"]').shadowRoot.querySelectorAll('.dz-品').length);
+    const しまう = async (品々, 待) => { const w = p.waitForEvent('filechooser', { timeout: 6000 }); w.catch(() => { }); await p.locator('[data-dz="選ぶ"]').first().click({ timeout: 5000 }); await (await w).setFiles(品々); await p.locator('[data-dz="しまう"]').waitFor({ timeout: 8000 }); if (待) await p.waitForTimeout(待); await p.locator('[data-dz="しまう"]').click({ timeout: 5000 }); };
+    見る('デザイン帳: 前の4枚が出る', await 札() === 4, await 札());
+    await しまう([await 品(p, 1), await 品(p, 2)], 2200); 見る('デザイン帳: 選んで2秒おいてから しまう でも、2枚とも入る', await 出た(p, '2枚しまったよ') && 帳.length === 6 && 帳.slice(0, 2).every(x => x.b64.length > 1000 && x.小.length > 200), 帳.length);
+    await p.waitForTimeout(800); 見る('デザイン帳: 前の4枚と合わせて6枚が並ぶ', await 札() === 6, await 札());
+    様 = '500'; await しまう([await 品(p, 3)]); 見る('デザイン帳: 送れない時は 預かったと言う', await 出た(p, '宿が預かったよ') && await 残り(p) === 1 && 帳.length === 6); 様 = 'よい'; await 今すぐ(p);
+    見る('デザイン帳: 宿が戻ったら、1回だけ届いて 並ぶ', await まで(() => 帳.length === 7) && (await p.waitForTimeout(2500), 帳.length === 7) && await 札() === 7, 帳.length + ' ' + await 札());
+    様 = '返事なし'; const 前回 = 回['デザイン帳/足す']; await しまう([await 品(p, 4)]); await まで(() => 回['デザイン帳/足す'] > 前回); await p.waitForTimeout(1200); 様 = 'よい'; await 今すぐ(p); await p.waitForTimeout(3000);
+    見る('デザイン帳: 返事だけ失われた時は、送り直さない（二重にしない）', 帳.length === 8 && 回['デザイン帳/足す'] === 前回 + 1 && await 残り(p) === 0, 帳.length + ' ' + (回['デザイン帳/足す'] - 前回) + ' 残り' + await 残り(p));
+    // 題が空の ちがう絵を続けて: 取り違えて捨てない
+    様 = '500'; await しまう([await 品(p, 5), await 品(p, 6)]); await 出た(p, '2枚は宿が預かったよ'); 様 = 'よい'; await 今すぐ(p); 見る('デザイン帳: 預かった2枚が どちらも届く', await まで(() => 帳.length === 10, 15000) && (await p.waitForTimeout(1500), 帳.length === 10), 帳.length);
+    見る('デザイン帳: 前の4枚は そのまま・同じ絵が2つ無い', [1, 2, 3, 4].every(i => 帳.some(x => x.id === 'dz' + i)) && new Set(帳.map(x => x.小)).size === 帳.length); await c.close();
+  })();
   見る('画面のまちがいが無い', !誤.length, 誤.join(' | '));
   await b.close(); 鯖.close(); 口.close(); console.log(失 ? '❌ ' + 失 + '件' : '✅ 全部通った'); process.exit(失 ? 1 : 0);
 })().catch(e => { console.log('❌ 止まった', String(e.message).slice(0, 400)); process.exit(1); });
