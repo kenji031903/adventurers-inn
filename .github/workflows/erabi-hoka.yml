@@ -7,7 +7,7 @@ jobs:
   hoka:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { t: [ae90dd2, 4a44166, 53438bc], n: [1, 2] } }
+    strategy: { fail-fast: false, matrix: { t: [ae90dd2, 4a44166], n: [1, 2] } }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "", fetch-depth: 0 }
@@ -15,7 +15,7 @@ jobs:
           sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji pandoc poppler-utils >/dev/null 2>&1; mkdir -p out ../pw && (cd ../pw && npm init -y >/dev/null && npm i --no-save playwright@1.56.0 >/dev/null 2>&1)
           echo "NODE_PATH=$PWD/../pw/node_modules" >> $GITHUB_ENV; echo "CHROMIUM=$(which google-chrome)" >> $GITHUB_ENV
       - run: |
-          set +e; git checkout -q ${{ matrix.t }}; for t in 1 2 3; do echo "== ${{ matrix.t }}"; timeout 400 node chat-koe/試し/メニューの試し.js > /tmp/t.txt 2>\&1; echo "終 $?"; grep -E "❌|✅ 全" /tmp/t.txt | head -12; done > out/ほか_${{ strategy.job-index }}.txt; cat out/ほか_*.txt; true
+          set +e; cp .github/men.py /tmp/men.py; git checkout -q ${{ matrix.t }}; python3 /tmp/men.py; for t in 1 2 3; do echo "== ${{ matrix.t }}"; timeout 400 node chat-koe/試し/メニューの試し.js > /tmp/t.txt 2>\&1; echo "終 $?"; grep -E "❌|✅ 全|^書 |--- 7" /tmp/t.txt | tail -9; done > out/ほか_${{ strategy.job-index }}.txt; cat out/ほか_*.txt; true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "h-${{ strategy.job-index }}", path: out, retention-days: 1 }
