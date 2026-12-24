@@ -4,7 +4,7 @@
 //   版3（12-23 けんじ「名前も入れちゃっていいよ」）: 選んだ人の名前の入った「〇〇さんからLINEが来てるよ」だけは、けんじのパソコンの声のソフトで作ってもらい、この端末に覚える（覚えた声 の塊。AI・記録・話の帳 には渡さない）。文の中身は今までどおり どこにも渡さない。
 //   この塊は 合図を1つも出さず、AI の道も借りない。チャットに貸すのは「一覧の1行」と「面」だけ（チャットは文を受けとらない）。
 // ・スマホ（小窓）は 橋から直に読む。パソコンは 宿の門 /_line から読む（道具.口.LINEの帳。この塊だけが呼べる）。手元には残さず、開くたびに読む。
-土台.塊を登録({ 名前: 'LINEの部屋', 版: 'v4', 道具: ['LINE', '覚えた声', '小窓', '部品', '設定', 'しまう', '口', '泡', '画面', '知らせ', '声', 'マイク'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: 'LINEの部屋', 版: 'v5', 道具: ['LINE', '覚えた声', '小窓', '部品', '設定', 'しまう', '口', '泡', '画面', '知らせ', '声', 'マイク'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 窓 = 道具.小窓, 作る = 部.要;
   var 部屋々 = {}, 文々 = {}, 顔々 = {}, 今の人 = '', 聞き手 = [], もう無い = {};
   var 門 = { から: 0, 針: 0, 中: false, 前: 0, 部屋: {}, わけ: '' };
@@ -146,7 +146,11 @@
   }
   function 片づけ(id) { delete 部屋々[id]; delete 門.部屋[id]; delete 文々[id]; delete 顔々[id]; if (今の人 === id && 戻る先) 戻る先(); 変わった(); 段を描く(); if (今の人 === '選ぶ') 描く(true); }
 
-  function 描く(下へ) {
+  // 開き直したら 読んでいた続きから（チャットと同じ 泡 の 続き）
+  var 続 = 道具.泡.続き({ 列: function () { return 列; }, 鍵: function () { return 今の人; }, 見え: function () { return !!今の人 && 今の人 !== '選ぶ' && 列.clientHeight > 0 && 見ている(); }, しまう: 道具.しまう, 選び: '.li-文[data-id]' });
+  document.addEventListener('visibilitychange', function () { if (!今の人 || 今の人 === '選ぶ') return; if (document.hidden) 続.覚える(); else 続.見え直した(); });
+  window.addEventListener('pagehide', function () { if (今の人 && 今の人 !== '選ぶ') 続.覚える(); });
+  function 描く(下へ, 開く) {
     if (今の人 === '選ぶ') return !下へ && 面.querySelector('.li-声の段') ? undefined : 選ぶを描く();
     var id = 今の人, h = 部屋々[id]; if (!h) return;
     var 下にいる = 下へ || 列.scrollHeight - 列.scrollTop - 列.clientHeight < 80, 前の上 = 列.scrollTop, 前の丈 = 列.scrollHeight;
@@ -158,7 +162,7 @@
     else 作る('p', 'li-断り', 列, 'スマホの通知で読めた文だけが出るよ。写真・スタンプ・自分が LINE で送った文は LINE で見てね。30日たつと消えるよ。');
     L.forEach(function (x) {
       var 日 = 日の字(x.時); if (日 !== 前の日) { 作る('div', 'li-日', 列, 日); 前の日 = 日; }
-      var r = 作る('div', 'li-文', 列); if (x.自) r.setAttribute('data-自', '');
+      var r = 作る('div', 'li-文', 列); r.setAttribute('data-id', String(x.時 || '')); if (x.自) r.setAttribute('data-自', '');
       if (h.組 && !x.自 && x.だれ) 作る('span', 'li-だれ', r, x.だれ);
       var 泡 = 作る('div', 'li-泡', r); if (x.種) { 泡.setAttribute('data-種', x.種); 泡.textContent = x.文; } else 道具.泡.字を置く(泡, x.文);
       作る('time', 'li-時', r, 時分(x.時));
@@ -167,7 +171,7 @@
     if (戻る先) 丸ボ(足, '‹ 戻る', 'li-戻る', 戻る先);
     if (橋がある()) 丸ボ(足, 'LINE で開く・返事する', 'li-開く', function () { 窓.LINEを開く(id); });
     else 作る('span', 'li-足の字', 足, '返事は、スマホの LINE でね');
-    if (下にいる) 列.scrollTop = 列.scrollHeight; else 列.scrollTop = 前の上 + (列.scrollHeight - 前の丈 > 0 && 前の上 < 40 ? 列.scrollHeight - 前の丈 : 0);
+    if (開く) 続.戻す(); else if (下にいる) { if (!続.来た()) 列.scrollTop = 列.scrollHeight; } else 列.scrollTop = 前の上 + (列.scrollHeight - 前の丈 > 0 && 前の上 < 40 ? 列.scrollHeight - 前の丈 : 0);
     if (見ている() && 列.clientHeight > 0 && 下にいる && 読んだ(id)) 聞き手.forEach(function (f) { f(); });
   }
   列.addEventListener('scroll', function () { if (今の人 && 今の人 !== '選ぶ' && 列.scrollHeight - 列.scrollTop - 列.clientHeight < 80 && 見ている() && 読んだ(今の人)) 聞き手.forEach(function (f) { f(); }); }, { passive: true });
@@ -241,8 +245,8 @@
     行: 行, 入口: 入口, 入口がいる: function () { return 橋がある(); },
     名: function (id) { return id === '選ぶ' ? 'LINE の人を選ぶ' : 部屋々[id] ? 部屋々[id].名 : 'LINE'; },
     未読: function () { return Object.keys(部屋々).reduce(function (n, id) { return n + 未読の数(id); }, 0); },
-    見せる: function (id, 戻る) { 今の人 = id; 戻る先 = 戻る || null; 描く(true); if (id !== '選ぶ' && !橋がある() && Date.now() - 門.前 > 20000) 門から(); },
-    しまう: function () { 今の人 = ''; 頭.textContent = 列.textContent = 足.textContent = ''; },
+    見せる: function (id, 戻る) { if (今の人 && 今の人 !== '選ぶ') 続.覚える(); 今の人 = id; 戻る先 = 戻る || null; 描く(true, true); if (id !== '選ぶ' && !橋がある() && Date.now() - 門.前 > 20000) 門から(); },
+    しまう: function () { if (今の人 && 今の人 !== '選ぶ') 続.覚える(); 今の人 = ''; 頭.textContent = 列.textContent = 足.textContent = ''; },
     変わったら: function (f) { if (typeof f === 'function') 聞き手.push(f); }
   }));
 });

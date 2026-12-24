@@ -1,3 +1,4 @@
+// 泡 版34（12-24 けんじ「前回開いてたところを思い出すようにしてほしい。開き直した時、常に最新に飛ばされるとさかのぼらないといけない」）: どの部屋でも使う 続き を1か所に
 // 泡 版31（12-23 けんじ「一枚の立ち絵だけでいい」）: セツナの顔えらびに「正装」を足した（はじめの顔は 元の色 のまま）
 // 泡 版30（12-23）: 🎩・↩・🔊 を時刻の上に縦一列（同じ見た目）
 // 泡 版29（12-23）: けんじの泡に 既読・届いた・送信中 と、届いていない時の「もう一度送る」。だれの部屋でも ここの1か所（出し方の決めは 届き(様)）
@@ -25,7 +26,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v33', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v34', 道具: ['泡', '声', '部品', '掲示板', 'しまう', '小窓'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -373,6 +374,46 @@
     var 始 = false, 針 = setTimeout(始める, 700); function 始める() { if (始) return; 始 = true; clearTimeout(針); ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (n) { 列.removeEventListener(n, 始める, { passive: true }); }); 隙(次); }
     ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (n) { 列.addEventListener(n, 始める, { passive: true }); });
   }
+  // 続き: 部屋ごとに 読んでいた所を覚えて、開き直した時にそこへ戻す（この端末だけ。しまう '読んだ所'）。チャット・雑談・招待・LINE が同じこれを使う
+  //   o = { 列(), 鍵(), 見え(), しまう, 選び? }。覚える形: { 下, id, ずれ, 末 } … id=いちばん上に見えていた泡・ずれ=その泡の頭が列の頭から何px か（長い返事の途中でも同じ行へ）・末=下まで読んでいた時の 最後の泡
+  //   下まで読んでいて、その後に来ていたら「まだ読んでいない1つ目の頭」へ（いちばん下へは飛ばない）。開いてすぐ写しが届くこともあるので、15秒は さわるまで その場を保つ
+  function 続き(o) {
+    var 場 = o.しまう.読む('読んだ所', {}), 選び = o.選び || '.awa[data-id]', 開 = 0, 触 = true, 控え = null, 針 = 0; if (!場 || typeof 場 !== 'object') 場 = {};
+    function 泡々() { return [].slice.call(o.列().querySelectorAll(選び)); }
+    function 下か() { var 列 = o.列(); return 列.scrollHeight - 列.scrollTop - 列.clientHeight < 80; }
+    function 測る() {
+      var 列 = o.列(), L = 泡々(), 頭 = 列.getBoundingClientRect().top; if (!L.length || !列.clientHeight) return null;
+      if (下か()) return { 下: true, id: '', 末: L[L.length - 1].getAttribute('data-id'), 時: Date.now() };
+      var e = L.filter(function (x) { return x.getBoundingClientRect().bottom > 頭 + 4; })[0]; if (!e) return null;
+      return { 下: false, id: e.getAttribute('data-id'), ずれ: Math.round(e.getBoundingClientRect().top - 頭), 時: Date.now() };
+    }
+    function 保つ() { return !触 && Date.now() - 開 < 15000; }
+    function 書く(k, v) { if (!v) return; 場[k] = v; o.しまう.書く('読んだ所', 場); }
+    function 覚える() { if (o.見え()) { if (Date.now() - 開 > 600) { 書く(o.鍵(), 測る()); 控え = null; return; } } if (控え) 書く(控え.鍵, 控え.値); 控え = null; }
+    function 要る() { var p = 場[o.鍵()]; return p ? (p.下 ? p.末 || '' : p.id || '') : ''; }
+    function 戻す() {
+      var 列 = o.列(), p = 場[o.鍵()]; 的 = null; 開 = Date.now(); 触 = false; if (!列.clientHeight) return;
+      var L = 泡々(), 番 = -1, id = 要る(), e = null, 空き = 0; if (id) L.some(function (x, i) { if (x.getAttribute('data-id') === id) { 番 = i; return true; } return false; });
+      if (番 >= 0 && !p.下) { e = L[番]; 空き = p.ずれ == null ? 8 : p.ずれ; }
+      else if (番 >= 0) { e = L.slice(番 + 1).filter(function (x) { return x.getAttribute('data-だれ') !== '自分' && !x.hasAttribute('data-自'); })[0]; 空き = 56; }
+      的 = e ? { e: e, 空き: 空き } : { 底: true }; 置く();
+    }
+    // 開いた直後は 幅や高さが まだ動く（左の板が引っこむ・絵が入る・キーボード）。さわるまでの間は、動いたら同じ所へ置き直す
+    var 的 = null;
+    function 置く() {
+      var 列 = o.列(); if (!的 || !列.clientHeight) return; if (的.e && !的.e.isConnected) { 的 = null; return; }
+      if (的.e) 列.scrollTop += 的.e.getBoundingClientRect().top - 列.getBoundingClientRect().top - 的.空き; else 列.scrollTop = 列.scrollHeight;
+      控え = { 鍵: o.鍵(), 値: 測る() };
+    }
+    var 列0 = o.列(); ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(function (n) { 列0.addEventListener(n, function () { 触 = true; 的 = null; }, { passive: true }); });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(function () { if (保つ()) 置く(); }).observe(列0);
+    列0.addEventListener('scroll', function () { clearTimeout(針); 針 = setTimeout(function () { if (!保つ()) 覚える(); }, 300); }, { passive: true });
+    return { 覚える: 覚える, 戻す: 戻す, 要る: 要る, 触れた: function () { 触 = true; 控え = 的 = null; },
+      // 来た(): 新しい話が来た時、いちばん下へ送ってよいか。見ていない間と 開いてすぐは、下へ送らず 読んでいた続きに置いて true
+      来た: function () { if (o.見え() && !保つ()) return false; var 前 = 開; 戻す(); if (前 && o.見え()) 開 = 前; return true; },
+      // 見え直した: 小窓を開き直した・ほかのアプリから戻った。場所はそのまま、続きを待つ15秒だけ始める
+      見え直した: function () { 的 = null; if (要る()) { 開 = Date.now(); 触 = false; } } };
+  }
   // 版11: 顔の絵を貸す（円卓の会議など。チャットと同じ顔・同じ服）。けんじ は自分で入れた写真（なければ空）
-  道具.泡.預ける(Object.freeze({ 字を置く: 字を置く, 足す: 足す, 上へ足す: 上へ足す, 本の札: 本の札, 読み上げを追う: 読み上げを追う, 追いをやめる: 追いをやめる, 顔の丸: 顔の丸, 顔の絵: function (だれ) { if (だれ === 自分) return 自分の顔(); var f = 顔の服(だれ); return f ? f.絵 : ''; } }));
+  道具.泡.預ける(Object.freeze({ 字を置く: 字を置く, 足す: 足す, 上へ足す: 上へ足す, 続き: 続き, 本の札: 本の札, 読み上げを追う: 読み上げを追う, 追いをやめる: 追いをやめる, 顔の丸: 顔の丸, 顔の絵: function (だれ) { if (だれ === 自分) return 自分の顔(); var f = 顔の服(だれ); return f ? f.絵 : ''; } }));
 });

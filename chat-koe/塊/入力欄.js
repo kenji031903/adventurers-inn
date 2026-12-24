@@ -33,13 +33,16 @@
 // 版2: 📥 ストック（宿の 引き出しに貯める と同じ。1つ4000字まで、20個まで貯めて、まとめて1回で送る）。
 //   送るたびに愛莉が指示書を読み直すので、まとめて1回にすると、その分のトークンが浮く。o.貯める が真のページだけに出る
 // 🎤 は 道具.マイク を「録る形」で借りる（止めるまで全部録って、字にして欄に足す）
+// 版31（12-24 けんじ「入力欄が追いかけてくれないから、ずっと下に入り続けるというか見えない」「カーソルがあってるところに文章が出されるように」）:
+//   ・声の字は、最後に触っていたカーソルの所に入る（チャットだけ いつも最後に足していた）。まだ触っていない欄は いちばん後ろ
+//   ・入った所の行が必ず見える（追う）。欄の中の巻きと、欄をのせた画面の巻きの両方。背の計算のたびに いちばん上へ戻っていたのも直した
 // 版29（12-23 けんじ「押すと赤くは光るんだけど、録音がされない」）: 声が本当に入っている時だけ光が動く。届いていない時は 赤をやめて、欄のそばに わけと「もう一度」を出す（黙って考えている時は 小さな1行だけ）。
 //   もう一度 は、別の聞き方（スマホの文字起こし ⇄ 録って宿で字にする）で始め直す
 // 版28（12-23 けんじ「マイクは同じ機能なのに部品違いがいろんなところにある・絶対いつでも呼び出せるように」）: 声を聞いて字を入れる仕組みは 声を付ける の1つだけに。
 //   チャットの欄もここから借りる（前はチャットだけ別の作りで、スマホの文字起こしはチャットだけ・声のやり直しはほかの欄だけ だった）。ボタンの形は 部品.マイク。
 //   待つ(ms) … 字になり終わるまで待つ口（しまう・送る の前に）。欄が閉じたあとに来た字は ホワイトボード に足して なくさない
 // 版27（12-23）: 作る の口に 横に置く（送るの左に 同じ丸のボタンを足す。円卓の 新しい会議・まとめて）と 返信を外す
-土台.塊を登録({ 名前: '入力欄', 版: 'v30', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す'] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v31', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す'] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -91,7 +94,7 @@
     if (荷) { 枠.insertBefore(荷.選び, 欄); 枠.insertBefore(荷.並び, 欄); }
     var 下書きの鍵 = '下書き-' + String(o.名前 || 'ふつう');
     欄.value = 道具.しまう.読む(下書きの鍵, '') || '';
-    function 高さ() { 欄.style.height = 'auto'; 欄.style.height = Math.min(欄.scrollHeight, Math.round(window.innerHeight * 0.4)) + 'px';  写を見せる(); }
+    function 高さ() { var 上 = 欄.scrollTop; 欄.style.height = 'auto'; 欄.style.height = Math.min(欄.scrollHeight, Math.round(window.innerHeight * 0.4)) + 'px'; if (欄.scrollTop !== 上) 欄.scrollTop = 上; 写を見せる(); }
     function 写を見せる() { 写.hidden = !欄.value.trim(); }
     欄.addEventListener('input', function () { 高さ(); 道具.しまう.書く(下書きの鍵, 欄.value); 写を見せる(); });
     写を見せる();
@@ -137,7 +140,7 @@
     }
     // 🎤 はどの欄とも同じ 声を付ける（この下）。ここは 灰色の字の置き場と、様子の字だけ
     function 状を描く() { if (!送り待ち && !声.忙しいか()) 仮の最後 = ''; if (!送り待ち) 状.textContent = 声.録ってるか() ? '🔴 録ってるよ' : 声.忙しいか() ? '字にしてるよ…' : ''; }
-    var 声 = 声を付ける(欄, マ, { 仮: 仮, 仮を見せる: 仮を見せる, 末尾に: true, 変わった: function () { if (声) 状を描く(); } });
+    var 声 = 声を付ける(欄, マ, { 仮: 仮, 仮を見せる: 仮を見せる, 変わった: function () { if (声) 状を描く(); } });
     高さ();
     return { 欄: 欄, 送る: function () { 送る(); }, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { 声.捨てる(); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); }, 返信を外す: function () { if (話題の種 === '返信') 話題を付ける(''); }, 横に置く: 横に置く };
   }
@@ -424,11 +427,40 @@
   // 声を付ける（版16 12-19「メモとホワイトボードにも宿のマイク。話してるそばから灰色の字、止めると字に」・版28 で宿じゅうの 🎤 がこれ1つに）
   //   声を付ける(欄, ボタン, o?) → { 押す(), 止める(), 捨てる(), 録ってるか(), 忙しいか(), 待つ(ms) }。ボタンは 部品.マイク（無しでもよい）。押す() で録りはじめ・もう一度で止める
   //   スマホの文字起こし（小窓は Android・Chrome は Google の聞きとり）があれば先に使う。黙っても止まらず ■ まで聞く。無い時は 録って 宿の聞きとり で字にする
-  //   o.仮 灰色の字の置き場（なければ欄のすぐ下に作る）・o.仮を見せる(字, 秒) 見せ方・o.末尾に いつも文の終わりに足す（なければカーソルの所）・o.入った(欄)・o.変わった() 録る／止まる／字になるたび
+  //   o.仮 灰色の字の置き場（なければ欄のすぐ下に作る）・o.仮を見せる(字, 秒) 見せ方・（前の版の o.末尾に は無くした）（なければカーソルの所）・o.入った(欄)・o.変わった() 録る／止まる／字になるたび
   var 控えの受け手たち = []; // 控えの声が字になった時、待っている欄に渡す（受け手は塊に1つしか置けないので、欄ごとの分はここに並べる）
   if (道具.マイク.控えの受け手) 道具.マイク.控えの受け手(function (x, 文) { return 控えの受け手たち.some(function (f) { return f(x, 文); }); });
+  // カーソルの行を見せる: 欄の中を巻き、それでも画面の外なら 欄をのせた箱も巻く（ほかの所を読んでいる時に引っぱらないよう、箱を巻くのは欄に目がある時だけ）
+  var 写し身 = null;
+  function 行の所(欄) { // カーソルの行の上端（欄の中身の頭からの px）と行の高さ
+    var c = getComputedStyle(欄), 行 = parseFloat(c.lineHeight) || parseFloat(c.fontSize) * 1.45, 位 = 欄.selectionEnd, v = 欄.value;
+    if (欄.tagName !== 'TEXTAREA') return null;
+    if (位 >= v.length) return { 上: 欄.scrollHeight - parseFloat(c.paddingBottom || 0) - 行, 行: 行 };
+    if (!写し身) { 写し身 = document.createElement('div'); 写し身.setAttribute('aria-hidden', 'true'); }
+    ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textIndent', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'tabSize', 'wordSpacing'].forEach(function (k) { 写し身.style[k] = c[k]; });
+    写し身.style.cssText += ';position:absolute;visibility:hidden;left:-9999px;top:0;height:auto;border:0;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:break-word;word-break:' + c.wordBreak + ';width:' + 欄.clientWidth + 'px';
+    写し身.textContent = v.slice(0, 位); var 印 = document.createElement('span'); 印.textContent = v.slice(位, 位 + 1) || '.'; 写し身.appendChild(印); document.body.appendChild(写し身);
+    var 上 = 印.offsetTop; 写し身.remove(); return { 上: 上, 行: 行 };
+  }
+  function 追う(欄) {
+    try {
+      if (!欄.clientHeight) return;
+      if (欄.tagName !== 'TEXTAREA') { if (欄.selectionEnd >= 欄.value.length) 欄.scrollLeft = 欄.scrollWidth; return; }
+      var p = 行の所(欄); if (!p) return;
+      if (欄.selectionEnd >= 欄.value.length) 欄.scrollTop = 欄.scrollHeight;
+      else if (p.上 + p.行 + 4 > 欄.scrollTop + 欄.clientHeight) 欄.scrollTop = p.上 + p.行 + 4 - 欄.clientHeight;
+      else if (p.上 - 2 < 欄.scrollTop) 欄.scrollTop = Math.max(0, p.上 - 2);
+      var 根 = 欄.getRootNode ? 欄.getRootNode() : document; if (根.activeElement !== 欄) return;
+      for (var e = 欄.parentNode || null; e; e = e.parentNode || e.host) {
+        if (e.nodeType !== 1 || !/(auto|scroll)/.test(getComputedStyle(e).overflowY) || e.scrollHeight <= e.clientHeight) continue;
+        var 下 = 欄.getBoundingClientRect().top + 欄.clientTop + p.上 - 欄.scrollTop + p.行, q = e.getBoundingClientRect(), v = window.visualViewport, 底 = Math.min(q.bottom, v ? v.offsetTop + v.height : window.innerHeight);
+        if (下 + 6 > 底) e.scrollTop += 下 + 6 - 底; else if (下 - p.行 - 6 < q.top) e.scrollTop -= q.top - (下 - p.行 - 6);
+      }
+    } catch (x) { }
+  }
   function 声を付ける(欄, ボ, o) {
-    o = o || {}; var 今 = null, 待ち = 0, 開け中 = 0, 待ち人 = [], 仮の今 = '', 道 = '', 光針 = 0;
+    o = o || {}; var 今 = null, 待ち = 0, 開け中 = 0, 待ち人 = [], 仮の今 = '', 道 = '', 光針 = 0, 触った = false;
+    欄.addEventListener('focus', function () { 触った = true; }); try { if ((欄.getRootNode ? 欄.getRootNode() : document).activeElement === 欄) 触った = true; } catch (e) { }
     var 仮 = o.仮 || document.createElement('div');
     if (!o.仮) { 仮.className = '土台-仮 土台-欄の仮'; 仮.hidden = true; if (欄.parentNode) 欄.parentNode.insertBefore(仮, 欄.nextSibling); }
     function 忙しいか() { return !!今 || 待ち > 0; }
@@ -457,12 +489,12 @@
     function 入れる(文) {
       if (!文) return;
       if (!欄.isConnected) { 道具.掲示板.出す(道具.合図.メモに足す, { 文: 文 }); 道具.知らせ.出す('🎤 欄が閉じていたから、話した字は 📝 ホワイトボード に入れておいたよ'); return; }
-      var 根 = 欄.getRootNode ? 欄.getRootNode() : document, v = 欄.value, 位 = !o.末尾に && typeof 欄.selectionStart === 'number' && (document.activeElement === 欄 || 根.activeElement === 欄) ? 欄.selectionStart : v.length;
+      var v = 欄.value, 位 = 触った && typeof 欄.selectionEnd === 'number' ? 欄.selectionEnd : v.length; // 目が離れていても、最後のカーソルの所に入れる。選んだ字は消さずに、そのうしろへ
       var 前 = v.slice(0, 位), 間 = /[A-Za-z0-9]$/.test(前) && /^[A-Za-z0-9]/.test(文) ? ' ' : ''; // 日本語どうしは空けない
       欄.value = 前 + 間 + 文 + v.slice(位);
       try { var k = (前 + 間 + 文).length; 欄.setSelectionRange(k, k); } catch (e) { }
       try { 欄.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { }
-      if (typeof o.入った === 'function') try { o.入った(欄); } catch (e) { }
+      追う(欄); if (typeof o.入った === 'function') try { o.入った(欄); } catch (e) { }
     }
     function 止める(捨てる) { var m = 今; 今 = null; 開け中 = 0; if (m) try { m.止める(!捨てる); } catch (e) { } if (捨てる) 仮を見せる(''); 見た目(); }
     // 版18（12-21 ケンジ「混んでいて字にできないとき、話したのが徒労に終わる」）: 字にできなかった片の音は手もとに残す。
@@ -540,5 +572,5 @@
       待つ: function (ms) { return new Promise(function (ok) { if (!忙しいか()) return ok(true); var 針 = setTimeout(function () { ok(false); }, ms || 12000); 待ち人.push(function () { clearTimeout(針); ok(true); }); }); }
     };
   }
-  道具.入力.預ける(Object.freeze({ 版: 'v29', 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
+  道具.入力.預ける(Object.freeze({ 版: 'v31', 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
 });
