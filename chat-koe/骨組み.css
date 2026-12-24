@@ -2070,7 +2070,16 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .ur-絞{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 8px;border:1px solid var(--枠);border-radius:20px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .ur-絞[aria-pressed="true"]{background:var(--差し色);border-color:var(--差し色);color:var(--差し色の上の字);font-weight:700}
 .ur-絞の数{min-width:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#b3372b;color:#fff;font-size:11.5px;line-height:18px;font-weight:700;text-align:center}
-.ur-案内.ur-残り{margin:2px 2px 4px}
+.ur-案内.ur-残り{display:block;min-height:40px;margin:0 2px 2px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+/* 12-24 🧪 確かめ: まだの試しだけの面 */
+.ch-一覧頭:has(>.ch-確かめ){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ch-確かめ{flex:0 0 auto;min-height:44px;margin:-10px -4px -4px 0;padding:0 12px;border:1px dashed #b98a45;border-radius:22px;background:#fbe0b8;color:#5e3700;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}.ch-確かめ[hidden]{display:none}
+.ur-確の頭{display:flex;align-items:baseline;gap:10px;margin:2px 2px 6px}.ur-確の数{font-size:20px}
+.ur-確の段の頭{display:flex;align-items:center;min-height:44px;margin:8px 2px 0;font-size:15px}
+.ur-確{margin:0 0 10px;padding:10px 12px;border:1px solid var(--枠);border-radius:12px;background:#0000000a}.ur-確[data-印="1"],.ur-確[data-印="3"]{border-color:#2f7a43}.ur-確[data-印="2"]{border-color:#a33a24}
+.ur-確の題{display:block;width:100%;min-height:28px;margin:0 0 2px;padding:0;border:0;background:none;color:var(--薄い文字,#8a6f50);font:inherit;font-size:13px;line-height:1.5;text-align:left;overflow-wrap:anywhere}button.ur-確の題{cursor:pointer}
+.ur-選{min-height:44px;font-size:15px}.ur-選[aria-pressed="true"]{background:#2f7a43;border-color:#2f7a43;color:#fff}
+.ur-確の戸{display:block;width:100%;min-height:48px;margin:10px 0 8px;padding:0 12px;border:1px solid var(--枠);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .ur-類{display:inline-block;margin:0 6px 0 0;padding:0 6px;border-radius:5px;background:#e9e2d6;color:#4a3a24;font-size:11.5px;line-height:19px;font-weight:700;white-space:nowrap;vertical-align:2px}
 .ur-類[data-種類="ノーツ"]{background:#fbe0b8;color:#5e3700}.ur-類[data-種類="よその板"]{background:#d3e8dc;color:#1d4a34}.ur-類[data-種類="ニュース"]{background:#d6e3f4;color:#1f3f66}
 .ur-類[data-種類="お外様"]{background:#f6d6dc;color:#7a2438}
