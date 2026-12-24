@@ -2,12 +2,12 @@
 name: 欄の試し（ほか）
 on: { push: { branches: [erabi-tameshi], paths: ['.github/workflows/erabi-hoka.yml'] }, workflow_dispatch: {} }
 permissions: { contents: read }
-concurrency: { group: erabi-h, cancel-in-progress: true }
+concurrency: { group: erabi-h2, cancel-in-progress: true }
 jobs:
   hoka:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { t: ["芯 390", "1280 しまう", "切 声 息", "相手 まぜ はやさ", "頼 束", "書出 席", "作る"] } }
+    strategy: { fail-fast: false, matrix: { t: ["相手", "まぜ", "はやさ"] } }
     steps:
       - uses: actions/checkout@v4
       - run: |
