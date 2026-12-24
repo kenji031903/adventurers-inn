@@ -9,7 +9,7 @@ tap() { local q; q=$(xy "$1" "$2"); sleep 0.5; q=$(xy "$1" "$2"); [ "$q" = な�
 J() { cdp "(function(){$F $1})()"; }
 ita() { J "var b=document.querySelector('.土台-選ぶ板');return b?'宿の板が出た':'板なし'"; }
 mado() { adb shell dumpsys window windows | grep -E 'Window #[0-9]+ Window' | grep -c "$P" | tr -d '\r'; }
-hiraku() { cdp "(function(){var e=[].slice.call(document.querySelectorAll('.土台-メニューの品')).find(function(e){return e.textContent.indexOf('$1')>=0});if(e)e.click();return !!e})()" >/dev/null; sleep 4; }
+hiraku() { cdp "(function(){var h=[].slice.call(document.querySelectorAll('.wk-左の札')).find(function(b){return b.title.indexOf('$1')>=0});if(h){h.click();return '札'}var e=[].slice.call(document.querySelectorAll('.土台-メニューの品')).find(function(e){return e.textContent.indexOf('$1')>=0});if(e)e.click();return !!e})()" >/dev/null; sleep 4; }
 naka() { # $1 = 名札
   hiraku 100の目標; tap '[data-act=name]' '' 1.5; sha $1_1_開いた
   local a=$(mado); tap '[data-f=due]' '' 2; say "$1 日付を押す: $(ita) ・窓の数 $a → $(mado)"; sha $1_2_日付
@@ -28,7 +28,7 @@ for K in ${1:-前 今}; do
   pkill -f inn-server.mjs; [ $K = 前 ] && S=../mae/.github/inn-server.mjs || S=.github/inn-server.mjs; node --no-warnings $S 8788 >/dev/null 2>&1 & sleep 1
   adb shell pm clear $P >/dev/null; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell pm grant $P android.permission.RECORD_AUDIO
   hajime; say "==== $K まるごと: $(cdp "[innerWidth,innerHeight,devicePixelRatio,!!window.YadoKomado,document.documentElement.hasAttribute('data-小窓'),window.土台&&土台.版,navigator.userAgent.match(/Chrome.[0-9.]+/)[0]].join(' ')")"
-  UE=$(cdp 'Math.round(screen.height*devicePixelRatio-innerHeight*devicePixelRatio)' | tr -d '"'); H=$(adb shell wm size | grep -oE '[0-9]+$' | tail -1); I=$(cdp 'Math.round(innerHeight*devicePixelRatio)' | tr -d '"'); UE=$((H-I)); say "頁の上の空き $UE"; sha ${K}_まる_0; naka ${K}_まる; UE=0
+  UE=$(cdp 'Math.round(screen.height*devicePixelRatio-innerHeight*devicePixelRatio)' | tr -d '"'); H=$(adb shell wm size | grep -oE '[0-9]+$' | tail -1); I=$(cdp 'Math.round(innerHeight*devicePixelRatio)' | tr -d '"'); UE=$((H-I)); say "頁の上の空き $UE"; [ -n "$MARU" ] && { sha ${K}_まる_0; naka ${K}_まる; }; UE=0
   adb shell input keyevent KEYCODE_HOME; sleep 5; hajime; adb shell input keyevent KEYCODE_HOME; sleep 5
   for k in 1 2 3; do L=$(adb logcat -d | grep KOMADO_MASCOT | tail -1 | awk '{print $(NF-1), $NF}'); adb shell input tap $L; sleep 4; cdp "String(!document.querySelector('.土台-メニュー').hidden)" | grep -q true && break; done; say "マスコット $L"; sha ${K}_浮_0
   say "==== $K 浮いた小窓: $(cdp "[innerWidth,innerHeight,devicePixelRatio,document.documentElement.hasAttribute('data-小窓'),document.documentElement.hasAttribute('data-話す')].join(' ')")"
