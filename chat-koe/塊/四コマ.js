@@ -116,8 +116,9 @@
   function 家具(t) { return Object.keys(小物).filter(function (k) { return String(t || '').indexOf(k) >= 0; }).slice(0, 1).map(function (k) { return 小物[k]; }); }
   // ── 1コマ。構図（塊/構図.js の引き出し）が、人の場所・背景・吹き出しの帯を持っている。家具の話（椅子・棚など）だけは、家具のとなりに立つ
   var 家具つき = { 1: { 割: function (i) { return [i === 2 ? 構.左帯(0.03, 0.40, [0.455, 0.62], 0.35, 'c') : 構.右帯(0.60, 0.97, [0.565, 0.62], 0.35)]; }, 描: function (P, 物, i) { 構.景(P, 1.3, [i === 2 ? 0.7 : 0.4, 0.5]); 置く(P, 物, i === 2 ? 0.88 : 0.15, 22); 構.人(P, P.役[0], { x: i === 2 ? 0.60 : 0.44, 上: 0.03, 大: 222, 向: i === 2 ? -1 : 1 }); } },
-    2: { 割: function () { return 構.々.並び.割; }, 描: function (P, 物) { 構.景(P, 1.3, [0.5, 0.5]); 置く(P, 物, 0.5, 30); 構.人(P, P.役[1], { x: 0.365, 上: 0.03, 大: 218, 向: 1 }); 構.人(P, P.役[0], { x: 0.635, 上: 0.03, 大: 218, 向: -1 }); } } };
-  function 置く(P, 物, fx, 上げ) { var g = P.g; g.save(); g.translate(P.x + P.w * fx, P.y + P.h - 上げ); g.scale(1.12, 1.12); g.lineJoin = g.lineCap = 'round'; 物(g); g.restore(); }
+    2: { 割: function () { return 構.々.並び.割; }, 描: function (P, 物) { var 絵 = 背景.絵か(), 離 = 絵 ? 0.052 : 0, 上 = 絵 ? 0.17 : 0.03, 大 = 絵 ? 184 : 218; 構.景(P, 1.3, [0.5, 0.5]); 置く(P, 物, 0.5, 絵 ? 44 : 30, 絵 ? 0.86 : 1); 構.人(P, P.役[1], { x: 0.365 - 離, 上: 上, 大: 大, 向: 1 }); 構.人(P, P.役[0], { x: 0.635 + 離, 上: 上, 大: 大, 向: -1 }); } } };
+  function 置く(P, 物, fx, 上げ, 倍) { // 家具は 2人のうしろの床にある大きさ。背景の絵の時は、髪で隠れないように 2人を離す
+    var g = P.g; g.save(); g.translate(P.x + P.w * fx, P.y + P.h - 上げ); g.scale(1.12 * (倍 || 1), 1.12 * (倍 || 1)); g.lineJoin = g.lineCap = 'round'; 物(g); g.restore(); }
   function 帯々(k, i, 名) { if (k.割) return k.割; var 物 = 名 === '家具' && 家具(k.絵)[0]; return 物 ? 家具つき[Math.min(2, k.言.length)].割(i) : 構.々[名].割; }
   function 帯の幅(q, w) { return (q.帯[1] - q.帯[0]) * w; }
   function コマを描く(g, 本, i, x, y, w, h) {
