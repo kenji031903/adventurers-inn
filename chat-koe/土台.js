@@ -434,7 +434,7 @@
     function ボ(親, 字, f, 濃) { var b = 要('button', '選板-ボ', 親, 字); b.type = 'button'; if (濃) b.setAttribute('data-今', ''); b.onclick = f; return b; }
     function 本物(e) { var p = e.composedPath ? e.composedPath()[0] : e.target; return p && p.closest ? p : e.target; }
     function 欄は(e) { var p = 本物(e); return p && p.closest ? p.closest(的) : null; }
-    function 使えない(x) { return !x || x.disabled || x.readOnly || x.multiple || +x.size > 1; }
+    function 使えない(x) { return !x || x.disabled || x.readOnly || x.multiple || (x.tagName === 'SELECT' && x.size > 1); }
     function 閉じる() { if (!板) return false; var f = やめた; やめた = null; 板.remove(); 板 = null; document.removeEventListener('keydown', 鍵, true); if (f) f(); return true; }
     function 鍵(e) { if (e.key === 'Escape' && 板) { e.preventDefault(); e.stopPropagation(); 閉じる(); } }
     function 出す(題, 種) {

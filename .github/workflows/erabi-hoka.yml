@@ -1,0 +1,20 @@
+# ほかの試しが まだ通るか（12-25）
+name: 欄の試し（ほか）
+on: { push: { branches: [erabi-tameshi], paths: ['chat-koe/**', '!chat-koe/試し/欄の試し.js'] }, workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: erabi-h, cancel-in-progress: true }
+jobs:
+  hoka:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { t: ["通し 開くか 線 重なり", "古い道具 メニュー 株 発信", "文書 note マイク", "保存 アプリの知らせ 石ころ 節電"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji >/dev/null 2>&1; mkdir -p out ../pw && (cd ../pw && npm init -y >/dev/null && npm i --no-save playwright@1.56.0 >/dev/null 2>&1)
+          echo "NODE_PATH=$PWD/../pw/node_modules" >> $GITHUB_ENV; echo "CHROMIUM=$(which google-chrome)" >> $GITHUB_ENV
+      - run: |
+          set +e; for t in ${{ matrix.t }}; do f=chat-koe/試し/${t}の試し.js; [ -f $f ] || continue; echo "== $t"; timeout 400 node $f > /tmp/t.txt 2>&1; echo "終 $?"; grep -E '❌|✅ 全|Error' /tmp/t.txt | head -12; done > out/ほか_${{ strategy.job-index }}.txt; cat out/ほか_*.txt; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "h-${{ strategy.job-index }}", path: out, retention-days: 1 }

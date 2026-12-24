@@ -16,7 +16,7 @@ const 手 = () => { // 影の箱の中まで見る手
   window.__名 = e => (e.getAttribute('data-f') || e.getAttribute('aria-label') || e.placeholder || e.name || (e.labels && e.labels[0] && e.labels[0].textContent) || e.className || '?').trim().slice(0, 24);
 };
 const 欄の字 = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=button]):not([type=submit]):not([type=hidden]), textarea, [contenteditable=true], select';
-const 待 = ms => new Promise(f => setTimeout(f, ms));
+let 日付の字 = '20310827'; const 待 = ms => new Promise(f => setTimeout(f, ms));
 // メニューの品 → そこから欄が出るまで押す物（影の箱の中も。字か [属] で）
 const 奥 = {
   '100の目標': [['[data-act=name]'], ['[data-act=addopen]'], ['[data-act=gear]']],
@@ -26,6 +26,7 @@ const 奥 = {
 async function 押す(p, x, y, 指) { if (指) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await 待(140); }
 async function 所(h) { await h.evaluate(e => e.scrollIntoView({ block: 'center', inline: 'nearest' })); await 待(60); return h.evaluate(e => { const r = e.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 60), y = r.top + Math.min(r.height / 2, 40), t = __上(x, y); return { x, y, 当: !!t && (t === e || e.contains(t)), 上: t ? t.tagName + '.' + t.className : '', 型: e.tagName === 'SELECT' ? 'select' : e.type || 'ce', 名: __名(e), 使: !e.disabled && !e.readOnly, 生: e.isConnected }; }); }
 async function 欄を見る(p, 頁, 姿, 済, 小窓) { const 指か = 姿 !== 'パソコン';
+  await p.evaluate(() => { const 地 = document.querySelector('.部-選びの地'); if (地) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } if (document.querySelector('.部-選びの地')) { document.querySelectorAll('.部-選びの地,.部-選び').forEach(e => e.remove()); } }); // 「何を作る？」の札が前に出ていたら しまう
   const hs = await p.evaluateHandle(s => __見え(s), 欄の字), n = await hs.evaluate(a => a.length);
   for (let i = 0; i < n; i++) {
     const h = await hs.evaluateHandle((a, i) => a[i], i); if (!await h.evaluate(e => e.isConnected)) continue;
@@ -41,7 +42,7 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
       } else {
         if (指か) continue; // スマホの Chrome は端末の板が出る（ここでは見えない）
         const 前 = await h.evaluate(e => e.value); await 押す(p, s.x - Math.min(40, s.x / 4), s.y); await h.evaluate(e => { if (__今() !== e) e.focus(); });
-        const 字 = s.型 === 'date' ? '20310827' : '0713'; for (const c of 字) { await p.keyboard.type(c); await 待(25); }
+        const 字 = s.型 === 'date' ? 日付の字 : '0713'; for (const c of 字) { await p.keyboard.type(c); await 待(25); }
         const v = await h.evaluate(e => [e.value, e.isConnected, __今() === e]); if (!/2031|07:13|08-27|31/.test(v[0]) || !v[1] || !v[2]) だめ(['打っても入らない', 前, v]);
         await p.keyboard.press('Escape'); await h.evaluate((e, 前) => { e.value = 前; }, 前);
       }
@@ -57,7 +58,10 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
 }
 (async () => {
   await new Promise(r => 鯖.listen(0, r)); const 口 = 'http://localhost:' + 鯖.address().port + '/chat-koe/';
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox', '--lang=ja'], env: Object.assign({}, process.env, { LANGUAGE: 'ja', LANG: 'ja_JP.UTF-8' }) });
+  { // 日付の欄の並び（年月日か 月日年か）は 機械の言葉で変わるので、先に見る
+    const p = await (await b.newContext({ locale: 'ja-JP' })).newPage(); await p.setContent('<input type=date max=9999-12-31 autofocus>'); await p.focus('input'); await p.keyboard.type('20310827', { delay: 20 }); if (await p.inputValue('input') !== '2031-08-27') 日付の字 = '08272031'; console.log('日付の打ち方 ' + 日付の字); await p.context().close();
+  }
   for (const [姿, w, h, 小窓, 指] of [['パソコン', 1280, 850], ['スマホ', 390, 800, false, true], ['小窓', 412, 780, true, true], ['小さい小窓', 300, 420, true, true]].filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!指, locale: 'ja-JP', timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' }); await ctx.addInitScript(手); if (小窓) await ctx.addInitScript(橋); await ctx.route(/^https:/, r => r.abort());
     const p = await ctx.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); p.on('dialog', d => d.accept());
@@ -68,7 +72,7 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
     await 置く();
     // ---- 100の目標
     await 開く('100の目標'); await p.waitForFunction(() => window.__見え('[data-act=name]').length > 3, null, { timeout: 15000 }).catch(() => { });
-    const 名h = await さわる('[data-act=name]'), 目 = await p.evaluate(() => { const r = __見え('.gl-row')[0]; return r && __見え('.gl-det')[0] ? __見え('.gl-det')[0].closest('.gl-row').getAttribute('data-id') : ''; }); 見る(姿 + ' 100の目標: 1つ開く', !!目, 目);
+    const 名h = await さわる('[data-act=name]'), 目 = await p.evaluate(() => { const r = __見え('.gl-row')[0]; return r && __見え('.gl-det')[0] ? __見え('.gl-det')[0].closest('.gl-row').getAttribute('data-id') : ''; }); 見る(姿 + ' 100の目標: 1つ開く', !!目, 目); if (!目) { await 写す('目標0_開かない'); await p.evaluate(() => { const n = __深('[data-act=name]')[0]; if (n) n.click(); }); await 待(400); }
     await 写す('目標1_開いた');
     if (小窓) {
       await さわる('[data-f=due]'); const 出 = await p.evaluate(() => !!document.querySelector('.土台-選ぶ板')); 見る(姿 + ' 100の目標: 日付を押すと板が出る', 出);
@@ -76,14 +80,14 @@ await p.evaluate(() => { window.__止 = null; window.addEventListener('mousedown
         await 写す('目標2_日付の板'); await さわる('.選板-月 .選板-ボ', '年'); await 写す('目標3_年'); await さわる('.選板-表 .選板-ボ', '^2031年'); await 写す('目標4_月'); await さわる('.選板-表 .選板-ボ', '^8月'); await さわる('.選板-表 .選板-ボ', '^27$');
       }
     } else if (姿 === 'パソコン') {
-      const h = await さわる('[data-f=due]'), 箱 = await h.boundingBox(); await p.mouse.click(箱.x + 14, 箱.y + 箱.height / 2); for (const c of '20310827') { await p.keyboard.type(c); await 待(60); }
+      const h = await さわる('[data-f=due]'), 箱 = await h.boundingBox(); await p.mouse.click(箱.x + 14, 箱.y + 箱.height / 2); for (const c of 日付の字) { await p.keyboard.type(c); await 待(60); }
       await 写す('目標2_打った'); await さわる('[data-f=memo]'); for (const c of 'めも1') { await p.keyboard.type(c); await 待(30); } 見る(姿 + ' 100の目標: 日付を打ったあと、押したメモに続けて打てる', await p.evaluate(() => (__見え('[data-f=memo]')[0] || {}).value === 'めも1'), await p.evaluate(() => (__見え('[data-f=memo]')[0] || {}).value));
       const 名 = await さわる('[data-f=name]'); if (名) { await p.keyboard.press('End'); await p.keyboard.type('改'); await さわる('[data-f=why]'); await p.keyboard.press('End'); await p.keyboard.type('だから'); 見る(姿 + ' 100の目標: 名前を直して、すぐ理由の欄に打てる', await p.evaluate(() => /だから/.test((__見え('[data-f=why]')[0] || {}).value) && /改/.test((__見え('[data-f=name]')[0] || {}).value))); }
     }
     if (姿 !== 'スマホ') {
       const 今 = () => p.evaluate(() => (__見え('[data-f=due]')[0] || {}).value); 見る(姿 + ' 100の目標: 選んだ日付が入る', await 今() === '2031-08-27', await 今());
       await 置く(); await 開く('100の目標'); await p.waitForFunction(() => window.__見え('[data-act=name]').length > 3, null, { timeout: 15000 }).catch(() => { });
-      await p.evaluate(id => { const n = __深('.gl-row[data-id="' + id + '"] [data-act=name]')[0]; n.click(); }, 目); await 待(400); 見る(姿 + ' 100の目標: 読み直しても残る', await 今() === '2031-08-27', await 今());
+      await p.evaluate(id => { const n = __深('.gl-row[data-id="' + id + '"] [data-act=name]')[0]; n.click(); }, 目); await 待(400); 見る(姿 + ' 100の目標: 読み直しても残る', await 今() === '2031-08-27', await 今()); await 写す('目標7_読み直した');
     }
     if (小窓) {
       await さわる('[data-f=sort]'); 見る(姿 + ' 100の目標: 並べ替えの一覧が出る', await p.evaluate(() => document.querySelectorAll('.選板-列 .選板-ボ').length === 6)); await 写す('目標5_並べ替え'); await さわる('.選板-列 .選板-ボ', '名前順'); 見る(姿 + ' 100の目標: 並べ替えが効く', await p.evaluate(() => (__見え('[data-f=sort]')[0] || {}).value === 'name'));
