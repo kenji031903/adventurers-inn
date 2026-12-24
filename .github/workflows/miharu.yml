@@ -17,5 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
       - run: bash mimawari/youi.sh
+        timeout-minutes: 8
+        continue-on-error: true
       - run: node mimawari/miharu.mjs
+        timeout-minutes: 15
         continue-on-error: true

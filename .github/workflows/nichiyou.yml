@@ -14,7 +14,9 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
-      - run: bash mimawari/youi.sh 字
+      - run: bash mimawari/youi.sh 全部
+        timeout-minutes: 30
+        continue-on-error: true
       - run: node mimawari/nichiyou.mjs --出す "$RUNNER_TEMP/kekka.json"
         continue-on-error: true
         env: { ZENTAI_FUN: '200' }
