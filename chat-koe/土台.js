@@ -18,7 +18,7 @@
  */
 (function () {
   'use strict';
-  var 版 = 'v111'; // v111: マイクに イヤホンの耳（小窓 v3.5 から、ワイヤレスイヤホンのマイクへ替える）・聞きとりの あやしい・開く前に止めた時の片づけ。 v110（12-24）: 端末でのつまずき（配線のまちがい・止まった所）を 1種1回だけ門へ知らせ、毎朝の見まわりが読む。 v109（12-24）: スマホの文字起こしが黙ってしまった時は、宿が自分で聞き直す。灰色のまま消えていた字も入れる。 v108（12-24）: ランタンが 窓のボタンや字の上に乗る時は 空いている高さへよける（1度でも引いて置いた所は変えない）。 v107（12-24）: 線の中を 宿（Google）への くり返しの聞きものも通す（写し・お知らせ・質問・暮らしの台本）。 v106（12-24 けんじ「宿全体を見てみて」）: わけの言葉（つながらない・枠切れ・時間切れ・不調を ふつうの言葉に、宿じゅうで1か所）。端末の覚える場所がいっぱいの時に、読み直せる写しを空けて しまい直す。 v105（12-24 けんじ「門を通るときって、なるべく一回のほうがいいのかな」）: 線（門の倉と1本でつなぎっぱなし。話・手紙・メーター・決めの揃え は みんなその中を通り、変わった時は倉から知らせが来る）。さわっていない間は見回りをのばす。 v104（12-24 朝 けんじ「読み込みをとにかく極力早く」）: 一度読んだ字を端末にずっと置く 奥の棚（しまう.奥を読む・奥へ）。 v103（12-24）: 覚えた声 に 音（鳴らさずに借りる。秘密の部屋のささやき）。 v102（12-23 夜 けんじ「重さと速さ。徹底的に」）: 板を開く時の並べ直しを1回に。部品の住所は 宿の住所(f)（変わった部品だけ読み直す）。 v101: 小窓 に 指紋（石ころ。小窓アプリの指紋を借りる）。 v100: 歩み（右へ払うと戻る・左へ払うと進む。宿の画面ぜんぶ・順は1か所）。ページの 場所 {今, へ}。タブを払う動きは外した。 v99: 品 覚えた声（決まった言い方を その子の声で1回だけ作って覚える）。 v98: 軽く を 節電 の塊にも（data-ひかえめ は 効いている物の名）。 v97: 左の板に グループ（重ね絵・押すとその場で開く）。 v96: チャットの左の木の板を ✏ で編集（えらぶ・並び順は メニュー の塊が持つ。どの品も置ける）。 v95: 書庫を左のメニューへ・進捗のタブを外した（下の棒は タブが2つ以上の時だけ）。品 質問・話.置く。左の品も話の中のリンクも 板から開く 1つに。 v94: 小窓 に 端末に保存・絵 に まるごと（💾 保存）。 v93: 揃え に メニュー/グループ（別の棚）。 v92: 声の口: 音の出口が止まって「鳴り終わり」が来ない時、うしろの声が ずっと待たされていた → 見張って先へ進む。 v91: 画面.板から開く・ページの 押したら（窓の前に選ぶ札を出す品）。 v90: 品 アプリの知らせ（🔔 の盤）。小窓の通知の口を、選んだアプリの形に。 v89: 左のメニューから メモ を外した（ホワイトボードに1つ）。電波なしで開き直せるように 宿の殻を控える。 v88: マイクに 届き（音が本当に来ているか。来ていない時は わけ）と、前の片づけを待ってから開く形。 v87: 部品 に マイク（声で書くボタンの形）。 v86: 人柄 に さわった・メニューを開く が 開いたかを返す。 v85: 品 動く絵 に 着た絵（試着室で着せた止まった絵）。 v84: 木札（右のランタンと、しまった窓のタブの、同じ部品。形・引いて動かす・場所の覚えを1つに）。 v83: 口.呼ぶ の o.読まれた と 口.お客に話す の2つ目（門の先で AI が考え始めた瞬間に1回呼ぶ。既読に使う）。 v82: 窓を閉じた・小さくした の わけ を 塊の 隠れた にも渡す（石ころが、小さくしている間は鍵を閉じないため）。 v81: 絵に しまう（作り直された絵を取りかえる）。 v80: チャットの左のメニューに 🌅 朝の一枚。 v79: 品 招待 に 呼び名・候補・候補から・紹介（ゴウ・ロジ・スイ）。 v78: 品 招待 と 口.お客に話す（招待したAI。門の /_shoutai）。 v77: 裏口 に お外様（外に見せるスレのうち 外に出してよい分。発信の塊が借りる）。 v76: 品 三人（3人の部屋の決まり）。 v75: チャットから開いた窓を ✕ で閉じたら、チャットも閉じたまま（12-23 けんじ「ウィンドウ閉じたらチャットも開かず閉じたままでいい」）。‹ 戻る は今までどおりチャットへ。 v74: 立体の口に 絵布・影布・絵を読む。 v73: 動く絵の口に 写しを任せる。 v72: 宿の休み（小窓を閉じている間は休む）・ひかえめ。 v71: 揃え の別の棚に 裏の掲示板の 帳2（短い形）。 v70: 揃え の別の棚に アップデートノーツ。画面.品を開く（メニューの品を名前で開く・ノーツの「開く」）。 v69: 門の帳に届かなかった時は1回だけ送り直す（つながりの画面にも数を出す）。 v68: 灯は置いた所に居る（キーボードの無い高さで覚える・縦と横は別）。 v67: チャットの形をスマホとパソコンで1つに（下のタブ3つ・一覧の左に左棒）。下のタブは「初めの全体に戻る」ボタン（ページの 初めへ）。 v66: 道具 裏口（裏の掲示板）と、揃え の別の棚に その帳と考えの帳。 v65: 円卓の会議の記録を 揃え の別の棚に。 v64: 口に 株の知らせ（門の /_kabu）。v63: 左の品（いっしょに書く・ホワイトボード・メモ）を、狭い画面では チャットの一覧の左に いつも置く。下の棒（タブ3つ）は出したまま。☰・右への払い・重ねて出す仕掛けはやめた（12-23 けんじ「チャットのページにくっついてるような感じで大丈夫」）。広い画面は前のまま。 v62: マイクに 音をそのまま（エコー消しを切る開き方。秘密の部屋のベッドだけ）。 v61: 動く絵 に 服の帳（帳を読む・帳の一覧・服を決める）。 v60: 左のメニュー（Duet の形）。タブと 左の品（いっしょに書く・ホワイトボード・メモ）を1本の棒に。広い画面はいつも左、狭い画面は ☰ か右への払いで出て、選ぶと引っこむ（12-22 けんじ「スマホもあの感じにできる？」）。 v59: 口に 秘密の倉（秘密の部屋の音・絵・動画は門の /_himitsu から。12-23 ケンジ「きちんとその移動をさせといてね」）。 v58: 口に 発信 を足した（門の /_hasshin）。 v57: 揃え を固くした（大きい決めは門でも別の行・同じ端末の2つの窓・まとめて書く・門を読めたか。12-22 ケンジ「マスコットメニューってパソコンとスマホ同じにできるかな」）。 v56: 絵 の品に あるなら・集める・流して見る。 v55: 揃え を小窓から今すぐ見に行く口（__ykSync）。 v54: 部品に 文の飾り を足した。 v53: 動く絵 の品に 外した・整える。 v52: 動く絵 の品を足した（服の表・組・いつもの・止め絵）。 v51: 送り箱に塊の送り方（手）を置ける・品ごとの間と期限と先。口.手紙（門の手紙の口 /_tegami・チャットだけ）。画面.毎（土台の1つの時計・隠れている間は止める）。 v50: 荷物（写真・動画・ファイルの部品は1つ）を貸し借りできるように。 v49: 口.絵を描く（宿で絵を描く所は門の /_e 1つ）。 v48: 口.調べる（ヒナタの調べ物・門の /_shirabe）。 v47: 雑談 と 円卓 を貸し借りできる（12-22 雑談の部屋・円卓をチャットの一覧に）。 v46: ゲーム3つ（ミストの伝説・星降りの陣・カードの塔）はメニューに出さず、ファミコンの棚から開く。 v45: v45（12-22 ケンジ）: メニューの名前を ホワイトボード・カレンダー に。キーボード・質問箱・できたもの・ボイスメモ・つながる先・地図 はメニューに出さない（中身は消さない。地図は宿の帳から、ボイスメモはメモから開く）。窓に ‹ 戻る（1つ前の窓へ・無ければメニューへ）。 v44: v44: 灰色の字（仮）は確定の片を優先して数を絞る（1分に仮3回・全部で7回まで、確定を待つ間は出さない、Groq が休みの間は出さない）。仮は門で Cloudflare に回さない。字にできなかった声は IndexedDB に残し、次に開いた時も自分でやり直す（30こ・3日まで）。 v43: v43: 声を字にする道に 道（Groq／Cloudflare／宿のサーバー）と 待つ秒 を添える。Cloudflare の時は灰色の字を6秒ごとに。 v42: 小窓の口に アプリが選べる・アプリの一覧・アプリの名前・アプリの絵（小窓 v2.7）。 v41: 今のタブの札をもう一度押すと そのページの もう一度()（チャットは部屋の一覧へ。小窓には戻るボタンがない）。板の題をページごとに（道具.画面.題を置く）。Duet の形では題は今のページの名（前は いつも 💬 愛莉）。 v40: v40: Duet の形（チャット・進捗・書庫を 左の棒（広い画面）／下の棒（狭い画面・小窓）で切りかえ。書庫もタブに。板は広め）。しまう '並び' = 'duet' | '前'、?並び=前 で1回だけ前の形。⚙ 宿のこと で戻せる（12-22 ケンジ「チャットのタブをデュエットと合わせたい」→下絵に「作ってみて」）。 v39: v39: 選ぶ板を 時（input time）と 日（input date）にも。小窓の浮いた窓では Android の時計と暦の窓も開かない（12-22 ケンジ「小窓で時間設定のプルダウンが出ない」の本当のわけ）。 v38: v38: つながりの帳（道ごと・門の帳・揃え・聞きとり・本人確認の 最後に通った時／止まった時とわけ）を 道具.口.つながり() で見せる。門が返す わけ を サーバー 500 の横に添える（12-22 ケンジ「接続はクロードみたいに設定にコネクト画面」）。 v37: v37: 門の本人確認（Cloudflare Access）が切れて 口につながらない 時に見分けて「押して本人確認し直す」帯を出す（12-22 ケンジ「カレンダーが読めない・本人確認で止められた」）。 v36: v36: しまう.そろえて読む/そろえて書く/そろったら（装い・メニューの決めを 門 の共 '揃え' で入口をまたいで同じに。12-22 ケンジ「着せ替えが版が上がるたびに元に戻る」）。 v35: v35: 道具.人柄（子らの口調を1か所）。 v34: v34: 送り箱（道具.口.順に送る）: 宿へ1つずつ・失敗した分だけ送り直し・閉じても続きから・同じ物は二重に送らない（12-22 ケンジ「絵日記に20枚送ったら送れなかった」）。 v33: v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
+  var 版 = 'v112'; // v112（12-25）: 選ぶ板が 影の箱の中の欄（100の目標・占い・株）でも出る・年から選べる・確かめと字を聞く板・日付を打つ間は change を預かる。 v111: マイクに イヤホンの耳（小窓 v3.5 から、ワイヤレスイヤホンのマイクへ替える）・聞きとりの あやしい・開く前に止めた時の片づけ。 v110（12-24）: 端末でのつまずき（配線のまちがい・止まった所）を 1種1回だけ門へ知らせ、毎朝の見まわりが読む。 v109（12-24）: スマホの文字起こしが黙ってしまった時は、宿が自分で聞き直す。灰色のまま消えていた字も入れる。 v108（12-24）: ランタンが 窓のボタンや字の上に乗る時は 空いている高さへよける（1度でも引いて置いた所は変えない）。 v107（12-24）: 線の中を 宿（Google）への くり返しの聞きものも通す（写し・お知らせ・質問・暮らしの台本）。 v106（12-24 けんじ「宿全体を見てみて」）: わけの言葉（つながらない・枠切れ・時間切れ・不調を ふつうの言葉に、宿じゅうで1か所）。端末の覚える場所がいっぱいの時に、読み直せる写しを空けて しまい直す。 v105（12-24 けんじ「門を通るときって、なるべく一回のほうがいいのかな」）: 線（門の倉と1本でつなぎっぱなし。話・手紙・メーター・決めの揃え は みんなその中を通り、変わった時は倉から知らせが来る）。さわっていない間は見回りをのばす。 v104（12-24 朝 けんじ「読み込みをとにかく極力早く」）: 一度読んだ字を端末にずっと置く 奥の棚（しまう.奥を読む・奥へ）。 v103（12-24）: 覚えた声 に 音（鳴らさずに借りる。秘密の部屋のささやき）。 v102（12-23 夜 けんじ「重さと速さ。徹底的に」）: 板を開く時の並べ直しを1回に。部品の住所は 宿の住所(f)（変わった部品だけ読み直す）。 v101: 小窓 に 指紋（石ころ。小窓アプリの指紋を借りる）。 v100: 歩み（右へ払うと戻る・左へ払うと進む。宿の画面ぜんぶ・順は1か所）。ページの 場所 {今, へ}。タブを払う動きは外した。 v99: 品 覚えた声（決まった言い方を その子の声で1回だけ作って覚える）。 v98: 軽く を 節電 の塊にも（data-ひかえめ は 効いている物の名）。 v97: 左の板に グループ（重ね絵・押すとその場で開く）。 v96: チャットの左の木の板を ✏ で編集（えらぶ・並び順は メニュー の塊が持つ。どの品も置ける）。 v95: 書庫を左のメニューへ・進捗のタブを外した（下の棒は タブが2つ以上の時だけ）。品 質問・話.置く。左の品も話の中のリンクも 板から開く 1つに。 v94: 小窓 に 端末に保存・絵 に まるごと（💾 保存）。 v93: 揃え に メニュー/グループ（別の棚）。 v92: 声の口: 音の出口が止まって「鳴り終わり」が来ない時、うしろの声が ずっと待たされていた → 見張って先へ進む。 v91: 画面.板から開く・ページの 押したら（窓の前に選ぶ札を出す品）。 v90: 品 アプリの知らせ（🔔 の盤）。小窓の通知の口を、選んだアプリの形に。 v89: 左のメニューから メモ を外した（ホワイトボードに1つ）。電波なしで開き直せるように 宿の殻を控える。 v88: マイクに 届き（音が本当に来ているか。来ていない時は わけ）と、前の片づけを待ってから開く形。 v87: 部品 に マイク（声で書くボタンの形）。 v86: 人柄 に さわった・メニューを開く が 開いたかを返す。 v85: 品 動く絵 に 着た絵（試着室で着せた止まった絵）。 v84: 木札（右のランタンと、しまった窓のタブの、同じ部品。形・引いて動かす・場所の覚えを1つに）。 v83: 口.呼ぶ の o.読まれた と 口.お客に話す の2つ目（門の先で AI が考え始めた瞬間に1回呼ぶ。既読に使う）。 v82: 窓を閉じた・小さくした の わけ を 塊の 隠れた にも渡す（石ころが、小さくしている間は鍵を閉じないため）。 v81: 絵に しまう（作り直された絵を取りかえる）。 v80: チャットの左のメニューに 🌅 朝の一枚。 v79: 品 招待 に 呼び名・候補・候補から・紹介（ゴウ・ロジ・スイ）。 v78: 品 招待 と 口.お客に話す（招待したAI。門の /_shoutai）。 v77: 裏口 に お外様（外に見せるスレのうち 外に出してよい分。発信の塊が借りる）。 v76: 品 三人（3人の部屋の決まり）。 v75: チャットから開いた窓を ✕ で閉じたら、チャットも閉じたまま（12-23 けんじ「ウィンドウ閉じたらチャットも開かず閉じたままでいい」）。‹ 戻る は今までどおりチャットへ。 v74: 立体の口に 絵布・影布・絵を読む。 v73: 動く絵の口に 写しを任せる。 v72: 宿の休み（小窓を閉じている間は休む）・ひかえめ。 v71: 揃え の別の棚に 裏の掲示板の 帳2（短い形）。 v70: 揃え の別の棚に アップデートノーツ。画面.品を開く（メニューの品を名前で開く・ノーツの「開く」）。 v69: 門の帳に届かなかった時は1回だけ送り直す（つながりの画面にも数を出す）。 v68: 灯は置いた所に居る（キーボードの無い高さで覚える・縦と横は別）。 v67: チャットの形をスマホとパソコンで1つに（下のタブ3つ・一覧の左に左棒）。下のタブは「初めの全体に戻る」ボタン（ページの 初めへ）。 v66: 道具 裏口（裏の掲示板）と、揃え の別の棚に その帳と考えの帳。 v65: 円卓の会議の記録を 揃え の別の棚に。 v64: 口に 株の知らせ（門の /_kabu）。v63: 左の品（いっしょに書く・ホワイトボード・メモ）を、狭い画面では チャットの一覧の左に いつも置く。下の棒（タブ3つ）は出したまま。☰・右への払い・重ねて出す仕掛けはやめた（12-23 けんじ「チャットのページにくっついてるような感じで大丈夫」）。広い画面は前のまま。 v62: マイクに 音をそのまま（エコー消しを切る開き方。秘密の部屋のベッドだけ）。 v61: 動く絵 に 服の帳（帳を読む・帳の一覧・服を決める）。 v60: 左のメニュー（Duet の形）。タブと 左の品（いっしょに書く・ホワイトボード・メモ）を1本の棒に。広い画面はいつも左、狭い画面は ☰ か右への払いで出て、選ぶと引っこむ（12-22 けんじ「スマホもあの感じにできる？」）。 v59: 口に 秘密の倉（秘密の部屋の音・絵・動画は門の /_himitsu から。12-23 ケンジ「きちんとその移動をさせといてね」）。 v58: 口に 発信 を足した（門の /_hasshin）。 v57: 揃え を固くした（大きい決めは門でも別の行・同じ端末の2つの窓・まとめて書く・門を読めたか。12-22 ケンジ「マスコットメニューってパソコンとスマホ同じにできるかな」）。 v56: 絵 の品に あるなら・集める・流して見る。 v55: 揃え を小窓から今すぐ見に行く口（__ykSync）。 v54: 部品に 文の飾り を足した。 v53: 動く絵 の品に 外した・整える。 v52: 動く絵 の品を足した（服の表・組・いつもの・止め絵）。 v51: 送り箱に塊の送り方（手）を置ける・品ごとの間と期限と先。口.手紙（門の手紙の口 /_tegami・チャットだけ）。画面.毎（土台の1つの時計・隠れている間は止める）。 v50: 荷物（写真・動画・ファイルの部品は1つ）を貸し借りできるように。 v49: 口.絵を描く（宿で絵を描く所は門の /_e 1つ）。 v48: 口.調べる（ヒナタの調べ物・門の /_shirabe）。 v47: 雑談 と 円卓 を貸し借りできる（12-22 雑談の部屋・円卓をチャットの一覧に）。 v46: ゲーム3つ（ミストの伝説・星降りの陣・カードの塔）はメニューに出さず、ファミコンの棚から開く。 v45: v45（12-22 ケンジ）: メニューの名前を ホワイトボード・カレンダー に。キーボード・質問箱・できたもの・ボイスメモ・つながる先・地図 はメニューに出さない（中身は消さない。地図は宿の帳から、ボイスメモはメモから開く）。窓に ‹ 戻る（1つ前の窓へ・無ければメニューへ）。 v44: v44: 灰色の字（仮）は確定の片を優先して数を絞る（1分に仮3回・全部で7回まで、確定を待つ間は出さない、Groq が休みの間は出さない）。仮は門で Cloudflare に回さない。字にできなかった声は IndexedDB に残し、次に開いた時も自分でやり直す（30こ・3日まで）。 v43: v43: 声を字にする道に 道（Groq／Cloudflare／宿のサーバー）と 待つ秒 を添える。Cloudflare の時は灰色の字を6秒ごとに。 v42: 小窓の口に アプリが選べる・アプリの一覧・アプリの名前・アプリの絵（小窓 v2.7）。 v41: 今のタブの札をもう一度押すと そのページの もう一度()（チャットは部屋の一覧へ。小窓には戻るボタンがない）。板の題をページごとに（道具.画面.題を置く）。Duet の形では題は今のページの名（前は いつも 💬 愛莉）。 v40: v40: Duet の形（チャット・進捗・書庫を 左の棒（広い画面）／下の棒（狭い画面・小窓）で切りかえ。書庫もタブに。板は広め）。しまう '並び' = 'duet' | '前'、?並び=前 で1回だけ前の形。⚙ 宿のこと で戻せる（12-22 ケンジ「チャットのタブをデュエットと合わせたい」→下絵に「作ってみて」）。 v39: v39: 選ぶ板を 時（input time）と 日（input date）にも。小窓の浮いた窓では Android の時計と暦の窓も開かない（12-22 ケンジ「小窓で時間設定のプルダウンが出ない」の本当のわけ）。 v38: v38: つながりの帳（道ごと・門の帳・揃え・聞きとり・本人確認の 最後に通った時／止まった時とわけ）を 道具.口.つながり() で見せる。門が返す わけ を サーバー 500 の横に添える（12-22 ケンジ「接続はクロードみたいに設定にコネクト画面」）。 v37: v37: 門の本人確認（Cloudflare Access）が切れて 口につながらない 時に見分けて「押して本人確認し直す」帯を出す（12-22 ケンジ「カレンダーが読めない・本人確認で止められた」）。 v36: v36: しまう.そろえて読む/そろえて書く/そろったら（装い・メニューの決めを 門 の共 '揃え' で入口をまたいで同じに。12-22 ケンジ「着せ替えが版が上がるたびに元に戻る」）。 v35: v35: 道具.人柄（子らの口調を1か所）。 v34: v34: 送り箱（道具.口.順に送る）: 宿へ1つずつ・失敗した分だけ送り直し・閉じても続きから・同じ物は二重に送らない（12-22 ケンジ「絵日記に20枚送ったら送れなかった」）。 v33: v33: 版の札に入口（門・小窓・古い入口）を出す。github.io で開いたら 門の入口へ案内（12-22 ケンジ「パソコンとスマホで合わない」）。 v32: 道具.マイク.端末で聞く（スマホの文字起こし。小窓は Android の音声認識・Chrome は Web Speech）。 v31: 最初のひと押しで音を起こす（Chrome は押すまで声も曲も鳴らせない。押した時に音の場を起こし、端末の声も空で1回読んで鍵を外す）。 v30: 小窓では声を Android の声（YadoKomado.speak）で読む。 v29: v29: 本物の宿では鍵がなくても見本にしない（🔌 つながっていない札）。 // v28: 道具.泡.顔の丸（丸い顔の部品を ほかの塊も借りる）。 v27: 道具.泡.顔の絵(だれ)（チャットと同じ顔・同じ服を ほかの塊も借りる）。 v26: 部品の名に 選ぶ札（チャットの顔の服えらび）。 v25: 道具.口.門の帳({記す:[{鍵,答}]}|{読む:true})（宿の門の答えの帳・進捗の片付けをどの端末でもすぐ）。 v24: 道具.入力.上げる荷（1通に入らない写真をドライブへ直接・チャットが使う）。 v23: 宿の道は 門の倉（/_saki）を通す（鍵は門が足す・読む道は写しをすぐ）。 v22: 部品.問いのカード・横に流れる所ではタブを払わない。 v21: 声.読む(文, {高さ, 速さ})（会議で話し手ごとに声を分ける）。 v20: 道具.入力.縮める（写真の縮め方を入力欄の1か所から借りる）。 v19: ページが自分の札を持てる（o.札）。チャットのタブを1段に。 v18: 🏮 話す板の頭に版を出す（経験の帳 L-142）。v17: 上の茶色い帯をなくした（部屋の天井と吊りランプが見える。まちがいの札だけ浮かぶ）・ブラウザの全画面は設定で入れた時だけ。v16: 右のランタンを今の宿と同じ形と大きさ（32×60・中の灯は 22×32）。v15: メニューの品の表は土台、並べ方（⭐📱⚙ の札・✏）は メニュー の塊が預けた口。v14: 🏮 話す板（タブはランタンから開く板の中）・いちばん後ろの背景の層
   var 台帳 = window.配線の台帳 || { 宿の道: {}, 預ける頼み: {}, 合図: {}, 塊: {} };
   // 12-19（ケンジ「スマホのキーボードが出たらマイクボタン隠れちゃう」）: キーボードの高さを --鍵盤 に入れる。
   //   ブラウザによってはキーボードが画面に重なるだけで、下に置いた入力欄とボタンが隠れる。見えている高さ（visualViewport）から測って、話す板と窓をその上で終わらせる
@@ -421,104 +421,135 @@
     document.body.appendChild(b); 本人確認.帯 = b;
   }
 
-  // ---------------- 選ぶ板（v37）: 小窓の浮いた窓の中では、ふつうの選び（select）の一覧が開かない（12-22 ケンジ「小窓で時間設定のプルダウンが出ない」）。
-  //   小窓の中では、どの塊の select を押しても この板を出して、選んだら値を入れて change を鳴らす（塊は今までどおり select を使うだけ）
-  (function () {
-    if (!window.YadoKomado) return;
-    var 板 = null;
-    function 閉じる() { if (板) { 板.remove(); 板 = null; } }
+  // ---------------- 選ぶ板（v112）: 選び（select）・日付・時間 と、確かめ（はい／やめる）・字を1つ聞く板。宿じゅうで ここ1か所
+  //   小窓の浮いた窓の中では、端末が別の窓で出す物（選びの一覧・日付や時間の板・confirm / prompt / alert）が開かない（12-22 ケンジ「小窓で時間設定のプルダウンが出ない」）。
+  //   小窓では、どの塊の欄を押しても この板を出して、選んだら値を入れて input と change を鳴らす（塊は今までどおり ふつうの欄を使うだけ）。スマホの Chrome とパソコンは 端末の物のまま
+  //   v112（12-25 ケンジ「入力欄が打てないとかプルダウン選べないページがある。100の目標の日付指定」）:
+  //     ①前の宿から来た塊（100の目標・占い・株・デザイン帳…）は 影の箱（shadow root）の中にいるので、外から見ると押した物が「器」に化けて、板が出なかった → 押した本当の欄（composedPath の先頭）を見る
+  //     ②パソコンで日付を打つと、1字ごとに change が鳴って画面が描き直され、欄が消えて続きが打てなかった → 打っている間の change は、欄を出る・Enter まで預かる（どの塊にも効く。見張る(根)）
+  var 選ぶ板 = (function () {
+    var 小窓 = !!window.YadoKomado, 板 = null, やめた = null;
     var 的 = 'select, input[type=time], input[type=date]';
-    function 開く(sel) {
-      if (sel.tagName !== 'SELECT') return 時か日を開く(sel);
-      閉じる();
-      板 = document.createElement('div'); 板.className = '土台-選ぶ板';
-      板.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0006;display:flex;align-items:flex-end;justify-content:center';
-      var 箱 = document.createElement('div');
-      箱.style.cssText = 'width:min(520px,100%);max-height:70vh;overflow:auto;background:#fffaf0;color:#2e1a0b;border-radius:16px 16px 0 0;padding:8px 0 calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0006;font:16px/1.4 sans-serif';
-      var 題 = (sel.getAttribute('aria-label') || (sel.labels && sel.labels[0] && sel.labels[0].textContent) || '').trim();
-      if (題) { var h = document.createElement('div'); h.textContent = 題; h.style.cssText = 'padding:8px 18px;font-weight:bold;color:#7a4f1f'; 箱.appendChild(h); }
-      var 今の = null;
+    function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
+    function ボ(親, 字, f, 濃) { var b = 要('button', '選板-ボ', 親, 字); b.type = 'button'; if (濃) b.setAttribute('data-今', ''); b.onclick = f; return b; }
+    function 本物(e) { var p = e.composedPath ? e.composedPath()[0] : e.target; return p && p.closest ? p : e.target; }
+    function 欄は(e) { var p = 本物(e); return p && p.closest ? p.closest(的) : null; }
+    function 使えない(x) { return !x || x.disabled || x.readOnly || x.multiple || +x.size > 1; }
+    function 閉じる() { if (!板) return false; var f = やめた; やめた = null; 板.remove(); 板 = null; document.removeEventListener('keydown', 鍵, true); if (f) f(); return true; }
+    function 鍵(e) { if (e.key === 'Escape' && 板) { e.preventDefault(); e.stopPropagation(); 閉じる(); } }
+    function 出す(題, 種) {
+      閉じる(); var a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; if (a && a !== document.body && a.blur) a.blur(); // 出ているキーボードをしまう
+      板 = 要('div', '土台-選ぶ板'); 板.setAttribute('data-種', 種); 板.setAttribute('data-払いなし', '');
+      var 箱 = 要('div', '選板-箱', 板), 頭 = 要('div', '選板-頭', 箱, 題 || ' '); 箱.setAttribute('role', 'dialog'); 箱.setAttribute('aria-label', 題 || '選ぶ'); 頭.id = '選板-題';
+      板.addEventListener('click', function (e) { if (e.target === 板) 閉じる(); });
+      document.addEventListener('keydown', 鍵, true); document.body.appendChild(板); return 箱;
+    }
+    function 題は(x) { var l = x.labels && x.labels[0], t = x.getAttribute('aria-label') || ''; if (!t && l) t = [].map.call(l.childNodes, function (n) { return n.contains && n.contains(x) ? '' : n.nodeType === 3 || /^(SPAN|B)$/.test(n.nodeName) ? n.textContent : ''; }).join(' '); return t.replace(/\s+/g, ' ').trim().slice(0, 40); }
+    function 鳴らす(el) { el.dispatchEvent(new Event('input', { bubbles: true, composed: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+    function 二(n) { return ('0' + n).slice(-2); }
+    function 開く(x) { if (x.tagName === 'SELECT') 一覧を開く(x); else if (x.type === 'time') 時を開く(x); else 日を開く(x); }
+    function 一覧を開く(sel) {
+      var 箱 = 出す(題は(sel) || '選んでね', '一覧'), 列 = 要('div', '選板-列', 箱), 今の = null, 組 = null;
       [].forEach.call(sel.options, function (o, i) {
         if (o.hidden) return;
-        var b = document.createElement('button'); b.type = 'button'; b.textContent = o.textContent; b.disabled = o.disabled;
-        b.style.cssText = 'display:block;width:100%;text-align:left;border:0;background:' + (i === sel.selectedIndex ? '#ffe7b8' : 'transparent') + ';color:inherit;font:inherit;padding:12px 18px;min-height:46px';
-        if (i === sel.selectedIndex) 今の = b;
-        b.onclick = function () { sel.selectedIndex = i; 閉じる(); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); };
-        箱.appendChild(b);
+        var g = o.parentNode && o.parentNode.tagName === 'OPTGROUP' ? o.parentNode : null; if (g !== 組) { 組 = g; if (g) 要('div', '選板-組', 列, g.label); }
+        var b = ボ(列, o.textContent, function () { sel.selectedIndex = i; 閉じる(); 鳴らす(sel); }, i === sel.selectedIndex); b.disabled = o.disabled || !!(g && g.disabled); if (i === sel.selectedIndex) 今の = b;
       });
-      板.appendChild(箱); 板.addEventListener('click', function (e) { if (e.target === 板) 閉じる(); });
-      document.body.appendChild(板); if (今の) 今の.scrollIntoView({ block: 'center' });
+      if (今の) 今の.scrollIntoView({ block: 'center' });
     }
-    // v39: 時と日の板（下からの板。時は 時と分の2列、日は月の表。選ぶと値を入れて input と change を鳴らす）
-    function 鳴らす(el) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
-    function 二(n) { return ('0' + n).slice(-2); }
-    function 時か日を開く(el) {
-      閉じる();
-      板 = document.createElement('div'); 板.className = '土台-選ぶ板';
-      板.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0006;display:flex;align-items:flex-end;justify-content:center';
-      var 箱 = document.createElement('div');
-      箱.style.cssText = 'width:min(520px,100%);background:#fffaf0;color:#2e1a0b;border-radius:16px 16px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0006;font:16px/1.4 sans-serif';
-      板.appendChild(箱); 板.addEventListener('click', function (e) { if (e.target === 板) 閉じる(); });
-      function ボ(親, 字, f, 濃) { var b = document.createElement('button'); b.type = 'button'; b.textContent = 字; b.style.cssText = 'border:1px solid #d8c3a0;border-radius:10px;background:' + (濃 ? '#ffe7b8' : '#fff') + ';color:inherit;font:inherit;min-height:42px;padding:6px 10px;margin:3px'; b.onclick = f; 親.appendChild(b); return b; }
-      var 下 = document.createElement('div'); 下.style.cssText = 'display:flex;justify-content:space-between;margin-top:8px';
-      if (el.type === 'time') {
-        var m = /^(\d{1,2}):(\d{2})/.exec(el.value || ''), 時 = m ? +m[1] : 9, 分 = m ? +m[2] : 0;
-        var 列々 = document.createElement('div'); 列々.style.cssText = 'display:flex;gap:10px;height:min(46vh,320px)'; 箱.appendChild(列々);
-        var 見 = document.createElement('div'); 見.style.cssText = 'text-align:center;font-weight:bold;font-size:22px;margin:4px 0 8px;color:#7a4f1f'; 箱.insertBefore(見, 列々);
-        function 見せ() { 見.textContent = 二(時) + ':' + 二(分); }
-        function 列(数々, 今, f) {
-          var c = document.createElement('div'); c.style.cssText = 'flex:1;overflow:auto;display:flex;flex-direction:column'; 列々.appendChild(c); var 印 = null;
-          数々.forEach(function (n) { var b = ボ(c, 二(n), function () { [].forEach.call(c.children, function (x) { x.style.background = '#fff'; }); b.style.background = '#ffe7b8'; f(n); 見せ(); }, n === 今); if (n === 今) 印 = b; });
-          setTimeout(function () { if (印) 印.scrollIntoView({ block: 'center' }); }, 0);
-        }
-        var 分々 = []; for (var i = 0; i < 60; i += 5) 分々.push(i); if (分々.indexOf(分) < 0) { 分々.push(分); 分々.sort(function (a, b) { return a - b; }); }
-        列(Array.from({ length: 24 }, function (_, i) { return i; }), 時, function (n) { 時 = n; });
-        列(分々, 分, function (n) { 分 = n; });
-        見せ();
-        if (!el.required) ボ(下, '消す', function () { el.value = ''; 閉じる(); 鳴らす(el); });
-        else 下.appendChild(document.createElement('span'));
-        ボ(下, 'これにする', function () { el.value = 二(時) + ':' + 二(分); 閉じる(); 鳴らす(el); }, true);
-      } else {
-        var 今日 = new Date(), v = /^(\d{4})-(\d{2})-(\d{2})$/.exec(el.value || ''), 年 = v ? +v[1] : 今日.getFullYear(), 月 = v ? +v[2] - 1 : 今日.getMonth();
-        var 頭 = document.createElement('div'); 頭.style.cssText = 'display:flex;align-items:center;justify-content:space-between'; 箱.appendChild(頭);
-        var 表 = document.createElement('div'); 表.style.cssText = 'display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:6px'; 箱.appendChild(表);
-        var 題 = document.createElement('b'); 題.style.color = '#7a4f1f';
-        ボ(頭, '‹', function () { 月--; if (月 < 0) { 月 = 11; 年--; } 描く(); }); 頭.appendChild(題); ボ(頭, '›', function () { 月++; if (月 > 11) { 月 = 0; 年++; } 描く(); });
-        function 描く() {
-          題.textContent = 年 + '年' + (月 + 1) + '月'; 表.textContent = '';
-          '日月火水木金土'.split('').forEach(function (w, i) { var d = document.createElement('div'); d.textContent = w; d.style.cssText = 'text-align:center;font-size:13px;color:' + (i === 0 ? '#c0392b' : i === 6 ? '#2e6db4' : '#7a4f1f'); 表.appendChild(d); });
-          var 初 = new Date(年, 月, 1).getDay(), 日数 = new Date(年, 月 + 1, 0).getDate();
-          for (var i = 0; i < 初; i++) 表.appendChild(document.createElement('div'));
-          for (var d = 1; d <= 日数; d++) (function (d) {
-            var k = 年 + '-' + 二(月 + 1) + '-' + 二(d), 外 = (el.min && k < el.min) || (el.max && k > el.max);
-            var b = ボ(表, String(d), function () { el.value = k; 閉じる(); 鳴らす(el); }, k === el.value);
-            b.style.margin = '0'; b.style.padding = '6px 0'; b.disabled = !!外; if (外) b.style.opacity = '.35';
-            if (k === 今日.getFullYear() + '-' + 二(今日.getMonth() + 1) + '-' + 二(今日.getDate())) b.style.fontWeight = 'bold';
-          })(d);
-        }
-        描く();
-        if (!el.required) ボ(下, '消す', function () { el.value = ''; 閉じる(); 鳴らす(el); }); else 下.appendChild(document.createElement('span'));
-        ボ(下, '今日', function () { 年 = 今日.getFullYear(); 月 = 今日.getMonth(); 描く(); });
+    function 足もと(箱, el, 右) {
+      var 下 = 要('div', '選板-下', 箱);
+      if (!el.required) ボ(下, '消す', function () { el.value = ''; 閉じる(); 鳴らす(el); }); else 要('span', '', 下);
+      右(下);
+    }
+    function 時を開く(el) {
+      var m = /^(\d{1,2}):(\d{2})/.exec(el.value || ''), 時 = m ? +m[1] : 9, 分 = m ? +m[2] : 0, 箱 = 出す(題は(el) || '時間', '時'), 見 = 要('div', '選板-見', 箱), 列々 = 要('div', '選板-時分', 箱);
+      function 見せ() { 見.textContent = 二(時) + ':' + 二(分); }
+      function 列(数々, 今, f) {
+        var c = 要('div', '選板-数', 列々), 印 = null;
+        数々.forEach(function (n) { var b = ボ(c, 二(n), function () { if (印) 印.removeAttribute('data-今'); 印 = b; b.setAttribute('data-今', ''); f(n); 見せ(); }, n === 今); if (n === 今) 印 = b; });
+        if (印) c.scrollTop = 印.offsetTop - c.offsetTop - c.clientHeight / 2 + 20;
       }
-      箱.appendChild(下);
-      document.body.appendChild(板);
+      var 分々 = []; for (var i = 0; i < 60; i += 5) 分々.push(i); if (分々.indexOf(分) < 0) { 分々.push(分); 分々.sort(function (a, b) { return a - b; }); }
+      列(Array.from({ length: 24 }, function (_, i) { return i; }), 時, function (n) { 時 = n; }); 列(分々, 分, function (n) { 分 = n; }); 見せ();
+      足もと(箱, el, function (下) { ボ(下, 'これにする', function () { el.value = 二(時) + ':' + 二(分); 閉じる(); 鳴らす(el); }, true); });
     }
-    function 止めて開く(e) {
-      var sel = e.target && e.target.closest ? e.target.closest(的) : null;
-      if (!sel || sel.disabled || sel.readOnly || sel.multiple) return;
-      e.preventDefault(); e.stopPropagation();
-      if (e.type === 'click' || e.type === 'keydown') 開く(sel);
+    // 日: 月の表。まん中の「◯年◯月」を押すと 年 → 月 と選べる（生年月日のような遠い日も3回で行ける）
+    function 日を開く(el) {
+      var 今日 = new Date(), 今日字 = 今日.getFullYear() + '-' + 二(今日.getMonth() + 1) + '-' + 二(今日.getDate()), 限 = /^(\d{4})-(\d{2})-(\d{2})$/, 下限 = 限.test(el.min) ? el.min : '', 上限 = 限.test(el.max) ? el.max : '';
+      var v = 限.exec(el.value || '') || 限.exec(下限 && 今日字 < 下限 ? 下限 : 上限 && 今日字 > 上限 ? 上限 : 今日字), 年 = +v[1], 月 = +v[2] - 1, 面 = '日';
+      var 箱 = 出す(題は(el) || '日付', '日'), 頭 = 要('div', '選板-月', 箱), 前 = ボ(頭, '‹', function () { ずらす(-1); }), 題 = ボ(頭, '', function () { 面 = 面 === '日' ? '年' : '日'; 描く(); }), 次 = ボ(頭, '›', function () { ずらす(1); }), 表 = 要('div', '選板-表', 箱);
+      前.setAttribute('aria-label', '前の月'); 次.setAttribute('aria-label', '次の月');
+      function ずらす(n) { var d = new Date(年, 月 + n, 1); d.setFullYear(年 + Math.floor((月 + n) / 12)); 年 = d.getFullYear(); 月 = d.getMonth(); 描く(); }
+      function 描く() {
+        表.textContent = ''; 表.setAttribute('data-面', 面); 前.style.visibility = 次.style.visibility = 面 === '日' ? '' : 'hidden';
+        題.textContent = 面 === '年' ? '何年？' : 面 === '月' ? 年 + '年の 何月？' : 年 + '年' + (月 + 1) + '月 ▾';
+        if (面 === '年') {
+          var 頭年 = Math.min(年, 下限 ? +下限.slice(0, 4) : 今日.getFullYear() - 100), 尾年 = Math.max(年, Math.min(上限 ? +上限.slice(0, 4) : 9999, 今日.getFullYear() + 50)), 印 = null;
+          for (var y = 頭年; y <= 尾年; y++) (function (y) { var b = ボ(表, y + '年', function () { 年 = y; 面 = '月'; 描く(); }, y === 年); if (y === 年) 印 = b; })(y);
+          if (印) 表.scrollTop = 印.offsetTop - 表.offsetTop - 表.clientHeight / 2 + 20; return;
+        }
+        if (面 === '月') { for (var k = 0; k < 12; k++) (function (k) { ボ(表, (k + 1) + '月', function () { 月 = k; 面 = '日'; 描く(); }, k === 月); })(k); return; }
+        '日月火水木金土'.split('').forEach(function (w, i) { var d = 要('div', '選板-曜', 表, w); d.setAttribute('data-曜', i); });
+        var 初 = new Date(年, 月, 1).getDay(), 日数 = new Date(年, 月 + 1, 0).getDate();
+        for (var i = 0; i < 初; i++) 要('div', '', 表);
+        for (var d = 1; d <= 日数; d++) (function (d) {
+          var k = 年 + '-' + 二(月 + 1) + '-' + 二(d), b = ボ(表, String(d), function () { el.value = k; 閉じる(); 鳴らす(el); }, k === el.value);
+          b.disabled = !!((下限 && k < 下限) || (上限 && k > 上限)); if (k === 今日字) b.setAttribute('data-今日', '');
+        })(d);
+      }
+      描く();
+      足もと(箱, el, function (下) { ボ(下, '今日', function () { 年 = 今日.getFullYear(); 月 = 今日.getMonth(); 面 = '日'; 描く(); }); });
     }
-    document.addEventListener('mousedown', 止めて開く, true);
-    var 触 = null;
-    document.addEventListener('touchstart', function (e) { var sel = e.target && e.target.closest ? e.target.closest(的) : null; 触 = sel && e.touches[0] ? { sel: sel, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { capture: true, passive: true });
-    document.addEventListener('touchend', function (e) {
-      var sel = e.target && e.target.closest ? e.target.closest(的) : null, t = e.changedTouches && e.changedTouches[0];
-      if (!sel || !触 || 触.sel !== sel || sel.disabled || sel.readOnly || sel.multiple || !t || Math.abs(t.clientX - 触.x) > 12 || Math.abs(t.clientY - 触.y) > 12) { 触 = null; return; }
-      触 = null; e.preventDefault(); 開く(sel); // 指で押した時（払った時は開かない）
-    }, { capture: true, passive: false });
-    document.addEventListener('click', 止めて開く, true);
-    document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches(的)) 止めて開く(e); }, true);
+    // 確かめ・字を聞く・知らせ: 小窓では この板、ほかは今までどおり端末の物（confirm / prompt / alert）
+    function 確かめる(文, はい) {
+      if (!小窓) { var r = window.confirm(文); if (r && はい) はい(); return Promise.resolve(r); }
+      return new Promise(function (ok) {
+        var 箱 = 出す('確かめ', '聞く'); 要('div', '選板-文', 箱, 文); var 下 = 要('div', '選板-下', 箱); やめた = function () { ok(false); };
+        ボ(下, 'やめる', 閉じる); ボ(下, 'はい', function () { やめた = null; 閉じる(); if (はい) はい(); ok(true); }, true);
+      });
+    }
+    function 字を聞く(文, 値, 決めた) {
+      if (!小窓) { var r = window.prompt(文, 値); if (r != null && 決めた) 決めた(r); return; }
+      var 箱 = 出す(文, '聞く'), 欄 = 要('input', '選板-欄', 箱), 下 = 要('div', '選板-下', 箱); 欄.type = 'text'; 欄.value = 値 || ''; 欄.enterKeyHint = 'done'; 欄.setAttribute('aria-label', 文);
+      function 決める() { var x = 欄.value; 閉じる(); if (決めた) 決めた(x); }
+      欄.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); 決める(); } });
+      ボ(下, 'やめる', 閉じる); ボ(下, 'これにする', 決める, true); 欄.focus(); 欄.select();
+    }
+    function 知らせる(文) {
+      if (!小窓) { window.alert(文); return; }
+      var 箱 = 出す('お知らせ', '聞く'); 要('div', '選板-文', 箱, 文); var 下 = 要('div', '選板-下', 箱); 要('span', '', 下); ボ(下, 'わかった', 閉じる, true);
+    }
+    if (小窓) {
+      var 止めて開く = function (e) { var x = 欄は(e); if (使えない(x)) return; e.preventDefault(); e.stopPropagation(); if (e.type !== 'mousedown') 開く(x); }, 触 = null;
+      document.addEventListener('mousedown', 止めて開く, true);
+      document.addEventListener('touchstart', function (e) { var x = 欄は(e), t = e.touches[0]; 触 = x && t ? { x: x, 横: t.clientX, 縦: t.clientY } : null; }, { capture: true, passive: true });
+      document.addEventListener('touchend', function (e) {
+        var x = 欄は(e), t = e.changedTouches && e.changedTouches[0], 前 = 触; 触 = null;
+        if (使えない(x) || !前 || 前.x !== x || !t || Math.abs(t.clientX - 前.横) > 12 || Math.abs(t.clientY - 前.縦) > 12) return; // 払った時は開かない
+        e.preventDefault(); 開く(x);
+      }, { capture: true, passive: false });
+      document.addEventListener('click', 止めて開く, true);
+      document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && 欄は(e)) 止めて開く(e); }, true);
+    }
+    // 打っている途中の日付と時間: 1字ごとの change を預かり、欄を出る・Enter・ページを離れる時に1回だけ渡す。暦から選んだ時は すぐ渡す（今までどおり）
+    function 見張る(根) {
+      var 打 = null, 待 = null, 押し中 = false, 次で = false;
+      function 日か(e) { var t = 本物(e); return t && t.tagName === 'INPUT' && (t.type === 'date' || t.type === 'time') ? t : null; }
+      function 渡す() { var t = 待; 待 = null; 打 = null; 次で = false; if (t) t.dispatchEvent(new Event('change', { bubbles: true })); }
+      根.addEventListener('focusin', function (e) { var t = 日か(e); if (t && t.type === 'date' && !t.max) t.max = '9999-12-31'; }, true); // 年を4けた打ったら月へ進む（上限が無いと Chrome は6けた待つ）
+      根.addEventListener('keydown', function (e) { var t = 日か(e); if (!t || e.key === 'Tab') return; if (e.key === 'Enter') { if (待 === t) 渡す(); } else if (!e.ctrlKey && !e.metaKey && !e.altKey) 打 = t; }, true);
+      根.addEventListener('pointerdown', function (e) { if (日か(e)) 打 = null; }, true);
+      根.addEventListener('change', function (e) { var t = 日か(e); if (!t || !e.isTrusted) return; if (打 !== t) { if (待 === t) 待 = null; return; } 待 = t; e.stopImmediatePropagation(); }, true);
+      根.addEventListener('focusout', function (e) { var t = 日か(e); if (!t) return; 打 = null; if (待 !== t) return; if (押し中) 次で = true; else 渡す(); }, true);
+      // ほかの所を押して欄を出た時は、その「押した」が届く直前に渡す（先に描き直すと、押したボタンが消えて効かない）
+      window.addEventListener('pointerdown', function () { 押し中 = true; }, true);
+      ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { 押し中 = false; if (次で) setTimeout(function () { if (次で) 渡す(); }, 60); }, true); });
+      window.addEventListener('click', function () { if (次で) 渡す(); }, true);
+      window.addEventListener('pagehide', function () { if (待) 渡す(); });
+    }
+    見張る(document);
+    return Object.freeze({ 見張る: 見張る, 閉じる: 閉じる, 開いているか: function () { return !!板; }, 確かめる: 確かめる, 字を聞く: 字を聞く, 知らせる: 知らせる });
   })();
 
   // ---------------- つながりの帳（v38）: 道・門の帳・揃え・聞きとり・本人確認ごとに、最後に通った時と止まった時とわけを持つ（設定の 🔌 つながり が読む）
@@ -1293,7 +1324,7 @@
     if (window.宿の版) 要素('span', '土台-版', 上の行, '版 ' + window.宿の版 + 入口の名());
     古い入口なら案内();
     画面.警告 = 要素('button', '土台-警告', 上の行); 画面.警告.hidden = true;
-    画面.警告.onclick = function () { alert('配線のまちがい\n\n' + まちがい.map(function (m) { return '・' + (m.塊 ? '[' + m.塊 + '] ' : '') + m.どこ + ': ' + m.わけ; }).join('\n')); };
+    画面.警告.onclick = function () { 選ぶ板.知らせる('配線のまちがい\n\n' + まちがい.map(function (m) { return '・' + (m.塊 ? '[' + m.塊 + '] ' : '') + m.どこ + ': ' + m.わけ; }).join('\n')); };
     var 三 = 要素('button', '土台-三', 上の行, '☰'); 三.setAttribute('aria-label', 'メニュー');
     // 🏮 話す: 右のランタンから開く板（チャット・声・質問箱…のタブはこの中）。閉じると部屋が見える
     画面.話す = 要素('div', '土台-話す', root); 画面.話す.hidden = true;
@@ -1821,7 +1852,7 @@
   function 道具箱を作る(塊) {
     var 名 = 塊.名前, 荷 = 塊.荷札;
     var 全部 = {
-      画面: { 毎: function (ms, fn, o) { return 時計.足す(名, ms, fn, o); }, ページを見せる: ページを見せる, 品がある: function (名) { return !!品を探す(名); }, 品を開く: 品を開く, 今: function () { return 画面.今; }, 要素: 要素, 起こしておく: function (b) { 起こしておく(名, b); },
+      画面: { 確かめる: 選ぶ板.確かめる, 字を聞く: 選ぶ板.字を聞く, 毎: function (ms, fn, o) { return 時計.足す(名, ms, fn, o); }, ページを見せる: ページを見せる, 品がある: function (名) { return !!品を探す(名); }, 品を開く: 品を開く, 今: function () { return 画面.今; }, 要素: 要素, 起こしておく: function (b) { 起こしておく(名, b); },
         // 宿の上に浮かぶもの（マスコット）を置く・メニューを開く。どちらも土台の画面の1か所だけ
         一つ窓か: function () { return !!一つ窓; },
         アプリ: アプリの口,
@@ -2157,5 +2188,5 @@
   }
   function 様子() { return { 版: 版, 開いた: 開いた, 塊: 動いている.slice(), まちがい: まちがい.slice(), マイク: マイクの口.持ち主(), 鍵: 鍵の口.ある() ? 鍵の口.出どころ() : 'なし', 見本: 鍵の口.見本か(), 飾り: 飾りの口.掛かっているか(), 速さ: 速さの記録.slice(-10) }; }
 
-  window.土台 = Object.freeze({ 版: 版, 塊を登録: 塊を登録, 開く: 開く, 様子: 様子 });
+  window.土台 = Object.freeze({ 版: 版, 塊を登録: 塊を登録, 開く: 開く, 様子: 様子, 選ぶ板: 選ぶ板 });
 })();
