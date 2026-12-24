@@ -1,0 +1,1 @@
+12-24 05:57:30.266   522   776 I AS.AudioDeviceBroker: setCommunicationRouteForClient for pid: 6200 device: AudioDeviceAttributes: role:output type:speaker addr: name:sdk_gphone64_x86_64 profiles:[] descriptors:[] from API: setCommunicationDevice() from u/pid:10192/6200

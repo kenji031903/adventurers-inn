@@ -1,0 +1,36 @@
+【前】 版 versionName=3.4
+   入れた日       firstInstallTime=2026-12-24 05:53:42
+   設定 "[\"mascot=愛莉\",\"mascotMotion=愛莉_星空ドレス_\",\"mascotScale=1.4\",\"eco=false\",\"ecoMode=off\",\"試しの印=のこる\"]"
+   宿の覚え "のこる / tameshi=nokoru"
+   LINE の選び "[{\"id\":\"17a26f4b8c83fd95\",\"name\":\"見本花子\",\"group\":false,\"t\":1798091685732,\"on\":true}]"
+   LINE の箱 "上書きの前の文|はじめの文"
+   🔔 の選びと並び "{\"allowed\":true,\"apps\":[{\"pkg\":\"com.android.shell\",\"label\":\"Shell\"}]}" "前の知らせ"
+   通知へのアクセス 1 重ねて表示 SYSTEM_ALERT_WINDOW: allow; time=+4s962ms ago (running) マイク android.permission.RECORD_AUDIO:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED] 通知を出す android.permission.POST_NOTIFICATIONS:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+12-24 05:54:53.941  3019  3019 I KOMADO  : KOMADO_LANTERN 1038 1056
+12-24 05:54:54.563  3019  3019 I KOMADO  : KOMADO_MASCOT 114 1451
+上書き Success
+何も押さなくても浮かび直したか: 動いている 1
+【あと】 版 versionName=3.5
+   入れた日       firstInstallTime=2026-12-24 05:53:42
+   設定 "[\"mascot=愛莉\",\"mascotMotion=愛莉_星空ドレス_\",\"mascotScale=1.4\",\"eco=false\",\"ecoMode=off\",\"試しの印=のこる\"]"
+   宿の覚え "のこる / tameshi=nokoru"
+   LINE の選び "[{\"id\":\"17a26f4b8c83fd95\",\"name\":\"見本花子\",\"group\":false,\"t\":1798091685732,\"on\":true}]"
+   LINE の箱 "上書きの前の文|はじめの文"
+   🔔 の選びと並び "{\"allowed\":true,\"apps\":[{\"pkg\":\"com.android.shell\",\"label\":\"Shell\"}]}" "前の知らせ"
+   通知へのアクセス 1 重ねて表示 SYSTEM_ALERT_WINDOW: allow; time=+12s289ms ago (running) マイク android.permission.RECORD_AUDIO:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED] 通知を出す android.permission.POST_NOTIFICATIONS:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+12-24 05:55:25.923  6254  6254 I KOMADO  : KOMADO_MASCOT 114 1451
+12-24 05:55:25.923  6254  6254 I KOMADO  : KOMADO_MASCOT 114 1451
+あとから来た LINE "上書きのあとの文|上書きの前の文|はじめの文"
+🔔 ははじめ空 "{\"allowed\":true,\"apps\":[{\"pkg\":\"com.android.shell\",\"label\":\"Shell\"}]}"
+指紋の様子 "none" / 節電 "{\"level\":100,\"charging\":true,\"on\":false}"
+落ちた数 0
+【もう1回開き直し】 版 versionName=3.5
+   入れた日       firstInstallTime=2026-12-24 05:53:42
+   設定 "[\"mascot=愛莉\",\"mascotMotion=愛莉_星空ドレス_\",\"mascotScale=1.4\",\"eco=false\",\"ecoMode=off\",\"試しの印=のこる\"]"
+   宿の覚え "のこる / tameshi=nokoru"
+   LINE の選び "[{\"id\":\"17a26f4b8c83fd95\",\"name\":\"見本花子\",\"group\":false,\"t\":1798091736061,\"on\":true}]"
+   LINE の箱 "上書きのあとの文|上書きの前の文|はじめの文"
+   🔔 の選びと並び "{\"allowed\":true,\"apps\":[{\"pkg\":\"com.android.shell\",\"label\":\"Shell\"}]}" "前の知らせ"
+   通知へのアクセス 1 重ねて表示 SYSTEM_ALERT_WINDOW: allow; time=+45s417ms ago (running) マイク android.permission.RECORD_AUDIO:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED] 通知を出す android.permission.POST_NOTIFICATIONS:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+前の版には戻せないか: INSTALL_FAILED_VERSION_DOWNGRADE
+落ちた数 0

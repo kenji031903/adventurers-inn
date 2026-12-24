@@ -1,0 +1,2 @@
+--------- beginning of main
+12-24 05:55:08.404  3302  3302 I KOMADO  : KOMADO_DOWNLOAD 山の動画.webm

@@ -1,0 +1,4 @@
+12-24 05:53:30.880 I/lowmemorykiller(  132): lmkd data connection established
+MemTotal:        2534552 kB
+MemFree:          182236 kB
+MemAvailable:     850044 kB
