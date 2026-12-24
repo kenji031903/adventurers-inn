@@ -44,6 +44,8 @@ final class Bridge {
     @JavascriptInterface public boolean listenStart(String lang) { ui(() -> s.listenStart(lang)); return true; }
     /** 12-23 v3.4 マイクの様子（JSON {call, silenced, recs, fg, listening}）。声が届かない時の わけ に使う */
     @JavascriptInterface public String micState() { return s.micState(); }
+    /** 12-24 v3.5 宿が自分で録る時（● の会話）に、ワイヤレスイヤホンのマイクへ替える・返す。使えたら イヤホンの名前、無ければ空 */
+    @JavascriptInterface public String earMic(boolean on) { return s.earMic(on); }
     @JavascriptInterface public boolean listenStop() { ui(s::listenStop); return true; }
     /** 12-21 v2.6 コピーした画像を読む（浮いている窓の WebView は貼りつけで画像を渡さないため）。{"type","b64","name"} か {"わけ"} */
     @JavascriptInterface public String clipImage() {

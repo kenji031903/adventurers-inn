@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- 12-24 ワイヤレスイヤホンのマイクで話せるように（Android の「付近のデバイス」。イヤホンをつないでいる時に1回だけ聞く。断っても宿は使える） -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- 12-23 石ころを指紋で開ける（指紋そのものはアプリには渡らない。端末が「合っていた」と言うだけ） -->

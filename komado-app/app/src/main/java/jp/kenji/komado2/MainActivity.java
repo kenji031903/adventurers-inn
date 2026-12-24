@@ -48,7 +48,13 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS);
         if (!need.isEmpty() && (force || !getSharedPreferences("komado", MODE_PRIVATE).getBoolean("asked", false))) {
             getSharedPreferences("komado", MODE_PRIVATE).edit().putBoolean("asked", true).apply();
-            requestPermissions(need.toArray(new String[0]), 1);
+            requestPermissions(need.toArray(new String[0]), 1); return;
+        }
+        // v3.5: イヤホンがつながっている時に1回だけ（宿の画面が イヤホンのマイクを選べるようになる）
+        if (Build.VERSION.SDK_INT >= 31 && need.isEmpty() && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED && !getSharedPreferences("komado", MODE_PRIVATE).getBoolean("askedEar", false)
+                && FloatService.earPick(getSystemService(android.media.AudioManager.class)) != null) {
+            getSharedPreferences("komado", MODE_PRIVATE).edit().putBoolean("askedEar", true).apply();
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, 1);
         }
     }
 

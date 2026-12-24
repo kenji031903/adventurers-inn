@@ -194,9 +194,11 @@ public final class FloatService extends Service {
         if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) { listenEnd("この端末に音声認識がないよ"); return; }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { listenEnd("マイクの許可がないよ"); return; }
         ensureMicFg(); stopSpeak(); focus(true);
+        boolean bad = listening && earOn && !recAnyHeard; // 聞いている途中の押し直し（宿の立て直し）で、イヤホンから1字も来ていない → スマホのマイクに戻す
         listening = true; recFails = 0; recAnyHeard = false; recHeardAt = SystemClock.uptimeMillis(); recNo++;
         main.removeCallbacks(recWatch); main.postDelayed(recWatch, 5000);
-        recOnce(recNo);
+        if (bad) earMic(false); final int no = recNo; boolean wait = !bad && !earOn && !earMic(true).isEmpty();
+        if (wait) main.postDelayed(() -> recOnce(no), 900); else recOnce(no); // イヤホンのマイクは、つながるまでに少しかかる
         Log.i(TAG, "KOMADO_LISTEN start " + recNo + " " + micState());
     }
     /** 長く何も聞こえなければ、宿が言わなくても離す */
@@ -208,6 +210,36 @@ public final class FloatService extends Service {
     /** 宿のページが変わる・画面が消えた時に離す（小窓を閉じた時は 宿の側が離す。ボイスメモの長い録音は続けたいので） */
     private final Runnable letGoMic = () -> letGoMicNow("画面を離れたから、止めたよ");
     void letGoMicNow(String why) { if (listening) { Log.i(TAG, "KOMADO_LISTEN letgo"); listenEnd(why); } }
+    // v3.5（12-24 けんじ「イヤホンなしだったらいいんだけど、イヤホンありだと、こんな感じになっちゃう」）:
+    //   Android は、頼まないとワイヤレスイヤホンのマイクを使わない（音だけイヤホンから出て、聞くのは離れたスマホ本体のマイク）。WebView は「付近のデバイス」の許可がないとイヤホンを選べない。
+    //   聞き始める時に「通話の機器」をイヤホンにして、終わったら返す。イヤホンが無ければ何もしない。返すのは、イヤホンの名前（使わない時は空）
+    private volatile boolean earOn; private String earName = "";
+    synchronized String earMic(boolean on) {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE); if (am == null) return "";
+        try {
+            if (!on) { if (earOn) { earOn = false; earName = ""; if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); else { am.setBluetoothScoOn(false); am.stopBluetoothSco(); } Log.i(TAG, "KOMADO_EAR off"); } return ""; }
+            if (BuildConfig.DEBUG) EAR_TEST = android.provider.Settings.Global.getInt(getContentResolver(), "komado_mimi", -1);
+            if (Build.VERSION.SDK_INT >= 31) {
+                android.media.AudioDeviceInfo d = earPick(am); if (d == null) return "";
+                if (!am.setCommunicationDevice(d)) { Log.w(TAG, "KOMADO_EAR だめ " + d.getType()); return ""; }
+                earName = String.valueOf(d.getProductName()); earOn = true; Log.i(TAG, "KOMADO_EAR on " + d.getType()); return earName.isEmpty() ? "イヤホン" : earName;
+            }
+            boolean bt = false; for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_INPUTS)) if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO) { bt = true; earName = String.valueOf(d.getProductName()); }
+            if (!bt || !am.isBluetoothScoAvailableOffCall()) return "";
+            am.startBluetoothSco(); am.setBluetoothScoOn(true); earOn = true; return earName.isEmpty() ? "イヤホン" : earName;
+        } catch (Exception e) { Log.w(TAG, "イヤホンのマイク", e); return ""; }
+    }
+    /** 今つかうイヤホン。腕時計も「通話の機器」に並ぶので、音楽を流せる方（同じ名前の出口がある方）を先に選ぶ。無ければ null */
+    @android.annotation.TargetApi(31) static android.media.AudioDeviceInfo earPick(android.media.AudioManager am) {
+        java.util.HashSet<String> out = new java.util.HashSet<>(); android.media.AudioDeviceInfo best = null; int score = 0;
+        for (android.media.AudioDeviceInfo d : am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) if (d.getType() == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) out.add(String.valueOf(d.getProductName()));
+        for (android.media.AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+            int t = d.getType(), n = t == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET ? 4 : t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ? (out.contains(String.valueOf(d.getProductName())) ? 3 : 2) : BuildConfig.DEBUG && t == EAR_TEST ? 1 : 0;
+            if (n > score) { score = n; best = d; }
+        }
+        return best;
+    }
+    static int EAR_TEST = -1; // 試しの版だけ: イヤホンの無い試しのスマホで、受話口を イヤホンのかわりにする
     private void focus(boolean on) {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE); if (am == null) return;
         try {
@@ -227,7 +259,7 @@ public final class FloatService extends Service {
             int m = am.getMode(); call = m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION;
             for (android.media.AudioRecordingConfiguration c : am.getActiveRecordingConfigurations()) { recs++; if (Build.VERSION.SDK_INT >= 29 && c.isClientSilenced()) silenced++; }
         } catch (Exception ignored) { }
-        return "{\"call\":" + call + ",\"silenced\":" + silenced + ",\"recs\":" + recs + ",\"fg\":" + micFg + ",\"listening\":" + listening + "}";
+        return "{\"call\":" + call + ",\"silenced\":" + silenced + ",\"recs\":" + recs + ",\"fg\":" + micFg + ",\"listening\":" + listening + ",\"ear\":" + jsStr(earOn ? (earName.isEmpty() ? "イヤホン" : earName) : "") + "}";
     }
     private static String recWhy(int e) {
         switch (e) {
@@ -278,7 +310,7 @@ public final class FloatService extends Service {
         if (fin) Log.i(TAG, "KOMADO_HEARD " + l.get(0).length());
         web.evaluateJavascript("window.__ykHeard&&__ykHeard(" + jsStr(l.get(0)) + "," + fin + ")", null);
     }
-    void listenStop() { listening = false; recNo++; main.removeCallbacks(recWatch); main.removeCallbacks(letGoMic); recDrop(); focus(false); }
+    void listenStop() { listening = false; recNo++; main.removeCallbacks(recWatch); main.removeCallbacks(letGoMic); recDrop(); focus(false); earMic(false); }
     private void listenEnd(String why) { boolean was = listening; listenStop(); if (web != null) web.evaluateJavascript("window.__ykListenEnd&&__ykListenEnd(" + jsStr(why) + ")", null); Log.i(TAG, "KOMADO_LISTEN end " + why + " " + was); }
 
     @Override public void onDestroy() {
@@ -458,7 +490,7 @@ public final class FloatService extends Service {
                 openOutside(u.toString()); closePanel(); return true;
             }
             @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
-                letGoMicNow("宿を読み直したから、止めたよ"); loadFailed = false; trail(url, ""); lastStartAt = SystemClock.uptimeMillis();
+                letGoMicNow("宿を読み直したから、止めたよ"); earMic(false); loadFailed = false; trail(url, ""); lastStartAt = SystemClock.uptimeMillis();
                 // ログインの途中（宿の外のページ）に出たら、宿の側の印を「よそから戻ってきても送る」形に付け直す。
                 // Access は戻ってきたときに宿の側の印（CF_AppSession）を見て本人か確かめるが、
                 // アプリの WebView はよそから戻る道でその印を送らないことがあり、ログインが何度もやり直しになる（v1.4 の実機）
