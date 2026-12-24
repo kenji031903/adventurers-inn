@@ -556,11 +556,11 @@
     window.addEventListener('mousedown', function (e) {
       var x = 本物(e); 押した欄 = null; if (e.button > 0 || !x || !x.matches || !x.matches('input, textarea, select')) return;
       var 根 = x.getRootNode(), 札 = 札は(x), 同 = 欄たち(根).filter(function (y) { return 札は(y) === 札; }), 私 = 押した欄 = { x: x, 根: 根, 札: 札, 番: 同.indexOf(x) }; if (私.番 < 0) { 押した欄 = null; return; }
-      setTimeout(function () { 拾う(私); }, 0);
+      [0, 60, 200, 500].forEach(function (ms) { setTimeout(function () { 拾う(私); }, ms); }); // 描き直しは、その場のことも、返事を待って少しあとのこともある
     }, true);
     window.addEventListener('click', function () { var 私 = 押した欄; if (私) setTimeout(function () { 拾う(私); }, 0); }, true);
     function 拾う(私) {
-      if (押した欄 !== 私 || 私.x.isConnected) return; 押した欄 = null;
+      if (押した欄 !== 私 || 私.x.isConnected) return; 押した欄 = null; if (私.根.activeElement && 私.根.activeElement !== document.body && 私.根.activeElement.matches('input, textarea, select')) return; // もう別の欄にいる
       var y = 欄たち(私.根).filter(function (z) { return 札は(z) === 私.札; })[私.番]; if (!y || y.disabled) return;
       try { y.focus({ preventScroll: true }); if (/^(text|search|url|tel|password|textarea)$/.test(y.type)) y.setSelectionRange(y.value.length, y.value.length); if (!小窓 && y.showPicker && (y.tagName === 'SELECT' || (木札.指か() && /^(date|time)$/.test(y.type)))) y.showPicker(); } catch (e) { }
     }
