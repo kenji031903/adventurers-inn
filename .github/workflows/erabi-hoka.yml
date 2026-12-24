@@ -7,7 +7,7 @@ jobs:
   hoka:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { t: ["通し 開くか 線 重なり", "古い道具 メニュー 株 発信", "文書 note マイク", "保存 アプリの知らせ 石ころ 節電"] } }
+    strategy: { fail-fast: false, matrix: { t: ["通し 線", "開くか 重なり", "古い道具 メニュー", "株 株の理由 発信", "文書 マイク", "note", "保存 石ころ", "アプリの知らせ 節電"] } }
     steps:
       - uses: actions/checkout@v4
       - run: |
