@@ -193,6 +193,8 @@ const 捨てない塊 = { 根幹: 1, チャット: 1, ハンズフリー: 1 };
 export const 枠の上 = { 書: 100000, 読: 5000000, 門: 100000, 倉: 100000 };
 const 段の割合 = [0.5, 0.75, 0.92];
 const 種の段 = { 写し: 1, 索引: 1, 秘密: 1, 絵: 1, 発信: 1, 株: 1, 注文: 9, 予約: 9, LINE: 2, 保存: 2, 共: 2, 答え: 2, 招待: 2, 他: 2, 鈴: 3, AI: 3, 話: 9, 手紙: 9, 数: 9 };
+// 線で通す 宿への聞きもの（画面が くり返し聞く、軽い読み物だけ）
+const 線で通す組 = { '根幹/引き出しの写し': 1, '根幹/引き出しの知らせ': 1, '根幹/引き出しの質問': 1, '暮らしの台本/印': 1, '暮らしの台本/もらう': 1 };
 const 倉の名々 = ['宿の倉', '絵の倉', '発信の倉', '秘密の倉', 'LINEの倉', '株の倉', '保存の倉'];
 const 書く文 = /^\s*(INSERT|UPDATE|DELETE|REPLACE|DROP)\b/i;
 const 表を作る文 = /^\s*CREATE\s+(TABLE|INDEX)\s+IF\s+NOT\s+EXISTS\b/i;
@@ -254,8 +256,26 @@ export class YadoKura extends DurableObject {
     try {
       if (j.道 === '手紙') { if (d.まだ || d.受けた || d.返事) return 返(403, '{"わけ":"見張りの口"}'); if (JSON.stringify(d).length > 70000) return 返(413, '{"わけ":"大きすぎる"}'); return 返(200, JSON.stringify(await this.tegami(Object.assign({}, d, { 待つ: 0 }), '人'))); }
       if (j.道 === '帳') { const a = await 帳の答え(d, this.env, this); return 返(a.番号, a.字 == null ? JSON.stringify(a.本体) : a.字); }
+      if (j.道 === '宿') { const a = await this.線の宿(d); return 返(a.番号, a.字); }
       返(404, '{"わけ":"道がない"}');
     } catch (e) { 返(502, JSON.stringify(止まったわけ('倉', e, 120))); }
+  }
+  // 12-24 宿（Google）へ くり返し聞きに行く物も 線で（けんじ「門を通るのは なるべく一回」）。門の呼びを使わず、画面が何枚あっても Google へ行くのは1回にまとめる
+  //   写し（パソコンの愛莉の話）: 5秒より若い答えがあれば それで「変わりなし」。だれかの画面が新しい印を見つけたら、ほかの画面にすぐ知らせる。見張り = パソコンの見張りが最後に来てから何ミリ秒か（来ていなければ null）
+  async 線の宿(d) {
+    const 塊 = String(d.塊 || ''), する = String(d.する || ''), 組 = 塊 + '/' + する; if (!線で通す組[組]) return { 番号: 404, 字: '{"わけ":"道がない"}' };
+    const 文 = JSON.stringify(d.データ == null ? null : d.データ), 写 = 組 === '根幹/引き出しの写し', 見張り = () => this.見張りの時 ? Date.now() - this.見張りの時 : null;
+    if (写 && d.データ && d.データ.印 && this.写しの控え && this.写しの控え.印 === d.データ.印 && Date.now() - this.写しの控え.時 < 5000) return { 番号: 200, 字: JSON.stringify({ 変わりなし: true, 見張り: 見張り() }) };
+    const 鍵 = 組 + '|' + 文, 中 = this.宿の途中 || (this.宿の途中 = new Map());
+    if (!中.has(鍵)) 中.set(鍵, (async () => {
+      const 主 = this, K = this.env.KURA, env = Object.assign({}, this.env, { KURA: { idFromName: n => n, get: n => n === '宿の倉' ? 主 : K.get(K.idFromName(n)) } });
+      const r = await 先へ(new Request('https://yado.invalid/_saki?' + new URLSearchParams({ 塊, する }), { method: 'POST', body: 文 }), env, this.ctx), 字 = await r.text(); 呼びを送る(env, this.ctx); return { 番号: r.status, 字 };
+    })().finally(() => 中.delete(鍵)));
+    const a = await 中.get(鍵); if (a.字.length > 900000) return { 番号: 413, 字: '{"わけ":"大きすぎる"}' };
+    if (!写 || a.番号 !== 200) return a;
+    let j; try { j = JSON.parse(a.字); } catch (e) { return a; } if (!j || typeof j !== 'object') return a;
+    const 印 = j.変わりなし ? d.データ && d.データ.印 : j.印, 前 = this.写しの控え; if (印) { this.写しの控え = { 印, 時: Date.now() }; if (前 && 前.印 !== 印) this.知らせる('写し', 印); }
+    j.見張り = 見張り(); return { 番号: 200, 字: JSON.stringify(j) };
   }
   webSocketClose(ws, 番号) { try { ws.close(番号 === 1005 || 番号 === 1006 ? 1000 : 番号); } catch (e) { } }
   webSocketError() { }
@@ -502,6 +522,7 @@ export class YadoKura extends DurableObject {
       return { わけ: '何をするかがない' };
     }
     if (誰 === '合鍵') {
+      if (!this.見張りの時 || 今 - this.見張りの時 > 60e3) this.知らせる('見張り'); // パソコンが起きた（画面は写しを すぐ見に行く）
       this.見張りの時 = 今; for (const f of [...(this.見張り待ち || [])]) f();
       if (d.まだ) {
         return { 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }), 時: 今 };
