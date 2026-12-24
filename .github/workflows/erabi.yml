@@ -1,0 +1,32 @@
+# 打てない・選べない欄の試し（12-25）。本物の Chrome（パソコン・スマホの形）と、試しのスマホの小窓。結果は枝 erabi-kekka
+name: 欄の試し
+on: { push: { branches: [erabi-tameshi2], paths: ['chat-koe/**'] }, workflow_dispatch: {} }
+permissions: { contents: write }
+concurrency: { group: erabi2, cancel-in-progress: true }
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { k: [mae, ima], h: [パソコン, スマホ, 小窓, 小さい小窓], exclude: [{ k: mae, h: スマホ }, { k: mae, h: 小さい小窓 }] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji >/dev/null 2>&1; mkdir -p out ../pw && (cd ../pw && npm init -y >/dev/null && npm i --no-save playwright@1.56.0 >/dev/null 2>&1)
+          echo "NODE_PATH=$PWD/../pw/node_modules" >> $GITHUB_ENV; echo "CHROMIUM=$(which google-chrome)" >> $GITHUB_ENV
+      - run: |
+          set +e; D=$PWD; if [ ${{ matrix.k }} = mae ]; then git fetch -q --depth 1 origin main; git worktree add -f ../mae FETCH_HEAD; D=$PWD/../mae; fi
+          HABA=${{ matrix.h }} timeout 1200 node chat-koe/試し/欄の試し.js "$D" out > out/欄_${{ matrix.h }}.txt 2>&1; tail -60 out/欄_*.txt; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "c-${{ matrix.k }}-${{ strategy.job-index }}", path: out, retention-days: 1 }
+  matomeru:
+    needs: [chrome]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - run: |
+          cd out; for f in $(find . -name '*.png'); do convert "$f" -resize 50% -quality 70 "${f%.png}.jpg" 2>/dev/null && rm "$f"; done
+          git init -q -b erabi-kekka . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          git add -A && git commit -qm 試し && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" erabi-kekka; true
