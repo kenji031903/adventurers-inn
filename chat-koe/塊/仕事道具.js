@@ -1,3 +1,6 @@
+// 仕事道具 版21（12-25 けんじ「カレンダーの上のやつ全部下に。スマホだと下の方が触りやすい」「📝 と ＋ は、表示・非表示のボタンと同じ列に」）:
+//   指で使う狭い画面（幅640px まで・pointer:coarse）では、頭の帯を盤の下へ。下の1段目 = 📝 ＋（動かない）＋ 見るカレンダーの札（横に流れる）、2段目 = ‹ 年月 ▾ › 今日 日/3日/週/月（1列・折り返さない）。
+//   空いた分は盤が上へ広がる。「年月 ▾」の小さな暦は上へ開く。予定の紙は上のはしから。パソコン（マウス・広い画面）は今までどおり上。部品は同じ物を置き場だけ動かす（作り直さない）
 // 仕事道具 版19（12-23 けんじ「ホワイトボードとメモ、2ついらない。オフラインのメモも必要」）: ホワイトボード1つに。電波がなくても書けて、つながったら自分で送る・ぶつかったら行ごとに合わせて両方残す・前のメモは 🗒 から
 // 仕事道具 版16（12-22 ケンジの写真「（見本）ケンジ・（見本）宿の予定 の2個で0件」）: 本当のわけ = この端末の予定の控えに、見本で動いていた時のカレンダーの一覧（id 見本・見本2）が残り、
 //   本物の宿にそのカレンダーの予定を聞いていた（一覧はもう手元にあるので 暦の始め を呼ばなかった）。控えを本物と見本で分け、見本の id は本物では捨てる。
@@ -23,7 +26,7 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v20', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵', '掲示板'], 席: 'ページ', 聞く: ['メモに足す'], 出す: ['前のメモを聞く'] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v21', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵', '掲示板'], 席: 'ページ', 聞く: ['メモに足す'], 出す: ['前のメモを聞く'] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
   // 版6（12-19 ケンジ「タスクは下に表示してくれたんだね。使い易いからそのまま。タブも消してカレンダーに統合」「ホワイトボードは出ないまま」）:
   //   札（タブ）はやめて、1枚に カレンダー → その下に やること。📝 ボードは カレンダーの頭の 📝 から開く（ボードの下の帯の 📅 で戻る）
@@ -219,6 +222,7 @@
     // 版14（12-22 ケンジ「2026年12月の左右に ➤ みたいな前・次へ行くボタンが欲しい」）: 月は1か月、日・3日・週はその幅ずつ動く
     var 前ボ = 要('button', 'sd-暦の矢', 頭, '‹'); 前ボ.type = 'button'; 前ボ.setAttribute('aria-label', '前へ'); 前ボ.onclick = function () { ずらす(-1); };
     var 見出し = 要('button', 'sd-暦の見出し', 頭); 見出し.type = 'button'; 見出し.setAttribute('aria-haspopup', 'dialog');
+    var 見出しの年 = 要('span', 'sd-暦の見出しの年', 見出し), 見出しの月 = 要('span', 'sd-暦の見出しの月', 見出し); // 版21: とても狭い時は 年を隠して1列に入れる（字は今までどおり「2026年12月」）
     var 次ボ = 要('button', 'sd-暦の矢', 頭, '›'); 次ボ.type = 'button'; 次ボ.setAttribute('aria-label', '次へ'); 次ボ.onclick = function () { ずらす(1); };
     var 今日ボ = 要('button', 'sd-暦の今日', 頭, '今日'); 今日ボ.type = 'button';
     // 版13（12-22 ケンジ「日の表示で 今日 を押しても今日に飛ばないことがある（2回目以降）」）: 日の立体は 前に見ていた所（錨）へ戻していたので、今日 では錨を捨てる
@@ -229,14 +233,16 @@
       b.onclick = function () { 型 = t; し.書く('予定の型', t); 下ろした = false; 描く(0); };
       型ボ[t] = b;
     });
-    var ボのボ = 要('button', 'sd-暦のボ', 頭, '📝'); ボのボ.type = 'button'; ボのボ.setAttribute('aria-label', 'ホワイトボードを開く'); ボのボ.title = 'ホワイトボード';
+    var 道具帯 = 要('span', 'sd-暦の道具', 頭); // 版21: 📝 と ＋ は1組で動かす（パソコン = 頭の右はし・スマホ = 下の1段目の左はし）
+    var ボのボ = 要('button', 'sd-暦のボ', 道具帯, '📝'); ボのボ.type = 'button'; ボのボ.setAttribute('aria-label', 'ホワイトボードを開く'); ボのボ.title = 'ホワイトボード';
     ボのボ.onclick = function () { 面を見せる(true); };
-    var 足すボ = 要('button', 'sd-暦の足す', 頭, '＋'); 足すボ.type = 'button'; 足すボ.setAttribute('aria-label', '予定を足す');
+    var 足すボ = 要('button', 'sd-暦の足す', 道具帯, '＋'); 足すボ.type = 'button'; 足すボ.setAttribute('aria-label', '予定を足す');
     足すボ.onclick = function () { var d = new Date(), n = Math.min(23 * 60, (d.getHours() + 1) * 60); 予定の紙(null, 選 < 今日() ? 今日() : 選, 選 === 今日() ? n : Math.max(9, 見る時.始) * 60); };
     var 様 = 要('div', 'sd-暦の様', 面); 様.hidden = true;
     var 盤 = 要('div', 'sd-暦の盤', 面); 盤.setAttribute('data-払いなし', '');
     // 版17（12-22 ケンジ「カレンダーの表示・非表示もここで。やることの上」）: 見るカレンダーの1列。「年月 ▾」の中の丸と同じ決まり（予定の隠す暦）を使う
-    var 切り = 要('div', 'sd-暦の切り', 面); 切り.hidden = true; 切り.setAttribute('data-払いなし', '');
+    var 下一 = 要('div', 'sd-暦の下一', 面); 下一.setAttribute('data-払いなし', ''); // 版21: 盤の下の1段目（見るカレンダーの札。スマホでは 📝 ＋ もここ）
+    var 切り = 要('div', 'sd-暦の切り', 下一); 切り.hidden = true; 切り.setAttribute('data-払いなし', '');
     function 隠すを切りかえる(id) { var i = 隠す.indexOf(id); if (i >= 0) 隠す.splice(i, 1); else 隠す.push(id); し.書く('予定の隠す暦', 隠す); 描く(0); }
     function 切りを描く() {
       切り.hidden = 暦.length < 2; if (切り.hidden) return;
@@ -252,6 +258,17 @@
     var 選び = 要('div', 'sd-暦の選び', 面); 選び.hidden = true; 選び.setAttribute('data-払いなし', '');
     var 紙 = 要('div', 'sd-暦の紙', 面); 紙.hidden = true; 紙.setAttribute('data-払いなし', '');
     見出し.onclick = function () { if (選び.hidden) 選びを開く(); else 選び.hidden = true; };
+    // 版21: 置き場を決める（指で使う狭い画面 = 下。ほかは上）。画面の向きや幅が変わったら置き直す
+    var 指の狭い = window.matchMedia ? window.matchMedia('(max-width:640px) and (pointer:coarse)') : null;
+    function 置き場を決める() {
+      var 下 = !!(指の狭い && 指の狭い.matches);
+      if (面.hasAttribute('data-下') === 下 && 頭.parentNode === 面 && (下 ? 道具帯.parentNode === 下一 : 道具帯.parentNode === 頭)) return;
+      面.toggleAttribute('data-下', 下); 選び.hidden = true;
+      if (下) { 下一.insertBefore(道具帯, 切り); 面.insertBefore(頭, 選び); }
+      else { 頭.appendChild(道具帯); 面.insertBefore(頭, 様); }
+    }
+    置き場を決める();
+    if (指の狭い) { if (指の狭い.addEventListener) 指の狭い.addEventListener('change', 置き場を決める); else if (指の狭い.addListener) 指の狭い.addListener(置き場を決める); }
 
     function 並ぶ日() {
       if (型 === '日') return [選];
@@ -309,7 +326,7 @@
       if (持ち || (払い && 払い.横)) { 後で描く = true; return; }
       後で描く = false;
       Object.keys(型ボ).forEach(function (t) { 型ボ[t].setAttribute('aria-pressed', t === 型 ? 'true' : 'false'); });
-      var d0 = 日に(選); 見出し.textContent = d0.getFullYear() + '年' + (d0.getMonth() + 1) + '月';
+      var d0 = 日に(選); 見出しの年.textContent = d0.getFullYear() + '年'; 見出しの月.textContent = (d0.getMonth() + 1) + '月';
       var 日々 = 型 === '月' ? [選.slice(0, 7) + '-01'] : 続く && 型 !== '日' ? 流す日々() : 並ぶ日();
       var 要る = {}; 日々.forEach(function (k) { 要る[k.slice(0, 7)] = 1; }); if (型 === '月') { 要る[選.slice(0, 7)] = 1; if (週頭) { var 月頭 = 週の頭(選.slice(0, 7) + '-01'); 要る[月頭.slice(0, 7)] = 1; 要る[足す(月頭, 41).slice(0, 7)] = 1; } }
       要る = Object.keys(要る);
@@ -658,6 +675,9 @@
     }
     function 選びを開く() {
       選び.hidden = false; 選び.textContent = '';
+      // 版21: 頭が下にある時は、頭のすぐ上から 上へ開く（画面の外へ出ない。高さは 頭より上の空きまで）
+      if (面.hasAttribute('data-下')) { 選び.style.bottom = Math.max(0, 面.clientHeight - 頭.offsetTop) + 'px'; 選び.style.maxHeight = Math.max(160, 頭.offsetTop - 4) + 'px'; }
+      else { 選び.style.bottom = ''; 選び.style.maxHeight = ''; }
       小さな暦(選び, { 月: 選.slice(0, 7), 年も: true, 選んだ: function (k) { return k === 選; },
         月を押す: function (m) { 選 = m === 今日().slice(0, 7) ? 今日() : m + '-01'; 描く(0); },
         押す: function (k) { 選 = k; 選び.hidden = true; 下ろした = false; 描く(0); } });

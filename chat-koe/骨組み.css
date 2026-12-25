@@ -1975,6 +1975,25 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .sd-暦の切りの丸{display:inline-block;flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--色);border:2px solid var(--色);vertical-align:middle}
 .sd-暦の切りの札[aria-pressed=false] .sd-暦の切りの丸{background:transparent}
 .yb[data-着せ=スレート] .sd-暦の切りの札{background:#ffffff14;border-color:#ffffff22}
+/* 仕事道具 v21（12-25 けんじ「カレンダーの上のやつ全部下に。スマホだと下の方が触りやすい」）: 指で使う狭い画面では [data-下]（塊が付ける）。盤 → 1段目（📝 ＋・見るカレンダーの札）→ 2段目（‹ 年月 › 今日 日/3日/週/月）。パソコンは今までどおり */
+.sd-暦の道具{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.sd-暦の下一{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}
+.sd-暦の下一>.sd-暦の切り{flex:1 1 auto;min-width:0}
+.sd-暦[data-下] .sd-暦の様{margin:0 0 4px}
+.sd-暦[data-下] .sd-暦の下一{padding:6px 0 0;gap:2px}
+.sd-暦[data-下] .sd-暦の切り{padding:1px 40px 1px 8px;align-items:center;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 8px);mask-image:linear-gradient(to right,transparent 0,#000 8px)} /* 右の空き = 最後の札を ランタンの取っ手の下から出せるように */
+.sd-暦[data-下] .sd-暦の切りの札{min-height:36px}
+.sd-暦[data-下] .sd-暦のボ,.sd-暦[data-下] .sd-暦の足す{width:38px;height:38px}
+.sd-暦[data-下] .sd-暦の頭{flex-wrap:nowrap;gap:3px;padding:6px 0 0}
+.sd-暦[data-下] .sd-暦の矢{min-width:30px;min-height:38px;flex:0 0 auto}
+.sd-暦[data-下] .sd-暦の見出し{min-height:38px;padding:4px 3px;min-width:0}
+.sd-暦[data-下] .sd-暦の今日{min-height:34px;padding:0 9px}
+.sd-暦[data-下] .sd-暦の型{flex:0 1 190px;min-width:0}
+.sd-暦[data-下] .sd-暦の型ボ{flex:1 1 0;min-width:0;min-height:34px;padding:0}
+.sd-暦[data-下] .sd-暦の選び{top:auto;bottom:96px}
+.sd-暦[data-下] .sd-暦の紙{top:4px}
+.部-中.sd-一枚 .sd-暦[data-下] .sd-暦の紙{max-height:calc(100% - 8px)}
+@media (max-width:359px){.sd-暦[data-下] .sd-暦の見出しの年{display:none}.sd-暦[data-下] .sd-暦の今日{padding:0 7px}}
 .sd-暦の全文{margin:2px 0 10px;padding:10px 12px;border-radius:10px;background:#0000000b}
 .sd-暦の全文の題{font-weight:700;font-size:15px;line-height:1.35;overflow-wrap:anywhere;margin-bottom:4px}
 .sd-暦の全文の行{font-size:13px;line-height:1.5;opacity:.88;overflow-wrap:anywhere}
