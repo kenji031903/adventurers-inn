@@ -26,10 +26,13 @@ hiraku() { # $1 名
   adb logcat -c; adb shell input keyevent 0 >/dev/null 2>&1; local L="$TOU"; cdp chat-koe "$kaki" >/dev/null
   say "== $1 | 押す前のキーボード $(kb)"; adb shell screenrecord --bit-rate 8000000 --time-limit 7 /sdcard/k.mp4 & local R=$!; sleep 1.5; adb shell input tap $L; sleep 4.5; say "  高さ/灯: $(atai "$yomu") | キーボード $(kb)"; adb exec-out screencap -p > $O/$1.png; wait $R; sleep 1; adb pull /sdcard/k.mp4 $O/$1.mp4 >/dev/null
   say "  $(adb logcat -d | grep -E 'KOMADO_(IME|OTHERKB|OPEN_MS)' | sed 's/.*KOMADO_/KOMADO_/' | tr -d '\r' | tr '\n' ';')"; }
+heya() { cdp chat-koe "(function(){var f=[].filter.call(document.querySelectorAll('.土台-話す *'),function(e){return e.children.length===0&&e.textContent.trim()==='セツナ'&&e.getBoundingClientRect().height>0})[0];if(f)f.click();return !!f})()"; sleep 2; }
 TOU=$(tou); say "灯 $TOU"
 hiraku 0_キーボードなし; adb shell input keyevent KEYCODE_BACK; sleep 2.5
 for k in 1 2 3; do utsu; adb exec-out screencap -p > $O/${k}_前.png; hiraku ${k}_出したまま; adb shell input keyevent KEYCODE_BACK; sleep 2.5; done
-say "== 中で打つ"; utsu; adb shell input tap $TOU; sleep 0.9; adb shell input tap $(ran | cut -d' ' -f1,2); sleep 2.5; say "  欄 $(ran) | キーボード $(kb)"; adb shell input text abc; sleep 1; adb exec-out screencap -p > $O/4_すぐ打つ.png
+say "== 部屋の中で開く"; adb shell input tap $TOU; sleep 3; heya; adb shell input keyevent KEYCODE_BACK; sleep 2.5; utsu; hiraku 4_部屋で
+adb shell input keyevent KEYCODE_BACK; sleep 2.5
+say "== 中で打つ"; utsu; adb shell input tap $TOU; sleep 1.2; say "  開いてすぐ: 欄 $(ran) | キーボード $(kb)"; adb shell input tap $(ran | cut -d' ' -f1,2); sleep 2.5; say "  欄 $(ran) | キーボード $(kb)"; adb shell input text abc; sleep 1; adb exec-out screencap -p > $O/4_すぐ打つ.png
 say "  字 $(atai "[].map.call(document.querySelectorAll('textarea'),function(e){return e.value}).filter(Boolean).join('/')")"
 adb shell input keyevent KEYCODE_BACK; sleep 2; say "  しまった: 欄 $(ran) | キーボード $(kb)"; adb shell input tap $(ran | cut -d' ' -f1,2); sleep 2.5; say "  もう一度: 欄 $(ran) | キーボード $(kb)"
 adb shell input keyevent KEYCODE_BACK; sleep 1.5; adb shell input keyevent KEYCODE_BACK; sleep 2.5
