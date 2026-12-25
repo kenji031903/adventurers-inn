@@ -48,6 +48,7 @@
     });
     y.わけ = 見はる(y); return y;
   }
-  g.お外様の形 = Object.freeze({ 読む: 読む, 見はる: 見はる, 当たり: 当たり, コマの名: 名々, 表情: 表情たち });
+  var 表の名 = 'お外様'; // 画面に出る名前は ここ1か所（12-25 けんじ「お外様スレは名前ちょっと微妙だなぁ」）。しまう時の印（お外様・お外様スレ）は 替えない
+  g.お外様の形 = Object.freeze({ 表の名: 表の名, 読む: 読む, 見はる: 見はる, 当たり: 当たり, コマの名: 名々, 表情: 表情たち });
   if (typeof module === 'object' && module && module.exports) module.exports = g.お外様の形;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

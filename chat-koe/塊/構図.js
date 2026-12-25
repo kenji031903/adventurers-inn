@@ -9,17 +9,19 @@
 (function (g0) {
   function 主か(n) { return n === 'うちの人間' || n === 'けんじ'; }
   var 取 = function (n) { try { return g0[n] || (typeof require === 'function' ? require('./' + n + '.js') : null); } catch (e) { return null; } }, 顔 = 取('漫画の顔'), 正 = 取('正装の顔'), 宿 = 取('宿の背景'), 人間 = 取('うちの人間'), 引 = 顔.引, 塗 = 顔.塗, 線 = 顔.線;
+  //  ・P.置[何人目] = { x, y, 大, 裏 }（顔のまん中と大きさ。コマの幅と高さを 1 とした場所）があれば、構図の場所より そちらを使う（12-25 作業場で 引っぱって動かした分）。P.記 があれば、描いた場所を書き残す
   function 人(P, r, q) {
-    var g = P.g, 限 = (正.人[r.だれ] || {}).上限, 大 = 限 ? Math.min(q.大, 限) : q.大, X = P.x + P.w * (q.顔 ? q.顔[0] : q.x), Y = q.顔 ? P.y + P.h * q.顔[1] : 0, 向 = q.向 || 0; g.save(); if (q.回) { g.translate(X, Y); g.rotate(q.回); g.translate(-X, -Y); }
+    var 何 = P.役.indexOf(r), 手 = P.置 && P.置[何]; if (手) q = { 顔: [手.x, 手.y], 大: 手.大, 向: q.向, 回: q.回, 静: q.静, 底: q.底, 姿: q.姿, 裏: 手.裏 };
+    var g = P.g, 限 = (正.人[r.だれ] || {}).上限, 大 = 限 ? Math.min(q.大, 限) : q.大, X = P.x + P.w * (q.顔 ? q.顔[0] : q.x), Y = q.顔 ? P.y + P.h * q.顔[1] : 0, 向 = q.向 || 0; if (P.記) { var 顔y = q.顔 ? Y : 主か(r.だれ) ? (q.足 != null ? P.y + P.h * q.足 : P.y + P.h * q.上 + 342 * 大 / 244) - 256 * 大 / 244 : (q.足 != null ? P.y + P.h * q.足 - 大 * 1.42 : P.y + P.h * q.上) + 大 * 0.755; P.記.push({ 種: '人', 何: 何, だれ: r.だれ, x: (X - P.x) / P.w, y: (顔y - P.y) / P.h, 大: 大, 裏: !!q.裏 }); } g.save(); if (手 && 手.裏 && !主か(r.だれ)) { g.translate(2 * X, 0); g.scale(-1, 1); } if (q.回) { g.translate(X, Y); g.rotate(q.回); g.translate(-X, -Y); }
     if (主か(r.だれ) && (人間 = 人間 || g0.うちの人間)) { var k = 大 / 244, 足 = q.顔 ? Y + 256 * k : q.足 != null ? P.y + P.h * q.足 : P.y + P.h * q.上 + 342 * k; 人間.描く(g, r.表情, X, 足, k, { 姿: q.姿 || r.姿, 向: q.裏 ? -1 : 1 }); }
     else { var 上 = q.顔 ? Y - 大 * 0.755 : q.足 != null ? P.y + P.h * q.足 - 大 * 1.42 : P.y + P.h * q.上; if (!(正.有る(r.だれ) && 正.描く(g, r.だれ, r.表情, X, 上, 大, 向, q.静, q.底 != null ? P.y + P.h * q.底 : q.足 != null ? P.y + P.h * q.足 : P.y + P.h))) 顔.描く(g, r.だれ, r.表情, X, 上 + 大 * 0.6, 大 * 0.38, { 向: 向, 印: false }); }
     g.restore();
   }
   // 影だけにする（別の紙に描いてから、1色で塗る）
-  function 影(P, 色, 中) { var 紙 = 出.紙(P.w, P.h), g = 紙.getContext('2d'), Q = { g: g, x: 0, y: 0, w: P.w, h: P.h, 役: P.役, 道具: P.道具 }; 中(Q); g.globalCompositeOperation = 'source-in'; g.fillStyle = 色; g.fillRect(0, 0, P.w, P.h); P.g.drawImage(紙, P.x, P.y); }
+  function 影(P, 色, 中) { var 紙 = 出.紙(P.w, P.h), g = 紙.getContext('2d'), Q = { g: g, x: 0, y: 0, w: P.w, h: P.h, 役: P.役, 道具: P.道具, 置: P.置, 記: P.記 }; 中(Q); g.globalCompositeOperation = 'source-in'; g.fillStyle = 色; g.fillRect(0, 0, P.w, P.h); P.g.drawImage(紙, P.x, P.y); }
   // 一枚絵の時の背景は、白い紙に 線だけで描く（12-24 けんじ「背景を白で…その上から漫画の背景を書き込む」）。g.白地 を見て、塊/四コマ.js の 色を寄せる が 明るい面を白にする
   function 景(P, 寄, 中) { P.g.白地 = true; try { 景を描く(P, 寄, 中); } finally { P.g.白地 = false; } }
-  function 景を描く(P, 寄, 中) { 宿.描く(P.g, P.場所 || '広間', P.x, P.y, P.w, P.h, { 寄: 寄 || 1, 中: 中, 台ごし: P.台ごし }); }
+  function 景を描く(P, 寄, 中) { var 名 = 宿.描く(P.g, P.場所 || '広間', P.x, P.y, P.w, P.h, { 寄: 寄 || 1, 中: 中, 台ごし: P.台ごし }); if (P.記 && 名) P.記.push({ 種: '背景', 名: 名 }); }
   // 一枚絵の時だけ: 白い背景の下のほうに、点々を うすく上がるように足す
   function 点(P, 濃) { if (正.一枚か && 正.一枚か() && !宿.絵か()) P.道具.網(P.g, P.x, P.y, P.w, P.h, function (a) { return Math.max(0, a - 0.5) * 2 * 濃; }, 14); }
   function 白(P, 色) { P.g.fillStyle = 色 || '#fff'; P.g.fillRect(P.x, P.y, P.w, P.h); }
@@ -34,7 +36,7 @@
   function 右帯(a, b, 口, 寄, 揃) { return { 帯: [a, b], 揃: 揃 || 'r', 口: 口, 寄: 寄 == null ? 0.2 : 寄 }; } function 左帯(a, b, 口, 寄, 揃) { return { 帯: [a, b], 揃: 揃 || 'l', 口: 口, 寄: 寄 == null ? 0.4 : 寄 }; }
   // カウンターの向こうと こっち。けんじは カウンターの前に立つ
   //  背景の絵（宿.絵か）の時に 5人や旅の人がいれば、カウンターに寄った絵（台ごし）にして、全員が向こうに立つ。胸の上まで見せて、奥行きに合わせて 右ほど少し大きく低く
-  function 台の向こう(P) { return P.台ごし = !!(宿.絵か() && P.役.some(function (r) { return !主か(r.だれ); })); }
+  function 台の向こう(P) { return P.台ごし = !!(宿.絵か() && !(/^絵:/.test(P.場所) && P.場所 !== '絵:台ごし') && P.役.some(function (r) { return !主か(r.だれ); })); }
   function 小さく(P, 所, 大) { if (P.台ごし) { P.役.forEach(function (r, j) { var 右 = 所[j] - 0.41; 人(P, r, 主か(r.だれ) ? { x: 所[j], 足: 1.12 + 右 * 0.2, 大: 180 } : { x: 所[j], 上: 0.13 + 右 * 0.2, 底: 0.87 + 右 * 0.42, 大: 112 * (1 + 右 * 0.5), 向: j ? 1 : -1 }); }); return 宿.台(P.g); } P.役.forEach(function (r, j) { if (!主か(r.だれ)) 人(P, r, { x: 所[j], 上: 0.27, 大: 大, 向: j ? 1 : -1 }); }); if (!宿.絵か()) 宿.台(P.g, P.x + P.w * 0.24, P.y + P.h * 0.75, P.w * 0.52, P.y + P.h + 6); P.役.forEach(function (r, j) { if (主か(r.だれ)) 人(P, r, { x: 所[j], 足: 0.97, 大: 大 * 1.14 }); }); }
   var 々 = {
     // ── 2人

@@ -205,6 +205,7 @@
   function 取ってある(k) { return !!(帳.取[k] && 帳.取[k][0]); }
   // 種類: 荷の形から。要点・名場面があるか 25ch.jp なら よその板、ほかの外の話は 記事（ニュース）
   var 種類たち = [['ノーツ', '📣'], ['お外様', '🪟'], ['宿の話', '🏠'], ['よその板', '🌏'], ['ニュース', '📰']];
+  function 類の名(n) { return n === 'お外様' && 様の形 && 様の形.表の名 || n; } // 画面に出す名前だけ替える
   function 種類(s) { return s.板 ? 'ノーツ' : s.様 ? 'お外様' : !s.外 ? '宿の話' : (s.外.要 || []).length || (s.外.引 || []).length || /^https:\/\/(?:[\w-]+\.)?25ch\.jp(?:\/|$)/.test(s.外.先 || '') ? 'よその板' : 'ニュース'; }
   // 書き直した時の表: {下: {下げたスレの id}, 試: {新しい試しの鍵: 前の試しの鍵}}。帳が替わった時だけ作り直す
   var 代の元 = null, 代の写 = null;
@@ -244,7 +245,7 @@
     if (絞り && !見えるスレ(絞り).length) 絞り = ''; var L = 見えるスレ(絞り), ある = 種類たち.filter(function (k) { return 見えるスレ(k[0]).length; });
     // 種類で絞る: ある種類だけ札にする（1種類しか無ければ 出さない）。数は まだ読んでいないスレ（ノーツには出さない）
     if (ある.length > 1) { var 絞 = 要('div', 'ur-絞り', 巻き); 絞.setAttribute('role', 'group'); 絞.setAttribute('aria-label', '種類で絞る'); [['', '']].concat(ある).forEach(function (k) {
-      var b = 要('button', 'ur-絞', 絞, k[0] ? k[1] + ' ' + k[0] : 'すべて'), 新 = k[0] ? 見えるスレ(k[0]).filter(新しいか).length : 0; b.type = 'button'; b.setAttribute('data-種類', k[0]); b.setAttribute('aria-pressed', String(絞り === k[0]));
+      var b = 要('button', 'ur-絞', 絞, k[0] ? k[1] + ' ' + 類の名(k[0]) : 'すべて'), 新 = k[0] ? 見えるスレ(k[0]).filter(新しいか).length : 0; b.type = 'button'; b.setAttribute('data-種類', k[0]); b.setAttribute('aria-pressed', String(絞り === k[0]));
       if (新 && k[0] !== 'ノーツ') 要('span', 'ur-絞の数', b, String(新)).setAttribute('aria-label', 'まだ読んでいないスレ ' + 新);
       b.onclick = function () { 絞り = k[0]; 描く(); 巻き.scrollTop = 0; };
     }); }
@@ -252,7 +253,7 @@
     var 列 = 要('div', 'ur-スレたち', 巻き);
     L.forEach(function (s, i) {
       var b = 要('button', 'ur-スレ', 列); b.type = 'button'; if (新しいか(s)) b.setAttribute('data-新', '');
-      要('span', 'ur-スレの番', b, String(i + 1)); var 体 = 要('span', 'ur-スレの体', b); var 題字 = 要('span', 'ur-スレの題', 体), 類 = 種類(s), 絵 = 種類たち.filter(function (k) { return k[0] === 類; })[0][1]; 要('span', 'ur-類', 題字, 絵 + ' ' + 類).setAttribute('data-種類', 類); 要('span', 'ur-題字', 題字, s.題 + ' (' + s.レ.length + ')'); if (s.レ.some(function (r) { return 旅の人.indexOf(r.だ) >= 0 && !消えた(r.鍵); })) { var 旅 = 要('span', 'ur-旅の印', 題字, '🎒'); 旅.title = '旅の3人が来ている'; 旅.setAttribute('aria-label', '旅の3人が来ている'); }
+      要('span', 'ur-スレの番', b, String(i + 1)); var 体 = 要('span', 'ur-スレの体', b); var 題字 = 要('span', 'ur-スレの題', 体), 類 = 種類(s), 絵 = 種類たち.filter(function (k) { return k[0] === 類; })[0][1]; 要('span', 'ur-類', 題字, 絵 + ' ' + 類の名(類)).setAttribute('data-種類', 類); 要('span', 'ur-題字', 題字, s.題 + ' (' + s.レ.length + ')'); if (s.レ.some(function (r) { return 旅の人.indexOf(r.だ) >= 0 && !消えた(r.鍵); })) { var 旅 = 要('span', 'ur-旅の印', 題字, '🎒'); 旅.title = '旅の3人が来ている'; 旅.setAttribute('aria-label', '旅の3人が来ている'); }
       var 末 = s.レ.filter(function (r) { return !消えた(r.鍵); }).pop(); 要('span', 'ur-スレの末', 体, 日時(最後の時(s)) + (s.様 ? (様を組む(s).わけ.length ? '　🚫 外に出さない' : '　4コマ　' + s.レ.map(function (r) { return r.だ; }).filter(function (n, i, L) { return L.indexOf(n) === i; }).join('・')) : s.板 ? '　直し' + s.直.length + 'つ' + (試したち(s).length ? '　🧪 試し ' + 試したち(s).filter(function (x) { return 試しの印(x.鍵)[0]; }).length + '/' + 試したち(s).length : '') : 末 ? '　' + 末.だ + '「' + 末.文.replace(/^(?:>>\d+\s*)+/, '') + '」' : ''));
       b.onclick = function () { 開くスレ(s.id); };
     });
