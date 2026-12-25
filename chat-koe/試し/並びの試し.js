@@ -1,5 +1,5 @@
 // 並びの試し（12-25 けんじ「大きくしてる窓が チャットに被る。自動で左の残り枠に」「フルのときは右半分にチャットとウィンドウ、左半分は宿の中」）
-//   NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/並びの試し.js [写す先]   ／ KUMI=半|全|小 で1つだけ ／ R=<別の置き場> で前の版とくらべられる
+//   NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/並びの試し.js [写す先]   ／ KUMI=半|全|小|拡 で1つだけ ／ R=<別の置き場> で前の版とくらべられる
 //   見る物: チャットと窓が重ならない・閉じたら元の形・手で動かした物・2枚・幅を途中で変える・板から開く・スマホと小窓は今までどおり。本物の宿・鍵・AI には触らない
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright'), 写 = process.argv[2];
 const 根 = process.env.R || path.join(__dirname, '../..'), 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.webm': 'video/webm' };
@@ -44,7 +44,15 @@ let だめ = 0; const 見る = (文, ok, 他) => { if (!ok) だめ++; console.lo
     let p = await 開く(412, 915), v; await p.話(false); await p.品(カ); const 前 = await p.様(); await p.evaluate(() => __画.話すを開く(true)); await 待(700); v = await p.様(); 見る('スマホ 窓の形は変わらない・印も付かない', !v.並 && 近(v.窓[カ].左, 前.窓[カ].左) && 近(v.窓[カ].右, 前.窓[カ].右), [v, 前]); await p.終('スマホ');
     p = await 開く(915, 412); await p.話(false); await p.品(カ); await p.話(true); v = await p.様(); 見る('横にしたスマホ 並べない', !v.並, v); await p.終('横にしたスマホ');
     p = await 開く(1000, 700, 0, 橋); await p.evaluate(() => document.documentElement.setAttribute('data-小窓', '1')); await p.品(カ); await p.話(true); 見る('小窓 並べない', await p.evaluate(() => __画.窓の席() === null)); await p.終('小窓');
-    p = await 開く(960, 966, 700); await p.話(false); await p.品(カ); await p.話(true); v = await p.様(); 見る('残りが 320 より狭い時は 並べない（今までどおり）', !v.並 && v.窓[カ].右 - v.窓[カ].左 > 400, v); await p.終('残りが狭い'); };
-  const 組 = { 半: () => 並べる(960, 966, '画面半分', 0), 全: () => 並べる(1920, 1006, '全画面', 960), 小 }; await Promise.all((process.env.KUMI ? [組[process.env.KUMI]] : Object.values(組)).map(f => f().catch(e => 見る('止まった ' + String(e).slice(0, 300), false))));
+    p = await 開く(820, 1100, 0, '0'); await p.話(false); await p.品(カ); await p.話(true); v = await p.様(); 見る('指で使うタブレット（820）は 今までどおり', !v.並 && !await p.evaluate(() => document.documentElement.hasAttribute('data-幅いじれる')), v); await p.終('タブレット'); };
+  // 12-25 夜: ブラウザを 110% に拡大した画面半分（960 → 873px）で、幅が変えられず 窓がチャットの下に隠れた
+  const 拡 = async () => { const p = await 開く(873, 905); let v; const 半 = Math.round(873 / 2), 引 = async d => { v = await p.様(); await p.引く(v.話 + 1, 450, v.話 + 1 + d, 450); await 待(300); v = await p.様(); };
+    await p.話(true); v = await p.様(); await 引(-90); const 単 = v.話; await 引(60); 見る('拡大した画面半分 チャットだけの時も、へりを引くと幅が変わる', v.話 === 単 + 60, [単, v]); const 単2 = v.話;
+    await p.品(カ); v = await p.様(); 見る('拡大した画面半分 窓を開くと 窓とチャットが半分ずつ・重ならない', 近(v.話, 873 - 半) && 近(v.窓[カ].右, v.話) && 近(v.窓[カ].左, 0), v); await p.写す('拡大半分');
+    await 引(-60); 見る('　並んでいても幅が変わって、窓が付いてくる（せまく）', 近(v.話, 873 - 半 - 60) && 近(v.窓[カ].右, v.話), v); const 引いた = v.話; await 引(400); 見る('　チャットは 360 より細くならない', 近(v.話, 873 - 360) && 近(v.窓[カ].右, v.話), v); await 引(-500); 見る('　窓は 320 より細くならない', 近(v.話, 320) && 近(v.窓[カ].右, v.話), v); await 引(引いた - 320);
+    await p.evaluate(() => document.querySelector('.土台-ページ[data-窓]:not([hidden]) .wk-閉').click()); await 待(500); v = await p.様(); 見る('　窓を閉じると チャットだけの時の幅にもどる', v.話 === 単2, [単2, v]); await p.品('お出かけ'); v = await p.様(); 見る('　また窓を開くと さっき変えた割合', 近(v.話, 引いた) && 近(v.窓.お出かけ.右, v.話), [引いた, v]);
+    await p.reload(); await p.waitForFunction(() => window.__画 && document.querySelector('.土台-灯')); await 待(2000); await p.話(true); if (!(await p.様()).窓[カ]) await p.品(カ); v = await p.様(); 見る('　開き直しても 変えた割合を覚えている', 近(v.話, 引いた) && 近(v.窓[カ].右, v.話), [引いた, v]);
+    await p.mouse.dblclick(v.話 + 1, 450); await 待(500); v = await p.様(); 見る('　へりを2回押すと 半分ずつにもどる', 近(v.話, 873 - 半) && 近(v.窓[カ].右, v.話), v); await p.setViewportSize({ width: 700, height: 905 }); await 待(500); v = await p.様(); 見る('　もっと拡大（700）でも並ぶ', 近(v.窓[カ].右, v.話) && v.話 >= 320 && 700 - v.話 >= 340, v); await p.終('拡大した画面半分'); };
+  const 組 = { 半: () => 並べる(960, 966, '画面半分', 0), 全: () => 並べる(1920, 1006, '全画面', 960), 小, 拡 }; await Promise.all((process.env.KUMI ? [組[process.env.KUMI]] : Object.values(組)).map(f => f().catch(e => 見る('止まった ' + String(e).slice(0, 300), false))));
   console.log(だめ ? '❌ ' + だめ + 'つ だめ' : '✅ 全部通った'); await b.close(); s.close(); process.exit(だめ ? 1 : 0);
 })();

@@ -528,9 +528,9 @@ html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!
 .土台-話す{position:fixed;top:0;right:0;bottom:0;width:min(var(--話す幅,600px),calc(100% - 32px));z-index:20;display:flex;flex-direction:column;background:var(--面)}
 .土台-話す[hidden]{display:none}
 .土台-話す縁{display:none;position:absolute;left:-6px;top:0;bottom:0;width:12px;cursor:ew-resize;z-index:2;touch-action:none}
-.土台-話す縁::after{content:'';position:absolute;left:4px;top:50%;width:4px;height:64px;margin-top:-32px;border-radius:2px;background:#c9a14a;opacity:.5;transition:opacity .15s}
+.土台-話す縁::after{content:'';position:absolute;left:4px;top:50%;width:5px;height:84px;margin-top:-42px;border-radius:3px;background:#d9ae4e;opacity:.85;transition:opacity .15s}
 .土台-話す縁:hover::after,.土台-話す縁[data-引き]::after{opacity:1}
-@media (min-width:900px){.土台-話す縁{display:block}}
+html[data-幅いじれる] .土台-話す縁{display:block}
 .土台-話す:not([hidden]){animation:土台-話す出る .42s cubic-bezier(.16,.84,.3,1)}
 .土台-話す[hidden][data-閉じ中]{display:flex;pointer-events:none;animation:土台-話すしまう .32s cubic-bezier(.5,0,.75,.4) forwards}
 @keyframes 土台-話す出る{from{transform:translateX(100%);opacity:.6}62%{transform:translateX(-6px);opacity:1}to{transform:none}}
@@ -643,7 +643,7 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .秘-合言葉入力{display:block;width:100%;height:44px;margin-bottom:10px;padding:0 10px;border:1px solid var(--枠);border-radius:8px;font:inherit;font-size:16px}
 .秘-根{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;background:#2a1626;color:#fff5f8;padding-top:env(safe-area-inset-top)}
 .秘-根[hidden]{display:none}
-@media (min-width:900px){html[data-話す] .秘-根{right:min(var(--話す幅,600px),calc(100% - 32px))}html[data-話す] .秘-頭{flex-wrap:wrap;justify-content:flex-end}} /* 12-23 パソコン: チャットを開いていても、右上の札（🧊・閉じる）と部屋の右がわが 板の下に隠れない */
+html[data-幅いじれる][data-話す] .秘-根{right:min(var(--話す幅,600px),calc(100% - 32px))}html[data-幅いじれる][data-話す] .秘-頭{flex-wrap:wrap;justify-content:flex-end} /* 12-23 パソコン: チャットを開いていても、右上の札（🧊・閉じる）と部屋の右がわが 板の下に隠れない */
 .秘-うとうと{position:absolute;inset:0;z-index:215;display:flex;align-items:flex-end;justify-content:center;padding:0 0 18%;border:0;background:rgba(0,0,0,.82);color:#e8d8c8;cursor:pointer}
 .秘-うとうと small{font-size:11px;opacity:.4;letter-spacing:1px}
 /* 動画の窓（耳かき・添い寝・膝枕）。映ったら部屋は display:none */
