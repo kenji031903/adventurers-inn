@@ -44,7 +44,7 @@ const 差名 = new Set(差木.body.filter(n => n.type === 'FunctionDeclaration')
 const 頭名 = new Set([].concat(...頭木.body.map(n => n.type === 'FunctionDeclaration' ? [n.id.name] : n.type === 'VariableDeclaration' ? [].concat(...n.declarations.map(d => 名々(d.id))) : [])));
 // 窓口は、道の表にある すること だけ残す（要らない AI や メールの関数を連れて来ないため）
 Object.keys(道).forEach(塊 => {
-  const 品 = 前物.get('塊_' + 塊 + '_窓口'); if (!品) { if (塊 !== '根幹' && 塊 !== 'セツナの頼み' && 塊 !== 'いっしょに書く' && 塊 !== '外の株' && 塊 !== '書庫に書く' && 塊 !== '書庫の動画') 止める('源に 塊_' + 塊 + '_窓口 がない'); return; }
+  const 品 = 前物.get('塊_' + 塊 + '_窓口'); if (!品) { if (塊 !== '根幹' && 塊 !== 'セツナの頼み' && 塊 !== 'いっしょに書く' && 塊 !== '外の株' && 塊 !== '書庫に書く' && 塊 !== '書庫の動画' && 塊 !== '返事の絵') 止める('源に 塊_' + 塊 + '_窓口 がない'); return; }
   const 木 = 読む木(品.芯, 塊); let o = null; 木.body[0].body.body.forEach(n => { if (n.type === 'ReturnStatement' && n.argument && n.argument.type === 'ObjectExpression') o = n.argument; }); if (!o) return; // 個室は 窓口を2つ足し合わせる形なので、そのまま写す
   const 残 = o.properties.filter(p => p.key && Object.prototype.hasOwnProperty.call(道[塊], p.key.name || p.key.value));
   Object.keys(道[塊]).forEach(k => { if (!残.some(p => (p.key.name || p.key.value) === k)) 止める('本館の ' + 塊 + ' に「' + k + '」がない'); });

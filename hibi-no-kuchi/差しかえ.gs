@@ -241,6 +241,19 @@ function hibiShokoModosu_(d) {
   });
 }
 
+/** 返事の絵 { 鍵:'<12桁の16進>.<png|jpg|jpeg|gif|webp>' } → { 鍵, 型, b64 } か { 無: true, わけ }（12-26 けんじ「宿のチャットに画像出てない。前は出してくれてた」）
+ *  読むだけ。パソコンのフック「宿の帳面へ」が 返事に付けた絵を 本館の箱の 写し/添付/ に写した物（名前は中身の印）を、1枚返す。
+ *  鍵の形に合う名前だけ・絵だけ・3MBまで。棚も道も受けとらないので、ほかの物は読めない（本館の 添付を読む と同じ守り） */
+var HIBI_E_KAGI = /^[0-9a-f]{12}\.(png|jpe?g|gif|webp)$/;
+function hibiHenjiNoE_(d) {
+  var k = d && typeof d.鍵 === 'string' ? d.鍵 : ''; if (!HIBI_E_KAGI.test(k)) return { 無: true, わけ: '鍵の形がちがう' };
+  var 写 = honkanFind_(honkanBox_(), '写し'), 添 = 写 ? honkanFind_(写, '添付') : null, f = 添 ? honkanNewestFile_(添, k) : null;
+  if (!f) return { 無: true, わけ: '絵が無い' };
+  if (f.getSize() > 3 * 1024 * 1024) return { 無: true, わけ: '大きすぎる' };
+  var 形 = k.split('.').pop();
+  return { 鍵: k, 型: { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }[形], b64: Utilities.base64Encode(f.getBlob().getBytes()) };
+}
+
 /** 書庫の動画 { 根, 道:[棚…, 名.mp4], 始め, 長さ } → { b64, mime, 全体, 次, 版 } か { 無: true, わけ }（12-23 けんじ「リンクを押しても宿では出てこない」）
  *  読むだけ。資料室と作品箱の動画だけを、1切れずつ返す（絵と音は 木の絵 のまま）。出さない棚・ずるい名前は 根幹の honkanTreeDir_ が断る */
 function hibiShokoDouga_(d) {

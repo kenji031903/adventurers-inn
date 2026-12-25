@@ -1,3 +1,4 @@
+// 泡 版37（12-26 けんじ「宿のチャットに画像出てないなぁ。前は出してくれてたから」）: パソコンの話す係が返事に付けた絵（o.画）を、その返事の字の上に並べる。押すと大きく（‹ › でめくる・💾 保存）。読めない時は 名前の札
 // 泡 版36（12-25 けんじ「前と同じようなバグが出てるかも」）: 開き直したら いちばん新しい所から。自分の指で上へ読み返していた所だけ、1時間のあいだ覚えておく（前は 宿が置いただけの所まで覚えて、何時間も前の所で開き続けていた）
 // 泡 版35（12-25）: けんじのアイコンの写真を選ぶ・読む・縮めるのを 荷物 の塊（ただ1つの所）へ。選べなかった時は わけ を言う。しまう所と形は前と同じ（前に選んだ顔はそのまま）
 // 泡 版34（12-24 けんじ「前回開いてたところを思い出すようにしてほしい。開き直した時、常に最新に飛ばされるとさかのぼらないといけない」）: どの部屋でも使う 続き を1か所に
@@ -28,7 +29,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v36', 道具: ['泡', '荷物', '声', '部品', '掲示板', 'しまう', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v37', 道具: ['泡', '荷物', '声', '部品', '掲示板', 'しまう', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に', '返事の絵を'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -314,6 +315,37 @@
     }
     var 本 = document.createElement('div'); 本.className = 'awa-文'; 字を置く(本, 見せ字(文)); 泡.appendChild(本); if (!文 && o.荷 && o.荷.length) 本.hidden = true;
     var 付 = { 紙: o.紙, 下書き札: o.下書き札, 子: だれ, id: o.id, 時: o.時, 知らせ: だれ === '知らせ' }, 札列 = 本の札(泡, 文, 付);
+    // 版37（12-26 けんじ「宿のチャットに画像出てない。前は出してくれてた」）: 返事に付いた絵（o.画 = [{鍵, 名}]）を 字の上に並べる。枠の大きさは はじめから同じ（話がずれない）。
+    //   読むのは 返事の絵 の塊（合図 返事の絵を）。見えた時に1回だけ頼む。読めなかった絵と 絵でない物は 名前の札（押すと書庫が名前で探す）
+    var 画の列 = null, 画の印 = '';
+    function 画を置く(並) {
+      並 = (Array.isArray(並) ? 並 : []).filter(function (x) { return x && /^[0-9a-f]{12}\.[a-z0-9]{2,5}$/.test(String(x.鍵 || '')); }).slice(0, 6);
+      var 印 = 並.map(function (x) { return x.鍵; }).join('|'); if (印 === 画の印) return; 画の印 = 印;
+      if (画の列) { 画の列.remove(); 画の列 = null; } if (!並.length) return;
+      var 列0 = document.createElement('div'), 枠々 = [], 絵々 = [], 済 = false; 列0.className = 'awa-画'; 列0.setAttribute('data-数', String(並.length)); 画の列 = 列0;
+      function 札にする(c, x) { c.setAttribute('data-様', '札'); c.textContent = (/\.(png|jpe?g|gif|webp)$/.test(x.鍵) ? '🖼 ' : '📎 ') + String(x.名 || x.鍵); }
+      並.forEach(function (x, i) {
+        var c = document.createElement('button'); c.type = 'button'; c.className = 'awa-画の枠'; c.setAttribute('data-様', '待ち'); c.title = String(x.名 || ''); c.setAttribute('aria-label', '絵: ' + String(x.名 || x.鍵));
+        if (!/\.(png|jpe?g|gif|webp)$/.test(x.鍵)) 札にする(c, x);
+        c.onclick = function (ev) {
+          ev.stopPropagation();
+          if (絵々[i]) { var 番々 = []; 絵々.forEach(function (u, k) { if (u) 番々.push(k); }); 道具.部品.大きく見る({ 数: 番々.length, 始め: 番々.indexOf(i), 取る: function (k) { return 絵々[番々[k]]; }, 保存: function (k) { return { 名: String(並[番々[k]].名 || '宿の絵') }; } }); }
+          else if (c.getAttribute('data-様') === '札') 道具.掲示板.出す('書庫で開く', { 名: String(x.名 || x.鍵) });
+        };
+        枠々.push(c); 列0.appendChild(c);
+      });
+      泡.insertBefore(列0, 本);
+      function 取りに() {
+        if (済 || 画の列 !== 列0) return; 済 = true;
+        道具.掲示板.出す('返事の絵を', { 並: 並, 来た: function (i, u) {
+          var c = 枠々[i]; if (!c || 画の列 !== 列0 || c.getAttribute('data-様') !== '待ち') return;
+          if (!u) return 札にする(c, 並[i]);
+          var im = document.createElement('img'); im.className = 'awa-画の絵'; im.alt = String(並[i].名 || ''); im.draggable = false; im.onerror = function () { 絵々[i] = ''; c.textContent = ''; 札にする(c, 並[i]); }; im.src = u; 絵々[i] = u; c.appendChild(im); c.setAttribute('data-様', '絵');
+        } });
+      }
+      if (o.時 && Date.now() - o.時 < 10 * 60e3) setTimeout(取りに, 0); else 見えたら(列0, 取りに);
+    }
+    if (種 === '相手' && o.画) 画を置く(o.画);
     // 版9: 時刻と 🔊 は泡の外（LINE のように泡の横の下すみ）
     var 下 = document.createElement('div'); 下.className = 'awa-下';
     if (種 === '相手') {
@@ -348,7 +380,7 @@
       el: 行,
       // 版7（12-19 ケンジ「スマホだと見えるのに、パソコンだと札が出ない」）: あとから字が届いた泡（考え中→返事・流れてくる返事）でも札を作り直す
       文を変える: function (t, 新付) {
-        if (新付) { 付.紙 = 新付.紙; 付.下書き札 = 新付.下書き札; }
+        if (新付) { 付.紙 = 新付.紙; 付.下書き札 = 新付.下書き札; if (種 === '相手' && '画' in 新付) 画を置く(新付.画); }
         字を置く(本, 見せ字(t)); if (t) 本.hidden = false;
         if (札列 && 札列.parentNode) 札列.parentNode.removeChild(札列);
         札列 = 本の札(泡, t, 付); if (札列 && 下.parentNode === 泡) 泡.insertBefore(札列, 下);

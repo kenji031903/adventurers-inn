@@ -777,6 +777,14 @@ html,body{overflow-x:clip}
 .awa-荷{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
 .awa-荷の絵{width:96px;height:96px;object-fit:cover;border-radius:8px}
 .awa-荷の札{font-size:13px;padding:2px 6px;border-radius:8px;background:var(--面)}
+/* 泡 版37: 返事に付いた絵（パソコンの話す係が見せた絵）。枠は はじめから同じ大きさ（読みこみで話がずれない）。絵は切らずに全部見せる */
+.awa-画{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0 6px;width:280px;max-width:100%}
+.awa-画[data-数="1"]{grid-template-columns:1fr}
+.awa-画の枠{box-sizing:border-box;min-width:0;display:flex;align-items:center;justify-content:center;height:96px;margin:0;padding:0;border:0;border-radius:8px;background:var(--面);color:inherit;font:inherit;font-size:12px;line-height:1.35;text-align:center;word-break:break-all;overflow:hidden;cursor:pointer}
+.awa-画[data-数="1"] .awa-画の枠{height:132px}
+.awa-画の枠[data-様="札"]{padding:6px}
+.awa-画の枠[data-様="待ち"]{opacity:.55}
+.awa-画の絵{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 /* 仕事道具の ✅ やること（□ を押すと その場で 完了 へ） */
 .sd-や .部-帯{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .sd-題{flex:1 1 160px;min-width:0;min-height:40px;font:inherit;font-size:16px;padding:4px 10px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字)}
