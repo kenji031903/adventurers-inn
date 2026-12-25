@@ -39,9 +39,9 @@ window.作業場の漫画 = function (借) {
     // 前の形を見せているだけの間は、押しても変わらない
     比べ中: function () { return 比; }, 比べる: function (中身) { if (!編) return; 比 = true; 編.プレビュー(true); return 編.入れる(中身); },
     逆に: function (今字, 後, 前) { try { var o = 逆(JSON.parse(今字), JSON.parse(後), JSON.parse(前)); return o === ぶつかり ? null : JSON.stringify(o); } catch (e) { return null; } },
-    当てる: function (返事) { var m = /《漫画》/.exec(返事), r = 編 ? 編.当てる(返事) : { わけ: '漫画が開いていないよ' }; r.ひと = String(返事).slice(0, m ? m.index : 600).trim(); r.形あり = !!m; return r; },
-    手紙: function (o) { // o = { 選, 言, 子, 口調, 前の返事, 三 }。材料は 頼んだ時に選んでいた所から作る
-      var 元選 = 編.選(), 替 = JSON.stringify(元選) !== JSON.stringify(o.選 || null); 黙 = true; try { if (替) 編.選ぶ(o.選 || null); var m = 編.材料(); } finally { if (替) 編.選ぶ(元選); 黙 = false; }
+    当てる: function (返事, 元, 選び) { var m = /《漫画》/.exec(返事), r = 編 ? 編.当てる(返事, 元, 選び) : { わけ: '漫画が開いていないよ' }; r.ひと = String(返事).slice(0, m ? m.index : 600).trim(); r.形あり = !!m; return r; },
+    手紙: function (o) { // o = { 選, 言, 子, 口調, 前の返事, 三, 元（この形の上で作る。無ければ今の形） }。材料は 頼んだ時に選んでいた所から作る
+      var 元選 = 編.選(), 替 = JSON.stringify(元選) !== JSON.stringify(o.選 || null); 黙 = true; try { if (替) 編.選ぶ(o.選 || null); var m = 編.材料(o.元, o.選); } finally { if (替) 編.選ぶ(元選); 黙 = false; }
       return ['【文書の窓】けんじが宿の「作業場」で、Xに出す下書きの漫画を見ながら、あなたと一緒に直しているよ。机や作業係に回さず、この場ですぐ返してね。ファイルは開かない・書きかえない（漫画に入れるのは宿がする）。', m.頭,
         '■ ひとことの話し手: ' + o.子 + '。《漫画》の前の1文だけ、この子になって、この口調で書いてね（漫画のせりふには口調をうつさない）\n' + (o.口調 || ''), '■ 今の形（材料）\n' + m.材料, '■ けんじが押した所（「ここ」「これ」はここのこと）: ' + (o.選名 || '選んでいない（下書き全体のこと）'), o.前の返事 ? '■ さっきのやりとり\n' + o.前の返事 : '', o.三 || '', '■ けんじの言葉\n' + o.言].filter(Boolean).join('\n\n');
     },

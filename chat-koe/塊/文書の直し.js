@@ -141,6 +141,6 @@
   var 読むだけの棚 = /(指示書|決まり|心得|約束|スキル|フック|スクリプト|道具|土台)|^旧/, 読むだけの本 = /^(CLAUDE|SKILL|AGENTS|GEMINI|MEMORY)\.md$|指示書|決まり|心得|約束|仕組み帳/i;
   function 読むだけ(根, 道) { return !/^(v:資料室|w:now)$/.test(根) || !/\.md$/i.test(String(道[道.length - 1])) || 読むだけの本.test(道[道.length - 1]) || 道.slice(0, -1).some(function (x) { return 読むだけの棚.test(x); }); }
 
-  var 口 = { 読むだけ: 読むだけ, 割る: 割る, 行の種: 行の種, 探す: 探す, 当てる: 当てる, 差: 差, 字の差: 字の差, ずらす: ずらす, 読み解く: 読み解く };
+  var 口 = { 読むだけ: 読むだけ, 割る: 割る, 行の種: 行の種, 探す: 探す, 当てる: 当てる, 差: 差, 行々: 行々, 並べ比べ: 並べ比べ, 字の差: 字の差, ずらす: ずらす, 読み解く: 読み解く };
   if (typeof module === 'object' && module.exports) module.exports = 口; else 根.文書の直し = 口;
 })(typeof window === 'object' ? window : this);

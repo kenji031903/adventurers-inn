@@ -92,25 +92,27 @@
   var 代わり = { ぎくっ: ['おどろく', 'きょとん', 'こまる'], たらり: ['こまる', 'おどろく', 'てへぺろ'], ぐさっ: ['こまる', 'なく', 'ためいき'], ひええ: ['なく', 'おどろく', 'こまる'], ふつう: ['にこ', 'かんがえる', 'きらきら', 'どや', 'にやり'], にこ: ['わらう', 'きらきら', 'ふつう', 'どや', 'にやり'], きらきら: ['わらう', 'にこ', 'どや', 'ふつう', 'にやり'], どや: ['にやり', 'ウインク', 'きらきら', 'にこ', 'ふつう'], にやり: ['どや', 'ウインク', 'てへぺろ', '照れ', 'ふつう', 'にこ'], 照れ: ['うっとり', 'にこ', 'にやり', 'きらきら', 'ふつう', 'どや'], むっ: ['おこる', 'ためいき', 'こまる', 'きょとん'], ためいき: ['ねむい', 'こまる', 'しょんぼり', 'むっ', 'きょとん'], しょんぼり: ['こまる', 'なく', 'ためいき', '照れ', 'むっ', 'きょとん'], ねむい: ['ためいき', 'ふつう', 'むっ'], きょとん: ['おどろく', 'あわて', 'ふつう', 'きらきら', 'むっ'], あわて: ['おどろく', 'こまる', 'きょとん', 'しょんぼり', 'おこる', 'むっ'], おこる: ['むっ', 'こまる', 'ためいき', 'きょとん'],
     わらう: ['にこ', 'きらきら', 'ウインク', 'どや'], なく: ['こまる', 'しょんぼり', 'ためいき'], おどろく: ['きょとん', 'あわて', 'むっ'], こまる: ['しょんぼり', 'なく', 'ためいき', 'むっ', 'きょとん'], かんがえる: ['ふつう', 'きょとん', 'むっ'], ウインク: ['てへぺろ', 'にやり', 'にこ', 'きらきら'], てへぺろ: ['ウインク', 'にやり', '照れ'], うっとり: ['照れ', 'にこ', 'ふつう'] };
   function 素の(表情) { return String(表情 || 'ふつう').replace(/^ギザ/, ''); }
-  // ---- 絵柄（12-25 夜 けんじ「白黒とカラーと水彩風 と書いちゃう？」）。1本の漫画は 1つの絵柄だけで描く
-  //  絵柄々 = { カラー: 一枚（上の表そのもの）, 白黒: {…}, 水彩: {…} }。絵の場所は カラー＝絵/漫画/表情/だれ_表情.webp、ほかは 絵/漫画/表情/<絵柄>/だれ_表情.webp
-  //  1行足せば その絵が出る。絵が足りない絵柄は 選べない（足りない(列, 絵柄) が 無い分の名前を返す）
-  var 絵柄々 = { カラー: 一枚, 白黒: { // 愛莉が描いた「意地悪」の8枚を切りぬいた分。頭の上が切れている2枚（あっかんべー・鼻で笑う）は 入れていない
-    愛莉: { にやり: { 頭: [505, 22], 丈: 637, 裏: 0, 版: 1 }, ギザにやり: { 頭: [500, 22], 丈: 634, 裏: 0, 版: 1 }, うっとり: { 頭: [500, 23], 丈: 618, 裏: 0, 版: 1 }, わらう: { 頭: [495, 27], 丈: 634, 裏: 0, 版: 1 }, ふつう: { 頭: [545, 32], 丈: 655, 裏: 0, 版: 1 }, どや: { 頭: [430, 20], 丈: 700, 裏: 0, 版: 1 }, おこる: { 頭: [500, 24], 丈: 700, 裏: 0, 版: 1 }, ウインク: { 頭: [505, 22], 丈: 628, 裏: 0, 版: 1 } } }, 水彩: {} }, 絵柄 = 'カラー';
-  function 表の(柄) { return 柄 && 柄 !== 'カラー' ? 出.絵柄々[柄] || {} : 出.一枚; }
-  function 絵柄にする(柄, 一) { 絵柄 = 出.絵柄々[柄] ? 柄 : 'カラー'; if (一 != null) 一枚で = 一; return 絵柄; }
-  function 絵の道(だれ, h, 柄) { 柄 = 柄 || 絵柄; return '表情/' + (柄 === 'カラー' ? '' : 柄 + '/') + だれ + '_' + h; }
-  function 足りない(列, 柄) { var 無 = []; (列 || []).forEach(function (q) { if (!人[q[0]] || 一枚の名(q[0], q[1] || 'ふつう', 柄)) return; var 名 = q[0] + (表の(柄)[q[0]] ? 'の「' + (q[1] || 'ふつう') + '」' : ''); if (無.indexOf(名) < 0) 無.push(名); }); return 無; }
-  function 一枚の名(だれ, 表情, 柄) { var a = 表の(柄 || 絵柄)[だれ]; if (!a) return ''; var 素 = 素の(表情), 候 = [素].concat(代わり[素] || []), 有 = function (頭) { return 候.slice(0, 頭 ? 3 : 99).map(function (h) { return 頭 + h; }).filter(function (h) { return a[h]; })[0] || ''; }; return 素 !== 表情 ? 有('ギザ') || 有('') : 有('') || 有('ギザ'); }
+  // ---- 画風（12-25 夜 けんじ「その二つにしよう。で、それはもう別にキャラで好きな方選べる感じでさ」）。カラー＝いまの絵、白黒漫画＝線の太い白黒。キャラごとに選ぶ
+  //  柄 = 'カラー' のような名（全員それ）か { 愛莉: '白黒漫画' } のような表（書いていない子は カラー）。絵の場所は カラー＝絵/漫画/表情/だれ_表情.webp、白黒漫画＝絵/漫画/表情/白黒漫画/だれ_表情.webp
+  //  絵柄々 に1行足せば その絵が出る。まだ絵の無い子は その画風を選べない（足りない(列, 柄) が 無い分の名前を返す）
+  var 絵柄々 = { カラー: 一枚, 白黒漫画: {} }, 絵柄 = 'カラー';
+  function 人の柄(だれ, 柄) { var m = 柄 || 絵柄, n = typeof m === 'string' ? m : m[だれ]; return n && 出.絵柄々[n] ? n : 'カラー'; }
+  function 表の(だれ, 柄) { var n = 人の柄(だれ, 柄); return (n === 'カラー' ? 出.一枚 : 出.絵柄々[n])[だれ]; }
+  function 絵柄にする(柄, 一) { 絵柄 = 柄 || 'カラー'; if (一 != null) 一枚で = 一; return 絵柄; }
+  function 絵の道(だれ, h, 柄) { var n = 人の柄(だれ, 柄); return '表情/' + (n === 'カラー' ? '' : n + '/') + だれ + '_' + h; }
+  function 足りない(列, 柄) { var 無 = []; (列 || []).forEach(function (q) { if (!人[q[0]] || 一枚の名(q[0], q[1] || 'ふつう', 柄)) return; var 名 = q[0] + (表の(q[0], 柄) ? 'の「' + (q[1] || 'ふつう') + '」' : ''); if (無.indexOf(名) < 0) 無.push(名); }); return 無; }
+  // 出ている子が 全員 白黒漫画の時だけ、紙ごと白黒にする（1人でも いまの絵なら、背景と題は いつもの色）
+  function 全員白黒(列, 柄) { var 子 = (列 || []).filter(function (q) { return 人[q[0]]; }); return 子.length > 0 && 子.every(function (q) { return 人の柄(q[0], 柄 || 'カラー') === '白黒漫画'; }); }
+  function 一枚の名(だれ, 表情, 柄) { var a = 表の(だれ, 柄); if (!a) return ''; var 素 = 素の(表情), 候 = [素].concat(代わり[素] || []), 有 = function (頭) { return 候.slice(0, 頭 ? 3 : 99).map(function (h) { return 頭 + h; }).filter(function (h) { return a[h]; })[0] || ''; }; return 素 !== 表情 ? 有('ギザ') || 有('') : 有('') || 有('ギザ'); }
   // 列 = [[だれ, 表情], …]。全員の一枚絵がそろって読めた時だけ、一枚絵で描く
   function 絵を選ぶ(列, 柄々) {
-    var 柄 = 絵柄にする(柄々); 一枚で = false; var 組 = (列 || []).filter(function (q) { return 人[q[0]]; }).map(function (q) { return [q[0], 一枚の名(q[0], q[1] || 'ふつう')]; }); if (!組.length || 組.some(function (q) { return !q[1]; })) return Promise.resolve(false);
-    return Promise.all(組.map(function (q) { var 鍵 = 絵の道(q[0], q[1], 柄); if (一枚の絵[鍵]) return null; return 出.読む(鍵, 表の(柄)[q[0]][q[1]].版 || 1).then(function (i) { 一枚の絵[鍵] = i; }); })).then(function () { return 一枚で = true; }, function (e) { try { console.warn('[一枚絵]', e && e.message); } catch (x) { } return false; });
+    絵柄にする(柄々); 一枚で = false; var 組 = (列 || []).filter(function (q) { return 人[q[0]]; }).map(function (q) { return [q[0], 一枚の名(q[0], q[1] || 'ふつう')]; }); if (!組.length || 組.some(function (q) { return !q[1]; })) return Promise.resolve(false);
+    return Promise.all(組.map(function (q) { var 鍵 = 絵の道(q[0], q[1]); if (一枚の絵[鍵]) return null; return 出.読む(鍵, 表の(q[0])[q[1]].版 || 1).then(function (i) { 一枚の絵[鍵] = i; }); })).then(function () { return 一枚で = true; }, function (e) { try { console.warn('[一枚絵]', e && e.message); } catch (x) { } return false; });
   }
   // 白いふち: 絵の形を白1色にして、少しずつずらして下に敷く。うしろの背景が 毛先にくっつかない（漫画の白フチ）
   function 白い形(i, 名) { if (白い絵[名] && 白い絵[名].元 === i) return 白い絵[名]; try { var 紙 = g0.構図.紙(i.width, i.height), h = 紙.getContext('2d'); h.drawImage(i, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = '#fff'; h.fillRect(0, 0, i.width, i.height); 紙.元 = i; return 白い絵[名] = 紙; } catch (e) { return null; } }
   function 一枚を描く(g, だれ, 表情, x, 上, 高, 向, 底) { // 底 = コマの下のふち。絵の体がそこまで届かない時は、少しだけ大きくして、残りは下へずらす（体の切れ目を見せない）
-    var h = 一枚の名(だれ, 表情), a = 表の(絵柄)[だれ][h], 鍵 = 絵の道(だれ, h), i = 一枚の絵[鍵], k = 高 / a.丈, 返 = a.裏 && a.裏 === 向, 体 = i && i.height - a.頭[1] - 3; if (!i) return false; if (底 && 上 + 体 * k < 底) { k = Math.min(k * 1.14, (底 - 上) / 体); 上 = Math.max(上, 底 - 体 * k); }
+    var h = 一枚の名(だれ, 表情), a = 表の(だれ)[h], 鍵 = 絵の道(だれ, h), i = 一枚の絵[鍵], k = 高 / a.丈, 返 = a.裏 && a.裏 === 向, 体 = i && i.height - a.頭[1] - 3; if (!i) return false; if (底 && 上 + 体 * k < 底) { k = Math.min(k * 1.14, (底 - 上) / 体); 上 = Math.max(上, 底 - 体 * k); }
     g.save(); g.translate(x, 上); g.scale(返 ? -k : k, k); g.translate(-a.頭[0], -a.頭[1]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; var 白 = 白い形(i, 鍵), 幅 = Math.min(5, 高 * 0.022) / k; if (白) for (var n = 0; n < 16; n++) g.drawImage(白, Math.cos(n * Math.PI / 8) * 幅, Math.sin(n * Math.PI / 8) * 幅); g.drawImage(i, 0, 0); g.restore(); return true;
   }
   function 用意(名々) { return Promise.all((名々 || Object.keys(人)).filter(function (n, i, a) { return 人[n] && a.indexOf(n) === i; }).map(function (n) { if (絵[n]) return null; 待[n] = 待[n] || 出.読む(n).then(null, function () { return 出.読む(n); }).then(function (i) { 絵[n] = i; }, function (e) { try { console.warn('[正装の顔]', e && e.message); } catch (x) { } }).then(function () { delete 待[n]; }); return 待[n]; })); }
@@ -128,5 +130,5 @@
     c.眉.forEach(function (p, j) { var 右 = j ? 1 : -1, 片 = 右 > 0 ? 眉.片 || 0 : 0; 所([p[0], p[1]], e, function () { g.scale(右, 1); var a = (眉.内 - 片) * 2, b = (眉.外 - 片) * 2, m = (a + b) / 2 - 20 - (眉.反 || 0) * 2; 筆(g, 'M -72 ' + (a + 4) + ' C -34 ' + (m - 4) + ' 30 ' + (m - 8) + ' 92 ' + (b + 4) + ' C 34 ' + (m + 3) + ' -30 ' + (m + 9) + ' -70 ' + (a + 12) + ' Z', 眉の色[だれ] || 線, 眉の色[だれ] || 線, 3); }); });
     所(c.口, e * 1.18, function () { 口を描く(g, t.口[強]); }); g.restore(); return true;
   }
-  var 出 = g0.正装の顔 = { 描く: 描く, 用意: 用意, 有る: 有る, 人: 人, 表情: 表情々, 読む: 読む, 一枚: 一枚, 絵柄々: 絵柄々, 絵柄は: function () { return 絵柄; }, 絵柄にする: 絵柄にする, 足りない: 足りない, 絵の道: 絵の道, 代わり: 代わり, 絵を選ぶ: 絵を選ぶ, 一枚の名: 一枚の名, 一枚か: function () { return 一枚で; } }; if (typeof module === 'object' && module && module.exports) module.exports = 出;
+  var 出 = g0.正装の顔 = { 描く: 描く, 用意: 用意, 有る: 有る, 人: 人, 表情: 表情々, 読む: 読む, 一枚: 一枚, 絵柄々: 絵柄々, 絵柄は: function () { return 絵柄; }, 絵柄にする: 絵柄にする, 足りない: 足りない, 人の柄: 人の柄, 全員白黒: 全員白黒, 絵の道: 絵の道, 代わり: 代わり, 絵を選ぶ: 絵を選ぶ, 一枚の名: 一枚の名, 一枚か: function () { return 一枚で; } }; if (typeof module === 'object' && module && module.exports) module.exports = 出;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
