@@ -180,7 +180,7 @@ export function 発信の帳(sql, d, 覚え) {
   if (d.する === '直す') { // 直したら必ず 下書き に戻る（押した印は消える）
     const r = 読む(d.id); if (!r || (r.jo !== '下書き' && r.jo !== '並び' && r.jo !== '出ない')) return { わけ: 'もう直せない所まで進んでいるよ' };
     if (d.手で && r.saki === 'X') { // 前と後を 組で残す。前は いちばん初めの形のまま動かさない。元の形に戻したら 組は消す
-      const 旧 = JSON.parse(r.naka), 有 = sql.exec('SELECT mae, tano FROM h_te WHERE id = ?', r.id).toArray()[0], 今の場 = 場面は(r.id), 前 = 有 && 有.mae ? JSON.parse(有.mae) : Object.assign({ 文: 旧.文 }, 今の場 ? { 場面: 今の場 } : {}), 後の場 = d.場面 || 今の場, 後 = Object.assign({ 文: d.中.文 }, 後の場 ? { 場面: 後の場 } : {});
+      const 旧 = JSON.parse(r.naka), 有 = sql.exec('SELECT mae, tano FROM h_te WHERE id = ?', r.id).toArray()[0], 今の場 = 場面は(r.id), 前 = 有 && 有.mae ? JSON.parse(有.mae) : Object.assign({ 文: 旧.文 }, 今の場 ? { 場面: 今の場 } : {}), 後の場 = d.場面 || (d.外 ? null : 今の場), 後 = Object.assign({ 文: d.中.文 }, 後の場 ? { 場面: 後の場 } : {});
       if (前.文 === 後.文 && 場面の字(前.場面) === 場面の字(後.場面) && !違い(前, 後)) sql.exec('DELETE FROM h_te WHERE id = ?', r.id); else { let 頼 = []; try { 頼 = JSON.parse(有 && 有.tano || '[]'); } catch (e) { } 頼 = 頼.concat(d.頼 || []).filter((x, i, a) => x && a.indexOf(x) === i).slice(-6);
         sql.exec('INSERT INTO h_te (id, kaku, mae, ato, tano, t, sumi, sa) VALUES (?, ?, ?, ?, ?, ?, 0, ?) ON CONFLICT(id) DO UPDATE SET mae = excluded.mae, ato = excluded.ato, tano = excluded.tano, t = excluded.t, sumi = 0, sa = excluded.sa', r.id, r.kaku || '', JSON.stringify(前), JSON.stringify(後), JSON.stringify(頼), 今, 違い(前, 後)); }
       場面をしまう(r.id, d.場面); if (d.絵) { sql.exec('DELETE FROM h_x WHERE id = ?', r.id); d.絵.forEach((e, n) => sql.exec('INSERT INTO h_x (id, n, e) VALUES (?, ?, ?)', r.id, n, e)); }
@@ -561,9 +561,9 @@ export async function 発信の口(d, env, 倉, 話を読む, 箱) {
   if (d.直す) { // 直す = { id, 中: { 文, 絵 }, 場面 と 絵: { e, 替, 版 }（作業場で漫画を直した時）, 頼: [子に頼んだ言葉] }
     const q = d.直す, r = await 倉.hasshin({ する: '見る', id: q.id }); if (!r) return { わけ: 'その下書きはもうないよ' }; const 場面 = q.場面 ? 場面を整える(q.場面) : null, 新絵 = 場面 && q.絵; if (q.場面 && !場面) return { わけ: '漫画の形がこわれているよ。1つ戻してね' };
     if (場面 && (!新絵 || !絵の形.test(新絵.e || '') || 新絵.e.length > 1.5e6 || !(新絵.版 >= 絵の今の版))) return { わけ: '絵の形がちがうよ。宿を開き直してね' };
-    const 中 = 形にする(r.先, 場面 ? { 文: q.中 ? q.中.文 : r.中.文, 絵: [{ 印: await 印(新絵.e), 替: 新絵.替, 版: 新絵.版 }] } : r.中.場面 ? { 文: q.中 && q.中.文, 場面: r.中.場面 } : q.中); if (!場面 && 中.絵) { 中.絵 = 中.絵.filter(x => (r.中.絵 || []).some(y => y.印 === x.印)); if (!中.絵.length) delete 中.絵; }
-    const 気 = 見はる(r.先, 中, null, []), 今の場 = 場面 || r.場面元; if (r.先 === 'X') { if (今の場 && 中.絵) for (const w of 見はる('X', { 文: 場面の字(今の場).replace(/\s+/g, '').slice(0, 1000) }, null, []).filter(w => !/X の長さ/.test(w))) 気.push('絵の中: ' + w); 気.push(...分かるか(中)); }
-    return 倉.hasshin({ する: '直す', id: r.id, 中, 気: [...new Set(気)], 場面, 絵: 場面 ? [新絵.e] : null, 頼: (Array.isArray(q.頼) ? q.頼 : []).slice(0, 6).map(t => 字(t, 120)).filter(Boolean), 手で: true });
+    const 中 = 形にする(r.先, 場面 ? { 文: q.中 ? q.中.文 : r.中.文, 絵: [{ 印: await 印(新絵.e), 替: 新絵.替, 版: 新絵.版 }] } : r.中.場面 && !q.外 ? { 文: q.中 && q.中.文, 場面: r.中.場面 } : q.中); if (!場面 && 中.絵) { 中.絵 = 中.絵.filter(x => (r.中.絵 || []).some(y => y.印 === x.印)); if (!中.絵.length) delete 中.絵; }
+    const 気 = 見はる(r.先, 中, null, []), 今の場 = 場面 || (q.外 ? null : r.場面元); if (r.先 === 'X') { if (今の場 && 中.絵) for (const w of 見はる('X', { 文: 場面の字(今の場).replace(/\s+/g, '').slice(0, 1000) }, null, []).filter(w => !/X の長さ/.test(w))) 気.push('絵の中: ' + w); 気.push(...分かるか(中)); }
+    return 倉.hasshin({ する: '直す', id: r.id, 中, 気: [...new Set(気)], 場面, 絵: 場面 ? [新絵.e] : null, 外: !場面 && q.外 === true, 頼: (Array.isArray(q.頼) ? q.頼 : []).slice(0, 6).map(t => 字(t, 120)).filter(Boolean), 手で: true });
   }
   if (d.出す) { // けんじの1押し。画面で見ていた 文・絵・出す先 をそのまま受けとって、印を付ける
     const q = d.出す, r = await 倉.hasshin({ する: '見る', id: q.id }), k = await 倉.hasshin({ する: '決め' }); if (!r) return { わけ: 'その下書きはもうないよ' };

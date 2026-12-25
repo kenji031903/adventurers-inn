@@ -81,7 +81,7 @@
     function 消す言(列, i, k) { 列.splice(i, 1); if (k) ['置', '吹'].forEach(function (n) { if (k[n]) { k[n].splice(i, 1); k[n].push(null); if (!k[n].some(Boolean)) delete k[n]; } }); if (k) delete k.構図; }
     function 選の札() {
       var a = 選, b = 物.場面, r = その言(), 操 = [], 直 = null, 札 = { 文: '✍', 題: '🪧', コマ: '🎞', 人: '👤', 吹: '💬', 言: '💬' }[a.種];
-      if (a.種 === '文') 直 = { 値: 物.文, 替える: function (t) { return 直す('投稿の文', function () { 物.文 = String(t).replace(/\r/g, '').trim(); }); } };
+      if (a.種 === '文') 直 = { 値: 物.文, 替える: function (t) { return 直す('投稿の文', function () { 物.文 = String(t).replace(/\r/g, '').trim(); }); } }; if (a.種 === '文' && b) 操.push({ 絵: '🗑', 字: '漫画を外す', 押す: function () { return 直す('漫画を外した', function () { 物.場面 = null; }); } });
       if (a.種 === '題') 直 = { 値: b.題, 替える: function (t) { t = 字を入れる(t, 40).replace(/\n/g, ''); return t ? 直す('題', function () { b.題 = t; }) : Promise.resolve(false); } };
       if (a.種 === '吹' || a.種 === '人' || a.種 === '言') 直 = { 値: r.言葉, 替える: function (t) { var n = b.コマ ? 30 : 60, s = 字を入れる(t, 80); if (Array.from(s.replace(/\n/g, '')).length > n) { 知('せりふは' + n + '字までだよ'); return Promise.resolve(false); } return 直す(選の名(), function () { r.言葉 = s; }); } };
       if (a.種 === '人' || a.種 === '吹') {

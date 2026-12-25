@@ -1,7 +1,7 @@
 // 発信（版2: X だけ・毎日1本・1週間分をまとめてOK・束は受け渡し箱から自分で取りこむ）2026-12-23 セツナ（けんじ「自動で文章を作る仕組み」「タイマー形式にもしておいてほしい」）: 下書きがたまり、見て「出す」を押すと、決めた曜日と時間に X とインスタへ1本ずつ出る。
 //  ・ここは入口だけ（起動を重くしない）。画面の中身 塊/発信_中.js は、窓を初めて開いた時に読む
 //  ・作る・ためる・出すのは、門の /_hasshin（yado-hasshin.js）の1か所だけ
-土台.塊を登録({ 名前: '発信', 版: 'v2', 道具: ['席', '画面', '口', '部品', '小窓', 'しまう', '知らせ', '裏口'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '発信', 版: 'v2', 道具: ['席', '画面', '口', '部品', '小窓', 'しまう', '知らせ', '裏口', '掲示板'], 席: 'ページ', 聞く: [], 出す: ['作業場で開く'] }, function (道具) {
   var 面 = null, 読み中 = false;
   var 箱 = 道具.席.ページ({ 名前: '発信', 絵: '📣', 見えた: 開いた });
   var 中 = 道具.部品.中(箱);
@@ -17,14 +17,16 @@
   function だめ() { 中.textContent = ''; 道具.部品.空(中, '読みこめなかったよ'); 道具.部品.ボタン(中, { 字: 'もう一度', 絵: '🔄', 押す: 開いた }); }
   // ---------- 作業場で開く品（12-25 けんじ「Xの漫画あるじゃん？　そこも開けるようにしたいね」）。直す所は作業場の1つだけで、📣 は並べる・まとめてOK・予約。中身は この倉のまま、出し入れだけを渡す
   //  window.編集の品.漫画 = { 名, 絵, 一覧() → [{id, 名, 小, 絵か}], 開く(id) → 中身の文字, しまう(id, 編, 頼み[]) , 編(台, 外) → 塊/漫画の編集.js }
+  // 元の場面 が 'null' = いまは絵が付いていない下書き（前に外した場面の控えが倉にあっても、付いていない方で見る）
+  function 元に(x) { return { 絵: x.中.絵 || null, 場面: JSON.stringify(x.中.絵 || x.中.場面 ? x.場面元 || x.中.場面 || null : null) }; }
   var 元々 = {}; function 呼ぶ(d) { return 道具.口.発信(d).then(function (r) { if (r && r.わけ && !r.id) throw r; return r; }); }
   function 中身に(x) { var b = x.場面元 || x.中.場面; return JSON.stringify(b && x.中.絵 || x.中.場面 ? { 文: x.中.文, 場面: b } : { 文: x.中.文 }); }
   window.編集の品 = window.編集の品 || {}; window.編集の品.漫画 = {
     名: 'Xの下書きと漫画', 絵: '🎞',
     一覧: function () { return 呼ぶ({ 様子: true }).then(function (r) { return r.下書き.concat(r.並び).filter(function (x) { return x.先 === 'X'; }).map(function (x, i) { var b = x.場面元 || x.中.場面; return { id: x.id, 名: (b && b.題) || x.中.文.split('\n')[0].slice(0, 24), 小: (x.状 === '並び' ? 'OKずみ' : (i + 1) + '本目') + (x.角 ? '・' + x.角 : ''), 絵か: !!b, 直した: !!x.直した }; }); }); },
-    開く: function (id) { return 呼ぶ({ 様子: true }).then(function (r) { var x = r.下書き.concat(r.並び, r.途中).filter(function (y) { return y.id === +id; })[0]; if (!x) throw { わけ: 'その下書きはもうないよ' }; 元々[x.id] = { 絵: x.中.絵 || null, 場面: JSON.stringify(x.場面元 || x.中.場面 || null) }; return 中身に(x); }); },
+    開く: function (id) { return 呼ぶ({ 様子: true }).then(function (r) { var x = r.下書き.concat(r.並び, r.途中).filter(function (y) { return y.id === +id; })[0]; if (!x) throw { わけ: 'その下書きはもうないよ' }; 元々[x.id] = 元に(x); return 中身に(x); }); },
     // 直したら 📣 の同じ場所の文と絵が替わり、OK の印は外れる。漫画が変わっていなければ 絵は送り直さない
-    しまう: function (id, 編, 頼み) { var o = JSON.parse(編.見る()), 元 = 元々[id] || {}, 変 = o.場面 && JSON.stringify(o.場面) !== 元.場面; return (変 ? 編.絵にする() : Promise.resolve(null)).then(function (絵) { return 呼ぶ({ 直す: { id: +id, 中: 元.絵 && !変 ? { 文: o.文, 絵: 元.絵 } : { 文: o.文 }, 場面: 変 ? o.場面 : undefined, 絵: 絵 || undefined, 頼: 頼み || [] } }); }).then(function (r) { 元々[id] = { 絵: r.中.絵 || null, 場面: JSON.stringify(r.場面元 || r.中.場面 || null) }; if (変) 元々[id].場面 = JSON.stringify(o.場面); if (面) 面.見えた(); return r; }); },
+    しまう: function (id, 編, 頼み) { var o = JSON.parse(編.見る()), 元 = 元々[id] || {}, 変 = o.場面 && JSON.stringify(o.場面) !== 元.場面, 外 = !o.場面 && !!元.場面 && 元.場面 !== 'null'; /* 外 = 付いていた漫画を外した */ return (変 ? 編.絵にする() : Promise.resolve(null)).then(function (絵) { return 呼ぶ({ 直す: { id: +id, 中: 元.絵 && !変 && !外 ? { 文: o.文, 絵: 元.絵 } : { 文: o.文 }, 場面: 変 ? o.場面 : undefined, 外: 外 || undefined, 絵: 絵 || undefined, 頼: 頼み || [] } }); }).then(function (r) { 元々[id] = 元に(r); if (変) 元々[id].場面 = JSON.stringify(o.場面); if (面) 面.見えた(); return r; }); },
     編: function (台, 外) { return Promise.all([window.四コマを用意(), window.漫画の編集 ? null : new Promise(function (ok, ng) { var e = document.createElement('script'); e.src = 宿の住所('塊/漫画の編集.js'); e.onload = ok; e.onerror = function () { ng(new Error('漫画の編集が読めない')); }; document.head.appendChild(e); })]).then(function () { return window.漫画の編集(台, 外); }); }
   };
 });
