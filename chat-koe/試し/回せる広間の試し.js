@@ -47,7 +47,7 @@ let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.lo
       const 行 = await t.広(`(function () { var c = 選んだ子; window.__行 = c; var ev = new MouseEvent('click', { bubbles: true }); Object.defineProperty(ev, 'offsetX', { value: 700 }); Object.defineProperty(ev, 'offsetY', { value: 820 }); 立.場.床.dispatchEvent(ev); return true; })()`); 見る('押した床へ歩く', await t.待(`Math.abs(__行.x - 700 / 立W * W) < 90 && __行.e.hasAttribute('data-歩')`, 9000), await t.広(`[__行.x, __行.y]`));
       await 押('cord'); await t.p.waitForTimeout(1900); const 幕 = await t.p.evaluate(() => { const r = document.querySelector('.幕-面').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight].map(Math.round); }); 見る('スクリーンが画面の中に降りる', 幕[0] >= 0 && 幕[1] >= 0 && 幕[2] <= 幕[4] && 幕[3] <= 幕[5] && 幕[2] - 幕[0] > 250, 幕); await t.広(`スクリーンを閉じる()`);
       await t.広(`配置する(true)`); 見る('家具を動かす間は今までの部屋', await t.広(`!立 && 根.hasAttribute('data-配置')`)); await t.広(`配置する(false)`); 見る('おわると回せる部屋にもどる', await t.広(`!!立`));
-      await t.p.evaluate(() => document.documentElement.setAttribute('data-話す', '')); await t.p.waitForTimeout(400); 見る('話す板の横に寄る', await t.広(`parseFloat(立.場.根.style.right) > 100`)); await t.p.evaluate(() => document.documentElement.removeAttribute('data-話す'));
+      await t.広(`(道具.画面.話すを開く(true), 1)`); await t.p.waitForTimeout(700); 見る('話す板の横に寄る', await t.広(`parseFloat(立.場.根.style.right) > 100`)); await t.広(`(道具.画面.話すを開く(false), 1)`);
       見る('押す: まちがいなし', !t.誤.length, t.誤); await t.c.close();
     })()
     ,(async () => { // 12-23 けんじ「秘密の部屋に入れなくなっちゃった」「本棚の右のライトが埋もれてたり」: スマホの指で、押せるものを全部・秘密の入口を手順どおり。ライトは 自分で棚の中へ置いた人のつもりで

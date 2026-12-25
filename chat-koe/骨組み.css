@@ -1116,6 +1116,11 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .立-影{transform:translate(-50%,-50%) translateZ(1px) rotate(calc(-1 * var(--立-角,0deg)))}
 .立-箱{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
 .立-面{position:absolute;transform-origin:50% 100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.小-物{position:absolute;transform-origin:50% 100%;pointer-events:none;backface-visibility:hidden;-webkit-backface-visibility:hidden} /* 立体の小物（12-25） */
+.広3-火の光{position:absolute;left:62px;top:240px;width:330px;height:520px;transform:translateZ(1.4px);pointer-events:none}
+.秘3-火の光{position:absolute;left:28px;top:200px;width:250px;height:400px;transform:translateZ(1.4px);pointer-events:none}
+.立-立つ .秘-具[data-立体物] b{visibility:hidden}
+.小-札,.小-絵{display:block;pointer-events:none}
 .立-箱影{position:absolute;transform:translateZ(.6px);pointer-events:none}
 /* 絵日記の書く・写真（v4） */
 .nk-下{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}

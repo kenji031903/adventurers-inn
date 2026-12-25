@@ -1,3 +1,4 @@
+// 版14（12-25）: 場.目の所() … 見る人の目が 部屋の中のどこにあるか [x, y, z]（床の px・CSS の遠近と同じ計算）。場.見張る(関数) … 見方が変わるたびに呼ぶ（部屋を消す時は 関数(true)）。場.画面の中(x, y, z, 半径) … その点が画面に見えているか。場.幅・奥・高。立体の小物 が使う
 // 版11（12-23 ケンジ「窓の外が全部同じ景色なのと、奥行き出せる？べたっと、壁感あるからさー」「秘密の部屋も同じ作りでお願い！」）: 壁・窓の外・床を貼る仕事を この塊に集めた（みんなの部屋も 秘密の部屋も 同じ部品）
 //   場.壁を貼る(名, {画, 景色: {遠, 近, 流れる}, 窓: [[x,y,幅,高]]（壁の絵の画素）, 色() , 開(), 火, 木: [明,中,暗], 押す, 額: {画, 所:[x,y,幅,高]}}) → 板 { 描く(), 空() }
 //     窓の外は 遠い景色と すぐ外の木・花の2枚。見る人の目の場所から、遠いものほど大きくずらし、窓枠の厚み（横と下）も見せる。描き直すのは 見える壁の小さい布だけ・回している間は1秒に15回まで
@@ -30,7 +31,7 @@
 //    → 場 = { 根, 床, 壁:{奥,手前,左,右}, 置く(要素, {x,y,z,高さ,幅,影}) → 板, 動かす(板, x, y, 秒), 大きさ(板, 倍), 姿勢(板, {上, 前, 影}), 板の今(板),
 //             寄る(板), 戻す(), 寄せ中(), 見方(), 回す(角), 合わせる(), 消す() }   （x, y は 0〜1 の割合）
 // 版6（12-23 重さ）: 板の場所は left/top ではなく translate で。歩いている間も置き直しの計算と塗り直しが起きない
-土台.塊を登録({ 名前: '立体の部屋', 版: 'v13', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '立体の部屋', 版: 'v14', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   'use strict';
   function 要(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
   function 挟む(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -253,14 +254,24 @@
       地.style.setProperty('--立-寄り', String(見.寄り * 合う));
       地.style.setProperty('--立-x', 視.x.toFixed(1) + 'px');
       地.style.setProperty('--立-y', 視.y.toFixed(1) + 'px');
-      景色を追う();
+      景色を追う(); 見張り.forEach(function (f) { f(); });
+    }
+    // 目の所（版14）: 舞台は perspective 1500px・目の高さ 30%、地は 54%・横縦だけ s 倍。だから 地の中では 目 = (0, -.24h/s, 1500)。そこから 傾き → 角 → ずらし を ほどく
+    var 見張り = [], 舞台の高 = 0, 舞台の幅 = 0;
+    function 目の所() {
+      var s = 見.寄り * 合う, θ = 見.角 * Math.PI / 180, φ = 見.傾き * Math.PI / 180, y0 = -.24 * (舞台の高 || 800) / s, y = y0 * Math.cos(φ) + 1500 * Math.sin(φ), z = -y0 * Math.sin(φ) + 1500 * Math.cos(φ);
+      return [y * Math.sin(θ) - 視.x + W / 2, y * Math.cos(θ) - 視.y + D / 2, z];
+    }
+    function 画面の中(x, y, z, 半) {
+      if (!舞台の幅) return true; var s = 見.寄り * 合う, θ = 見.角 * Math.PI / 180, φ = 見.傾き * Math.PI / 180, X = x - W / 2 + 視.x, Y = y - D / 2 + 視.y, a = X * Math.cos(θ) - Y * Math.sin(θ), b = X * Math.sin(θ) + Y * Math.cos(θ), v = b * Math.cos(φ) - z * Math.sin(φ), 深 = b * Math.sin(φ) + z * Math.cos(φ); if (深 > 1450) return false;
+      var k = 1500 / (1500 - 深), sx = 舞台の幅 / 2 + a * s * k, sy = 舞台の高 * .3 + (v * s + 舞台の高 * .24) * k, r = 半 * s * k; return sx > -r && sx < 舞台の幅 + r && sy > -r && sy < 舞台の高 + r;
     }
     function 描く() { if (!描く待ち) 描く待ち = requestAnimationFrame(当てる); }
     function 視を挟む() { 視.x = 挟む(視.x, -W / 2, W / 2); 視.y = 挟む(視.y, -D / 2, D / 2); }
     // 画面の大きさに合わせる（寄り 1 で部屋の対角が画面に収まる）
     var 合う = 1;
     function 合わせる() {
-      var r = 根.getBoundingClientRect(); if (!r.width || !r.height) return;
+      var r = 根.getBoundingClientRect(); if (!r.width || !r.height) return; 舞台の幅 = r.width; 舞台の高 = r.height;
       var 対角 = Math.sqrt(W * W + D * D), t = 見.傾き * Math.PI / 180;
       合う = Math.min(r.width / (対角 * 1.02), r.height / ((対角 * Math.cos(t)) + H * Math.sin(t) * .9 + 40));
       合う = 挟む(合う, .2, 2);
@@ -357,9 +368,11 @@
     return {
       根: 根, 床: 床, 壁: 壁たち, 壁を貼る: 壁を貼る, 床を貼る: 床を貼る, 置く: 置く, 箱を置く: 箱を置く, 動かす: 動かす, 進める: 進める, 大きさ: 大きさ, 姿勢: 姿勢, 板の今: function (板) { var p = 板の今(板); return { x: p.x / W, y: p.y / D }; },
       寄る: 寄る, 戻す: 戻す, 寄せ中: function () { return !!寄せ && !寄せ.戻り; }, 合わせる: 合わせる,
+      幅: W, 奥: D, 高: H, 目の所: 目の所, 画面の中: 画面の中, 見張る: function (f) { 見張り.push(f); return function () { 見張り = 見張り.filter(function (g) { return g !== f; }); }; },
       見方: function () { return { 角: 見.角, 傾き: 見.傾き, 寄り: 見.寄り }; },
+      見せる: function (v) { v = v || {}; if (isFinite(v.角)) 見.角 = +v.角; if (isFinite(v.傾き)) 見.傾き = 挟む(+v.傾き, 傾きの幅[0], 傾きの幅[1]); if (isFinite(v.寄り)) 見.寄り = 挟む(+v.寄り, 寄りの幅[0], 寄りの幅[1]); if (isFinite(v.x)) 視.x = +v.x; if (isFinite(v.y)) 視.y = +v.y; 寄せ = null; 視を挟む(); 合わせる(); 当てる(); },
       回す: function (角) { 見.角 = +角 || 0; 描く(); },
-      消す: function () { 貼った = []; clearTimeout(景の待ち); cancelAnimationFrame(惰性); cancelAnimationFrame(寄せの番); 寄せ = null; if (ro) ro.disconnect(); else window.removeEventListener('resize', 合わせる); 根.remove(); }
+      消す: function () { var 見 = 見張り; 見張り = []; 見.forEach(function (f) { f(true); }); 貼った = []; clearTimeout(景の待ち); cancelAnimationFrame(惰性); cancelAnimationFrame(寄せの番); 寄せ = null; if (ro) ro.disconnect(); else window.removeEventListener('resize', 合わせる); 根.remove(); }
     };
   }
   道具.立体.預ける({ 作る: 作る, 絵布: 絵布, 影布: 影布, 焼く: 焼く, 絵を読む: 絵を読む });
