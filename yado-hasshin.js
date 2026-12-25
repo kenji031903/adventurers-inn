@@ -149,6 +149,12 @@ export function 発信の帳(sql, d, 覚え) {
   const 済みに = r => { const a = sql.exec('SELECT id FROM h_te WHERE id = ?', r.id).toArray()[0]; if (a) sql.exec('UPDATE h_te SET sumi = ? WHERE id = ?', 今, r.id); else sql.exec("INSERT INTO h_te (id, kaku, mae, ato, tano, t, sumi, sa) VALUES (?, ?, '', '', '[]', ?, ?, 0)", r.id, r.kaku || '', 今, 今); }; // 直さずにOKしたものは 違い0
   const 行 = r => { let 中 = {}, 気 = []; try { 中 = JSON.parse(r.naka); 気 = JSON.parse(r.ki || '[]'); } catch (e) { } return { id: r.id, 先: r.saki, 状: r.jo, 中, 角: r.kaku, 題: r.dai, 気, 時: r.t, 押した: r.ok || 0, 出る: r.deru || 0, リンク: r.link || '', わけ: r.wake || '', 直した: !!r.naoshi, 場面元: 場面は(r.id), 印: r.shirushi || '', 口: r.kuchi || '', bid: r.bid || '', 回: r.kai || 0 }; };
   const 足す = x => { const 端 = x.後ろ && sql.exec('SELECT MIN(id) AS i FROM h_shita').toArray()[0], id = 端 && 端.i ? 端.i - 1 : 新id('h_shita'); /* 後ろ = いちばん後に出る場所へ足す */  sql.exec("INSERT INTO h_shita (id, saki, jo, naka, kaku, dai, ki, t, jun, kai, naoshi) VALUES (?, ?, '下書き', ?, ?, ?, ?, ?, 0, 0, 0)", id, x.先, JSON.stringify(x.中), x.角 || '', x.題 || 0, JSON.stringify(x.気 || []), 今); (x.絵 || []).forEach((e, n) => sql.exec('INSERT INTO h_x (id, n, e) VALUES (?, ?, ?)', id, n, e)); 場面をしまう(id, x.場面元 || x.中.場面); return id; };
+  const 出る順 = 列 => { const 先 = 箱を読む('先へ') || {}; const k = x => 先[x.id] || x.id; return 列.slice().sort((a, b) => k(b) - k(a)); }; // ふだんは新しい順。先へ 動かしたものだけ、しまった番号で間に入る
+  if (d.する === '先へ') { // 下書きを、後（ある1本）のすぐ後ろへ書いた順に動かす。後 が下書きにもう無ければ いちばん前へ
+    const 先 = 箱を読む('先へ') || {}, 列 = 出る順(sql.exec("SELECT * FROM h_shita WHERE jo = '下書き'").toArray().map(行)), k = x => 先[x.id] || x.id, 当 = q => 列.find(x => x.先 === 'X' && (x.中.文 === q.文 || q.題 && ((x.中.場面 && x.中.場面.題 === q.題) || (x.中.絵 || []).some(e => String(e.替 || '').includes('「' + q.題 + '」')))));
+    const 動 = [...new Set(d.列.map(当).filter(Boolean))], 残 = 列.filter(x => !動.includes(x)), i = d.後 ? 残.indexOf(当(d.後)) : -1, 上 = i >= 0 ? k(残[i]) : 残.length ? k(残[0]) + 1000 : 今, 下 = 残[i + 1] ? k(残[i + 1]) : 上 - 1000;
+    動.forEach((x, n) => { 先[x.id] = 上 - (上 - 下) * (n + 1) / (動.length + 1); }); const ある = new Set(列.map(x => String(x.id))); 箱に書く('先へ', Object.fromEntries(Object.entries(先).filter(([a]) => ある.has(a)))); return { 数: 動.length };
+  }
   if (d.する === '決め') return d.入れる ? 決める(d.入れる) : 決め();
   if (d.する === '鍵') { // 暗号にした Buffer の鍵。入れる: 文字 なら置く・'' なら消す
     if (d.入れる != null) { if (d.入れる) sql.exec('INSERT INTO h_kime (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', '鍵', d.入れる); else sql.exec("DELETE FROM h_kime WHERE k = '鍵'"); }
@@ -157,7 +163,7 @@ export function 発信の帳(sql, d, 覚え) {
   if (d.する === '付いた絵') return sql.exec('SELECT e FROM h_x WHERE id = ? ORDER BY n ASC', +d.id || 0).toArray().map(r => r.e);
   if (d.する === '全部') {
     const 列 = sql.exec("SELECT * FROM h_shita WHERE jo != '捨てた' ORDER BY id DESC LIMIT 200").toArray().map(行);
-    return { 決め: 決め(), 下書き: 列.filter(x => x.状 === '下書き'), 並び: sql.exec("SELECT * FROM h_shita WHERE jo = '並び' ORDER BY jun ASC").toArray().map(行), 途中: 列.filter(x => /^(渡し中|渡した|出ない|要確かめ)$/.test(x.状)), 出た: 列.filter(x => x.状 === '出た').slice(0, 30),
+    return { 決め: 決め(), 下書き: 出る順(列.filter(x => x.状 === '下書き')), 並び: sql.exec("SELECT * FROM h_shita WHERE jo = '並び' ORDER BY jun ASC").toArray().map(行), 途中: 列.filter(x => /^(渡し中|渡した|出ない|要確かめ)$/.test(x.状)), 出た: 列.filter(x => x.状 === '出た').slice(0, 30),
       捨てた: sql.exec("SELECT * FROM h_shita WHERE jo = '捨てた' ORDER BY t DESC LIMIT 10").toArray().map(行),
       題材: sql.exec('SELECT * FROM h_dai ORDER BY id ASC LIMIT 200').toArray().map(r => ({ id: r.id, 題: r.dai, 事実: r.jijitsu, 角: r.kaku, 元: r.moto, X: r.x || 0, IG: r.ig || 0 })) };
   }
@@ -439,7 +445,9 @@ export async function 束を入れる(倉, 束, 似てもよい) { // 狙い・�
   if (Array.isArray(b.場面つけ)) await 倉.hasshin({ する: '場面を足す', 列: b.場面つけ.slice(0, 60).map(x => ({ 元: 字(x && x.元, 1000), 場面: 場面を整える(x && x.場面) })).filter(x => x.元 && x.場面) });
   if (Array.isArray(b.好みの案)) await 倉.hasshin({ する: '好み', 案: b.好みの案.slice(0, 10).map(x => ({ 行: 字(x && x.行, 60).replace(/\s+/g, ' '), 元: (Array.isArray(x && x.元) ? x.元 : []).map(Number).filter(Number.isInteger).slice(0, 12) })).filter(x => x.行.length >= 6) });
   const 替えた = Array.isArray(b.差しかえ) ? await 差しかえる(倉, b.差しかえ, 全.下書き) : 0;
-  for (const x of 列.filter(x => x.後ろ).concat(列.filter(x => !x.後ろ).reverse())) await 倉.hasshin({ する: '足す', 列: [x] }); return { 済: true, 題材: r1.数, 下書き: 列.length, 替えた }; // 絵が重いので1本ずつ
+  for (const x of 列.filter(x => x.後ろ).concat(列.filter(x => !x.後ろ).reverse())) await 倉.hasshin({ する: '足す', 列: [x] });
+  if (b.先へ && Array.isArray(b.先へ.列)) { const 形 = q => ({ 文: 字(q && q.文, 1000), 題: 字(q && q.題, 40) }); await 倉.hasshin({ する: '先へ', 列: b.先へ.列.slice(0, 40).map(形), 後: b.先へ.後 ? 形(b.先へ.後) : null }); }
+  return { 済: true, 題材: r1.数, 下書き: 列.length, 替えた }; // 絵が重いので1本ずつ
 }
 
 // 番に渡す手本。変わった所が見えるだけに短くする（全部で 7,000字くらいまで）
