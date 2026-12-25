@@ -16,6 +16,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { LINEの帳 } from './yado-line.js'; // 12-22 選んだ人の LINE（/_line）。中身は yado-line.js だけが知っている
 import { 招待の口, 招待の帳, 人のことらしい } from './yado-shoutai.js'; // 12-23 招待したAI（/_shoutai）
+import { 性格の道, 頼みを組む as 性格の頼み, 返事を洗う as 性格の返事 } from './yado-seikaku.js'; // 12-25 キャラクタープレビュー（性格の試し）。頼みの組み方は yado-seikaku.js だけが知っている
 import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（/_shirabe）
 import { 日々の口で, 日々の道 } from './yado-hibi.js'; // 12-22 毎日使う道具は 前の宿を通さず 新しい口へ（住所が入るまでは何も変わらない）
 import { 絵の口, 絵の帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
@@ -514,6 +515,7 @@ export class YadoKura extends DurableObject {
     const 読む = k => { const r = this.sql.exec('SELECT v FROM ai_kane WHERE k = ?', k).toArray()[0]; return r ? +r.v || 0 : 0; };
     const 足す = (k, v) => this.sql.exec('INSERT INTO ai_kane (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = v + excluded.v', k, v);
     if (d.前) {
+      if (d.試し && (読む('日:' + 日) >= AIの日の上限 * 0.7 || 読む('週:' + 週) >= AIの週の上限 * 0.8)) return { ok: false, わけ: '試しは ここまで。ふだんの返事の分を残しておくね（回数は あした、お金の分は 月曜に戻る）' }; // 12-25 キャラクタープレビュー
       if (読む('日:' + 日) >= AIの日の上限) return { ok: false, わけ: '今日は話しすぎ（あした また）' };
       if (読む('週:' + 週) >= AIの週の上限) return { ok: false, わけ: '今週の API のお金（$' + AIの週の上限 + '）を使いきった' };
       足す('日:' + 日, 1);
@@ -742,14 +744,16 @@ async function 門のAI(env, 組, データ文, 始めた) {
   let d = null; try { d = JSON.parse(データ文 || 'null'); } catch (e) { return null; }
   d = d && typeof d === 'object' ? d : {};
   const 会議 = d.会議 === true; // 12-23 円卓の会議: 話し方は 本文に入っている（人柄の塊の1か所）。頭に別の子（愛莉）の人柄を重ねない・4人分の意見が入るので長めに読む
-  const 本文 = AI字(d.本文, 会議 ? 2400 : 1000); if (!本文) return { 無: true, わけ: '本文がからっぽ' };
+  // 12-25 けんじが宿で書きかえた性格（書きかえた子だけ画面が送る）: 表の人柄の代わりに使う。その文は 本文の頭にも付いてくるので、その分だけ長く読む（けんじの言葉が後ろで切れないように）
+  const 柄 = 会議 ? '' : AI字(d.柄, 1300), 柄々 = !会議 && d.柄々 && typeof d.柄々 === 'object' ? d.柄々 : {};
+  const 本文 = AI字(d.本文, 会議 ? 2400 : 柄 ? 2600 : 1000); if (!本文) return { 無: true, わけ: '本文がからっぽ' };
   const 速 = 組 === 'チャット/話す';
   const 前 = (Array.isArray(d.前) ? d.前 : []).slice(速 ? -4 : -12).map(x => x && x.だれ === 'けんじ' ? { role: 'user', content: AI字(x.文, 500) } : { role: 'assistant', content: AI字((x && x.だれ) || '愛莉', 10) + ': ' + AI字(x && x.文, 400) }).filter(m => m.content && !/: $/.test(m.content));
   const msgs = [];
   前.concat([{ role: 'user', content: 本文 }]).forEach(m => { if (!msgs.length && m.role !== 'user') return; if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += '\n' + m.content; else msgs.push(m); });
   const だれ = AIのみんな.indexOf(d.子) >= 0 ? d.子 : AIのみんな.indexOf(d.宛先) >= 0 ? d.宛先 : '愛莉'; // 12-22 夜: 画面が 子 を送る（1対1の窓の子の人柄で返す）
-  const 頭 = 速 ? (会議 ? 会議の頭 : AIの人柄[だれ])
-    : ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットする4人の仲間を演じる。けんじとは昔からの仲間で、呼ぶときは「けんじ」。'].concat(AIのみんな.map(n => AIの人柄[n])).concat(['決まり: ** や「」の記号、箇条書きは使わない。年の数字や年をとった話はしない。', AIの台本の決まり]).join('\n');
+  const 頭 = 速 ? (会議 ? 会議の頭 : 柄 || AIの人柄[だれ])
+    : ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットする4人の仲間を演じる。けんじとは昔からの仲間で、呼ぶときは「けんじ」。'].concat(AIのみんな.map(n => AI字(柄々[n], 1300) || AIの人柄[n])).concat(['決まり: ** や「」の記号、箇条書きは使わない。年の数字や年をとった話はしない。', AIの台本の決まり]).join('\n');
   const 時刻 = '今は ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + '（日本）。';
   const 主 = 倉(env);
   if (速 && d.子 === 'ヒナタ' && env.GEMINI_KEY && ジェミニに送ってよいか([本文].concat(msgs.map(m => m.content)))) {
@@ -757,7 +761,7 @@ async function 門のAI(env, 組, データ文, 始めた) {
     let 守り = null; try { 守り = await 主.ai({ ジェミニ: true }); } catch (e) { 守り = ジェミニの控えで数える(); }
     if (守り && 守り.ok) {
       if (始めた) 始めた();
-      const g = await ジェミニで(env, ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットするヒナタ。けんじとは仲間で、呼ぶときは「けんじ」。', AIの人柄.ヒナタ, '決まり: 1〜3文で短く。** や「」の記号、箇条書きは使わない。知らないことや確かめられないことは作らず、わからんなあと正直に言う。', 時刻].join('\n'), msgs);
+      const g = await ジェミニで(env, ['あなたは、少しファンタジーな冒険者の宿で、けんじと文字でチャットするヒナタ。けんじとは仲間で、呼ぶときは「けんじ」。', 柄 || AIの人柄.ヒナタ, '決まり: 1〜3文で短く。** や「」の記号、箇条書きは使わない。知らないことや確かめられないことは作らず、わからんなあと正直に言う。', 時刻].join('\n'), msgs);
       if (g && g.文) { const 文 = AI字(g.文.replace(/^\s*ヒナタ\s*[:：]\s*/, '').replace(/\*\*/g, ''), 300); if (文) return { だれ: 'ヒナタ', 文, 道: '門', 頭: 'Gemini' }; }
     }
   }
@@ -790,6 +794,24 @@ async function 門のAI(env, 組, データ文, 始めた) {
   return { 台本, 文, だれ: 台本.length ? 台本[0].だれ : '愛莉', 道: '門' };
 }
 
+// ---------------- 12-25 性格の試し（塊/キャラクタープレビュー.js）: 書いた性格の指示書で1通返す。鍵・お金の守りは すぐの返事と同じ1か所で、試しだけ 少し手前で止まる（ふだんの返事の分を残す）
+//   d.知恵: ''＝その子のすぐの返事と同じ頭（ヒナタは Gemini、セツナは Sonnet、ほかは Haiku）｜'速い'＝Haiku｜'強い'＝Sonnet。中身はどこにも残さない。だめでも 今の道（本館）へは回さない（前の人柄で返ってしまうため）
+async function 性格の試し(env, 種, データ文) {
+  let d = null; try { d = JSON.parse(データ文 || 'null'); } catch (e) { } const 組 = 性格の頼み(種, d || {}); if (組.だめ) return { 無: true, わけ: 組.だめ };
+  const 時刻 = '今は ' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + '（日本）。', 主 = 倉(env), 子 = 組.子;
+  if (種 === '試す' && 子 === 'ヒナタ' && !d.知恵 && env.GEMINI_KEY && ジェミニに送ってよいか(組.文々)) {
+    let 守り = null; try { 守り = await 主.ai({ ジェミニ: true }); } catch (e) { 守り = ジェミニの控えで数える(); }
+    if (守り && 守り.ok) { const g = await ジェミニで(env, 組.頭 + '\n' + 時刻, 組.msgs), 文 = g && g.文 ? 性格の返事(子, g.文, 400) : ''; if (文) return { 文, 頭: 'Gemini' }; }
+  }
+  if (!env.ANTHROPIC_KEY) return { 無: true, わけ: '返事の頭につながる鍵がない' };
+  const 強い = 種 === '直す' || (種 === '試す' && (d.知恵 === '強い' || (!d.知恵 && 子 === 'セツナ')));
+  for (const 型 of 強い ? [AIの強い型, AIの頭の型] : [AIの頭の型]) {
+    const 前 = await 主.ai({ 前: true, 週: AIの週(), 試し: true }); if (!前.ok) return { 無: true, わけ: 前.わけ };
+    const 答 = await クロードで(env, 主, 型, 組.頭, 時刻, 組.msgs, true); if (!答 || !答.文 || 答.j.stop_reason === 'refusal' || (答.j.stop_reason === 'max_tokens' && 種 !== '試す')) continue;
+    return { 文: 種 === '試す' ? 性格の返事(子, 答.文, 400) : AI字(答.文, 3000), 頭: 型 === AIの強い型 ? 'Sonnet' : 'Haiku' };
+  }
+  return { 無: true, わけ: '返事の頭がこたえなかった。少し待ってもう一度' };
+}
 const 聞き直し中 = new Map();
 // 12-23 既読（けんじ「考え始めた瞬間から既読をつけたい」「うまく届いてなかったら既読がつかないとか」）: 画面が 読=1 を付けた時だけ、
 //   AI が考え始めた瞬間（本当に呼ぶ直前）に 見出し（x-yonda）と改行1つを先に返し、答えは同じ1本の続きで流す。呼ぶ数も倉への書きこみも増えない
@@ -814,6 +836,7 @@ async function 先へ(req, env, ctx, 始めた) {
   const u = new URL(req.url), 塊 = String(u.searchParams.get('塊') || ''), する = String(u.searchParams.get('する') || ''), AI = u.searchParams.get('AI') === '1', 新 = u.searchParams.get('新') === '1';
   if (!塊 || !する || 塊.length > 40 || する.length > 40) return 返す({ わけ: '道がない' }, 400);
   const データ文 = await req.text(), 組 = 塊 + '/' + する, 若さ = AI ? null : 写す道[組];
+  if (性格の道[組]) return 返す(env.KURA ? await 性格の試し(env, 性格の道[組], データ文) : { 無: true, わけ: '倉がない' }, 200); // 12-25 キャラクタープレビュー
   if (AI && 門で話す組[組] && (env.ANTHROPIC_KEY || env.GEMINI_KEY)) { // 12-22 夜: 鍵がある時は 門が直に AI を呼ぶ（だめなら下の今の道へ）
     try { const j = await 門のAI(env, 組, データ文, 始めた); if (j) return new Response(JSON.stringify(j), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-kura': 'ai-mon' } }); } catch (e) { }
   }
