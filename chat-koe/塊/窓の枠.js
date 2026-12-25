@@ -1,3 +1,7 @@
+// 窓の枠 版16（12-25 けんじ「最大化したり大きめにしてる時にチャットを開くと被っちゃう。自動で左の残り枠に」「フルのときは右半分にチャットとウィンドウ、左半分は宿の中」）:
+//   パソコンでチャットを開いている間、窓は 土台の 窓の席（画面の幅から1か所で決まる）に入る。席より大きい窓は 席いっぱい、小さい窓は 大きさそのままで席の中へ。
+//   元の形（形・最大）は変えない・覚え直さないので、チャットを閉じれば元どおり。並んでいる間に手で動かした・大きさを変えた形は、チャットを閉じるか 半分⇔全画面 が替わるまで（チャットの下へは入らない）。
+//   □ は 全画面なら 席 ⇔ チャットの左ぜんぶ、手で変えた後なら 席にもどす。替える所が無い時は □ を出さない
 // 窓の枠 版11（12-19 ケンジ「上のバーは動かす挙動にしよう。Windows と同じで。左上の十字は消しちゃって」）: 上の帯を引くと窓が動く（ボタンの上は除く・2回押しで最大）。✣ は無し。大きさは4つの角とへり
 // 窓の枠 版10（12-18 ケンジ「前の宿みたいに、上を持って伸ばすと伸びる・左の小さい十字を押して持つと動く・前はもっと幅が広かった」）:
 //   v243 の 窓の枠 と同じ: 上の帯を引くと上へ伸びる（2回押しで最大／元）、左の ✣ を引くと窓が動く。はじめの形も v243 と同じ（スマホは横いっぱい、パソコンは真ん中に6割）
@@ -16,7 +20,7 @@
 //  ・窓で開くのは台帳で 窓: true の塊（メニューの中身）。タブのページはいつも後ろにいて、窓を開いたまま字を打てる
 //  ・窓の形（場所と大きさ）は ページごとに しまう に覚える（版3: 狭い画面でも横も変えられる。はじめは横いっぱい）
 // どのページの窓も、ここの 着せる から生まれる（横）。土台は この口があれば窓で、なければ今までどおり全画面で見せる
-土台.塊を登録({ 名前: '窓の枠', 版: 'v15', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '窓の枠', 版: 'v16', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   var 狭い幅 = 700, 最小幅 = 220, 最小高 = 140, 二度押しms = 320, 上の番 = 10;
   // 版14（12-23 けんじ「最小化したタブも木に」「ランタンと同じ部品に」）: 左の札は、右のランタンと同じ 木札（土台の 木札にする）。
   //   上下に引いて動かす・場所の覚え・キーボードをよけるのも、ランタンと同じ1つの仕組み。ここが持つのは、窓の印と、窓ごとの場所の鍵（しまう '札-窓の名'・横は '札横-窓の名'）だけ
@@ -71,7 +75,30 @@
     function 中へ() { Array.prototype.slice.call(箱.childNodes).forEach(function (n) { if (n !== 帯 && n !== 角 && n !== 中 && へり.indexOf(n) < 0) 中.appendChild(n); }); }
     中へ();
     if (typeof MutationObserver === 'function') new MutationObserver(中へ).observe(箱, { childList: true });
-    function 置く() {
+    // 版16: チャットと並んでいる時の置き方。並 = null（決まりどおり）か { 分, 大: '席' か '全', 手: 手で変えた形 }
+    var 並 = null;
+    function 席() { var s = 道具.画面.窓の席 && 道具.画面.窓の席(); if (!s) { 並 = null; return null; } if (並 && 並.分 !== s.分) 並 = null; return s; }
+    function 並びの形(s) {
+      var W = Math.max(1, 親.clientWidth), 左0 = 親.getBoundingClientRect().left, 右 = (s.右 - 左0) / W, 左 = (s.左 - 左0) / W, 大 = 並 && 並.大;
+      if (並 && 並.手) { var t = 並.手, w = Math.min(t.w, 右); return { x: 挟む(t.x, 0, 右 - w), y: t.y, w: w, h: t.h, 満: '' }; }
+      if (大 === '全') return { x: 0, y: 0, w: 右, h: 1, 満: '覆' };
+      if (大 === '席' || 最大 || 形.w > 右 - 左 + 0.001) return { x: 左, y: 0, w: 右 - 左, h: 1, 満: s.分 ? '席' : '覆' };
+      return { x: 形.x >= 左 && 形.x + 形.w <= 右 ? 形.x : 左 + (右 - 左 - 形.w) / 2, y: 形.y, w: 形.w, h: 形.h, 満: '' };
+    }
+    function 今の形() { var s = 席(); return s ? 並びの形(s) : 形; }
+    function 大きさを替える() { // □ と、帯を2回押した時
+      var s = 席(); if (!s) { 最大 = !最大; 置く(); return; }
+      var 満 = 並びの形(s).満; 並 = !満 ? { 分: s.分, 大: '席' } : 満 === '席' ? { 分: s.分, 大: '全' } : null; 置く();
+    }
+    function 置く() { 形を当てる(); if (o.置いた) o.置いた(); }
+    function 形を当てる() {
+      var s = 席(), f;
+      if (s) {
+        f = 並びの形(s); 箱.removeAttribute('data-最大'); 箱.setAttribute('data-席', f.満 || '中');
+        箱.style.left = (f.x * 100) + '%'; 箱.style.top = (f.y * 100) + '%'; 箱.style.width = (f.w * 100) + '%'; 箱.style.height = (f.h * 100) + '%';
+        大.hidden = f.満 === '覆' && !s.分 && (最大 || 形.w > f.w); return; // 画面半分で もう いっぱい
+      }
+      箱.removeAttribute('data-席'); 大.hidden = false;
       if (最大) { 箱.style.left = '0'; 箱.style.top = '0'; 箱.style.width = '100%'; 箱.style.height = '100%'; 箱.setAttribute('data-最大', '1'); return; }
       箱.removeAttribute('data-最大');
       箱.style.left = (形.x * 100) + '%'; 箱.style.top = (形.y * 100) + '%'; 箱.style.width = (形.w * 100) + '%'; 箱.style.height = (形.h * 100) + '%';
@@ -80,7 +107,7 @@
     function 前へ() { if (上の番 > 1800) 上の番 = 10; 箱.style.zIndex = String(++上の番); } // チャット（2000）より上へは行かない
     function 札を外す() { if (札) { 札.remove(); 札 = null; } }
     var 窓 = {
-      開く: function () { 札を外す(); var 戻す = 状態 === '小'; 状態 = '開き'; 箱.hidden = false; 形 = 整える(形, 親); if (!戻す) { var 空き = 空きの幅(); 形.x = Math.max(0, (空き - 形.w) / 2); 形.y = (1 - 形.h) / 2; } よけ前 = null; 置く(); よける(); 前へ(); if (o.見えた) o.見えた(); },
+      開く: function () { 札を外す(); var 戻す = 状態 === '小'; 状態 = '開き'; 箱.hidden = false; 形 = 整える(形, 親); if (!戻す) { 並 = null; var 空き = 席() ? 1 : 空きの幅(); 形.x = Math.max(0, (空き - 形.w) / 2); 形.y = (1 - 形.h) / 2; } よけ前 = null; 置く(); よける(); 前へ(); if (o.見えた) o.見えた(); },
       隠す: function () { if (状態 !== '開き') return; 状態 = '閉じ'; 箱.hidden = true; if (o.隠れた) o.隠れた('戻った'); }, // 版15: 戻る・進む で見えなくなった（中身はそのまま。石ころの鍵も閉じない）
       閉じる: function () { if (状態 === '閉じ') return; 札を外す(); 状態 = '閉じ'; 箱.hidden = true; if (o.隠れた) o.隠れた('閉じた'); },
       最小化: function () {
@@ -90,39 +117,41 @@
       },
       前へ: 前へ,
       // 版13（12-22）: チャットの左の空きに収める（左のメニューから開いた時。形は覚えない）
-      収める: function () { var a = 空きの幅(); if (状態 !== '開き' || 最大 || !(a > 0) || 形.w <= a) return; 形.w = a; 形.x = 0; 置く(); },
+      収める: function () { var a = 空きの幅(); if (状態 !== '開き' || 最大 || 席() || !(a > 0) || 形.w <= a) return; 形.w = a; 形.x = 0; 置く(); },
       状態: function () { return 状態; },
       いちばん上か: function () { return 状態 === '開き' && +箱.style.zIndex === 上の番; }
     };
     小.onclick = 窓.最小化; 閉.onclick = 窓.閉じる;
-    大.onclick = function () { 最大 = !最大; 置く(); };
+    大.onclick = 大きさを替える;
     箱.addEventListener('pointerdown', 前へ, true);
     // 帯を引くと動く。2回押すと最大／元にもどる
     var 引き = null, 前の押し = 0;
     function 引きはじめ(ev, 種) {
-      if (ev.button > 0 || 最大 && 種 !== '帯') return;
+      var 並び = 席(); if (ev.button > 0 || 最大 && !並び && 種 !== '帯') return;
       if (種 === '帯' && ev.target.closest('.wk-ボ, .wk-動かす')) return;
       // 版11（12-19 ケンジ「上のバーは動かす挙動に。Windows と同じ。左上の十字は消す」）: 帯を引くと窓が動く。2回押すと最大／元
-      if (種 === '帯') { var 今 = Date.now(); if (今 - 前の押し < 二度押しms) { 前の押し = 0; 最大 = !最大; 置く(); return; } 前の押し = 今; if (最大) return; 種 = '動く'; }
+      if (種 === '帯') { var 今 = Date.now(); if (今 - 前の押し < 二度押しms) { 前の押し = 0; 大きさを替える(); return; } 前の押し = 今; if (最大 && !並び) return; 種 = '動く'; }
       ev.preventDefault();
-      引き = { 種: 種, x: ev.clientX, y: ev.clientY, 形: { x: 形.x, y: 形.y, w: 形.w, h: 形.h }, W: 親.clientWidth, H: 親.clientHeight };
+      var 今形 = 今の形(); 引き = { 種: 種, 並び: !!並び, x: ev.clientX, y: ev.clientY, 形: { x: 今形.x, y: 今形.y, w: 今形.w, h: 今形.h }, W: 親.clientWidth, H: 親.clientHeight };
       try { ev.target.setPointerCapture(ev.pointerId); } catch (e) { }
     }
     function 引き中(ev) {
       if (!引き) return;
-      var dx = (ev.clientX - 引き.x) / 引き.W, dy = (ev.clientY - 引き.y) / 引き.H, f = 引き.形;
-      if (引き.種 === '動く') 形 = 整える({ x: f.x + dx, y: f.y + dy, w: f.w, h: f.h }, 親);
+      var dx = (ev.clientX - 引き.x) / 引き.W, dy = (ev.clientY - 引き.y) / 引き.H, f = 引き.形, 並び = null, 新;
+      if (引き.並び) { 並び = 席(); if (!並び || (!引き.動いた && Math.abs(ev.clientX - 引き.x) + Math.abs(ev.clientY - 引き.y) < 5)) return; if (!引き.動いた && 引き.種 === '動く' && f.h > 0.98) f.h = 最大 || 形.h > 0.9 ? 0.84 : 形.h; 引き.動いた = true; } // いっぱいの窓を つかんで動かしたら、上下にも動ける高さに
+      if (引き.種 === '動く') 新 = 整える({ x: f.x + dx, y: f.y + dy, w: f.w, h: f.h }, 親);
       else {
         var 種 = 引き.種 === '角' ? '右下' : 引き.種, n = { x: f.x, y: f.y, w: f.w, h: f.h }, 最w = Math.min(1, 最小幅 / 引き.W);
         if (種.indexOf('右') >= 0 || 種 === '右下') n.w = f.w + dx;
         if (種.indexOf('下') >= 0) n.h = f.h + dy;
         if (種.indexOf('上') >= 0) { var 下端 = f.y + f.h, 最h = Math.min(1, 最小高 / 引き.H); n.y = 挟む(f.y + dy, 0, 下端 - 最h); n.h = 下端 - n.y; }
         if (種.indexOf('左') >= 0) { var 右端 = f.x + f.w; n.x = 挟む(f.x + dx, 0, 右端 - 最w); n.w = 右端 - n.x; }
-        形 = 整える(n, 親);
+        新 = 整える(n, 親);
       }
+      if (並び) 並 = { 分: 並び.分, 手: 新 }; else 形 = 新;
       置く();
     }
-    function 引きおわり() { if (!引き) return; 引き = null; よけ前 = null; 覚える(); }
+    function 引きおわり() { if (!引き) return; var 並び = 引き.並び; 引き = null; if (並び) { if (並 && 並.手) { var f = 今の形(); 並.手 = { x: f.x, y: f.y, w: f.w, h: f.h }; } return; } よけ前 = null; 覚える(); }
     帯.addEventListener('pointerdown', function (ev) { 引きはじめ(ev, '帯'); });
     十字.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); 引きはじめ(ev, '動く'); });
     十字.addEventListener('pointermove', 引き中); 十字.addEventListener('pointerup', 引きおわり); 十字.addEventListener('pointercancel', 引きおわり);
@@ -134,6 +163,7 @@
     function 空きの幅() { var C = 話すの幅(); if (!C) return 1; var W = Math.max(1, 親.clientWidth); return 挟む((window.innerWidth - C - 8 - 親.getBoundingClientRect().left) / W, 0, 1); }
     var よけ前 = null;
     function よける() {
+      if (状態 === '開き' && !引き && (席() || 箱.hasAttribute('data-席'))) { if (よけ前 != null) { 形.x = よけ前; よけ前 = null; } 置く(); return; }
       var C = 話すの幅();
       if (!C) { if (よけ前 != null && 状態 === '開き' && !引き) { 形.x = よけ前; 置く(); } よけ前 = null; return; }
       if (状態 !== '開き' || 最大) return;

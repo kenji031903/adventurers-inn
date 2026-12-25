@@ -53,7 +53,7 @@
 //   ・窓: あけたことを端末に覚えない。部屋を切りかえた時と、あけて3分たった時に閉まる。花びらは あけてから25秒でやむ（前は あいている間ずっと12枚が舞い、部屋ぜんぶを1秒60回描き直していた）
 //   ・回せる部屋の子: 見えている子はみんな動く（版47。一度に2人まで・6秒ずつ順番に なのは ひかえめ の時だけ）。回している間はみんな止まる。動画は 動く絵 の 布 で出す
 //   ・回せる部屋の家具: 部屋の絵と同じ描き方の絵（絵/広間/立体/）。棚とカウンターは据えつけの箱（こちらを向かない）、敷物は床の絵と1枚に。動かしていない家具は この部屋に合う場所（立の席）に置き、歩く道・行き先も そこに合わせる
-土台.塊を登録({ 名前: '宿の広間', 版: 'v49', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v50', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -609,7 +609,7 @@
     var 話す板 = html.hasAttribute('data-話す'), 広い = vw >= 640 && vw >= vh * 0.9, k, x0, ty, 見幅 = vw, 覆う = 話す板 && !広い;
     if (配置中) { k = Math.min(vw / W, vh / H); x0 = (vw - W * k) / 2; ty = (vh - H * k) / 2; }
     else if (広い) {
-      var 板 = 話す板 ? 道具.画面.話すの幅() : 0, rw = vw - 板;
+      var 板 = 話す板 ? 道具.画面.右の幅() : 0, rw = vw - 板; // 版50（12-25）: 全画面で チャットのとなりに窓が並ぶ時は、その左（画面の左半分）に部屋を描く
       if (rw < 240) { rw = vw; 覆う = 話す板; }
       k = Math.max(rw / W, vh / 1650);
       var hv = Math.min(H, vh / k), y0 = hv >= 1480 ? 0 : Math.max(0, Math.min(H - hv, Math.min(1480 - hv, 250)));
@@ -706,7 +706,7 @@
   function 隠しているか(e) { if (!e || e.hidden || !e.offsetParent && getComputedStyle(e).position !== 'fixed') return false; var r = e.getBoundingClientRect(), w = window.innerWidth, h = window.innerHeight; return (Math.min(r.right, w) - Math.max(r.left, 0)) * (Math.min(r.bottom, h) - Math.max(r.top, 0)) >= w * h * .8 && Math.min(r.right, w) - Math.max(r.left, 0) >= w * .9; }
   function 後ろか() {
     if (html.hasAttribute('data-小窓')) return true; if (document.hidden) return 後ろ;
-    if (!根.offsetParent) return true;
+    if (!根.offsetParent || html.getAttribute('data-並び窓') === '覆') return true;
     if (html.hasAttribute('data-話す') && 隠しているか(document.querySelector('.土台-話す'))) return true;
     var a = document.querySelectorAll('[data-窓]:not([hidden])'); for (var i = 0; i < a.length; i++) if (隠しているか(a[i])) return true;
     return false;
@@ -1196,14 +1196,14 @@
   });
   try {
     new MutationObserver(function (l) {
-      var 軽 = l.some(function (m) { return m.attributeName === 'data-軽く'; }), 話 = l.some(function (m) { return m.attributeName === 'data-話す'; }), 秘 = l.some(function (m) { return m.attributeName === 'data-秘密'; });
+      var 軽 = l.some(function (m) { return m.attributeName === 'data-軽く'; }), 話 = l.some(function (m) { return m.attributeName === 'data-話す' || m.attributeName === 'data-並び窓'; }), 秘 = l.some(function (m) { return m.attributeName === 'data-秘密'; });
       if (軽) { if (軽いか()) みんな止まる(true); else みんな動く(); }
       if (秘 && 立 && !html.hasAttribute('data-秘密')) 写す = 道具.動く絵.写しを任せる(true, 空を進める); // 秘密の部屋が持っていた刻みを、もどしてもらう
       if (秘) { 役を見直す(false); if (html.hasAttribute('data-秘密')) みんな止まる(false); else { 子表.forEach(function (c) { var 前 = c.大; 子の大きさを読む(c); if (前 !== c.大) 動かす(c, c.x, c.y, 0); }); みんな動く(); } }
       if (話) { 並べる(); 役を見直す(false); }
       if (話 || 秘) 切りながら開く();
       setTimeout(後ろを見る, 480); if (後ろ && !html.hasAttribute('data-話す')) 後ろを見る(); // 板が出きってから止める。閉じる時は すぐ動く
-    }).observe(html, { attributes: true, attributeFilter: ['data-軽く', 'data-ひかえめ', 'data-話す', 'data-秘密', 'data-小窓'] });
+    }).observe(html, { attributes: true, attributeFilter: ['data-軽く', 'data-ひかえめ', 'data-話す', 'data-並び窓', 'data-秘密', 'data-小窓'] });
   } catch (e) { }
   // ---------------- 🧊 指で回せる部屋（版32 試作）
   //  壁の絵: 窓の壁（奥・手前）と 暖炉の壁（左）と 扉の壁（右）は、ケンジの Canva で描いた絵を切って貼ったもの（絵/広間/立体/）。窓の所は透けていて、後ろに今までの空の絵が流れる。床は窓の壁の腰板から板を切り出して敷いた。
@@ -1212,7 +1212,7 @@
   function 立にするか() { return 道具.しまう.読む('立体', '0') === '1' && !!道具.立体; }
   function 立の点(x, y) { return { x: Math.max(.02, Math.min(.98, x / W)), y: Math.max(.025, Math.min(.975, (y - 立の頭) / 立の奥行き)) }; }
   function 立の並べ() {
-    var vw = 根.clientWidth || window.innerWidth || 360, vh = 根.clientHeight || window.innerHeight || 640, 話す板 = html.hasAttribute('data-話す'), 広い = vw >= 640 && vw >= vh * .9, 板 = 話す板 && 広い ? 道具.画面.話すの幅() : 0;
+    var vw = 根.clientWidth || window.innerWidth || 360, vh = 根.clientHeight || window.innerHeight || 640, 話す板 = html.hasAttribute('data-話す'), 広い = vw >= 640 && vw >= vh * .9, 板 = 話す板 && 広い ? 道具.画面.右の幅() : 0;
     if (vw - 板 < 240) 板 = 0;
     // スクリーン（幕）は 舞台 の中の物なので、幕が画面のまん中に来るように舞台を置く
     var k = Math.min((vw - 板) * .96 / 760, vh * .7 / 702), l = parseFloat(幕.style.left) || 0, t = parseFloat(幕.style.top) || 0;
