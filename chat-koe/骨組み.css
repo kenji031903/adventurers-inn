@@ -1467,6 +1467,7 @@ body>.土台-声のやり直し{position:fixed;left:50%;transform:translateX(-50
 .nyu-マ{flex:0 1 auto;min-width:0}
 @media (max-width:320px){.nyu-帯{gap:3px}.nyu-状:empty{display:none}} /* 小さい小窓: 丸がつぶれて縦長にならないように */
 /* 入力欄 版27: 送るの左の丸（送ると同じ大きさ） */
+.nyu-左{display:flex;gap:8px}
 .nyu-横{display:flex;gap:8px;margin-left:auto}
 .nyu-横~.nyu-写,.nyu-横~.nyu-送{margin-left:0}
 .nyu-横のボ{position:relative;width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);color:inherit;font-size:19px;line-height:1;padding:0;cursor:pointer}

@@ -1,3 +1,4 @@
+// 版3（12-25 けんじ「入力欄は一個、送信先を打ち分けるスタイルで」）: 宿の入力欄で打った字を、打つそばから選んだ文に出す（欄書き）。決める・やめる は 直書きと同じ道
 // 版2（12-25 けんじ「文言を直接かきかえたり、ブロック？を消せるように」「極力開くのや変更を早く」「複数の塊を選べるとか」）: 直した差を 開いたままのページに当てる・文をその場で書く・いくつも選ぶ・枠に名前・鍵盤の近道
 // 作業場の指（版1）2026-12-25 セツナ: 作業場が開くページ（iframe）の中に入れる小さな係。塊/作業場_中.js が、この関数の字をページの頭に差しこむ。
 //  ・ページは 宿から切り離した枠（sandbox、同じ家の印なし）で動く。宿の鍵・覚え・画面には触れない。宿とは postMessage だけで話す
@@ -72,25 +73,49 @@ window.作業場の指 = function (合言, 項目) {
   function 控える(e) { return [e, Array.prototype.map.call(e.childNodes, function (n) { return n.nodeType === 1 ? 控える(n) : [n, n.data]; })]; }
   function 控えに戻す(k) { while (k[0].firstChild) k[0].removeChild(k[0].firstChild); k[1].forEach(function (x) { if (Array.isArray(x[1])) 控えに戻す(x); else x[0].data = x[1]; k[0].appendChild(x[0]); }); }
   function 木に(e, 旧) { return Array.prototype.reduce.call(e.childNodes, function (出, n) { if (n.nodeType === 8) 出.push({ 注: n.data }); else if (n.nodeType === 3) 出.push({ t: 旧[n.data] || !/\u00a0/.test(n.data) ? n.data : n.data.replace(/\u00a0/g, ' ') }); else if (n.nodeType === 1) { if (n.hasAttribute('data-sg')) 出.push({ sg: +n.getAttribute('data-sg'), c: 木に(n, 旧) }); else if (n.tagName === 'BR') 出.push({ br: 1 }); else 出 = 出.concat(木に(n, 旧)); } return 出; }, []); }
+  function 書く元(e, 型) { var 旧 = {}, 節 = 字の節(e); 節.forEach(function (n) { 旧[n.data] = 1; }); return { e: e, 型: 型, 控: 控える(e), 旧: 旧, 旧々: 節.map(function (n) { return n.data; }), 節: 節, 選: e.style.getPropertyValue('user-select') }; }
   function 書き始める(x, y) {
-    if (!今 || !書ける || 書) return false; var e = 今, 型 = 書ける, 旧 = {}, 節 = 字の節(e); 節.forEach(function (n) { 旧[n.data] = 1; });
-    書 = { e: e, 型: 型, 控: 控える(e), 旧: 旧, 旧々: 節.map(function (n) { return n.data; }), 節: 節, 選: e.style.getPropertyValue('user-select') }; e.style.setProperty('user-select', 'text', 'important'); e.style.setProperty('-webkit-user-select', 'text', 'important'); 書.縁 = e.style.getPropertyValue('outline'); e.style.setProperty('outline', 'none', 'important');
+    if (!今 || !書ける || 書) return false; var e = 今;
+    書 = 書く元(e, 書ける); e.style.setProperty('user-select', 'text', 'important'); e.style.setProperty('-webkit-user-select', 'text', 'important'); 書.縁 = e.style.getPropertyValue('outline'); e.style.setProperty('outline', 'none', 'important');
     e.setAttribute('contenteditable', 'plaintext-only'); if (e.contentEditable !== 'plaintext-only') e.setAttribute('contenteditable', 'true'); e.setAttribute('spellcheck', 'false'); window.focus(); e.focus({ preventScroll: true });
     var g = getSelection(), r = null; try { if (x != null) { if (document.caretRangeFromPoint) r = document.caretRangeFromPoint(x, y); else if (document.caretPositionFromPoint) { var c = document.caretPositionFromPoint(x, y); r = document.createRange(); r.setStart(c.offsetNode, c.offset); } } } catch (z) { } if (!r || !e.contains(r.startContainer)) { r = document.createRange(); r.selectNodeContents(e); r.collapse(false); } g.removeAllRanges(); g.addRange(r);
     e.addEventListener('focusout', 出た); 枠を描く(); 出す({ 書く: true }); return true;
   }
   function 出た() { setTimeout(function () { if (書) 書き終える(false); }, 0); }
   function 書き終える(やめ) {
-    var w = 書; if (!w) return; 書 = null; var e = w.e; e.removeEventListener('focusout', 出た); e.removeAttribute('contenteditable'); e.removeAttribute('spellcheck'); e.style.removeProperty('user-select'); e.style.removeProperty('-webkit-user-select'); e.style.removeProperty('outline'); if (w.縁) e.style.setProperty('outline', w.縁); if (w.選) e.style.setProperty('user-select', w.選); if (!e.getAttribute('style')) e.removeAttribute('style'); try { e.blur(); getSelection().removeAllRanges(); } catch (x) { }
+    var w = 書; if (!w) return; 書 = null; var e = w.e; if (w.欄 && 字の節(e).map(function (n) { return n.data; }).join('\u0001') === w.旧々.join('\u0001') && !e.querySelector('br:not([data-sg])')) { 出す({ 書いた: null }); 枠を描く(); return; } e.removeEventListener('focusout', 出た); e.removeAttribute('contenteditable'); e.removeAttribute('spellcheck'); e.style.removeProperty('user-select'); e.style.removeProperty('-webkit-user-select'); e.style.removeProperty('outline'); if (w.縁) e.style.setProperty('outline', w.縁); if (w.選) e.style.setProperty('user-select', w.選); if (!e.getAttribute('style')) e.removeAttribute('style'); try { e.blur(); getSelection().removeAllRanges(); } catch (x) { }
     if (やめ) { 控えに戻す(w.控); 出す({ 書いた: null }); 枠を描く(); return; }
     var 変 = 字の節(e).map(function (n) { return n.data; }).join('\u0001') !== w.旧々.join('\u0001') || e.querySelectorAll('br:not([data-sg])').length; if (!変) { 出す({ 書いた: null }); 枠を描く(); return; }
     if (w.型 === 'html') 出す({ 書いた: { sg: +e.getAttribute('data-sg'), 木: 木に(e, w.旧) } });
     else { var 新 = 字の節(e).map(function (n) { return n.data.replace(/\u00a0/g, ' '); }); 出す({ 書いた: { 旧: w.旧々, 新: w.節.map(function (n) { return n.isConnected && e.contains(n) ? n.data.replace(/\u00a0/g, ' ') : ''; }), 増: 新.length > w.旧々.length } }); } 枠を描く();
   }
+  // ---- 欄書き: 宿の入力欄から届く字を、選んだ文に当てる。見えている字と 新しい字の 前と後ろの同じ所を除いた まん中だけを替えるので、中の太字などは残る
+  function 写し(e) { // 見える字と、その1字ずつの居場所。続く空白は1つに、br は改行に
+    var 字 = '', 位 = [], 空 = null;
+    (function 回(p) { Array.prototype.forEach.call(p.childNodes, function (n) {
+      if (n.nodeType === 3) { for (var i = 0; i < n.data.length; i++) { if (/[ \t\r\n\f]/.test(n.data.charAt(i))) { if (空 && 空.n === n) 空.j = i + 1; else 空 = 空 || { n: n, i: i, j: i + 1 }; continue; } if (空) { if (字 && !/\n$/.test(字)) { 字 += ' '; 位.push(空); } 空 = null; } 字 += n.data.charAt(i); 位.push({ n: n, i: i, j: i + 1 }); } }
+      else if (n.nodeType === 1) { if (n.tagName === 'BR') { 空 = null; 字 += '\n'; 位.push({ b: n }); } else if (!/^(SCRIPT|STYLE|SVG)$/i.test(n.tagName)) 回(n); } }); })(e);
+    while (/\n$/.test(字)) { 字 = 字.slice(0, -1); 位.pop(); } return { 字: 字, 位: 位 };
+  }
+  function 均(s) { return String(s).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/^ +|[ \n]+$/g, ''); }
+  function 欄書き() { if (!今 || !書ける || 書) { if (!書) 出す({ 欄字: null }); return; } 書 = 書く元(今, 書ける); 書.欄 = true; 枠を描く(); 出す({ 欄字: 写し(今).字, 型: 書.型 }); }
+  function 打つ(新) {
+    if (!書 || !書.欄) return; var e = 書.e, w = 写し(e), 旧 = w.字, p = 0, s = 0, z; 新 = 均(新); if (書.型 !== 'html') 新 = 新.replace(/\n/g, ''); if (旧 === 新) return;
+    while (p < 旧.length && p < 新.length && 旧.charAt(p) === 新.charAt(p)) p++; while (s < 旧.length - p && s < 新.length - p && 旧.charAt(旧.length - 1 - s) === 新.charAt(新.length - 1 - s)) s++;
+    if (p && /[\ud800-\udbff]/.test(旧.charAt(p - 1) || 新.charAt(p - 1))) p--; if (s && /[\udc00-\udfff]/.test(旧.charAt(旧.length - s))) s--;
+    var 消 = w.位.slice(p, 旧.length - s), 入 = 新.slice(p, 新.length - s).split('\n'), 所 = null, 前 = w.位[p - 1], 後 = w.位[p];
+    function 空の字(親, 次) { z = document.createTextNode(''); 親.insertBefore(z, 次); return [z, 0]; }
+    if (消.length && 消[0].n) 所 = [消[0].n, 消[0].i]; else if (前 && 前.n && !(後 && 後.n && 前.n.parentNode !== 後.n.parentNode && 後.n.parentNode.contains(前.n))) 所 = [前.n, 前.i + 1]; /* 太字のすぐ後ろに足した字は、太字の外へ */ else if (前 && 前.b) 所 = 空の字(前.b.parentNode, 前.b.nextSibling); else if (後) 所 = 後.n ? [後.n, 後.i] : 空の字(後.b.parentNode, 後.b); else if (書.錨 && e.contains(書.錨)) 所 = [書.錨, 0]; else 所 = 空の字(e, null);
+    for (var k = 消.length - 1; k >= 0; k--) { var x = 消[k]; if (x.b) x.b.remove(); else x.n.data = x.n.data.slice(0, x.i) + x.n.data.slice(x.j); }
+    var n = 所[0], o = Math.min(所[1], n.data.length); n.data = n.data.slice(0, o) + 入[0] + n.data.slice(o); 書.錨 = n;
+    if (入.length > 1) { var 残 = n.splitText(o + 入[0].length), 親 = n.parentNode; 入.slice(1).forEach(function (t) { 親.insertBefore(document.createElement('br'), 残); if (t) 親.insertBefore(document.createTextNode(t), 残); }); }
+    合わせる();
+  }
   function 改行() { if (!書 || 書.型 !== 'html') return; var g = getSelection(); if (!g.rangeCount) return; var r = g.getRangeAt(0); if (!書.e.contains(r.startContainer)) return; r.deleteContents(); var b = document.createElement('br'); r.insertNode(b); r.setStartAfter(b); r.collapse(true); if (!b.nextSibling || (b.nextSibling.nodeType === 3 && !b.nextSibling.data && !b.nextSibling.nextSibling)) { var z = document.createElement('br'); z.__尾 = 1; b.parentNode.insertBefore(z, b.nextSibling); } g.removeAllRanges(); g.addRange(r); }
 
   // ---- 差をその場で当てる（塊/作業場の当て方.js の手順）。先に全部の場所を見つけてから動かす。1つでも見つからなければ 何もしないで 断る
   function 当てる(d) {
+    if (書 && 書.欄) 書き終える(false);
     function 印(a) { var l = document.querySelectorAll('[data-sg="' + a + '"]'); if (l.length !== 1) throw new Error('印 ' + a + ' が ' + l.length); return l[0]; }
     function 字を(e, 旧) { var a = Array.prototype.filter.call(e.childNodes, function (n) { return n.nodeType === 3 && n.data === 旧; }); if (!a.length) a = Array.prototype.filter.call(e.childNodes, function (n) { return n.nodeType === 3 && 詰(n.data) === 詰(旧); }); if (a.length !== 1) throw new Error('字が ' + a.length); return a[0]; }
     var 用; try { 用 = d.手.map(function (h) {
@@ -119,17 +144,17 @@ window.作業場の指 = function (合言, 項目) {
   function 枠を描く() {
     if (!枠) { 枠 = 板を作る('#ff4f7b', '3px solid'); 枠.__札 = document.createElement('b'); 枠.__札.style.cssText = 'position:absolute!important;left:-3px!important;top:-22px;padding:1px 8px!important;border-radius:6px 6px 6px 0!important;background:#ff4f7b!important;color:#fff!important;font:700 12px/18px sans-serif!important;white-space:nowrap!important'; 枠.appendChild(枠.__札); 指し = 板を作る('#ff4f7b88', '2px dashed'); (function 回() { 合わせる(); requestAnimationFrame(回); })(); }
     while (枠々.length < Math.min(多.length, 60)) 枠々.push(板を作る('#ff4f7b', '2px solid')); 枠.style.setProperty('border-color', 書 ? '#2f7bff' : '#ff4f7b', 'important'); 枠.__札.style.setProperty('background', 書 ? '#2f7bff' : '#ff4f7b', 'important'); 枠.style.setProperty('box-shadow', '0 0 0 2px #fff', 'important');
-    if (今) 枠.__札.textContent = 書 ? '書いているよ' : 多.length > 1 ? 多.length + 'こ選んでいるよ' : 絵の名[今.tagName.toUpperCase()] || (今.children.length ? '囲み' : '字'); 合わせる();
+    if (今) 枠.__札.textContent = 書 ? (書.欄 ? '下の欄で書けるよ' : '書いているよ') : 多.length > 1 ? 多.length + 'こ選んでいるよ' : 絵の名[今.tagName.toUpperCase()] || (今.children.length ? '囲み' : '字'); 合わせる();
   }
   var 指す = null; function 合わせる() { if (!枠) return; 置く(枠, 今, 4); 枠々.forEach(function (d, i) { 置く(d, 多.length > 1 && 多[i] !== 今 ? 多[i] : null, 2); }); 置く(指し, 書 || 指す === 今 ? null : 指す, 2); }
   addEventListener('mousemove', function (e) { if (様 !== '選ぶ' || e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; 指す = 要素に(e.target); if (!枠) 枠を描く(); }, true); document.addEventListener('mouseleave', function () { 指す = null; });
 
   // ---- 押した時
   var 長針 = 0, 長 = false, 押位 = null, まとめ中 = false;
-  function 書の中か(e) { return 書 && 書.e.contains(e.target); }
+  function 書の中か(e) { return 書 && !書.欄 && 書.e.contains(e.target); }
   ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'dblclick', 'submit', 'keydown', 'keyup', 'keypress', 'contextmenu', 'dragstart', 'beforeinput', 'input'].forEach(function (n) { addEventListener(n, function (e) {
     if (様 !== '選ぶ') return; e.stopImmediatePropagation(); if (n === 'keydown') { 鍵(e); return; } if (書の中か(e)) return;
-    if (n === 'pointerdown' && !書) { 長 = false; 押位 = [e.clientX, e.clientY]; clearTimeout(長針); if (e.pointerType !== 'mouse') { var t = 要素に(e.target); 長針 = setTimeout(function () { 長 = true; まとめ中 = true; 足す(t); try { navigator.vibrate(12); } catch (x) { } }, 480); } } if (n === 'pointerup') clearTimeout(長針);
+    if (n === 'pointerdown' && (!書 || 書.欄)) { 長 = false; 押位 = [e.clientX, e.clientY]; clearTimeout(長針); if (e.pointerType !== 'mouse') { var t = 要素に(e.target); 長針 = setTimeout(function () { 長 = true; まとめ中 = true; if (書) 書き終える(false); 足す(t); try { navigator.vibrate(12); } catch (x) { } }, 480); } } if (n === 'pointerup') clearTimeout(長針);
     if (n === 'submit' || n === 'mousedown' || n === 'dblclick' || n === 'contextmenu' || n === 'dragstart') e.preventDefault();
   }, { capture: true, passive: n === 'touchstart' || n === 'touchend' ? true : false }); });
   addEventListener('pointermove', function (e) { if (押位 && Math.abs(e.clientX - 押位[0]) + Math.abs(e.clientY - 押位[1]) > 12) clearTimeout(長針); }, true); addEventListener('pointercancel', function () { clearTimeout(長針); }, true);
@@ -141,7 +166,8 @@ window.作業場の指 = function (合言, 項目) {
   }, true);
   function 鍵(e) {
     var k = e.key, 組 = e.ctrlKey || e.metaKey; if (e.isComposing || e.keyCode === 229) return;
-    if (書) { if (k === 'Enter') { e.preventDefault(); if (e.shiftKey) 改行(); else 書き終える(false); } else if (k === 'Escape') { e.preventDefault(); 書き終える(true); } else if (組 && /^[biu]$/i.test(k)) e.preventDefault(); else if (k === ' ' && 書.e.closest('button,summary')) { e.preventDefault(); document.execCommand('insertText', false, ' '); } return; }
+    if (書 && 書.欄 && k === 'Escape') { e.preventDefault(); 書き終える(true); return; } if (書 && 書.欄 && k === 'Enter') { e.preventDefault(); 書き終える(false); 書き始める(); return; }
+    if (書 && !書.欄) { if (k === 'Enter') { e.preventDefault(); if (e.shiftKey) 改行(); else 書き終える(false); } else if (k === 'Escape') { e.preventDefault(); 書き終える(true); } else if (組 && /^[biu]$/i.test(k)) e.preventDefault(); else if (k === ' ' && 書.e.closest('button,summary')) { e.preventDefault(); document.execCommand('insertText', false, ' '); } return; }
     var 名 = 組 && /^z$/i.test(k) ? (e.shiftKey ? '進む' : '戻る') : 組 && /^y$/i.test(k) ? '進む' : 組 && /^d$/i.test(k) ? '複製' : k === 'Delete' || k === 'Backspace' ? '消す' : e.altKey && k === 'ArrowUp' ? '上へ' : e.altKey && k === 'ArrowDown' ? '下へ' : ''; if (名) { e.preventDefault(); if (名 === '戻る' || 名 === '進む' || 今) 出す({ 鍵: 名 }); return; }
     if (k === 'Escape' && 今) { e.preventDefault(); まとめ中 = false; 選ぶ(null); } else if (k === 'Enter' && 今) { e.preventDefault(); if (!書き始める()) 出す({ 書けない: true }); }
   }
@@ -165,8 +191,9 @@ window.作業場の指 = function (合言, 項目) {
     var d = ev.data; if (!d || d.作業場へ !== 合言) return;
     if (d.絵) { var b = URL.createObjectURL(d.絵); 絵[d.名] = b; (頼んだ[d.名] || []).splice(0).forEach(function (f) { try { f(b); } catch (e) { } }); return; }
     if (d.試す) { 試す(d.試す); return; }
+    if (書 && (d.外す || d.親へ || d.同じ形 || d.項目へ || typeof d.選び直す === 'number')) 書き終える(false);
     if (d.様) { if (書) 書き終える(false); 様 = d.様; 指す = null; if (様 !== '選ぶ') 合わせる(); }
-    if (d.当てる) 当てる(d.当てる); if ('書ける' in d) 書ける = d.書ける; if (d.書け) 書き始める(); if (d.改行) 改行(); if (d.書き終える) 書き終える(d.書き終える === 'やめる');
+    if (d.当てる) 当てる(d.当てる); if ('書ける' in d) 書ける = d.書ける; if (d.書け) { if (書 && 書.欄) 書き終える(false); 書き始める(); } if (d.欄書き) 欄書き(); if ('打つ' in d) 打つ(d.打つ); if (d.改行) 改行(); if (d.書き終える) 書き終える(d.書き終える === 'やめる');
     if (d.同じ形 && 今) { var g = 群を(今); if (揃) 選ぶ(今); else if (g && g.数 > 1) { 多 = g.々; 揃 = true; 選ぶ(今, false, true); } }
     if (d.項目へ) 項目へ(d.項目へ, d.静か);
     if (typeof d.位 === 'number') { scrollTo(0, d.位); }
