@@ -28,6 +28,17 @@ let 落ち = 0; const 見る = (名, ok, 詳) => { if (!ok) 落ち++; console.lo
     }
     見る(名 + ': どの向きでも 立体の点が正しい所に出る（' + ずれ.length + '向き・2.5px まで）', ずれ.length >= 2 && ずれ.every(z => z < 2.5), ずれ.map(z => +z.toFixed(1)));
   }
+  // 2の2. 回している間（描き直しが来るまで）も、置いた所から すべらない（12-25 けんじ「画面グリグリするたびに動いちゃう」）: 描き直しを止めたまま 20°回す
+  for (const [名, 形, 点] of [['平たい皿', "[{ 箱: [44, 44, 3], 色: '#223344' }, { 箱: [4, 4, 4], 所: [19, 0, 0], 色: '#ff0000', 光: 1, 素: 1 }]", [19, 0, 3]], ['背の高いびん', "[{ 箱: [9, 9, 60], 色: '#223344' }, { 箱: [4, 4, 5], 所: [8, 0, 0], 色: '#ff0000', 光: 1, 素: 1 }]", [8, 0, 2]]]) {
+    const ずれ = [];
+    for (const 角 of [20, 110, 60]) {
+      const r = await p.evaluate(async ([形, 点, 角]) => { const w = ms => new Promise(r => setTimeout(r, ms)); window.物 && 物.消す(); window.印 && 印.remove(); __小("道具.小物.足す('試しの品', { 形: " + 形 + " })"); 場.見せる({ 角: 角, 傾き: 60, 寄り: 1.8, x: 0, y: 0 }); window.物 = __小('道具.小物').飾る(場, '試しの品', { x: 520, y: 430, z: 0 }); window.印 = document.createElement('i'); 印.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;transform:translate3d(' + (520 + 点[0]) + 'px,' + (430 + 点[1]) + 'px,' + 点[2] + 'px)'; 場.床.appendChild(印); await w(900); __小('(window.__元 = 描けるか, 描けるか = function () { return false; }, 1)'); 場.見せる({ 角: 角 + 20 }); await w(250); const q = 印.getBoundingClientRect(); return [q.left, q.top]; }, [形, 点, 角]);
+      const 写 = (await p.screenshot()).toString('base64'); await p.evaluate(() => __小('(描けるか = window.__元, 1)'));
+      const m = await p.evaluate(async b => { const i = await createImageBitmap(await (await fetch('data:image/png;base64,' + b)).blob()), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, i.width, i.height).data; let sx = 0, sy = 0, n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] > 120 && d[k + 1] < 60 && d[k + 2] < 60) { const t = k / 4; sx += t % i.width; sy += t / i.width | 0; n++; } return n ? [sx / n, sy / n] : null; }, 写);
+      ずれ.push(m ? Math.hypot(m[0] - r[0], m[1] - r[1]) : 99);
+    }
+    見る(名 + ': 描き直しが来ないまま20°回しても、置いた所からすべらない（2.5px まで。' + ずれ.map(z => z.toFixed(1)).join('・') + '）', ずれ.every(z => z < 2.5), ずれ);
+  }
   // 3. 動かさない間は描かない・火だけゆれる・片づく
   const 動 = await p.evaluate(async () => { const 小 = __小('道具.小物'), w = ms => new Promise(r => setTimeout(r, ms)); 物.消す(); const a = 小.飾る(場, 'カップ', { x: 500, y: 400 }), f = 小.飾る(場, 'ろうそく', { x: 420, y: 420 }); 場.見せる({ 角: 0, 傾き: 60, 寄り: 1.5, x: 0, y: 0 }); await w(300); const n0 = 小.数().描; await w(600); const n1 = 小.数().描; const 間 = 小.ゆらす(場); const n2 = 小.数().描; 小.ゆらす(場); const n3 = 小.数().描; 場.見せる({ 角: 20 }); await w(1500); const n4 = 小.数().描, 品 = 小.数().品; 場.消す(); return { 止: n1 - n0, ゆれ: n2 - n1, 続け: n3 - n2, 回す: n4 - n3, 間, 品, 後: 小.数().品 }; });
   見る('止まっている間は1枚も描かない', 動.止 === 0, 動); 見る('ゆれるのは火だけ・続けて呼んでも描きすぎない', 動.ゆれ === 1 && 動.続け === 0 && 動.間 > 0, 動); 見る('回すと描き直す', 動.回す >= 2, 動); 見る('部屋を消すと小物も片づく', 動.品 === 2 && 動.後 === 0, 動);
