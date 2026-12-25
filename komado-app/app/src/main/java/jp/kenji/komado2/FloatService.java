@@ -934,7 +934,8 @@ public final class FloatService extends Service {
     }
 
     private void backPressed() {
-        web.evaluateJavascript("(window.__ykBack?(__ykBack(),'ok'):'none')", r -> { if (!"\"ok\"".equals(r)) closePanel(); else main.postDelayed(this::closePanel, 900); });
+        // v3.6: 宿が1つだけ戻った（チャットの部屋 → 一覧 など）なら、小窓は開いたまま。戻る物が無くなったら 前と同じに閉じる
+        web.evaluateJavascript("(window.__ykBack1&&__ykBack1()?'stay':window.__ykBack?(__ykBack(),'ok'):'none')", r -> { if ("\"stay\"".equals(r)) return; if (!"\"ok\"".equals(r)) closePanel(); else main.postDelayed(this::closePanel, 900); });
     }
 
     // ---------- v3.1 灯は置いた所に居る（12-23 けんじ「小窓のチャット、ちょこちょこ下に戻っちゃう。移動した位置になるようにしたいな」）
