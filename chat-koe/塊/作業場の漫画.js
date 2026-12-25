@@ -12,6 +12,8 @@ window.作業場の漫画 = function (借) {
   var 写手 = {}, 写聞 = {}; function 写を読む(印) {
     if (写手[印]) return Promise.resolve(写手[印]); var 番号 = 今.slice(2); return Promise.resolve(蔵.奥を読む('写/' + 印)).catch(function () { return null; }).then(function (e) { if (e) return (写手[印] = e); if (!番号) return null; return (写聞[番号] || (写聞[番号] = 口().付いた絵(番号).then(function (o) { delete 写聞[番号]; Object.assign(写手, o); }, function (x) { delete 写聞[番号]; throw x; }))).then(function () { return 写手[印] || null; }); });
   }
+  // いちばん上に、この1本が いつ出るかと、まとめてOK のある一覧への道（中身と一緒に流れるので、画面をせまくしない）
+  function 予定を描く(品) { var 頭 = 編 && 編.頭, t = 借.予定 && 借.予定(品.漫); if (!頭) return; 頭.textContent = ''; if (!t) return; 要('span', '', 頭, t); 借.部.ボタン(頭, { 絵: '✅', 字: '一覧で まとめてOK', 形: '小', 押す: 借.一覧へ }); }
   function 閉じる() { 番++; 今 = ''; 比 = false; var e = 編, t = 台; 編 = 台 = null; if (t) t.remove(); if (e) しまい.then(function () { e.閉じる(); }); } // しまっている途中の絵は、描き終わるまで待つ
   // 逆に当てる: 後→前 の差だけを 今 から消す。あとから同じ所を別に直していたら null
   var ぶつかり = {}; function 逆(今値, 後, 前) {
@@ -27,7 +29,7 @@ window.作業場の漫画 = function (借) {
     // 台を作って 編 を読む。先に別の品へ行ったら false
     開く: function (品) {
       閉じる(); var この = 番, t = 台 = 要('div', 'sg-漫台', 借.見), 変え = function (前, 後, 名) { if (この === 番) 借.変わった(前, 後, 名); }, 選び = function (札) { if (この === 番 && !黙 && !比) 借.選んだ(札); };
-      return 口().編(t, { 選んだ: 選び, 変わった: 変え, 知らせ: 借.知, 写を読む: 写を読む }).then(function (e) { if (この !== 番) { e.閉じる(); return false; } 編 = e; 今 = 品.id; return true; });
+      return 口().編(t, { 選んだ: 選び, 変わった: 変え, 知らせ: 借.知, 写を読む: 写を読む }).then(function (e) { if (この !== 番) { e.閉じる(); return false; } 編 = e; 今 = 品.id; 予定を描く(品); return true; });
     },
     元を: function (品) { return 口().開く(品.漫); },
     入れる: function (中身) { 比 = false; if (!編) return Promise.resolve(); 編.プレビュー(!!借.覗()); return 編.入れる(中身); },
@@ -56,14 +58,6 @@ window.作業場の漫画 = function (借) {
         x.選ぶ.forEach(function (y) { var k = 要('button', '', 箱), g; k.type = 'button'; k.setAttribute('aria-pressed', y.値 === x.今 ? 'true' : 'false'); if (y.絵) { g = 要('img', '', k); g.alt = ''; g.loading = 'lazy'; g.src = y.絵; } else if (y.描く) { g = 要('canvas', '', k); try { y.描く(g); } catch (e) { } } 要('span', '', k, y.字); k.onclick = function () { x.替える(y.値); }; });
         箱.scrollLeft = 巻; 箱.addEventListener('scroll', function () { 巻 = 箱.scrollLeft; }, { passive: true }); 箱.addEventListener('wheel', function (e) { if (!e.deltaX && e.deltaY && 箱.scrollWidth > 箱.clientWidth) { 箱.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
       });
-    },
-    // ---- 下書きを選ぶ所（「Xの漫画」の品の いちばん上）
-    並べる: function (親) {
-      var 箱 = 要('div', 'sg-漫列', 親), わけ = '', 描く = function () {
-        箱.textContent = ''; 要('div', 'sg-漫題', 箱, '🎞 下書きを開いて直す'); if (!列.length) 要('div', 'sg-小', 箱, わけ || (!聞時 ? '下書きを出しているよ…' : 'いま直せる下書きは無いよ')); else if (わけ) 要('div', 'sg-小', 箱, わけ);
-        列.forEach(function (x) { var b = 要('button', 'sg-漫行', 箱); b.type = 'button'; 要('span', '', b, x.絵か ? '🎞' : '✍'); 要('b', '', b, x.名); 要('small', '', b, x.小 + (x.直した ? '・✏ 直したよ' : '')); b.onclick = function () { 借.開く(x); }; });
-      };
-      if (Date.now() - 聞時 < 15000) { 描く(); return; } var 待 = しまい.then(一覧); 描く(); 待.then(function () { if (箱.isConnected) 描く(); }, function (e) { わけ = '下書きが読めなかったよ（' + String(e && (e.わけ || e.message) || '').slice(0, 60) + '）' + (列.length ? '。前に見た分だよ' : ''); if (箱.isConnected) 描く(); });
     }
   };
 };

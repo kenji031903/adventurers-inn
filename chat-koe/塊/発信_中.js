@@ -37,7 +37,7 @@ window.発信の絵 = (function () { // 字のカードを描く所はここ1か
   }
   return { 描く: 描く, 色々: 色々 };
 })();
-window.発信の中 = function (道具, 親) {
+window.発信の中 = function (道具, 親, 外) {
   var 部 = 道具.部品, 上限 = 280, 曜 = ['日', '月', '火', '水', '木', '金', '土'], 先名 = { X: 'X', IG: 'インスタ' };
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   if (!document.getElementById('hs-形')) {
@@ -66,7 +66,8 @@ window.発信の中 = function (道具, 親) {
     var k = 物.決め, 字 = ''; if (見本) 字 = '👀 見本だよ。本物の下書きは、いつもの宿で開いてね'; else if (k.止) 字 = '⏸ 全部止めているよ。⚙ から動かせるよ'; else if (k.口の異常) 字 = '⚠ ' + k.口の異常 + '。直るまで何も出さないよ。⚙ の「つなぐ」を押してね'; else if (!k.口) 字 = 'まだ X につながっていないよ。読むのと直すのは今でもできるの。出すのは、⚙ でつないでから';
     var 待 = 物.途中.filter(function (x) { return /要確かめ|出ない/.test(x.状); }).length; if (!字 && 待) 字 = '⏰ 並び に、見てほしいものが' + 待 + '本あるよ'; 帯.textContent = 字; 帯.hidden = !字;
   }
-  function 描き直す() { if (!物) return; 帯を塗る(); 場.textContent = ''; ({ 今週: 今週面, 並び: 並び面, 好み: 好み面, 決め: 決め面 })[今](); }
+  var 描いた面 = '', 高針 = 0; function 描き直す() { // 同じ面を描き直す時は、見ていた所から動かさない（絵が出そろうまで 高さを残しておく）
+    if (!物) return; 帯を塗る(); if (描いた面 === 今) { 場.style.minHeight = 場.offsetHeight + 'px'; clearTimeout(高針); 高針 = setTimeout(function () { 場.style.minHeight = ''; }, 1500); } else 場.style.minHeight = ''; 描いた面 = 今; 場.textContent = ''; ({ 今週: 今週面, 並び: 並び面, 好み: 好み面, 決め: 決め面 })[今](); }
   function たたみ(親, 字, 開く) { var d = 要('details', '', 親); 要('summary', '', d, 字); d.open = !!開く; return d; }
   function 使う(先) { return (物.決め.使う || ['X']).indexOf(先) >= 0; }
   // ---------- 1本を見せる
@@ -86,8 +87,11 @@ window.発信の中 = function (道具, 親) {
   }
   function 絵が出た(x) { if (x.中.場面) return false; if (!x.中.絵) return true; var e = 絵々の[x.id + ':' + x.中.絵.map(function (q) { return q.印; }).join()]; return !!(e && x.中.絵.every(function (q, i) { return e[i]; })); }
   var 待ち字体 = null; function 字体を待つ() { return 待ち字体 || (待ち字体 = Promise.race([Promise.resolve(document.fonts && document.fonts.load ? document.fonts.load('700 64px "Kaisei Decol"', '道具') : 0).then(null, function () { }), new Promise(function (ok) { setTimeout(ok, 4000); })])); }
-  // X の文と漫画を直す所は 作業場 の1つだけ（12-25）。直した形は、ここへ戻った時に同じ場所へ入っている
-  function 作業場へ(x) { if (見本) return 道具.知らせ.出す('見本だから直せないよ。いつもの宿で開いてね'); 道具.掲示板.出す(道具.合図.作業場で開く, { 品: '漫画', id: x.id }); }
+  // X の文と漫画と画像は、この窓の中に重なる編集で直す（塊/発信.js の 直す）。戻ると、直した形が同じ場所に入っている
+  function 予定(id) { // その1本が いつ出るか（編集のいちばん上に出す）
+    if (!物) return ''; var 並 = 物.並び.filter(function (x) { return x.id === id; })[0]; if (並) return '⏰ OKずみ。' + (並.出る ? 日(並.出る) + ' に出るよ。' : '') + '直すとOKが外れるよ'; var i = Xの列().findIndex(function (x) { return x.id === id; }), 枠 = (物.次 && 物.次.X || []).slice(物.並び.filter(function (x) { return x.先 === 'X'; }).length)[i]; return i < 0 ? '' : '📅 ' + (i + 1) + '本目' + (i < 7 && 枠 ? '・' + 日(枠) + ' に出る予定' : '・まだ先の分');
+  }
+  function 直しへ(x) { if (見本) return 道具.知らせ.出す('見本だから直せないよ。いつもの宿で開いてね'); 外.直す(x.id); }
   function 直す欄(箱, x) { // インスタの分だけ
     箱.textContent = ''; 頭を(箱, x); var 欄 = {};
     欄.表紙 = 部.欄(箱, { 字: '表紙（18字くらいまで）', 値: x.中.表紙 }); 欄.枚 = x.中.枚.map(function (y, i) { return { 頭: 部.欄(箱, { 字: (i + 1) + '枚目の見出し', 値: y.頭 }), 文: 部.欄(箱, { 字: (i + 1) + '枚目の文', 複数: true, 値: y.文 }) }; });
@@ -104,14 +108,14 @@ window.発信の中 = function (道具, 親) {
       要('p', '', 場, '1日1本、' + 週.length + '本ぶん。いらないものを外して、いちばん下を1回押すだけだよ');
       週.forEach(function (x, i) {
         var c = 要('div', 'hs-札', 場), h = 要('div', 'hs-頭', c); 要('span', 'hs-日', h, (i + 1) + '本目' + (枠々[i] ? '　' + 日(枠々[i]) : '')); if (x.角) 要('span', 'hs-印', h, 角の名(x.角)); if (x.わけ) 要('div', 'hs-気', c, x.わけ); 中を(c, x); var 押 = 要('div', 'hs-押す', c);
-        部.ボタン(押, { 絵: '✏', 字: '直す', 形: '小', 押す: function () { 作業場へ(x); } });
+        部.ボタン(押, { 絵: '✏', 字: '直す', 形: '小', 押す: function () { 直しへ(x); } });
         if (全.length > 7) 部.ボタン(押, { 絵: '↓', 字: 'あとに回す', 形: '小', 押す: function () { 順 = 順.filter(function (o) { return o.id !== x.id; }).concat({ id: x.id }); 描き直す(); } });
         部.ボタン(押, { 絵: '🗑', 字: 'いらない', 形: '小', 押す: function (ev) { する({ 捨てる: x.id }, 'しまったよ。⏰ 並び のいちばん下から戻せるよ', ev && ev.currentTarget); } });
       });
       var 長 = 週.some(function (x) { return 重さ(x.中.文) > 上限; }), 出せる = 先 && 枠々.length >= 週.length && !長, k = 要('div', 'hs-決', 場);
       var b = 部.ボタン(k, { 絵: '✅', 字: !先 ? '⚙ でつないだら、まとめてOK できるよ' : 長 ? '長すぎるものがあるよ。「直す」で短くしてね' : !出せる ? '出す時間がたりないよ（⚙）' : 'この' + 週.length + '本でまとめてOK（' + 短い日(枠々[0]) + 'から、@' + 先.名 + ' へ）', 形: '送る', 押す: function () { まとめて(週, 枠々, b); } }); b.disabled = !出せる;
     }
-    var 後 = 全.slice(7); if (後.length) { var d = たたみ(場, 'その先にためている分　' + 後.length + '本'); 後.forEach(function (x) { var c = 要('div', 'hs-札', d); if (x.角) 要('span', 'hs-印', 要('div', 'hs-頭', c), 角の名(x.角)); 中を(c, x); var 押 = 要('div', 'hs-押す', c); 部.ボタン(押, { 絵: '↑', 字: '今週に入れる', 形: '小', 押す: function () { 順 = 順.filter(function (o) { return o.id !== x.id; }).concat({ id: x.id, 先に: true }); 描き直す(); 道具.知らせ.出す('今週のいちばん上に入れたよ'); } }); 部.ボタン(押, { 絵: '✏', 字: '直す', 形: '小', 押す: function () { 作業場へ(x); } }); 部.ボタン(押, { 絵: '🗑', 字: 'いらない', 形: '小', 押す: function (ev) { する({ 捨てる: x.id }, 'しまったよ', ev && ev.currentTarget); } }); }); }
+    var 後 = 全.slice(7); if (後.length) { var d = たたみ(場, 'その先にためている分　' + 後.length + '本'); 後.forEach(function (x) { var c = 要('div', 'hs-札', d); if (x.角) 要('span', 'hs-印', 要('div', 'hs-頭', c), 角の名(x.角)); 中を(c, x); var 押 = 要('div', 'hs-押す', c); 部.ボタン(押, { 絵: '↑', 字: '今週に入れる', 形: '小', 押す: function () { 順 = 順.filter(function (o) { return o.id !== x.id; }).concat({ id: x.id, 先に: true }); 描き直す(); 道具.知らせ.出す('今週のいちばん上に入れたよ'); } }); 部.ボタン(押, { 絵: '✏', 字: '直す', 形: '小', 押す: function () { 直しへ(x); } }); 部.ボタン(押, { 絵: '🗑', 字: 'いらない', 形: '小', 押す: function (ev) { する({ 捨てる: x.id }, 'しまったよ', ev && ev.currentTarget); } }); }); }
     if (使う('IG')) { 部.見出し(場, 'インスタの下書き'); 物.下書き.filter(function (x) { return x.先 === 'IG'; }).forEach(インスタの1本); }
   }
   function まとめて(週, 枠々, b) { // 画面に見えている物を、そのまま渡す
@@ -234,5 +238,5 @@ window.発信の中 = function (道具, 親) {
   function 四コマの部品(足す字) { var 全 = 足す字 || ''; try { 全 += JSON.stringify(道具.裏口.お外様()); } catch (e) { } return window.四コマを用意(全); } // 読みこみは 塊/発信.js の1か所
   function 帯に(t) { 帯.textContent = '新しい分を取りに行けなかったよ（' + t + '）。もう一度開いてみてね'; 帯.hidden = false; }
   札.選ぶ('今週');
-  return { 見えた: function () { if (!物) { 場.textContent = ''; 部.様子(場, '読んでいるよ…'); } 読む().then(箱を見る); } };
+  return { 予定: 予定, 見えた: function () { if (!物) { 場.textContent = ''; 部.様子(場, '読んでいるよ…'); } 読む().then(箱を見る); } };
 };
