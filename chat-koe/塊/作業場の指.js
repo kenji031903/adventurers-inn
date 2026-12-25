@@ -148,6 +148,13 @@ window.作業場の指 = function (合言, 項目) {
   // 触る: 同じページの中の行き先は自分で動かす。よそは宿に渡す
   addEventListener('click', function (e) { if (様 === '選ぶ') return; var a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented) return; e.preventDefault(); var h = a.getAttribute('href'); if (h.charAt(0) === '#') { var x = h.length > 1 && document.getElementById(decodeURIComponent(h.slice(1))); if (x) x.scrollIntoView({ behavior: 'smooth' }); else scrollTo({ top: 0, behavior: 'smooth' }); } else 出す({ 外: h }); });
   var 内から = false;
+  // 入れる前の試し運転（見えない窓だけ）: 押した所と その中を、つまむ・動かす・押す・矢印の鍵 で1回ずつ触る。ページの動きが止まるまちがいが出たら 宿が入れない
+  function 試す(t) {
+    様 = '触る'; try { Element.prototype.setPointerCapture = Element.prototype.releasePointerCapture = function () { }; } catch (x) { } var e = t.番 >= 0 ? document.querySelector('[data-sg="' + t.番 + '"]') : document.body, 列;
+    if (e && t.生) e = Array.prototype.filter.call(e.querySelectorAll(t.生.名), function (x) { return 詰(x.innerText || x.textContent).slice(0, 8) === t.生.字.slice(0, 8); })[0] || e; if (e) { 列 = [e].concat(Array.prototype.slice.call(e.querySelectorAll('button,[tabindex],[role],input,div,span,i,b'))).slice(0, 14);
+      列.forEach(function (x) { if (!x.isConnected) return; var r = x.getBoundingClientRect(), a = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: r.left + r.width / 2, clientY: r.bottom - 3, buttons: 1 }; ['pointerdown', 'pointermove', 'pointerup', 'click'].forEach(function (n, i) { if (i === 1) a.clientY += 24; x.dispatchEvent(n === 'click' ? new MouseEvent(n, a) : new PointerEvent(n, a)); }); ['ArrowDown', 'ArrowUp'].forEach(function (k) { x.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }); }); }
+    setTimeout(function () { 出す({ 試した: true, 誤: 誤 }); }, 160);
+  }
   function 項目へ(id, 静か) {
     var k = 項目.filter(function (x) { return x.id === id; })[0]; if (!k) return; (k.前に || []).forEach(function (s) { try { var b = document.querySelector(s.押す); if (b && !(s.無ければ && document.querySelector(s.無ければ))) { 内から = true; b.click(); 内から = false; } } catch (x) { 内から = false; } });
     try { var e = document.querySelector(k.所); if (e) { e.scrollIntoView({ behavior: 静か ? 'auto' : 'smooth', block: 'start' }); if (!静か) 選ぶ(null, true); } } catch (x) { }
@@ -157,6 +164,7 @@ window.作業場の指 = function (合言, 項目) {
   addEventListener('message', function (ev) {
     var d = ev.data; if (!d || d.作業場へ !== 合言) return;
     if (d.絵) { var b = URL.createObjectURL(d.絵); 絵[d.名] = b; (頼んだ[d.名] || []).splice(0).forEach(function (f) { try { f(b); } catch (e) { } }); return; }
+    if (d.試す) { 試す(d.試す); return; }
     if (d.様) { if (書) 書き終える(false); 様 = d.様; 指す = null; if (様 !== '選ぶ') 合わせる(); }
     if (d.当てる) 当てる(d.当てる); if ('書ける' in d) 書ける = d.書ける; if (d.書け) 書き始める(); if (d.改行) 改行(); if (d.書き終える) 書き終える(d.書き終える === 'やめる');
     if (d.同じ形 && 今) { var g = 群を(今); if (揃) 選ぶ(今); else if (g && g.数 > 1) { 多 = g.々; 揃 = true; 選ぶ(今, false, true); } }
@@ -164,7 +172,7 @@ window.作業場の指 = function (合言, 項目) {
     if (typeof d.位 === 'number') { scrollTo(0, d.位); }
     if (d.外す) { まとめ中 = false; 選ぶ(null); }
     if (d.親へ && 今) { var p = 今.parentElement; if (台本の要素か(p)) 選ぶ(p); }
-    if (typeof d.選び直す === 'number') { var e = d.選び直す >= 0 ? document.querySelector('[data-sg="' + d.選び直す + '"]') : null; if (e && d.生) { var 似 = Array.prototype.filter.call(e.querySelectorAll(d.生.名), function (x) { return 詰(x.innerText || '').slice(0, 300) === d.生.字; })[0]; e = 似 || null; } 選ぶ(e, true); }
+    if (typeof d.選び直す === 'number') { if (d.見せる) setTimeout(function () { if (今) 今.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30); var e = d.選び直す >= 0 ? document.querySelector('[data-sg="' + d.選び直す + '"]') : null; if (e && d.生) { var 似 = Array.prototype.filter.call(e.querySelectorAll(d.生.名), function (x) { return 詰(x.innerText || '').slice(0, 300) === d.生.字; })[0]; e = 似 || null; } 選ぶ(e, true); }
   });
   function 項の番々() { var 所 = {}; 項目.forEach(function (k) { try { var e = document.querySelector(k.所), s = e && e.closest('[data-sg]'); if (s) 所[k.id] = +s.getAttribute('data-sg'); } catch (x) { } }); return 所; }
   function 済() { if (済んだ) return; 済んだ = true; 見所を覚える(); 出す({ 準備: true, 誤: 誤, 項の番: 項の番々() }); }
