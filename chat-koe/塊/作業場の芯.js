@@ -177,6 +177,10 @@
     var L = 塊.map(function (k) { var ids = []; R.要.forEach(function (y, q) { if (!中か(R, q, k.番) || 塊.some(function (z) { return z.外 === k.番 && 中か(R, q, z.番); })) return; var d = 値は(h, y, 'id'); if (d) ids.push('#' + d); }); return (k.外 >= 0 ? '　└ ' : '・') + k.名 + '：' + k.説明 + '（' + (R.要[k.番].終 - R.要[k.番].始 - (内[k.番] || 0)) + '字' + (ids.length ? '・' + ids.slice(0, 12).join(' ') : '') + '）'; });
     return '塊: ' + 塊.length + 'こ。塊は、中に自分の style と script を持つ。\n' + L.join('\n') + '\nこの品の決まり（頭の style）: ' + 共通の形(h, R, 塊).length + '字。色・字体・間・2つより多い塊で使う形';
   }
+  // 入れ子の塊が 外の塊から借りている形（外の塊の囲みの印は外して返す）
+  function 外の形(h, R, 番) {
+    var 塊 = 塊々(h, R), 出 = '', k = 塊.filter(function (z) { return z.番 === 番; })[0]; while (k && k.外 >= 0) { var 親 = 塊.filter(function (z) { return z.番 === k.外; })[0]; R.要.forEach(function (x, i) { var m = x.名 === 'style' && 塊は(h, R, i); if (m && m.番 === 親.番) 出 = h.slice(x.開終, x.内終).split(':where([data-塊="' + 親.名 + '"]) ').join('') + '\n' + 出; }); k = 親; } return 出;
+  }
   function 共通の形(h, R, 塊) { return R.要.filter(function (x, i) { return x.名 === 'style' && !塊.some(function (k) { return 中か(R, i, k.番); }); }).map(function (x) { return h.slice(x.開終, x.内終); }).join('\n'); }
   function 台本々(h, R) { var 全 = []; R.要.forEach(function (x) { if (x.名 !== 'script' || x.内終 - x.開終 < 3 || /json|template/.test(値は(h, x, 'type'))) return; 台本を割る(h.slice(x.開終, x.内終)).forEach(function (c) { c.場 = x.開終 + c.始; 全.push(c); }); }); return 全; }
 
@@ -225,7 +229,7 @@
       if (!動) t = t.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/g, function (m, a, b, c) { return b.length < 400 ? m : a + '〔…省略: この塊の動き ' + b.length + '字。要る時は《見せて: ' + k.名 + '》…〕' + c; });
       L.push('〔塊「' + k.名 + '」' + (k === 今 ? '＝押した所の塊' : '') + 'まるごと〕\n' + t.slice(0, 限) + (t.length > 限 ? '\n〔…この先は省略…〕' : '')); 残 -= t.length;
     });
-    if (出す.length && !o.全) L.splice(1, 0, '〔この品の決まり（頭の style）の、関わる所〕\n' + CSSを抜く(共, 語).slice(0, 9000));
+    if (出す.length && !o.全) { L.splice(1, 0, '〔この品の決まり（頭の style）の、関わる所〕\n' + CSSを抜く(共, 語).slice(0, 9000)); var 外 = 塊.filter(function (k) { return 今 && k.番 === 今.外; })[0]; if (外) L.splice(2, 0, '〔外の塊「' + 外.名 + '」の形の、関わる所。本物は :where([data-塊="' + 外.名 + '"]) の下にある〕\n' + CSSを抜く(外の形(h, R, 今.番), 語).slice(0, 7000)); }
     return { 字: L.join('\n\n'), 丸: false, 塊: true };
   }
   function 動きらしい(t) { return /押し|押す|動か|動く|動き|つま|つかん|触|タップ|クリック|ドラッグ|スワイプ|サイズ.{0,6}変え|伸ば|縮め|開[いくけ]|閉じ|切り?かえ|切り?替え|増や|足せ|試せ|操作|選べ|入力|計算|保存|本物|アニメ|ふわ|ゆっくり|自動/.test(String(t || '')); }
@@ -283,6 +287,6 @@
   // よその係（セツナなど）が置く直し: 頭に 品・だれ・ひとこと、そのあと《直し》
   function 届いた紙(文) { function 引(k) { var m = new RegExp('^' + k + ':[ \\t]*(.+)$', 'm').exec(文); return m ? m[1].trim() : ''; } return { 品: 引('品'), だれ: 引('だれ') || 'セツナ', 頼み: 引('頼み'), ひとこと: 引('ひとこと'), 体: 文.slice(Math.max(0, 文.indexOf('《直し》'))) }; }
 
-  var 口 = { 字に: 字に, 決めを割る: 決めを割る, 読む: 読む, 中か: 中か, 塊々: 塊々, 塊は: 塊は, 印付き: 印付き, 始まりで: 始まりで, 字々: 字々, 台本の字: 台本の字, 字を替える: 字を替える, 自分の決め: 自分の決め, 見た目を替える: 見た目を替える, 倍にする: 倍にする, CSSを抜く: CSSを抜く, 決まりに割る: 決まりに割る, 語を集める: 語を集める, 元の字: 元の字, 台本を割る: 台本を割る, 関わる台本: 関わる台本, 台本だけ: 台本だけ, 地図: 地図, 手紙: 手紙, 言葉だけ: 言葉だけ, 見た目だけ: 見た目だけ, 項目を拾う: 項目を拾う, ほどく: ほどく, 包む: 包む, 札を読む: 札を読む, 帳を読む: 帳を読む, 帳を書く: 帳を書く, 帳を合わせる: 帳を合わせる, 届いた紙: 届いた紙, 詰: 詰 };
+  var 口 = { 字に: 字に, 決めを割る: 決めを割る, 読む: 読む, 中か: 中か, 塊々: 塊々, 塊は: 塊は, 外の形: 外の形, 印付き: 印付き, 始まりで: 始まりで, 字々: 字々, 台本の字: 台本の字, 字を替える: 字を替える, 自分の決め: 自分の決め, 見た目を替える: 見た目を替える, 倍にする: 倍にする, CSSを抜く: CSSを抜く, 決まりに割る: 決まりに割る, 語を集める: 語を集める, 元の字: 元の字, 台本を割る: 台本を割る, 関わる台本: 関わる台本, 台本だけ: 台本だけ, 地図: 地図, 手紙: 手紙, 言葉だけ: 言葉だけ, 見た目だけ: 見た目だけ, 項目を拾う: 項目を拾う, ほどく: ほどく, 包む: 包む, 札を読む: 札を読む, 帳を読む: 帳を読む, 帳を書く: 帳を書く, 帳を合わせる: 帳を合わせる, 届いた紙: 届いた紙, 詰: 詰 };
   if (typeof module === 'object' && module.exports) module.exports = 口; else 根.作業場の芯 = 口;
 })(typeof window === 'object' ? window : this);

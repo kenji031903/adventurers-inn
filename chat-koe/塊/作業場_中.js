@@ -106,25 +106,27 @@ window.作業場の中 = function (道具, 台, 設) {
 
   // ================= 家
   var 家面 = 要('div', 'sg-家', 台), 品面 = 要('div', '', 台); 品面.style.cssText = 'display:flex;flex-direction:column;flex:1 1 0;min-height:0'; 品面.hidden = true;
+  var しまい開 = false;
   function 家を描く() {
     var 巻 = 家面.scrollTop; 家面.textContent = ''; 家面.hidden = false; 品面.hidden = true; 品面.style.display = 'none';
     var t = 要('div', 'sg-題', 家面); 要('span', '', t, 計画 || '作業場');
     if (計画々.length > 1) 部.ボタン(t, { 字: 'ほか', 形: '小', 題: 'ほかの作業場', 押す: function () { 部.選ぶ札(t, { 題: 'どの作業場？', 所: 'まん中', 候補: 計画々.map(function (n) { return { 名: n, 今: n === 計画 }; }), 選んだ: function (n) { 計画 = n; 蔵.書く('計画', n); 写しを読む(); 家を描く(); 読み直す(); } }); } });
     部.ボタン(t, { 絵: '🔄', 形: '小', 題: '新しくする', 押す: 読み直す });
     if (!品々.length) { 部.空(家面, 読み中 ? '保管庫から品を出しているよ…' : 読めない ? '保管庫が読めなかったよ（' + 読めない + '）。🔄 でもう一度' : 計画 ? 'まだ品が無いよ。下の ＋ で足してね' : '保管庫に「作業場」の棚がまだ無いよ。セツナに頼んでね'); if (読めない細 && !読み中) 要('div', 'sg-小', 家面, '（' + 読めない細 + '）').setAttribute('data-細', ''); if (計画 && !読み中) 足すボ(); return; }
-    var 全 = 0, 済 = 0; 品々.forEach(function (x) { var c = 数える(x); 全 += c.全; 済 += c.済; });
+    var 出し = 品々.filter(function (x) { return !x.しまう; }), 棚中 = 品々.filter(function (x) { return x.しまう; }); // 品の札に しまう を付けた品は、下の「しまった品」へ（消さない）
+    var 全 = 0, 済 = 0; 出し.forEach(function (x) { var c = 数える(x); 全 += c.全; 済 += c.済; });
     var 計 = 要('div', 'sg-計', 家面), 棒 = 要('i', '', 計); 棒.style.width = (全 ? Math.round(済 / 全 * 100) : 0) + '%'; 計.setAttribute('role', 'img'); 計.setAttribute('aria-label', '仕上がり ' + 済 + ' / ' + 全);
     要('div', 'sg-小', 家面, 全 && 済 === 全 ? '🎉 全部仕上がったよ。運用開始！' : '仕上がり ' + 済 + ' / ' + 全 + '。全部そろったら運用開始' + (読めない ? '（今は端末の写し。' + 読めない + (読めない細 ? '・' + 読めない細 : '') + '）' : 読み中 ? '（新しいか見ているよ…）' : ''));
-    var 組々 = []; 品々.forEach(function (x) { var g = x.組 || ''; if (組々.indexOf(g) < 0) 組々.push(g); }); if (品々.length <= 9) 組々 = [null]; // 少ないうちは、メニューと同じに 続けて並べる
-    組々.forEach(function (g) {
+    var 組々 = []; 出し.forEach(function (x) { var g = x.組 || ''; if (組々.indexOf(g) < 0) 組々.push(g); }); if (出し.length <= 9) 組々 = [null]; // 少ないうちは、メニューと同じに 続けて並べる
+    if (しまい開 && 棚中.length) 組々 = 組々.concat(['しまった品']); 組々.forEach(function (g) {
       if (g) 要('div', 'sg-組', 家面, g); var 並 = 要('div', 'sg-品々', 家面); if (g === null) 並.style.marginTop = '14px';
-      品々.filter(function (x) { return g === null || (x.組 || '') === g; }).forEach(function (x) {
+      (g === 'しまった品' ? 棚中 : 出し.filter(function (x) { return g === null || (x.組 || '') === g; })).forEach(function (x) {
         var c = 数える(x), b = 要('button', 'sg-品', 並); b.type = 'button'; b.setAttribute('data-品', x.id); 要('b', '', b, x.絵 || '📄'); 要('span', '', b, x.名); if (c.全 && c.済 === c.全) b.setAttribute('data-済', ''); 要('small', '', b, c.全 && c.済 === c.全 ? '✅ 仕上がり' : c.全 ? c.済 + ' / ' + c.全 : 'これから');
         var ふ = ふせん々(x.id).length, 届 = 届いた分(x).length + 頼み.filter(function (r) { return r.品 === x.id && r.計画 === 計画 && r.状 === '届'; }).length; if (届) { var d = 要('i', 'sg-丸', b, '📬 ' + 届); d.setAttribute('data-色', '届'); } else if (ふ) 要('i', 'sg-丸', b, '📌 ' + ふ);
         b.onclick = function () { 品を開く(x); };
       });
     });
-    足すボ(); 家面.scrollTop = 巻;
+    足すボ(); if (棚中.length) 部.ボタン(家面.lastChild, { 絵: '🗄', 字: しまい開 ? 'しまった品をとじる' : 'しまった品（' + 棚中.length + '）', 押す: function () { しまい開 = !しまい開; 家を描く(); } }); 家面.scrollTop = 巻;
   }
   function 足すボ() { var 列 = 要('div', 'sg-列', 家面); 列.style.marginTop = '18px'; 部.ボタン(列, { 絵: '＋', 字: '品を足す', 押す: function () { 部.選ぶ札(列, { 題: '何を足す？', 所: 'まん中', 左: true, 候補: [{ 名: '新しいページ', 字: '📄', 種: 'ページ' }, { 名: '項目だけの品（ページなし）', 字: '🗂', 種: '項目だけ' }], 選んだ: function (n, x) { 道具.画面.字を聞く('名前は？', '', function (名) { 名 = String(名 || '').replace(/[\\/:*?"<>|`]/g, ' ').trim().slice(0, 30); if (名) 品を足す(名, x.種); }); } }); } }); }
   function 品を足す(名, 種) {

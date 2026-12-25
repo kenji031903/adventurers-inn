@@ -17,9 +17,9 @@
 
   // ---- 持ち出す: 番 = 塊の根。→ {名, 説明, 字, 色, 役, 絵}
   function 持ち出す(h, R, 番) {
-    var x = R.要[番], 字 = h.slice(x.始, x.終), 名 = 値は(h, x, 'data-塊'), 頭 = 頭の形(h, R), 語 = 芯.語を集める(h, R, 番, true), 全色 = 色々(頭);
+    var x = R.要[番], 字 = h.slice(x.始, x.終), 名 = 値は(h, x, 'data-塊'), 頭 = 頭の形(h, R) + '\n' + 芯.外の形(h, R, 番), 語 = 芯.語を集める(h, R, 番, true), 全色 = 色々(頭);
     字.replace(/class(?:Name)?\s*[=:]\s*\\?['"`]([\w \-]+)|classList\.\w+\(\s*['"`]([\w-]+)/g, function (m, a, b) { (a || b).split(/\s+/).forEach(function (c) { if (c) 語['.' + c] = 1; }); return m; }); 字.replace(/<([a-z][a-z0-9]*)[\s>]/g, function (m, t) { 語[t] = 1; return m; }); 字.replace(/(?:el|createElement)\(\s*['"]([a-z0-9]+)['"]/g, function (m, t) { 語[t] = 1; return m; });
-    var 借 = 囲む(芯.CSSを抜く(頭.replace(/\/\*[\s\S]*?\*\//g, ''), 語, true), 名), 色 = 使う色(字 + 借, 全色), 役 = 役々(頭), 使役 = {}; Object.keys(役).forEach(function (k) { if (役[k] in 色) 使役[k] = 役[k]; });
+    var 借 = 囲む(芯.CSSを抜く(頭.replace(/\/\*[\s\S]*?\*\//g, ''), 語, true), 名), 動 = 芯.決まりに割る(頭).filter(function (r) { var m = /^@keyframes\s+([\w-]+)/.exec(r.頭); return m && 借.indexOf(m[1]) >= 0; }).map(function (r) { return r.全.trim(); }).join('\n'); if (動) 借 += '\n' + 動; var 色 = 使う色(字 + 借, 全色), 役 = 役々(頭), 使役 = {}; Object.keys(役).forEach(function (k) { if (役[k] in 色) 使役[k] = 役[k]; });
     if (借) { var 末 = x.内終 - x.始, 尾 = 字.slice(末), 形 = 字.indexOf('<style>'); 字 = 形 >= 0 && 形 < 末 ? 字.slice(0, 形) + '<style data-借>\n' + 借 + '\n</style>\n' + 字.slice(形) : 字.slice(0, 末) + '\n<style data-借>\n' + 借 + '\n</style>\n' + 尾; }
     return { 名: 名, 説明: 値は(h, x, 'data-説明'), 字: 字, 色: 色, 役: 使役 };
   }
@@ -45,7 +45,10 @@
       h = h.replace(/<link\b[^>]*(fonts\.googleapis\.com|fonts\.gstatic\.com)[^>]*>\s*/gi, ''); var p = h.search(/<style/i); if (p < 0) p = h.search(/<\/head>/i); return { 文: h.slice(0, p) + '<style>\n' + 出.join('\n') + '\n</style>\n' + h.slice(p), 字体: '入れた' };
     }, function () { return { 文: h, 字体: 'だめ' }; });
   }
+  // 看板の名（data-屋号 の字）を 題の頭に付ける。名前を書く所は 看板の1か所だけにするため
+  function 屋号を題に(h) { var m = /<(\w+)[^>]*\sdata-屋号[^>]*>([\s\S]*?)<\/\1>/.exec(h), 名 = m ? 芯.詰(m[2].replace(/<[^>]*>/g, '')) : ''; return 名 ? h.replace(/<title>([\s\S]*?)<\/title>/i, function (s, t) { return t.indexOf(芯.字に(名)) === 0 || t.indexOf(名) === 0 ? s : '<title>' + 名 + '｜' + t + '</title>'; }) : h; }
   function 組む(h, o) {
+    h = 屋号を題に(h);
     var R = 芯.読む(h), 塊 = 芯.塊々(h, R), 形 = [], 切 = []; R.要.forEach(function (x, i) { if (x.名 !== 'style' || !塊.some(function (k) { return 芯.中か(R, i, k.番); })) return; 形.push(h.slice(x.開終, x.内終).trim()); 切.push([x.始, x.終]); });
     切.sort(function (a, b) { return b[0] - a[0]; }).forEach(function (c) { h = h.slice(0, c[0]).replace(/\n$/, '') + h.slice(c[1]); }); if (形.length) { var p = h.search(/<\/head>/i); h = h.slice(0, p) + '<style>\n' + 形.filter(function (t, i) { return 形.indexOf(t) === i; }).join('\n') + '\n</style>\n' + h.slice(p); }
     // 絵: 書いてある名と、塊の data-絵（動いてから名を作る絵は ここに全部書く）と、画面で見た名
@@ -103,6 +106,6 @@
     return { 書き出す: 書き出す, しまう: しまう, 選んで置く: 選んで置く };
   }
 
-  var 口 = { 囲む: 囲む, 持ち出す: 持ち出す, 紙に: 紙に, 紙から: 紙から, 置く: 置く, 組む: 組む, もう1つ: もう1つ, 面: 面, 外なし: 外なし, 色々: 色々, 役々: 役々, 頭の形: 頭の形 };
+  var 口 = { 囲む選び: 囲む選び, 囲む: 囲む, 持ち出す: 持ち出す, 紙に: 紙に, 紙から: 紙から, 置く: 置く, 組む: 組む, 屋号を題に: 屋号を題に, もう1つ: もう1つ, 面: 面, 外なし: 外なし, 色々: 色々, 役々: 役々, 頭の形: 頭の形 };
   if (typeof module === 'object' && module.exports) module.exports = 口; else 根.作業場の納め = 口;
 })(typeof window === 'object' ? window : this);
