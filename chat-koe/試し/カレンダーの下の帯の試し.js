@@ -70,6 +70,7 @@ function 月の箱(m) {
     見る(N + '　流しても 📝 ＋ はそのまま', k2.道具.左 === k.道具.左 && k2.道具.上 === k.道具.上, [k.道具, k2.道具]);
     const 最後 = await p.evaluate(Q => { const a = [...document.querySelectorAll(Q + '.sd-暦の切りの札')].pop().getBoundingClientRect(); return { 札の右: Math.round(a.right), 画面: innerWidth }; }, Q);
     見る(N + '　最後の札は 取っ手（幅32px）の左まで出せる', 最後.札の右 <= 最後.画面 - 32, 最後);
+    await p.evaluate(Q => { document.querySelector(Q + '.sd-暦の切り').scrollLeft = 0; }, Q); await p.waitForTimeout(100);
     const 一列 = o => { const 中 = o.頭の列.map(x => (x.上 + x.下) / 2); return Math.max(...中) - Math.min(...中) <= 4 && o.頭のはみ出し <= 0 && o.頭の列.every(x => x.左 >= o.面.左 - 1 && x.右 <= o.面.右 + 1) && o.頭の列.every((x, i) => !i || x.左 >= o.頭の列[i - 1].右 - 1); };
     見る(N + '2段目は1列（折り返さない・はみ出さない・重ならない）', 一列(k), [k.頭の列, k.頭のはみ出し, k.面]);
     見る(N + '押す物は高さ34px以上', k.押す物.every(o => o.高 >= 34), k.押す物.map(o => [o.字, o.高]));
