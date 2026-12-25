@@ -15,6 +15,9 @@ jobs:
         timeout-minutes: 12
       - run: |
           mkdir -p "$RUNNER_TEMP/k"
+          git fetch -q --depth 1 origin main && git worktree add -q --detach ../moto FETCH_HEAD; [ -d node_modules ] && ln -s "$PWD/node_modules" ../moto/node_modules
+          for t in 雑談 返事の声 声と続き 覚えた声 最低限; do (timeout 240 node chat-koe/試し/${t}の試し.js > "$RUNNER_TEMP/k/新_$t.txt" 2>&1; echo "終 $?" >> "$RUNNER_TEMP/k/新_$t.txt") & done; wait
+          cd ../moto; for t in 雑談 返事の声 声と続き 覚えた声 最低限; do (timeout 240 node chat-koe/試し/${t}の試し.js > "$RUNNER_TEMP/k/元_$t.txt" 2>&1; echo "終 $?" >> "$RUNNER_TEMP/k/元_$t.txt") & done; wait; cd -
           for h in スマホ 小窓 パソコン; do HABA=$h timeout 280 node chat-koe/試し/キャラクタープレビューの試し.js "$RUNNER_TEMP/k" > "$RUNNER_TEMP/k/$h.txt" 2>&1 & done; wait
           node chat-koe/試し/開くかの試し.js > "$RUNNER_TEMP/k/開くか.txt" 2>&1 || true
           cd "$RUNNER_TEMP/k" && git init -q -b seikaku-kekka . && git config user.name yado-mimawari && git config user.email yado-mimawari@users.noreply.github.com && git add -A && git commit -qm "試し ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" seikaku-kekka
