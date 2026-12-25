@@ -76,6 +76,11 @@
   function 進む(h, d) { return h.slice(0, d.始) + d.新 + h.slice(d.始 + d.旧.length); }
   function 戻る(h, d) { return h.slice(0, d.始) + d.旧 + h.slice(d.始 + d.新.length); }
 
+  // 後→前 の変わった所だけを、まわりの字を手がかりに 今の文で探して戻す（同じ行を あとから別に直していた時）。1か所に決まらなければ null
+  function 小さく戻す(今, 後, 前) {
+    var d = 一つ差(後, 前), z = d.始 + d.旧.length; if (d.旧.length > 2000) return null; for (var i = 0, 幅 = [60, 30, 16, 8]; i < 幅.length; i++) { var 左 = 後.slice(Math.max(0, d.始 - 幅[i]), d.始), 右 = 後.slice(z, z + 幅[i]), 探 = 左 + d.旧 + 右, p = 今.indexOf(探); if (p >= 0) return 今.indexOf(探, p + 1) >= 0 ? null : 今.slice(0, p) + 左 + d.新 + 右 + 今.slice(p + 探.length); } return null;
+  }
+
   // ---- 塊（ブロック）
   function 兄弟(R, i, 向) { var p = R.要[i].親, 前 = -1; for (var k = 向 < 0 ? 0 : i + 1; k < R.要.length; k++) { if (向 < 0 && k >= i) break; if (R.要[k].親 !== p || /^(script|style|link|meta|br|template)$/.test(R.要[k].名)) continue; if (向 > 0) return k; 前 = k; } return 前; }
   function 行ごと(h, x) { var a = x.始, z = x.終; while (a > 0 && /[ \t]/.test(h.charAt(a - 1))) a--; if ((a === 0 || h.charAt(a - 1) === '\n') && /^[ \t]*(\n|$)/.test(h.slice(z, z + 200))) return [a, z + /^[ \t]*\n?/.exec(h.slice(z, z + 200))[0].length]; return [x.始, x.終]; }
@@ -111,6 +116,6 @@
     var 中 = h.slice(x.開終, x.内終), q = 中.indexOf(決まりの頭), 残 = q < 0 ? 中 : 中.slice(0, q); if (字 && 残 && !/\n[ \t]*$/.test(残)) 残 += '\n'; return h.slice(0, x.開終) + 残 + 字 + h.slice(x.内終);
   }
 
-  var 口 = { 当て方: 当て方, 一つ差: 一つ差, 進む: 進む, 戻る: 戻る, 数: 数, 兄弟: 兄弟, 消す: 消す, 複製: 複製, 動かす: 動かす, 木を字に: 木を字に, 決まり々: 決まり々, 決まりの今: 決まりの今, 決まりを替える: 決まりを替える };
+  var 口 = { 当て方: 当て方, 小さく戻す: 小さく戻す, 一つ差: 一つ差, 進む: 進む, 戻る: 戻る, 数: 数, 兄弟: 兄弟, 消す: 消す, 複製: 複製, 動かす: 動かす, 木を字に: 木を字に, 決まり々: 決まり々, 決まりの今: 決まりの今, 決まりを替える: 決まりを替える };
   if (typeof module === 'object' && module.exports) module.exports = 口; else 根.作業場の当て方 = 口;
 })(typeof window === 'object' ? window : this);
