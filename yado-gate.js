@@ -24,6 +24,7 @@ import { 米の口, 米の時計, 日の口, 日の時計, 株をまとめて } 
 import { 株の口, 株の帳, 株の時計 } from './yado-kabu.js'; // 12-23 株の「動いた理由」（/_kabu と 5分ごとの時計）。中身は yado-kabu.js だけが知っている
 import { 秘密の口, 秘密の帳, 少しずつ移す } from './yado-himitsu.js'; // 12-23 秘密の部屋の音・絵・動画の倉（/_himitsu）。中身は yado-himitsu.js だけが知っている
 import { 保存の口, 保存の帳, 保存の道か, 置く間 } from './yado-hozon.js'; // 12-23 絵と動画を端末に保存（今の小窓のための、2時間だけの預かり所。/_hozon）。中身は yado-hozon.js だけが知っている
+import { お土産の口 } from './yado-omiyage.js'; // 12-25 出かけた子のお土産（/_omiyage）
 import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示板の外の話（1日1回）。中身は yado-yosoita.js だけが知っている
 import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い話を消す } from './yado-hikae.js'; // 12-24 チャットの古い話を 消す前に 月ごとにドライブへ。中身は yado-hikae.js だけが知っている
 import { 見る時, 日曜の時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名 } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
@@ -155,6 +156,7 @@ async function 上げ口に置く(env, 名, 物) {
     body: JSON.stringify({ 鍵: String(env.YADO_KEY).trim(), 塊: '根幹', すること: '荷の上げ口', データ: { 上げid: 名, 名前: 名 + '.json', 型: 'application/json', 番: 0, 全部: 1, b64: btoa(s) }, id: null }) });
   const t = await r.text(); if (!r.ok || !/"受けた":\s*\[0/.test(t)) throw new Error('置けなかった ' + r.status + ' ' + t.slice(0, 60));
 }
+const お土産の倉 = env => ({ 読む: async () => { const o = await 倉(env).tomo_yomu(['お土産']); try { return JSON.parse(o['お土産'].値); } catch (e) { return {}; } }, 書く: v => 倉(env).tomo_oku('お土産', JSON.stringify(v), Date.now()) });
 const よその倉 = env => ({ 読む: async () => { const o = await 倉(env).tomo_yomu(['よその板']); try { return JSON.parse(o['よその板'].値); } catch (e) { return {}; } }, 書く: v => 倉(env).tomo_oku('よその板', JSON.stringify(v), Date.now()) });
 async function 控えの口(env, 塊, する, データ) {
   const h = await 日々の口で(env, 塊, する, JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊, すること: する, データ })), j = h ? JSON.parse(文字(new Uint8Array(h.中))) : null;
@@ -1040,7 +1042,7 @@ export default {
   })()); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_e' && u.pathname !== '/_shoutai' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami' && u.pathname !== '/_himitsu' && u.pathname !== '/_kabu' && u.pathname !== '/_sen' && !保存の道か(u.pathname)) return env.ASSETS.fetch(req);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_omiyage' && u.pathname !== '/_e' && u.pathname !== '/_shoutai' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami' && u.pathname !== '/_himitsu' && u.pathname !== '/_kabu' && u.pathname !== '/_sen' && !保存の道か(u.pathname)) return env.ASSETS.fetch(req);
     const 読む道 = u.pathname === '/_key' || u.pathname === '/_suzu' || u.pathname === '/_sen';
     if (u.pathname !== '/_himitsu' && !保存の道か(u.pathname) && req.method !== (読む道 ? 'GET' : 'POST')) return 返す({ わけ: 読む道 ? 'GET だけ' : 'POST だけ' }, 405);
     くじ('門', 保存の道か(u.pathname) ? '/_hozon' : u.pathname); 呼びを送る(env, ctx);
@@ -1069,6 +1071,12 @@ export default {
     // 12-22 ケンジ「進捗で質問が読めない。サーバー500」: 門の中で投げた（宿へつながらない・倉が止まった など）ときも 500 にせず、どこで止まったかを返す
     if (u.pathname === '/_saki') { try { const 答 = u.searchParams.get('読') === '1' ? await 考え始めたら先に返す(ctx, 始めた => 先へ(req, env, ctx, 始めた)) : await 先へ(req, env, ctx); 呼びを送る(env, ctx); return 答; } catch (e) { return 止まった('宿の道', e, 120); } }
     if (u.pathname === '/_kotae') { try { return await 答えの帳(req, env); } catch (e) { return 止まった('倉', e, 120); } }
+    if (u.pathname === '/_omiyage') { // 12-25 お土産。人だけ（合鍵は上で止まる）
+      if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
+      const 文 = await req.text(); if (文.length > 1000) return 返す({ わけ: '長すぎる' }, 413);
+      let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
+      try { return 返す(await お土産の口(d, env, お土産の倉(env)), 200); } catch (e) { return 止まった('お土産', e, 80); }
+    }
     if (u.pathname === '/_shirabe') { // 12-22 ヒナタの調べ物。人だけ（合鍵は上で止まる）。中身も場所も残さない
       const 文 = await req.text(); if (文.length > 2000) return 返す({ わけ: '長すぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }

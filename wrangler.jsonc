@@ -12,7 +12,7 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none",
-    "run_worker_first": ["/_key", "/_listen", "/_saki", "/_kotae", "/_suzu", "/_line", "/_shirabe", "/_e", "/_shoutai", "/_hasshin", "/_tegami", "/_himitsu", "/_kabu", "/_hozon", "/_hozon/*", "/_sen"]
+    "run_worker_first": ["/_key", "/_listen", "/_saki", "/_kotae", "/_suzu", "/_line", "/_shirabe", "/_omiyage", "/_e", "/_shoutai", "/_hasshin", "/_tegami", "/_himitsu", "/_kabu", "/_hozon", "/_hozon/*", "/_sen"]
   },
   // 5分ごとに 宿の門が 本館（GAS）を軽く呼んで起こしておく（yado-gate.js の 本館を起こす。夜中は休む）
   // 12-19 宿の倉（yado-gate.js の YadoKura）: 読む道の写しを置く所。Cloudflare の画面で作る物はない（組み立ての時に自分で作られる・無料の枠）

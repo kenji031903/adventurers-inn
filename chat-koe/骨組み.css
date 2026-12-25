@@ -2354,3 +2354,64 @@ html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-
 .選板-数{flex:1;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}.選板-数 .選板-ボ{flex:none}
 .選板-文{padding:14px 16px 6px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
 .選板-欄{box-sizing:border-box;width:calc(100% - 24px);margin:12px 12px 4px;min-height:46px;padding:8px 12px;border:1px solid #a87424;border-radius:10px;background:#fff;color:#2e1a0b;font:inherit;font-size:16px}
+
+/* お出かけとお土産（12-25）: 絵の部屋の扉・回せる部屋の戸・その子だけの吹き出し（札）・お土産の棚 */
+.広-扉{position:absolute}
+.広-扉>img{position:absolute;pointer-events:none}
+.広-舞台 img.広-扉の壁{left:0;top:0;width:300px;height:896px}
+.広-舞台 img.広-扉の外{left:46px;top:667px;width:208px;height:208px;border-radius:50%}
+.広-舞台 img.広-扉の戸{left:44px;top:665px;width:211px;height:211px;transform-origin:4% 50%;transition:transform .5s cubic-bezier(.4,.1,.3,1)}
+.広-扉[data-開] img.広-扉の戸{transform:scaleX(.12)}
+.広-扉の空{position:absolute;left:46px;top:667px;width:208px;height:208px;border-radius:50%;pointer-events:none}
+.広-根[data-時="夕"] .広-扉の空{background:rgba(255,150,90,.30)}
+.広-根[data-時="夜"] .広-扉の空{background:rgba(22,30,78,.62)}
+.広-扉の的{position:absolute;left:40px;top:660px;width:220px;height:222px;border:0;border-radius:50%;background:none;padding:0;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.広-根[data-配置] .広-扉の的{pointer-events:none}
+.広-扉の札{position:absolute;left:150px;top:468px;transform:translateX(-50%);box-sizing:border-box;min-width:180px;max-width:236px;padding:12px 16px 14px;border:3px solid #2e1b0c;border-radius:8px;background:linear-gradient(#7a4f2a,#5b3a1e);box-shadow:inset 0 0 0 2px #a06c3c66,0 5px 10px #0007;color:#ffeccb;font-size:25px;line-height:1.35;font-weight:700;text-align:center;white-space:pre-line;pointer-events:none}
+.広-扉の札::before{content:"";position:absolute;left:24px;right:24px;top:-32px;height:30px;border:solid #2e1b0c;border-width:0 3px}
+.広-扉の札[hidden]{display:none}
+.立-壁 .広3-戸札{font-size:24px;top:0}
+.広3-戸{position:absolute;border:0;padding:0;border-radius:50%;background:none;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.広3-戸>canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;visibility:hidden;pointer-events:none}
+.広3-戸>.広3-戸の板{transform-origin:4% 50%;transition:transform .5s cubic-bezier(.4,.1,.3,1),visibility 0s .5s}
+.広3-戸>.広3-戸の外{transition:visibility 0s .5s}
+.広3-戸[data-開]>canvas{visibility:visible;transition:transform .5s cubic-bezier(.4,.1,.3,1),visibility 0s}
+.広3-戸[data-開]>.広3-戸の板{transform:scaleX(.12)}
+.広-子[data-消える]>*,.広-子[data-現れる]>*{transition:opacity .42s} /* いつも付けると、止まった絵と動く絵が入れ替わる時に二重に見える */
+.広-子[data-消える]>:not(.広-札箱){opacity:0!important}
+.広-札箱{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;z-index:9400;pointer-events:none}
+.広-札箱[data-隠],.広-根[data-配置] .広-札箱{display:none}
+.広-札吹{position:absolute;left:0;bottom:0;width:max-content;max-width:146px;transform:translate(calc(-50% + var(--ずれ,0px)),calc(-1 * var(--上,0px)));transition:transform .4s;padding:6px 10px;border:0;border-radius:12px;background:rgba(255,248,236,.96);color:#3a2410;font:inherit;font-size:12.5px;line-height:1.4;text-align:center;word-break:auto-phrase;text-wrap:balance;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:none}
+.広-札吹[hidden]{display:none}
+.広-札吹::after{content:"";position:absolute;left:calc(50% - var(--ずれ,0px));bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(255,248,236,.96)}
+.広-札吹::before{content:"";position:absolute;left:calc(50% - var(--ずれ,0px) - 1px);top:100%;width:2px;height:var(--上,0px);background:rgba(255,248,236,.75);pointer-events:none}
+.広-札吹[data-持]::before{background:#d9a441}
+.広-札吹[data-持]{min-height:40px;pointer-events:auto;cursor:pointer;background:#fff3cf;box-shadow:0 0 0 1.5px #d9a441,0 2px 6px rgba(0,0,0,.4);font-weight:700;-webkit-tap-highlight-color:transparent}
+.広-札吹[data-持]::after{border-top-color:#d9a441}
+.od-中{display:flex;flex-direction:column;gap:10px}
+.od-品{display:flex;flex-direction:column;gap:12px}
+.od-品の頭{display:flex;gap:12px;align-items:flex-start}
+.od-品の言{flex:1;min-width:0}
+.od-だれ{display:block;font-size:13px;color:var(--薄い文字)}
+.od-ひとこと{margin:4px 0 0;padding:8px 12px;border-radius:4px 14px 14px 14px;background:var(--面);border:1px solid var(--枠);width:fit-content;max-width:100%;box-sizing:border-box;line-height:1.6}
+.od-紙{padding:14px 16px;border:1px solid var(--枠);border-radius:12px;background:var(--面);box-shadow:0 1px 3px #0001}
+.od-種,.od-元{font-size:13px;color:var(--薄い文字)}
+.od-元{margin:6px 0 0;line-height:1.6;overflow-wrap:anywhere}
+.od-題{margin:6px 0 0;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+.od-肉 .od-題{font-size:15px}
+.od-つづき{margin:8px 0 0;padding:8px 0;min-height:40px;border:0;background:none;color:inherit;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.od-帯{display:flex;flex-wrap:wrap;gap:8px}
+.od-様子{padding:10px 14px;border-radius:12px;background:var(--面);border:1px solid var(--枠)}
+.od-外{display:flex;gap:10px;align-items:center}
+.od-今{margin:0;line-height:1.6}
+.od-行{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border:0;border-bottom:1px solid var(--枠);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.od-行[aria-current]{background:var(--面)}
+.od-行の題{flex:1;min-width:0;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.od-行の時{flex:none;font-size:12px;color:var(--薄い文字)}
+.od-行[data-新] .od-行の時,.od-行[data-待] .od-行の時{padding:2px 8px;border-radius:10px;background:#fff3cf;color:#6b4320;box-shadow:0 0 0 1px #d9a441;font-weight:700}
+.od-小{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:12px;background:linear-gradient(#5a3a20,#3c2412);color:#fff3da;text-align:center;box-shadow:inset 0 0 0 1px #8a5f34,inset 0 2px 14px rgba(0,0,0,.35)}
+.od-小[data-大]{margin:8px 0;padding:14px}
+.od-小の絵{display:flex;justify-content:center}
+.od-小の名{font-size:14px}.od-小[data-大] .od-小の名{font-size:17px}
+.od-小 .od-種,.od-小の時{font-size:12px;color:#f0d9ae}
+.od-小の棚{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:6px 0}
