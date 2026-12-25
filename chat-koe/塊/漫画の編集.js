@@ -140,6 +140,8 @@
     }
     function 返をはずす(b) { b.言.forEach(function (r) { delete r.返; }); } // 順を変えたら、返事の番号は合わなくなる
     function 固める() { 記.forEach(function (o) { var k = 物.場面.コマ && 物.場面.コマ[o.コマ]; if (!k) return; if (o.種 === 'コマ' && !k.構図 && o.構図 !== '家具') k.構図 = o.構図; if (o.種 === '背景' && !k.背景) k.背景 = o.名; }); }
+    // 頼んだ時の形（中身の字）の上で f をする。いま見えている形は変えない（案1を入れたあとに 案2・案3 を読むと「変わった所がない」とまちがえていた）
+    function 上で(中身, 選び, f) { var 今物 = 物, 今選 = 選; try { if (中身 != null) { 物 = JSON.parse(中身); 選 = 選び || null; } return f(); } finally { 物 = 今物; 選 = 今選; } }
     // ---------- 子に頼む: 渡すのは 選んだコマの形だけ。返事は その形の JSON 1つ
     function 材料() {
       var b = 物.場面, i = 選 && 選.コマ, だけ = b && b.コマ && i != null, 出 = 選 && 選.種 === '文' || !b ? { 文: 物.文 } : だけ ? { コマ番号: i + 1, 形: 写す(b.コマ[i]) } : { 場面: Object.assign(写す(b), { 種: undefined }) }, 人々 = {}; 言々(b).forEach(function (r) { 人々[r.だれ] = 表情々(r.だれ, 柄の(b)).map(function (h) { return h.値; }).join('・'); });
@@ -162,7 +164,7 @@
     return {
       入れる: function (中身) { var o = typeof 中身 === 'string' ? JSON.parse(中身) : 写す(中身); 物 = { 文: String(o.文 || ''), 場面: o.場面 || null }; if (Array.isArray(o.写) && o.写.length) { 物.写 = o.写; if (o.漫位 > 0) 物.漫位 = o.漫位; } 選を確かめる(); 広さ(); return 描く().then(function () { if (外.選んだ) 外.選んだ(選 ? 選の札() : null); }); },
       空き: function () { return 4 - 並び().length; }, 写を足す: function (w) { if ((物.写 || []).some(function (q) { return q.印 === w.印; })) { 知('その画像は もう付いているよ'); return Promise.resolve(false); } return 直す('画像を足した', function () { var l = 並び(); l.push({ 印: w.印 }); 並べた(l); 選 = { 種: '写', 何: l.length - 1 }; }).then(function (ok) { 写欄.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return ok; }); },
-      見る: 出す, 選ぶ: 選ぶ, 選: function () { return 選; }, 材料: 材料, 当てる: 当てる, 幅が変わった: function () { 広さ(); 囲む(); }, プレビュー: function (b) { 根.toggleAttribute('data-見せる', !!b); if (b) 選ぶ(null); },
+      見る: 出す, 選ぶ: 選ぶ, 選: function () { return 選; }, 材料: function (元, 選び) { return 上で(元, 選び, 材料); }, 当てる: function (返, 元, 選び) { return 上で(元, 選び, function () { return 当てる(返); }); }, 幅が変わった: function () { 広さ(); 囲む(); }, プレビュー: function (b) { 根.toggleAttribute('data-見せる', !!b); if (b) 選ぶ(null); },
       // 出すための絵。描き終わるのを待ってから、紙をそのまま JPEG に
       絵にする: function () { if (!物.場面) return Promise.resolve(null); return 描く().then(function () { return { e: 作.toDataURL('image/jpeg', 0.88), 替: g.四コマの絵.替わりの字(物.場面), 版: g.四コマの絵.版 }; }); },
       閉じる: function () { 済 = true; 根.remove(); }
