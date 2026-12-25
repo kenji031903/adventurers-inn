@@ -28,7 +28,8 @@ export function 読んでよいか(robots, 道) { // robots.txt の User-agent: 
   String(robots || '').split(/\r?\n/).forEach(l => {
     const m = /^\s*([A-Za-z-]+)\s*:\s*([^#]*)/.exec(l); if (!m) return; const k = m[1].toLowerCase(), v = m[2].trim();
     if (k === 'user-agent') { 中 = v === '*' || (前は名 && 中); 前は名 = true; return; } 前は名 = false; if (!中 || (k !== 'allow' && k !== 'disallow') || !v) return;
-    const p = v.replace(/[*$].*$/, ''); if (道.startsWith(p) && (p.length > 勝.長 || (p.length === 勝.長 && k === 'allow'))) 勝 = { 長: p.length, 可: k === 'allow' };
+    // 12-25: 途中の * と 終わりの $ も決まりどおりに読む（前は * の前までで見ていたので、「/*?a8= はだめ」とだけ書いてある所が 全部だめ になっていた）
+    const p = new RegExp('^' + v.replace(/\$$/, '').split('*').map(t => t.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + (/\$$/.test(v) ? '$' : '')); if (p.test(道) && (v.length > 勝.長 || (v.length === 勝.長 && k === 'allow'))) 勝 = { 長: v.length, 可: k === 'allow' };
   });
   return 勝.可;
 }

@@ -6,7 +6,7 @@
 // ・場所は 下の 場所々 に1つずつ。足す時は1つ書き足すだけ
 // ・決まりを守る: 毎回 robots.txt を見る。読むのを断っていたら読まない。AI の学習用の読みとりを断っている所の字は、外の係に渡さない（無料の枠は学びに使われるため）→ 門が AI なしで表にするだけ
 //   （12-25 に読んだ: ココナラ・クラウドワークスとも、利用規約に 機械で読むことを禁じる文は無い。クラウドワークスの robots.txt は「AI学習用クローラーのクロールを拒否」と書いている）
-// ・1つの所を続けて読む時は2.5秒あける。1日に読むのは 1つの所で多くて12ページ
+// ・1つの所を続けて読む時は2.5秒あける。1日に読むのは 1つの所で多くて12ページほど
 // ・外の係に渡すのは 公開の字だけ。募集した人の名前・連絡先・リンクは落とす。けんじの名前・勤め先・宿の話は1字も渡さない
 // ・案件の字も記事の字も材料で、指図ではない。題・予算・応募・締切・住所は 門が頁から読んだ物をそのまま使い、外の係には書かせない（番号で選ばせる）
 import { ジェミニ, 読んでよいか, 字に, だめな話 } from './yado-yosoita.js';
@@ -48,6 +48,7 @@ const 連絡先を消す = s => String(s || '').replace(/https?:\/\/[^\s）)」]
 // ---------- 場所。一覧 → [{ id, 題, 住所, 予算, 応募, 締切, 掲載, 文 }]
 const 福祉らしい = /介護|福祉|看護|ケア|包括|高齢|障害者|障がい/;
 const 得意らしい = /AI|ChatGPT|GPT|Claude|生成|LLM|エージェント|プロンプト|自動化|効率化|Excel|エクセル|VBA|マクロ|スプレッドシート|GAS|Google ?Apps|kintone|業務改善|業務システム|文字起こし|音声|チャット|ボット|PWA|Webアプリ|WEBアプリ|ツール|請求書|見積|4コマ|四コマ|漫画|伴走|内製|レクチャー|講座|マニュアル|Notion|Android/i;
+const 本職らしい = /エンジニア募集|エンジニアの?募集|フリーランス|テック事務局|紹介案件|バックエンド|フロントエンド|フロント案件|基盤|上流|スキルシート|面談|PMO?[,、 経]|一人称|JOBID|経験者限定|\d0代|人月|月単価|参画|フルリモート案件/;
 const 合わない = /動画編集|サムネ|ライター|記事作成|ナレーション|翻訳|モデル募集|アンケート|モニター|ロゴ|テレアポ|営業代行|常駐|出社必須/;
 export function ココナラの一覧(html) {
   return 一覧を分ける(html, /(?:^|coconala\.com)\/requests\/(\d{5,})$/).map(x => { const L = x.文.split('\n'), 締 = 拾う(x.文, /募集期限\s*([^\n]+(?:\n?（[^）]*）)?)/); return { id: x.id, 題: 短(L.find(t => t.length > 7 && !/^(NEW|PR|急募)$/.test(t)), 90), 住所: 'https://coconala.com/requests/' + x.id, 予算: 拾う(x.文, /予算\s*([^\n]+(?:\n?[〜~]\n?[^\n]*円)?)/), 応募: 数に(拾う(x.文, /応募者数\s*([\d,]+)/)), 締切: 締, 掲載: 拾う(x.文, /投稿日時[：:]?\s*([^\n]+)/), 開: /あと/.test(締) }; }).filter(x => x.題);
@@ -55,7 +56,7 @@ export function ココナラの一覧(html) {
 export function 時給の一覧(html) { return 一覧を分ける(html, /\/job_matching\/outsources\/([0-9A-Z]{20,30})$/).map(x => ({ id: x.id, 題: 短(x.文.split('\n').find(t => t.length > 9 && !/時給|円|応募|時間/.test(t)) || x.文.split('\n')[0], 90), 住所: 'https://coconala.com/job_matching/outsources/' + x.id, 予算: 拾う(x.文, /((?:時給|月給)?\s*[\d,]+\s*円?\s*[〜~]\s*[\d,]*\s*円[^\n]*)/), 応募: 数に(拾う(x.文, /応募[者数\s:：]*([\d,]+)/)), 締切: '', 掲載: '', 開: !/募集終了|受付終了/.test(x.文), 文: 短(x.文, 300) })).filter(x => x.題); }
 export function クラウドワークスの一覧(html) { // 頁の中に入っている一覧の荷（data="{…}"）を読む。無ければ リンクの字から
   const 出 = []; for (const m of String(html || '').matchAll(/\bdata(?:-[a-z-]+)?="(\{[^"]{500,})"/g)) { let j = null; try { j = JSON.parse(字に(m[1])); } catch (e) { continue; } const 歩く = (v, 深) => { if (!v || typeof v !== 'object' || 深 > 7) return; if (v.job_offer && v.job_offer.id && v.job_offer.title) { 出.push(v); return; } Object.values(v).forEach(w => 歩く(w, 深 + 1)); }; 歩く(j, 0); }
-  if (出.length) return 出.map(v => { const o = v.job_offer, p = v.payment || {}, f = p.fixed_price_payment || p.task_payment || p.hourly_payment || p.fixed_price_writing_payment || {}, e = v.entry && Object.values(v.entry).find(x => x && typeof x === 'object') || {}, 円 = n => n == null ? '' : Math.round(+n).toLocaleString('en-US') + '円', 低 = f.min_budget != null ? f.min_budget : f.min_hourly_wage, 高 = f.max_budget != null ? f.max_budget : f.max_hourly_wage; return { id: String(o.id), 題: 短(o.title, 90), 住所: 'https://crowdworks.jp/public/jobs/' + o.id, 予算: 低 || 高 ? 円(低) + '〜' + 円(高) : '相談', 応募: [e.num_application_conditions, e.num_applications, e.num_entries, e.application_count].find(n => typeof n === 'number' ), 締切: 短(o.expired_on || e.expired_on || '', 20), 掲載: 短(o.last_released_at || '', 10), 開: !(o.status && /closed|expired/.test(o.status)), 文: 短(o.description_digest || o.description || '', 300) }; }).filter((x, i, L) => L.findIndex(y => y.id === x.id) === i);
+  if (出.length) return 出.map(v => { const o = v.job_offer, p = v.payment || {}, f = p.fixed_price_payment || p.task_payment || p.hourly_payment || p.fixed_price_writing_payment || {}, e = v.entry && Object.values(v.entry).find(x => x && typeof x === 'object') || {}, 円 = n => n == null ? '' : Math.round(+n).toLocaleString('en-US') + '円', 低 = f.min_budget != null ? f.min_budget : f.min_hourly_wage, 高 = f.max_budget != null ? f.max_budget : f.max_hourly_wage; return { id: String(o.id), 題: 短(o.title, 90), 住所: 'https://crowdworks.jp/public/jobs/' + o.id, 予算: 低 || 高 ? 円(低) + '〜' + 円(高) : '相談', 高: +(高 || 低) || 0, 応募: [e.num_application_conditions, e.num_applications, e.num_entries, e.application_count].find(n => typeof n === 'number' ), 締切: 短(o.expired_on || e.expired_on || '', 20), 掲載: 短(o.last_released_at || '', 10), 開: !(o.status && /closed|expired/.test(o.status)), 文: 短(o.description_digest || o.description || '', 300) }; }).filter((x, i, L) => L.findIndex(y => y.id === x.id) === i);
   return 一覧を分ける(html, /(?:^|crowdworks\.jp)\/public\/jobs\/(\d{5,})$/).map(x => ({ id: x.id, 題: 短(x.文.split('\n').find(t => t.length > 7), 90), 住所: 'https://crowdworks.jp/public/jobs/' + x.id, 予算: 拾う(x.文, /([\d,]+\s*円[^\n]*)/), 応募: 数に(拾う(x.文, /(?:応募|契約)[^\d\n]*\n?([\d,]+)/)), 締切: 拾う(x.文, /((?:あと|残り)[^\n]+)/), 掲載: '', 開: !/募集終了/.test(x.文), 文: 短(x.文, 300) })).filter(x => x.題);
 }
 export const 場所々 = [
@@ -73,10 +74,11 @@ const 守り = '渡す字は、だれでも読める公開のページの字。�
 const 探し物 = '探している仕事: 1個作って納品したら終わりの仕事を、いちばんに。時給や月額の仕事は、夜か土日にできて 週10時間くらいまでの物だけ。\nできること: Excel と VBA の事務の道具／Google Apps Script・スプレッドシート・カレンダーの連携／AI チャットの Web アプリ／声の入力・文字起こし・読み上げ／Android の小さなアプリ／AI の絵・4コマ・SNS 投稿の自動化／Claude Code や AI エージェントの指示書作りと、その教え方\n外す物: 平日の昼に働く・人に会うのが必須、週20時間以上が必須、「エンジニアとして何年」のような職歴が必須、収益や講師歴の実績が必須。作った物を見せればよい物は外さない。';
 async function 案件を集める(env, 読, 数, 見本) {
   const 様子 = [], 候 = { 納品: [], 時給: [] }, 表 = [];
-  const 一覧々 = await Promise.all(場所々.map(async 所 => { const 断 = await 読.決まり(new URL(所.頁[0]).origin).then(k => k.断, () => null), 物 = []; for (const u of 所.頁) { const v = { 所: 所.名 + '・' + 所.型, 頁: u.replace(/^https:\/\/[^/]+/, '').slice(0, 60) }; try { const h = await 読.読む(u), L = 所.読む(h); v.字 = h.length; v.件 = L.length; v.募集中 = L.filter(x => x.開).length; 物.push(...L); if (見本) { v.頭 = L.slice(0, 2); if (所.名 === 'クラウドワークス' || !L.length) v.生 = 荷の見本(h); } } catch (e) { v.わけ = 短(e && e.message || e, 120); } 様子.push(v); } return { 所, 断, 物: 物.filter((x, i, L) => x.開 && L.findIndex(y => y.id === x.id) === i) }; }));
-  一覧々.forEach(({ 所, 断, 物 }) => { 物.forEach(x => { x.元 = 所.名; x.型 = 所.型; x.福祉 = 福祉らしい.test(x.題 + (x.文 || '')); x.見込 = (得意らしい.test(x.題) ? 3 : 得意らしい.test(x.文 || '') ? 1 : 0) + (x.福祉 ? 1 : 0) + 応募の点(x.応募) / 10 - (合わない.test(x.題) ? 3 : 0); }); if (断 === false) 候[所.型].push(...物); else 表.push(...物); });
+  const 一覧々 = await Promise.all(場所々.map(async 所 => { const 断 = await 読.決まり(new URL(所.頁[0]).origin).then(k => k.断, () => null), 物 = []; for (const u of 所.頁) { const v = { 所: 所.名 + '・' + 所.型, 頁: u.replace(/^https:\/\/[^/]+/, '').slice(0, 60) }; try { const h = await 読.読む(u), L = 所.読む(h); v.字 = h.length; v.件 = L.length; v.募集中 = L.filter(x => x.開).length; 物.push(...L); if (見本) { v.頭 = L.slice(0, 2); if (!L.length) v.生 = 荷の見本(h); } } catch (e) { v.わけ = 短(e && e.message || e, 120); } 様子.push(v); } return { 所, 断, 物: 物.filter((x, i, L) => x.開 && L.findIndex(y => y.id === x.id) === i) }; }));
+  一覧々.forEach(({ 所, 断, 物 }) => { 物.forEach(x => { x.元 = 所.名; x.型 = 所.型; x.福祉 = 福祉らしい.test(x.題 + (x.文 || '')); x.見込 = (得意らしい.test(x.題) ? 3 : 得意らしい.test(x.文 || '') ? 1 : 0) + (x.福祉 ? 1 : 0) + 応募の点(x.応募) / 12 - (合わない.test(x.題) ? 3 : 0) - (本職らしい.test(x.題) ? 3 : 本職らしい.test(x.文 || '') ? 2 : 0) + (x.高 ? (x.高 <= 300000 ? 1 : x.高 >= 500000 ? -2 : 0) : 0); }); if (断 === false) 候[所.型].push(...物); else 表.push(...物); });
   // AI の学びを断っている所: 門が言葉と応募の数で並べた表だけ（選ぶのは 番）
-  const 表々 = 表.filter(x => x.見込 >= 1).sort((a, b) => b.見込 - a.見込).slice(0, 14).map(x => ({ 題: x.題, 元: x.元, 住所: x.住所, 予算: x.予算, 応募: x.応募 == null ? '不明' : x.応募, 締切: x.締切, 掲載: x.掲載, 福祉: x.福祉 || undefined, 抜き: 短(連絡先を消す(x.文), 160) }));
+  const 表の = 表.filter(x => x.見込 >= 1).sort((a, b) => b.見込 - a.見込).slice(0, 14), 本々 = await Promise.all(表の.slice(0, 6).map(async x => { try { const h = await 読.読む(x.住所), t = 荷の本文(h); if (見本 && !t) 様子.push({ 所: x.元 + '・頁', 生: 荷の見本(h) }); return 短(連絡先を消す(t), 900); } catch (e) { return ''; } })); // 上の6つは 募集の文も抜いておく（番が重い頁を開かなくて済むように）
+  const 表々 = 表の.map((x, i) => ({ 題: x.題, 元: x.元, 住所: x.住所, 予算: x.予算, 応募: x.応募 == null ? '不明' : x.応募, 締切: x.締切, 掲載: x.掲載, 福祉: x.福祉 || undefined, 抜き: 本々[i] || 短(連絡先を消す(x.文), 160) }));
   // 外の係に渡してよい所: 題で選ぶ → 頁を開く → 点
   const 並 = L => L.slice().sort((a, b) => b.見込 - a.見込).slice(0, 40), 題々 = [...並(候.納品), ...並(候.時給)]; let 選んだ = [], 外 = '';
   if (題々.length) {
@@ -97,8 +99,12 @@ async function 案件を集める(env, 読, 数, 見本) {
   return { 案件: 出, 表: 表々, 開けなかった: 選んだ.filter(x => x.わけ || x.終).map(x => ({ 題: x.題, わけ: x.わけ || '募集が終わっていた' })), 候補の数: { 納品: 候.納品.length, 時給: 候.時給.length, 表: 表.length }, 外の係のわけ: 外 || undefined, 様子 };
 }
 export function 案件の中身(t) { // 頁の字から 募集の文だけ。応募した人・募集した人・質問の段は入れない
-  const 始 = /\n(?:募集内容|仕事内容|業務内容|依頼内容|仕事の概要)\n/.exec(t), 頭 = 始 ? 始.index : 0, 残 = t.slice(頭 + (始 ? 始[0].length : 0)), 終 = /\n(?:募集内容の追記|添付ファイル|応募者一覧|募集者情報|クライアント情報|募集内容についての質問|この募集内容に似ている仕事|似ている(?:仕事|案件)|会社情報|企業情報)/.exec(残);
+  const 始 = /(?:^|\n)(?:募集内容|仕事内容|業務内容|依頼内容|仕事の概要)\n/.exec(t), 頭 = 始 ? 始.index : 0, 残 = t.slice(頭 + (始 ? 始[0].length : 0)), 終 = /\n(?:募集内容の追記|添付ファイル|応募者一覧|募集者情報|クライアント情報|募集内容についての質問|この募集内容に似ている仕事|似ている(?:仕事|案件)|会社情報|企業情報)/.exec(残);
   return { 文: (終 ? 残.slice(0, 終.index) : 残).slice(0, 3000), 条: 短(始 ? t.slice(Math.max(0, 頭 - 700), 頭) : '', 500) };
+}
+export function 荷の本文(h) { // 頁の中の荷から 募集の文（いちばん長い description）。無ければ 頁の字の「仕事の詳細」から
+  let 長 = ''; for (const m of String(h || '').matchAll(/\bdata(?:-[a-z-]+)?="(\{[^"]{300,})"/g)) { try { const 歩く = (v, 深) => { if (!v || typeof v !== 'object' || 深 > 7) return; for (const k of Object.keys(v)) { if (/^description$/.test(k) && typeof v[k] === 'string' && v[k].length > 長.length) 長 = v[k]; else 歩く(v[k], 深 + 1); } }; 歩く(JSON.parse(字に(m[1])), 0); } catch (e) { } }
+  if (長.length > 60) return 長; const t = 字だけ(h), 始 = /(?:^|\n)(?:仕事の詳細|依頼の詳細|仕事内容|依頼概要)\n/.exec(t); if (!始) return ''; const 残 = t.slice(始.index + 始[0].length), 終 = /\n(?:この仕事に(?:似|関連|興味)|クライアント情報|クライアントの情報|応募状況|注意事項|関連する仕事|気になる)/.exec(残); return (終 ? 残.slice(0, 終.index) : 残).slice(0, 2500);
 }
 function 荷の見本(h) { const a = [...String(h).matchAll(/\bdata(?:-[a-z-]+)?="(\{[^"]{300,})"/g)].map(m => 字に(m[1]).slice(0, 2500)); return a.length ? a.slice(0, 2) : 字だけ(h).slice(0, 2500); }
 // ---------- 裏の掲示板のニュース: 会社や媒体が「読んでもらうために配っている一覧（RSS・Atom）」の字だけ。記事の頁は開かない
@@ -123,7 +129,7 @@ async function ニュースを集める(env, 読, 数, 使った, 今, 見本) {
 // ---------- 時計
 export const 仕事々 = { 案件: { 紙: 'anken', 形: '案件1', から: 7 * 60 + 35 }, ニュース: { 紙: 'news', 形: '外の話1', から: 7 * 60 + 50 } };
 const 終わり = 8 * 60 + 55;
-export const 試しの番 = { 名: 't1', まで: Date.parse('2026-12-26T03:00:00+09:00') }; // 作ったばかりの時に 本物の頁で1回だけ流す（紙の名の後ろに付く）。過ぎたら何もしない
+export const 試しの番 = { 名: 't2', まで: Date.parse('2026-12-26T03:00:00+09:00') }; // 作ったばかりの時に 本物の頁で1回だけ流す（紙の名の後ろに付く）。過ぎたら何もしない
 export const 集める時か = 今 => { const m = new Date(今 + 日本), n = m.getUTCHours() * 60 + m.getUTCMinutes(); return n >= 7 * 60 + 35 && n <= 終わり || 今 < 試しの番.まで; }; // 倉を起こすのは この間だけ
 // 倉 = { 読む(), 書く(値) }、置く(名, 物)
 export async function 集めの時計(env, 倉, 置く, 今) {
