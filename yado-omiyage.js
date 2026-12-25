@@ -85,3 +85,9 @@ export async function お土産の口(d, env, 倉, 今) {
   結.forEach(r => { const y = w.日々[日][r.x.名] = Object.assign({ 回: 1, 時: 今 }, w.日々[日][r.x.名]); if (r.品) { y.品 = 出.品[r.x.名] = r.品; delete y.わけ; w.使った = [r.品.元.先].concat(w.使った).slice(0, 60); } else { y.わけ = r.わけ; if (y.回 >= 3) 出.わけ[r.x.名] = r.わけ; else 出.まだ.push(r.x.名); } });
   await 倉.書く(w); return 出;
 }
+// 毎朝の見まわりに出す数だけ（題も中身も出さない）。予定 = 宿が開いていて 門へ頼んだ子の数・届いた = 品になった数。続けて = きのうも おとといも、頼んだのに1つも届いていない
+export function お土産の数(v, 今) {
+  const 日々 = v && v.日々 && typeof v.日々 === 'object' ? v.日々 : {}, 名 = n => new Date(今 + 9 * 36e5 - n * 864e5).toISOString().slice(0, 10);
+  const 数 = n => { const 列 = Object.values(日々[名(n)] || {}).filter(y => y && typeof y === 'object'), 無 = 列.filter(y => !y.品); return { 日: 名(n), 予定: 列.length, 届いた: 列.length - 無.length, わけ: [...new Set(無.map(y => 短(y.わけ || '途中で止まった', 80)))].slice(0, 4) }; };
+  const 昨 = 数(1), 前 = 数(2), 空 = x => x.予定 > 0 && !x.届いた; return Object.assign(昨, { 続けて: 空(昨) && 空(前) });
+}

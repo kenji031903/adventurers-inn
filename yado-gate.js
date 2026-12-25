@@ -24,7 +24,7 @@ import { 米の口, 米の時計, 日の口, 日の時計, 株をまとめて } 
 import { 株の口, 株の帳, 株の時計 } from './yado-kabu.js'; // 12-23 株の「動いた理由」（/_kabu と 5分ごとの時計）。中身は yado-kabu.js だけが知っている
 import { 秘密の口, 秘密の帳, 少しずつ移す } from './yado-himitsu.js'; // 12-23 秘密の部屋の音・絵・動画の倉（/_himitsu）。中身は yado-himitsu.js だけが知っている
 import { 保存の口, 保存の帳, 保存の道か, 置く間 } from './yado-hozon.js'; // 12-23 絵と動画を端末に保存（今の小窓のための、2時間だけの預かり所。/_hozon）。中身は yado-hozon.js だけが知っている
-import { お土産の口 } from './yado-omiyage.js'; // 12-25 出かけた子のお土産（/_omiyage）
+import { お土産の口, お土産の数 } from './yado-omiyage.js'; // 12-25 出かけた子のお土産（/_omiyage）
 import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示板の外の話（1日1回）。中身は yado-yosoita.js だけが知っている
 import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い話を消す } from './yado-hikae.js'; // 12-24 チャットの古い話を 消す前に 月ごとにドライブへ。中身は yado-hikae.js だけが知っている
 import { 見る時, 日曜の時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名 } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
@@ -396,12 +396,12 @@ export class YadoKura extends DurableObject {
   見まわる物() {
     const 今 = Date.now(), 時 = 見る時(今), 日 = 日の名(今), x = this.今日を読む(); if (!時 || x.不明 || x.見済 === 日) return null;
     const もう = x.見回 && x.見回[0] === 日 ? x.見回[1] : 0; if (もう >= 4) return null; x.見回 = [日, もう + 1]; this.今日をしまう();
-    this.種('数'); let 前の札 = null; try { 前の札 = JSON.parse(this.tomo_yomu(['見まわり'])['見まわり'].値); } catch (e) { } this.種('数');
+    this.種('数'); let 前の札 = null, 共 = {}, 土産 = null; try { 共 = this.tomo_yomu(['見まわり', 'お土産']); 前の札 = JSON.parse(共['見まわり'].値); } catch (e) { } try { 土産 = 共['お土産'] ? お土産の数(JSON.parse(共['お土産'].値), 今) : null; } catch (e) { } this.種('数');
     if (時 === '昼' && 前の札 && 前の札.日 === 日) { x.見済 = 日; this.今日をしまう(); return null; } // けさ もう見ている
     const 表 = {}; for (const n of ['hanashi', 'tegami', 'shina', 'kotae']) try { 表[n] = this.sql.exec('SELECT COUNT(*) AS n FROM ' + n).one().n; } catch (e) { }
     let 大 = null, 昨 = null; try { 大 = Math.round(this.生.databaseSize / 1048576); } catch (e) { } try { const r = this.生.exec('SELECT v FROM kyou WHERE hi = ?', 枠の日(今 - 864e5)).toArray()[0]; 昨 = r ? JSON.parse(r.v) : null; } catch (e) { }
     const 遅 = 時 === '昼' && 前の札 ? '枠が戻ってから見た（倉か時計が止まっていた）' : ''; // はじめて動く日は 遅れに数えない
-    return { 時, 朝: 時 === '朝', 遅れた: 遅, 今日: 時 === '昼' && 昨 ? 昨 : x, つまずき: [].concat((昨 && 昨.つま) || [], x.つま || []), 表, 大きさMB: 大 };
+    return { 時, 朝: 時 === '朝', 遅れた: 遅, 今日: 時 === '昼' && 昨 ? 昨 : x, つまずき: [].concat((昨 && 昨.つま) || [], x.つま || []), 表, 大きさMB: 大, お土産: 土産 };
   }
   見まわった(札) { try { this.tomo_yomu([]); this.種('数'); this.sql.exec('INSERT INTO tomo (k, v, jikan, t) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, jikan = excluded.jikan, t = excluded.t', '見まわり', JSON.stringify(札), 札.時, 札.時); } catch (e) { } const x = this.今日を読む(); x.見済 = 札.日; this.今日をしまう(); }
   tsumazuki(d) { const x = this.今日を読む(); if (x.不明) return false; const 後 = つまずきを足す(x.つま, d); if (JSON.stringify(後) === JSON.stringify(x.つま || [])) return false; x.つま = 後; this.今日をしまう(); return true; }
