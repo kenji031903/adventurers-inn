@@ -37,4 +37,5 @@ say "  字 $(atai "[].map.call(document.querySelectorAll('textarea'),function(e)
 adb shell input keyevent KEYCODE_BACK; sleep 2; say "  しまった: 欄 $(ran) | キーボード $(kb)"; adb shell input tap $(ran | cut -d' ' -f1,2); sleep 2.5; say "  もう一度: 欄 $(ran) | キーボード $(kb)"
 adb shell input keyevent KEYCODE_BACK; sleep 1.5; adb shell input keyevent KEYCODE_BACK; sleep 2.5
 utsu; hiraku 5_打ったあとでまた; adb shell input tap $(ran | cut -d' ' -f1,2); sleep 2.5; say "  打つ: 欄 $(ran) | キーボード $(kb)"
+adb shell input keyevent KEYCODE_BACK; sleep 1.5; adb shell input keyevent KEYCODE_BACK; sleep 2.5; for k in 6 7 8 9; do utsu; hiraku ${k}_部屋でまた; adb shell input keyevent KEYCODE_BACK; sleep 2.5; done
 adb logcat -d | grep -cE 'FATAL EXCEPTION' | sed 's/^/落ちた数 /' >> $T; rm -f chat-koe/utsu.html; true

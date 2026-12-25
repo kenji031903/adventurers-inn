@@ -560,12 +560,13 @@ public final class FloatService extends Service {
                 if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP && panelOpen && !fullMode) { backPressed(); return true; }
                 return super.dispatchKeyEvent(e);
             }
+            @Override public boolean dispatchTouchEvent(MotionEvent e) { if (otherKb && e.getActionMasked() == MotionEvent.ACTION_DOWN) ownKb("touch"); return super.dispatchTouchEvent(e); }
             // 12-21: 字の長押し（コピー・貼り付け）の帯は、浮いている窓では自分で出す
             @Override public android.view.ActionMode startActionModeForChild(View child, android.view.ActionMode.Callback cb, int type) { return SelectBar.start(this, child, cb); }
             @Override public android.view.ActionMode startActionModeForChild(View child, android.view.ActionMode.Callback cb) { return SelectBar.start(this, child, cb); }
         };
         webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        aboveKeyboard(webBox, () -> panelOpen && !otherKb);
+        aboveKeyboard(webBox, () -> { if (otherKb) { main.removeCallbacks(otherKbCheck); main.postDelayed(otherKbCheck, 1500); } return panelOpen && !otherKb; });
         webLp = overlayLp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         webLp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN; // 出した瞬間は、よそのアプリのキーボードをしまう
         setPanelFlags(false);
@@ -590,25 +591,15 @@ public final class FloatService extends Service {
 
     // ---------- v3.6 よそのアプリのキーボードを出したまま開いた時（12-25 けんじ「前と同じようなバグが出てるかも。キーボードを出したままだとこうなるんだろうね」）
     //   窓を出すと、よそのキーボードが閉じはじめる。その閉じかけの高さが こちらへ届き、頁を一瞬その上までちぢめていた（下に元のアプリが見え、宿の灯も跳ねる）。
-    //   出してから、よそのキーボードが消えるまでは、キーボードの高さを受けとらない。宿の欄に字を打ち始めた時は、すぐ受けとる
+    //   宿のキーボードは、宿の中をさわってからでないと出ない。だから 出してから 最初にさわるまでに届いた高さは、よそのものとして受けとらない（時間で切ると、遅いスマホで もれる）。
+    //   さわらなくても 1.5秒 出たままなら 宿のものなので、受けとる（打つ欄を隠さないための控え）
     private boolean otherKb;
-    private int otherKbLeft;
-    private final Runnable otherKbCheck = this::checkOtherKb;
-    private void shutOtherKb() {
-        if (Build.VERSION.SDK_INT < 30) return;
-        otherKb = true; otherKbLeft = 12; webBox.setPadding(0, 0, 0, 0);
-        main.removeCallbacks(otherKbCheck); main.postDelayed(otherKbCheck, 500);
-    }
-    private void checkOtherKb() {
-        if (!otherKb) return;
-        android.view.WindowInsets in = webBox.getRootWindowInsets();
-        boolean up = in != null && in.isVisible(android.view.WindowInsets.Type.ime());
-        android.view.inputmethod.InputMethodManager imm = getSystemService(android.view.inputmethod.InputMethodManager.class);
-        boolean mine = imm != null && imm.isActive(web) && imm.isAcceptingText(); // 宿の欄が打てる所になっている
-        if (panelOpen && up && !mine && --otherKbLeft > 0) { main.postDelayed(otherKbCheck, 150); return; }
-        otherKb = false; Log.i(TAG, "KOMADO_OTHERKB off up=" + up + " mine=" + mine + " left=" + otherKbLeft);
-        webBox.requestApplyInsets();
-    }
+    private final Runnable otherKbCheck = () -> {
+        android.view.WindowInsets in = Build.VERSION.SDK_INT >= 30 ? webBox.getRootWindowInsets() : null;
+        if (otherKb && panelOpen && in != null && in.isVisible(android.view.WindowInsets.Type.ime())) ownKb("stay");
+    };
+    private void shutOtherKb() { otherKb = true; main.removeCallbacks(otherKbCheck); webBox.setPadding(0, 0, 0, 0); }
+    private void ownKb(String why) { otherKb = false; main.removeCallbacks(otherKbCheck); Log.i(TAG, "KOMADO_OTHERKB off " + why); webBox.requestApplyInsets(); }
 
     static boolean insideHost(String h) {
         String inn = Uri.parse(BuildConfig.INN_URL).getHost();
