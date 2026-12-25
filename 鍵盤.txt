@@ -1,0 +1,41 @@
+Android 14 画面 1080 x 2400 細かさ 420 版 versionName=3.5
+灯 1038 1056
+== 0_キーボードなし | 押す前のキーボード false
+  高さ/灯: 891/373 891/372 | 列の下まで - | キーボード false
+  KOMADO_OPEN_MS 105 what=話す js="ok";
+== 1_出したまま | 押す前のキーボード true
+  高さ/灯: 891/372 578/372 891/372 | 列の下まで - | キーボード false
+  KOMADO_OPEN_MS 202 what=話す js="ok";KOMADO_IME 820;KOMADO_IME 0;
+== 2_出したまま | 押す前のキーボード true
+  高さ/灯: 891/372 578/372 891/372 | 列の下まで - | キーボード false
+  KOMADO_OPEN_MS 120 what=話す js="ok";KOMADO_IME 820;KOMADO_IME 0;
+== 3_出したまま | 押す前のキーボード true
+  高さ/灯: 891/372 578/372 891/372 | 列の下まで - | キーボード false
+  KOMADO_OPEN_MS 163 what=話す js="ok";KOMADO_IME 820;KOMADO_IME 0;
+== 部屋の中で開く
+== 4_部屋で | 押す前のキーボード true
+  高さ/灯: 891/372 578/372 891/372 | 列の下まで 0 | キーボード false
+  KOMADO_OPEN_MS 164 what=話す js="ok";KOMADO_IME 820;KOMADO_IME 0;
+== 中で打つ
+  開いてすぐ: 欄 427 2124 下 2187 頁 2339 | キーボード false
+  欄 427 1303 下 1366 頁 1517 | キーボード true
+  字 abc
+  しまった: 欄 427 2124 下 2187 頁 2339 | キーボード false
+  もう一度: 欄 427 1303 下 1366 頁 1517 | キーボード true
+== 5_打ったあとでまた | 押す前のキーボード true
+  高さ/灯: 891/372 578/372 891/372 | 列の下まで 0 | キーボード false
+  KOMADO_OPEN_MS 68 what=話す js="ok";KOMADO_IME 820;KOMADO_IME 0;
+  打つ: 欄 427 1303 下 1366 頁 1517 | キーボード true
+== 6_部屋でまた | 押す前のキーボード true
+  高さ/灯: 891/372 578/372 891/372 | 列の下まで 0 | キーボード false
+  KOMADO_OPEN_MS 88 what=話す js="ok";KOMADO_IME 820;KOMADO_IME 0;
+== 7_部屋でまた | 押す前のキーボード true
+  高さ/灯: 891/372 578/372 891/372 | 列の下まで 0 | キーボード false
+  KOMADO_OPEN_MS 225 what=話す js="ok";KOMADO_IME 820;KOMADO_IME 0;
+== 8_部屋でまた | 押す前のキーボード true
+  高さ/灯: 891/372 578/372 891/372 | 列の下まで 0 | キーボード false
+  KOMADO_OPEN_MS 148 what=話す js="ok";KOMADO_IME 820;KOMADO_IME 0;
+== 9_部屋でまた | 押す前のキーボード true
+  高さ/灯: 891/372 578/372 891/372 | 列の下まで 0 | キーボード false
+  KOMADO_OPEN_MS 203 what=話す js="ok";KOMADO_IME 820;KOMADO_IME 0;
+落ちた数 0
