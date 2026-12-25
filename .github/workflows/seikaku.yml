@@ -1,0 +1,20 @@
+# キャラクタープレビューの画面の試し（12-25・枝 seikaku-tameshi だけ。main には入れない）。写しは枝 seikaku-kekka へ
+name: キャラクタープレビューの試し
+on: { push: { branches: [seikaku-tameshi] } }
+permissions: { contents: write }
+concurrency: { group: seikaku, cancel-in-progress: true }
+jobs:
+  miru:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: bash mimawari/youi.sh 全部
+        timeout-minutes: 12
+      - run: |
+          mkdir -p "$RUNNER_TEMP/k"
+          for h in スマホ 小窓 パソコン; do HABA=$h timeout 280 node chat-koe/試し/キャラクタープレビューの試し.js "$RUNNER_TEMP/k" > "$RUNNER_TEMP/k/$h.txt" 2>&1 & done; wait
+          node chat-koe/試し/開くかの試し.js > "$RUNNER_TEMP/k/開くか.txt" 2>&1 || true
+          cd "$RUNNER_TEMP/k" && git init -q -b seikaku-kekka . && git config user.name yado-mimawari && git config user.email yado-mimawari@users.noreply.github.com && git add -A && git commit -qm "試し ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" seikaku-kekka
