@@ -98,7 +98,7 @@
 
   // ---- そろえた決まり: 同じ形ぜんぶの見た目を、いちばん後ろの style の1か所に書く（1行が1つの形）
   var 決まりの頭 = '/* 作業場でそろえた決まり */';
-  function 形の場(R) { for (var i = R.要.length - 1; i >= 0; i--) if (R.要[i].名 === 'style') return R.要[i]; return null; }
+  function 形の場(R) { function 塊中(i) { for (var p = i; p >= 0; p = R.要[p].親) if (R.要[p].属.some(function (a) { return a.名 === 'data-塊'; })) return true; return false; } for (var i = R.要.length - 1; i >= 0; i--) if (R.要[i].名 === 'style' && !塊中(i)) return R.要[i]; return null; } // 塊の中の style には書かない（同じ形は、ほかの塊にもいる）
   function 決まり々(h, R) { var x = 形の場(R), 出 = []; if (!x) return 出; var 中 = h.slice(x.開終, x.内終), p = 中.indexOf(決まりの頭); if (p < 0) return 出; 中.slice(p + 決まりの頭.length).replace(/([^{}\n]+)\{([^{}]*)\}/g, function (m, s, d) { 出.push({ 選: s.trim(), 決: 芯.決めを割る(d) }); return m; }); return 出; }
   function 素(s) { return s.replace(/:not\(#_\)/g, '').replace(/(\.[\w-]+)(\1)+/g, '$1').trim(); }
   function 決まりの今(h, R, 選び) { var o = {}; 決まり々(h, R).forEach(function (r) { if (素(r.選) === 選び) r.決.forEach(function (y) { o[y[0]] = y[1]; }); }); return o; }
