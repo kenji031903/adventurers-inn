@@ -2402,6 +2402,13 @@ html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-
 .od-肉 .od-題{font-size:15px}
 .od-つづき{margin:8px 0 0;padding:8px 0;min-height:40px;border:0;background:none;color:inherit;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 .od-帯{display:flex;flex-wrap:wrap;gap:8px}
+/* ニュースの束: みんなの一言 */
+.od-束 .od-種{overflow-wrap:anywhere}
+.od-返{list-style:none;margin:10px 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
+.od-返の行{display:flex;gap:8px;align-items:flex-start}
+.od-返の行[data-主]{padding-bottom:8px;border-bottom:1px dashed var(--枠)}
+.od-返の言{flex:1;min-width:0;line-height:1.55;overflow-wrap:anywhere}
+.od-返の名{display:block;font-size:12px;font-weight:400;color:var(--薄い文字)}
 .od-様子{padding:10px 14px;border-radius:12px;background:var(--面);border:1px solid var(--枠)}
 .od-外{display:flex;gap:10px;align-items:center}
 .od-今{margin:0;line-height:1.6}
