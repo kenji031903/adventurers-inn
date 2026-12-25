@@ -560,14 +560,15 @@ public final class FloatService extends Service {
                 if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP && panelOpen && !fullMode) { backPressed(); return true; }
                 return super.dispatchKeyEvent(e);
             }
+            @Override public boolean dispatchTouchEvent(MotionEvent e) { if (otherKb && e.getActionMasked() == MotionEvent.ACTION_DOWN) ownKb("touch"); return super.dispatchTouchEvent(e); }
             // 12-21: 字の長押し（コピー・貼り付け）の帯は、浮いている窓では自分で出す
             @Override public android.view.ActionMode startActionModeForChild(View child, android.view.ActionMode.Callback cb, int type) { return SelectBar.start(this, child, cb); }
             @Override public android.view.ActionMode startActionModeForChild(View child, android.view.ActionMode.Callback cb) { return SelectBar.start(this, child, cb); }
         };
         webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        aboveKeyboard(webBox, () -> panelOpen);
+        aboveKeyboard(webBox, () -> { if (otherKb) { main.removeCallbacks(otherKbCheck); main.postDelayed(otherKbCheck, 1500); } return panelOpen && !otherKb; });
         webLp = overlayLp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        webLp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+        webLp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN; // 出した瞬間は、よそのアプリのキーボードをしまう
         setPanelFlags(false);
         wm.addView(webBox, webLp);
         // 窓の大きさ（状態バー・下のボタンを除いた所）が分かったら、ランタンをその高さの割合の所へ置き直す
@@ -587,6 +588,18 @@ public final class FloatService extends Service {
             return new android.view.WindowInsets.Builder(in).setInsets(k, android.graphics.Insets.NONE).setVisible(k, false).build();
         });
     }
+
+    // ---------- v3.6 よそのアプリのキーボードを出したまま開いた時（12-25 けんじ「前と同じようなバグが出てるかも。キーボードを出したままだとこうなるんだろうね」）
+    //   窓を出すと、よそのキーボードが閉じはじめる。その閉じかけの高さが こちらへ届き、頁を一瞬その上までちぢめていた（下に元のアプリが見え、宿の灯も跳ねる）。
+    //   宿のキーボードは、宿の中をさわってからでないと出ない。だから 出してから 最初にさわるまでに届いた高さは、よそのものとして受けとらない（時間で切ると、遅いスマホで もれる）。
+    //   さわらなくても 1.5秒 出たままなら 宿のものなので、受けとる（打つ欄を隠さないための控え）
+    private boolean otherKb;
+    private final Runnable otherKbCheck = () -> {
+        android.view.WindowInsets in = Build.VERSION.SDK_INT >= 30 ? webBox.getRootWindowInsets() : null;
+        if (otherKb && panelOpen && in != null && in.isVisible(android.view.WindowInsets.Type.ime())) ownKb("stay");
+    };
+    private void shutOtherKb() { otherKb = true; main.removeCallbacks(otherKbCheck); webBox.setPadding(0, 0, 0, 0); }
+    private void ownKb(String why) { otherKb = false; main.removeCallbacks(otherKbCheck); Log.i(TAG, "KOMADO_OTHERKB off " + why); webBox.requestApplyInsets(); }
 
     static boolean insideHost(String h) {
         String inn = Uri.parse(BuildConfig.INN_URL).getHost();
@@ -906,13 +919,14 @@ public final class FloatService extends Service {
         panelOpen = true;
         showFloats(false); // 灯を先に消す（同じ絵の中で窓が出る）。メニューのときはマスコットはそのまま（メニューの後ろならよける）
         if ("メニュー".equals(panelKind) && prefs.mascotShown()) { if (menuBottom > menuTop) dodgeMenu(menuTop, menuBottom); else if (openMenu && lastBottom > lastTop && lastW == areaW()) dodgeMenu(lastTop, lastBottom); }
+        shutOtherKb();
         setPanelFlags(true); wm.updateViewLayout(webBox, webLp);
         webBox.requestFocus(); webBox.requestApplyInsets();
     }
 
     void closePanel() {
         if (!panelOpen || fullMode) return;
-        panelOpen = false; picking = false;
+        panelOpen = false; picking = false; otherKb = false;
         undodge(); menuTop = menuBottom = -1; webBox.setPadding(0, 0, 0, 0);
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(true);
@@ -995,7 +1009,7 @@ public final class FloatService extends Service {
         picking = false;
         Log.i(TAG, "KOMADO_PICK end " + why + " panel=" + panelOpen);
         if (fullMode) return;
-        if (panelOpen) { showFloats(false); setPanelFlags(true); wm.updateViewLayout(webBox, webLp); webBox.requestFocus(); }
+        if (panelOpen) { showFloats(false); shutOtherKb(); setPanelFlags(true); wm.updateViewLayout(webBox, webLp); webBox.requestFocus(); }
         else showFloats(true);
     }
 
