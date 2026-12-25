@@ -72,7 +72,7 @@
   // ---- 面: ⋯ から呼ぶ3つ。借 = {道具, 今(){品, 文, R, 番}, 呼ぶ, 根, 棚の道, 塊本(), 足した(名), 入れかえる, 知, 幕, 絵の名々(), 印}
   function 面(借) {
     var 道具 = 借.道具, 中 = false;
-    function 絵を字に(品, n) { return 借.呼ぶ('書庫の絵', { 根: 借.根, 道: 借.棚の道((品.絵棚 || []).concat(n.split('/'))) }, { ms: 90000 }).then(function (r) { return typeof r.b64 === 'string' ? 'data:' + (r.型 || r.mime || 'image/webp') + ';base64,' + r.b64 : ''; }); }
+    function 絵を字に(品, n) { if (借.絵を読む) return 借.絵を読む(品, n).then(function (b) { if (!b) return ''; return new Promise(function (ok, ng) { var f = new FileReader(); f.onload = function () { ok(String(f.result)); }; f.onerror = ng; f.readAsDataURL(b); }); }); return 借.呼ぶ('書庫の絵', { 根: 借.根, 道: 借.棚の道((品.絵棚 || []).concat(n.split('/'))) }, { ms: 90000 }).then(function (r) { return typeof r.b64 === 'string' ? 'data:' + (r.型 || r.mime || 'image/webp') + ';base64,' + r.b64 : ''; }); }
     function 外を読む(u, 物) { return fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { if (!r.ok) throw r; return 物 ? r.blob().then(function (b) { return new Promise(function (ok, ng) { var f = new FileReader(); f.onload = function () { ok({ b64: String(f.result).split(',')[1] }); }; f.onerror = ng; f.readAsDataURL(b); }); }) : r.text().then(function (t) { return { 字: t }; }); }); }
     // 渡す前に、外へつながらない枠で1回開いてみる。{誤, 外}
     function ためす(h) {
