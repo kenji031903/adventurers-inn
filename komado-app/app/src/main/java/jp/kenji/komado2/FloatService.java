@@ -565,9 +565,9 @@ public final class FloatService extends Service {
             @Override public android.view.ActionMode startActionModeForChild(View child, android.view.ActionMode.Callback cb) { return SelectBar.start(this, child, cb); }
         };
         webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        aboveKeyboard(webBox, () -> panelOpen);
+        aboveKeyboard(webBox, () -> panelOpen && !otherKb);
         webLp = overlayLp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        webLp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+        webLp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN; // 出した瞬間は、よそのアプリのキーボードをしまう
         setPanelFlags(false);
         wm.addView(webBox, webLp);
         // 窓の大きさ（状態バー・下のボタンを除いた所）が分かったら、ランタンをその高さの割合の所へ置き直す
@@ -586,6 +586,28 @@ public final class FloatService extends Service {
             if (v.getPaddingBottom() != b) { v.setPadding(0, 0, 0, b); Log.i(TAG, "KOMADO_IME " + b); }
             return new android.view.WindowInsets.Builder(in).setInsets(k, android.graphics.Insets.NONE).setVisible(k, false).build();
         });
+    }
+
+    // ---------- v3.6 よそのアプリのキーボードを出したまま開いた時（12-25 けんじ「前と同じようなバグが出てるかも。キーボードを出したままだとこうなるんだろうね」）
+    //   窓を出すと、よそのキーボードが閉じはじめる。その閉じかけの高さが こちらへ届き、頁を一瞬その上までちぢめていた（下に元のアプリが見え、宿の灯も跳ねる）。
+    //   出してから、よそのキーボードが消えるまでは、キーボードの高さを受けとらない。宿の欄に字を打ち始めた時は、すぐ受けとる
+    private boolean otherKb;
+    private int otherKbLeft;
+    private final Runnable otherKbCheck = this::checkOtherKb;
+    private void shutOtherKb() {
+        if (Build.VERSION.SDK_INT < 30) return;
+        otherKb = true; otherKbLeft = 12; webBox.setPadding(0, 0, 0, 0);
+        main.removeCallbacks(otherKbCheck); main.postDelayed(otherKbCheck, 500);
+    }
+    private void checkOtherKb() {
+        if (!otherKb) return;
+        android.view.WindowInsets in = webBox.getRootWindowInsets();
+        boolean up = in != null && in.isVisible(android.view.WindowInsets.Type.ime());
+        android.view.inputmethod.InputMethodManager imm = getSystemService(android.view.inputmethod.InputMethodManager.class);
+        boolean mine = imm != null && imm.isActive(web) && imm.isAcceptingText(); // 宿の欄が打てる所になっている
+        if (panelOpen && up && !mine && --otherKbLeft > 0) { main.postDelayed(otherKbCheck, 150); return; }
+        otherKb = false; Log.i(TAG, "KOMADO_OTHERKB off up=" + up + " mine=" + mine + " left=" + otherKbLeft);
+        webBox.requestApplyInsets();
     }
 
     static boolean insideHost(String h) {
@@ -906,13 +928,14 @@ public final class FloatService extends Service {
         panelOpen = true;
         showFloats(false); // 灯を先に消す（同じ絵の中で窓が出る）。メニューのときはマスコットはそのまま（メニューの後ろならよける）
         if ("メニュー".equals(panelKind) && prefs.mascotShown()) { if (menuBottom > menuTop) dodgeMenu(menuTop, menuBottom); else if (openMenu && lastBottom > lastTop && lastW == areaW()) dodgeMenu(lastTop, lastBottom); }
+        shutOtherKb();
         setPanelFlags(true); wm.updateViewLayout(webBox, webLp);
         webBox.requestFocus(); webBox.requestApplyInsets();
     }
 
     void closePanel() {
         if (!panelOpen || fullMode) return;
-        panelOpen = false; picking = false;
+        panelOpen = false; picking = false; otherKb = false;
         undodge(); menuTop = menuBottom = -1; webBox.setPadding(0, 0, 0, 0);
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(true);
@@ -995,7 +1018,7 @@ public final class FloatService extends Service {
         picking = false;
         Log.i(TAG, "KOMADO_PICK end " + why + " panel=" + panelOpen);
         if (fullMode) return;
-        if (panelOpen) { showFloats(false); setPanelFlags(true); wm.updateViewLayout(webBox, webLp); webBox.requestFocus(); }
+        if (panelOpen) { showFloats(false); shutOtherKb(); setPanelFlags(true); wm.updateViewLayout(webBox, webLp); webBox.requestFocus(); }
         else showFloats(true);
     }
 

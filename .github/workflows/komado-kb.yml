@@ -1,0 +1,49 @@
+# よそのアプリのキーボードを出したまま開く試し（12-25 セツナ）。mae＝v3.5（直す前） / ima＝今の版。結果は komado-kb-<ban> 枝
+name: 小窓のキーボードの試し
+on:
+  push:
+    branches: [main, kb-tameshi]
+    paths: ['.github/workflows/komado-kb.yml', '.github/kb-test.sh']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: komado-kb, cancel-in-progress: true }
+jobs:
+  ichi:
+    strategy: { fail-fast: false, matrix: { include: [ { ban: mae, api: 34 }, { ban: ima, api: 34 }, { ban: ima35, api: 35 } ] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: matrix.ban == 'mae'
+        run: git checkout 7864dc9 -- komado-app chat-koe
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: 組み立て
+        working-directory: komado-app
+        run: |
+          gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line
+          mkdir -p ../out && cp app/build/outputs/apk/debug/*.apk ../out/komado2-debug-mihon.apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: エミュレータで試す
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: timeout 900 bash .github/kb-test.sh || true
+      - name: 枝に置く
+        if: always()
+        run: |
+          cd out && git init -q -b komado-kb-${{ matrix.ban }} . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          rm -f *.apk; echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > 元.txt
+          git add -A && git commit -qm "小窓のキーボードの試し ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" komado-kb-${{ matrix.ban }}

@@ -64,7 +64,7 @@ const 長文 = n => Array.from({ length: n }, (_, i) => '作り物の返事の' 
     await p.locator('.ch-右 .nyu-マ:visible').first().click(); await p.waitForTimeout(400); const m = await 始(); await p.waitForTimeout(6000); 見る(N + '止めたら もう始めない', await 始() === m); await p.終(N);
   }
 
-  // ---------- 所: 開き直したら 読んでいた続きから
+  // ---------- 所: 開き直したら いちばん新しい所。自分の指で読み返していた所だけ 1時間 覚えている（12-25）
   if (!組 || 組 === '所') for (const [w, h, 名] of [[390, 780, 'スマホ'], [280, 480, '小窓'], [1280, 800, 'パソコン']]) for (const [部屋, 表, 面] of [['開発', '愛莉', '.ch-右 .ch-列'], ['雑談', '雑談', '.zd-列'], ['招待', 'ゴウ', '.ch-外面 .ch-列']]) {
     const N = '所 ' + 名 + '・' + 表 + ': ', p = await 開く(w, h, にせの耳); const 客 = 部屋 === '招待';
     const 入れる = (品, 時差) => p.evaluate(([部屋, 品, 時差, 客]) => { const 部 = 客 ? '招待/Qwen' : 部屋; __話.差し込む(品.map((x, i) => ({ だれ: x[0] === '相' ? (客 ? 'Qwen' : '愛莉') : 'けんじ', 文: x[1], 時: Date.now() - 時差 + i * 1000, 部屋: 部, 写し: 'x' + 時差 + '-' + i }))); }, [部屋, 品, 時差, 客]);
@@ -73,12 +73,20 @@ const 長文 = n => Array.from({ length: n }, (_, i) => '作り物の返事の' 
     const 巻く = 量 => p.evaluate(([面, 量]) => { const L = [...document.querySelectorAll(面)].find(e => e.clientHeight > 0); L.dispatchEvent(new Event('wheel')); L.scrollTop += 量; }, [面, 量]);
     let a = await 様(); 見る(N + 'はじめは いちばん下', a.下まで < 80 && a.数 >= 24, a); await 巻く(-1500); await p.waitForTimeout(900); a = await 様(); await p.一覧へ(); if (w > 700) await p.部屋('ミスト'); await p.部屋(表); let c = await 様(); 見る(N + '部屋を出て戻ると 同じ泡の同じ行', a.字 === c.字 && Math.abs(a.ずれ - c.ずれ) < 6 && a.下まで > 300, [a, c]);
     await p.close(); const ctx = p.context(), q = await 開く(w, h, null, ctx); await q.灯(); if (w < 700) { await q.一覧へ(); } await q.部屋(表); await q.waitForTimeout(1200);
-    const 様q = () => q.evaluate(面 => { const L = [...document.querySelectorAll(面)].find(e => e.clientHeight > 0); const t = L.getBoundingClientRect().top; const V = [...L.querySelectorAll('.awa[data-id]')], e = V.find(e => e.getBoundingClientRect().bottom > t + 4), 新 = V.find(e => /^新しい返事A/.test(e.textContent)); return { 下まで: Math.round(L.scrollHeight - L.scrollTop - L.clientHeight), 字: e ? e.textContent.slice(0, 8) : '', ずれ: e ? Math.round(e.getBoundingClientRect().top - t) : 0, 新: 新 ? Math.round(新.getBoundingClientRect().top - t) : null, 高: L.clientHeight }; }, 面);
+    const 様q = () => q.evaluate(面 => { const L = [...document.querySelectorAll(面)].find(e => e.clientHeight > 0); const t = L.getBoundingClientRect().top; const V = [...L.querySelectorAll('.awa[data-id]')], e = V.find(e => e.getBoundingClientRect().bottom > t + 4), 新 = V.find(e => /^新しい返事B/.test(e.textContent)); return { 下まで: Math.round(L.scrollHeight - L.scrollTop - L.clientHeight), 字: e ? e.textContent.slice(0, 8) : '', ずれ: e ? Math.round(e.getBoundingClientRect().top - t) : 0, 新: 新 ? Math.round(新.getBoundingClientRect().top - t) : null, 高: L.clientHeight }; }, 面);
     c = await 様q(); 見る(N + '宿を閉じて開き直しても 同じ所', a.字 === c.字 && Math.abs(a.ずれ - c.ずれ) < 6, [a, c]);
-    // 下まで読んで閉じる → 閉じている間に長い返事が2つ → 開くと1つ目の頭から
+    // 指で動かしてから1時間たったら、いちばん新しい所
+    const 戻り = async () => { await q.一覧へ(); if (w > 700) await q.部屋('ミスト'); };
+    await q.evaluate(() => { window.__今 = Date.now; Date.now = () => __今() + 3700e3; }); await 戻り(); await q.部屋(表); await q.waitForTimeout(700); c = await 様q(); 見る(N + '読み返してから1時間たったら いちばん新しい所', c.下まで < 80, c); await q.evaluate(() => { Date.now = __今; });
+    // 下まで読んで閉じる → 閉じている間に長い返事が2つ → 開くと いちばん新しい返事の頭から
     const 足す = (品, 時差) => q.evaluate(([部屋, 品, 時差, 客, 部名]) => { __話.差し込む(品.map((x, i) => ({ だれ: 客 ? 'Qwen' : '愛莉', 文: x, 時: Date.now() - 時差 + i * 1000, 部屋: 客 ? 部名 : 部屋, 写し: 'n' + 時差 + '-' + i }))); }, [部屋, 品, 時差, 客, '招待/Qwen']);
     await q.evaluate(面 => { const L = [...document.querySelectorAll(面)].find(e => e.clientHeight > 0); L.dispatchEvent(new Event('wheel')); L.scrollTop = L.scrollHeight; }, 面); await q.waitForTimeout(900); await q.一覧へ(); if (w > 700) await q.部屋('ミスト'); await 足す(['新しい返事A。' + 長文(25), '新しい返事B。' + 長文(25)], 5000); await q.waitForTimeout(300); await q.部屋(表); await q.waitForTimeout(900); c = await 様q();
-    見る(N + '見ていない間に来た長い返事は、1つ目の頭から読める', c.新 !== null && c.新 >= 0 && c.新 < c.高 * .5 && c.下まで > 200, c);
+    見る(N + '見ていない間に長い返事が来たら、いちばん新しい返事の頭から読める', c.新 !== null && c.新 >= 0 && c.新 < c.高 * .5 && c.下まで > 200, c);
+    // 宿が置いただけの所は覚えない: さわらずに（押すだけでも）閉じて開き直すと、いちばん下
+    await q.evaluate(面 => { const L = [...document.querySelectorAll(面)].find(e => e.clientHeight > 0); L.querySelector('.awa[data-id]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 面); await q.waitForTimeout(900); await 戻り(); await q.部屋(表); await q.waitForTimeout(700); c = await 様q(); 見る(N + '指で動かしていなければ、次に開くと いちばん下', c.下まで < 80, c);
+    // 開く途中で 窓が一瞬ちぢんで戻る（キーボードを出したまま開いた時）・あとから ちぢむ（中で打つ時）
+    await q.setViewportSize({ width: w, height: Math.round(h * .6) }); await q.waitForTimeout(120); await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(400); c = await 様q(); 見る(N + '窓が一瞬ちぢんで戻っても いちばん下', c.下まで < 80, c);
+    await q.evaluate(面 => { const L = [...document.querySelectorAll(面)].find(e => e.clientHeight > 0); L.dispatchEvent(new PointerEvent('pointerdown')); }, 面); await q.setViewportSize({ width: w, height: Math.round(h * .6) }); await q.waitForTimeout(400); c = await 様q(); const c2 = c; await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(700); await 戻り(); await q.部屋(表); await q.waitForTimeout(700); c = await 様q(); 見る(N + '打つ時に窓がちぢんでも いちばん下のまま・次に開いても いちばん下', c2.下まで < 80 && c.下まで < 80, [c2, c]);
     // 開いてすぐ写しが届く
     await q.evaluate(面 => { const L = [...document.querySelectorAll(面)].find(e => e.clientHeight > 0); L.dispatchEvent(new Event('wheel')); L.scrollTop = L.scrollHeight; }, 面); await q.waitForTimeout(900); await q.一覧へ(); if (w > 700) await q.部屋('ミスト'); await q.部屋(表); await q.waitForTimeout(500); await 足す(['あとの返事。' + 長文(30)], 2000); await q.waitForTimeout(500); c = await 様q(); const あと = await q.evaluate(面 => { const L = [...document.querySelectorAll(面)].find(e => e.clientHeight > 0), e = [...L.querySelectorAll('.awa[data-id]')].find(e => /^あとの返事/.test(e.textContent)); return Math.round(e.getBoundingClientRect().top - L.getBoundingClientRect().top); }, 面); 見る(N + '開いてすぐ届いた長い返事も 頭から', あと >= 0 && あと < c.高 * .5, [あと, c]);
     await q.evaluate(面 => { const L = [...document.querySelectorAll(面)].find(e => e.clientHeight > 0); L.dispatchEvent(new Event('wheel')); L.scrollTop = L.scrollHeight; }, 面); await q.waitForTimeout(900); await 足す(['見ている時の返事。'], 10); await q.waitForTimeout(500); c = await 様q(); 見る(N + '下で見ている時に来た返事は 今までどおり下へ', c.下まで < 80, c);
