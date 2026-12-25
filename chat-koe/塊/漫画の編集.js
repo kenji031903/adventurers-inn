@@ -2,7 +2,7 @@
 //  Xの下書き1本（文と、部品のままの場面）を、開いて・選んで・動かして・替える。描くのは 塊/四コマ.js の1か所だけで、ここは 選ぶ・動かす・替える を持つ
 //  ・編 = 漫画の編集(台, 外) … 台 = 空の div。外 = { 選んだ(選|null), 変わった(前, 後, 名), 知らせ(文) }。外枠（戻す・ふせん・入力欄・送り先）は 開いた側が持つ
 //  ・中身 = JSON の文字 { 文, 場面 }。入れる(中身)・見る()・材料(頼み)・当てる(返事)・絵にする()・幅が変わった()・プレビュー(b)・閉じる()
-//  ・場面.絵柄 = '白黒'|'水彩'（無ければ カラー）。1本まるごとで1つ。出ている子の絵がそろっていない絵柄は 押せない（12-25 夜 けんじ「白黒とカラーと水彩風 と書いちゃう？」）
+//  ・場面.絵柄 = { だれ: '白黒漫画' }（書いてない子は いまの絵）。キャラごとに選ぶ。絵がまだ無い子は 押せない（12-25 夜 けんじ「その二つにしよう」「キャラで好きな方選べる感じでさ」）
 //  ・手で動かした場所は コマ.置（人）と コマ.吹（吹き出し）に、コマの幅と高さを 1 とした数で残る。構図を替えると、そのコマの手の分は消える
 (function (g) {
   var 形 = '.mg{height:100%;overflow:auto;background:var(--差し色2,#ece6dc);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.mg-中{max-width:720px;margin:0 auto;padding:10px 8px 24px;display:flex;flex-direction:column;gap:10px}.mg-文{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.75;margin:0;padding:12px;border-radius:12px;background:var(--面,#fff);color:var(--文字,#222);border:2px solid transparent;text-align:left;font-family:inherit;cursor:pointer;width:100%;box-sizing:border-box}.mg-文[aria-pressed="true"]{border-color:#e0457b}.mg-数{font-size:12px;opacity:.75;text-align:right;margin-top:-6px}' +
@@ -18,8 +18,7 @@
   function 丸め(v) { return Math.round(v * 1000) / 1000; }
   function 言々(b) { return !b ? [] : b.コマ ? b.コマ.reduce(function (a, k) { return a.concat(k.言); }, []) : b.言 || []; }
   function 数えるAI(b) { var a = []; 言々(b).forEach(function (r) { if (r.だれ !== 主 && a.indexOf(r.だれ) < 0) a.push(r.だれ); }); return a.length; }
-  var 柄の名 = { カラー: '🎨 カラー', 白黒: '⬛ 白黒', 水彩: '💧 水彩風' }; function 柄の(b) { return b && b.絵柄 || 'カラー'; }
-  function 絵柄に居る(だれ, 柄) { var 正 = g.正装の顔; return 柄 === 'カラー' || 五.indexOf(だれ) < 0 || !!(正.絵柄々[柄] || {})[だれ]; }
+  function 柄の(b, だれ) { var m = b && b.絵柄; return m && typeof m === 'object' && m[だれ] === '白黒漫画' ? '白黒漫画' : 'カラー'; } // カラー = いまの絵
   function 表情々(だれ, 柄) {
     柄 = 柄 || 'カラー'; var 正 = g.正装の顔, 一 = 正 && (柄 === 'カラー' ? 正.一枚 : 正.絵柄々[柄] || {})[だれ]; if (一) return Object.keys(一).map(function (h) { return { 値: h, 字: h, 絵: '絵/漫画/' + 正.絵の道(だれ, h, 柄).split('/').map(encodeURIComponent).join('/') + '.webp?v=' + (一[h].版 || 1) }; });
     return Object.keys(だれ === 主 ? g.うちの人間.表情 : g.漫画の顔.表情 || g.お外様の形.表情).filter(function (h) { return だれ !== 主 || h !== 'うーん'; }).map(function (h) { return { 値: h, 字: h, 描く: function (c) { c.width = c.height = 160; var q = c.getContext('2d'); if (だれ === 主) g.うちの人間.描く(q, h, 80, 232, 0.62, { 姿: '下げ' }); else g.漫画の顔.描く(q, だれ, h, 80, 86, 52, { 向: 1, 印: false }); } }; });
@@ -50,13 +49,13 @@
     }
     function 重さ(t) { var n = 0; Array.from(t).forEach(function (c) { n += c.codePointAt(0) <= 0x10FF ? 1 : 2; }); return n; }
     function 文を塗る() { 文.textContent = 物.文 || '（文がまだないよ）'; 文.setAttribute('aria-pressed', String(!!選 && 選.種 === '文')); var あ = Math.floor((280 - 重さ(物.文)) / 2); 数.textContent = あ < 0 ? 'X の長さを ' + -あ + '字 こえているよ' : 'あと ' + あ + '字'; }
-    // ---------- 絵柄: 漫画の上の3つのボタン。足りない絵があれば 押せない形にして、だれの絵が無いかを1行で出す
+    // ---------- 画風: 漫画の上に、出ている子が1人1つずつ並ぶ。押すと その子だけ 白黒漫画 ⇔ いまの絵。絵がまだ無い子は 押せない
     function 柄を塗る() {
-      柄列.textContent = ''; 柄列.hidden = !物.場面 || !g.正装の顔; if (柄列.hidden) return; var 列 = 言々(物.場面).map(function (r) { return [r.だれ, r.表情]; }), 今 = 柄の(物.場面), 訳 = []; 柄列.setAttribute('role', 'group'); 柄列.setAttribute('aria-label', '絵柄');
-      ['カラー', '白黒', '水彩'].forEach(function (n) { var 無 = n === 'カラー' ? [] : g.正装の顔.足りない(列, n), b = 要('button', '', 柄列, 柄の名[n]); b.type = 'button'; b.setAttribute('aria-pressed', String(n === 今)); b.disabled = !!無.length && n !== 今; if (無.length) 訳.push(柄の名[n].slice(2).trim() + ': ' + 無.join('・') + ' の絵がまだ無いよ'); b.onclick = function () { if (n !== 柄の(物.場面)) 直す('絵柄を' + 柄の名[n].slice(2).trim() + 'に', function () { 柄に(物.場面, n); }); }; });
-      if (訳.length) 要('small', '', 柄列, 訳.join('／'));
+      柄列.textContent = ''; var 正 = g.正装の顔, 子 = !物.場面 || !正 ? [] : 五.filter(function (n) { return 言々(物.場面).some(function (r) { return r.だれ === n; }); }); 柄列.hidden = !子.length; if (柄列.hidden) return; 柄列.setAttribute('role', 'group'); 柄列.setAttribute('aria-label', '画風'); var まだ = [];
+      子.forEach(function (n) { var 今 = 柄の(物.場面, n), 有 = 今 !== 'カラー' || !正.足りない(言々(物.場面).filter(function (r) { return r.だれ === n; }).map(function (r) { return [n, r.表情]; }), '白黒漫画').length, b = 要('button', '', 柄列, n + ' ' + (今 === 'カラー' ? '🎨 いまの絵' : '⬛ 白黒漫画')); b.type = 'button'; b.setAttribute('aria-pressed', String(今 !== 'カラー')); b.setAttribute('aria-label', n + 'を白黒漫画の絵にする'); b.disabled = !有; if (!有) まだ.push(n); b.onclick = function () { var 白 = 柄の(物.場面, n) === 'カラー'; 直す(n + 'を' + (白 ? '白黒漫画' : 'いまの絵') + 'に', function () { 柄に(物.場面, n, 白); }); }; });
+      要('small', '', 柄列, まだ.length === 子.length ? '画風は、いまの絵だよ。白黒漫画は、絵がそろったら押せるようになるよ' : '名前を押すと、その子だけ画風が替わるよ。みんな白黒漫画にすると、背景も白黒になるよ' + (まだ.length ? '（' + まだ.join('・') + ' の白黒漫画は、まだ無いよ）' : ''));
     }
-    function 柄に(b, n) { if (n === 'カラー') delete b.絵柄; else b.絵柄 = n; }
+    function 柄に(b, n, 白) { var m = Object.assign({}, b.絵柄 && typeof b.絵柄 === 'object' ? b.絵柄 : {}); if (白) m[n] = '白黒漫画'; else delete m[n]; if (Object.keys(m).length) b.絵柄 = m; else delete b.絵柄; }
     // ---------- 選ぶ
     function 同じ(a, o) { return a && o.種 === a.種 && (o.コマ == null || o.コマ === a.コマ) && (o.何 == null || o.何 === a.何); }
     function 箱(a) { // 紙の上の場所（1080 の物さし）
@@ -101,9 +100,9 @@
     function 選を確かめる() { if (選 && 選.種 === '写') { if (選.何 >= 並び().length || !(物.写 || []).length) 選 = null; return; } if (選 && 選.種 !== '文' && (選.種 === '題' ? !物.場面 : !その言() && !(選.種 === 'コマ' && 物.場面 && 物.場面.コマ))) { 選 = null; 囲む(); } } // 選んでいた人が いなくなった時
     function 選の名() { if (!選) return ''; var r = その言(), 頭 = 選.コマ != null ? (選.コマ + 1) + 'コマ目' : ''; return 選.種 === '写' ? (選.何 + 1) + '枚目の' + ((並び()[選.何] || {}).漫 ? '漫画' : '画像') : 選.種 === '文' ? '投稿の文' : 選.種 === '題' ? '題' : 選.種 === 'コマ' ? 頭 : 選.種 === '人' ? 頭 + 'の' + r.だれ : 選.種 === '吹' ? 頭 + 'の' + r.だれ + 'のせりふ' : (選.何 + 1) + 'つ目の' + r.だれ; }
     function 字を入れる(t, 上) { return String(t == null ? '' : t).replace(/\r/g, '').replace(/[／]/g, '\n').replace(/\n{2,}/g, '\n').trim().slice(0, 上); }
-    function 出せる子() { var 柄 = 柄の(物.場面); return 五.filter(function (n) { return 絵柄に居る(n, 柄); }).concat(主, 旅).map(function (n) { return { 値: n, 字: n }; }); } // その絵柄の絵がある子だけ
-    function だれ選び(r) { return { 絵: '👥', 字: 'だれ', 今: r.だれ, 選ぶ: 出せる子(), 替える: function (v) { return 直す(選の名() + 'を' + v + 'に', function () { r.だれ = v; if (v !== 主) delete r.姿; var 柄 = 柄の(物.場面), 有 = 表情々(v, 柄).some(function (h) { return h.値 === r.表情; }); if (!有) r.表情 = String(r.表情).replace(/^ギザ/, ''); if (柄 !== 'カラー' && 五.indexOf(v) >= 0) r.表情 = g.正装の顔.一枚の名(v, r.表情, 柄) || 表情々(v, 柄)[0].値; }).then(function (ok) { if (ok && 数えるAI(物.場面) > 3) 知('AIが' + 数えるAI(物.場面) + '人になったよ（いつもは3人まで）'); return ok; }); } }; }
-    function 表情選び(r) { var 柄 = 柄の(物.場面); return { 絵: '🖼', 字: '絵を替える', 今: g.正装の顔.一枚の名 && g.正装の顔.一枚の名(r.だれ, r.表情, 柄) || r.表情, 選ぶ: 表情々(r.だれ, 柄), 替える: function (v) { return 直す(選の名() + 'の表情を' + v + 'に', function () { r.表情 = v; }); } }; }
+    function 出せる子() { return 五.concat(主, 旅).map(function (n) { return { 値: n, 字: n }; }); }
+    function だれ選び(r) { return { 絵: '👥', 字: 'だれ', 今: r.だれ, 選ぶ: 出せる子(), 替える: function (v) { return 直す(選の名() + 'を' + v + 'に', function () { r.だれ = v; if (v !== 主) delete r.姿; var 柄 = 柄の(物.場面, v), 有 = 表情々(v, 柄).some(function (h) { return h.値 === r.表情; }); if (!有) r.表情 = String(r.表情).replace(/^ギザ/, ''); if (柄 !== 'カラー' && 五.indexOf(v) >= 0) r.表情 = g.正装の顔.一枚の名(v, r.表情, 柄) || 表情々(v, 柄)[0].値; }).then(function (ok) { if (ok && 数えるAI(物.場面) > 3) 知('AIが' + 数えるAI(物.場面) + '人になったよ（いつもは3人まで）'); return ok; }); } }; }
+    function 表情選び(r) { var 柄 = 柄の(物.場面, r.だれ); return { 絵: '🖼', 字: '絵を替える', 今: g.正装の顔.一枚の名 && g.正装の顔.一枚の名(r.だれ, r.表情, 柄) || r.表情, 選ぶ: 表情々(r.だれ, 柄), 替える: function (v) { return 直す(選の名() + 'の表情を' + v + 'に', function () { r.表情 = v; }); } }; }
     function 消す言(列, i, k) { 列.splice(i, 1); if (k) ['置', '吹'].forEach(function (n) { if (k[n]) { k[n].splice(i, 1); k[n].push(null); if (!k[n].some(Boolean)) delete k[n]; } }); if (k) delete k.構図; }
     function 選の札() {
       var a = 選, b = 物.場面, r = その言(), 操 = [], 直 = null, 札 = { 文: '✍', 題: '🪧', コマ: '🎞', 人: '👤', 吹: '💬', 言: '💬', 写: '📎' }[a.種];
