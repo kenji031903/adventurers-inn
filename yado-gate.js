@@ -26,9 +26,10 @@ import { 株の口, 株の帳, 株の時計 } from './yado-kabu.js'; // 12-23 �
 import { 秘密の口, 秘密の帳, 少しずつ移す } from './yado-himitsu.js'; // 12-23 秘密の部屋の音・絵・動画の倉（/_himitsu）。中身は yado-himitsu.js だけが知っている
 import { 保存の口, 保存の帳, 保存の道か, 置く間 } from './yado-hozon.js'; // 12-23 絵と動画を端末に保存（今の小窓のための、2時間だけの預かり所。/_hozon）。中身は yado-hozon.js だけが知っている
 import { お土産の口, お土産の数 } from './yado-omiyage.js'; // 12-25 出かけた子のお土産（/_omiyage）
+import { 集めの時計, 集める時か } from './yado-atsume.js'; // 12-25 集め役: 定期の番の下調べ（案件・ニュース）を外の係に。中身は yado-atsume.js だけが知っている
 import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示板の外の話（1日1回）。中身は yado-yosoita.js だけが知っている
 import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い話を消す } from './yado-hikae.js'; // 12-24 チャットの古い話を 消す前に 月ごとにドライブへ。中身は yado-hikae.js だけが知っている
-import { 見る時, 日曜の時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名 } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
+import { 見る時, 日曜の時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名, 日曜を判じる } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -179,7 +180,8 @@ async function 見まわり(env, 材, 倉のわけ) {
 // 日曜に GitHub の機械が流した 全部の試しの結果を、番が読める所（ドライブ）へ。その日の分が届いていなければ、それも書く
 async function 日曜の紙を置く(env) {
   const 今 = Date.now(); let j = null; try { j = JSON.parse(await 置き場を読む(env, '/chat-koe/見まわり/日曜.json')); } catch (e) { }
-  await 上げ口に置く(env, 紙の名('nichiyou', 今), j && j.日 === 日の名(今) ? j : { 形: '日曜の試し', 日: 日の名(今), 届いていない: true, 前の日: j && j.日 || '' });
+  const 紙 = j && j.日 === 日の名(今) ? j : { 形: '日曜の試し', 日: 日の名(今), 届いていない: true, 前の日: j && j.日 || '' };
+  await 上げ口に置く(env, 紙の名('nichiyou', 今), Object.assign({ 形: '日曜の試し', 日: 日の名(今), 知らせ: 日曜を判じる(紙) }, 紙));
 }
 async function 本館を起こす(env) {
   if (!env.YADO_KEY) return;
@@ -231,7 +233,7 @@ const 段の割合 = [0.5, 0.75, 0.92];
 const 種の段 = { 控え: 1, 写し: 1, 索引: 1, 秘密: 1, 絵: 1, 発信: 1, 株: 1, 注文: 9, 予約: 9, LINE: 2, 保存: 2, 共: 2, 答え: 2, 招待: 2, 他: 2, 鈴: 3, AI: 3, 話: 9, 手紙: 9, 数: 9 };
 // 線で通す 宿への聞きもの（画面が くり返し聞く、軽い読み物だけ）
 const 線で通す組 = { '根幹/引き出しの写し': 1, '根幹/引き出しの知らせ': 1, '根幹/引き出しの質問': 1, '暮らしの台本/印': 1, '暮らしの台本/もらう': 1 };
-const 倉の名々 = ['宿の倉', '絵の倉', '発信の倉', '秘密の倉', 'LINEの倉', '株の倉', '保存の倉'];
+const 倉の名々 = ['宿の倉', '絵の倉', '発信の倉', '秘密の倉', 'LINEの倉', '株の倉', '保存の倉', '集めの倉'];
 const 書く文 = /^\s*(INSERT|UPDATE|DELETE|REPLACE|DROP)\b/i;
 const 表を作る文 = /^\s*CREATE\s+(TABLE|INDEX)\s+IF\s+NOT\s+EXISTS\b/i;
 const 空の答え = { toArray: () => [], one: () => undefined, rowsWritten: 0, rowsRead: 0, [Symbol.iterator]: function* () { } };
@@ -507,6 +509,8 @@ export class YadoKura extends DurableObject {
   hasshin_naka() { return { hasshin: async d => this.hasshin(d) }; }
   async hasshin_kuchi(d) { return 発信の口(d, this.env, this.hasshin_naka(), async () => []); }
   async hasshin_tokei() { const env = this.env; return 発信の時計(env, this.hasshin_naka(), から => 倉(env).hanashi_yomu(から), Date.now(), (名, 物) => 上げ口に置く(env, 名, 物)); }
+  // 12-25 '集めの倉' だけで使う。頁を読んで分けるのは重いので 倉の中で（門の1回は計算が10ミリ秒まで）
+  async atsume_tokei() { const env = this.env; return 集めの時計(env, { 読む: async () => await this.ctx.storage.get('集め') || {}, 書く: async v => { await this.ctx.storage.put('集め', v); } }, (名, 物) => 上げ口に置く(env, 名, 物)); }
   // 12-22 夜 門の AI のお金の守り: 日ごとの回数と週ごとの額（本館と同じ上限）
   ai(d) {
     this.種('AI');
@@ -1051,7 +1055,7 @@ async function 索引を進める(env, 前) {
 export default {
   // 12-22 夜: 倉がある時は 温める が 根幹 の道を呼ぶので、本館を起こす は重ねない（宿を呼ぶ数を減らす）。終わったら数を倉へ
   // 12-23 発信は別の時計（*/5 の回は 宿を呼ぶ数が多く、1回に呼べる数の上限に近いので分ける）
-  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { ctx.waitUntil(発信の倉(env).hasshin_tokei().catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); ctx.waitUntil(米の時計(env, 株の倉(env), () => 外の値を聞く(env)).catch(() => { })); ctx.waitUntil(日の時計(株の倉(env), 番号 => 日本の注文を取り消す(env, 番号)).catch(() => { })); ctx.waitUntil(よその板の時計(env, よその倉(env), (名, 物) => 上げ口に置く(env, 名, 物)).catch(() => { })); } return; } ctx.waitUntil((async () => {
+  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { ctx.waitUntil(発信の倉(env).hasshin_tokei().catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); ctx.waitUntil(米の時計(env, 株の倉(env), () => 外の値を聞く(env)).catch(() => { })); ctx.waitUntil(日の時計(株の倉(env), 番号 => 日本の注文を取り消す(env, 番号)).catch(() => { })); ctx.waitUntil(よその板の時計(env, よその倉(env), (名, 物) => 上げ口に置く(env, 名, 物)).catch(() => { })); if (集める時か(Date.now())) ctx.waitUntil(倉を取る(env, '集めの倉').atsume_tokei().catch(() => { })); } return; } ctx.waitUntil((async () => {
     if (!env.KURA) return 本館を起こす(env).catch(() => { });
     let 前 = null, 倉のわけ = ''; try { 前 = await 倉(env).tokei_mae(); } catch (e) { 倉のわけ = '呼べない: ' + String(e && e.message || e).slice(0, 300); } if (前 && 前.断り) 倉のわけ = '読めない: ' + 前.断り; // 倉が今日の分を使い切っている間は、温めも索引もしない
     if (倉のわけ && Date.now() < Date.UTC(2026, 11, 24, 6)) { const 他 = {}; for (const [n, f] of [['LINEの倉', () => LINEの倉(env).line({ 読む: true, から: Date.now() })], ['株の倉', () => 株の倉(env).kabu({ 読む: ['設定'] })], ['保存の倉', () => 保存の倉(env).わたし()]]) try { await f(); 他[n] = 'ok'; } catch (e) { 他[n] = String(e && e.message || e).slice(0, 200); } await 上げ口に置く(env, 'kazu' + new Date().toISOString().replace(/\D/g, '').slice(0, 12), { 形: '倉が止まったわけ', 時: Date.now(), 宿の倉: 倉のわけ, 他 }).catch(() => { }); } // 12-24 だけ: 9時に枠が戻ったはずなのに倉が答えない時、断りの文だけを ドライブへ

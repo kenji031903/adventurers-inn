@@ -43,7 +43,7 @@ export function まとめを洗う(j, 読んだ) {
   }).filter(Boolean);
 }
 async function 取る(道, ms) { const r = await fetch(板の口 + 道, { headers: { 'user-agent': 名乗り, accept: 'text/html,application/xml,text/plain' }, redirect: 'follow', signal: AbortSignal.timeout(ms || 15000) }); if (!r.ok) throw new Error(道.replace(/\?.*/, '') + ' ' + r.status); return r.text(); }
-async function ジェミニ(env, 頭, 文, 温) {
+export async function ジェミニ(env, 頭, 文, 温) {
   let わけ = '鍵がない'; if (!env.GEMINI_KEY) throw new Error('ジェミニ: ' + わけ);
   for (const 型 of ['gemini-3.6-flash', 'gemini-3.5-flash-lite']) {
     let r; try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + 型 + ':generateContent', { method: 'POST', signal: AbortSignal.timeout(45000), headers: { 'content-type': 'application/json', 'x-goog-api-key': String(env.GEMINI_KEY).trim() }, body: JSON.stringify({ systemInstruction: { parts: [{ text: 頭 }] }, contents: [{ role: 'user', parts: [{ text: 文 }] }], generationConfig: { temperature: 温, maxOutputTokens: 4000, responseMimeType: 'application/json' } }) }); } catch (e) { わけ = 'つながらない'; continue; }
