@@ -8,6 +8,10 @@ window.作業場の漫画 = function (借) {
   function 品に(x) { var id = '漫-' + x.id, o = 品々[id] || (品々[id] = { id: id, 漫: x.id, 種: '漫画', 絵: '🎞' }); o.名 = x.名 || '下書き'; o.小 = x.小 || ''; o.絵か = !!x.絵か; o.直した = !!x.直した; return o; }
   列 = (蔵.読む('漫の列', []) || []).map(品に);
   function 一覧() { if (聞中) return 聞中; 聞中 = 口().一覧().then(function (a) { 聞中 = null; 聞時 = Date.now(); 列 = a.map(品に); 蔵.書く('漫の列', a.slice(0, 60)); return 列; }, function (e) { 聞中 = null; throw e; }); return 聞中; }
+  // ＋ で足した画像の中身（印 → data:）。足した時は端末の奥に、もう付いている物は 倉から
+  var 写手 = {}, 写聞 = {}; function 写を読む(印) {
+    if (写手[印]) return Promise.resolve(写手[印]); var 番号 = 今.slice(2); return Promise.resolve(蔵.奥を読む('写/' + 印)).catch(function () { return null; }).then(function (e) { if (e) return (写手[印] = e); if (!番号) return null; return (写聞[番号] || (写聞[番号] = 口().付いた絵(番号).then(function (o) { delete 写聞[番号]; Object.assign(写手, o); }, function (x) { delete 写聞[番号]; throw x; }))).then(function () { return 写手[印] || null; }); });
+  }
   function 閉じる() { 番++; 今 = ''; 比 = false; var e = 編, t = 台; 編 = 台 = null; if (t) t.remove(); if (e) しまい.then(function () { e.閉じる(); }); } // しまっている途中の絵は、描き終わるまで待つ
   // 逆に当てる: 後→前 の差だけを 今 から消す。あとから同じ所を別に直していたら null
   var ぶつかり = {}; function 逆(今値, 後, 前) {
@@ -23,13 +27,15 @@ window.作業場の漫画 = function (借) {
     // 台を作って 編 を読む。先に別の品へ行ったら false
     開く: function (品) {
       閉じる(); var この = 番, t = 台 = 要('div', 'sg-漫台', 借.見), 変え = function (前, 後, 名) { if (この === 番) 借.変わった(前, 後, 名); }, 選び = function (札) { if (この === 番 && !黙 && !比) 借.選んだ(札); };
-      return 口().編(t, { 選んだ: 選び, 変わった: 変え, 知らせ: 借.知 }).then(function (e) { if (この !== 番) { e.閉じる(); return false; } 編 = e; 今 = 品.id; return true; });
+      return 口().編(t, { 選んだ: 選び, 変わった: 変え, 知らせ: 借.知, 写を読む: 写を読む }).then(function (e) { if (この !== 番) { e.閉じる(); return false; } 編 = e; 今 = 品.id; return true; });
     },
     元を: function (品) { return 口().開く(品.漫); },
     入れる: function (中身) { 比 = false; if (!編) return Promise.resolve(); 編.プレビュー(!!借.覗()); return 編.入れる(中身); },
-    しまう: function (品番, 頼み) { var e = 編; if (!e) return Promise.reject({ わけ: '' }); var p = 口().しまう(品番, e, 頼み); しまい = p.then(function () { 聞時 = 0; }, function () { }); return p; },
+    しまう: function (品番, 頼み) { var e = 編; if (!e) return Promise.reject({ わけ: '' }); var p = 口().しまう(品番, e, 頼み, 写を読む); しまい = p.then(function () { 聞時 = 0; }, function () { }); return p; },
     選: function () { return 編 ? 編.選() : null; }, 外す: function () { if (編) 編.選ぶ(null); }, 選ぶ: function (a) { if (編) 編.選ぶ(a); },
     幅が変わった: function () { if (編) 編.幅が変わった(); }, プレビュー: function (b) { if (編) 編.プレビュー(b); },
+    // 画像を足す。X は1つの投稿に4枚まで（漫画も1枚）
+    空き: function () { return 編 ? 編.空き() : 0; }, 写を足す: function (o) { 写手[o.印] = o.e; return Promise.resolve(蔵.奥へ('写/' + o.印, o.e)).catch(function () { }).then(function () { return 編 ? 編.写を足す({ 印: o.印 }) : false; }); },
     // 前の形を見せているだけの間は、押しても変わらない
     比べ中: function () { return 比; }, 比べる: function (中身) { if (!編) return; 比 = true; 編.プレビュー(true); return 編.入れる(中身); },
     逆に: function (今字, 後, 前) { try { var o = 逆(JSON.parse(今字), JSON.parse(後), JSON.parse(前)); return o === ぶつかり ? null : JSON.stringify(o); } catch (e) { return null; } },

@@ -32,7 +32,7 @@ const 字 = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b-\
 export function 形にする(先, 中) {
   中 = 中 && typeof 中 === 'object' ? 中 : {};
   if (先 === 'X' && 中.場面 && !中.絵) { const 場面 = 場面を整える(中.場面); return 場面 ? { 文: 字(中.文, 1000), 場面 } : { 文: 字(中.文, 1000) }; } // 絵になる前の場面。宿の画面が描いて「場面の絵」で返すまで、出す には進めない
-  if (先 === 'X') { const 絵 = (Array.isArray(中.絵) ? 中.絵 : []).slice(0, 4).map(x => Object.assign({ 印: String(x && x.印 || ''), 替: 字(x && x.替, 300) }, Number.isInteger(x && x.版) && x.版 > 1 ? { 版: x.版 } : {})).filter(x => /^[0-9a-f]{32}$/.test(x.印)); return 絵.length ? { 文: 字(中.文, 1000), 絵 } : { 文: 字(中.文, 1000) }; } // 絵 = 付ける絵の印（中身は h_x に置く）
+  if (先 === 'X') { const 絵 = (Array.isArray(中.絵) ? 中.絵 : []).slice(0, 4).map(x => Object.assign({ 印: String(x && x.印 || ''), 替: 字(x && x.替, 300) }, Number.isInteger(x && x.版) && x.版 > 1 ? { 版: x.版 } : {}, x && x.写 ? { 写: true } : {})).filter(x => /^[0-9a-f]{32}$/.test(x.印)); return 絵.length ? { 文: 字(中.文, 1000), 絵 } : { 文: 字(中.文, 1000) }; } // 絵 = 付ける絵の印（中身は h_x に置く）
   return { 表紙: 字(中.表紙, 40), 枚: (Array.isArray(中.枚) ? 中.枚 : []).slice(0, 絵の枚 - 1).map(x => ({ 頭: 字(x && x.頭, 30), 文: 字(x && x.文, 120) })).filter(x => x.頭 || x.文), 文: 字(中.文, 2000) };
 }
 // 場面 = 絵を文だけで書いたもの（形は chat-koe/塊/場面の形.js）。門は大きさと型だけをそろえる
@@ -511,6 +511,8 @@ export async function 補う(env, 倉, 話を読む, 今, 一回) {
   return '下書きを' + 作 + '本足した' + (わけ ? '（' + わけ + '）' : '');
 }
 
+// 写 = けんじが＋で足した画像（漫画ではない絵）。X は1つの投稿に4枚・1枚5MBまで（X と Buffer の説明、12-25 確かめ）。7本をまとめて並べる時に倉へ1回で渡せるよう、1枚は 80万字までに
+const 写の上限 = 8e5;
 export const 絵の今の版 = 4; // chat-koe/塊/四コマ.js の 版 とそろえる
 const 絵の下の版 = 3; // これより前の絵には 宿の名前が入っているので、出さない（12-24）
 const 絵の形 = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/;
@@ -518,7 +520,7 @@ async function 出す物(倉, r, 見た中, 送られた絵) { // 見ていた�
   const 中 = 形にする(r.先, 見た中); if (JSON.stringify(中) !== JSON.stringify(r.中)) return { わけ: '見ていた文と、しまってある文がちがうよ。開き直してね' };
   if (r.先 === 'X' && (!中.文 || Xの重さ(中.文) > Xの上限)) return { わけ: '長すぎて X に出せないものがあるよ。少し短くしてね' };
   if (中.場面) return { わけ: '絵がまだできていないものがあるよ。少し待って、開き直してね' };
-  if (中.絵 && 中.絵.some(x => !(x.版 >= 絵の下の版))) return { わけ: '「' + 字(中.文.split('\n')[0], 16) + '」は、前の描き方の絵のままだよ。開き直しても変わらなければ、その1本を外してね' };
+  if (中.絵 && 中.絵.some(x => !x.写 && !(x.版 >= 絵の下の版))) return { わけ: '「' + 字(中.文.split('\n')[0], 16) + '」は、前の描き方の絵のままだよ。開き直しても変わらなければ、その1本を外してね' };
   let 絵 = [];
   if (r.先 === 'X' && 中.絵) { const 有 = {}; for (const e of await 倉.hasshin({ する: '付いた絵', id: r.id })) 有[await 印(e)] = e; 絵 = 中.絵.map(x => 有[x.印]); if (絵.some(e => !e || !絵の形.test(e))) return { わけ: '付ける絵が見つからないよ。「直す」で絵を外すか、開き直してね' }; }
   if (r.先 === 'IG') { 絵 = Array.isArray(送られた絵) ? 送られた絵 : []; if (絵.length !== 中.枚.length + 1 || 絵.length > 絵の枚 || !中.文 || 絵.some(e => typeof e !== 'string' || !絵の形.test(e) || e.length > 1.5e6)) return { わけ: '絵の形か枚数がちがうよ' }; }
@@ -561,6 +563,14 @@ export async function 発信の口(d, env, 倉, 話を読む, 箱) {
   if (d.直す) { // 直す = { id, 中: { 文, 絵 }, 場面 と 絵: { e, 替, 版 }（作業場で漫画を直した時）, 頼: [子に頼んだ言葉] }
     const q = d.直す, r = await 倉.hasshin({ する: '見る', id: q.id }); if (!r) return { わけ: 'その下書きはもうないよ' }; const 場面 = q.場面 ? 場面を整える(q.場面) : null, 新絵 = 場面 && q.絵; if (q.場面 && !場面) return { わけ: '漫画の形がこわれているよ。1つ戻してね' };
     if (場面 && (!新絵 || !絵の形.test(新絵.e || '') || 新絵.e.length > 1.5e6 || !(新絵.版 >= 絵の今の版))) return { わけ: '絵の形がちがうよ。宿を開き直してね' };
+    const 旧 = r.中.絵 || [], 旧写 = 旧.filter(x => x.写), 写列 = r.先 !== 'X' ? null : Array.isArray(q.写) ? q.写.slice(0, 5) : 旧写.length ? 旧写.map(x => ({ 印: x.印 })) : null; // 足した画像。送られてこない時（漫画だけ直した）は 今のまま
+    if (写列 && (写列.length || 旧写.length)) {
+      if (r.中.場面 && !場面 && !q.外) return { わけ: '漫画の絵がまだできていないよ。少し待って、もう一度やってね' }; const 有 = {}, 写々 = []; for (const e of await 倉.hasshin({ する: '付いた絵', id: r.id })) 有[await 印(e)] = e;
+      for (const s of 写列) { let i = String(s && s.印 || ''); if (s && s.e) { if (!絵の形.test(s.e) || s.e.length > 写の上限) return { わけ: '画像の形か大きさがちがうよ。もう一度 選んでね' }; i = await 印(s.e); 有[i] = s.e; } if (!有[i]) return { わけ: '足した画像が見つからないよ。もう一度 選んでね' }; if (!写々.some(x => x.印 === i)) 写々.push({ 印: i, 替: '投稿の画像', 版: 絵の今の版, 写: true }); }
+      const 漫 = 場面 ? [{ 印: await 印(新絵.e), 替: 新絵.替, 版: 新絵.版 }] : q.外 ? [] : 旧.filter(x => !x.写); if (場面) 有[漫[0].印] = 新絵.e; const 位 = Number.isInteger(q.漫位) ? q.漫位 : 旧写.length ? 旧.findIndex(x => !x.写) : 0, 順 = 写々.slice(); 順.splice(Math.max(0, Math.min(写々.length, 位)), 0, ...漫); if (順.length > 4) return { わけ: 'X は 1つの投稿に4枚までだよ（漫画も1枚に数える）' };
+      const 中 = 形にする('X', { 文: q.中 ? q.中.文 : r.中.文, 絵: 順 }), 気 = 見はる('X', 中, null, []), 今の場 = 漫.length ? 場面 || r.場面元 : null; if (今の場) for (const w of 見はる('X', { 文: 場面の字(今の場).replace(/\s+/g, '').slice(0, 1000) }, null, []).filter(w => !/X の長さ/.test(w))) 気.push('絵の中: ' + w); 気.push(...分かるか(中));
+      return 倉.hasshin({ する: '直す', id: r.id, 中, 気: [...new Set(気)], 場面, 絵: 順.map(x => 有[x.印]), 外: !場面 && q.外 === true, 頼: (Array.isArray(q.頼) ? q.頼 : []).slice(0, 6).map(t => 字(t, 120)).filter(Boolean), 手で: true });
+    }
     const 中 = 形にする(r.先, 場面 ? { 文: q.中 ? q.中.文 : r.中.文, 絵: [{ 印: await 印(新絵.e), 替: 新絵.替, 版: 新絵.版 }] } : r.中.場面 && !q.外 ? { 文: q.中 && q.中.文, 場面: r.中.場面 } : q.中); if (!場面 && 中.絵) { 中.絵 = 中.絵.filter(x => (r.中.絵 || []).some(y => y.印 === x.印)); if (!中.絵.length) delete 中.絵; }
     const 気 = 見はる(r.先, 中, null, []), 今の場 = 場面 || (q.外 ? null : r.場面元); if (r.先 === 'X') { if (今の場 && 中.絵) for (const w of 見はる('X', { 文: 場面の字(今の場).replace(/\s+/g, '').slice(0, 1000) }, null, []).filter(w => !/X の長さ/.test(w))) 気.push('絵の中: ' + w); 気.push(...分かるか(中)); }
     return 倉.hasshin({ する: '直す', id: r.id, 中, 気: [...new Set(気)], 場面, 絵: 場面 ? [新絵.e] : null, 外: !場面 && q.外 === true, 頼: (Array.isArray(q.頼) ? q.頼 : []).slice(0, 6).map(t => 字(t, 120)).filter(Boolean), 手で: true });

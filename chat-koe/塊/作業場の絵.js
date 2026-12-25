@@ -16,6 +16,16 @@
     return 札で();
   }
   // 大きさと質を少しずつ下げて、3枚の紙に収まるいちばんきれいな形に
+  // X の投稿に付ける画像: 長い辺 2048 までの JPEG に描き直す（撮った場所などの覚えは消える）。門が受けとるのは 1枚80万字まで
+  var 写の上限 = 8e5; function 写に(f) {
+    return 開く(f).then(function (o) {
+      if (!o.w || !o.h) { o.済(); throw { わけ: '大きさの分からない画像だったよ' }; } var c = document.createElement('canvas'), 段 = [[2048, .88], [2048, .8], [1800, .8], [1600, .78], [1400, .76], [1200, .72], [1000, .7]], 長 = Math.max(o.w, o.h);
+      return (function 次(i) {
+        var s = Math.min(1, 段[i][0] / 長), g = c.getContext('2d'); c.width = Math.max(1, Math.round(o.w * s)); c.height = Math.max(1, Math.round(o.h * s)); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(o.絵, 0, 0, c.width, c.height); var e = c.toDataURL('image/jpeg', 段[i][1]);
+        if (e.length <= 写の上限) { o.済(); return crypto.subtle.digest('SHA-256', new TextEncoder().encode(e)).then(function (h) { return { e: e, w: c.width, h: c.height, 印: Array.from(new Uint8Array(h).slice(0, 16), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('') }; }); } if (i + 1 < 段.length) return 次(i + 1); o.済(); throw { わけ: '画像が大きすぎて、小さくしきれなかったよ' };
+      })(0);
+    });
+  }
   function 縮める(f) {
     return 開く(f).then(function (o) {
       if (!o.w || !o.h) { o.済(); throw { わけ: '大きさの分からない画像だったよ' }; } var c = document.createElement('canvas'), 段 = [[1600, .86], [1600, .78], [1400, .76], [1200, .74], [1000, .72], [900, .62], [700, .6], [500, .55]], 長 = Math.max(o.w, o.h);
@@ -58,10 +68,11 @@
     return {
       読む: 読む, 片づける: 片づける, 待つ数: function () { return 待ち().length; }, 置いた名か: function (名) { return 置き名.test(名); },
       // 端末から選ぶ → できた({名, w, h})。中身は先に手元へ置くので、その場で見える
-      選ぶ: function (できた, はじめ) {
+      選ぶ: function (できた, はじめ, 写か) { // 写か = X の投稿に付ける（{印, e, w, h}。棚にはしまわない）
         if (選口) 選口.remove(); 選口 = document.createElement('input'); 選口.type = 'file'; 選口.accept = 'image/*'; 選口.style.display = 'none'; 選口.className = 'sg-絵口'; document.body.appendChild(選口);
         選口.onchange = function () {
           var f = 選口.files && 選口.files[0], 口 = 選口; if (!f) return; if (/^video\//.test(f.type || '')) { 借.知('動画は、まだ置けないよ。画像を選んでね'); return; } if (はじめ) はじめ();
+          if (写か) { if (/gif$/.test(f.type || '')) 借.知('動く画像は、止まった絵になるよ'); 写に(f).then(できた).catch(function (e) { できた(null); 借.知(String(e && (e.わけ || e.message) || 'この画像は付けられなかったよ').slice(0, 90)); }).then(function () { 口.remove(); }); return; }
           縮める(f).then(function (o) { return 字に(o.物).then(function (字) {
             var 名 = 'img/oki-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + '-' + 分ける(字).length + '.' + (型の名[o.型] || 'webp'), 計 = 借.計画(); 手元[計 + '/' + 名] = o.物;
             return Promise.resolve(蔵.奥へ(覚え(計, 名), 字)).then(function () { 蔵.書く('絵の待ち', 待ち().concat([{ 名: 名, 計: 計, 済: 0 }])); できた({ 名: 名, w: o.w, h: o.h, 重: o.物.size }); 片づける(); });

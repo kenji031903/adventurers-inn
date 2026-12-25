@@ -7,7 +7,8 @@
 (function (g) {
   var 形 = '.mg{height:100%;overflow:auto;background:var(--差し色2,#ece6dc);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.mg-中{max-width:720px;margin:0 auto;padding:10px 8px 24px;display:flex;flex-direction:column;gap:10px}.mg-文{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.75;margin:0;padding:12px;border-radius:12px;background:var(--面,#fff);color:var(--文字,#222);border:2px solid transparent;text-align:left;font-family:inherit;cursor:pointer;width:100%;box-sizing:border-box}.mg-文[aria-pressed="true"]{border-color:#e0457b}.mg-数{font-size:12px;opacity:.75;text-align:right;margin-top:-6px}' +
     '.mg-板{position:relative;line-height:0;border-radius:8px;overflow:hidden;box-shadow:0 2px 10px #0003;background:#fff}.mg-板>canvas{width:100%;height:auto;display:block}.mg-囲{position:absolute;box-sizing:border-box;border:3px solid #e0457b;border-radius:10px;touch-action:none;cursor:move;box-shadow:0 0 0 2px #fff9}.mg-囲[data-種="コマ"],.mg-囲[data-種="題"],.mg-囲[data-種="言"]{pointer-events:none;border-radius:4px}.mg-つまみ{position:absolute;right:-17px;bottom:-17px;width:34px;height:34px;border-radius:50%;background:#e0457b;border:3px solid #fff;box-shadow:0 1px 5px #0006;touch-action:none;cursor:nwse-resize;box-sizing:border-box}.mg-足{font-size:13px;line-height:1.6;padding:8px 12px;border-radius:10px;background:var(--面,#fff);color:var(--文字,#222)}.mg[data-見せる] .mg-囲,.mg[data-見せる] .mg-足,.mg[data-見せる] .mg-柄{display:none}.mg-柄{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mg-柄>button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--差し色2,#d8cdbd);background:var(--面,#fff);color:var(--文字,#222);font:inherit;font-size:14px;cursor:pointer}.mg-柄>button[aria-pressed="true"]{border-color:#e0457b;font-weight:700}.mg-柄>button:disabled{opacity:.45;cursor:default}.mg-柄>small{flex-basis:100%;font-size:12px;line-height:1.5;opacity:.8}' +
-    '.mg[data-広]>.mg-中{max-width:none;display:grid;grid-template-columns:minmax(220px,340px) minmax(0,1fr);align-items:start}.mg[data-広] .mg-板{justify-self:center;width:var(--mg幅)}.mg[data-広] .mg-左{position:sticky;top:0}.mg-左{display:flex;flex-direction:column;gap:10px;min-width:0}';
+    '.mg[data-広]>.mg-中{max-width:none;display:grid;grid-template-columns:minmax(220px,340px) minmax(0,1fr);align-items:start}.mg[data-広] .mg-板{justify-self:center;width:var(--mg幅)}.mg[data-広] .mg-左{position:sticky;top:0}.mg-左{display:flex;flex-direction:column;gap:10px;min-width:0}' +
+    '.mg-写々{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.mg-写々[hidden]{display:none}.mg[data-広] .mg-写々{grid-column:1/-1}.mg-写{position:relative;aspect-ratio:1;padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;background:var(--面,#fff);cursor:pointer;font:700 13px/1.3 inherit;color:var(--文字,#222)}.mg-写[aria-pressed="true"]{border-color:#e0457b}.mg-写>img,.mg-写>canvas{width:100%;height:100%;object-fit:cover;display:block}.mg-写>b{position:absolute;left:5px;top:5px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#222d;color:#fff;font:700 12px/20px sans-serif}.mg-写々>small{grid-column:1/-1;font-size:12px;line-height:1.5;opacity:.8}';
   var 五 = ['愛莉', '奈央', 'ミスト', 'ヒナタ', 'セツナ'], 旅 = ['ゴウ', 'ロジ', 'スイ'], 主 = 'うちの人間';
   var 構の説 = { 引き: '引いて2人', 並び: 'ならんで', 手前と奥: '右の人が手前', 奥と手前: '左の人が手前', 顔割り: '顔を2つに割る', のぞく: '柱からのぞく', 影二人: '影だけ', 聞き手アップ: '聞く人の顔', 引き一人: '引いて1人', 立ち: '左に立つ', 立ち右: '右に立つ', どアップ: '左に大きな顔', どアップ右: '右に大きな顔', 端から: '柱からのぞく', 影一人: '影だけ', 物だけ: 'ランプだけ' };
   var 大きさ々 = [['とても小さく', 100], ['小さく', 150], ['ふつう', 215], ['大きく', 300], ['もっと大きく', 410], ['どアップ', 540]]; // 頭のてっぺんからあごまで(px)
@@ -25,17 +26,25 @@
   }
   function 作る(台, 外) {
     if (!document.getElementById('mg-形')) { var st = 要('style', '', document.head, 形); st.id = 'mg-形'; }
-    外 = 外 || {}; var 知 = 外.知らせ || function () { }, 根 = 要('div', 'mg', 台), 中 = 要('div', 'mg-中', 根), 左 = 要('div', 'mg-左', 中), 文 = 要('button', 'mg-文', 左), 数 = 要('div', 'mg-数', 左), 柄列 = 要('div', 'mg-柄', 左), 足 = 要('div', 'mg-足', 左), 板 = 要('div', 'mg-板', 中), 見 = 要('canvas', '', 板), 囲 = null; 文.type = 'button'; 見.setAttribute('role', 'img');
+    外 = 外 || {}; var 知 = 外.知らせ || function () { }, 根 = 要('div', 'mg', 台), 中 = 要('div', 'mg-中', 根), 左 = 要('div', 'mg-左', 中), 文 = 要('button', 'mg-文', 左), 数 = 要('div', 'mg-数', 左), 柄列 = 要('div', 'mg-柄', 左), 足 = 要('div', 'mg-足', 左), 板 = 要('div', 'mg-板', 中), 写欄 = 要('div', 'mg-写々', 中), 見 = 要('canvas', '', 板), 囲 = null; 文.type = 'button'; 見.setAttribute('role', 'img');
+    // ---------- 足した画像（12-25 けんじ「プラス ボタンで画像入れられるようにしたい！エディターと同じ感じ」）。物.写 = [{印}]、物.漫位 = 漫画が何枚目か（無ければ先頭）
+    function 位() { return Math.max(0, Math.min((物.写 || []).length, 物.漫位 | 0)); }
+    function 並び() { var a = (物.写 || []).map(function (w, i) { return { 写: i, 印: w.印 }; }); if (物.場面) a.splice(位(), 0, { 漫: true }); return a; }
+    function 並べた(a) { 物.写 = a.filter(function (q) { return !q.漫; }).map(function (q) { return { 印: q.印 }; }); var i = a.findIndex(function (q) { return q.漫; }); if (i > 0) 物.漫位 = i; else delete 物.漫位; if (!物.写.length) { delete 物.写; delete 物.漫位; } }
+    function 写を塗る() {
+      写欄.textContent = ''; 写欄.hidden = !(物.写 || []).length; if (写欄.hidden) return; var a = 並び(); 要('small', '', 写欄, '📎 この順で、投稿に ' + a.length + '枚 付くよ（X は4枚まで）');
+      a.forEach(function (q, i) { var b = 要('button', 'mg-写', 写欄), 選中 = 選 && 選.種 === '写' && 選.何 === i; b.type = 'button'; b.setAttribute('aria-pressed', String(!!選中)); b.setAttribute('aria-label', (i + 1) + '枚目' + (q.漫 ? '（漫画）' : 'の画像')); if (q.漫) { var c = 要('canvas', '', b); c.width = 240; c.height = 240; if (見.width > 300) c.getContext('2d').drawImage(見, 0, 0, 見.width, 見.width, 0, 0, 240, 240); } else { var m = 要('img', '', b); m.alt = ''; Promise.resolve(外.写を読む ? 外.写を読む(q.印) : null).then(function (e) { if (e) m.src = e; else b.textContent = '読めなかったよ'; }, function () { b.textContent = '読めなかったよ'; }); } 要('b', '', b, q.漫 ? (i + 1) + ' 漫画' : String(i + 1)); b.onclick = function () { if (!根.hasAttribute('data-見せる')) 選ぶ({ 種: '写', 何: i }); }; });
+    }
     var 物 = { 文: '', 場面: null }, 選 = null, 記 = [], 描中 = false, 描待 = false, 待つ人 = [], 済 = false, 作 = document.createElement('canvas'), 引き中 = null;
     // ---------- 描く（見えない紙に描いてから写す。描いている間に変わったら、終わってからもう1回だけ）
     function 描く() {
-      if (済) return Promise.resolve(); 文を塗る(); 柄を塗る(); 板.hidden = !物.場面; 足.hidden = !物.場面 || !(物.場面.足りない || []).length; if (!足.hidden) 足.textContent = '足りない絵: ' + 物.場面.足りない.join('・'); if (!物.場面) { 記 = []; 囲む(); return Promise.resolve(); }
+      if (済) return Promise.resolve(); 文を塗る(); 柄を塗る(); 板.hidden = !物.場面; 足.hidden = !物.場面 || !(物.場面.足りない || []).length; if (!足.hidden) 足.textContent = '足りない絵: ' + 物.場面.足りない.join('・'); 写を塗る(); if (!物.場面) { 記 = []; 囲む(); return Promise.resolve(); }
       return new Promise(function (ok, ng) { 待つ人.push([ok, ng]); if (描中) { 描待 = true; return; } 回す(); });
     }
     function 回す() {
       描中 = true; 描待 = false; var 今 = 写す(物.場面);
       g.四コマを用意(JSON.stringify(今)).then(function (四) { return 四.場面を描く(作, 今); }).then(function () {
-        if (済) return; if (見.width !== 作.width || 見.height !== 作.height) { 見.width = 作.width; 見.height = 作.height; } 見.getContext('2d').drawImage(作, 0, 0); 記 = 作.記 || []; 見.setAttribute('aria-label', g.四コマの絵.替わりの字(今)); 囲む();
+        if (済) return; if (見.width !== 作.width || 見.height !== 作.height) { 見.width = 作.width; 見.height = 作.height; } 見.getContext('2d').drawImage(作, 0, 0); 記 = 作.記 || []; 見.setAttribute('aria-label', g.四コマの絵.替わりの字(今)); 囲む(); if ((物.写 || []).length) 写を塗る();
         描中 = false; if (描待) return 回す(); 待つ人.splice(0).forEach(function (p) { p[0](); });
       }).catch(function (e) { 描中 = false; if (描待) return 回す(); 待つ人.splice(0).forEach(function (p) { p[1](e); }); 知('絵が描けなかったよ（' + String(e && e.message || e).slice(0, 60) + '）'); });
     }
@@ -55,7 +64,7 @@
       var o = 記.filter(function (o) { return 同じ(a, o); })[0]; return o && { x: o.x, y: o.y, w: o.w, h: o.h, コマ: 記.filter(function (q) { return q.種 === 'コマ' && q.コマ === a.コマ; })[0] };
     }
     function 囲む() {
-      if (囲 && !引き中) { 囲.remove(); 囲 = null; } var b = 選 && 選.種 !== '文' && 物.場面 && 箱(選); if (!b) return; if (!囲) { 囲 = 要('div', 'mg-囲', 板); 囲.setAttribute('data-種', 選.種); if (選.種 === '人') { var つ = 要('div', 'mg-つまみ', 囲); つ.setAttribute('aria-label', '大きさ'); つ.addEventListener('pointerdown', function (e) { 引き始め(e, true); }); } 囲.addEventListener('pointerdown', function (e) { 引き始め(e, false); }); }
+      if (囲 && !引き中) { 囲.remove(); 囲 = null; } var b = 選 && 選.種 !== '文' && 選.種 !== '写' && 物.場面 && 箱(選); if (!b) return; if (!囲) { 囲 = 要('div', 'mg-囲', 板); 囲.setAttribute('data-種', 選.種); if (選.種 === '人') { var つ = 要('div', 'mg-つまみ', 囲); つ.setAttribute('aria-label', '大きさ'); つ.addEventListener('pointerdown', function (e) { 引き始め(e, true); }); } 囲.addEventListener('pointerdown', function (e) { 引き始め(e, false); }); }
       var W = 見.width || 1, H = 見.height || 1; 囲.style.left = b.x / W * 100 + '%'; 囲.style.top = b.y / H * 100 + '%'; 囲.style.width = b.w / W * 100 + '%'; 囲.style.height = b.h / H * 100 + '%';
     }
     function 当たる(px, py) {
@@ -63,7 +72,7 @@
       var コ = 記.filter(function (o) { return o.種 === 'コマ' && 中か(o, 0); })[0]; if (コ) { var 人 = 記.filter(function (o) { return o.種 === '人' && o.コマ === コ.コマ; }).map(function (o) { return { o: o, d: Math.hypot(px - o.px, (py - o.py) * 0.85) / o.大 }; }).filter(function (q) { return q.d < 0.62; }).sort(function (a, b) { return a.d - b.d; })[0]; return 人 ? { 種: '人', コマ: コ.コマ, 何: 人.o.何 } : { 種: 'コマ', コマ: コ.コマ }; }
       var 他 = 記.filter(function (o) { return (o.種 === '言' || o.種 === '題') && 中か(o, 0); })[0]; return 他 ? { 種: 他.種, 何: 他.何 } : null;
     }
-    function 選ぶ(a) { 選 = a; if (囲) { 囲.remove(); 囲 = null; } 文を塗る(); 囲む(); if (外.選んだ) 外.選んだ(a ? 選の札() : null); }
+    function 選ぶ(a) { 選 = a; if (囲) { 囲.remove(); 囲 = null; } 文を塗る(); 写を塗る(); 囲む(); if (外.選んだ) 外.選んだ(a ? 選の札() : null); }
     function 紙の(e) { var r = 見.getBoundingClientRect(); return { x: (e.clientX - r.left) / (r.width || 1) * 見.width, y: (e.clientY - r.top) / (r.height || 1) * 見.height }; }
     見.addEventListener('click', function (e) { if (根.hasAttribute('data-見せる')) return; var p = 紙の(e), a = 当たる(p.x, p.y); 選ぶ(a); });
     見.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse' || e.button || 根.hasAttribute('data-見せる')) return; var p = 紙の(e), a = 当たる(p.x, p.y); if (a && (a.種 === '人' || a.種 === '吹')) { 選ぶ(a); 引き始め(e, false); } }); // マウスなら 選ぶのと動かすのが1回で
@@ -85,19 +94,22 @@
       window.addEventListener('pointermove', 動く, { passive: false }); window.addEventListener('pointerup', 終わる); window.addEventListener('pointercancel', 終わる);
     }
     // ---------- 変える
-    function 出す() { return JSON.stringify(物.場面 ? { 文: 物.文, 場面: 物.場面 } : { 文: 物.文 }); }
+    function 出す() { return JSON.stringify(Object.assign(物.場面 ? { 文: 物.文, 場面: 物.場面 } : { 文: 物.文 }, (物.写 || []).length ? { 写: 物.写 } : {}, (物.写 || []).length && 物.場面 && 位() > 0 ? { 漫位: 位() } : {})); }
     function 変えた(前, 名) { var 後 = 出す(); if (前 === 後) return; 選を確かめる(); if (外.変わった) 外.変わった(前, 後, 名); if (選 && 外.選んだ) 外.選んだ(選の札()); }
     function 直す(名, f) { var 前 = 出す(); if (f() === false) return Promise.resolve(false); return 描く().then(function () { 変えた(前, 名); return true; }, function () { 物 = JSON.parse(前); return 描く().then(function () { return false; }, function () { return false; }); }); }
     function その言() { return !選 || !物.場面 ? null : 選.種 === '言' ? 物.場面.言[選.何] : 選.コマ != null && 物.場面.コマ && 選.何 != null ? (物.場面.コマ[選.コマ] || { 言: [] }).言[選.何] || null : null; }
-    function 選を確かめる() { if (選 && 選.種 !== '文' && (選.種 === '題' ? !物.場面 : !その言() && !(選.種 === 'コマ' && 物.場面 && 物.場面.コマ))) { 選 = null; 囲む(); } } // 選んでいた人が いなくなった時
-    function 選の名() { if (!選) return ''; var r = その言(), 頭 = 選.コマ != null ? (選.コマ + 1) + 'コマ目' : ''; return 選.種 === '文' ? '投稿の文' : 選.種 === '題' ? '題' : 選.種 === 'コマ' ? 頭 : 選.種 === '人' ? 頭 + 'の' + r.だれ : 選.種 === '吹' ? 頭 + 'の' + r.だれ + 'のせりふ' : (選.何 + 1) + 'つ目の' + r.だれ; }
+    function 選を確かめる() { if (選 && 選.種 === '写') { if (選.何 >= 並び().length || !(物.写 || []).length) 選 = null; return; } if (選 && 選.種 !== '文' && (選.種 === '題' ? !物.場面 : !その言() && !(選.種 === 'コマ' && 物.場面 && 物.場面.コマ))) { 選 = null; 囲む(); } } // 選んでいた人が いなくなった時
+    function 選の名() { if (!選) return ''; var r = その言(), 頭 = 選.コマ != null ? (選.コマ + 1) + 'コマ目' : ''; return 選.種 === '写' ? (選.何 + 1) + '枚目の' + ((並び()[選.何] || {}).漫 ? '漫画' : '画像') : 選.種 === '文' ? '投稿の文' : 選.種 === '題' ? '題' : 選.種 === 'コマ' ? 頭 : 選.種 === '人' ? 頭 + 'の' + r.だれ : 選.種 === '吹' ? 頭 + 'の' + r.だれ + 'のせりふ' : (選.何 + 1) + 'つ目の' + r.だれ; }
     function 字を入れる(t, 上) { return String(t == null ? '' : t).replace(/\r/g, '').replace(/[／]/g, '\n').replace(/\n{2,}/g, '\n').trim().slice(0, 上); }
     function 出せる子() { var 柄 = 柄の(物.場面); return 五.filter(function (n) { return 絵柄に居る(n, 柄); }).concat(主, 旅).map(function (n) { return { 値: n, 字: n }; }); } // その絵柄の絵がある子だけ
     function だれ選び(r) { return { 絵: '👥', 字: 'だれ', 今: r.だれ, 選ぶ: 出せる子(), 替える: function (v) { return 直す(選の名() + 'を' + v + 'に', function () { r.だれ = v; if (v !== 主) delete r.姿; var 柄 = 柄の(物.場面), 有 = 表情々(v, 柄).some(function (h) { return h.値 === r.表情; }); if (!有) r.表情 = String(r.表情).replace(/^ギザ/, ''); if (柄 !== 'カラー' && 五.indexOf(v) >= 0) r.表情 = g.正装の顔.一枚の名(v, r.表情, 柄) || 表情々(v, 柄)[0].値; }).then(function (ok) { if (ok && 数えるAI(物.場面) > 3) 知('AIが' + 数えるAI(物.場面) + '人になったよ（いつもは3人まで）'); return ok; }); } }; }
     function 表情選び(r) { var 柄 = 柄の(物.場面); return { 絵: '🖼', 字: '絵を替える', 今: g.正装の顔.一枚の名 && g.正装の顔.一枚の名(r.だれ, r.表情, 柄) || r.表情, 選ぶ: 表情々(r.だれ, 柄), 替える: function (v) { return 直す(選の名() + 'の表情を' + v + 'に', function () { r.表情 = v; }); } }; }
     function 消す言(列, i, k) { 列.splice(i, 1); if (k) ['置', '吹'].forEach(function (n) { if (k[n]) { k[n].splice(i, 1); k[n].push(null); if (!k[n].some(Boolean)) delete k[n]; } }); if (k) delete k.構図; }
     function 選の札() {
-      var a = 選, b = 物.場面, r = その言(), 操 = [], 直 = null, 札 = { 文: '✍', 題: '🪧', コマ: '🎞', 人: '👤', 吹: '💬', 言: '💬' }[a.種];
+      var a = 選, b = 物.場面, r = その言(), 操 = [], 直 = null, 札 = { 文: '✍', 題: '🪧', コマ: '🎞', 人: '👤', 吹: '💬', 言: '💬', 写: '📎' }[a.種];
+      if (a.種 === '写') { var 並 = 並び(), 動かす = function (へ) { return function () { return 直す(選の名() + 'を' + (へ + 1) + '枚目に', function () { var l = 並び(), q = l.splice(a.何, 1)[0]; l.splice(へ, 0, q); 並べた(l); 選 = { 種: '写', 何: へ }; }); }; };
+        if (a.何 > 0) 操.push({ 絵: '⬅', 字: '前へ', 押す: 動かす(a.何 - 1) }); if (a.何 < 並.length - 1) 操.push({ 絵: '➡', 字: '後ろへ', 押す: 動かす(a.何 + 1) });
+        操.push({ 絵: '🗑', 字: (並[a.何] || {}).漫 ? '漫画を外す' : 'この画像を外す', 押す: function () { return 直す(選の名() + 'を外した', function () { var l = 並び(), q = l[a.何]; if (q.漫) 物.場面 = null; l.splice(a.何, 1); 並べた(l); 選 = null; }).then(function () { if (外.選んだ) 外.選んだ(null); }); } }); }
       if (a.種 === '文') 直 = { 値: 物.文, 替える: function (t) { return 直す('投稿の文', function () { 物.文 = String(t).replace(/\r/g, '').trim(); }); } }; if (a.種 === '文' && b) 操.push({ 絵: '🗑', 字: '漫画を外す', 押す: function () { return 直す('漫画を外した', function () { 物.場面 = null; }); } });
       if (a.種 === '題') 直 = { 値: b.題, 替える: function (t) { t = 字を入れる(t, 40).replace(/\n/g, ''); return t ? 直す('題', function () { b.題 = t; }) : Promise.resolve(false); } };
       if (a.種 === '吹' || a.種 === '人' || a.種 === '言') 直 = { 値: r.言葉, 替える: function (t) { var n = b.コマ ? 30 : 60, s = 字を入れる(t, 80); if (Array.from(s.replace(/\n/g, '')).length > n) { 知('せりふは' + n + '字までだよ'); return Promise.resolve(false); } return 直す(選の名(), function () { r.言葉 = s; }); } };
@@ -148,7 +160,8 @@
     }
     var 広さ = function () { var w = 根.clientWidth, h = 根.clientHeight, 広 = w >= 820; 根.toggleAttribute('data-広', 広); if (広) 板.style.setProperty('--mg幅', Math.round(Math.max(360, Math.min(w - 380, (h - 24) * 0.75, 900))) + 'px'); };
     return {
-      入れる: function (中身) { var o = typeof 中身 === 'string' ? JSON.parse(中身) : 写す(中身); 物 = { 文: String(o.文 || ''), 場面: o.場面 || null }; 選を確かめる(); 広さ(); return 描く().then(function () { if (外.選んだ) 外.選んだ(選 ? 選の札() : null); }); },
+      入れる: function (中身) { var o = typeof 中身 === 'string' ? JSON.parse(中身) : 写す(中身); 物 = { 文: String(o.文 || ''), 場面: o.場面 || null }; if (Array.isArray(o.写) && o.写.length) { 物.写 = o.写; if (o.漫位 > 0) 物.漫位 = o.漫位; } 選を確かめる(); 広さ(); return 描く().then(function () { if (外.選んだ) 外.選んだ(選 ? 選の札() : null); }); },
+      空き: function () { return 4 - 並び().length; }, 写を足す: function (w) { if ((物.写 || []).some(function (q) { return q.印 === w.印; })) { 知('その画像は もう付いているよ'); return Promise.resolve(false); } return 直す('画像を足した', function () { var l = 並び(); l.push({ 印: w.印 }); 並べた(l); 選 = { 種: '写', 何: l.length - 1 }; }).then(function (ok) { 写欄.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return ok; }); },
       見る: 出す, 選ぶ: 選ぶ, 選: function () { return 選; }, 材料: 材料, 当てる: 当てる, 幅が変わった: function () { 広さ(); 囲む(); }, プレビュー: function (b) { 根.toggleAttribute('data-見せる', !!b); if (b) 選ぶ(null); },
       // 出すための絵。描き終わるのを待ってから、紙をそのまま JPEG に
       絵にする: function () { if (!物.場面) return Promise.resolve(null); return 描く().then(function () { return { e: 作.toDataURL('image/jpeg', 0.88), 替: g.四コマの絵.替わりの字(物.場面), 版: g.四コマの絵.版 }; }); },
