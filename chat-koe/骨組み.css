@@ -470,55 +470,33 @@ html[data-軽く] .as-人{filter:none}
    ・動くのは: 窓の戸（開け閉めの1回だけ）・空の帯（窓が開いている間だけ）・歩く子の transform と小さな弾み（歩いている間だけ）。
    ・背景はほかの物の邪魔をしない: 根から下はさわれない。さわれるのは 窓の的（2回押す）と 子の絵（押す）だけ。 */
 .広-根{--広間:1;position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#1c130b;pointer-events:none;-webkit-user-select:none;user-select:none;contain:strict}
-.広-舞台{position:absolute;left:0;top:0;width:832px;height:1848px;transform-origin:0 0;overflow:hidden;pointer-events:none}
-.広-舞台 img{display:block;max-width:none;-webkit-user-drag:none;pointer-events:none}
+.広-舞台{position:absolute;left:0;top:0;width:1664px;height:1848px;transform-origin:0 0;overflow:hidden;pointer-events:none}
 
 /* 空（窓の外）: 景色の帯を横に流す。閉じている間は止まったまま（位置はそのまま） */
-.広-空{position:absolute;left:0;top:50px;width:832px;height:818px;overflow:hidden;z-index:1}
-.広-軌{display:flex;width:max-content;height:818px;animation:広-流れ linear infinite;will-change:transform}
-.広-景{flex:none;height:818px}
-@keyframes 広-流れ{from{transform:translateX(0)}to{transform:translateX(calc(var(--p,3438px)*-1))}}
 /* 12-18 ケンジ: 本館（1階案17 の fif-軌）と同じく、窓が閉じていてもガラスの向こうで景色はいつも流れる */
 /* 窓を開けると外の光が少し入る（窓の中だけの小さな層） */
-.広-空::after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;background:rgba(255,244,214,.12);opacity:0;transition:opacity 1.1s}
-.広-根[data-開] .広-空::after{opacity:1}
 /* 夕方・夜: 空に色を重ねるだけ（混ぜ方は使わない） */
-.広-空色{position:absolute;left:0;top:0;width:100%;height:100%;display:none}
-.広-根[data-時="夕"] .広-空色{display:block;background:rgba(255,150,90,.30)}
-.広-根[data-時="夜"] .広-空色{display:block;background:rgba(22,30,78,.62)}
 
-.広-殻{position:absolute;left:0;top:0;width:832px;height:1848px;z-index:5}
 
 /* 窓のガラス戸2枚: 外へ向かって開く（左は左の端、右は右の端が蝶番） */
-.広-窓{position:absolute;left:0;top:0;width:832px;height:1848px;z-index:6;pointer-events:none}
-.広-戸{position:absolute;box-sizing:border-box;background:linear-gradient(135deg,rgba(220,240,255,.18),rgba(220,240,255,.04) 60%);transition:transform 1.1s cubic-bezier(.4,.1,.3,1)}
-.広-戸左{transform-origin:0 50%;box-shadow:inset -5px 0 0 #5b3a1e,inset 0 0 0 3px rgba(91,58,30,.8)}
-.広-戸右{transform-origin:100% 50%;box-shadow:inset 5px 0 0 #5b3a1e,inset 0 0 0 3px rgba(91,58,30,.8)}
 /* 開くときは横に縮める（v243 と同じ scaleX(.22)）。立体の回し（rotateY と perspective）は、縮めた部屋の中で ちらつく ので使わない */
-.広-根[data-開] .広-戸左,.広-根[data-開] .広-戸右{transform:scaleX(.22)}
 /* 2回押す所（見えない）。ダブルタップで拡大しないように */
-.広-窓の的{position:absolute;z-index:7;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 
-.広-家{position:absolute}
 
 /* 子: 足もとが原点の0の大きさの箱。transform（位置と遠近の倍）だけを transition で動かす */
 .広-子{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
-.広-影{position:absolute;border-radius:50%;background:radial-gradient(ellipse at center,rgba(20,8,0,.88) 0%,rgba(20,8,0,.6) 40%,rgba(30,12,0,0) 72%)}
 .広-体{position:absolute;pointer-events:auto!important;cursor:pointer;transform-origin:50% 100%;-webkit-tap-highlight-color:transparent}
-.広-子[data-歩] .広-体{animation:広-弾み .3s steps(8) infinite alternate}
-@keyframes 広-弾み{from{transform:translateY(0)}to{transform:translateY(-3.2px)}}
 .広-子[data-座] .広-体{transform:scale(.88)}
 .広-しぐさ{position:absolute;left:0;transform:translateX(-50%);font-size:36px;line-height:1;white-space:nowrap}
 
 /* ひとこと（画面の座標で出す。部屋の倍に関係なく読める大きさ） */
-.広-吹{position:absolute;z-index:2;max-width:min(180px,calc(100% - 16px));padding:6px 10px;border-radius:12px;background:rgba(255,248,236,.96);color:#3a2410;font-size:13px;line-height:1.45;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
+.広-吹{position:absolute;left:0;top:0;z-index:2;max-width:min(180px,calc(100% - 16px));padding:6px 10px;border-radius:12px;background:rgba(255,248,236,.96);color:#3a2410;font-size:13px;line-height:1.45;box-shadow:0 1px 4px rgba(0,0,0,.3);pointer-events:none}
 .広-吹 b{display:block;font-size:11px;color:#8a5a2b}
 .広-吹[hidden]{display:none}
 
 /* 止まる: 隠れている間・軽くする間は、動きを全部止める */
 [data-伏],[data-伏] *{visibility:hidden!important}.広-根[data-おろす]{visibility:hidden}.広-根[data-おろす] *{visibility:hidden!important;animation-play-state:paused!important}
 .広-根[data-止] *,.広-根[data-止] *::after{animation-play-state:paused!important}
-html[data-ひかえめ~="空"] .広-軌{animation-play-state:paused!important}
 html[data-軽く] .広-根 *,html[data-軽く] .広-根 *::after{animation:none!important;transition:none!important}
 
 /* 土台 v14: いちばん後ろの背景・🏮 話す板 */
@@ -628,14 +606,6 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .mn-下 .部-ボの絵{font-size:18px}
 
 /* ---------------- 宿の広間 版2: 明かり・秘密の本棚・床の扉（1階案17 v243 と同じ見た目） */
-.広-舞台 img.広-押せる{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.広-暗{position:absolute;background:rgba(10,5,0,.38);opacity:0;transition:opacity .5s;pointer-events:none}
-.広-根[data-暗] .広-暗{opacity:1}
-.広-家[data-家具="shelf"]{transition:transform .9s ease}
-.広-根[data-棚ずれ] .広-家[data-家具="shelf"]{transform:translateX(-251px)}
-.広-床扉{position:absolute;visibility:hidden;opacity:0;pointer-events:auto;cursor:pointer;background:repeating-linear-gradient(90deg,#6b4423 0 22px,#4d2f16 22px 24px);border:4px solid #3b2410;border-radius:6px;box-shadow:inset 0 0 14px #0009,0 4px 10px #0007;transition:opacity .6s .5s,background .4s}
-.広-根[data-棚ずれ] .広-床扉{visibility:visible;opacity:1}
-.広-床扉[data-開]{background:#120804}
 
 /* ---------------- 秘密の部屋（入口の問いの札と、全画面の部屋） */
 .秘-合言葉{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 32px));padding:16px;border:1px solid var(--枠);border-radius:var(--角,10px);background:var(--面);color:var(--文字);box-shadow:0 6px 24px rgba(0,0,0,.35);z-index:3}
@@ -701,34 +671,14 @@ html[data-寝室="おやすみ"] .土台-灯{visibility:hidden}
 .秘-数 .秘-棒{flex:1;width:auto;background:#f6d9e4}
 .秘-数 .秘-数の値{width:4.5em;flex:none;text-align:right}
 html[data-軽く] .秘-舞,html[data-軽く] .秘-棒 i{animation:none;transition:none}
-/* 秘密の部屋: 家具まで描いてある絵（描いた部屋）のとき */
-.秘-部屋[data-描いた部屋]{background-size:cover;background-position:center}
-.秘-寝床{position:absolute;background:transparent;border:0;padding:0;z-index:5;border-radius:18px;cursor:pointer}
-.秘-寝床:active{background:rgba(255,190,230,.18)}
-.秘-具の列{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 8px);display:flex;justify-content:center;gap:8px;z-index:6}
-.秘-具の列[hidden]{display:none}
-.秘-具の列 .秘-具{position:static;transform:none}
-.秘-具の列 .秘-具 b img{display:none}
 .秘-具[hidden]{display:none}
 
 /* ===== 宿の広間 版3（2部屋つなぎ・手前の植物・部屋のマスコット・家具を動かす）2026-12-18 セツナ ===== */
-.広-舞台,.広-空,.広-殻,.広-窓{width:1664px}
-/* 手前のぼけた観葉植物: 絵そのものがぼけている（CSS のぼかしは使わない）。軽くする・家具を動かす間は出さない */
-.広-舞台 img.広-前景{position:absolute;max-width:none;opacity:.92;pointer-events:none}
-.広-舞台 img.広-前景左{transform:scaleX(-1)}
-html[data-軽く] .広-舞台 img.広-前景,.広-根[data-配置] .広-舞台 img.広-前景{display:none}
 /* 部屋のマスコット（マスコットの子）: 部屋が見えない間は部屋から外す。浮いている方は、部屋にいる間は隠れる */
-.広-子[data-隠],.広-根[data-配置] .広-子{display:none}
+.広-子[data-隠]{display:none}
 .ma-子[data-部屋]{display:none!important}
 /* 家具を動かす（⚙ 🛋 広間） */
-.広-根[data-配置] .広-舞台 img.広-家{pointer-events:auto;cursor:grab;touch-action:none}
 .広-根[data-配置]{pointer-events:auto;touch-action:none}
-.広-線{position:absolute;display:none;border-left:4px dotted rgba(255,255,255,.75);pointer-events:none}
-.広-根[data-配置] .広-線{display:block;z-index:9590}
-.広-枠{position:absolute;box-sizing:border-box;border:3px solid #39c86a;border-radius:6px;pointer-events:none}
-.広-枠[data-線="1"]{border-color:#f2c230}
-.広-枠[data-だめ="1"]{border-color:#e5484d}
-.広-枠[hidden]{display:none}
 .広-配置の帯{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(40,26,12,.92);color:#fff3df;font-size:13px;pointer-events:auto}
 .広-根[data-配置] .広-配置の帯{display:flex}
 .広-配置の字{flex:1;min-width:0}
@@ -785,12 +735,6 @@ html[data-軽く] .広-舞台 img.広-前景,.広-根[data-配置] .広-舞台 i
 @media (pointer:coarse){.土台-窓置き{top:max(40px,calc(env(safe-area-inset-top,0px) + 12px))}}
 
 /* 宿の広間 版4: 元の宿（1階案17）と同じ 床の影・床の映り・花びら */
-.広-床影{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,8,0,.88) 0%,rgba(20,8,0,.6) 40%,rgba(30,12,0,0) 72%)}
-.広-舞台 img.広-映{position:absolute;max-width:none;opacity:.34;pointer-events:none;transform:scaleY(-1);-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,0) 34%);mask-image:linear-gradient(to top,rgba(0,0,0,.9),rgba(0,0,0,0) 34%)}
-.広-床影[data-影の家具="shelf"],.広-舞台 img.広-映[data-影の家具="shelf"]{transition:transform .9s ease}
-.広-根[data-棚ずれ] .広-床影[data-影の家具="shelf"]{transform:translateX(-251px)}
-.広-根[data-棚ずれ] .広-舞台 img.広-映[data-影の家具="shelf"]{transform:translateX(-251px) scaleY(-1)}
-html[data-軽く] .広-舞台 img.広-映{display:none}
 .広-花群{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 0s 1.2s;z-index:8000;pointer-events:none}
 .広-根[data-開]:not([data-花やむ]) .広-花群{opacity:1;visibility:visible;transition:opacity 1.2s}
 .広-花{position:absolute;width:12px;height:8px;border-radius:60% 40%;background:#ffd6e0;opacity:0;animation:広-花 linear infinite;animation-play-state:paused;pointer-events:none}
@@ -886,9 +830,6 @@ html,body{overflow-x:clip}
 .幕-外{display:none;border:0;padding:0 28px;height:64px;font-size:30px;cursor:pointer}
 .広-根[data-外] .幕-外{display:block}
 .幕-閉{left:640px;top:666px;width:100px;height:22px;border:0;padding:0;pointer-events:auto;cursor:pointer;font-size:14px}
-.広-根[data-幕] .広-家[data-家具="cord"]{opacity:0;pointer-events:none}
-.広-家[data-家具="cord"]{transform-origin:50% 0;transition:transform .18s ease-out,opacity .3s}
-.広-家[data-家具="cord"]:active{transform:translateY(16px)}
 .広-子[data-選] .広-体{filter:drop-shadow(0 0 6px #ffe7a0) drop-shadow(0 0 2px #fff6d0)}
 /* チャット v14: 使用量（Max・ヒナタ）の細い帯 */
 .ch-量{display:flex;gap:10px;padding:2px 10px 3px;font-size:10.5px;line-height:1.2}
@@ -940,6 +881,12 @@ html[data-小窓][data-メニュー]:not([data-話す]) .土台-灯,html[data-�
 .ch-帯{display:contents}
 .ch-様子{position:absolute;top:4px;right:8px;z-index:3;font-size:11px;padding:1px 6px;border-radius:8px;background:#fffaf0d9;pointer-events:none}
 .ch-様子:empty{display:none}
+/* 立体の部屋 版16: 見方の変数は受けつがない（回すたびに 部屋の中の全部が計算し直されるのを止める）。書くのは 塊/立体の部屋.js の 当てる() だけ */
+@property --立-角{syntax:"<angle>";inherits:false;initial-value:0deg}
+@property --立-傾き{syntax:"<angle>";inherits:false;initial-value:62deg}
+@property --立-寄り{syntax:"<number>";inherits:false;initial-value:1}
+@property --立-x{syntax:"<length>";inherits:false;initial-value:0px}
+@property --立-y{syntax:"<length>";inherits:false;initial-value:0px}
 /* 立体の部屋（12-18）: CSS の 3D だけの箱庭。回すときに書くのは --立-角・--立-傾き・--立-寄り の3つだけ */
 .立-舞台{position:absolute;inset:0;overflow:hidden;perspective:1500px;perspective-origin:50% 30%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .立-舞台[data-回し中]{cursor:grabbing}
@@ -952,7 +899,6 @@ html[data-小窓][data-メニュー]:not([data-話す]) .土台-灯,html[data-�
 .立-影{position:absolute;aspect-ratio:2.4;transform:translate(-50%,-50%);pointer-events:none}
 /* 秘密の部屋 🧊 3D（12-18）: 色は 愛莉の絵 8の21 から（夜の紺・ロイヤルブルー・ペリウィンクル・ラベンダー・桃色の灯・白い薄カーテン） */
 .秘-部屋[data-立体]{background:radial-gradient(ellipse at 50% 40%,#2a2f7a 0%,#141849 55%,#07081f 100%)!important}
-.秘-部屋[data-立体]>.秘-具の列,.秘-部屋[data-立体]>.秘-寝床{display:none}
 .秘3-窓壁{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .秘3-箱{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .秘3-飾り{display:block;width:100%;height:100%;pointer-events:none}
@@ -1027,7 +973,7 @@ html[data-小窓][data-メニュー]:not([data-話す]) .土台-灯,html[data-�
 html{-webkit-tap-highlight-color:transparent}
 :focus:not(:focus-visible){outline:none}
 .ma-子,.土台-灯,.wk-左の札,.広-根,.秘-部屋,.秘-具,.秘-愛莉,.立-舞台{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.ma-子 img,.広-舞台 img,.秘-部屋 img,.立-舞台 img,.土台-灯 img{-webkit-user-drag:none}
+.ma-子 img,.秘-部屋 img,.立-舞台 img,.土台-灯 img{-webkit-user-drag:none}
 .秘3-押し場{-webkit-tap-highlight-color:transparent}
 /* 秘密の部屋の中でもマスコットのメニュー: 浮いたマスコットを部屋より上（窓・チャットより下）に。窓も部屋より上 */
 html[data-秘密] .ma-子{z-index:3}
@@ -1046,22 +992,7 @@ html[data-秘密] .土台-窓置き{z-index:26}
 .部-ゲージの字{flex:none;width:3.6em;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 [data-調整]{outline:2px dashed #ffd76a;outline-offset:3px}
 /* 宿の広間: 家具を動かす間も 4人は見える（押すと大きさゲージ）。部屋のマスコットは今までどおり隠れる */
-.広-根[data-配置] .広-子:not([data-隠]){display:block}
 /* 秘密の部屋 2D: 絵が無いときの CSS の部屋（色は 3D の 秘3-* と同じ。夜の紺の壁・アーチの窓と月・ラベンダーのカーテン・床・桃色の灯り） */
-.秘2-部屋{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:radial-gradient(circle,#fff 0 1px,#0000 1.5px) 0 0/31px 29px,linear-gradient(#0b0f3a 0%,#1d2a80 38%,#4b5cc4 62%,#8a7ad8 70%)}
-.秘-部屋[data-絵] .秘2-部屋,.秘-部屋[data-立体] .秘2-部屋{display:none}
-.秘2-部屋 i{position:absolute;display:block}
-.秘2-床{left:0;right:0;bottom:0;height:32%;background:radial-gradient(circle at 50% 22%,#ffffff30 0 2px,#0000 3px) 0 0/37px 41px,radial-gradient(ellipse at 50% 0%,#a99cf0 0%,#6e72d6 45%,#3a3f9e 85%,#262a74 100%);border-top:2px solid #d9c8ff55;box-shadow:inset 0 14px 22px #0006}
-.秘2-敷物{left:22%;width:56%;bottom:5%;height:17%;border-radius:50%;background:radial-gradient(circle,#0000 52%,#f3e9ff55 53% 55%,#0000 56%),radial-gradient(circle at 50% 50%,#c8b6ff 0 1.5px,#0000 2px) 0 0/22px 22px,radial-gradient(ellipse,#3b3596 0%,#2a2a80 70%,#1d1e62 100%);box-shadow:0 0 0 3px #d9c8ff66}
-.秘2-窓{left:50%;top:7%;width:min(30%,40cqh);height:52%;transform:translateX(-50%);border-radius:999px 999px 6px 6px;border:6px solid #e8e6ff;background:radial-gradient(circle at 70% 22%,#ffe9f6 0 9%,#ffe9f633 11%,#0000 16%),radial-gradient(circle,#fff 0 1px,#0000 1.6px) 0 0/19px 23px,linear-gradient(#070b2e,#16206a 70%,#2a3a9a);box-shadow:0 0 30px #b9c4ff88,inset 0 0 0 2px #9aa4e8}
-.秘2-幕{top:3%;height:64%;width:14%;background:repeating-linear-gradient(90deg,#eef2ff26 0 10px,#e3d4ff66 16px,#eef2ff14 24px);mask:linear-gradient(#000 62%,#0000);-webkit-mask:linear-gradient(#000 62%,#0000)}
-.秘2-幕左{left:calc(50% - min(15%,20cqh) - 12%)}
-.秘2-幕右{right:calc(50% - min(15%,20cqh) - 12%)}
-.秘2-灯{bottom:30%;width:4%;height:30%;min-width:14px;background:linear-gradient(#c9b8e6,#7d6aa8) 50% 100%/18% 74% no-repeat}
-.秘2-灯::before{content:"";position:absolute;left:-60%;right:-60%;top:0;aspect-ratio:1.1;border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 50% 60%,#fff2fb,#ffb3e2 45%,#c77ad6 80%);box-shadow:0 0 26px 10px #ff9fd899;opacity:.92}
-.秘2-灯左{left:9%}
-.秘2-灯右{right:9%}
-html[data-軽く] .秘2-灯::before{animation:none}
 /* 秘密の部屋 v3: 愛莉は動く絵（姿の箱）。家具は大きさゲージの倍。吹き出し・帯は歩く愛莉より上 */
 .秘-愛莉{display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
 .秘-姿{height:100%;display:flex;align-items:flex-end;justify-content:center;transform-origin:50% 100%}
@@ -1082,7 +1013,6 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .秘-吹{z-index:190}
 .秘-舞{z-index:195}
 .秘-バー{z-index:193}
-.秘-具の列{z-index:120}
 .秘-おやすみ{z-index:220}
 .秘-頭 [data-秘-戻す][hidden]{display:none}
 /* 3D: 映（ダンス・耳かき・添い寝）は愛莉の板の上 */
@@ -1209,10 +1139,6 @@ button{-webkit-user-select:none;user-select:none}
 .会-丸{position:relative;overflow:hidden}.会-丸 .会-動き{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 
 /* 宿の広間 v16: セツナの部屋の入口（キッチンが右へずれて床の扉） */
-.広-根[data-台所ずれ] .広-家[data-家具="island"],.広-根[data-台所ずれ] .広-床影[data-影の家具="island"]{transform:translateX(230px)}
-.広-根[data-台所ずれ] .広-舞台 img.広-映[data-影の家具="island"]{transform:translateX(230px) scaleY(-1)}
-.広-根[data-台所ずれ] .広-床扉{visibility:visible;opacity:1}
-.広-家[data-家具="island"]{transition:transform .45s ease}
 /* 12-19 ケンジ「質問箱の方だと展開が中途半端にしか開かない」: 列(縦の流し)の中で札が縮まないようにする。長い問いは札の中だけ縦に流す */
 .ya-列>*{flex-shrink:0}
 /* 12-19 泡の 📄 札（押すと書庫で開く）。部品のボタンと同じ高さ */
@@ -1272,8 +1198,7 @@ button{-webkit-user-select:none;user-select:none}
 .広-動層[data-ポ=座る] .動-絵{height:82%}
 .広-動層[data-ポ=寝る] .動-絵{height:calc(46% * var(--背,1))}
 .広-子[data-向き=逆] .広-動箱{transform:scaleX(-1)}
-.広-子[data-動く] .広-体,.広-子[data-動く] .広-子映{opacity:0}
-.広-子[data-歩][data-動く] .広-体{animation:none}
+.広-子[data-動く] .広-体{opacity:0}
 
 /* 📅 予定 版4（12-19 ケンジ「自然感・透明感」「上の帯をスリムに」「終日も一列に」）: 頭は1列。盤は すりガラス。日の頭の中に終日 */
 .sd-暦{position:relative;display:flex;flex-direction:column;min-height:0}
@@ -2214,18 +2139,15 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .nm-下{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .nm-下 [hidden]{display:none}
 /* 🧊 みんなの部屋を指で回す（宿の広間 版32 試作） */
-.広-根[data-立体] .広-舞台>:not(.広-幕){display:none}
 .広-根[data-立体]>.立-舞台{pointer-events:auto;background:radial-gradient(ellipse at 50% 40%,#3a2414,#1c1009 70%)}
 .立-床絵{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .立-床続き{position:absolute;transform:translateZ(-2px);pointer-events:none}
 .立-空{position:absolute;left:0;top:0;width:100%;pointer-events:none}
 .立-壁絵{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .広-根 .立-板,.広-根 .立-立つ{pointer-events:none}
-.広-根[data-立体] .広-子[data-歩] .広-体{animation:none}
 .立-立つ>.広3-家{height:100%;width:100%;pointer-events:none}
 .立-立つ>.広3-家.広-押せる{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .立-立つ>.広-子{left:50%;top:100%}
-.立-立つ .広-影,.立-立つ .広-子映{display:none}
 .広-押せる.立-箱{cursor:pointer}
 .立-面.広3-つぼ{pointer-events:none;backface-visibility:visible;-webkit-backface-visibility:visible}
 .広3-扉{position:absolute;transform:translateZ(1.4px);width:160px;height:100px;cursor:pointer;background:repeating-linear-gradient(90deg,#6b4423 0 22px,#4d2f16 22px 24px);border:4px solid #3b2410;border-radius:6px;box-shadow:inset 0 0 18px #0009}
@@ -2235,16 +2157,6 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .広3-家>canvas{display:block;width:100%;height:100%}
 .広3-暗{position:absolute;inset:0;background:rgba(10,5,0,.46);opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 .広-根[data-暗] .広3-暗{opacity:1;visibility:visible;transition:opacity .5s}
-.広3-札{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;display:flex;gap:6px;z-index:3}
-.広3-札 button{pointer-events:auto;width:40px;height:40px;border:1px solid #f0c27a88;border-radius:50%;background:rgba(40,26,12,.72);color:#fff3df;font-size:18px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.広3-札 button[hidden]{display:none}
-.広3-札 button span{display:none}
-@media (min-width:640px){ /* 広い画面: チャットの板の左へよける・名前も出す */
-html[data-話す] .広3-札{right:calc(min(var(--右の幅,var(--話す幅,600px)),100% - 32px) + 12px)}
-.広3-札 [data-広3-替]{width:auto;padding:0 14px 0 11px;border-radius:20px;white-space:nowrap}
-.広3-札 [data-広3-替] span{display:inline;margin-left:6px;font-size:14px;vertical-align:1px}
-}
-.広-根[data-配置] .広3-札{display:none}
 
 /* 回せる部屋の子の止まった絵: 寄っても塗り直さない（絵の置き場をふやさない）。動く絵が出ている間は 見えないが、押す所として残す */
 .立-立つ .広-子:not([data-動く]) .広-体{will-change:transform}
@@ -2378,17 +2290,6 @@ html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-
 .選板-欄{box-sizing:border-box;width:calc(100% - 24px);margin:12px 12px 4px;min-height:46px;padding:8px 12px;border:1px solid #a87424;border-radius:10px;background:#fff;color:#2e1a0b;font:inherit;font-size:16px}
 
 /* お出かけとお土産（12-25）: 絵の部屋の扉・回せる部屋の戸・その子だけの吹き出し（札）・お土産の棚 */
-.広-扉{position:absolute}
-.広-扉>img{position:absolute;pointer-events:none}
-.広-舞台 img.広-扉の壁{left:0;top:0;width:300px;height:896px}
-.広-舞台 img.広-扉の外{left:46px;top:667px;width:208px;height:208px;border-radius:50%}
-.広-舞台 img.広-扉の戸{left:44px;top:665px;width:211px;height:211px;transform-origin:4% 50%;transition:transform .5s cubic-bezier(.4,.1,.3,1)}
-.広-扉[data-開] img.広-扉の戸{transform:scaleX(.12)}
-.広-扉の空{position:absolute;left:46px;top:667px;width:208px;height:208px;border-radius:50%;pointer-events:none}
-.広-根[data-時="夕"] .広-扉の空{background:rgba(255,150,90,.30)}
-.広-根[data-時="夜"] .広-扉の空{background:rgba(22,30,78,.62)}
-.広-扉の的{position:absolute;left:40px;top:660px;width:220px;height:222px;border:0;border-radius:50%;background:none;padding:0;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
-.広-根[data-配置] .広-扉の的{pointer-events:none}
 .広-扉の札{position:absolute;left:150px;top:468px;transform:translateX(-50%);box-sizing:border-box;min-width:180px;max-width:236px;padding:12px 16px 14px;border:3px solid #2e1b0c;border-radius:8px;background:linear-gradient(#7a4f2a,#5b3a1e);box-shadow:inset 0 0 0 2px #a06c3c66,0 5px 10px #0007;color:#ffeccb;font-size:25px;line-height:1.35;font-weight:700;text-align:center;white-space:pre-line;pointer-events:none}
 .広-扉の札::before{content:"";position:absolute;left:24px;right:24px;top:-32px;height:30px;border:solid #2e1b0c;border-width:0 3px}
 .広-扉の札[hidden]{display:none}
@@ -2444,3 +2345,9 @@ html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-
 .od-小の名{font-size:14px}.od-小[data-大] .od-小の名{font-size:17px}
 .od-小 .od-種,.od-小の時{font-size:12px;color:#f0d9ae}
 .od-小の棚{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:6px 0}
+/* 宿の広間 版54: 家具を動かす（3Dの部屋の中で）。持てる物は みんな指を受ける。床の枠 = 置く所 */
+.広-根[data-配置] .広3-家,.広-根[data-配置] .立-箱{pointer-events:auto;cursor:grab;touch-action:none}
+.広3-枠{position:absolute;box-sizing:border-box;border:5px solid #39c86a;border-radius:10px;background:#39c86a2e;pointer-events:none}
+.広3-枠[data-だめ="1"]{border-color:#e5484d;background:#e5484d3d}
+.広3-枠[hidden]{display:none}
+.広-出せない{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(320px,86%);padding:16px 18px;border-radius:14px;background:#fff8ec;color:#3a2410;font-size:15px;line-height:1.7}

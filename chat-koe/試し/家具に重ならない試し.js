@@ -15,7 +15,7 @@ let 落ち = 0; const 見る = (名, ok, 詳) => { if (!ok) 落ち++; console.lo
     const c = await b.newContext({ viewport: { width: 412, height: 840 }, serviceWorkers: 'block', hasTouch: true }), p = await c.newPage(), 誤 = [], 広 = x => p.evaluate(x => __広(x), x); p.on('pageerror', e => 誤.push(String(e)));
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/'); await p.waitForTimeout(1800);
     await 広(`[['愛莉','星空ドレス'],['ミスト','騎士の服'],['奈央','メイド服']].forEach(function(a){姿を替える(子表.filter(function(c){return c.名===a[0]})[0],{絵:'',動く:null,ポーズ:道具.動く絵.組(a[0],a[1])})})`);
-    await 広(置く); if (!await 広('!!立')) await p.evaluate(() => document.querySelector('[data-広3-替]').click()); await p.waitForTimeout(3000);
+    await 広(置く); await p.waitForTimeout(3000);
 await p.evaluate(()=>{let 今=performance.now(),n=1e6;const 基=Date.now()-今,列=new Map();performance.now=()=>今;Date.now=()=>基+今;window.setTimeout=(f,ms)=>{列.set(++n,{t:今+(+ms||0),f});return n};window.clearTimeout=i=>列.delete(i);window.requestAnimationFrame=()=>0;
  window.__進=async ms=>{const 終=今+ms;for(let g=0;g<5000;g++){let b=null,k;for(const [i,q] of 列)if(q.t<=終&&(!b||q.t<b.t)){b=q;k=i}if(!b)break;列.delete(k);今=Math.max(今,b.t);try{typeof b.f==='function'&&b.f()}catch(e){console.log(e)}await null;}今=終}});
 await 広("子表.forEach(function(c){その場で止める(c);c.時計=null;次の行い(c)})");

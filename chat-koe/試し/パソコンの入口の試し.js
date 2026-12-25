@@ -25,20 +25,13 @@ let 落ち = 0; const 見る = (名, ok, 詳) => { if (!ok) 落ち++; console.lo
     if (行) await p.mouse.click(行[0], 行[1]); await p.waitForTimeout(500); 見る(印 + 'チャットの一覧から 3人の部屋が開く', !!行 && await p.evaluate(() => [...document.querySelectorAll('textarea,input')].some(e => /3人で話す/.test(e.placeholder))), 行);
     // チャットを開いたまま、宿を開き直す
     await p.reload(); await p.waitForTimeout(2500); 見る(印 + 'チャットを開いたまま 宿が始まる', await 開いた());
-    let q = await 上か('[data-広3-替]'); 見る(印 + 'チャットが開いていても 回せる部屋の入口が見える（名前つき）', q && q.見 && /回せる部屋/.test(q.字), q);
-    if (!q) { await c.close(); continue; }
-    await p.mouse.click(q.x, q.y); 見る(印 + '押すと 回せる部屋になる', await 待('!!立 && !立.場.根.querySelector(".立-壁絵:not([data-済])")'));
-    if (!await 広('!!立')) { await c.close(); continue; }
-    await p.waitForTimeout(700); const 角 = await 広('立.場.見方().角'), 横 = await 開いた() ? w * .25 : w / 2; await p.mouse.move(横, h * .3); await p.mouse.down(); await p.mouse.move(横 + 160, h * .32, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(700);
+    見る(印 + 'はじめから 回せる部屋・右上のボタンはない', await 待('!!立 && !立.場.根.querySelector(".立-壁絵:not([data-済])") && !根.querySelector(".広3-札")'));
+    await p.waitForTimeout(700); const 角 = await 広('立.場.見方().角'), 横 = await 広('配置.見幅') * .3; await p.mouse.move(横, h * .3); await p.mouse.down(); await p.mouse.move(横 + 160, h * .32, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(700);
     見る(印 + 'マウスで引くと回る', Math.abs(await 広('立.場.見方().角') - 角) > 5, 角);
     見る(印 + '窓の外が描けている', await p.evaluate(() => [...document.querySelectorAll('.広-根 .立-空')].some(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 400) n += d[i] > 200; return n > 20; })));
-    // 回せる部屋のまま、チャットを開いて始めても 戻る札が見える
+    // 秘密の部屋も、チャットを開いたまま 板の左に収まり、出る札が押せる
     if (!await 開いた()) { const l = await 上か('.土台-灯'); await p.mouse.click(l.x, l.y); await p.waitForTimeout(900); }
-    await p.reload(); await p.waitForTimeout(3000); q = await 上か('[data-広3-替]'); 見る(印 + '次に開いた時も 回せる部屋のまま（戻る札も見える）', await 広('!!立') && q && q.見 && /絵の部屋/.test(q.字), q);
-    if (process.env.UTSUSU) await p.screenshot({ path: process.env.UTSUSU + w + '.png' });
-    // 秘密の部屋も、チャットを開いたまま 右上の札が押せて、2D・3D のどちらでも部屋が板の左に収まる
-    await p.evaluate(() => __秘("開く('セツナ')")); await p.waitForTimeout(2500); q = await 上か('[data-秘-立体]'); const 前の = await p.evaluate(() => __秘('!!場')); 見る(印 + '秘密の部屋の 🧊 も 板に隠れない', q && q.見, q);
-    if (q) { await p.mouse.click(q.x, q.y); await p.waitForTimeout(800); 見る(印 + '秘密の部屋の 🧊 が効く', await p.evaluate(() => __秘('!!場')) !== 前の); if (process.env.UTSUSU) await p.screenshot({ path: process.env.UTSUSU + 'h' + w + '.png' }); q = await 上か('[data-秘-立体]'); await p.mouse.click(q.x, q.y); await p.waitForTimeout(2500); if (process.env.UTSUSU) await p.screenshot({ path: process.env.UTSUSU + 'g' + w + '.png' }); }
+    await p.evaluate(() => __秘("開く('セツナ')")); await p.waitForTimeout(2500); const q = await 上か('[data-秘-出る]'); 見る(印 + '秘密の部屋の ✕ も 板に隠れない・🧊 はない', q && q.見 && await p.evaluate(() => __秘('!!場') && !document.querySelector('[data-秘-立体],[data-秘-戻す]')), q);
     見る(印 + 'まちがいなし', !誤.length, 誤); await c.close();
   }
   await b.close(); s.close(); process.exit(落ち ? 1 : 0);

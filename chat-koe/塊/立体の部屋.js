@@ -31,7 +31,7 @@
 //    → 場 = { 根, 床, 壁:{奥,手前,左,右}, 置く(要素, {x,y,z,高さ,幅,影}) → 板, 動かす(板, x, y, 秒), 大きさ(板, 倍), 姿勢(板, {上, 前, 影}), 板の今(板),
 //             寄る(板), 戻す(), 寄せ中(), 見方(), 回す(角), 合わせる(), 消す() }   （x, y は 0〜1 の割合）
 // 版6（12-23 重さ）: 板の場所は left/top ではなく translate で。歩いている間も置き直しの計算と塗り直しが起きない
-土台.塊を登録({ 名前: '立体の部屋', 版: 'v15', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '立体の部屋', 版: 'v16', 道具: ['立体'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   'use strict';
   function 要(tag, cls, 親) { var e = document.createElement(tag); if (cls) e.className = cls; if (親) 親.appendChild(e); return e; }
   function 挟む(v, a, b) { return Math.min(b, Math.max(a, v)); }
@@ -95,7 +95,8 @@
     var はじめの寄り = isFinite(o.はじめの寄り) ? +o.はじめの寄り : 1.5, 視 = { x: 0, y: 0 }; // 視: 床をずらす量（px）。0,0 = 部屋のまん中を見る
     var 根 = 要('div', '立-舞台', 親); 根.setAttribute('data-払いなし', '');
     var 地 = 要('div', '立-地', 根);
-    var 床 = 要('div', '立-床', 地);
+    var 床 = 要('div', '立-床', 地), 向く = 地.getElementsByClassName('立-向'), 角字 = 見.角 + 'deg', 傾字 = 見.傾き + 'deg', 書 = {}, 後の見張り = [];
+    function 向きを書く(e) { e.style.setProperty('--立-角', 角字); e.style.setProperty('--立-傾き', 傾字); }
     床.style.width = W + 'px'; 床.style.height = D + 'px'; 床.style.marginLeft = (-W / 2) + 'px'; 床.style.marginTop = (-D / 2) + 'px';
     // 壁: 下のへりを床のへりに合わせ、rotateX(-90) で立てる（表は部屋の内向き）
     function 壁(名, 横, 左, 上, 回る) {
@@ -112,11 +113,11 @@
     };
     function 置く(el, p) {
       p = p || {};
-      var 板 = 要('div', '立-板', 床);
+      var 板 = 要('div', '立-板 立-向', 床); 向きを書く(板);
       板.位 = { x: p.x * W, y: p.y * D }; 板.幅 = p.幅 || (p.高さ || 120) * .6; 板.倍 = 1;
       板.style.translate = 板.位.x + 'px ' + 板.位.y + 'px';
       if (p.z) 板.style.setProperty('--立-z', p.z + 'px');
-      if (p.影 !== false && !p.z) { var 影 = 影布('立-影', 床, [[0, '#000d'], [.55, '#0006'], [1, '#0000']]); 影.style.translate = 板.style.translate; 影.style.width = 板.幅 + 'px'; 板.影 = 影; }
+      if (p.影 !== false && !p.z) { var 影 = 影布('立-影 立-向', 床, [[0, '#000d'], [.55, '#0006'], [1, '#0000']]); 向きを書く(影); 影.style.translate = 板.style.translate; 影.style.width = 板.幅 + 'px'; 板.影 = 影; }
       var 立 = 要('div', '立-立つ', 板); 板.立 = 立;
       if (p.高さ) 立.style.height = p.高さ + 'px';
       if (p.幅) 立.style.width = p.幅 + 'px';
@@ -131,6 +132,7 @@
       if (p.面たち) { p.面たち.forEach(function (m) {
         var 上 = m.向 === '上', 回 = { 前: '', 後: 'rotateZ(180deg) ', 右: 'rotateZ(-90deg) ', 左: 'rotateZ(90deg) ', 見: 'rotateZ(calc(-1 * var(--立-角,0deg))) ' }[m.向];
         var e = 面(m.画, m.幅, m.高, m.x - m.幅 / 2, m.y - m.高 / (上 ? 2 : 1), 'translateZ(' + m.z + 'px) ' + (上 ? '' : 回 + 'rotateX(-90deg)') + (m.返 ? ' scaleX(-1)' : ''), m.暗);
+        if (m.向 === '見') { e.classList.add('立-向'); 向きを書く(e); }
         if (m.両 || m.返) e.style.backfaceVisibility = e.style.webkitBackfaceVisibility = 'visible';
       }); return 箱; }
       面(p.後, w, h, -w / 2, -d / 2 - h, 'rotateZ(180deg) rotateX(-90deg)', .3);
@@ -145,7 +147,7 @@
       if (o.外の刻み && ms > 0) { if (動く板.indexOf(板) < 0) 動く板.push(板); }
       else { 動く板 = 動く板.filter(function (b) { return b !== 板; }); [板, 板.影].forEach(function (e) { if (!e) return; e.style.transition = t; e.style.translate = nx + 'px ' + ny + 'px'; }); }
       板.動き = t === 'none' ? null : { x0: 今.x, y0: 今.y, x1: nx, y1: ny, t0: performance.now(), ms: ms };
-      板.位 = { x: nx, y: ny };
+      板.位 = { x: nx, y: ny }; if (板.乗り) 板.乗り(板.動き ? ms : 0); // 乗っている小物も いっしょに（版16）
       if (寄せ && 寄せ.板 === 板) 走らせる();
     }
     var 動く板 = [];
@@ -245,16 +247,15 @@
         焼く(床布, 描).then(function () { 描.width = 描.height = 0; 床布.setAttribute('data-済', ''); });
       });
     }
-    // 見方を当てる（1回の書きこみだけ: CSS の変数5つ）
+    // 見方を当てる。版16: 向きの変数は 親から配らず、こちらを向く板・影だけに じかに書く（CSS の @property で「受けつがない」にしてある）。部屋の中の全部の要素が 毎こま計算し直されるのを止める
     var 描く待ち = 0;
     function 当てる() {
       描く待ち = 0;
-      地.style.setProperty('--立-角', 見.角 + 'deg');
-      地.style.setProperty('--立-傾き', 見.傾き + 'deg');
-      地.style.setProperty('--立-寄り', String(見.寄り * 合う));
-      地.style.setProperty('--立-x', 視.x.toFixed(1) + 'px');
-      地.style.setProperty('--立-y', 視.y.toFixed(1) + 'px');
-      景色を追う(); 見張り.forEach(function (f) { f(); });
+      var 寄 = String(見.寄り * 合う), 視字 = 視.x.toFixed(2) + ',' + 視.y.toFixed(2); 角字 = 見.角 + 'deg'; 傾字 = 見.傾き + 'deg';
+      if (寄 !== 書.寄) 地.style.setProperty('--立-寄り', 書.寄 = 寄);
+      if (視字 !== 書.視) { 書.視 = 視字; 床.style.setProperty('--立-x', 視.x.toFixed(2) + 'px'); 床.style.setProperty('--立-y', 視.y.toFixed(2) + 'px'); }
+      if (角字 + 傾字 !== 書.向) { 書.向 = 角字 + 傾字; 向きを書く(床); for (var i = 0; i < 向く.length; i++) 向きを書く(向く[i]); }
+      景色を追う(); 見張り.forEach(function (f) { f(); }); 後の見張り.forEach(function (f) { f(); });
     }
     // 目の所（版14）: 舞台は perspective 1500px・目の高さ 30%、地は 54%・横縦だけ s 倍。だから 地の中では 目 = (0, -.24h/s, 1500)。そこから 傾き → 角 → ずらし を ほどく
     var 見張り = [], 舞台の高 = 0, 舞台の幅 = 0;
@@ -265,6 +266,16 @@
     function 画面の中(x, y, z, 半) {
       if (!舞台の幅) return true; var s = 見.寄り * 合う, θ = 見.角 * Math.PI / 180, φ = 見.傾き * Math.PI / 180, X = x - W / 2 + 視.x, Y = y - D / 2 + 視.y, a = X * Math.cos(θ) - Y * Math.sin(θ), b = X * Math.sin(θ) + Y * Math.cos(θ), v = b * Math.cos(φ) - z * Math.sin(φ), 深 = b * Math.sin(φ) + z * Math.cos(φ); if (深 > 1450) return false;
       var k = 1500 / (1500 - 深), sx = 舞台の幅 / 2 + a * s * k, sy = 舞台の高 * .3 + (v * s + 舞台の高 * .24) * k, r = 半 * s * k; return sx > -r && sx < 舞台の幅 + r && sy > -r && sy < 舞台の高 + r;
+    }
+    // 部屋の点 → 画面の点（部屋の左上から。画面の中() と同じ計算）
+    function 画面の点(x, y, z) {
+      var s = 見.寄り * 合う, θ = 見.角 * Math.PI / 180, φ = 見.傾き * Math.PI / 180, X = x - W / 2 + 視.x, Y = y - D / 2 + 視.y, a = X * Math.cos(θ) - Y * Math.sin(θ), b = X * Math.sin(θ) + Y * Math.cos(θ), v = b * Math.cos(φ) - z * Math.sin(φ), k = 1500 / Math.max(50, 1500 - b * Math.sin(φ) - z * Math.cos(φ));
+      return { x: 舞台の幅 / 2 + a * s * k, y: 舞台の高 * .3 + (v * s + 舞台の高 * .24) * k };
+    }
+    // 画面の点 → 部屋の中へのびる線 [目, 向き]（床の px。家具を指で運ぶ時に使う。画面の中() の逆）
+    function 光線(cx, cy) {
+      var r = 根.getBoundingClientRect(), s = 見.寄り * 合う, θ = 見.角 * Math.PI / 180, φ = 見.傾き * Math.PI / 180, a = (cx - r.left - r.width / 2) / s, v = (cy - r.top - r.height * .54) / s, b = v * Math.cos(φ), E = 目の所();
+      return [E, [a * Math.cos(θ) + b * Math.sin(θ) + W / 2 - 視.x - E[0], b * Math.cos(θ) - a * Math.sin(θ) + D / 2 - 視.y - E[1], -v * Math.sin(φ) - E[2]]];
     }
     function 描く() { if (!描く待ち) 描く待ち = requestAnimationFrame(当てる); }
     function 視を挟む() { 視.x = 挟む(視.x, -W / 2, W / 2); 視.y = 挟む(視.y, -D / 2, D / 2); }
@@ -347,7 +358,7 @@
     根.addEventListener('pointerup', 離す); 根.addEventListener('pointercancel', 離す);
     // 回したあとの「押した」は板に届けない（回すつもりでベッドが開かないように）。
     // 同じ板を 0.33 秒以内に2回押すと 寄る（2回目の押したは板に届けない）。何もない床を押すと 戻す
-    var 前の押し = { 板: null, 時: 0 };
+    var 前の押し = { 板: null, 時: 0 }, 床の押し = 0;
     根.addEventListener('click', function (e) {
       if (動いた) { e.stopPropagation(); e.preventDefault(); 動いた = false; return; }
       var 板 = e.target && e.target.closest ? e.target.closest('.立-板') : null, 今 = Date.now();
@@ -359,7 +370,7 @@
       }
       前の押し = { 板: null, 時: 0 };
       if (e.target && e.target.closest && e.target.closest('button,a,input')) return;
-      if (寄せ || Math.abs(視.x) > 1 || Math.abs(視.y) > 1) 戻す();
+      if (寄せ || Math.abs(視.x) > 1 || Math.abs(視.y) > 1 || e.target === 床 && 今 - 床の押し < 380) 戻す(); 床の押し = 今; // 版16: 床を続けて2回押すと いつでも はじめの目線へ（右上の ⌖ のかわり）
     }, true);
     根.addEventListener('wheel', function (e) { e.preventDefault(); 見.寄り = 挟む(見.寄り * (e.deltaY < 0 ? 1.08 : 1 / 1.08), 寄りの幅[0], 寄りの幅[1]); if (寄せ) 寄せ.寄り = 0; 描く(); 覚える(); }, { passive: false });
     var ro = typeof ResizeObserver === 'function' ? new ResizeObserver(合わせる) : null;
@@ -368,7 +379,7 @@
     return {
       根: 根, 床: 床, 壁: 壁たち, 壁を貼る: 壁を貼る, 床を貼る: 床を貼る, 置く: 置く, 箱を置く: 箱を置く, 動かす: 動かす, 進める: 進める, 大きさ: 大きさ, 姿勢: 姿勢, 板の今: function (板) { var p = 板の今(板); return { x: p.x / W, y: p.y / D }; },
       寄る: 寄る, 戻す: 戻す, 寄せ中: function () { return !!寄せ && !寄せ.戻り; }, 合わせる: 合わせる,
-      幅: W, 奥: D, 高: H, 目の所: 目の所, 画面の中: 画面の中, 見張る: function (f) { 見張り.push(f); return function () { 見張り = 見張り.filter(function (g) { return g !== f; }); }; },
+      幅: W, 奥: D, 高: H, 目の所: 目の所, 光線: 光線, 画面の点: 画面の点, 今の所: 板の今, 画面の中: 画面の中, 後で見張る: function (f) { 後の見張り.push(f); }, 見張る: function (f) { 見張り.push(f); return function () { 見張り = 見張り.filter(function (g) { return g !== f; }); }; },
       見方: function () { return { 角: 見.角, 傾き: 見.傾き, 寄り: 見.寄り }; },
       見せる: function (v) { v = v || {}; if (isFinite(v.角)) 見.角 = +v.角; if (isFinite(v.傾き)) 見.傾き = 挟む(+v.傾き, 傾きの幅[0], 傾きの幅[1]); if (isFinite(v.寄り)) 見.寄り = 挟む(+v.寄り, 寄りの幅[0], 寄りの幅[1]); if (isFinite(v.x)) 視.x = +v.x; if (isFinite(v.y)) 視.y = +v.y; 寄せ = null; 視を挟む(); 合わせる(); 当てる(); },
       回す: function (角) { 見.角 = +角 || 0; 描く(); },

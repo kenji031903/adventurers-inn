@@ -17,7 +17,7 @@ let 落ち = 0; const 見る = (名, ok, 詳) => { if (!ok) 落ち++; console.lo
     const c = await b.newContext({ viewport: { width: 412, height: 840 }, serviceWorkers: 'block', hasTouch: true, isMobile: true }), p = await c.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e)));
     const 秘 = x => p.evaluate(x => __秘(x), x), 待 = (x, ms) => p.waitForFunction(x => __秘(x), x, { timeout: ms || 8000 }).then(() => true, () => false);
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/'); await p.waitForTimeout(1200);
-    if (!await p.evaluate(() => __広('!!立'))) await p.evaluate(() => document.querySelector('[data-広3-替]').click()); await p.waitForTimeout(1200); // みんなの部屋も 回せる部屋のまま入る
+    await p.waitForTimeout(1200);
     await 秘(`開く('${主}')`); await 待(`!!場 && Object.keys(箱たち).length === 6 && !場.根.querySelector('.立-壁絵:not([data-済])')`, 15000); await p.waitForTimeout(800); await 秘(`clearTimeout(愛.時計)`);
     形[主] = await 秘(`JSON.stringify([Object.keys(箱たち).map(function (k) { return [k, 箱たち[k].style.translate, 箱たち[k].querySelectorAll('.立-面').length]; }), Array.from(場.根.querySelectorAll('.立-面')).map(function (e) { return e.getAttribute('data-画'); })])`);
     // 部屋の絵: 板（こちらを向く）でなく箱・決まった大きさの canvas
@@ -26,7 +26,7 @@ let 落ち = 0; const 見る = (名, ok, 詳) => { if (!ok) 落ち++; console.lo
     見る(主 + ' 面の絵は ぜんぶある', await p.evaluate(async () => { const u = [...new Set([...document.querySelectorAll('.秘-根 [data-画]')].map(e => e.getAttribute('data-画')))]; return u.length > 20 && (await Promise.all(u.map(x => fetch(x).then(r => r.ok)))).every(Boolean); }));
     { const 写 = () => p.evaluate(() => { const c = document.querySelector('.秘-姿層 canvas.動-絵'); if (!c) return ''; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 397) h = (h * 31 + d[i]) | 0; return String(h); }); await p.waitForFunction(() => document.querySelector('.秘-姿層 canvas.動-絵'), null, { timeout: 15000 }).catch(() => { }); const a = new Set(); for (let i = 0; i < 8; i++) { a.add(await 写()); await p.waitForTimeout(150); } 見る(主 + ' 子の動く絵が動いている（みんなの部屋が回せる部屋のままでも）', a.size >= 3 && !a.has(''), [...a]); }
     // 押す: 指で押せる所を画面からさがす
-    await 秘(`(愛莉.style.pointerEvents = 'none', window.__押 = [], 具表.forEach(function (f) { var 元 = f[6]; f[6] = function () { __押.push(f[0]); if (f[0] === 'desk') return; return 元.apply(null, arguments); }; }), 1)`);
+    await 秘(`(愛莉.style.pointerEvents = 'none', window.__押 = [], 具表.forEach(function (f) { var 元 = f[4]; f[4] = function () { __押.push(f[0]); if (f[0] === 'desk') return; return 元.apply(null, arguments); }; }), 1)`);
     const 探 = async 選 => { for (const 角 of [-22, 20, 60, -60, 110, 180]) { await 秘(`(場.回す(${角}), 1)`); await p.waitForTimeout(160); const q = await p.evaluate(選 => { for (let y = 130; y < 800; y += 8) for (let x = 10; x < 385; x += 8) { const 当 = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest(選); }; if (当(x, y) && 当(x + 6, y) && 当(x - 6, y) && 当(x, y + 5) && 当(x, y - 5)) return [x, y]; } return null; }, 選); if (q) return q; } return null; };
     const 片 = async () => { await 秘(`(寝室の窓を閉じる(), 踊り && ダンスをやめる(), 札たち.選ぶ('部屋'), clearTimeout(愛.時計), 1)`); await p.evaluate(() => document.querySelectorAll('.部-ゲージ,[data-ゲージ]').forEach(e => e.remove())); await p.waitForTimeout(400); };
     const 起きる = { bed: `!!寝室の窓`, stage: `!!(踊り && 寝台 && 寝台.印 === 'stage')`, box: `!面['宝箱'].hidden`, sweets: `!吹.hidden && !!面['部屋'].querySelector('.秘-舞')`, cocoa: `!吹.hidden && !!面['部屋'].querySelector('.秘-舞')`, seat: `!吹.hidden`, chandelier: `!吹.hidden && !!面['部屋'].querySelector('.秘-舞')`, desk: `true` };
@@ -44,11 +44,10 @@ let 落ち = 0; const 見る = (名, ok, 詳) => { if (!ok) 落ち++; console.lo
     const 空 = 名 => 秘(`(function () { var c = 場.壁['${名}'].querySelector('.立-空'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, h = 0; for (var i = 0; i < d.length; i += 397) h = (h * 31 + d[i]) | 0; return h; })()`);
     await 秘(`(場.回す(-20), 1)`); await p.waitForTimeout(400); const 空1 = [await 空('奥'), await 空('左'), await 空('手前')]; await 秘(`(場.回す(20), 1)`); await p.waitForTimeout(500); 見る(主 + ' 窓の外は 壁ごとに違い、回すと動く', new Set(空1).size === 3 && await 空('奥') !== 空1[0], 空1);
     // けんじの選んだ絵は 額に
-    { await 秘(`(背景URL = '', 額を掛ける(), 1)`); const 前 = await 秘(`立の壁.左.額絵 ? 1 : 0`); await 秘(`(背景URL = '絵/広間/f17_shell_2room_s.webp', 部屋.setAttribute('data-描いた部屋', ''), 額を掛ける(), 1)`); 見る(主 + ' 選んだ部屋の絵は 暖炉の上の額に（ベッドは箱のまま）', !前 && await 待(`!!立の壁.左.額絵 && !箱たち.bed.hidden`, 8000), [前, await 秘(`[背景URL, 部屋.hasAttribute('data-描いた部屋'), !!立の壁.左.額絵]`)]); await 秘(`(背景URL = '', 部屋.removeAttribute('data-描いた部屋'), 額を掛ける(), 1)`); }
+    { await 秘(`(背景URL = '', 額を掛ける(), 1)`); const 前 = await 秘(`立の壁.左.額絵 ? 1 : 0`); await 秘(`(背景URL = '絵/広間/kb_部屋.webp', 額を掛ける(), 1)`); 見る(主 + ' 選んだ部屋の絵は 暖炉の上の額に（ベッドは箱のまま）', !前 && await 待(`!!立の壁.左.額絵 && !箱たち.bed.hidden`, 8000), [前, await 秘(`[背景URL, !!立の壁.左.額絵]`)]); await 秘(`(背景URL = '', 額を掛ける(), 1)`); }
     // 休み
     await 秘(`(触った時 = Date.now() - 31000, 休みを見る(), 1)`); 見る(主 + ' 30秒さわらないと 歩きださない', await 秘(`静 && !休みのわけ['眠']`)); await 秘(`(触った時 = Date.now() - 181000, 休みを見る(), 1)`); 見る(主 + ' 3分で眠る', await 秘(`!!休みのわけ['眠'] && 根.hasAttribute('data-休む')`)); await p.touchscreen.tap(206, 700); await p.waitForTimeout(200); 見る(主 + ' さわると起きる', await 秘(`!静 && !休みのわけ['眠']`)); await 片();
-    // 🧊 で2D・もどる
-    await p.click('[data-秘-立体]'); await p.waitForTimeout(500); 見る(主 + ' 🧊 で 前の2Dの部屋に戻る（家具のボタンが全部もどる）', await 秘(`!場 && 部屋.querySelectorAll('.秘-具').length === 9 && !部屋.querySelector('[data-札だけ],.秘3-箱,.立-舞台') && Array.from(部屋.querySelectorAll('.秘-具')).every(function (b) { return b.closest('.秘-部屋') && !b.hidden; })`)); await p.click('[data-秘-立体]'); await p.waitForTimeout(900); 見る(主 + ' もう1度で3D', await 秘(`!!場 && Object.keys(箱たち).length === 6 && 部屋.querySelectorAll('[data-札だけ]').length === 5`));
+    見る(主 + ' 右上に 🧊 と ⌖ はない', await p.evaluate(() => !document.querySelector('[data-秘-立体],[data-秘-戻す],.秘-寝床,.秘-具の列')));
     // 出口: みんなの部屋が また動きだす
     await 秘(`閉じる()`); await p.waitForTimeout(900); 見る(主 + ' 閉じると みんなの部屋にもどって 動く', await p.evaluate(() => !document.documentElement.hasAttribute('data-秘密') && __広('!!立 && !休むか()')) && await p.evaluate(async () => { let n = 0; const f = __広('写す'); return typeof f === 'function'; }));
     見る(主 + ' まちがいなし', !誤.length, 誤); await c.close();
