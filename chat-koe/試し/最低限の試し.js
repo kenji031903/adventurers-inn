@@ -1,4 +1,4 @@
-// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|姿|話|押|三|司|司声|切|外|窓|裏|束|左|約|設|卓|会|既|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
+// 宿の最低限の通し試し（12-22 ケンジ「宿の直し、徹底的にやるよ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/最低限の試し.js [写す先] [子|姿|話|押|三|司|司声|切|外|窓|裏|束|左|約|窓返|設|卓|会|既|掲|全]（組を書くとその組だけ。HABA=スマホ TOME=電波 のように、幅と止まり方でも分けられる）
 // ・にせの門（決めの棚 = 揃え・話の帳・手紙・すぐの返事 を写したもの）。せりふは作りもの。本物の宿・鍵・AI には触らない
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
@@ -48,6 +48,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
       let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (門.古い && 道.endsWith('/帽子の会議.js')) f = 門.古い; // 前の版で作った会議を 新しい版で開く試し
       if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { 門.無い絵.push(道); return r.fulfill({ status: 404, body: '' }); }
       const 覗 = 門.のぞく && /塊\/(秘密の部屋|宿の広間|小部屋|朝の作戦会議)\.js$/.exec(道); if (覗) return r.fulfill({ body: fs.readFileSync(f, 'utf8').replace(/(塊を登録\(\{[^\n]*function \(道具\) \{)/, '$1 (window.__覗 = window.__覗 || {})["' + 覗[1] + '"] = function (x) { return eval(x); };'), contentType: 型['.js'] });
+      if (/塊\/チャット\.js$/.test(道)) return r.fulfill({ body: fs.readFileSync(f, 'utf8').replace(/(塊を登録\(\{ 名前: 'チャット'[\s\S]*?function \(道具\) \{)/, '$1 window.__話 = 道具.話;'), contentType: 型['.js'] });
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const 開く = async () => { const p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(3000); return p; };
@@ -734,6 +735,20 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     await p.evaluate(() => document.querySelector('.土台-メニュー [data-品="仕事道具/ボード"]').click()); await p.waitForTimeout(700); 見る(幅名 + ' マスコットメニューのホワイトボードに 同じ字がある', await p.evaluate(() => /見本のメモ/.test(document.querySelector('.sd-ボードの紙').value)));
     await p.locator('.土台-ページ[data-ページ="仕事道具"] .wk-閉').click(); await p.waitForTimeout(600); 見る(幅名 + ' そこから閉じた時は チャットを開かない', await p.evaluate(() => !document.documentElement.hasAttribute('data-話す')));
     見る(幅名 + ' 左: まちがいなし', !p.誤.length, p.誤); await 一.ctx.close();
+  }
+  // ---------- 窓返: 作業場・いっしょに作る・下書きあての返事は、パソコンの会話の写しとして来ても チャットに出ない（12-25 けんじ「これなにー？」）
+  if (!組 || 組 === '窓返') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
+    const 門 = 門を作る(), t0 = Date.now() - 1200e3; let i = 0; const 写 = (だれ, 文, 続き) => ({ だれ, 種: だれ === 'けんじ' ? 'けんじの言葉' : '愛莉の返事', 文, 時刻ms: t0 + (++i) * 20000, 書いたms: t0 + i * 20000, 続き: 続き || '' });
+    const 前の = (id, だれ, 文, 道) => 門.帳.set(id, { x: { id, だれ, 文, 時: Date.now() - 6e5 + 門.帳.size * 1000, 更: Date.now() - 6e5, 道: 道 || '写し', 状態: '', 部屋: '開発' }, t: ++門.時計 });
+    前の('n1', '愛莉', '《全文ください》'); 前の('n2', 'けんじ', '《全文ください》 これなにー？', 'パソコン'); 前の('n3', '愛莉', '窓のひとことだけの返事だよ'); 前の('n4', '愛莉', '見返したら《直し》って合図だったよ');
+    門.写し = [写('愛莉', '短くしたよ\n《直し》\n《元》\nあ\n《新》\nい\n《おわり》'), 写('けんじ', '【文書の窓】けんじが宿の「作業場」で…', '20261225-161800-aa01'), 写('愛莉', '番号で分かる窓の返事だよ', '20261225-161800-aa01'), 写('けんじ', '《直し》《元》《新》って何の字？'), 写('愛莉', 'ふつうの返事はここだよ', '20261225-161800-aa02')];
+    const 一 = await 端末(門, w, h), p = await 一.開く(); await チャットへ(p); await 部屋へ(p, '愛莉'); await p.waitForTimeout(3500); const 面 = () => p.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.offsetParent !== null).map(e => e.innerText).join('\n')); let t = await 面();
+    見る(幅名 + ' 窓返: 《全文ください》の泡も 直しの字も 番号の合う返事も出ない', !/^《全文ください》$/m.test(t) && !/短くしたよ|番号で分かる窓/.test(t), t);
+    for (const x of ['これなにー？', '《直し》《元》《新》って何の字？', 'ふつうの返事はここだよ', '合図だったよ', '窓のひとことだけ']) 見る(幅名 + ' 窓返: 残る ' + x, t.includes(x), t);
+    // 同じ字が 窓にも着いたら、その写しは隠れて ほかの端末にも伝わる
+    await p.evaluate(() => window.__話 && window.__話.直す('文書:sg-a:b', { だれ: '愛莉', 文: '窓のひとことだけの返事だよ', 状態: '' })); await p.waitForTimeout(2600); t = await 面();
+    見る(幅名 + ' 窓返: 窓に着いた返事と同じ写しは あとからでも隠れる', !t.includes('窓のひとことだけ') && (門.帳.get('n3').x || {}).窓 === true, [t.slice(-300), 門.帳.get('n3')]); const 二 = await 端末(門, w, h), q = await 二.開く(); await チャットへ(q); await 部屋へ(q, '愛莉'); await q.waitForTimeout(2500); const t2 = await q.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.offsetParent !== null).map(e => e.innerText).join('\n')); 見る(幅名 + ' 窓返: ほかの端末でも出ない・けんじの言葉は残る', !/窓のひとことだけ|番号で分かる窓|^《全文ください》$/m.test(t2) && t2.includes('これなにー？'), t2);
+    見る(幅名 + ' 窓返: まちがいなし', !p.誤.length && !q.誤.length, p.誤.concat(q.誤)); await 二.ctx.close(); await 一.ctx.close();
   }
   // ---------- 裏で動く仕組みの文（会話の引き継ぎ・作業係・机・自動の立て直し）は表に出ない。本当の言葉は1つも消えない
   if (!組 || 組 === '裏') for (const [幅名, w, h] of 幅々.filter(x => !process.env.HABA || x[0] === process.env.HABA)) {
