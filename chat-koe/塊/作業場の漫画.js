@@ -29,13 +29,14 @@ window.作業場の漫画 = function (借) {
     // 台を作って 編 を読む。先に別の品へ行ったら false
     開く: function (品) {
       閉じる(); var この = 番, t = 台 = 要('div', 'sg-漫台', 借.見), 変え = function (前, 後, 名) { if (この === 番) 借.変わった(前, 後, 名); }, 選び = function (札) { if (この === 番 && !黙 && !比) 借.選んだ(札); };
-      return 口().編(t, { 選んだ: 選び, 変わった: 変え, 知らせ: 借.知, 写を読む: 写を読む }).then(function (e) { if (この !== 番) { e.閉じる(); return false; } 編 = e; 今 = 品.id; 予定を描く(品); return true; });
+      return 口().編(t, { 選んだ: 選び, 変わった: 変え, 知らせ: 借.知, 写を読む: 写を読む, 書いて: 借.書いて }).then(function (e) { if (この !== 番) { e.閉じる(); return false; } 編 = e; 今 = 品.id; 予定を描く(品); return true; });
     },
     元を: function (品) { return 口().開く(品.漫); },
     入れる: function (中身) { 比 = false; if (!編) return Promise.resolve(); 編.プレビュー(!!借.覗()); return 編.入れる(中身); },
     しまう: function (品番, 頼み) { var e = 編; if (!e) return Promise.reject({ わけ: '' }); var p = 口().しまう(品番, e, 頼み, 写を読む); しまい = p.then(function () { 聞時 = 0; }, function () { }); return p; },
     選: function () { return 編 ? 編.選() : null; }, 外す: function () { if (編) 編.選ぶ(null); }, 選ぶ: function (a) { if (編) 編.選ぶ(a); },
     幅が変わった: function () { if (編) 編.幅が変わった(); }, プレビュー: function (b) { if (編) 編.プレビュー(b); },
+    足せるか: function () { return !!編 && 編.足せるか(); }, まん中を選ぶ: function () { return !!編 && 編.まん中を選ぶ(); },
     // 画像を足す。X は1つの投稿に4枚まで（漫画も1枚）
     空き: function () { return 編 ? 編.空き() : 0; }, 写を足す: function (o) { 写手[o.印] = o.e; return Promise.resolve(蔵.奥へ('写/' + o.印, o.e)).catch(function () { }).then(function () { return 編 ? 編.写を足す({ 印: o.印 }) : false; }); },
     // 前の形を見せているだけの間は、押しても変わらない
