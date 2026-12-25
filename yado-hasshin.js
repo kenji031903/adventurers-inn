@@ -41,7 +41,7 @@ function 場面を整える(b) {
   const 言 = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map(r => { const o = { だれ: 字(r && r.だれ, 8).replace(/^(けんじ|ケンジ)$/, 'うちの人間'), 言葉: 字(r && r.言葉, 80), 表情: 字(r && r.表情, 8) || 'ふつう' }; if (Number.isInteger(r && r.返) && r.返 > 0 && r.返 < 11) o.返 = r.返; if (/^\d{1,2}:\d\d$/.test(r && r.時 || '')) o.時 = r.時; if (b.形 === '四コマ' && o.だれ === 'うちの人間' && r.姿) o.姿 = 字(r.姿, 6); return o; }).filter(r => r.だれ && (r.言葉 || b.形 === '四コマ')); // 4コマは だまっている人もいてよい
   const 数か = (v, 小, 大) => typeof v === 'number' && isFinite(v) ? Math.round(Math.min(大, Math.max(小, v)) * 1000) / 1000 : null, 所 = (a, 人) => { const l = (Array.isArray(a) ? a : []).slice(0, 2).map(q => { const x = 数か(q && q.x, -0.3, 1.3), y = 数か(q && q.y, -0.6, 1.8), 大 = 人 ? 数か(q && q.大, 60, 760) : 1; return x == null || y == null || 大 == null ? null : Object.assign({ x, y }, 人 ? { 大 } : {}, 人 && q.裏 ? { 裏: true } : {}); }); return l.some(Boolean) ? l : null; };
   const コマに = k => { const o = { 絵: 字(k && k.絵, 60), 言: 言(k && k.言, 2) }, 置 = 所(k && k.置, true), 吹 = 所(k && k.吹, false); if (k && k.構図) o.構図 = 字(k.構図, 8); if (k && k.背景) o.背景 = 字(k.背景, 8); if (置) o.置 = 置; if (吹) o.吹 = 吹; return o; }; // 構図・背景・置（人の場所）・吹（吹き出しの場所）= 作業場で手で決めた分
-  const o = { 形: b.形, 題: 字(b.題, 40), 種: 字(b.種, 160) }; if (b.一言) o.一言 = true; if (b.作り話) o.作り話 = true;
+  const o = { 形: b.形, 題: 字(b.題, 40), 種: 字(b.種, 160) }; if (b.一言) o.一言 = true; if (b.作り話) o.作り話 = true; if (Array.isArray(b.足りない)) { const 足 = b.足りない.slice(-5).map(t => 字(t, 80)).filter(Boolean); if (足.length) o.足りない = 足; } // 足りない絵 = 直したかったけれど 部品が無かった絵の覚え書き
   if (b.形 === '四コマ') { o.場 = 字(b.場, 30); o.コマ = (Array.isArray(b.コマ) ? b.コマ : []).slice(0, 4).map(コマに); return o.コマ.length === 4 && o.コマ.every(k => k.言.length) ? o : null; }
   o.言 = 言(b.言, 10); return o.言.length ? o : null;
 }
@@ -84,8 +84,8 @@ export function 分かるか(中) {
 export function 違い(前, 後) {
   const 字々 = x => [...(x.文 + '\n' + 場面の字(x.場面))].filter(c => !/\s/.test(c)).slice(0, 900), a = 字々(前), b = 字々(後); let 行 = b.map((_, i) => i + 1); 行.unshift(0);
   for (let i = 1; i <= a.length; i++) { let 斜 = 行[0]; 行[0] = i; for (let j = 1; j <= b.length; j++) { const 上 = 行[j]; 行[j] = Math.min(上 + 1, 行[j - 1] + 1, 斜 + (a[i - 1] === b[j - 1] ? 0 : 1)); 斜 = 上; } }
-  const 字の = 行[b.length] / Math.max(1, a.length, b.length), 絵 = x => !x.場面 ? [] : (x.場面.コマ || x.場面.言 || []).map(k => JSON.stringify([k.構図, k.背景, k.置, k.吹, k.絵, (k.言 || [k]).map(r => [r.だれ, r.表情, r.姿])])), p = 絵(前), q = 絵(後), n = Math.max(p.length, q.length);
-  return Math.round(100 * (n ? 字の * 0.7 + Array.from({ length: n }, (_, i) => p[i] === q[i] ? 0 : 1).reduce((x, y) => x + y, 0) / n * 0.3 : 字の));
+  const 字の = 行[b.length] / Math.max(1, a.length, b.length), 絵 = x => !x.場面 ? [] : (x.場面.コマ || x.場面.言 || []).map(k => [k.構図 || '', k.背景 || '', JSON.stringify([k.置, k.吹, k.絵, (k.言 || [k]).map(r => [r.だれ, r.表情, r.姿])])]), p = 絵(前), q = 絵(後), n = Math.max(p.length, q.length);
+  return Math.round(100 * (n ? 字の * 0.7 + Array.from({ length: n }, (_, i) => p[i] && q[i] && p[i].every((x, j) => x === q[i][j] || (j < 2 && !x)) ? 0 : 1).reduce((x, y) => x + y, 0) / n * 0.3 : 字の));
 }
 // 宿の話から題材を拾ってよい行か（1つでも当たったら、その行は どの AI にも渡さない）
 const 作る話 = /宿|アプリ|小窓|ボタン|画面|直し|直す|直した|作[るりっ]|機能|自動|指示書|決まり|係|引き継ぎ|プロンプト|トークン|Excel|エクセル|マクロ|スプレッドシート|GAS|設計|試し|速く|読み込み|声/;
@@ -175,7 +175,7 @@ export function 発信の帳(sql, d, 覚え) {
     const r = 読む(d.id); if (!r || (r.jo !== '下書き' && r.jo !== '並び' && r.jo !== '出ない')) return { わけ: 'もう直せない所まで進んでいるよ' };
     if (d.手で && r.saki === 'X') { // 前と後を 組で残す。前は いちばん初めの形のまま動かさない。元の形に戻したら 組は消す
       const 旧 = JSON.parse(r.naka), 有 = sql.exec('SELECT mae, tano FROM h_te WHERE id = ?', r.id).toArray()[0], 今の場 = 場面は(r.id), 前 = 有 && 有.mae ? JSON.parse(有.mae) : Object.assign({ 文: 旧.文 }, 今の場 ? { 場面: 今の場 } : {}), 後の場 = d.場面 || 今の場, 後 = Object.assign({ 文: d.中.文 }, 後の場 ? { 場面: 後の場 } : {});
-      if (JSON.stringify(前) === JSON.stringify(後)) sql.exec('DELETE FROM h_te WHERE id = ?', r.id); else { let 頼 = []; try { 頼 = JSON.parse(有 && 有.tano || '[]'); } catch (e) { } 頼 = 頼.concat(d.頼 || []).filter((x, i, a) => x && a.indexOf(x) === i).slice(-6);
+      if (前.文 === 後.文 && 場面の字(前.場面) === 場面の字(後.場面) && !違い(前, 後)) sql.exec('DELETE FROM h_te WHERE id = ?', r.id); else { let 頼 = []; try { 頼 = JSON.parse(有 && 有.tano || '[]'); } catch (e) { } 頼 = 頼.concat(d.頼 || []).filter((x, i, a) => x && a.indexOf(x) === i).slice(-6);
         sql.exec('INSERT INTO h_te (id, kaku, mae, ato, tano, t, sumi, sa) VALUES (?, ?, ?, ?, ?, ?, 0, ?) ON CONFLICT(id) DO UPDATE SET mae = excluded.mae, ato = excluded.ato, tano = excluded.tano, t = excluded.t, sumi = 0, sa = excluded.sa', r.id, r.kaku || '', JSON.stringify(前), JSON.stringify(後), JSON.stringify(頼), 今, 違い(前, 後)); }
       場面をしまう(r.id, d.場面); if (d.絵) { sql.exec('DELETE FROM h_x WHERE id = ?', r.id); d.絵.forEach((e, n) => sql.exec('INSERT INTO h_x (id, n, e) VALUES (?, ?, ?)', r.id, n, e)); }
     }
@@ -263,7 +263,7 @@ export function 発信の帳(sql, d, 覚え) {
       if (c.元.length >= 3) { v.候 = v.候.filter(y => y !== c); if (v.行.length >= 20) { const 古 = v.行.filter(y => !y.自分).sort((a, b) => a.時 - b.時)[0]; if (!古) continue; v.行 = v.行.filter(y => y !== 古); } v.行.push({ 行: c.行, 数: c.元.length, 時: 今 }); } }
     v.候 = v.候.sort((a, b) => a.時 - b.時).slice(-12); 箱に書く('好み', v); return v;
   }
-  if (d.する === '場面を足す') { let n = 0; for (const x of d.列) { const r = sql.exec("SELECT id, naka FROM h_shita WHERE saki = 'X' AND jo IN ('下書き', '並び')").toArray().find(y => { const 中 = JSON.parse(y.naka); return 中.文 === x.元 && 中.絵; }); if (r && !場面は(r.id)) { 場面をしまう(r.id, x.場面); n++; } } return { 数: n }; } // 絵だけで入れた下書きに、もとの場面を後から足す
+  if (d.する === '場面を足す') { let n = 0; for (const x of d.列) { const r = sql.exec("SELECT id, naka FROM h_shita WHERE saki = 'X' AND jo IN ('下書き', '並び')").toArray().find(y => { const 中 = JSON.parse(y.naka); return 中.絵 && (中.文 === x.元 || String(中.絵[0].替 || '').includes('「' + x.場面.題 + '」')); }); if (r && !場面は(r.id)) { 場面をしまう(r.id, x.場面); n++; } } return { 数: n }; } // 絵だけで入れた下書きに、もとの場面を後から足す
   if (d.する === '片づけ') { sql.exec("UPDATE h_te SET mae = '', ato = '', tano = '[]' WHERE mae != '' AND id NOT IN (SELECT id FROM h_te WHERE mae != '' ORDER BY t DESC LIMIT 40)"); sql.exec("DELETE FROM h_ba WHERE id NOT IN (SELECT id FROM h_shita WHERE jo NOT IN ('出た', '捨てた') OR t > ?)", 今 - 30 * 日); sql.exec("DELETE FROM h_x WHERE id IN (SELECT id FROM h_shita WHERE jo = '捨てた' AND t < ?)", 今 - 30 * 日); sql.exec("DELETE FROM h_shita WHERE jo = '捨てた' AND t < ?", 今 - 30 * 日); return {}; }
   return { わけ: '何をするかがない' };
 }

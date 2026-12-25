@@ -15,4 +15,29 @@
     document.head.appendChild(s);
   }
   function だめ() { 中.textContent = ''; 道具.部品.空(中, '読みこめなかったよ'); 道具.部品.ボタン(中, { 字: 'もう一度', 絵: '🔄', 押す: 開いた }); }
+  // ---------- 作業場で開く品（12-25 けんじ「Xの漫画あるじゃん？　そこも開けるようにしたいね」）。直す所は作業場の1つだけで、📣 は並べる・まとめてOK・予約。中身は この倉のまま、出し入れだけを渡す
+  //  window.編集の品.漫画 = { 名, 絵, 一覧() → [{id, 名, 小, 絵か}], 開く(id) → 中身の文字, しまう(id, 編, 頼み[]) , 編(台, 外) → 塊/漫画の編集.js }
+  var 元々 = {}; function 呼ぶ(d) { return 道具.口.発信(d).then(function (r) { if (r && r.わけ && !r.id) throw r; return r; }); }
+  function 中身に(x) { var b = x.場面元 || x.中.場面; return JSON.stringify(b && x.中.絵 || x.中.場面 ? { 文: x.中.文, 場面: b } : { 文: x.中.文 }); }
+  window.編集の品 = window.編集の品 || {}; window.編集の品.漫画 = {
+    名: 'Xの下書きと漫画', 絵: '🎞',
+    一覧: function () { return 呼ぶ({ 様子: true }).then(function (r) { return r.下書き.concat(r.並び).filter(function (x) { return x.先 === 'X'; }).map(function (x, i) { var b = x.場面元 || x.中.場面; return { id: x.id, 名: (b && b.題) || x.中.文.split('\n')[0].slice(0, 24), 小: (x.状 === '並び' ? 'OKずみ' : (i + 1) + '本目') + (x.角 ? '・' + x.角 : ''), 絵か: !!b, 直した: !!x.直した }; }); }); },
+    開く: function (id) { return 呼ぶ({ 様子: true }).then(function (r) { var x = r.下書き.concat(r.並び, r.途中).filter(function (y) { return y.id === +id; })[0]; if (!x) throw { わけ: 'その下書きはもうないよ' }; 元々[x.id] = { 絵: x.中.絵 || null, 場面: JSON.stringify(x.場面元 || x.中.場面 || null) }; return 中身に(x); }); },
+    // 直したら 📣 の同じ場所の文と絵が替わり、OK の印は外れる。漫画が変わっていなければ 絵は送り直さない
+    しまう: function (id, 編, 頼み) { var o = JSON.parse(編.見る()), 元 = 元々[id] || {}, 変 = o.場面 && JSON.stringify(o.場面) !== 元.場面; return (変 ? 編.絵にする() : Promise.resolve(null)).then(function (絵) { return 呼ぶ({ 直す: { id: +id, 中: 元.絵 && !変 ? { 文: o.文, 絵: 元.絵 } : { 文: o.文 }, 場面: 変 ? o.場面 : undefined, 絵: 絵 || undefined, 頼: 頼み || [] } }); }).then(function (r) { 元々[id] = { 絵: r.中.絵 || null, 場面: JSON.stringify(r.場面元 || r.中.場面 || null) }; if (変) 元々[id].場面 = JSON.stringify(o.場面); if (面) 面.見えた(); return r; }); },
+    編: function (台, 外) { return Promise.all([window.四コマを用意(), window.漫画の編集 ? null : new Promise(function (ok, ng) { var e = document.createElement('script'); e.src = 宿の住所('塊/漫画の編集.js'); e.onload = ok; e.onerror = function () { ng(new Error('漫画の編集が読めない')); }; document.head.appendChild(e); })]).then(function () { return window.漫画の編集(台, 外); }); }
+  };
 });
+
+// 漫画を描く部品（塊/四コマ.js と その仲間）と字体の読みこみ。📣 発信 と 漫画の編集 が同じ所を使う。足す字 = これから描く字（字体を その分だけ取りに行く）
+window.四コマを用意 = (function () {
+  var 部 = null, 読んだ字 = {}, 決まり字 = '冒険者の宿で本当にあった小さな話からうちのAIたちの、ゆるい作り話です書いているのは宿みんなの掲示板レス宿の子旅の人うちの人間不在と8（）一言から書いたゆるい話書きこみ＞0123456789:・　？♪zz愛莉奈央ミストヒナタセツナゴウロジスイ宿と旅のうちの人間みんな（569）';
+  function 足す(道) { return new Promise(function (ok, ng) { var e = document.createElement('script'); e.async = true; e.src = 宿の住所('塊/' + 道); e.onload = ok; e.onerror = function () { ng(new Error('四コマの部品が読めない')); }; document.head.appendChild(e); }); }
+  function 部品() { return 部 || (部 = [['お外様の形'], ['漫画の顔'], ['正装の顔'], ['宿の背景'], ['うちの人間'], ['構図'], ['四コマの絵', '四コマ'], ['場面の形']].reduce(function (p, x) { return p.then(function () { return window[x[0]] ? null : 足す((x[1] || x[0]) + '.js'); }); }, Promise.resolve()).then(null, function (e) { 部 = null; throw e; })); }
+  function 字体(全) {
+    var 新 = Array.from(決まり字 + (全 || '')).filter(function (c) { return !読んだ字[c]; }).join(''); if (!新) return Promise.resolve();
+    return new Promise(function (ok) { var l = document.getElementById('hs-丸'); if (l) return ok(); l = document.createElement('link'); l.id = 'hs-丸'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap'; l.onload = l.onerror = ok; document.head.appendChild(l); setTimeout(ok, 5000); }).then(function () {
+      return document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Zen Maru Gothic"', 新), document.fonts.load('900 56px "Zen Maru Gothic"', 新)]).then(function () { Array.from(新).forEach(function (c) { 読んだ字[c] = 1; }); }), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(null, function () { }) : null; });
+  }
+  return function (足す字) { return Promise.all([字体(足す字), 部品()]).then(function () { return window.四コマの絵; }); };
+})();

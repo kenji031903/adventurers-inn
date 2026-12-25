@@ -231,13 +231,7 @@ window.発信の中 = function (道具, 親) {
         .then(function () { return 列.reduce(function (p, y) { return p.then(function (n) { return 絵に(y, (済.length + n) % 2 === 1).then(function (e) { e.id = y.id; return 頼む({ 四コマ: e }); }).then(function (r) { return n + (r.下書き || 0); }); }); }, Promise.resolve(0)); }).then(function (n) { return [n, 直]; });
     }).then(function (a) { 描き中 = false; if (a[0]) 道具.知らせ.出す('4コマが' + a[0] + '本届いたよ'); if (a[0] || a[1]) return 読む(); }, function (e) { 描き中 = false; try { console.warn('[発信] 四コマ', e); } catch (x) { } });
   }
-  function 四コマの部品(足す字) {
-    var 字体 = new Promise(function (ok) { var l = document.getElementById('hs-丸'); if (!l) { l = 要('link'); l.id = 'hs-丸'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap'; l.onload = l.onerror = ok; document.head.appendChild(l); } else ok(); setTimeout(ok, 5000); }).then(function () { var 全 = 足す字 || ''; try { 全 += JSON.stringify(道具.裏口.お外様()); } catch (e) { } return document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Zen Maru Gothic"', 全 + '冒険者の宿で本当にあった小さな話からうちのAIたちの、ゆるい作り話です書いているのは宿みんなの掲示板レス宿の子旅の人うちの人間不在と8（）一言から書いたゆるい話＞0123456789:・　'), document.fonts.load('900 56px "Zen Maru Gothic"', 全 + '？♪zz愛莉奈央ミストヒナタセツナゴウロジスイ宿と旅のうちの人間みんな（569）')]), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(null, function () { }) : null; });
-    var 足す = function (道) { return new Promise(function (ok, ng) { var e = 要('script'); e.async = true; e.src = 宿の住所('塊/' + 道); e.onload = ok; e.onerror = function () { ng(new Error('四コマの部品が読めない')); }; document.head.appendChild(e); }); };
-    var 部 = window.四コマの絵 ? Promise.resolve() : (window.漫画の顔 ? Promise.resolve() : 足す('漫画の顔.js')).then(function () { return window.正装の顔 ? null : 足す('正装の顔.js'); }).then(function () { return window.宿の背景 ? null : 足す('宿の背景.js'); }).then(function () { return window.うちの人間 ? null : 足す('うちの人間.js'); }).then(function () { return window.構図 ? null : 足す('構図.js'); }).then(function () { return 足す('四コマ.js'); });
-    部 = 部.then(function () { return window.お外様の形 ? null : 足す('お外様の形.js'); }).then(function () { return window.場面の形 ? null : 足す('場面の形.js'); });
-    return Promise.all([字体, 部]).then(function () { return window.四コマの絵; });
-  }
+  function 四コマの部品(足す字) { var 全 = 足す字 || ''; try { 全 += JSON.stringify(道具.裏口.お外様()); } catch (e) { } return window.四コマを用意(全); } // 読みこみは 塊/発信.js の1か所
   function 帯に(t) { 帯.textContent = '新しい分を取りに行けなかったよ（' + t + '）。もう一度開いてみてね'; 帯.hidden = false; }
   札.選ぶ('今週');
   return { 見えた: function () { if (!物) { 場.textContent = ''; 部.様子(場, '読んでいるよ…'); } 読む().then(箱を見る); } };
