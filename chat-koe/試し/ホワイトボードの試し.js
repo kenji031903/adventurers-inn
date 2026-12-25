@@ -119,7 +119,7 @@ const 待 = ms => new Promise(f => setTimeout(f, ms));
     見る(N + 'まちがいなし', !t.誤.length, t.誤); await t.c.close(); await g.止める();
   }
   // 合図を外から出せるように、雑談の部屋の塊だけ 口を1つ足して配る（試しの間だけ）
-  const 元読み = fs.createReadStream; fs.createReadStream = f => /雑談の部屋\.js$/.test(f) ? require('stream').Readable.from([fs.readFileSync(f, 'utf8').replace("出す: ['メモに足す', '返事を読む'] }, function (道具) {", "出す: ['メモに足す', '返事を読む'] }, function (道具) { window.__足す = function (x) { 道具.掲示板.出す(道具.合図.メモに足す, { 文: x }); };")]) : 元読み(f);
+  const 元読み = fs.createReadStream; fs.createReadStream = f => /お願いの札\.js$/.test(f) ? require('stream').Readable.from([fs.readFileSync(f, 'utf8').replace("出す: ['メモに足す'] }, function (道具) {", "出す: ['メモに足す'] }, function (道具) { window.__足す = function (x) { 道具.掲示板.出す(道具.合図.メモに足す, { 文: x }); };")]) : 元読み(f);
   const 組 = { 圏, ぶ, メ }, 幅 = [['スマホ', 390, 800], ['小さい小窓', 330, 560], ['パソコン', 1280, 800]].filter(x => !process.env.HABA || x[0] === process.env.HABA), 選 = process.env.KUMI ? [process.env.KUMI] : Object.keys(組);
   for (const x of 幅) await Promise.all(選.map(k => 組[k](...x).catch(e => 見る(x[0] + ' ' + k + ' 止まった', false, String(e && e.stack || e).slice(0, 600)))));
   await b.close(); fs.rmSync(仮, { recursive: true, force: true }); console.log(だめ ? '❌ ' + だめ + 'つ だめ' : '✅ 全部通った'); process.exit(だめ ? 1 : 0);
