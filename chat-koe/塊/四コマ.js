@@ -26,8 +26,15 @@
   function 色を寄せる(c, 要る) {
     var g = c.getContext('2d'); ['fillStyle', 'strokeStyle'].forEach(function (n) { delete g[n]; if (!要る) return; var p = Object.getPrototypeOf(g), d; while (p && !(d = Object.getOwnPropertyDescriptor(p, n))) p = Object.getPrototypeOf(p); if (d && d.set) Object.defineProperty(g, n, { configurable: true, get: function () { return d.get.call(g); }, set: function (v) { d.set.call(g, 茶(v, g.白地)); } }); });
   }
-  function 揃えて(列, 中, c, 宿の中) { // 宿の中 = うしろに宿が見える絵（4コマと一場面）。その時だけ 背景の絵も読む
-    var 名々 = 列.map(function (q) { return q[0]; }); return (正 ? 正.用意(名々) : Promise.resolve()).then(function () { var 無 = 正 && 名々.filter(function (n) { return 正.人[n] && !正.有る(n); }); if (無 && 無.length && !出方.丸でもよい) throw new Error('立ち絵が読めない: ' + 無.join('・')); return 正 ? 正.絵を選ぶ(列) : null; }).then(function (一枚) { if (c) 色を寄せる(c, 一枚 === true); 背景.使う(false); return 一枚 === true && 宿の中 ? 背景.用意(正.読む) : null; }).then(function () { return 中(); }); }
+  // 白黒の絵柄: 描き終わった紙を まるごと 白・灰・黒にする。茶色の線は黒へ、うちの人間の赤い頭は うすい灰、革の服は こい灰（線が読める明るさに分ける）
+  var 灰の段 = [[70, 40], [100, 95], [125, 150], [150, 205], [175, 222], [200, 245]], 黒の表 = null;
+  function 白黒に(c) {
+    if (!黒の表) { 黒の表 = [new Uint8Array(256), new Uint8Array(256)]; for (var v = 0; v < 256; v++) { 黒の表[0][v] = Math.round(Math.pow(Math.max(0, Math.min(1, (v - 62) / 174)), 0.8) * 255); var i = 1; while (i < 灰の段.length - 1 && v > 灰の段[i][0]) i++; var a = 灰の段[i - 1], b = 灰の段[i], t = Math.max(0, Math.min(1, (v - a[0]) / (b[0] - a[0]))); 黒の表[1][v] = Math.round(a[1] + (b[1] - a[1]) * t); } }
+    var g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), p = d.data, 素 = 黒の表[0], 赤 = 黒の表[1]; for (var n = 0; n < p.length; n += 4) { var L = (p[n] * 77 + p[n + 1] * 151 + p[n + 2] * 28) >> 8; p[n] = p[n + 1] = p[n + 2] = p[n] - p[n + 2] > 62 && L > 70 ? 赤[L] : 素[L]; } g.putImageData(d, 0, 0); return c;
+  }
+  function 揃えて(列, 中, c, 宿の中, 柄) { // 柄 = 絵柄（書いてなければ カラー）。カラーでない時は、その絵柄の絵が全員分そろっていないと描かない（混ぜない）
+    柄 = 柄 || 'カラー'; var 無い絵 = 柄 !== 'カラー' && 正 ? 正.絵柄々[柄] ? 正.足りない(列, 柄) : [柄] : []; if (無い絵.length) return Promise.reject(new Error('この絵柄の絵が無い: ' + 無い絵.join('・'))); // 宿の中 = うしろに宿が見える絵（4コマと一場面）。その時だけ 背景の絵も読む
+    var 名々 = 列.map(function (q) { return q[0]; }); return (正 ? 正.用意(名々) : Promise.resolve()).then(function () { var 無 = 正 && 名々.filter(function (n) { return 正.人[n] && !正.有る(n); }); if (無 && 無.length && !出方.丸でもよい) throw new Error('立ち絵が読めない: ' + 無.join('・')); return 正 ? 正.絵を選ぶ(列, 柄) : null; }).then(function (一枚) { var 旅だけ = 柄 !== 'カラー' && !名々.some(function (n) { return 正.人[n]; }); if (柄 !== 'カラー' && 一枚 !== true && !旅だけ) throw new Error('絵柄の絵が読めない'); return (一枚 === true && 宿の中 ? 背景.用意(正.読む) : Promise.resolve(false)).then(function (背) { if (c) 色を寄せる(c, 一枚 === true); 背景.使う(背 === true, 柄); if (正) 正.絵柄にする(柄, 一枚 === true); var r; try { r = 中(); } finally { if (正) 正.絵柄にする('カラー'); } return Promise.resolve(r).then(function (x) { return c && 柄 === '白黒' ? 白黒に(c) : x; }); }); }); }
   var 出方 = g0.四コマの出方 || { 丸でもよい: false }, 宿の名 = ''; // 宿の名 = 絵に入れる名前（空なら入れない。12-23 夜 けんじ「外しとこうか」）
   var 人間 = g0.うちの人間; if (!人間 && typeof require === 'function') 人間 = require('./うちの人間.js');
   var 背景 = g0.宿の背景; if (!背景 && typeof require === 'function') 背景 = require('./宿の背景.js');
@@ -194,6 +201,6 @@
   }
   // 絵が見えない人のための説明（X の代わりの字）
   function 替わりの字(本, 型) { var 並 = 型 === true ? '掲示板' : 型 || 本.形, 横 = 並 === '掲示板' || 並 === 'グループ'; return ((並 === '掲示板' ? '掲示板の絵' : 並 === 'グループ' ? 'グループチャットの絵' : '4コマ漫画') + '「' + 本.題 + '」。' + (横 ? レス々(本).map(function (r) { return 名(r.だれ) + '「' + String(r.言葉).replace(/\n/g, '').replace(/「/g, '『').replace(/」/g, '』') + '」'; }).join(' ') : 本.コマ.map(function (k) { return k.言.map(function (r) { return 名(r.だれ) + '「' + r.言葉 + '」'; }).join(' '); }).join(' → '))).slice(0, 300); }
-  var 列の名 = function (本) { return (本.言 || []).concat(本.レス || [], (本.コマ || []).reduce(function (a, k) { return a.concat(k.言 || []); }, [])).map(function (r) { return [r.だれ, r.表情]; }); }, 読んで = function (f) { return function (c, 本) { return 揃えて(列の名(本), function () { return f(c, 本); }, c, !!本.コマ); }; };
+  var 列の名 = function (本) { return (本.言 || []).concat(本.レス || [], (本.コマ || []).reduce(function (a, k) { return a.concat(k.言 || []); }, [])).map(function (r) { return [r.だれ, r.表情]; }); }, 読んで = function (f) { return function (c, 本) { return 揃えて(列の名(本), function () { return f(c, 本); }, c, !!本.コマ, 本.絵柄); }; };
   g0.四コマの絵 = { 描く: 読んで(描く), 掲示板: 読んで(掲示板), グループ: 読んで(グループ), 場面を描く: 読んで(場面を描く), 一場面: function (c, だれ) { return 揃えて(だれ.map(function (q) { q = [].concat(q); return [q[0], q[1] || 'にこ']; }), function () { return 一場面(c, だれ); }, c, true); }, 替わりの字: 替わりの字, 版: 4, 出方: 出方, 作り話か: 作り話か, 小物: Object.keys(小物) }; if (typeof module === 'object' && module && module.exports) module.exports = g0.四コマの絵;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
