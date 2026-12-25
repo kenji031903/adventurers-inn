@@ -46,10 +46,10 @@
   function 切る(文, n) { var a = Array.from(文), 出 = []; while (a.length) { var k = Math.min(n, a.length); while (k > 2 && a[k] && /[、。！？!?」』）ーっゃゅょッャュョ♪…]/.test(a[k])) k--; 出.push(a.splice(0, k).join('')); } return 出; }
   // ── 縦書きの組み方の決まり（12-23 けんじ「3点リーダーの位置がずれてる」「読みやすい感じに整え直して」）
   //  ・… は 列のまんなかに、縦に3つの点（間は どこも同じ。……も つながる）。・ も列のまんなか
-  //  ・！？ !! 2けたの数字は 1字分に並べる（縦中横）。ー〜「」は横に倒し、、。は右上、小さい字は少し右上へ
+  //  ・！？ !! 2けたの数字と AI は 1字分に並べる（縦中横）。ー〜「」は横に倒し、、。は右上、小さい字は少し右上へ
   //  ・行が変わるのは、文の切れ目 → 読点 → 言葉の切れ目 の順に選ぶ。言葉の途中では変えない。行のおわりの 、。 と はじめの「 は、行の外にはみ出してよい
   //  ・字の大きさは、4コマの中で そろえる（どうしても入らない長いせりふだけ、少し小さく）。言葉に \n があれば、そこで必ず変える
-  function 字々(t) { return String(t).match(/[！？!?]{2}|(?<![0-9])[0-9]{2}(?![0-9])|[\s\S]/gu) || []; }
+  function 字々(t) { return String(t).match(/[！？!?]{2}|(?<![0-9])[0-9]{2}(?![0-9])|(?<![A-Za-z])[A-Z]{2}(?![A-Za-z])|[\s\S]/gu) || []; }
   function 縦の長さ(t) { var a = 字々(t), n = a.length; if (n > 1 && /[、。]/.test(a[n - 1])) n -= 0.85; if (a.length > 1 && /[「『]/.test(a[0])) n -= 0.45; return n; }
   function 縦の行(g, 行, x, y, 大, 送り) {
     g.font = '700 ' + 大 + 'px ' + 字体; g.fillStyle = 線; g.textAlign = 'center'; g.textBaseline = 'middle'; var a = 字々(行), 上 = a.length > 1 && /[「『]/.test(a[0]) ? 0.45 : 0, 点 = function (cy, r) { g.beginPath(); g.arc(x, cy, r, 0, 7); g.fill(); };
@@ -57,7 +57,7 @@
       if (/[…‥]/.test(c)) return [-1, 0, 1].forEach(function (k) { 点(cy + k * 送り / 3, 大 * 0.062); });
       if (c === '・') return 点(cy, 大 * 0.085);
       if (/^[！？!?]{2}$/.test(c)) { Array.from(c).forEach(function (q, k) { g.save(); g.translate(x + (k ? 1 : -1) * 大 * 0.24, cy); g.scale(0.66, 1); g.fillText(/[！!]/.test(q) ? '！' : '？', 0, 0); g.restore(); }); return; }
-      if (/^[0-9]{2}$/.test(c)) { g.save(); g.translate(x, cy); g.scale(0.86, 1); g.fillText(c, 0, 0); g.restore(); return; }
+      if (/^(?:[0-9]{2}|[A-Z]{2})$/.test(c)) { g.save(); g.translate(x, cy); g.scale(0.86, 1); g.fillText(c, 0, 0); g.restore(); return; }
       if (/[ー〜～―「」『』（）()]/.test(c)) { g.save(); g.translate(x, cy); g.rotate(Math.PI / 2); g.fillText(c, 0, 0); g.restore(); } else if (/[、。]/.test(c)) g.fillText(c, x + 大 * 0.62, cy - 大 * 0.6); else if (/[ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/.test(c)) g.fillText(c, x + 大 * 0.1, cy - 大 * 0.1); else g.fillText(c, x, cy); });
   }
   // 言葉と言葉のあいだで 行を変える時の「読みにくさ」。0=文の切れ目 … 3=ことばの途中（ほかに道が無い時だけ）
@@ -84,7 +84,7 @@
   }
   // 形: 丸（ふつう）・ギザ（あわて・きらきら）・もや（しょんぼり・ためいき・ねむい）
   function 吹き出し(g, b, x, y, 先x, 先y, 表情) { var 尾なし = 先x == null; if (尾なし) { 先x = x; 先y = y + b.h / 2; }
-    var cx = x + b.w / 2, cy = y + b.h / 2, 形 = /あわて|きらきら|おどろく/.test(表情) ? 'ギザ' : /しょんぼり|ためいき|ねむい|なく|こまる/.test(表情) ? 'もや' : '丸', 右 = 先x > cx, 根x = 右 ? x + b.w - 14 : x + 14, 根y = Math.max(y + 46, Math.min(y + b.h - 46, 先y + 6));
+    var cx = x + b.w / 2, cy = y + b.h / 2, 形 = /あわて|きらきら|おどろく|ひええ|ぎくっ/.test(表情) ? 'ギザ' : /しょんぼり|ためいき|ねむい|なく|こまる/.test(表情) ? 'もや' : '丸', 右 = 先x > cx, 根x = 右 ? x + b.w - 14 : x + 14, 根y = Math.max(y + 46, Math.min(y + b.h - 46, 先y + 6));
     var 尾 = function () { g.beginPath(); if (形 === 'もや' || 尾なし) return; g.moveTo(根x - (右 ? 10 : -10), 根y - 17); g.lineTo(先x, 先y); g.lineTo(根x - (右 ? 10 : -10), 根y + 17); g.closePath(); };
     var 体 = function () { if (形 !== 'ギザ') return 角丸(g, x, y, b.w, b.h, Math.min(46, b.w / 2.2)); var n = Math.round((b.w + b.h) / 26); g.beginPath(); for (var i = 0; i < n * 2; i++) { var a = i * Math.PI / n, c = Math.cos(a), s = Math.sin(a), e = 0.36, k = i % 2 ? 1 : 1.09 + (i % 4 ? 0.03 : 0); g[i ? 'lineTo' : 'moveTo'](cx + Math.sign(c) * Math.pow(Math.abs(c), e) * b.w / 2 * k, cy + Math.sign(s) * Math.pow(Math.abs(s), e) * b.h / 2 * (i % 2 ? 1 : 1.05)); } g.closePath(); };
     g.save(); g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = 線; g.fillStyle = '#fff'; 体(); g.stroke(); 尾(); if (形 !== 'もや') g.stroke(); 体(); g.fill(); if (形 !== 'もや') { 尾(); g.fill(); } else if (!尾なし) { 丸(g, 根x + (先x - 根x) * 0.4, 根y + 14, 9, '#fff', 4); 丸(g, 根x + (先x - 根x) * 0.75, 根y + 22, 6, '#fff', 4); }
@@ -161,7 +161,7 @@
     var m = 収める(function (k) { var 大 = Math.round(40 * k), 行高 = 大 * 1.34, 段 = レ.map(function (r) { g.font = '700 32px ' + 字体; var 前 = r.返 ? g.measureText('＞' + r.返).width + 12 : 0, L = 横の行(g, r.言葉, 大, W - 24 - 184 - 前); return { L: L, 前: 前, h: Math.max(134 * k, 74 * k + L.length * 行高 + 6) }; }); return { k: k, 大: 大, 行高: 行高, 段: 段, 高: 頭 + 足 + 段.reduce(function (a, q) { return a + q.h; }, 0) }; });
     c.width = W; c.height = Math.round(Math.max(810, m.高)); g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; var 余り = Math.max(0, c.height - m.高) / レ.length;
     g.fillStyle = '#efe6d2'; g.fillRect(0, 0, W, c.height); g.fillStyle = '#4a2f1a'; g.fillRect(0, 0, W, 82); 書(g, (宿の名 ? 宿の名 + '　' : '宿の') + 'みんなの掲示板', 36, 42, 32, '#fff3dc'); 書(g, '書いているのは、AIたち', W - 36, 43, 24, '#fff3dc', 'right');
-    for (var s = 46; s > 30; s -= 2) { g.font = '900 ' + s + 'px ' + 字体; if (g.measureText(本.題).width <= W - 76) break; } 書(g, 本.題, 36, 136, s, '#b3261e', 'left', 900); 書(g, ['レス ' + レ.length, '宿の子 ' + (だれ々.length - 旅数 - (主も ? 1 : 0)) + '人'].concat(旅数 ? '旅の人 ' + 旅数 + '人' : [], 主も ? '人間 1人' : 本.一言 ? '人間 不在' : [], 本.添え || []).join('　・　'), 38, 185, 24, '#7a6a55');
+    for (var s = 46; s > 30; s -= 2) { g.font = '900 ' + s + 'px ' + 字体; if (g.measureText(本.題).width <= W - 76) break; } 書(g, 本.題, 36, 136, s, '#b3261e', 'left', 900); 書(g, ['書きこみ ' + レ.length, '宿の子 ' + (だれ々.length - 旅数 - (主も ? 1 : 0)) + '人'].concat(旅数 ? '旅の人 ' + 旅数 + '人' : [], 主も ? '人間 1人' : 本.一言 ? '人間 不在' : [], 本.添え || []).join('　・　'), 38, 185, 24, '#7a6a55');
     var y = 頭; レ.forEach(function (r, i) { var q = m.段[i], h = q.h + 余り, 半 = Math.min(54, (134 * m.k - 18) / 2), cy = y + (h - 8) / 2; g.fillStyle = i % 2 ? '#fbf6ea' : '#fffdf7'; g.fillRect(24, y, W - 48, h - 8); 丸い顔(g, r, 90, cy, 半, '#e6dcc6');
       var 名高 = 36 * m.k, ty = cy - (名高 + q.L.length * m.行高) / 2 + 名高 / 2 + 1; 書(g, String(i + 1), 168, ty, 24, '#8a7a64'); 書(g, 名(r.だれ), 206, ty, 28, 名の色[r.だれ], 'left', 900); var nx = 222 + g.measureText(名(r.だれ)).width; if (旅[r.だれ]) { 書(g, '旅の人', nx, ty + 1, 21, '#a08f78'); nx += g.measureText('旅の人').width + 16; } if (r.時) 書(g, r.時, nx, ty + 1, 22, '#a08f78');
       q.L.forEach(function (t, a) { var yy = ty + 名高 / 2 + m.行高 * (a + 0.5); if (!a && r.返) 書(g, '＞' + r.返, 162, yy, 32, '#2f62b5'); 書(g, t, 168 + (a ? 0 : q.前) - (/^[「『]/.test(t) ? m.大 * 0.45 : 0), yy, m.大, '#2d2018'); }); y += h; });

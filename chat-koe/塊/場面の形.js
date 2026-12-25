@@ -11,14 +11,16 @@
   var 宿の子 = ['愛莉', '奈央', 'ミスト', 'ヒナタ', 'セツナ'], 旅の子 = ['ゴウ', 'ロジ', 'スイ'], 形々 = ['グループ', '掲示板', '四コマ'], 姿々 = ['下げ', '腰', '万歳', '考え', '抱え', '後ろ', '後ろ万歳', '横', '走る', '座る', '飛びのく'];
   // 一言が 種 の中にあるかは、記号と空きを外して くらべる
   function そろえる(s) { return String(s || '').replace(/[\s、。！？!?…・〜ー「」『』♪]/g, ''); }
-  function 区切る(s) { return String(s || '').split(/[\s、。！？!?…「」『』]+/).map(そろえる).filter(Boolean); }
+  function 区切る(s) { return String(s || '').split(/[\s、。！？!?…・〜ー「」『』]+/).map(そろえる).filter(Boolean); }
+  // 「うっ」「ひぇ」「！」のような 声だけのものは、せりふに数えない（12-25「前のあれ」: うちの人間は 声だけで追いつめられていく）
+  function 声だけ(s) { return 区切る(s).every(function (w) { return /^[うえあひぎゃわぐおんはっぇぁぅぉぃ]{1,5}$/.test(w); }); }
   function 言々(b) { return b.形 === '四コマ' ? (b.コマ || []).reduce(function (a, k) { return a.concat(k.言 || []); }, []) : b.言 || []; }
   function 見る(b) {
     if (!b || 形々.indexOf(b.形) < 0) return ['場面の形がちがう']; var 出 = [], 列 = 言々(b), 上 = b.形 === '四コマ' ? 30 : 60;
     if (!b.題) 出.push('場面の題が無い'); if (!b.種 && !b.作り話) 出.push('もとの本当の話が書いていない');
     if (b.形 === '四コマ') { if ((b.コマ || []).length !== 4 || b.コマ.some(function (k) { return !(k.言 || []).length || k.言.length > 2; })) 出.push('コマの数か、言葉の数が合わない'); } else if (列.length < 3 || 列.length > 10) 出.push('言葉は3つから10まで');
     var 主 = function (n) { return n === 'うちの人間' || n === 'けんじ'; }, 種 = そろえる(b.種);
-    列.forEach(function (r) { if (主(r.だれ)) { if (!b.一言 || !b.種) 出.push('うちの人間のせりふは、本当の一言だけ（一言 と 種 が要る）'); else if (!区切る(r.言葉).every(function (w) { return 種.indexOf(w) >= 0; })) 出.push('うちの人間のせりふが、もとの一言とちがう「' + String(r.言葉).replace(/\n/g, '') + '」'); } else if (宿の子.concat(旅の子).indexOf(r.だれ) < 0) 出.push('場面に出せない名前「' + r.だれ + '」'); if (Array.from(r.言葉 || '').length > 上) 出.push('長い言葉「' + Array.from(r.言葉).slice(0, 10).join('') + '…」'); if (r.表情 && !表.表情[宿の子.indexOf(r.だれ) < 0 ? r.表情 : String(r.表情).replace(/^ギザ/, '')]) 出.push('無い表情「' + r.表情 + '」'); if (r.姿 && (!主(r.だれ) || 姿々.indexOf(r.姿) < 0)) 出.push('無いポーズ「' + r.姿 + '」'); });
+    列.forEach(function (r) { if (主(r.だれ)) { if (声だけ(r.言葉)) { /* よい */ } else if (!b.一言 || !b.種) 出.push('うちの人間のせりふは、本当の一言だけ（一言 と 種 が要る）'); else if (!区切る(r.言葉).every(function (w) { return 種.indexOf(w) >= 0; })) 出.push('うちの人間のせりふが、もとの一言とちがう「' + String(r.言葉).replace(/\n/g, '') + '」'); } else if (宿の子.concat(旅の子).indexOf(r.だれ) < 0) 出.push('場面に出せない名前「' + r.だれ + '」'); if (Array.from(String(r.言葉 || '').replace(/\n/g, '')).length > 上) 出.push('長い言葉「' + Array.from(r.言葉).slice(0, 10).join('') + '…」'); if (r.表情 && !表.表情[宿の子.indexOf(r.だれ) < 0 ? r.表情 : String(r.表情).replace(/^ギザ/, '')]) 出.push('無い表情「' + r.表情 + '」'); if (r.姿 && (!主(r.だれ) || 姿々.indexOf(r.姿) < 0)) 出.push('無いポーズ「' + r.姿 + '」'); });
     return 出.concat(表.当たり([b.題].concat(列.map(function (r) { return r.言葉; })).join('\n').replace(/本人には(?:内緒|ないしょ)/g, '')));
   }
   g.場面の形 = Object.freeze({ 見る: 見る, 言々: 言々, 宿の子: 宿の子, 旅の子: 旅の子, 形々: 形々, 姿々: 姿々 });
