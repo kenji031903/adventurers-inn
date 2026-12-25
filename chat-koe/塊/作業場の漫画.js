@@ -42,6 +42,9 @@ window.作業場の漫画 = function (借) {
     // ---- 道具の段: 編 が渡す 操作 を順に。選ぶ物は 上に札を並べて、選ぶたびに その場で替わる（札は閉じない）
     道具: function (流, 上, 札, 開, 開け) {
       札.操作.forEach(function (x) {
+        if (x.並べ) { // 数が少なくて 絵で分かる物（吹き出しの種類）は、段にそのまま並べて 1押しで
+          x.選ぶ.forEach(function (y) { var k = 要('button', 'sg-形', 流); k.type = 'button'; k.title = x.字 + ': ' + y.字; k.setAttribute('aria-label', k.title); k.setAttribute('aria-pressed', y.値 === x.今 ? 'true' : 'false'); if (y.描く) try { y.描く(要('canvas', '', k)); } catch (e) { } else k.textContent = '自動'; k.onclick = function () { x.替える(y.値); }; }); 要('i', 'sg-仕切', 流); return;
+        }
         var b = 借.部.ボタン(流, { 絵: x.絵, 字: x.字, 押す: function () { if (x.選ぶ) { 巻 = 0; 開け(開 === x.字 ? '' : x.字); } else x.押す(); } }); if (!x.選ぶ) return; b.setAttribute('aria-expanded', 開 === x.字 ? 'true' : 'false'); if (開 !== x.字) return; b.setAttribute('aria-pressed', 'true');
         var 絵か = x.選ぶ.some(function (y) { return y.絵 || y.描く; }), 箱 = 要('div', 'sg-漫選', 上); 箱.setAttribute('role', 'group'); 箱.setAttribute('aria-label', x.字); if (絵か) 箱.setAttribute('data-絵', '');
         x.選ぶ.forEach(function (y) { var k = 要('button', '', 箱), g; k.type = 'button'; k.setAttribute('aria-pressed', y.値 === x.今 ? 'true' : 'false'); if (y.絵) { g = 要('img', '', k); g.alt = ''; g.loading = 'lazy'; g.src = y.絵; } else if (y.描く) { g = 要('canvas', '', k); try { y.描く(g); } catch (e) { } } 要('span', '', k, y.字); k.onclick = function () { x.替える(y.値); }; });
