@@ -281,8 +281,9 @@ export class YadoKura extends DurableObject {
     return new Response(null, { status: 101, webSocket: 対[0] });
   }
   async webSocketMessage(ws, 文) {
-    if (Math.random() < 1 / 400) try { this.kyou_tasu({ 倉: { 線: 20 } }); } catch (e) { } // 線の伝言は 20通で1回と数えられる（400通に1回だけ「20」と記す）
-    let j = null; try { j = JSON.parse(typeof 文 === 'string' && 文.length <= 1500000 ? 文 : 'x'); } catch (e) { return; }
+    let j = null; try { j = JSON.parse(typeof 文 === 'string' && 文.length <= 1500000 ? 文 : 'x'); } catch (e) { }
+    if (Math.random() < 1 / 400) try { const x = (j && j.体) || {}; this.kyou_tasu({ 倉: { ['線.' + (['話', '共', '鈴の帳', '読む', '記す', '索引', '倉の数', '様子', '出す', '見る'].find(k => x[k]) || (線で通す組[x.塊 + '/' + x.する] ? x.塊 + '/' + x.する : 'ほか'))]: 20 } }); } catch (e) { } // 線の伝言は 20通で1回と数えられる（400通に1回だけ「20」と、何の用かを記す。12-25: 聞きすぎている物が 毎朝の数で分かるように）
+    if (!j) return;
     let 終 = 0; try { 終 = +ws.deserializeAttachment().終 || 0; } catch (e) { } if (!(終 > Date.now())) { try { ws.close(4401, 'honnin'); } catch (e) { } return; }
     const 返 = (番号, 字) => { try { ws.send('{"n":' + JSON.stringify(j.n == null ? null : j.n) + ',"s":' + 番号 + ',"答":' + 字 + '}'); } catch (e) { } }, d = j && j.体;
     if (!d || typeof d !== 'object') return 返(400, '{"わけ":"形がちがう"}');
