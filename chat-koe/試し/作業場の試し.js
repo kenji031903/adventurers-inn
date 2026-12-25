@@ -32,7 +32,7 @@ const 札 = [{ id: 'mise', 名: '試しのお店', 絵: '🏪', 組: 'ページ'
   async function 開く(門, 幅, 高, 前ctx) {
     const ctx = 前ctx || await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block', hasTouch: 幅 < 700 });
     if (!前ctx) await ctx.route(/.*/, async r => {
-      const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort(); const 道 = decodeURIComponent(u.pathname), 体 = r.request().postData() || '';
+      const u = new URL(r.request().url()); if (u.hostname === 'script.google.com' && 門.直) { 門.直数++; const t = JSON.parse(r.request().postData()); u.searchParams.set('塊', t.塊); u.searchParams.set('する', t.すること); u.pathname = '/_saki'; } else if (u.hostname !== 'yado.test') { if (u.hostname === 'script.google.com') 門.直数 = (門.直数 || 0) + 1; return r.abort(); } const 直か = u.hostname === 'script.google.com', 道 = decodeURIComponent(u.pathname), 体 = 直か ? JSON.stringify(JSON.parse(r.request().postData()).データ) : r.request().postData() || '';
       if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
       if (道 === '/_kotae') return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
       if (道 === '/_tegami') {
@@ -43,6 +43,7 @@ const 札 = [{ id: 'mise', 名: '試しのお店', 絵: '🏪', 組: 'ページ'
       }
       if (道 === '/_saki') {
         const 口 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {}, k = (d.道 || []).join('/'), x = 門.棚[k];
+        if (!直か && 門.わざと) { const w = 門.わざと(口, u.searchParams.get('新') === '1', k); if (w === '切') return r.abort('connectionreset'); if (w) return r.fulfill({ status: w, body: 'x' }); } if (!直か) 門.門数 = (門.門数 || 0) + 1;
         if (門.書庫止 && /書庫/.test(口)) return r.fulfill({ status: 502, json: { わけ: '試しで止めた' } });
         if (口 === '知識の書庫/木の中') { const 頭 = k ? k + '/' : '', 出 = {}; Object.keys(門.棚).forEach(n => { if (!n.startsWith(頭)) return; const s = n.slice(頭.length).split('/'); 出[s[0]] = { 名: s[0], 種: s.length > 1 ? '棚' : '本', 更新: '2026-12-25 1' + 門.棚[n].版 }; }); return r.fulfill({ json: { 根: d.根, 道: d.道, 中: Object.values(出).filter(y => y.種 === '棚' || /\.md$/.test(y.名)) } }); }
         if (口 === '知識の書庫/木を読む') return r.fulfill({ json: !x ? { まちがい: '見つからない' } : d.版 === String(x.版) ? { 同じ: true, 版: String(x.版) } : { 文: x.体, 版: String(x.版) } });
@@ -90,6 +91,13 @@ const 札 = [{ id: 'mise', 名: '試しのお店', 絵: '🏪', 組: 'ページ'
       for (const k of ['内容', 'デザイン']) { await 押(p, k); await 中で押す(p, 'h1'); 出.push(k + ' ' + await 高さ()); await 写す(p, '測' + 幅 + k); await 中で押す(p, 'h1'); }
       if (await 押(p, 'たたむ', '.sg-下')) { await 中で押す(p, 'h1'); 出.push('たたむ ' + await 高さ()); await 写す(p, '測' + 幅 + 'たたむ'); } console.log(幅 + 'x' + 高 + ': ' + 出.join('・') + '（全体 ' + await p.evaluate(() => Math.round(document.querySelector('.sg').getBoundingClientRect().height)) + '）'); await p.ctx.close(); }
     await b.close(); return;
+  }
+  if (!組 || 組 === '切') { // 12-25 けんじ「なんかパソコンから繋がらないんだ」: 門が1度こけても、開き直さずに自分で戻る
+    const 品数 = p => p.locator('.sg-品').count(), 字 = p => p.evaluate(() => (document.querySelector('.sg') || {}).innerText || '');
+    { const 門 = 門を作る(); let 回 = 0; 門.わざと = 口 => /木の中/.test(口) && 回++ < 1 ? 404 : 0; const p = await 開く(門, 1280, 800); await 窓へ(p); await p.waitForTimeout(4000); 見る('切: 門が1度 404 で、直の道も通れない時、開き直さずに読める', await 品数(p) >= 1, [await 字(p), 門.直数]); 見る('切: 直の道は 1度ためすだけ', 門.直数 === 1, 門.直数); await p.locator('.sg-品[data-品="mise"]').click(); await p.waitForTimeout(2000); 見る('切: そのままページも開く', !!(await 枠(p)), await 字(p)); await p.ctx.close(); }
+    { const 門 = 門を作る(); let 回 = 0; 門.直 = true; 門.直数 = 0; 門.わざと = 口 => /木の中/.test(口) && 回++ < 1 ? 404 : 0; const p = await 開く(門, 1280, 800); await 窓へ(p); await p.waitForTimeout(3000); 見る('切: 直の道が通れる所では、直で読める', await 品数(p) >= 1 && 門.直数 >= 2, 門.直数); await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 61e3; }); const 前 = [門.直数, 門.門数 || 0]; await 押(p, '新しくする'); await p.waitForTimeout(1500); 見る('切: 1分たったら 門へ戻る', 門.直数 === 前[0] && 門.門数 > 前[1], [前, 門.直数, 門.門数]); await p.ctx.close(); }
+    { const 門 = 門を作る(); 門.わざと = (口, 新) => 新 ? '切' : 0; const p = await 開く(門, 1280, 800); await 窓へ(p); await p.waitForTimeout(700); 見る('切: 遅い読みが切れる回線でも、門の写しで品が出る', await 品数(p) >= 1, await 字(p)); await p.waitForTimeout(3500); 見る('切: 写しで見せている時は そう言う（道と秒つき）', /今は端末の写し.*門の道・[\d.]+秒/.test(await 字(p)), await 字(p)); 見る('切: 写しの棚では 帳を書かない', !門.書.length, 門.書); await p.locator('.sg-品[data-品="mise"]').click(); await p.waitForTimeout(2500); 見る('切: ページも写しで開く', !!(await 枠(p)) && !p.誤.length, [await 字(p), p.誤]); await p.ctx.close(); }
+    for (const [幅, 高] of [[1280, 800], [330, 560]]) { const 門 = 門を作る(); 門.わざと = () => '切'; const p = await 開く(門, 幅, 高); await 窓へ(p); await p.waitForTimeout(幅 > 700 ? 4500 : 4500); 見る('切 ' + 幅 + ': 全部だめな時は わけに 道・秒・何を', /読めなかったよ/.test(await 字(p)) && /（門の道・[\d.]+秒・書庫の棚）/.test(await 字(p)), await 字(p)); 見る('切 ' + 幅 + ': はみ出しなし', !(await はみ(p)).length, await はみ(p)); await 写す(p, '切' + 幅); 門.わざと = null; await 押(p, '新しくする'); await p.waitForTimeout(1500); 見る('切 ' + 幅 + ': つながったら 🔄 で出る', await 品数(p) >= 1, await 字(p)); await p.ctx.close(); }
   }
   if (!組 || 組 === '板') for (const [幅, 高] of [[390, 800], [330, 560], [1280, 800]]) {
     const 門 = 門を作る(), p = await 開く(門, 幅, 高), N = '板 ' + 幅 + ': ', 高さ = () => p.evaluate(() => document.querySelector('.sg-見').getBoundingClientRect().height), 枠の下 = async 所 => (await 枠(p)).evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; }, 所);
