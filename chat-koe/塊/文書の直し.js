@@ -50,6 +50,7 @@
       var 元 = String(x.元 || ''), 新 = String(x.新 == null ? '' : x.新), r = { 番: 番, 元: 元, 新: 新, ok: false };
       決.push(r);
       if (!元) { if ((o.厳しく && 文) || !新) { r.わけ = 'ない'; return; } r.始 = r.終 = 文.length; if (文 && !/\n\n$/.test(文)) r.新 = (/\n$/.test(文) ? '\n' : '\n\n') + 新; r.ok = true; return; } // 元がない = おしりに足す
+      if (o.済みは飛ばす && 新 && (新.indexOf(元) >= 0 || 文.indexOf(元) < 0) && 文.indexOf(新) >= 0) { r.わけ = '済み'; return; } // 同じ直しを二度入れない（足す直しは、入れたあとも 元 が残っている）
       var s = 探す(文, 元, x.目安 != null ? x.目安 : o.目安, o.厳しく);
       if (!s) { r.わけ = 'ない'; return; }
       if (o.厳しく && s.数 > 1) { r.わけ = 'いくつも'; return; }

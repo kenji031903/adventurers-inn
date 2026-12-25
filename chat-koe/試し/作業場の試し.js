@@ -17,6 +17,7 @@ if (!組 || 組 === '芯') {
   const a = 芯.帳を書く({ x: { 鍵: 'x', 済: true, 時: 1 } }); 見る('芯: 帳を書いて読むと同じ', 芯.帳を書く(芯.帳を読む(a)) === a, a);
   見る('芯: 帳を合わせる（新しい方が残る）', 芯.帳を合わせる({ x: { 鍵: 'x', 済: true, 時: 5 } }, { x: { 鍵: 'x', 済: false, 時: 9 }, y: { 鍵: 'y', 時: 1 } }).x.済 === false);
 }
+if (!組 || 組 === '芯') { const 文 = 'a\nb\nc\n', 直し = [{ 元: 'b\n', 新: 'b\nX\n' }, { 元: 'a', 新: 'A' }], 一 = 直.当てる(文, 直し, { 済みは飛ばす: true }).文, 二 = 直.当てる(一, 直し, { 済みは飛ばす: true }); 見る('同じ直しは二度入らない', 一 === 'A\nb\nX\nc\n' && 二.文 === 一 && 二.結果.every(y => y.わけ === '済み'), [一, 二]); }
 if (!process.env.CHROMIUM || 組 === '芯') { console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0); }
 
 // ---------- 画面
@@ -237,6 +238,8 @@ const 札 = [{ id: 'mise', 名: '試しのお店', 絵: '🏪', 組: 'ページ'
     前数 = 門.手紙.length; 返 = (x, i) => i === 前数 ? 直し('こう？', ["  e.onpointerdown=v=>{e.setPointerCapture(v.pointerId);l+=1;", "  e.onpointerdown=v=>{e.setPointerCapture(v.pointerId);nai.x+=1;l+=1;"]) : 直し('直したよ', ["l+=1;e.style.height", "l+=2;e.style.height"]); await 押(p, '外す'); await 中で押す(p, '.ev'); await 頼む(p, 'もっと伸びるように'); await p.waitForTimeout(8500); 見る(N + 'さわると止まる直しは、入れる前に分かって、わけを付けて直してもらう', 門.手紙.length === 前数 + 2 && /nai/.test(門.手紙[前数 + 1].文) && /直したよ/.test(await 結字(p)) && !(await 今文(p)).includes('nai.x'), [門.手紙.length - 前数, await 結字(p)]); await 押(p, 'これでいく');
     前数 = 門.手紙.length; 返 = () => 'ここは大仕事ね\n《預かり》'; await 押(p, '外す'); await 中で押す(p, '.ev'); await 頼む(p, '本物の予定表をつないで'); await p.waitForTimeout(4500); 見る(N + '作りきれない頼みは 預かって、迷子にしない', /預けたよ/.test(await 結字(p)) && /本物の予定表をつないで/.test(await p.evaluate(() => JSON.stringify(Object.keys(localStorage).map(k => localStorage.getItem(k))))), await 結字(p)); await 押(p, '閉じる'); await p.waitForTimeout(3000); const 帳字 = (門.棚['作業場/試しの計画/帳.md'] || {}).体 || '', 預 = /"鍵":"預\/mise\/([^"]+)"/.exec(帳字); 見る(N + '預かりが 保管庫の帳に残る（頼みの文・場所）', !!預 && /本物の予定表をつないで/.test(帳字), 帳字.slice(-600));
     if (預) { await 押(p, '品の一覧へ'); 門.棚['作業場/試しの計画/直し_mise_002.md'] = { 版: 1, 体: '品: mise\nだれ: セツナ\n頼み: ' + 預[1] + '\nひとこと: つないだよ\n\n《直し》\n《元》\n<h2>相談する</h2>\n《新》\n<h2>ご相談</h2>\n《おわり》\n' }; await 押(p, '新しくする'); await p.waitForTimeout(1200); await p.locator('.sg-品[data-品="mise"]').click(); await p.waitForTimeout(6500); 見る(N + 'できた直しが同じ所に届き、預かりが消える', /つないだよ/.test(await 結字(p)) && /"消":true/.test((門.棚['作業場/試しの計画/帳.md'].体.split('\n').find(l => l.includes('"預/')) || '')), [await 結字(p)]); }
+    // 届いた紙は、押さずに何度開き直しても 1回しか入らない（12-25 本物で、足す直しが5回入っていた）
+    { const 足 = '.kutta{color:#123456}'; await 押(p, 'これでいく'); await 押(p, '品の一覧へ'); 門.棚['作業場/試しの計画/直し_mise_003.md'] = { 版: 1, 体: '品: mise\nだれ: セツナ\nひとこと: 足したよ\n\n《直し》\n《元》\n.zenzen .w{color:red}\n《新》\n.zenzen .w{color:red}\n' + 足 + '\n《おわり》\n' }; await 押(p, '新しくする'); await p.waitForTimeout(1200); for (let i = 0; i < 3; i++) { await p.locator('.sg-品[data-品="mise"]').click(); await p.waitForTimeout(3500); if (i < 2) await 押(p, '品の一覧へ'); await p.waitForTimeout(400); } 見る(N + '届いた紙は、開き直しても1回だけ入る', (await 今文(p)).split(足).length === 2, (await 今文(p)).split(足).length - 1); }
     見る(N + 'まちがいなし', !p.誤.filter(x => !/nai/.test(x)).length, p.誤); await p.ctx.close();
   }
   for (const [幅, 高] of [[390, 800], [330, 560], [1280, 800]].filter(x => !組 || 組 === String(x[0]) || 組 === x[0] + 'あと')) { // あと: 開き直し・品を足す・止まっている時
