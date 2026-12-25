@@ -51,13 +51,16 @@ window.作業場の指 = function (合言, 項目) {
     出す({ 静か: !!静か, 選: { sg: s ? +s.getAttribute('data-sg') : -1, 生: s !== e, 名: e.tagName.toLowerCase(), 字: 詰(e.innerText || e.getAttribute('alt') || e.getAttribute('aria-label') || '').slice(0, 300), 字々: 字々(e), 類: (e.getAttribute('class') || '').slice(0, 80), 項: 項目は(e), 所: 探し方(e), 上へ: 台本の要素か(親),
       形: { 字: c.fontSize, 太: c.fontWeight, 色: c.color, 地: c.backgroundColor, 揃: c.textAlign }, 元: { 'font-size': 元の決め(e, 'font-size'), 'margin-top': 元の決め(e, 'margin-top') || 元の決め(e, 'margin'), 'font-weight': 元の決め(e, 'font-weight') }, 色々: 静か ? null : 色々() } });
   }
+  // 下の板で隠れたら 見える所まで上げる（板が開いた・閉じた時も。自分でよそへ送ってある時は動かさない）
+  var 前高 = innerHeight; function 見える所へ() { if (!今 || !今.isConnected) return; var r = 今.getBoundingClientRect(), 余 = r.bottom + 14 - innerHeight; if (余 > 0 && r.top < 前高) scrollBy({ top: Math.min(余, Math.max(0, r.top - 70)), behavior: 'smooth' }); }
+  addEventListener('resize', function () { if (innerHeight < 前高) 見える所へ(); 前高 = innerHeight; });
   function 枠を描く() {
     if (!枠) { 枠 = document.createElement('div'); 枠.__自分 = 1; 枠.setAttribute('aria-hidden', 'true'); 枠.style.cssText = 'position:fixed!important;z-index:2147483647!important;pointer-events:none!important;border:3px solid #ff4f7b!important;border-radius:6px!important;box-shadow:0 0 0 2px #fff,0 0 0 9999px rgba(0,0,0,.10)!important;box-sizing:border-box!important;margin:0!important;background:none!important;display:none'; document.documentElement.appendChild(枠); (function 回() { 合わせる(); requestAnimationFrame(回); })(); }
     合わせる();
   }
   function 合わせる() { if (!枠) return; if (!今 || !今.isConnected || !見えるか(今) || 様 !== '選ぶ') { if (枠.style.display !== 'none') 枠.style.display = 'none'; return; } var r = 今.getBoundingClientRect(), k = [r.left - 4, r.top - 4, r.width + 8, r.height + 8].map(function (x) { return Math.round(x) + 'px'; }), j = k.join(); if (枠.__前 === j && 枠.style.display === 'block') return; 枠.__前 = j; 枠.style.left = k[0]; 枠.style.top = k[1]; 枠.style.width = k[2]; 枠.style.height = k[3]; 枠.style.display = 'block'; }
   ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'dblclick', 'submit', 'keydown'].forEach(function (n) { addEventListener(n, function (e) { if (様 !== '選ぶ') return; e.stopImmediatePropagation(); if (n === 'submit' || n === 'mousedown' || n === 'dblclick') e.preventDefault(); }, { capture: true, passive: n === 'touchstart' || n === 'touchend' ? true : false }); });
-  addEventListener('click', function (e) { if (様 !== '選ぶ' || 内から) return; e.preventDefault(); e.stopImmediatePropagation(); var t = 要素に(e.target); 選ぶ(t === 今 ? null : t); }, true);
+  addEventListener('click', function (e) { if (様 !== '選ぶ' || 内から) return; e.preventDefault(); e.stopImmediatePropagation(); var t = 要素に(e.target); 選ぶ(t === 今 ? null : t); if (今) setTimeout(見える所へ, 160); }, true);
   // 触る: 同じページの中の行き先は自分で動かす。よそは宿に渡す
   addEventListener('click', function (e) { if (様 === '選ぶ') return; var a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented) return; e.preventDefault(); var h = a.getAttribute('href'); if (h.charAt(0) === '#') { var x = h.length > 1 && document.getElementById(decodeURIComponent(h.slice(1))); if (x) x.scrollIntoView({ behavior: 'smooth' }); else scrollTo({ top: 0, behavior: 'smooth' }); } else 出す({ 外: h }); });
   var 内から = false;

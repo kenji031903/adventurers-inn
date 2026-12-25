@@ -1,4 +1,4 @@
-// 作業場の試し（12-25）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/作業場の試し.js [写す先か -] [芯|390|330|1280|390あと|330あと|1280あと]
+// 作業場の試し（12-25）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/作業場の試し.js [写す先か -] [芯|390|330|1280|390あと|330あと|1280あと|板|測]（板 = 下の板をたたむ・隠れたら上げる。測 = 押した時にページが見える高さ）
 // ・芯（作業場の芯.js）は node でそのまま。画面は にせの門（本物の宿・鍵・愛莉・保管庫には触らない）。品は全部ここで作った作り物
 // ・SAGYOU=<棚の写し> を付けると、その棚（作業場/<計画>/ の形）で開くところだけを見る。本物の品はこのリポに入れない
 const fs = require('fs'), path = require('path'), 芯 = require('../塊/作業場の芯.js'), 直 = require('../塊/文書の直し.js');
@@ -61,7 +61,7 @@ const 札 = [{ id: 'mise', 名: '試しのお店', 絵: '🏪', 組: 'ページ'
   const 写す = async (p, n) => { if (先) await p.screenshot({ path: path.join(先, n + '.png') }); };
   const 枠 = async p => { const h = await p.$('.sg-見 iframe:not([data-裏])'); return h && h.contentFrame(); };
   const 中で押す = async (p, 所) => { const f = await 枠(p); await f.locator(所).first().scrollIntoViewIfNeeded(); await f.locator(所).first().click({ force: true, position: { x: 6, y: 6 } }); await p.waitForTimeout(350); };
-  const 所字 = p => p.evaluate(() => (document.querySelector('.sg-所字') || {}).textContent || '');
+  const 所字 = p => p.evaluate(() => (document.querySelector('.sg-欄') || {}).placeholder || '');
   const 頼む = async (p, t) => { await p.locator('.sg-欄').fill(t); await p.locator('.sg-下 button[title="頼む"]').click(); };
   const 直し = (ひ, ...a) => ひ + '\n《直し》\n' + a.map(x => '《元》\n' + x[0] + '\n《新》\n' + x[1]).join('\n') + '\n《おわり》';
   const はみ = p => p.evaluate(() => { const s = document.querySelector('.sg'), W = s.getBoundingClientRect().right; return [...s.querySelectorAll('button,textarea,span,div')].filter(e => e.offsetParent && !e.closest('.sg-流,.sg-項々') && e.getBoundingClientRect().right > W + 1).map(e => e.className + ':' + e.textContent.slice(0, 20)).slice(0, 5); });
@@ -85,6 +85,26 @@ const 札 = [{ id: 'mise', 名: '試しのお店', 絵: '🏪', 組: 'ページ'
     await b.close(); console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
   }
 
+  if (組 === '測') { // 前の版とくらべる時は、この試しを前の版の置き場に写して回す
+    for (const [幅, 高] of [[360, 740], [412, 860], [330, 560]]) { const p = await 開く(門を作る(), 幅, 高); await 窓へ(p); await p.waitForTimeout(1500); await p.locator('.sg-品[data-品="mise"]').click(); await p.waitForTimeout(2000); const 高さ = () => p.evaluate(() => Math.round(document.querySelector('.sg-見').getBoundingClientRect().height)), 出 = [];
+      for (const k of ['内容', 'デザイン']) { await 押(p, k); await 中で押す(p, 'h1'); 出.push(k + ' ' + await 高さ()); await 写す(p, '測' + 幅 + k); await 中で押す(p, 'h1'); }
+      if (await 押(p, 'たたむ', '.sg-下')) { await 中で押す(p, 'h1'); 出.push('たたむ ' + await 高さ()); await 写す(p, '測' + 幅 + 'たたむ'); } console.log(幅 + 'x' + 高 + ': ' + 出.join('・') + '（全体 ' + await p.evaluate(() => Math.round(document.querySelector('.sg').getBoundingClientRect().height)) + '）'); await p.ctx.close(); }
+    await b.close(); return;
+  }
+  if (!組 || 組 === '板') for (const [幅, 高] of [[390, 800], [330, 560], [1280, 800]]) {
+    const 門 = 門を作る(), p = await 開く(門, 幅, 高), N = '板 ' + 幅 + ': ', 高さ = () => p.evaluate(() => document.querySelector('.sg-見').getBoundingClientRect().height), 枠の下 = async 所 => (await 枠(p)).evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; }, 所);
+    await 窓へ(p); await p.waitForTimeout(1500); await p.locator('.sg-品[data-品="mise"]').click(); await p.waitForTimeout(2000); await 押(p, '内容'); await 中で押す(p, 'h1'); const 開 = await 高さ();
+    見る(N + '開いている板は3段（タブ・道具・打つ欄）', await p.evaluate(() => document.querySelector('.sg-上段').children.length === 2 && document.querySelector('.sg-下').getBoundingClientRect().height < 160), await p.evaluate(() => document.querySelector('.sg-下').getBoundingClientRect().height));
+    見る(N + '指で押せる大きさ（36px から）', await p.evaluate(() => [...document.querySelectorAll('.sg-下 button')].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.height >= 35.5 && r.width >= 32; })), await p.evaluate(() => [...document.querySelectorAll('.sg-下 button')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return e.textContent + Math.round(r.width) + 'x' + Math.round(r.height); })));
+    await 押(p, 'たたむ', '.sg-下'); await p.waitForTimeout(300); const 閉 = await 高さ(); await 写す(p, '板' + 幅 + '_たたむ'); 見る(N + 'たたむと 打つ欄の1段だけ', 閉 > 開 + 60 && await p.evaluate(() => document.querySelector('.sg-上段').children.length === 0 && document.querySelector('.sg-下').getBoundingClientRect().height < 75), [開, 閉]); 見る(N + 'たたんでも はみ出しなし', !(await はみ(p)).length, await はみ(p));
+    await 中で押す(p, '.haku'); 見る(N + 'たたんだまま、別の所を選べる・どこかが分かる', /✍.*毎日のめんどう/.test(await 所字(p)), await 所字(p)); 門.答え = () => 直し('短くしたよ', ['毎日のめんどうを、\nひとつずつ減らします。', 'めんどうを減らします。']); await 頼む(p, '短く'); await p.waitForTimeout(3800); await 写す(p, '板' + 幅 + '_たたんで返事'); 見る(N + 'たたんだまま頼めて、返事の札も出る', await p.evaluate(() => /短くしたよ/.test((document.querySelector('.sg-返') || {}).innerText || '')) && await (await 枠(p)).evaluate(() => /^めんどう/.test(document.querySelector('.haku').textContent))); await 押(p, 'これでいく');
+    await p.reload(); await p.waitForTimeout(2500); if (!(await p.evaluate(() => { const e = document.querySelector('.sg'); return !!(e && e.offsetParent); }))) await 窓へ(p); await p.waitForTimeout(2500); 見る(N + '宿を開き直しても、たたんだまま', await p.evaluate(() => !!document.querySelector('.sg-見').offsetParent && document.querySelector('.sg-上段').children.length === 0));
+    // 下のほうを押してから板を開く → 隠れない
+    { const f = await 枠(p), y = await f.evaluate(() => { const e = document.querySelector('#mise h2'); scrollTo(0, 0); scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + 6); return 1; }); await p.waitForTimeout(300); await f.locator('#mise h2').click({ position: { x: 4, y: 4 }, force: true }); await p.waitForTimeout(700); await 押(p, '道具を開く'); await p.waitForTimeout(900); const r = await 枠の下('#mise h2'); 見る(N + '板を開いても、選んだ所が隠れない', r[1] <= r[2] + 1 && r[0] >= 0, r); await 写す(p, '板' + 幅 + '_開いた'); }
+    // 書きかけは品ごと
+    await p.locator('.sg-欄').fill('書きかけ'); await 押(p, '品の一覧へ'); await p.locator('.sg-品[data-品="manga"]').click(); await p.waitForTimeout(500); const 別 = await p.locator('.sg-欄').inputValue(); await 押(p, '品の一覧へ'); await p.locator('.sg-品[data-品="mise"]').click(); await p.waitForTimeout(1500); 見る(N + '書きかけの字は、別の品へ持ちこさない・戻ると残っている', 別 === '' && await p.locator('.sg-欄').inputValue() === '書きかけ', 別);
+    見る(N + 'まちがいなし', !p.誤.length, p.誤); await p.ctx.close();
+  }
   for (const [幅, 高] of [[390, 800], [330, 560], [1280, 800]].filter(x => !組 || 組 === String(x[0]) || 組 === x[0] + '前')) {
     const 門 = 門を作る(), p = await 開く(門, 幅, 高), N = 幅 + ': ', 店 = '作業場/試しの計画/お店.md', 帳 = '作業場/試しの計画/帳.md', 今の頁 = () => { return 芯.ほどく(門.棚[店].体).中; };
     見る(N + '起動では中身を読まない・⚠ 配線 なし・まちがいなし', !p.読.some(x => /作業場_中|作業場の芯|作業場の指/.test(x)) && !(await p.evaluate(() => /⚠ 配線/.test(document.body.innerText))) && !p.誤.length, [p.誤, await p.evaluate(() => 土台.様子().まちがい)]);
