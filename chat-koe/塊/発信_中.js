@@ -223,12 +223,13 @@ window.発信の中 = function (道具, 親, 外) {
   }
   // 裏口の 🪟 お外様（外に見せるつもりの4コマ）のうち、まだ来ていない分を絵にして、下書きに足す。1回に2本まで
   // 型は2つを1本ずつ交代で: 縦4コマ → 掲示板風 → …（塊/四コマ.js）
-  var 描き中 = false;
+  // 12-26 けんじ「宿のことや何の直しをしたかを知らないと楽しめないから内輪ネタっぽくなっちゃう」→ お外様（宿の小さな話）からは もう足さない。読むのは今までどおり裏口で
+  var 描き中 = false, お外様も = false;
   function 四コマを足す() {
     var 全 = []; try { 全 = 道具.裏口.お外様() || []; } catch (e) { return; } if (描き中) return; var 済 = 物.決め.四コマ済 || [];
     // 前の描き方の絵のまま下書きにいる分は、同じ場所のまま描き直す（版 = 塊/四コマ.js の 版）。けんじが直したものは さわらない
     var 古 = 物.下書き.filter(function (x) { return x.先 === 'X' && x.角 === 'お外様スレ' && !x.直した && x.中.絵 && x.中.絵.some(function (q) { return !(q.版 >= 4); }); }).map(function (x) { return { x: x, y: 全.filter(function (y) { return x.中.文.split('\n')[0] === '「' + y.題 + '」'; })[0] }; }).filter(function (o) { return o.y; }).slice(0, 6);
-    var 列 = 全.filter(function (y) { return 済.indexOf(y.id) < 0; }).slice(0, 2); if (!列.length && !古.length) return; 描き中 = true;
+    var 列 = お外様も ? 全.filter(function (y) { return 済.indexOf(y.id) < 0; }).slice(0, 2) : []; if (!列.length && !古.length) return; 描き中 = true;
     return 四コマの部品().then(function (四) {
       function 絵に(y, 板) { var c = document.createElement('canvas'); return (板 ? 四.掲示板(c, y) : 四.描く(c, y)).then(function () { return { 文: '「' + y.題 + '」\n' + (四.作り話か(y) ? 'うちのAIたちの、ゆるい作り話。' : '宿で本当にあった小さな話から。'), 絵: c.toDataURL('image/jpeg', 0.88), 替: 四.替わりの字(y, 板), 版: 四.版 }; }); }
       var 直 = 0; return 古.reduce(function (p, o) { return p.then(function () { return 絵に(o.y, /^掲示板/.test((o.x.中.絵[0] || {}).替 || '')).then(function (e) { e.id = o.x.id; return 頼む({ 四コマの絵: e }); }).then(function (r) { 直 += r.付いた || 0; }); }); }, Promise.resolve())
