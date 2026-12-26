@@ -308,6 +308,9 @@
       替える(true); 次(Date.now() - 閉じた時 < 10 * 60e3 ? 53000 : 173000);
     }
     function 起きる() { clearTimeout(針); 針 = null; if (元) 替える(false); }
+    // v126（12-26 けんじ「ランタンを閉じると会話も止まっちゃう。送った言葉も返答が来ない」）: 新しい版が出ると index.html がその場で読み直す（3分ごとと、さわった時 = 灯で閉じた時 にも見る）。話している最中・録音中・返事待ちの時も読み直していて、会話も返事も消えていた。
+    //   手が離せない間（マイクを使っている・声が鳴っている・用事）は 読み直しを待ってもらう。空いたら 次に見た時に読み直す
+    window.宿の手が離せない = function () { return !!マイクの口.持ち主() || 声の口.鳴っているか() || 用事たち.some(function (f) { try { return !!f(); } catch (e) { return false; } }); };
     return {
       用事: function (f) { if (typeof f === 'function') 用事たち.push(f); },
       // 小窓の橋から: 何も出ていない（閉じた）→ 20秒たったら休む。出ていないか() が false になったら起きる
@@ -813,6 +816,12 @@
   var 声の口 = (function () {
     var ac = null, 列 = [], 鳴り中 = false, 起こし = null, 終わったら = [], 今の音 = null, 今の種類 = '', 相づち中 = false, 相づちの番 = 0;
     function 場() { if (!ac) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+    // v126（12-26 けんじ「途中で遮って俺が話したりもする。会話みたいに途中でも送れるようにしたい」）: 返事の声はここを通す。けんじが話しはじめたら まず小さくし（小さく）、けんじの言葉と分かったら止める（さえぎる）
+    //   大きさ(): いま鳴っている声の大きさ。マイクがこれとくらべて、スピーカーから回りこんだ宿の声を けんじの声と取りちがえない。スマホの声（字）は大きさが分からないので 決まった数
+    var 出口 = null, 目 = null, 目の箱 = new Float32Array(2048), 小 = false, 小針 = 0, 譲り = 0, 譲り始め = 0;
+    function 出口へ(a) { if (!出口 || 出口.context !== a) { 出口 = a.createGain(); 出口.connect(a.destination); 目 = a.createAnalyser(); 目.fftSize = 2048; 出口.connect(目); 小 = false; } return 出口; }
+    function 小さく(b, ms) { clearTimeout(小針); if (b && 今の種類 !== '音') return false; if (出口 && 小 !== !!b) { 小 = !!b; try { 出口.gain.setTargetAtTime(b ? .12 : 1, 出口.context.currentTime, b ? .03 : .12); } catch (e) { 出口.gain.value = b ? .12 : 1; } } if (b) 小針 = setTimeout(function () { 小さく(false); }, ms || 9000); return true; }
+    function 大きさ() { if (!鳴り中) return 0; if (今の種類 !== '音') return .1; if (!目) return 0; 目.getFloatTimeDomainData(目の箱); var 和 = 0; for (var i = 0; i < 目の箱.length; i += 2) 和 += 目の箱[i] * 目の箱[i]; return Math.sqrt(和 / (目の箱.length / 2)); }
     // 鳴りはじめ（12-19 円卓の間「どこを読んでいるか」）: 1片が鳴りはじめたら、長さ（秒）を聞き手に言う。端末の声は 字の区切り も言う
     var 鳴り聞き = [];
     function 鳴りはじめを言う(秒, x) { 鳴り聞き.forEach(function (f) { try { f({ 秒: +秒 || 0, 種類: x && x.字だけ ? '端末' : '宿' }); } catch (e) { } }); }
@@ -846,7 +855,9 @@
       if (マイクの口.書き取り中()) { 鳴り中 = false; return; }
       var a = 場();
       if (!a || !列.length) { 鳴り中 = false; clearTimeout(起こし); 起こし = setTimeout(function () { if (!鳴り中) { マイクの口._休む(false); 合図を出す('声が鳴りおわり', {}, '土台'); 終わったら.splice(0).forEach(function (f) { try { f(); } catch (e) { } }); } }, 800); return; }
-      if (!鳴り中) 合図を出す('声が鳴りはじめ', {}, '土台');
+      // けんじが話している途中（● の会話）なら、返事の声は 話し終わるまで待つ（6秒まで。言葉にかぶせない）
+      clearTimeout(譲り); if (!鳴り中 && マイクの口.話し中()) { if (!譲り始め) 譲り始め = Date.now(); if (Date.now() - 譲り始め < 6000) { 譲り = setTimeout(function () { if (!鳴り中 && 列.length) 次(); }, 150); return; } } 譲り始め = 0;
+      if (!鳴り中) { 合図を出す('声が鳴りはじめ', {}, '土台'); 小さく(false); }
       鳴り中 = true; clearTimeout(起こし); マイクの口._休む(true);
       var x = 列.shift();
       if (x.字だけ) { // スマホの声で読む（パソコンの声が来ないときの代わり）。v21: 高さ・速さ（会議でセツナとケンジを分ける）
@@ -859,13 +870,13 @@
       var b = atob(x.b64), u8 = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
       a.decodeAudioData(u8.buffer, function (buf) {
         if (!鳴り中) return; // 鳴らす前に さえぎられた
-        var s = a.createBufferSource(); s.buffer = buf; s.connect(a.destination); s.onended = function () { if (今の音 === s) 今の音 = null; 次(); }; 今の音 = s; s.start(); 終わりを見張る(s, buf.duration || 0); 鳴りはじめを言う(buf.duration || 0, x);
+        var s = a.createBufferSource(); s.buffer = buf; s.connect(出口へ(a)); s.onended = function () { if (今の音 === s) 今の音 = null; 次(); }; 今の音 = s; s.start(); 終わりを見張る(s, buf.duration || 0); 鳴りはじめを言う(buf.duration || 0, x);
       }, function () { 次(); });
     }
     // さえぎり: ケンジが話しはじめたら、鳴っている声も、この先の声も、すぐ全部やめる（マイクの口だけが呼ぶ）
     function さえぎる() {
       if (!鳴り中 && !列.length) return false;
-      列 = []; clearTimeout(起こし);
+      列 = []; clearTimeout(起こし); clearTimeout(譲り); 譲り始め = 0; 小さく(false);
       var s = 今の音; 今の音 = null; if (s) { s.onended = null; try { s.stop(); } catch (e) { } }
       clearTimeout(端末の時計); window.__ykSpoke = null; 端末を止める();
       鳴り中 = false; 今の種類 = ''; マイクの口._休む(false);
@@ -912,7 +923,7 @@
       鳴っているか: function () { return 鳴り中; },
       待ち: function () { return 列.length; }, // 12-22: まだ鳴りはじめていない片の数（決まったセリフを替える時に、うしろの返事の声を捨てないため）
       止める: function () { 列 = []; clearTimeout(端末の時計); window.__ykSpoke = null; 端末を止める(); },
-      さえぎる: さえぎる, 続ける: 続ける,
+      さえぎる: さえぎる, 続ける: 続ける, 小さく: 小さく, 大きさ: 大きさ, _音量: function () { return 出口 ? 出口.gain.value : 1; },
       相づち: 相づち,
       相づちを置く: 相づちを置く,
       相づちの数: function () { return 相づちの音.length; },
@@ -1051,9 +1062,11 @@
       // 前は片の頭から全部を送り直していて、長く話すほど重く遅くなった（愛莉の見立て: 薄い字まで8秒）。今は1回3〜4秒ぶんだけ送る。
       // Web Speech はアプリの WebView では使えず、スマホの Chrome ではマイクの取り合いになるので使わない。同じ 根幹/聞きとり の道だけを使う
       var 仮の間ms = o.仮の間ms || 3000, 重ね秒 = 0.5, 仮の中 = false, 前の仮 = 0, 仮の位置 = 0, 仮の文 = '', 仮やめ = false, 仮の時計 = null;
-      // さえぎり（o.さえぎる）: 声が鳴っている間も耳は開けておき、鳴っている声の残り（鳴り床）よりはっきり大きい声が続いたら、声を止めて録りはじめる
+      // さえぎり（o.さえぎる）: 声が鳴っている間も録る。
+      //   v126（12-26）: 前は「鳴っている声の2倍の大きさが0.25秒」で止めていて、ふつうの声では届かず、鳴り終わるまでの言葉を捨てていた。今は ①いま鳴らしている声の大きさ × 回りこみの割合（黙っている間に覚える。イヤホンなら0に近い）より大きければ、
+      //   返事の声を小さくして録りはじめる ②小さくしたのに まだ聞こえる＝けんじの声（確）なら、返事の声を止める ③その前に短く終わったら、字にしてから 使う側が見分ける（x.重 = { 確, おわり(宿の声だったか) }）
       // 相づち（o.相づち）: 会話の形で、話しはじめて少し経ったあとの短い間に「うん」を鳴らす。録りは切らない
-      var 休み始め = 0, 鳴り床 = 0, 強さ = 0, 相づちの間ms = o.相づちの間ms || 450, 相づちの空きms = o.相づちの空きms || 5000, 前の相づち = 0, この間で打った = false, 猶予まで = 0;
+      var 重 = null, 強さ = 0, 回漏れ = .3, 較 = 0, 鳴り前 = [], 字待ち = 0, 相づちの間ms = o.相づちの間ms || 450, 相づちの空きms = o.相づちの空きms || 5000, 前の相づち = 0, この間で打った = false, 猶予まで = 0;
       function 始める() {
         return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !o.音をそのまま, noiseSuppression: !o.加工なし && !o.音をそのまま, autoGainControl: !o.加工なし && !o.音をそのまま, channelCount: 1 } }).then(function (s) {
           if (止めた) { s.getTracks().forEach(function (t) { t.stop(); }); throw new Error('開く前に止めたよ'); } // 12-24: 開いている途中で止めると、あとから開いたマイクが だれにも止められずに残っていた
@@ -1126,15 +1139,16 @@
       function 聞く(x) {
         if (止めた) return; var 和 = 0; for (var i = 0; i < x.length; i++) 和 += x[i] * x[i];
         片の時 = Date.now(); if (和 > x.length * 1e-9) 音の時 = 片の時; // 1e-9 = 16ビットの1目もりより下（部屋の静けさでも これより大きい）
-        var r = 声の帯 ? 声の帯(x) * 2.6 : Math.sqrt(和 / x.length), t = Date.now(), 声 = r > Math.max(下限, 床 * 3, 声の帯 ? 回りこみ(r) : 0);
-        if (!声) 床 = Math.min(0.03, 床 * 0.95 + r * 0.05);
+        var r = 声の帯 ? 声の帯(x) * 2.6 : Math.sqrt(和 / x.length), t = Date.now(), 声 = r > Math.max(下限, 床 * 3, 声の帯 ? 回りこみ(r) : 0), 上 = 休み && !o.いつも録る && !!o.さえぎる; // 上 = 返事の声が鳴っている上で聞いている
+        if (上) 声 = 重なりの声(r); else if (!声) 床 = Math.min(0.03, 床 * 0.95 + r * 0.05);
         if (o.大きさ) o.大きさ(Math.min(1, r * 8), 声);
-        if (!休み) 休み始め = 0; x長さ = x.length;
-        if (休み && !o.いつも録る) {
-          録り = null;
-          if (o.さえぎる && 鳴り床を見て(r, t)) { 休み = false; 声の口.さえぎる(); 録り = [輪の中身(), new Float32Array(x)]; 最後の声 = 始めた時 = t; 声数 = 強さ; 強さ = 0; if (o.聞き始め) o.聞き始め(); try { o.さえぎる(); } catch (e) { } 輪に入れる(x); return; }
-          輪に入れる(x); return;
+        if (休み && !o.いつも録る && !上) { 録り = null; 輪に入れる(x); return; }
+        if (上 && !録り) {
+          強さ = 声 ? 強さ + 1 : Math.max(0, 強さ - 1); if (強さ < 3) { 輪に入れる(x); return; }
+          録り = [輪の中身(), new Float32Array(x)]; 最後の声 = 始めた時 = t; 声数 = 強さ; 強さ = 0; 重ねる(t); if (o.聞き始め) o.聞き始め(); 輪に入れる(x); return;
         }
+        if (上 && !重) 重ねる(t);
+        if (重 && !重.確 && 声 && (重.小 ? t - 重.時 > 550 && ++重.数 >= 5 : !休み ? ++重.数 >= 5 : r > 重.線 * 1.6 && ++重.数 >= 18)) { 重.確 = true; if (休み) { 休み = false; 声の口.さえぎる(); try { o.さえぎる(); } catch (e) { } } }
         if (声の口.相づち中か()) { 声 = false; 猶予まで = t + 500; } // 相づちの音を自分の声と数えない。終わってから0.5秒は区切らない
         if (録り) {
           録り.push(new Float32Array(x)); if (声) { 最後の声 = t; 声数++; }
@@ -1144,7 +1158,7 @@
             else if (区切りms && 長さ >= 区切りms && t - 最後の声 >= 500) 出す();
           }
           else if ((t - 最後の声 >= 黙りms && t >= 猶予まで) || t - 始めた時 >= 最長ms) { この間で打った = false; 出す(); }
-          else if (o.相づち && !声 && !この間で打った && t - 最後の声 >= 相づちの間ms && t - 始めた時 >= 1500 && 声数 >= 10 && t - 前の相づち >= 相づちの空きms) {
+          else if (o.相づち && !上 && !重 && !声 && !この間で打った && t - 最後の声 >= 相づちの間ms && t - 始めた時 >= 1500 && 声数 >= 10 && t - 前の相づち >= 相づちの空きms) {
             この間で打った = true; 前の相づち = t;
             var 文 = typeof o.相づち === 'function' ? o.相づち() : (Math.random() < 0.6 ? 'うん' : 'うんうん');
             if (文) 声の口.相づち(文);
@@ -1153,31 +1167,34 @@
         } else if (声) { 録り = [輪の中身(), new Float32Array(x)]; 最後の声 = 始めた時 = t; 声数 = 1; if (o.聞き始め) o.聞き始め(); }
         輪に入れる(x);
       }
-      // 鳴っている間の耳: 鳴りはじめ0.3秒は、エコー消しが慣れるまで数えない。鳴り床は声の残りの平均
-      function 鳴り床を見て(r, t) {
-        if (!休み始め) { 休み始め = t; 鳴り床 = Math.max(床, 0.005); 強さ = 0; }
-        if (t - 休み始め < 300) { 鳴り床 = Math.max(鳴り床, r * 0.8); return false; }
-        var 倍 = 声の口.今の種類() === '字' ? 3 : 2, 強い = r > Math.max(下限 * 2.5, 床 * 6, 鳴り床 * 倍);
-        if (強い) 強さ++; else { 強さ = Math.max(0, 強さ - 1); 鳴り床 = 鳴り床 * 0.9 + r * 0.1; }
-        var 要る = Math.ceil((声の口.今の種類() === '字' ? 400 : 250) / (1000 * x長さ / ac.sampleRate));
-        return 強さ >= 要る;
+      // 返事の声の上で聞く: いま鳴らしている声（この0.5秒でいちばん大きい所）× 回漏れ より大きいか。はじめの0.6秒で 回りこみの割合を測り、あとは黙っている間に少しずつ合わせる
+      function 重なりの声(r) {
+        鳴り前.push(声の口.大きさ()); if (鳴り前.length > 12) 鳴り前.shift(); var 山 = Math.max.apply(null, 鳴り前), 比 = 山 > .003 ? Math.min(6, r / 山) : 0;
+        if (山 > .003 && 較 < 14) { 較++; 回漏れ = 較 === 1 ? 比 : Math.max(回漏れ, 比); if (!録り) return false; }
+        var 線 = Math.max(下限, 床 * 3, 山 * 回漏れ * (声の口.今の種類() === '字' ? 2.5 : 1.6)), 声 = r > 線;
+        if (重) { 重.線 = 線; if (声) 重.比 = Math.max(重.比, 比); } else if (!声 && !強さ && 山 > .003) 回漏れ += (比 - 回漏れ) * (比 > 回漏れ ? .04 : .01);
+        return 声;
       }
-      var x長さ = 2048;
+      function 重ねる(t) { 重 = { 時: t, 小: 声の口.小さく(true), 数: 0, 比: 0, 線: 1, 確: false }; }
+      // 重なりの終わり: 宿の声だった（か、すぐ消えた音だった）なら 返事の声を元の大きさへ。回りこみの割合も、次は引っかからない所まで上げる
+      function 重なりおわり(k, 宿の声) { if (!重 || 重 === k) 声の口.小さく(false); if (宿の声 && k.比) 回漏れ = Math.min(6, Math.max(回漏れ, Math.min(k.比 * 1.05, 回漏れ * 2 + .2))); }
       function 輪に入れる(x) { for (var i = 0; i < x.length; i++) { 輪[輪位置++] = x[i]; if (輪位置 >= 輪.length) { 輪位置 = 0; 輪満 = true; } } }
       function 輪の中身() { if (!輪満) return 輪.slice(0, 輪位置); var a = new Float32Array(輪.length); a.set(輪.subarray(輪位置)); a.set(輪.subarray(0, 輪位置), 輪.length - 輪位置); return a; }
       function 出す() {
-        var 片 = 録り, 数 = 声数; 録り = o.いつも録る && !止めた ? [] : null; 仮の位置 = 0; 仮の文 = ''; 前の仮 = Date.now(); 声数 = 0; if (o.いつも録る) 始めた時 = Date.now();
-        if (!片 || !片.length) return; if (!o.いつも録る && 数 < 4) return;
+        var 片 = 録り, 数 = 声数, k = 重; 重 = null; 録り = o.いつも録る && !止めた ? [] : null; 仮の位置 = 0; 仮の文 = ''; 前の仮 = Date.now(); 声数 = 0; if (o.いつも録る) 始めた時 = Date.now();
+        if (!片 || !片.length) return; if (!o.いつも録る && 数 < 4) { if (k && !k.確) 重なりおわり(k, true); return; }
         var n = 0; 片.forEach(function (p) { n += p.length; }); var 秒 = n / ac.sampleRate; if (秒 * 1000 < 最短ms) return;
-        var 全 = new Float32Array(n), k = 0; 片.forEach(function (p) { 全.set(p, k); k += p.length; });
+        var 全 = new Float32Array(n), 所 = 0; 片.forEach(function (p) { 全.set(p, 所); 所 += p.length; });
         var wav = WAV(縮める(全, ac.sampleRate, 出口Hz), 出口Hz), 番 = ++片の番;
         if (o.片ができた) try { o.片ができた(wav, 秒, 番); } catch (e) { }
-        字にする(wav, 秒, o, 番);
+        if (!o.さえぎる) return 字にする(wav, 秒, o, 番);
+        字待ち++; var 済 = false, 減らす = function () { if (!済) { 済 = true; 字待ち--; } }; setTimeout(減らす, 8000);
+        字にする(wav, 秒, o, 番, k ? { 確: k.確, おわり: function (宿の声) { 重なりおわり(k, 宿の声); } } : null, 減らす);
       }
       function 止める(送る) { if (送る) 出す(); 止めた = true; イヤホンの耳(false); clearInterval(仮の時計); clearInterval(見張り); 片づけを数える(300); 録り = null; try { 係 && 係.disconnect(); 元 && 元.disconnect(); 元の && 元の.disconnect(); } catch (e) { } if (流) 流.getTracks().forEach(function (t) { t.stop(); }); if (ac) ac.close(); }
       // 消音: 通話の帯の 🔇。耳は開けたまま、トラックだけ無音にする（ほどくとすぐ聞ける）
       function 消音(b) { if (流 && 流.getAudioTracks) 流.getAudioTracks().forEach(function (t) { t.enabled = !b; }); }
-      return { 始める: 始める, 止める: 止める, 消音: 消音, 耳: function () { return 耳名; } };
+      return { 始める: 始める, 止める: 止める, 消音: 消音, 耳: function () { return 耳名; }, 話し中: function () { return !止めた && !!o.さえぎる && (字待ち > 0 || (!!録り && 声数 >= 3)); } };
     }
     function 縮める(x, 入, 出) { if (入 === 出) return x; var 比 = 入 / 出, n = Math.floor(x.length / 比), y = new Float32Array(n); for (var i = 0; i < n; i++) { var a = Math.floor(i * 比), b = Math.min(x.length, Math.floor((i + 1) * 比)), s = 0; for (var j = a; j < b; j++) s += x[j]; y[i] = s / Math.max(1, b - a); } return y; }
     function WAV(x, Hz) {
@@ -1234,12 +1251,12 @@
     }
     // 12-19（ケンジ「マイクの文字化がめっちゃ遅い。クオリティは完璧」）: 区切りms で話の切れ目ごとに字にしにいく（話している間に前の片はもう字になる）。
     //   片は同時に走るので、字は 番 の順に渡す（先に着いた後ろの片は、前の片を待ってから出す）
-    function 字にする(wav, 秒, o, 番) {
+    function 字にする(wav, 秒, o, 番, 重, 済んだ) { // 重 = 返事の声の上で録った片（器を作る の 出す）
       if (o.送りはじめ) o.送りはじめ(秒, 番);
       var 順 = o.__順 || (o.__順 = { 次: 番, 控え: {} });
       if (番 < 順.次) 順.次 = 番;
       function 置く(文, わけ, x) {
-        順.控え[番] = [文, わけ, x || {}];
+        x = x || {}; if (重) x.重 = 重; if (済んだ) 済んだ(); 順.控え[番] = [文, わけ, x];
         while (順.控え[順.次]) { var r = 順.控え[順.次], k = 順.次; delete 順.控え[k]; 順.次++; if (o.字になった) try { o.字になった(r[0], r[1], k, r[2]); } catch (e) { } }
       }
       wavを字に(wav, false).then(function (x) { 置く(x.文, x.わけ, x); }, function (e) { 置く('', String(e && e.message || e), {}); });
@@ -1335,6 +1352,7 @@
         私 = { 持ち主: 持ち主, 器: 器, o: o, 端末: true }; 今 = 私;
         return Promise.resolve({ 止める: function () { if (今 === 私) 今 = null; 器.止める(); }, 種: 種 });
       },
+      話し中: function () { try { return !!(今 && 今.器 && 今.器.話し中 && 今.器.話し中()); } catch (e) { return false; } },
       _休む: function (b) { 休み = !!b; }
     };
     function 端末の耳() { var b = window.YadoKomado; if (b && typeof b.listenStart === 'function') return '小窓'; if (window.SpeechRecognition || window.webkitSpeechRecognition) return 'ブラウザ'; return ''; }

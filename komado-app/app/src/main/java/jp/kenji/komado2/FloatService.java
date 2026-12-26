@@ -128,6 +128,7 @@ public final class FloatService extends Service {
 
     @Override public int onStartCommand(Intent i, int flags, int startId) {
         if (i != null && i.getBooleanExtra("picked", false)) return START_REDELIVER_INTENT; // 選んだ写真を読む許しを受けとるだけ（PickActivity）
+        if (i != null && i.hasExtra("talk")) { talkTap(i.getStringExtra("talk")); return START_STICKY; }
         if (i != null && i.getBooleanExtra("fromUi", false)) goForeground(true);
         if (i != null && i.hasExtra("open")) openPanel(i.getStringExtra("open"));
         return START_STICKY;
@@ -358,12 +359,33 @@ public final class FloatService extends Service {
 
     /** お知らせの中身。ログインの印があるかも書く（うまくいかないとき、ケンジがお知らせを見れば分かる） */
     private Notification note(PendingIntent pi) {
+        if (talkWho != null) return new Notification.Builder(this, "float").setSmallIcon(android.R.drawable.star_on)
+                .setContentTitle(talkWho + "と話し中" + (talkMute ? "（ミュート）" : "")).setContentText("小窓を閉じていても、話せば届くよ")
+                .setUsesChronometer(true).setWhen(talkAt).setShowWhen(true).setContentIntent(pi).setOngoing(true)
+                .addAction(talkAct("mute", talkMute ? "ミュートをやめる" : "ミュート", 1)).addAction(talkAct("hangup", "終了", 2)).build();
         String st = login == null ? "" : login.status();
         return new Notification.Builder(this, "float").setSmallIcon(android.R.drawable.star_on)
                 .setContentTitle("小窓 " + BuildConfig.VERSION_NAME).setContentText(st.isEmpty() ? "ランタンとマスコットが浮いています" : st)
                 .setStyle(new Notification.BigTextStyle().bigText("ランタンとマスコットが浮いています\n" + st + (trail.length() > 0 ? "\n通った道:\n" + trail : "")))
                 .setContentIntent(pi).setOngoing(true).build();
     }
+    // ---------- v3.6 ● の会話中（宿の「声で話す」が callState で知らせる）: 小窓を閉じていても、灯の印とお知らせで分かり、お知らせの「終了」で止められる
+    private String talkWho; private boolean talkMute; private long talkAt;
+    void callState(boolean on, String who, boolean mute) {
+        if (on && talkWho == null) talkAt = System.currentTimeMillis();
+        talkWho = on ? (who == null || who.isEmpty() ? "宿" : who.substring(0, Math.min(12, who.length()))) : null; talkMute = on && mute;
+        if (lantern != null) lantern.setTalk(!on ? 0 : mute ? 0xFF8A8A8A : 0xFF2FA84F);
+        Log.i(TAG, "KOMADO_TALK " + on + " " + mute); refreshNote();
+    }
+    private Notification.Action talkAct(String what, String label, int no) {
+        PendingIntent p = PendingIntent.getService(this, no, new Intent(this, FloatService.class).setAction("talk-" + what).putExtra("talk", what), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new Notification.Action.Builder(null, label, p).build();
+    }
+    private void talkTap(String what) {
+        if (web == null || (!"mute".equals(what) && !"hangup".equals(what))) return;
+        web.evaluateJavascript("(window.__ykCall?(__ykCall('" + what + "'),'ok'):'none')", r -> { if ("\"none\"".equals(r)) callState(false, "", false); }); // 宿がもう話していないのに残った印は、ここで消える
+    }
+
     /** 通った道（ページの場所だけ。? から後ろは書かない＝印や数字は残さない）。うまくいかないとき、お知らせを見れば分かる */
     private final StringBuilder trail = new StringBuilder();
     private void trail(String url, String extra) {
@@ -507,7 +529,7 @@ public final class FloatService extends Service {
                 openOutside(u.toString()); closePanel(); return true;
             }
             @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
-                letGoMicNow("宿を読み直したから、止めたよ"); earMic(false); loadFailed = false; trail(url, ""); lastStartAt = SystemClock.uptimeMillis();
+                letGoMicNow("宿を読み直したから、止めたよ"); earMic(false); if (talkWho != null) callState(false, "", false); loadFailed = false; trail(url, ""); lastStartAt = SystemClock.uptimeMillis();
                 // ログインの途中（宿の外のページ）に出たら、宿の側の印を「よそから戻ってきても送る」形に付け直す。
                 // Access は戻ってきたときに宿の側の印（CF_AppSession）を見て本人か確かめるが、
                 // アプリの WebView はよそから戻る道でその印を送らないことがあり、ログインが何度もやり直しになる（v1.4 の実機）

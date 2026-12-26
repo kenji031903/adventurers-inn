@@ -56,6 +56,9 @@ final class WoodTab extends View {
     }
 
     void setMark(String m) { if (left && m != null && !m.equals(mark)) { mark = m; invalidate(); } }
+    /** 会話中の印（v3.6）: 灯の左上に小さい丸。緑 = 聞いている・灰 = ミュート・0 = 話していない */
+    private int talk;
+    void setTalk(int c) { if (talk != c) { talk = c; invalidate(); } }
     void setPressedLook(boolean b) { pressed = b; invalidate(); }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
@@ -78,6 +81,7 @@ final class WoodTab extends View {
         c.drawPath(outer, edge);
         c.drawPath(inner, wood); c.drawPath(inner, shade); c.drawPath(gloss, lit);
         if (left) drawMark(c, cx, cy); else drawLantern(c, cx, cy);
+        if (talk != 0) { p.reset(); p.setAntiAlias(true); p.setColor(0xFFFFFFFF); c.drawCircle(10 * dp, 11 * dp, 6 * dp, p); p.setColor(talk); c.drawCircle(10 * dp, 11 * dp, 4.5f * dp, p); }
         if (pressed) { p.reset(); p.setAntiAlias(true); p.setColor(0x26FFFFFF); c.drawPath(outer, p); }
         c.restore();
     }

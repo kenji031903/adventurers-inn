@@ -191,9 +191,10 @@ final class Bridge {
     @JavascriptInterface public boolean notiDrop(String k, String pkg) { return key(k) && pkg != null && noti().drop(pkg); }
     @JavascriptInterface public boolean notiClear(String k) { return key(k) && noti().clear(); }
     @JavascriptInterface public boolean notiOpen(String k, String id) { if (!key(k)) return false; ui(() -> { String r = noti().open(id); android.util.Log.i("KOMADO", "KOMADO_NOTI open " + r); if (r.isEmpty()) s.tell("そのアプリが開けなかったよ"); else s.closePanel(); }); return true; }
-    // まだ無いもの（昔の小窓にあったテレビ・通話の帯）と、合言葉のない昔の通知の口（いつも空）。宿は「無い」と受け取って、ブラウザと同じ動きをする
+    // まだ無いもの（昔の小窓にあったテレビ）と、合言葉のない昔の通知の口（いつも空）。宿は「無い」と受け取って、ブラウザと同じ動きをする
     @JavascriptInterface public String notiList() { return "[]"; }
     @JavascriptInterface public boolean notiAllowed() { return false; }
     @JavascriptInterface public boolean tvAvailable() { return false; }
-    @JavascriptInterface public boolean callState(boolean on, String who, boolean muted) { return true; }
+    /** 12-26 v3.6 ● の会話中（けんじ「チャット画面を閉じた時でも会話は続くように」）。灯に印を付け、お知らせに 終了・ミュート を出す。押されたら window.__ykCall("hangup"|"mute") */
+    @JavascriptInterface public boolean callState(boolean on, String who, boolean muted) { ui(() -> s.callState(on, who, muted)); return true; }
 }
