@@ -106,12 +106,12 @@
     document.getElementById('宿-入り直す').onclick = function () { try { sessionStorage.removeItem('chat-koe-入り直し'); } catch (e) { } location.replace(行き先('入り直し')); };
   }
   // このページ自体が古い写しなら（版がちがえば）その場で1回だけ読み直す。戻るボタンで出た古い画面（bfcache）も同じ
-  var この版 = '1226-1628';
+  var この版 = '1226-1634';
   function 版を見る(はじめ) {
     return fetch('版.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var v = String(j.版 || '');
       if (v && v !== この版) {
-        if (!はじめ && document.documentElement.hasAttribute('data-読み直し待ち')) return v; // 12-23 石ころを開けている間は読み直さない（開いた中身と書きかけが消える）。閉じたら 次に見る時に読み直す
+        if (!はじめ && (document.documentElement.hasAttribute('data-読み直し待ち') || (window.宿の手が離せない && window.宿の手が離せない()))) return v; // 12-26 マイクで話している間・返事を待っている間も読み直さない（土台の 宿の手が離せない）。 // 12-23 石ころを開けている間は読み直さない（開いた中身と書きかけが消える）。閉じたら 次に見る時に読み直す
         var 印 = 'chat-koe-読み直し-' + v;
         try { if (!sessionStorage.getItem(印)) { sessionStorage.setItem(印, '1'); location.reload(); return null; } } catch (e) { }
       }
