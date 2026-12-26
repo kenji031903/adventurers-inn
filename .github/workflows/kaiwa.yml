@@ -1,0 +1,58 @@
+# ● の会話を小窓で試す（12-26）。落ちても実行は成功で終える。結果と署名前の apk は枝 kaiwa-ima に1つにまとめる
+name: 会話の試し
+on: { push: { branches: [kaiwa-tameshi] } }
+permissions: { contents: write }
+concurrency: { group: kaiwa, cancel-in-progress: true }
+jobs:
+  sumaho:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: kaiwa, api: 34 }
+          - { n: kaiwa, api: 35 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: 組み立て
+        run: |
+          set +e; mkdir -p out; A="-PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line"; F=komado-app/app/src/main/java/jp/kenji/komado2/FloatService.java
+          (cd komado-app && gradle --no-daemon assembleDebug $A > ../out/組み立て.txt 2>&1); cp komado-app/app/build/outputs/apk/debug/*.apk out/komado2-debug-mihon.apk; cp out/komado2-debug-mihon.apk out/yubi.apk
+          ls -la out; true
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm; true
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: API=${{ matrix.api }} timeout 1500 bash .github/kaiwa-test.sh || true
+      - if: always()
+        run: rm -f out/*.apk; tail -15 out/組み立て.txt > k; mv k out/組み立て.txt; true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "k-${{ matrix.n }}-${{ matrix.api }}", path: out, retention-days: 3 }
+  matomeru:
+    needs: sumaho
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - run: |
+          cd out; git init -q -b kaiwa-ima . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          git add -A && git commit -qm 試し && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" kaiwa-ima; true
