@@ -615,7 +615,7 @@ export class YadoKura extends DurableObject {
       if (d.受けた) { if (!形(d.受けた)) return { 受けた: false }; const c = this.sql.exec("UPDATE tegami SET jo = '受けた' WHERE id = ? AND jo = 'まだ'", d.受けた); this.手紙が動いた(); return { 受けた: !!c.rowsWritten }; }
       if (d.返事) {
         const x = d.返事, id = x && x.id; if (!形(id)) return { 書いた: false, わけ: 'id の形がちがう' };
-        const 体 = JSON.stringify({ 本文: String(x.本文 || '').slice(0, 20000), 状態: String(x.状態 || (x.本文 ? '済み' : '途中')).slice(0, 10), 差出人: String(x.差出人 || '').slice(0, 20), 進み: (Array.isArray(x.進み) ? x.進み : []).slice(-5).map(v => String(v).slice(0, 300)), 確かめ: x.確かめ && typeof x.確かめ === 'object' ? { 文: String(x.確かめ.文 || '').slice(0, 2000) } : undefined, 済み: !!(x.済み || x.状態 === '済み' || (x.本文 && x.状態 !== '途中' && x.状態 !== '確かめ')) });
+        const 体 = JSON.stringify({ 本文: String(x.本文 || '').slice(0, 20000), 状態: String(x.状態 || (x.本文 ? '済み' : '途中')).slice(0, 10), 差出人: String(x.差出人 || '').slice(0, 20), 進み: (Array.isArray(x.進み) ? x.進み : []).slice(-5).map(v => String(v).slice(0, 300)), 確かめ: x.確かめ && typeof x.確かめ === 'object' ? { 文: String(x.確かめ.文 || '').slice(0, 2000) } : undefined, 画: 返事の画(x.画), 済み: !!(x.済み || x.状態 === '済み' || (x.本文 && x.状態 !== '途中' && x.状態 !== '確かめ')) });
         const r = this.sql.exec('SELECT henji, n FROM tegami WHERE id = ?', id).toArray()[0]; if (!r) return { 書いた: false, わけ: 'その手紙はない' };
         if (r.henji === 体) return { 書いた: true, 同じ: true };
         if ((r.n || 0) >= 30 && !/"済み":true/.test(体)) return { 書いた: false, わけ: '途中の書き直しが多すぎる（済みだけ受ける）' };
@@ -952,6 +952,8 @@ async function 先へ(req, env, ctx, 始めた) {
   if (r.番号 !== 200) return 返す({ わけ: '宿 ' + r.番号 }, 502);
   return 出す(r.中, 'miss', 0);
 }
+// 12-27 手紙の返事に付いた絵の札（鍵と名前だけ。絵そのものは チャットの絵の棚 か ドライブ）。6つまで
+function 返事の画(a) { const g = (Array.isArray(a) ? a : []).filter(v => v && typeof v.鍵 === 'string' && /^[0-9a-f]{12}\.(png|jpe?g|gif|webp)$/.test(v.鍵)).slice(0, 6).map(v => ({ 鍵: v.鍵, 名: String(v.名 || v.鍵).slice(0, 60) })); return g.length ? g : undefined; }
 async function 写しの鍵(組, 文) { return 組 + '|' + (空か(文) ? '-' : await 印(文)); }
 // 宿に聞いて 写しに置く（裏の聞き直し・はじめて開いた時・索引を作る時 が共に使う）
 async function 写しへ(env, 組, 文) {
@@ -1155,7 +1157,8 @@ export default {
     if (!ok) return 返す({ わけ: '入れない' }, 403);
     // 合鍵（サービストークン）は 呼び鈴 だけ。鍵・声・宿の道・答えの帳 には入れない
     // 12-22 夜（ケンジ OK）: 合鍵は 呼び鈴 と 手紙の口（まだ・受けた・返事 だけ）に入れる。鍵・声・宿の道・答えの帳 には入れない
-    if (ok === '合鍵' && u.pathname !== '/_suzu' && u.pathname !== '/_tegami') return 返す({ わけ: '合鍵はここに入れない' }, 403);
+    // 12-27: 合鍵は チャットの絵の棚 に「元の絵を置く」だけもできる（返事に付けた絵を ドライブの同期を待たずに届ける。読めない。形は yado-chat-e.js が確かめる）
+    if (ok === '合鍵' && u.pathname !== '/_suzu' && u.pathname !== '/_tegami' && u.pathname !== '/_chate') return 返す({ わけ: '合鍵はここに入れない' }, 403);
     if (u.pathname === '/_tegami') {
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 70000) return 返す({ わけ: '大きすぎる' }, 413);
@@ -1193,11 +1196,11 @@ export default {
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
       try { return 返す(await 絵の口(d, env, 絵の倉(env)), 200); } catch (e) { return 止まった('絵', e, 80); }
     }
-    if (u.pathname === '/_chate') { // 12-26 チャットの絵の棚。人だけ（合鍵は上で止まる）
+    if (u.pathname === '/_chate') { // 12-26 チャットの絵の棚。人が置く・読む。12-27 合鍵は 元の絵を置くだけ
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 1700000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
-      try { const a = await チャットの絵の口(d, チャットの絵の倉(env)); return 返す(a.本体, a.番号); } catch (e) { return 止まった('チャットの絵', e, 80); }
+      try { const a = await チャットの絵の口(d, チャットの絵の倉(env), ok === '合鍵' ? '合鍵' : '人'); return 返す(a.本体, a.番号); } catch (e) { return 止まった('チャットの絵', e, 80); }
     }
     if (u.pathname === '/_shoutai') { // 12-23 招待したAI。人だけ（合鍵は上で止まる）。話の中身はここに残さない
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
