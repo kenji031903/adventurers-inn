@@ -41,7 +41,7 @@ async function 宿(b, 幅, 高, 時, 答え, t知) {
     const 道 = decodeURIComponent(u.pathname);
     if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
     if (道 === '/_saki') { const 塊 = u.searchParams.get('塊'), する = u.searchParams.get('する'), 体 = JSON.parse(r.request().postData() || 'null'); if (塊 !== '株の見張り') return r.fulfill({ status: 503, json: { わけ: 'まねもの' } }); 呼.push({ する, 体, 新: u.searchParams.get('新') }); const a = await 答え(する, 体, 呼.length); return a ? r.fulfill({ json: a }) : r.fulfill({ status: 502, json: { わけ: 'まねものは答えない' } }); }
-    if (道 === '/_kabu') { const 体 = JSON.parse(r.request().postData()); 一呼.n++; const 一つ = async x => { 門呼.push(x); return t知 ? await t知(x, 門呼.length) : { 答え: {}, 待ち: {} }; };
+    if (道 === '/_kabu') { const 体 = JSON.parse(r.request().postData()); if (体.手本 && !(t知 && t知.手本も)) return r.fulfill({ json: { 帳: null, 今: 1 } }); /* 12-26 🎓 お手本の口。見るのは お手本の画面の試し.js（t知.手本も = true の時だけ t知 へ渡す） */ 一呼.n++; const 一つ = async x => { 門呼.push(x); return t知 ? await t知(x, 門呼.length) : { 答え: {}, 待ち: {} }; };
       let a; if (体.まとめて) { const 列 = []; for (const x of 体.まとめて) { const y = await 一つ(x); 列.push(!y || y.枠切れ ? { だめ: true, わけ: 'Exceeded allowed rows read or written in Durable Objects free tier.' } : y); } a = { まとめて: 列 }; } else a = await 一つ(体);
       if (a && a.枠切れ) return r.fulfill({ status: 502, json: { わけ: '門で止まった（株の知らせ: Exceeded allowed rows read or written in Durable Objects free tier）', 門: true } });
       return a ? r.fulfill({ json: a }) : r.fulfill({ status: 502, json: { わけ: 'まねものは答えない' } }); }

@@ -3,10 +3,11 @@
 //     合計の増えた減った → 毎日の線（買った金額の横線つき）→ まだ買えていない注文 → 会社ごとの札（買った所の印と買った値段の線）→ 買った売ったの記録 → お金
 //   ・開いた時は控えをすぐ出し、宿から新しい値が届いたらその場で描き直す（前は次に開くまで古いままだった）
 //   ・練習だけ。本物のお金・証券会社にはつながない。買い時・売り時のすすめは書かない
+//   ・v14（12-26）🎓 お手本: セツナ（AI）が にせのお金で売り買いする見本と理由・日経平均とのくらべ・週の振り返り・1日の売り買いの回数。帳と決まりは 門の yado-tehon.js
 本館.塊を登録(
   {
     名前: "株の見張り",
-    版: "v13",
+    版: "v14",
     頭: "kmh",
     道具: ["席", "画面", "サーバー", "知らせ", "掲示板", "モード", "しまう"],
     席: "メニュー",
@@ -25,6 +26,7 @@
       ".kmh-矢{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:15px;font-variant-numeric:tabular-nums}" +
       ".kmh-箱 [data-kmh=タブ]>*{flex:1 1 auto;min-width:0;padding-left:3px;padding-right:3px;white-space:nowrap}" +
       "@media (max-width:480px){.kmh-箱 [data-kmh=タブ]>*{font-size:14px;letter-spacing:-.02em}}" +
+      "@media (max-width:480px){.kmh-箱 [data-kmh=タブ]{flex-wrap:wrap}.kmh-箱 [data-kmh=タブ]>*{flex:1 1 30%}}" +
       ".kmh-グラフ{position:relative;margin:2px 0 0}" +
       ".kmh-グラフ svg{display:block;width:100%;height:150px}" +
       ".kmh-グラフ.kmh-低 svg{height:110px}" +
@@ -42,6 +44,10 @@
       ".kmh-記録{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:8px 0;border-top:1px dashed var(--本館-紙の枠);font-size:14px}.kmh-記録:first-of-type{border-top:0}" +
       ".kmh-見出し2{margin:8px 0 0;font-size:15px;font-weight:700;color:var(--本館-文字)}" +
       ".kmh-小{font-size:12px;color:var(--本館-紙の薄い字);font-weight:400}" +
+      ".kmh-手本の率{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.kmh-手本の名{flex:1 1 150px;min-width:0;font-weight:700}.kmh-手本の数{font-size:20px;font-variant-numeric:tabular-nums;min-width:68px;text-align:right}.kmh-手本の率 .kmh-小{flex:1 1 100%}" +
+      ".kmh-手本の候補{padding:6px 0;border-top:1px dashed var(--本館-紙の枠);min-width:0;overflow-wrap:anywhere}.kmh-手本の候補 p{margin:2px 0 0}.kmh-手本の問い{font-weight:700;margin-top:4px!important}" +
+      ".kmh-手本の絵 svg{height:130px}.kmh-手本の絵 polyline{fill:none;vector-effect:non-scaling-stroke}.kmh-手本の絵 .kmh-手本A{stroke:var(--本館-紙の見出し);stroke-width:3}.kmh-手本の絵 .kmh-手本B{stroke:#3f7fc4;stroke-width:2;stroke-dasharray:7 4}.kmh-手本の絵 .kmh-手本C{stroke:#2f8f5b;stroke-width:2.5;stroke-dasharray:2 4;stroke-linecap:round}" +
+      ".kmh-手本の凡例{display:flex;flex-wrap:wrap;gap:2px 12px}.kmh-手本Aの字{color:var(--本館-紙の見出し);font-weight:700}.kmh-手本Bの字{color:#2a66a8;font-weight:700}.kmh-手本Cの字{color:#23764a;font-weight:700}" +
       ".kmh-並び{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}" +
       ".kmh-下げ{color:var(--本館-あぶない);font-weight:700}" +
       ".kmh-上げ{color:#1f5f9e;font-weight:700}" +
@@ -938,6 +944,7 @@
       else if (タブ === "注文") kmh注文();
       else if (タブ === "口座") kmh買った株();
       else if (タブ === "成績") kmh成績();
+      else if (タブ === "手本") kmhお手本();
       else kmh設定();
     }
     function kmh帯の文(見) {
@@ -1408,6 +1415,7 @@
       var 余p = kmh文(場, "kmh-注", ["", ["用語", "買付余力"], " " + kmh円(お.余力) + "（練習のお金）"]);
       余p.setAttribute("data-kmh", "今日の余力");
       kmh疑(余p, "今日:余力");
+      kmh手本の一行(場);
       kmh買った株の一行(場);
       見.雨.forEach(function (x) {
         kmh札(場, x, true);
@@ -2346,6 +2354,238 @@
         kmh要素("p", "kmh-小", c, kmh日の字(x.日) + " " + x.種 + " " + kmh円(x.額)).setAttribute("data-kmh", "出入り");
       });
     }
+    // ---------- 🎓 お手本（12-26 けんじ「AIちゃんがお手本を見せてくれる」「売り買いの回数は何回までって指定できる感じ」）
+    //   帳は門の「お手本の係」（yado-tehon.js）が持つ。ここは見せるのと、回数の設定だけ。にせのお金の練習で、本物の注文の道は無い
+    var 手本 = { 状: "まだ", 帳: null, くらべ: null, 取った: 0, だめ: "", 忙: false, 文: "" };
+    var 手本のわけ = { 損切り: "損切りの線に来た", 利確: "利確の線に来た", 期限: "決めた日数がたったので入れかえ", 選び: "セツナが選んだ" };
+    function kmh手本を受ける(r) {
+      手本.状 = "来た"; 手本.取った = Date.now(); 手本.だめ = "";
+      手本.帳 = (r && r.帳) || null; 手本.くらべ = (r && r.くらべ) || null;
+      if (手本.帳) 道具.しまう.書く("手本の写し", { 時: Date.now(), 帳: 手本.帳, くらべ: 手本.くらべ });
+    }
+    function kmh手本を読む(今すぐ) {
+      if (手本.状 === "取っている" || !道具.サーバー.知らせ || (!今すぐ && 手本.取った && Date.now() - 手本.取った < 3 * 60e3)) return;
+      if (!手本.帳) { var v = 道具.しまう.読む("手本の写し", null); if (v && v.帳) { 手本.帳 = v.帳; 手本.くらべ = v.くらべ || null; 手本.写し = v.時; } }
+      手本.状 = "取っている";
+      道具.サーバー.知らせ({ 手本: "様子", 軽く: !!手本.追い }).then(function (r) { if (!r || r.わけ) throw new Error((r && r.わけ) || "返事が空"); 手本.写し = 0; kmh手本を受ける(r);
+        if (r.裏 && !手本.追い) { 手本.追い = 1; setTimeout(function () { if (ページ) kmh手本を読む(true); }, 25000); setTimeout(function () { 手本.追い = 0; }, 4 * 60e3); } // 門が裏で値を読み直している。少しして もう1回だけ見る
+        if (場 && (タブ === "手本" || タブ === "今日") && !kmh字を打っている()) kmh描く(); })
+        .catch(function (e) { 手本.状 = "まだ"; 手本.取った = Date.now() - 2 * 60e3; 手本.だめ = kmhやさしいわけ(e); if (場 && タブ === "手本") kmh描く(); });
+    }
+    function kmh手本の回数(n) {
+      if (手本.忙) return;
+      手本.忙 = true; 手本.文 = ""; kmh描く();
+      道具.サーバー.知らせ({ 手本: "設定", 回数: n }).then(function (r) {
+        手本.忙 = false;
+        if (!r || r.わけ || r.できない || !r.帳) 手本.文 = (r && (r.できない || r.わけ)) || "変えられなかった";
+        else { kmh手本を受ける(r); 道具.知らせ.出す(n ? "お手本の売り買いを 1日 " + n + "回までにしたよ（次に用意する日から）" : "お手本をお休みにしたよ（0回）"); }
+        if (場) kmh描く();
+      }, function (e) { 手本.忙 = false; 手本.文 = kmhやさしいわけ(e) + "。変わっていないかもしれないので、少しあとでもう一度"; if (場) kmh描く(); });
+    }
+    function kmh手本の約定(日, 取引, コード) {
+      return ((手本.帳 && 手本.帳.約定) || []).filter(function (q) { return q.日 === 日 && q.取引 === 取引 && (!コード || q.コード === コード); })[0] || null;
+    }
+    /** きょう（か次の営業日）の1つを、短い字に。今日のタブの1行と、お手本の頭で使う */
+    function kmh手本のひとこと() {
+      var h = 手本.帳, 紙 = h && h.紙;
+      if (!紙) return null;
+      var 決 = 紙.決め, いつ = 紙.日 === kmh時刻().日 ? "きょう" : 紙.日 > kmh時刻().日 ? kmh日の字(紙.日, true) : kmh日の字(紙.日, true);
+      if (決 && 決.選 > 0 && 決.コード) return { いつ: いつ, 字: 決.名 + " を買う", 買: true };
+      if (決) return { いつ: いつ, 字: "見送り" };
+      if (紙.売る && 紙.売る.length && !紙.候補.length) return { いつ: いつ, 字: 紙.売る[0].名 + " を売る" };
+      return { いつ: いつ, 字: 紙.候補.length ? "候補" + 紙.候補.length + "社・朝に選ぶ" : "買わない日" };
+    }
+    function kmh手本の一行(親) {
+      if (!道具.サーバー.知らせ) return;
+      kmh手本を読む(false);
+      var x = kmh手本のひとこと();
+      var b = kmh要素("button", "kmh-行", 親);
+      b.type = "button";
+      b.setAttribute("data-kmh", "手本の一行");
+      kmh要素("span", "kmh-行の名", b, "🎓 お手本");
+      kmh要素("span", "kmh-行の値", b, (x ? x.いつ + ": " + x.字 : "セツナの見本を見る") + " ›");
+      b.onclick = function () { kmhタブを選ぶ("手本"); };
+    }
+    /** 3本の線（始めた日を0%として）。色だけに頼らず、線の形と端の字でも分かるように */
+    function kmh三本の線(親, h) {
+      var 線 = h.線 || [], 基 = h.基準;
+      if (!基 || 線.length < 2) { kmh要素("p", "kmh-小", 親, "線は、2日ぶんの終わりの値段がそろうと出る").setAttribute("data-kmh", "手本:線まだ"); return; }
+      var 列々 = [
+        { 名: "お手本", 型: "kmh-手本A", 点: 線.map(function (p) { return (p.手本 / h.設定.元手 - 1) * 100; }) },
+        { 名: "日経平均", 型: "kmh-手本B", 点: 線.map(function (p) { return 基.日経 > 0 && p.日経 > 0 ? (p.日経 / 基.日経 - 1) * 100 : null; }) },
+        { 名: "あなた", 型: "kmh-手本C", 点: 線.map(function (p) { return 基.私 && p.私 != null ? (((p.私 - p.入) - (基.私.資 - 基.私.入)) / 基.私.入) * 100 : null; }) },
+      ];
+      var 全 = [0];
+      列々.forEach(function (L) { L.点.forEach(function (v) { if (v != null && isFinite(v)) 全.push(v); }); });
+      var 下 = Math.min.apply(null, 全), 上 = Math.max.apply(null, 全), 余 = (上 - 下) * 0.16 || 0.5;
+      下 -= 余; 上 += 余;
+      var NS = "http://www.w3.org/2000/svg", 箱2 = kmh要素("div", "kmh-グラフ kmh-手本の絵", 親), s = document.createElementNS(NS, "svg"), n = 線.length;
+      function X(i) { return (i / (n - 1)) * 100; }
+      function Y(v) { return 100 - ((v - 下) / (上 - 下)) * 100; }
+      s.setAttribute("viewBox", "0 0 100 100"); s.setAttribute("preserveAspectRatio", "none"); s.setAttribute("role", "img");
+      s.setAttribute("aria-label", "お手本・日経平均・あなた の、始めた日からの増えた率の線");
+      var 零 = document.createElementNS(NS, "polyline"); 零.setAttribute("class", "kmh-基"); 零.setAttribute("points", "0," + Y(0).toFixed(2) + " 100," + Y(0).toFixed(2)); s.appendChild(零);
+      列々.forEach(function (L) {
+        var 点 = []; L.点.forEach(function (v, i) { if (v != null && isFinite(v)) 点.push(X(i).toFixed(2) + "," + Y(v).toFixed(2)); });
+        if (点.length < 2) return;
+        var e = document.createElementNS(NS, "polyline"); e.setAttribute("class", L.型); e.setAttribute("points", 点.join(" ")); s.appendChild(e);
+      });
+      箱2.appendChild(s);
+      箱2.setAttribute("data-kmh", "手本:線");
+      var 凡 = kmh要素("p", "kmh-小 kmh-手本の凡例", 親);
+      [["kmh-手本A", "━ お手本"], ["kmh-手本B", "┅ 日経平均"], ["kmh-手本C", "･･ あなた"]].forEach(function (a) { kmh要素("span", a[0] + "の字", 凡, a[1]); });
+      kmh要素("span", "", 凡, kmh日の字(線[0].日) + " 〜 " + kmh日の字(線[n - 1].日) + "（点線 = 始めた時）");
+    }
+    function kmh手本の率(親, 名, 率, 補, 印) {
+      var r = kmh要素("div", "kmh-手本の率", 親);
+      r.setAttribute("data-kmh", 印);
+      kmh要素("span", "kmh-手本の名", r, 名);
+      kmh色(kmh要素("span", "kmh-手本の数", r, 率 == null ? "—" : kmh率(率)), 率 || 0);
+      if (補) kmh要素("span", "kmh-小", r, 補);
+    }
+    function kmhお手本() {
+      kmh手本を読む(false);
+      var h = 手本.帳, 今日 = kmh時刻().日;
+      kmh要素("p", "kmh-注", 場, "🎓 セツナ（AI）が にせのお金で売り買いする「お手本」。練習の見本で、本物の売り買いのすすめではないよ。本物は、あなたの考えと責任で。").setAttribute("data-kmh", "手本:断り");
+      if (手本.だめ) {
+        var だ = kmh要素("div", "本館部品-紙のカード kmh-札", 場);
+        だ.setAttribute("data-kmh", "手本:読めない");
+        kmh要素("p", "", だ, "お手本の帳は、今は読めない（" + 手本.だめ + "）。記録は消えていないよ。" + (h ? "下は 前に読めた分。" : ""));
+        kmhボタン("🔁 もう一度", kmh要素("div", "kmh-操作", だ), function () { 手本.だめ = ""; kmh手本を読む(true); kmh描く(); }, "手本:もう一度");
+      }
+      if (!h) {
+        var c0 = kmh要素("div", "本館部品-紙のカード kmh-札", 場);
+        c0.setAttribute("data-kmh", "手本:まだ");
+        kmh要素("p", "", c0, 手本.状 === "取っている" ? "お手本の帳を読んでいる…" : "お手本は、次に値段がそろった時から始まるよ。始まると、ここに「きょうの1つ」と理由が出る。");
+        return;
+      }
+      var 紙 = h.紙, s = h.設定;
+      // ---- きょうの1つ
+      var c = kmh要素("div", "本館部品-紙のカード kmh-札", 場);
+      c.setAttribute("data-kmh", "手本:きょう");
+      if (紙) {
+        var 決 = 紙.決め, 選社 = 決 && 決.コード ? kmh会社(決.コード) : null;
+        kmh要素("p", "kmh-札の頭", c, "🎓 " + (紙.日 === 今日 ? "きょう" : 紙.日 > 今日 ? "つぎ" : "") + "（" + kmh日の字(紙.日, true) + "）のお手本");
+        (紙.売る || []).forEach(function (x) {
+          var q = kmh手本の約定(紙.日, "売", x.コード);
+          kmh要素("p", "", c, "🔴 売る: " + x.名 + " — " + (手本のわけ[x.わけ] || x.わけ) + "（買値から " + kmh率(x.率) + "）" + (q ? "。始まりの値段 " + kmh円(q.値) + " で売れた（" + kmh損得の字(q.損益) + "）" : "")).setAttribute("data-kmh", "手本:売る");
+        });
+        if (決 && 決.選 > 0 && 決.コード) {
+          var q = kmh手本の約定(紙.日, "買", 決.コード), 待 = (h.注文 || []).some(function (o) { return o.取引 === "買" && o.予定日 === 紙.日; });
+          kmh要素("p", "kmh-大", c, "🟢 " + 決.名 + " を買う").setAttribute("data-kmh", "手本:選んだ");
+          kmh要素("p", "", c, 決.株 + "株" + (q ? (q.失効 ? "。" + q.注 : "。始まりの値段 " + kmh円(q.値) + " で買えた（合計 " + kmh円(q.額) + "）" + (q.注 ? "・" + q.注 : "")) : 待 ? "。" + kmh日の字(紙.日) + " 9:00 の始まりの値段で決まる（値段が届くのは 9:25 ごろ）" : "")).setAttribute("data-kmh", "手本:様子");
+        } else if (決) {
+          kmh要素("p", "kmh-大", c, "🌙 買わない（見送り）").setAttribute("data-kmh", "手本:選んだ");
+        } else if (紙.候補.length) {
+          kmh要素("p", "", c, "朝 7時半ごろ、セツナが下の候補から1つ選ぶ（見送ることもある）。決まるのは " + kmh日の字(紙.日) + " 9:00 の始まりの値段。").setAttribute("data-kmh", "手本:待ち");
+        } else {
+          kmh要素("p", "", c, "この日は買わない: " + (紙.無いわけ || "候補が無かった")).setAttribute("data-kmh", "手本:待ち");
+        }
+        if (決 && 決.理由) kmh要素("p", "", c, "💬 理由: " + 決.理由).setAttribute("data-kmh", "手本:理由");
+        if (決 && 決.できない) kmh要素("p", "kmh-小", c, 決.できない);
+        if (決 && 決.見る所) kmh要素("p", "kmh-小", c, "👀 見る所: " + 決.見る所).setAttribute("data-kmh", "手本:見る所");
+        if ((紙.回した || []).length) kmh要素("p", "kmh-小", c, "回数の上限で、次の日に回した売り: " + 紙.回した.join("・"));
+        if (決) {
+          kmh要素("p", "kmh-手本の問い", c, "🙋 あなたならどうする？");
+          var 操 = kmh要素("div", "kmh-操作", c);
+          if (選社) {
+            var 列s = kmh値の列(選社.コード), 末s = 列s[列s.length - 1], 一回 = Math.min(kmhお金().余力, 手本.帳.設定.元手 * 手本.帳.設定.一回 / 100), 株s = 末s ? Math.floor(一回 / (末s.値 * 1.05)) : 0;
+            株s = 株s >= kmh単元() ? Math.floor(株s / kmh単元()) * kmh単元() : 株s;
+            kmhボタン("🛒 同じ株を 自分の練習帳で買う", 操, function () { kmh注文へ(選社, "分からない", Math.max(1, 株s)); }, "手本:同じ").disabled = !(株s >= 1);
+          }
+          kmhボタン("☔ 自分で選ぶ", 操, function () { kmhタブを選ぶ("今日"); }, "手本:自分で");
+          kmh要素("p", "kmh-小", c, "どちらも練習帳の中の話。買う前に、もう一度 確認の画面が出るよ。");
+        }
+      } else kmh要素("p", "", c, "次の営業日の用意は、取引が終わったあと（16時すぎ）にできる。");
+      // ---- くらべる
+      var k = 手本.くらべ, c2 = kmh要素("div", "本館部品-紙のカード kmh-札", 場);
+      c2.setAttribute("data-kmh", "手本:くらべ");
+      kmh要素("p", "kmh-札の頭", c2, "📏 くらべる" + (h.基準 ? "（" + kmh日の字(h.基準.日) + " から）" : ""));
+      if (k) {
+        var 点 = h.線[h.線.length - 1];
+        kmh手本の率(c2, "🎓 お手本", k.手本, "いま " + kmh円(点.手本) + "（元手 " + kmh円(s.元手) + "）", "手本:率A");
+        kmh手本の率(c2, "📊 日経平均を持ったまま", k.日経, "何もしなかった時", "手本:率B");
+        kmh手本の率(c2, "🙋 あなたの練習帳", k.私, k.私 == null ? "まだ数えられない" : "日本とアメリカの合計", "手本:率C");
+        if (k.手本 != null && k.日経 != null) {
+          var 差 = Math.round((k.手本 - k.日経) * 10) / 10;
+          kmh色(kmh要素("p", "", c2, "お手本 − 日経平均 ＝ " + (差 > 0 ? "+" : "") + 差 + " ポイント" + (差 > 0 ? "（日経平均より上）" : 差 < 0 ? "（日経平均より下）" : "（同じ）")), 差).setAttribute("data-kmh", "手本:差");
+        }
+        kmh三本の線(c2, h);
+        kmh要素("p", "kmh-小", c2, kmh日の字(k.日, true) + " の終わりの値段まで。入金・出金は「増えた」に数えない。数日のちがいは運のことも多いので、長く見てね。");
+      } else kmh要素("p", "kmh-小", c2, "はじめの終わりの値段がそろうと、ここに3つが並ぶ。");
+      // ---- 候補
+      if (紙 && (紙.候補.length || 紙.落)) {
+        if (開いた段["手本の候補"] == null) 開いた段["手本の候補"] = true; // 候補と しぼり方は お手本のいちばんの見どころなので、はじめは開いておく
+        var 落 = 紙.落 || {}, 中 = kmh段を作る("🔎 候補（決まりでしぼった " + 紙.候補.length + "社" + (落.見た ? " / " + 落.見た + "社" : "") + "）", "手本の候補", "");
+        中.parentNode.setAttribute("data-kmh", "手本:候補");
+        紙.候補.forEach(function (x) {
+          var r = kmh要素("div", "kmh-手本の候補", 中);
+          kmh要素("b", "", r, (紙.決め && 紙.決め.コード === x.コード ? "★ " : "") + x.番 + ". " + x.名);
+          kmh要素("span", "", r, " " + kmh円(x.終値) + "・20日で " + kmh率(x.二十日) + "・5日で " + kmh率(x.五日) + "・" + x.株 + "株で " + kmh円(x.額));
+          if (x.下読み) kmh要素("p", "kmh-小", r, "📰 ひなたの下読み: " + x.下読み);
+          else if ((x.知らせ || []).length) kmh要素("p", "kmh-小", r, "📰 会社の知らせ: " + x.知らせ.map(function (y) { return kmh日の字(y.日) + " " + (y.や || y.題); }).join(" ／ "));
+        });
+        kmh要素("p", "kmh-小", 中, "しぼり方（AI なし・決まりだけ）: 25日の平均より上（上向き）／5日で +8% より上がっていない／前の日に急に動いていない／1回の額で1株は買える。20日の上がりが大きい順に5社まで（同じ業種は2社まで）。");
+        if (落.見た) kmh要素("p", "kmh-小", 中, "外した数: 上向きでない " + (落.上向きでない || 0) + "・上がりすぎ " + (落.上がりすぎ || 0) + "・急に動いた " + (落.急に動いた || 0) + "・高くて買えない " + (落.高くて買えない || 0) + "・もう持っている " + (落.持っている || 0));
+      }
+      // ---- 持ち株
+      var c3 = kmh要素("div", "本館部品-紙のカード kmh-札", 場);
+      c3.setAttribute("data-kmh", "手本:持ち");
+      kmh要素("p", "kmh-札の頭", c3, "💼 お手本の持ち株（" + h.持ち.length + " / " + s.持てる数 + "社）");
+      if (!h.持ち.length) kmh要素("p", "kmh-小", c3, "まだ何も持っていない。");
+      h.持ち.forEach(function (p) {
+        var 列 = kmh値の列(p.コード), 末 = 列[列.length - 1] || null, 今 = 末 ? 末.値 : null, r = kmh要素("div", "kmh-手本の候補", c3);
+        kmh要素("b", "", r, p.名 + " " + p.株 + "株");
+        kmh色(kmh要素("span", "", r, " " + (今 == null ? "値がまだない" : kmh損得の字((今 - p.買値) * p.株, (今 / p.買値 - 1) * 100))), 今 == null ? 0 : 今 - p.買値);
+        kmh要素("p", "kmh-小", r, kmh日の字(p.買った日) + " に " + kmh円(p.買値) + " で買った" + (今 == null ? "" : " → いま " + kmh円(今)) + "。損切りの線 " + kmh円(p.買値 * (1 - s.損切り / 100)) + "・利確の線 " + kmh円(p.買値 * (1 + s.利確 / 100)));
+        if (p.理由) kmh要素("p", "kmh-小", r, "💬 " + p.理由);
+      });
+      kmh要素("p", "kmh-小", c3, "にせのお金の残り " + kmh円(h.手元) + "・手数料は数えない（今の練習帳と同じ）");
+      // ---- 記録
+      var 記 = (h.約定 || []).map(function (q) { return { 日: q.日, 順: q.取引 === "売" ? 0 : 1, 字: (q.失効 ? "⚪ 取りやめ " : q.取引 === "買" ? "🟢 買った " : "🔴 売った ") + q.名 + " " + q.株 + "株" + (q.値 ? " × " + kmh円(q.値) : ""), 補: q.失効 ? q.注 : q.取引 === "売" ? (手本のわけ[q.わけ] || q.わけ) + "・" + kmh損得の字(q.損益) : q.理由 || "", 損: q.損益 }; });
+      (h.記録 || []).forEach(function (r) { if (!r.コード) 記.push({ 日: r.日, 順: 2, 字: "🌙 見送り", 補: r.理由 || "" }); });
+      記.sort(function (a, b) { return a.日 === b.日 ? a.順 - b.順 : a.日 < b.日 ? 1 : -1; });
+      var 中2 = kmh段を作る("📒 お手本の記録（" + 記.length + "件）", "手本の記録", "");
+      中2.parentNode.setAttribute("data-kmh", "手本:記録");
+      if (!記.length) kmh要素("p", "kmh-小", 中2, "まだ記録が無い。");
+      記.slice(0, 30).forEach(function (x) {
+        var r = kmh要素("div", "kmh-手本の候補", 中2);
+        kmh要素("span", "kmh-小", r, kmh日の字(x.日, true) + " ");
+        kmh要素("b", "", r, x.字);
+        if (x.補) kmh要素("p", "kmh-小", r, x.補);
+      });
+      var 済 = h.済み || [];
+      if (済.length) {
+        var 勝 = 済.filter(function (q) { return q.損益 > 0; }).length, 合 = 済.reduce(function (a, q) { return a + q.損益; }, 0);
+        kmh要素("p", "kmh-小", 中2, "売った " + 済.length + "回・勝ち " + 勝 + "回・売った損益 " + kmh損得の字(合));
+      }
+      // ---- 週の振り返り
+      var c4 = kmh要素("div", "本館部品-紙のカード kmh-札", 場), 振 = (h.振り返り || [])[(h.振り返り || []).length - 1] || null;
+      c4.setAttribute("data-kmh", "手本:振り返り");
+      kmh要素("p", "kmh-札の頭", c4, "🪞 週の振り返り" + (振 && 振.週 ? "（" + 振.週.replace(/20\d\d-/g, "").replace(/-/g, "/") + "）" : ""));
+      if (!振) kmh要素("p", "kmh-小", c4, "週の終わり（土曜の朝）に、セツナが 当たった理由と外れた理由を書いて、選び方を直す。ここがいちばん勉強になる所。");
+      else {
+        if (振.文) kmh要素("p", "", c4, 振.文);
+        if (振.当たり) kmh要素("p", "kmh-小", c4, "⭕ 当たった所: " + 振.当たり);
+        if (振.外れ) kmh要素("p", "kmh-小", c4, "❌ 外れた所: " + 振.外れ);
+        if (振.あなたへ) kmh要素("p", "", c4, "🙋 あなたへ: " + 振.あなたへ);
+      }
+      if ((h.選び方 || []).length) {
+        kmh要素("p", "kmh-小", c4, "いまの選び方（振り返りで直していく）:");
+        h.選び方.forEach(function (t) { kmh要素("p", "kmh-小", c4, "・" + t); });
+      }
+      // ---- 決まりと回数
+      var c5 = kmh要素("div", "本館部品-紙のカード kmh-札", 場);
+      c5.setAttribute("data-kmh", "手本:設定");
+      kmh要素("p", "kmh-札の頭", c5, "⚙ お手本の決まり");
+      var 段 = kmh要素("div", "kmh-段", c5);
+      kmh要素("span", "kmh-段の名", 段, "1日の売り買いは");
+      kmh刻み(段, { 数: s.回数 + "回まで", 数の印: "手本:回数", 印: "手本:回数", 減: function () { kmh手本の回数(s.回数 - 1); }, 増: function () { kmh手本の回数(s.回数 + 1); }, 減だめ: 手本.忙 || s.回数 <= 0, 増だめ: 手本.忙 || s.回数 >= 5 });
+      if (手本.文) kmh要素("p", "kmh-下げ", c5, 手本.文);
+      kmh要素("p", "kmh-小", c5, s.回数 > 0 ? "買いと売りを合わせた数。回数が多いほど勝てるわけではないので、はじめは1回。損切りだけは、上限をこえても出す（守りが先）。0回にすると お休み。" : "いまは 0回 = お休み。＋ を押すと、次に用意する日から また動く。");
+      kmh要素("p", "kmh-小", c5, "ほかの決まり: 1回に入れるのは 元手の " + s.一回 + "%（約 " + kmh円(s.元手 * s.一回 / 100) + "）・買値から -" + s.損切り + "% で損切り・+" + s.利確 + "% で利確・" + s.持つ日数 + "営業日たったら入れかえ・持つのは " + s.持てる数 + "社まで。変えたい時は セツナに言ってね。");
+      kmh要素("p", "kmh-小", c5, "だれが何をする: 値段・しぼりこみ・線・記録 = 決まりだけ（AI なし）／会社の知らせの下読み = ひなた／選ぶ・振り返る = セツナ。");
+    }
     function kmh成績() {
       var 帳 = kmh帳(),
         済 = 帳.済み || [],
@@ -2627,6 +2867,7 @@
       kmh疑(kmh要素("p", "kmh-注", 箱, "🔰 これは練習（シミュレーション）・投資のすすめではない。本物のお金・証券会社にはつながない（本物の注文は SBI でけんじが入れる）"), "注文:練習");
       タブの並び = [
         ["今日", "☔ 今日"],
+        ["手本", "🎓 お手本"],
         ["口座", "👛 買った株"],
         ["注文", "🛒 注文"],
         ["成績", "📊 成績"],

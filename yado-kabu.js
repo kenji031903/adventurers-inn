@@ -78,7 +78,7 @@ const 開く = (r, k, 無) => { try { return r[k] ? JSON.parse(r[k][0]) : 無; }
 const 今日の = 今 => 今の字(今).slice(0, 10);
 const 係を整える = (係, 今) => { 係 = Object.assign({ 日: '', 数: 0, 待ち: [], 見た: {} }, 係 || {}); if (係.日 !== 今日の(今)) { 係.日 = 今日の(今); 係.数 = 0; } return 係; };
 
-async function 開示を取る(番号々, 今) {
+export async function 開示を取る(番号々, 今) {
   const r = await fetch('https://webapi.yanoshin.jp/webapi/tdnet/list/' + 番号々.join('-') + '.json2?limit=300', { headers: { 'user-agent': 名乗り, accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error('開示の答え ' + r.status);
   const j = await r.json(); if (!j || !Array.isArray(j.items)) throw new Error('開示の答えが読めない');
