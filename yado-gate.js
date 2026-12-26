@@ -156,6 +156,7 @@ async function 本館の口(env) {
 // 12-23 よその板のまとめを、ドライブの 荷の上げ口（本館の箱/引き出しの上げ口/<名>/）に1つ置く。1日1回だけ
 async function 上げ口に置く(env, 名, 物) {
   const 口 = await 本館の口(env); if (!口 || !env.YADO_KEY) throw new Error('宿の口がない');
+  if (!/^[A-Za-z0-9]{8,40}$/.test(String(名))) throw new Error('荷の名が約束とちがう（英数8〜40字）: ' + String(名).slice(0, 40)); // 宿の上げ口は 英数8〜40字の名だけ受ける
   const u = new TextEncoder().encode(JSON.stringify(物)); let s = ''; for (let i = 0; i < u.length; i += 0x2000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x2000));
   const r = await fetch(口, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: AbortSignal.timeout(60000),
     body: JSON.stringify({ 鍵: String(env.YADO_KEY).trim(), 塊: '根幹', すること: '荷の上げ口', データ: { 上げid: 名, 名前: 名 + '.json', 型: 'application/json', 番: 0, 全部: 1, b64: btoa(s) }, id: null }) });
@@ -627,7 +628,7 @@ export class YadoKura extends DurableObject {
   async tehon_tokei() { const p = this.tehon_mawasu().catch(() => { }); try { this.ctx.waitUntil(p); } catch (e) { } return '裏'; }
   async tehon_mawasu() { // 止まった時に わけが外から見えるように: 困った時だけ、様子の紙を1枚 荷の上げ口へ（30分に1回・1日8回まで。中身は 練習の帳の数と時刻だけ）
     const 中 = this.tehon_naka(), 今 = Date.now(); let r = '', だめ = ''; try { r = await 手本の時計(this.env, 中, 手本の具(this.env, 中), 今, false); } catch (e) { だめ = String((e && e.stack) || e).slice(0, 700); }
-    try { const 物 = await 手本の様子を作る(中, r, だめ, 今); if (物) await 上げ口に置く(this.env, 'tehon-yousu-' + new Date(今 + 9 * 36e5).toISOString().slice(5, 19).replace(/[-:T]/g, ''), 物); } catch (e) { }
+    try { const 物 = await 手本の様子を作る(中, r, だめ, 今); if (物) await 上げ口に置く(this.env, 'tehonyousu' + new Date(今 + 9 * 36e5).toISOString().slice(5, 19).replace(/[-:T]/g, ''), 物); } catch (e) { }
     if (だめ) throw new Error(だめ); return r; }
   async tehon_kuchi(d) { const 中 = this.tehon_naka(), 具 = 手本の具(this.env, 中), r = await 手本の口(d, this.env, 中, 具); if (d && ((d.手本 === '様子' && !d.軽く) || d.手本 === '設定')) { this.ctx.waitUntil(手本の時計(this.env, 中, 具, Date.now(), true).catch(() => { })); r.裏 = true; } return r; } // 画面を開いた時は 返事を先に返して、裏で 急ぎの時計（3分に1回まで）
   himitsu(d) { this.種('秘密'); return 秘密の帳(this.sql, d, this.秘密の覚え || (this.秘密の覚え = {})); }
@@ -686,7 +687,7 @@ async function 手本を回す(env) {
   try { const j = await 株の倉(env).tehon_kuchi({ 手本: '様子', 軽く: true }), b = j && j.帳, 紙 = p => p ? { 日: p.日, 作った: 時刻(p.作った), 置いた: 時刻(p.置いた), 置いた時: 時刻(p.置いた時), 置き名: p.置き名 || '', 置き試し: p.置き試し || 0, 下読み: p.下読み, 候補: (p.候補 || []).length, 決め: (p.決め々 || []).length, 置けないわけ: p.置けないわけ || '' } : null;
     物.帳 = b ? { 版: b.版, 型: b.型, 設定: b.設定, 用意: b.用意, 試した: 時刻(b.試した), 見た: 時刻(b.見た), 持ち: (b.持ち || []).length, 注文: (b.注文 || []).length, 紙: 紙(b.紙), 週紙: 紙(b.週紙) } : null; 物.時計 = j && j.時計 ? { 時: 時刻(j.時計.時), 結果: j.時計.結果 || '', だめ: j.時計.だめ || '' } : null; 物.できない = (j && j.できない) || '';
   } catch (e) { 物.帳を読めない = String((e && e.message) || e).slice(0, 300); }
-  await 上げ口に置く(env, 'tehon-yousu-' + 時刻(今).replace(/\D/g, ''), 物); return r;
+  await 上げ口に置く(env, 'tehonyousu' + 時刻(今).replace(/\D/g, '') + 'm', 物); return r;
 }
 function 手本の具(env, 中) {
   return {
