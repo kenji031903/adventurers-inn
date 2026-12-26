@@ -810,6 +810,11 @@ html,body{overflow-x:clip}
 .sd-行の日[data-過ぎ]{color:var(--危ない)}
 .sd-行[data-済] .sd-行の題{text-decoration:line-through;opacity:.6}
 .sd-行[data-中]{opacity:.75}
+.sd-行[data-編]{flex-wrap:wrap;gap:6px 10px;padding:6px}
+.sd-行の欄{box-sizing:border-box;flex:1 1 calc(100% - 40px);width:0;min-width:0;margin:0;padding:7px 9px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit;font-size:16px;line-height:1.4;resize:none;overflow:hidden}
+.sd-行の期日{flex:0 1 auto;min-width:0;min-height:40px;margin-left:38px;padding:2px 6px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit;font-size:16px}
+.sd-行の決{flex:0 0 auto;min-width:72px;min-height:40px;margin-left:auto;padding:0 14px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit;font-size:14px;font-weight:700}
+.sd-行:not([data-済]) .sd-行の題,.sd-行:not([data-済]) .sd-行の日{cursor:text;padding:9px 0}
 
 .土台-メニュー[data-板] .mn-盤[data-えらぶ],.土台-メニュー[data-板] .mn-盤[data-知らせ]{height:min(56dvh,420px)}
 .mn-盤[data-知らせ] .部-アプリ表{flex:1 1 0;min-height:0;max-height:none;margin-bottom:0}.mn-盤[data-知らせ] .部-アプリ絞り{flex:0 0 auto;margin:0}

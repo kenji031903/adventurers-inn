@@ -27,8 +27,8 @@ async function 声の組() {
   let 品 = null; const 道 = { 部品: { 要() { } }, 掲示板: { 聞く() { } }, 合図: {}, お願い: { 預ける: x => { 品 = x; } } }; new Function('土台', fs.readFileSync(path.join(根, 'chat-koe/塊/お願いの札.js'), 'utf8'))({ 塊を登録: (_, f) => f(道) });
   for (const [名, 聞く答え, 言葉, 期待] of [['頼み', { 文: 'これで入れますね？', 頼み: { 品: [{ 種: 'やること', 題: '卵' }], 状: '' } }, 'タスクに卵を入れて', '札'], ['頼みでない', null, 'タスクに卵を入れて', '道'], ['ふつうの話', null, 'おはよう', '道'], ['うん', null, 'うん', '押して']]) {
     const 帳 = 名 === 'うん' ? [{ だれ: '奈央', 部屋: 'みんな', 文: 'これで入れますね？', 時: Date.now(), 頼み: { 品: [1], 状: '' } }] : [], 呼 = [], 声 = [], 聞 = [], 状 = { 中: false };
-    const 道具 = { 道: { 声で話す: '話' }, 口: { 呼ぶ: (m, d) => { 呼.push(d); return Promise.resolve({ 文: 'ふつうの返事', だれ: '奈央' }); } }, 話: { 前: () => [], 全部: () => 帳, 足す: (だれ, 文, o) => { 帳.push(Object.assign({ だれ, 文, 時: Date.now() }, o)); } }, 声: { 済んだら: f => f(), 読む() { } }, お願い: Object.assign({}, 品, { 聞く: o => { 聞.push(o); return Promise.resolve(聞く答え); } }) };
-    const 送る = new Function('道具', '状', '声', `var 中 = false, 待ち = [], 今 = { 部屋: 'みんな', 口調の頭: '頭' }, 番 = 0, みんな = false, 開いた = true, 前の秒 = '', 代わり = { checked: false }, 端末の声 = {}; function 名() { return '奈央'; } function 別の声() { return true; } function 声の人() { return '奈央'; } function 声idを作る() { return 'x'; } function 声を待つ() { } function 様子() { } function 言う(t) { 状.言 = t; } function 追う() { } function 人の声で読む(t) { 声.push(t); return Promise.resolve(); }\n${体}\nreturn function (t) { 話を送る(t); return function () { return 中; }; };`)(道具, 状, 声);
+    const 道具 = { 道: { 声で話す: '話' }, 口: { 呼ぶ: (m, d) => { 呼.push(d); return Promise.resolve({ 文: 'ふつうの返事', だれ: '奈央' }); } }, 話: { 前: () => [], 全部: () => 帳, 足す: (だれ, 文, o) => { 帳.push(Object.assign({ だれ, 文, 時: Date.now() }, o)); } }, 声: { さえぎる() { }, 済んだら: f => f(), 読む() { } }, お願い: Object.assign({}, 品, { 聞く: o => { 聞.push(o); return Promise.resolve(聞く答え); } }) };
+    const 送る = new Function('道具', '状', '声', `var 中 = false, 待ち = [], 今 = { 部屋: 'みんな', 口調の頭: '頭' }, 番 = 0, みんな = false, 開いた = true, 前の秒 = '', 代わり = { checked: false }, 端末の声 = {}, 返事待ち = 0; function 名() { return '奈央'; } function 別の声() { return true; } function 声の人() { return '奈央'; } function 声idを作る() { return 'x'; } function 声を待つ() { } function 様子() { } function 言う(t) { 状.言 = t; } function 追う() { } function 鳴らす字() { } function 話し終えた() { 中 = false; } function 人の声で読む(t) { 声.push(t); return Promise.resolve(); }\n${体}\nreturn function (t) { 話を送る(t); return function () { return 中; }; };`)(道具, 状, 声);
     const 中か = 送る(言葉); await new Promise(f => setTimeout(f, 20)); const 末 = 帳[帳.length - 1];
     見る('声: ' + 名, !中か() && (期待 === '札' ? !呼.length && 聞.length === 1 && 末.頼み.品.length === 1 && 末.宛先[0] === '奈央' && 声[0] === 'これで入れますね？' : 期待 === '押して' ? !呼.length && !聞.length && /押すと入るよ/.test(声[0]) : 呼.length === 1 && 声[0] === 'ふつうの返事'), [中か(), 呼.length, 聞.length, 末, 声]);
   }
@@ -72,6 +72,7 @@ async function 声の組() {
   const 部屋へ = async (p, 名) => { await p.evaluate(() => { const m = [...document.querySelectorAll('.ch-頭の戻る')].find(e => e.offsetParent); if (m) m.click(); }); await p.waitForTimeout(200); const ok = await p.evaluate(n => { const e = [...document.querySelectorAll('.ch-部屋の行')].find(e => e.getAttribute('data-部屋') === n || (e.querySelector('.ch-部屋の名') || e).textContent.trim().startsWith(n)); if (e) e.click(); return !!e; }, 名); await p.waitForTimeout(400); if (!ok) 見る('部屋がある: ' + 名, false, await p.evaluate(() => [...document.querySelectorAll('.ch-部屋の行')].map(e => e.getAttribute('data-部屋') + '=' + e.textContent.slice(0, 20)))); };
   const 話す = async (p, t, 待) => { await p.locator('.nyu-欄:visible').first().fill(t); await p.locator('.nyu-送:visible').first().click(); await p.waitForTimeout(待 || 1100); };
   const 札 = p => p.evaluate(() => [...document.querySelectorAll('.zd-札')].filter(e => e.offsetParent).map(e => e.textContent)), 泡 = p => p.evaluate(() => [...document.querySelectorAll('.awa')].filter(e => e.offsetParent).map(e => e.getAttribute('data-名') + ':' + (e.querySelector('.awa-文') || e).textContent));
+  const 書いた = () => 宿.map(x => x[0].split('/')[1]).filter(x => !/^(?:月の予定|やることの一覧)$/.test(x)); // 入ったあとの 画面の読み直しは数えない
   const 空に = () => { すぐ.length = 預.length = 宿.length = 客.length = 雑.length = 0; }, 今日 = 日の(0), 料理 = () => '〔予定｜料理する｜' + 今日 + '｜18:00｜｜〕\n〔やること｜食材を買う｜〕\nこれで入れますね？';
   const 配線 = p => p.evaluate(() => { const m = document.body.innerText.match(/⚠ 配線[^\n]*/); return m ? m[0] : ''; });
 
@@ -83,7 +84,7 @@ async function 声の組() {
     見る('奈央の敬語の一言・断りの言葉なし', (await 泡(p)).some(x => x === '奈央:これで入れますね？') && !/できない|開発/.test((await 泡(p)).join()), await 泡(p));
     見る('頼みの荷: 口調・今日の日にち・曜日の表・2400字まで', すぐ[0].会議 === true && !すぐ[0].子 && /宿のメイド/.test(すぐ[0].本文) && すぐ[0].本文.includes('今日 ' + 今日) && すぐ[0].本文.length < 2400, すぐ[0] && すぐ[0].本文.length); 見る('押すまで何も書かない', !宿.length, 宿); await 写す(p, '1_奈央の札');
     await p.evaluate(() => { const b = document.querySelector('.zd-入れる'); b.click(); b.click(); }); await p.waitForTimeout(300); await p.evaluate(() => { const b = document.querySelector('.zd-入れる'); if (b) b.click(); }); await p.waitForTimeout(1200);
-    見る('何度押しても 書くのは1回ずつ', 宿.map(x => x[0].split('/')[1]).join() === '始め,予定を入れる,やることを足す', 宿); 見る('予定の中身', 宿[1] && 宿[1][1].題 === '料理する' && 宿[1][1].日 === 今日 && 宿[1][1].始め === '18:00' && 宿[1][1].暦 === 'omo', 宿[1]);
+    見る('何度押しても 書くのは1回ずつ', 書いた().join() === '始め,予定を入れる,やることを足す', 宿); { const 予 = 宿.filter(x => /予定を入れる/.test(x[0])); 見る('予定の中身', 予[0] && 予[0][1].題 === '料理する' && 予[0][1].日 === 今日 && 予[0][1].始め === '18:00' && 予[0][1].暦 === 'omo', 予); }
     見る('入れたよ・ボタンが消える', /✓ 入れたよ/.test((await 札(p)).join()) && !(await p.locator('.zd-入れる:visible').count())); await 写す(p, '2_入れた');
     // 開き直し
     await p.reload(); await p.waitForTimeout(2600); await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(600); await 部屋へ(p, '奈央'); 見る('開き直しても 入れた札のまま（もう押せない）', /✓ 入れたよ/.test((await 札(p)).join()) && !(await p.locator('.zd-入れる:visible').count()), await 札(p));
@@ -92,7 +93,7 @@ async function 声の組() {
     見る('同じ予定がもうあれば 書かない・そう言う', !宿.some(x => /予定を入れる/.test(x[0])) && 宿.some(x => /足す/.test(x[0])) && /もう入っていたよ/.test((await 札(p)).join()), [宿, await 札(p)]); 月 = {};
     // だめ → もう一度（やることは一覧を見てから）
     空に(); だめ = 'やることを足す'; 返し = () => '〔やること｜手紙を出す｜〕\nこれで入れますね？'; await 話す(p, 'タスクに手紙を出す入れて'); await p.locator('.zd-入れる:visible').click(); await p.waitForTimeout(700); 見る('だめな時は わけ と もう一度', /試しのだめ/.test((await 札(p)).join()) && /もう一度入れる/.test((await 札(p)).join()), await 札(p));
-    だめ = ''; やる = [{ id: 'a', 題: '手紙を出す', 期日: '' }]; 宿.length = 0; await p.locator('.zd-入れる:visible').click(); await p.waitForTimeout(900); 見る('じつは入っていたら 二重に書かない', 宿.map(x => x[0].split('/')[1]).join() === 'やることの一覧' && /もう入っていたよ/.test((await 札(p)).slice(-1)[0]), 宿); やる = [];
+    だめ = ''; やる = [{ id: 'a', 題: '手紙を出す', 期日: '' }]; 宿.length = 0; await p.locator('.zd-入れる:visible').click(); await p.waitForTimeout(900); 見る('じつは入っていたら 二重に書かない', 宿.length && 宿.every(x => /やることの一覧$/.test(x[0])) && /もう入っていたよ/.test((await 札(p)).slice(-1)[0]), 宿); やる = [];
     // うん・直し・やめる
     返し = () => '〔予定｜散歩｜' + 日の(1) + '｜18:00｜｜〕\nこれで入れますね？'; await 話す(p, '明日18時に散歩いれて'); 空に(); await 話す(p, 'うん'); 見る('「うん」では書かず、押す所を言う（AIも手紙も呼ばない）', !宿.length && !すぐ.length && !預.length && /押すと入るよ/.test((await 泡(p)).join() + await p.evaluate(() => document.querySelector('.ch-列').innerText)), await 泡(p));
     返し = d => /前の札/.test(d.本文) ? '〔差しかえ〕\n〔予定｜散歩｜' + 日の(1) + '｜19:00｜｜〕\n19時に直しました。これで入れますね？' : '〔本体へ〕'; await 話す(p, 'やっぱり19時で');
@@ -116,7 +117,7 @@ async function 声の組() {
     空に(); await 話す(p, 'おはよう', 900); 見る('ふつうの話は 変わらない', !すぐ.some(x => x.会議) && !預.length, [すぐ.length, 預.length]);
     await 部屋へ(p, '三人'); 返し = 料理; 空に(); await 話す(p, '@愛莉 @セツナ ' + 本人の言葉, 1500); 見る('3人の部屋: 2人にあてても 札は1枚', (await 札(p)).length === 1 && すぐ.length === 1 && !預.length, [await 札(p), すぐ.length, 預.length]); await 写す(p, '4_3人の部屋');
     for (const n of ['Qwen', 'Gemma']) { await 部屋へ(p, n); const 呼 = n === 'Qwen' ? 'ゴウ' : 'スイ'; 空に(); 返し = () => '〔予定｜料理する｜' + 今日 + '｜18:00｜｜〕\nこれで入れとくか？'; await 話す(p, 本人の言葉); 見る(呼 + 'の部屋でも札・その子のAIには渡さない', /料理する/.test((await 札(p)).join()) && !客.length && すぐ.length === 1 && すぐ[0].本文.includes(呼), [await 札(p), 客.length, すぐ.length]); }
-    await 写す(p, '5_招待した子'); await p.locator('.zd-入れる:visible').click(); await p.waitForTimeout(900); 見る('招待した子の札も 押したら1回だけ入る', 宿.map(x => x[0].split('/')[1]).join() === '始め,予定を入れる', 宿); 空に(); await 話す(p, 'やあ、調子どう'); 見る('ふつうの話は その子が返す', 客.length === 1 && !すぐ.length, [客.length, すぐ.length]);
+    await 写す(p, '5_招待した子'); await p.locator('.zd-入れる:visible').click(); await p.waitForTimeout(900); 見る('招待した子の札も 押したら1回だけ入る', 書いた().join() === '始め,予定を入れる', 宿); 空に(); await 話す(p, 'やあ、調子どう'); 見る('ふつうの話は その子が返す', 客.length === 1 && !すぐ.length, [客.length, すぐ.length]);
     await 部屋へ(p, '雑談'); 空に(); await 話す(p, '@ゴウ 卵を買う をタスクに入れて', 3200); 見る('雑談で お客だけを呼んで頼んでも 宿の子が札を出す', 雑.length === 1 && /卵を買う/.test((await 札(p)).join()), [雑.length, await 札(p)]);
     見る('終わりまで まちがいなし・⚠ 配線なし', !p.誤.length && !(await 配線(p)), [p.誤, await 配線(p)]);
     // 2つの端末: 片方で押したら もう片方も押せなくなる・形

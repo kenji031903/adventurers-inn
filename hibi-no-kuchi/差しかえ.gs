@@ -280,6 +280,23 @@ function hibiAidagara_() {
   return { 間柄: 間, 表: 表 };
 }
 
+// やること を直す（12-26 けんじ「やることは入れたあとも編集できるように。押したら直接編集できる感じ」）: { id, リスト, 題?, 期日?（'YYYY-MM-DD' か '' = 期日なし） } → { 済, id, 題, 期日 }
+//   渡された所だけを直す。ほかの所（メモ・親子・済んだか）には触らない。何度届いても同じ形になる（二重に入らない）
+function hibiYarukotoNaosu_(d) {
+  try {
+    d = d && typeof d === 'object' ? d : {};
+    var id = String(d.id || ''), リスト = String(d.リスト || ''), 題も = typeof d.題 === 'string', 日も = typeof d.期日 === 'string', 並 = function (t) { return String(t || '').replace(/[\r\n]+/g, ' ').trim(); };
+    if (!id || !リスト || id.length > 200 || リスト.length > 200) return { 無: true, わけ: 'やることが分からない' };
+    var 題 = 題も ? 並(d.題).slice(0, 200) : ''; if (題も && !題) return { 無: true, わけ: '題がからっぽ' };
+    if (日も && d.期日 && !/^\d{4}-\d\d-\d\d$/.test(d.期日)) return { 無: true, わけ: '期日が読めない' }; if (!題も && !日も) return { 無: true, わけ: '直す所がない' };
+    var t = Tasks.Tasks.get(リスト, id); if (!t || t.deleted) return { 無: true, わけ: 'もう無いやること' };
+    if (題も) t.title = (題 + 並(t.title).slice(120)).slice(0, 1000); // 一覧は題を120字で切って見せている。切れて見えなかった後ろは残す
+    if (日も) { if (d.期日) t.due = d.期日 + 'T00:00:00.000Z'; else delete t.due; } // 期日を消すのは、期日の無い形で全部を置きかえる（patch では消えない）
+    var r = Tasks.Tasks.update(t, リスト, id), 今 = r && r.due ? String(r.due).slice(0, 10) : ''; if (日も && 今 !== d.期日) return { 無: true, わけ: '期日が変わらなかった' };
+    return { 済: true, id: id, 題: 並(r && r.title).slice(0, 120), 期日: 今 };
+  } catch (e) { return { 無: true, わけ: String(e && e.message || e).slice(0, 80) }; }
+}
+
 /** 書庫の小絵 { 根, 道々: ['棚/…/名.webp|版', …（24まで）], 大きさ } → { 絵: { 同じ字: 'data:image/…;base64,…' } }（12-26 けんじ「サムネイルが一部しか表示されない」「初回の読み込みも早くしたい」）
  *  読むだけ。資料室と作品箱の絵だけ。前は 書庫の一覧の小さな枠にも 元の大きな絵（1枚300KBほど）を 1枚ずつ 宿に聞いていた（遅く、見えない所の絵が先に読まれて 見えている枠が空のまま）。
  *  ここは ドライブが作る小さな絵（thumbnailLink）を、棚ごとに1回の一覧と まとめての読み（fetchAll）で返す。| の後ろ（版）は 門の写しの鍵を分けるためだけで、読まない。

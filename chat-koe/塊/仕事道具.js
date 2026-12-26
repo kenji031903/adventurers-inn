@@ -27,7 +27,7 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v22', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵', '掲示板'], 席: 'ページ', 聞く: ['メモに足す'], 出す: ['前のメモを聞く'] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v23', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵', '掲示板'], 席: 'ページ', 聞く: ['メモに足す', '暦に入った'], 出す: ['前のメモを聞く'] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
   // 版6（12-19 ケンジ「タスクは下に表示してくれたんだね。使い易いからそのまま。タブも消してカレンダーに統合」「ホワイトボードは出ないまま」）:
   //   札（タブ）はやめて、1枚に カレンダー → その下に やること。📝 ボードは カレンダーの頭の 📝 から開く（ボードの下の帯の 📅 で戻る）
@@ -48,6 +48,8 @@
     読み['📅 予定'].面.hidden = ボードを見る; 読み['✅ やること'].面.hidden = ボードを見る; 読み['📝 ボード'].面.hidden = !ボードを見る;
     if (ボードを見る) 読ませる('📝 ボード'); else { 読ませる('📅 予定'); 読ませる('✅ やること'); }
   }
+  // ほかの塊が カレンダー・やることに書いた（合図 暦に入った）。まだ一度も開いていない面は、開いた時に読むので何もしない
+  道具.掲示板.聞く(道具.合図.暦に入った, function (d) { (d && Array.isArray(d.品) ? d.品 : []).forEach(function (x) { var n = x && x.種 === '予定' ? '📅 予定' : x && x.種 === 'やること' ? '✅ やること' : ''; if (n && 読んだ[n]) 読み[n].読.入った(x); }); });
   // 版14（12-22 ケンジ「ボイスメモは分離させようかな。別でマスコットメニューに出して」）: ボード（パソコンのボイスメモと同じドキュメント）を
   //   メニューの1つの品としても出す。押すと仕事道具をボードの面で開く（カレンダーの頭の 📝 からも今までどおり）。書いた分はそのまま
   道具.席.メニュー({ 名前: 'ボード', 見出し: 'ボイスメモのボード', 絵: '📝', 押す: function () { ボードを見る = true; 道具.画面.ページを見せる('仕事道具'); 面を見せる(true); } });
@@ -72,23 +74,19 @@
     var 控え = し.読む('やること', null), 一覧 = (控え && Array.isArray(控え.や)) ? 控え.や : null;
     var 済々 = し.読む('済んだやること', []); if (!Array.isArray(済々)) 済々 = [];
     var 中々 = {}; // id → '足し中' | '済ませ中'
-    var 読み中 = false, わけ = '';
-    function 書いておく() { if (一覧) し.書く('やること', { や: 一覧.filter(function (t) { return !中々[t.id]; }), 時: Date.now() }); し.書く('済んだやること', 済々.slice(0, 20)); }
+    var 読み中 = null, わけ = '';
+    var 編 = null, 描き待ち = false, 触った = {}, いつもの = '@default'; // 編 = 書き直している行。触った = id → この端末で足した・直した時（それより前に聞き始めた一覧で 上書きしない）。いつもの = 宿から足した物が入るリスト（足した返事にはリストの id が無い）
+    function 書いておく() { if (一覧) し.書く('やること', { や: 一覧.filter(function (t) { return 中々[t.id] !== '足し中'; }), 時: Date.now() }); し.書く('済んだやること', 済々.slice(0, 20)); }
     function 日の字(s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? (+m[2]) + '/' + (+m[3]) : ''; }
     function 過ぎたか(s) { var m = /^(\d{4}-\d\d-\d\d)/.exec(String(s || '')); if (!m) return false; var d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); return m[1] < d; }
     function 描く() {
-      列.innerHTML = ''; 済列.innerHTML = '';
       var 並 = 一覧 || [];
       やの頭を描く(一覧 ? 並.length : null);
+      if (編) { 描き待ち = true; return; } // 書き直している間は 行を作り直さない（打っている字とカーソルが消えるため）。終わったら描く
+      描き待ち = false; 列.innerHTML = ''; 済列.innerHTML = '';
       var 字 = わけ ? (一覧 ? '新しい分を読めなかったよ（' + わけ + '）。前の分を出しているよ' : '読めなかったよ（' + わけ + '）。🔄 でもう一度') : 読み中 && !一覧 ? '読んでいるよ…' : !並.length ? 'やることはないよ🌸' : '';
       様.textContent = 字;
-      並.forEach(function (t) {
-        var r = 要('div', 'sd-行', 列); if (中々[t.id]) r.setAttribute('data-中', 中々[t.id]);
-        var b = 要('button', 'sd-箱', r, '');  b.type = 'button'; b.setAttribute('aria-label', '完了にする: ' + t.題);
-        b.onclick = function () { 済ませる(t); };
-        要('span', 'sd-行の題', r, t.題);
-        var 日 = 日の字(t.期日); if (日) { var e = 要('span', 'sd-行の日', r, 日); if (過ぎたか(t.期日)) e.setAttribute('data-過ぎ', '1'); }
-      });
+      並.forEach(function (t) { 列.appendChild(行を作る(t)); });
       済見.hidden = !済々.length;
       済々.slice(0, 20).forEach(function (t) {
         var r = 要('div', 'sd-行', 済列); r.setAttribute('data-済', '1'); if (t.中) r.setAttribute('data-中', '済ませ中');
@@ -97,18 +95,71 @@
         要('span', 'sd-行の題', r, t.題);
       });
     }
+    // 版23（12-26 けんじ「やることは入れたあとも編集できるように。押したら直接編集できる感じ」）: 題か期日を押すと、その行がそのまま書く欄になる。決めるのは 決める・完了キー・ほかの所を押した時。Esc で元のまま
+    function 行を作る(t) {
+      var r = 要('div', 'sd-行'); if (中々[t.id]) r.setAttribute('data-中', 中々[t.id]);
+      var b = 要('button', 'sd-箱', r, ''); b.type = 'button'; b.setAttribute('aria-label', '完了にする: ' + t.題);
+      b.onclick = function () { if (編) 編を終える(true); 済ませる(t); };
+      if (編 && 編.t === t) return r;
+      var 題 = 要('span', 'sd-行の題', r, t.題); 題.setAttribute('role', 'button'); 題.tabIndex = 0; 題.setAttribute('aria-label', '書き直す: ' + t.題);
+      題.onclick = function () { 編める(t, r, false); }; 題.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); 編める(t, r, false); } };
+      var 日 = 日の字(t.期日); if (日) { var e = 要('span', 'sd-行の日', r, 日); if (過ぎたか(t.期日)) e.setAttribute('data-過ぎ', '1'); e.onclick = function () { 編める(t, r, true); }; }
+      return r;
+    }
+    function 編める(t, 前の行, 日から) {
+      if (編) 編を終える(true); if (中々[t.id] === '済ませ中' || (一覧 || []).indexOf(t) < 0) return;
+      編 = { t: t }; var r = 編.行 = 行を作る(t); r.setAttribute('data-編', '1');
+      var 字 = 編.字 = 要('textarea', 'sd-行の欄', r); 字.rows = 1; 字.maxLength = 200; 字.value = t.題; 字.enterKeyHint = 'done'; 字.setAttribute('aria-label', 'やることを書き直す');
+      var 日 = 編.日 = 要('input', 'sd-行の期日', r); 日.type = 'date'; 日.value = t.期日 || ''; 日.setAttribute('aria-label', '期日（なくてもいい）');
+      var 決 = 要('button', 'sd-行の決', r, '決める'); 決.type = 'button'; 決.onclick = function () { 編を終える(true); };
+      function 高さ() { 字.style.height = 'auto'; 字.style.height = 字.scrollHeight + 'px'; }
+      字.oninput = 高さ;
+      r.addEventListener('keydown', function (e) { if (e.isComposing) return; if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); 編を終える(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); 編を終える(false); } });
+      r.addEventListener('focusout', function () { setTimeout(function () { var a = document.activeElement; if (編 && 編.行 === r && document.hasFocus() && !r.contains(a) && !(a && a.closest && a.closest('.dm-玉'))) 編を終える(true); }, 120); }); // 日にちの紙を開いた時・よそのアプリへ行った時・🎤 を押した時は 書きかけのまま
+      前の行.replaceWith(r); 高さ();
+      if (日から) { 日.focus(); try { 日.showPicker(); } catch (e) { } } else { 字.focus(); 字.setSelectionRange(字.value.length, 字.value.length); }
+    }
+    function 編を終える(残す) {
+      var e = 編; if (!e) return; 編 = null;
+      var t = e.t, 題 = e.字.value.replace(/\s*\n+\s*/g, ' ').trim().slice(0, 200), 日 = e.日.validity && e.日.validity.badInput ? t.期日 || '' : /^\d{4}-\d\d-\d\d$/.test(e.日.value) ? e.日.value : '';
+      if (残す && 題 && (題 !== t.題 || 日 !== (t.期日 || ''))) 直す(t, 題, 日);
+      if (e.行.isConnected) e.行.replaceWith(行を作る(t)); // ここの1行だけ替える。ほかの行を今作り直すと、いま押している所が消える
+      if (描き待ち) setTimeout(function () { if (描き待ち) 描く(); }, 400);
+    }
+    function 直す(t, 題, 日) {
+      var 元 = { 題: t.題, 期日: t.期日 || '' }, 前 = t.待ち, d = {}; if (題 !== 元.題) d.題 = 題; if (日 !== 元.期日) d.期日 = 日;
+      t.題 = 題; t.期日 = 日; 中々[t.id] = 中々[t.id] || '直し中';
+      var p = (前 || Promise.resolve()).then(function () {
+        中々[t.id] = '直し中'; d.id = t.id; d.リスト = t.リスト || いつもの; return 道具.口.呼ぶ(道.やることを直す, d, { ms: 30000 });
+      }).then(function (r) {
+        if (r && r.道がない) throw { わけ: '宿の受け口がまだ古いよ。新しくなったら直せるよ' };
+        if (!r || r.無 || !r.済) throw r || {};
+      }).catch(function (e) {
+        if (t.題 === 題) t.題 = 元.題; if (t.期日 === 日) t.期日 = 元.期日;
+        道具.知らせ.出す('直せなかったよ（' + わけを(e) + '）。元に戻したよ');
+      }).then(function () { if (t.待ち === p) { delete 中々[t.id]; t.待ち = null; } 触った[t.id] = Date.now(); 書いておく(); 描く(); return t; });
+      t.待ち = p;
+    }
+    document.addEventListener('visibilitychange', function () { if (document.hidden && 編) 編を終える(true); });
+    // ほかの塊が書いた分（チャットの「✓ 入れたよ」・お土産）を、読み直しを待たずに出す
+    function 入った(x) {
+      var 待ち = 読み中 || Promise.resolve();
+      if (x.id && 一覧 && !一覧.some(function (t) { return t.id === String(x.id); })) { 一覧 = [{ id: String(x.id), 題: String(x.題).slice(0, 200), リスト: '', 期日: x.日 || '' }].concat(一覧); 触った[x.id] = Date.now(); 書いておく(); 描く(); }
+      else 待ち.then(function () { return 読む(); });
+    }
     function わけを(e) { return String(e && (e.わけ || e.message) || e || '').slice(0, 60) || '返事が空'; }
     function 読む() {
-      if (読み中) return Promise.resolve(); 読み中 = true; わけ = ''; 描く();
-      return 道具.口.呼ぶ(道.やることの一覧, {}, { ms: 30000 }).then(function (r) {
+      if (読み中) return 読み中; わけ = ''; var 始 = Date.now();
+      読み中 = 道具.口.呼ぶ(道.やることの一覧, {}, { ms: 30000 }).then(function (r) {
         if (!r || r.無 || !Array.isArray(r.やること)) throw r || {};
         var 来た = r.やること.filter(function (t) { return t && t.id && t.題; }).map(function (t) { return { id: String(t.id), 題: String(t.題).slice(0, 200), リスト: t.リスト || '', 期日: t.期日 || t.期限 || '' }; });
         var 済の鍵 = {}; 済々.forEach(function (t) { 済の鍵[t.id] = 1; });
-        // まだ裏で動いている足すはそのまま残す。完了に移したものは、サーバーがまだ残していても出さない
-        var 足し中 = (一覧 || []).filter(function (t) { return 中々[t.id] === '足し中'; });
-        一覧 = 足し中.concat(来た.filter(function (t) { return !済の鍵[t.id]; }));
+        // まだ裏で動いている物・聞いている間に足した物と直した物は、手元の分をそのまま残す。完了に移したものは、サーバーがまだ残していても出さない
+        var 手元 = {}, 来たid = {}; (一覧 || []).forEach(function (t) { if (中々[t.id] || (触った[t.id] || 0) >= 始 || (編 && 編.t === t)) 手元[t.id] = t; }); 来た.forEach(function (t) { 来たid[t.id] = 1; });
+        一覧 = (一覧 || []).filter(function (t) { return 手元[t.id] && !来たid[t.id]; }).concat(来た.filter(function (t) { return !済の鍵[t.id]; }).map(function (t) { var h = 手元[t.id]; if (h && !h.リスト) h.リスト = t.リスト; return h || t; }));
         書いておく();
-      }).catch(function (e) { わけ = わけを(e); }).then(function () { 読み中 = false; 描く(); });
+      }).catch(function (e) { わけ = わけを(e); }).then(function () { 読み中 = null; 描く(); });
+      描く(); return 読み中;
     }
     function 済ませる(t) {
       if (中々[t.id] === '済ませ中') return;
@@ -118,7 +169,7 @@
       var 済 = { id: t.id, 題: t.題, リスト: t.リスト, 期日: t.期日 || '', 時: Date.now(), 中: true };
       済々.unshift(済); 描く();
       (足し待ち || Promise.resolve(t)).then(function () {
-        return 道具.口.呼ぶ(道.やることを済ませる, { id: t.id, リスト: t.リスト }, { ms: 30000 });
+        return 道具.口.呼ぶ(道.やることを済ませる, { id: t.id, リスト: t.リスト || いつもの }, { ms: 30000 });
       }).then(function (r) {
         if (!r || r.無 || !r.済) throw r || {};
         delete 済.中; delete 中々[t.id]; 書いておく(); 描く();
@@ -147,8 +198,8 @@
         if (!r || r.無) throw r || {};
         var 本 = r.id || (r.やること && r.やること.id), 仮 = t.id;
         delete 中々[仮];
-        if (本) { t.id = String(本); if (r.リスト || (r.やること && r.やること.リスト)) t.リスト = r.リスト || r.やること.リスト; }
-        書いておく(); 描く();
+        if (本) { t.id = String(本); if (r.リスト || (r.やること && r.やること.リスト)) t.リスト = r.リスト || r.やること.リスト; 触った[t.id] = Date.now(); }
+        t.待ち = null; 書いておく(); 描く();
         if (!本) setTimeout(function () { 読む(); }, 2500); // 返事に id がない時だけ、1回だけ読み直して本当の id をもらう
         return t;
       }).catch(function (e) {
@@ -162,7 +213,7 @@
     }
     var 帯2 = 部.帯(や); 部.ボタン(帯2, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { 読む(); } });
     描く();
-    return { 読む: 読む };
+    return { 読む: 読む, 入った: 入った };
   }
 
 
@@ -634,6 +685,14 @@
       return Promise.all(Object.keys(ms).map(function (m) { 新しい[m] = 0; return 読む(m, true); }));
     }
 
+    // 版23（12-26 けんじ「予定はいらないっぽい」→「数分待つみたい」）: チャットの札から入れた予定が、開いているカレンダーに最大5分出なかった（同じ月は5分は読み直さないため）。入ったと聞いたら すぐ出して、その月だけ読み直す
+    function 入った(x) {
+      var m = String(x.日 || '').slice(0, 7), c = 暦.filter(function (z) { return z.id === x.暦; })[0]; if (!m || (!月々[m] && m !== 選.slice(0, 7))) return; // まだ開いていない月は、めくった時に読む
+      var y = x.あった || !c ? null : { 題: x.題, 時: x.始め || '', 終: x.終わり || '', 終日: !x.始め, 場: x.場所 || '', 並: 0, id: '', 始ms: 0, 暦: x.暦, 色: 色(c.色), 日: x.日, 中: true };
+      if (y) { 仮足し.push(y); 描く(0); }
+      (読み中[m] || Promise.resolve()).then(function () { return 読み直す([x.日]); }).then(function () { if (y) { 仮足し = 仮足し.filter(function (z) { return z !== y; }); 描く(0); } }); // 今聞いている分は 入れる前の中身かもしれないので、終わってから聞き直す
+    }
+
     // ---- 小さな暦（見出しを押す・複数日を選ぶ の両方がこれを使う＝横）
     //   o: {月, 選んだ(日→bool), 押す(日), 月を押す?(月), 年も?}
     function 小さな暦(親, o) {
@@ -965,7 +1024,7 @@
     }
     setInterval(function () { if (!面.hidden && 型 !== '月' && !持ち && 紙.hidden) { var 線 = 盤.querySelector('.sd-暦の今'); if (線) 今の線(線); } }, 60000);
     描く(0);
-    return { 読む: function () { 読む(); } };
+    return { 読む: function () { 読む(); }, 入った: 入った };
   }
 
   // ---- 📝 ボード（本館の ホワイトボード と同じ: 書いたら1.5秒で Google ドキュメントへ。ほかで書いたら5秒で入る）
