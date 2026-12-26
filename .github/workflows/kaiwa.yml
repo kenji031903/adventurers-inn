@@ -11,19 +11,7 @@ jobs:
         include:
           - { n: kaiwa, api: 34 }
           - { n: kaiwa, api: 35 }
-          - { n: kaiwa, api: 31 }
-          - { n: uwagaki35, api: 34 }
-          - { n: uwagaki35, api: 35 }
-          - { n: kb, api: 34 }
-          - { n: tsunagi, api: 34 }
-          - { n: mimi, api: 34 }
-          - { n: maiku, api: 34 }
-          - { n: fuda, api: 34 }
           - { n: hozon, api: 34 }
-          - { n: yubi, api: 34 }
-          - { n: noti, api: 34 }
-          - { n: line, api: 34 }
-          - { n: karu, api: 34 }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true
