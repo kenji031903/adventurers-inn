@@ -1928,7 +1928,9 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .sd-暦[data-下] .sd-暦の選び{top:auto;bottom:96px}
 .sd-暦[data-下] .sd-暦の紙{top:4px}
 .部-中.sd-一枚 .sd-暦[data-下] .sd-暦の紙{max-height:calc(100% - 8px)}
-@media (max-width:359px){.sd-暦[data-下] .sd-暦の見出しの年{display:none}.sd-暦[data-下] .sd-暦の今日{padding:0 7px}}
+/* 仕事道具 v22（12-26 けんじ「パソコンのカレンダーもスマホと同じ形に」）: [data-下] はどの画面でも付く。細さは この面の幅で（塊が data-細い・data-とても細い を付ける） */
+.sd-暦[data-細い] .sd-暦の見出しの年{display:none}.sd-暦[data-細い] .sd-暦の今日{padding:0 7px}
+.sd-暦[data-とても細い] .sd-暦の頭{flex-wrap:wrap;row-gap:2px}
 .sd-暦の全文{margin:2px 0 10px;padding:10px 12px;border-radius:10px;background:#0000000b}
 .sd-暦の全文の題{font-weight:700;font-size:15px;line-height:1.35;overflow-wrap:anywhere;margin-bottom:4px}
 .sd-暦の全文の行{font-size:13px;line-height:1.5;opacity:.88;overflow-wrap:anywhere}

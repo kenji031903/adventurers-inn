@@ -1,3 +1,4 @@
+// 仕事道具 版22（12-26 けんじ「パソコンの宿のカレンダーとかもスマホと同じ形にしてほしい」）: 版21 の下の形を、パソコン（マウス・広い画面・細くした窓）でも同じに。上の形はなくした
 // 仕事道具 版21（12-25 けんじ「カレンダーの上のやつ全部下に。スマホだと下の方が触りやすい」「📝 と ＋ は、表示・非表示のボタンと同じ列に」）:
 //   指で使う狭い画面（幅640px まで・pointer:coarse）では、頭の帯を盤の下へ。下の1段目 = 📝 ＋（動かない）＋ 見るカレンダーの札（横に流れる）、2段目 = ‹ 年月 ▾ › 今日 日/3日/週/月（1列・折り返さない）。
 //   空いた分は盤が上へ広がる。「年月 ▾」の小さな暦は上へ開く。予定の紙は上のはしから。パソコン（マウス・広い画面）は今までどおり上。部品は同じ物を置き場だけ動かす（作り直さない）
@@ -26,7 +27,7 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v21', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵', '掲示板'], 席: 'ページ', 聞く: ['メモに足す'], 出す: ['前のメモを聞く'] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v22', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵', '掲示板'], 席: 'ページ', 聞く: ['メモに足す'], 出す: ['前のメモを聞く'] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
   // 版6（12-19 ケンジ「タスクは下に表示してくれたんだね。使い易いからそのまま。タブも消してカレンダーに統合」「ホワイトボードは出ないまま」）:
   //   札（タブ）はやめて、1枚に カレンダー → その下に やること。📝 ボードは カレンダーの頭の 📝 から開く（ボードの下の帯の 📅 で戻る）
@@ -258,17 +259,12 @@
     var 選び = 要('div', 'sd-暦の選び', 面); 選び.hidden = true; 選び.setAttribute('data-払いなし', '');
     var 紙 = 要('div', 'sd-暦の紙', 面); 紙.hidden = true; 紙.setAttribute('data-払いなし', '');
     見出し.onclick = function () { if (選び.hidden) 選びを開く(); else 選び.hidden = true; };
-    // 版21: 置き場を決める（指で使う狭い画面 = 下。ほかは上）。画面の向きや幅が変わったら置き直す
-    var 指の狭い = window.matchMedia ? window.matchMedia('(max-width:640px) and (pointer:coarse)') : null;
-    function 置き場を決める() {
-      var 下 = !!(指の狭い && 指の狭い.matches);
-      if (面.hasAttribute('data-下') === 下 && 頭.parentNode === 面 && (下 ? 道具帯.parentNode === 下一 : 道具帯.parentNode === 頭)) return;
-      面.toggleAttribute('data-下', 下); 選び.hidden = true;
-      if (下) { 下一.insertBefore(道具帯, 切り); 面.insertBefore(頭, 選び); }
-      else { 頭.appendChild(道具帯); 面.insertBefore(頭, 様); }
-    }
-    置き場を決める();
-    if (指の狭い) { if (指の狭い.addEventListener) 指の狭い.addEventListener('change', 置き場を決める); else if (指の狭い.addListener) 指の狭い.addListener(置き場を決める); }
+    // 版22（12-26 けんじ「パソコンの宿のカレンダーとかもスマホと同じ形にしてほしい」）: どの画面でも 頭の帯は盤の下（版21 は指で使う狭い画面だけだった）。
+    //   2段目が1列に入るかは 画面の幅でなく この面の幅で見る（パソコンは窓を細くできる）: 344px より細い = 年を隠す、290px より細い = 折り返してよい
+    面.setAttribute('data-下', ''); 下一.insertBefore(道具帯, 切り); 面.insertBefore(頭, 選び);
+    function 幅を見る() { var w = 面.clientWidth; if (!w) return; 面.toggleAttribute('data-細い', w < 344); 面.toggleAttribute('data-とても細い', w < 290); }
+    if (window.ResizeObserver) new ResizeObserver(幅を見る).observe(面); else window.addEventListener('resize', 幅を見る);
+    幅を見る();
 
     function 並ぶ日() {
       if (型 === '日') return [選];
@@ -675,9 +671,8 @@
     }
     function 選びを開く() {
       選び.hidden = false; 選び.textContent = '';
-      // 版21: 頭が下にある時は、頭のすぐ上から 上へ開く（画面の外へ出ない。高さは 頭より上の空きまで）
-      if (面.hasAttribute('data-下')) { 選び.style.bottom = Math.max(0, 面.clientHeight - 頭.offsetTop) + 'px'; 選び.style.maxHeight = Math.max(160, 頭.offsetTop - 4) + 'px'; }
-      else { 選び.style.bottom = ''; 選び.style.maxHeight = ''; }
+      // 版21: 頭は下にあるので、頭のすぐ上から 上へ開く（画面の外へ出ない。高さは 頭より上の空きまで・620px まで）
+      選び.style.bottom = Math.max(0, 面.clientHeight - 頭.offsetTop) + 'px'; 選び.style.maxHeight = Math.max(160, Math.min(620, 頭.offsetTop - 4)) + 'px';
       小さな暦(選び, { 月: 選.slice(0, 7), 年も: true, 選んだ: function (k) { return k === 選; },
         月を押す: function (m) { 選 = m === 今日().slice(0, 7) ? 今日() : m + '-01'; 描く(0); },
         押す: function (k) { 選 = k; 選び.hidden = true; 下ろした = false; 描く(0); } });
