@@ -75,7 +75,7 @@ const 話 = [
     await 札('あいさつ.wav').click(); await p.waitForTimeout(1500); let k = await 書庫(); 見る(N + '声の紙が開いて、鳴らせる', k.見 && /あいさつ/.test(k.題) && await p.evaluate(() => !!document.querySelector('.sk-音')), k); await 話へ();
     await 札('手順').click(); await p.waitForTimeout(1500); k = await 書庫(); 見る(N + '紙（.md の無いリンク）が開く', k.見 && k.題 === '手順' && /はじめの段/.test(k.字), k); await 話へ();
     // 行き止まりにしない
-    await 札('無い絵').click(); await p.waitForTimeout(1500); m = await 幕(); 見る(N + '開けない絵: わけと、次の手（もう一度・棚・ドライブ）', !!m && /開けなかった/.test(m.字) && ['もう一度', '棚を見る', 'ドライブで'].every(t => m.ボ.some(x => x.includes(t))) && !m.外, m || await 書庫()); await 写す('5開けない絵');
+    await 札('無い絵').click(); await p.waitForTimeout(1500); m = await 幕(); 見る(N + '開けない絵: わけ（新しい返事なら「まだ届いていない」。12-27 から）と、次の手（もう一度・棚・ドライブ）', !!m && /開けなかった|まだ届いていない/.test(m.字) && ['もう一度', '棚を見る', 'ドライブで'].every(t => m.ボ.some(x => x.includes(t))) && !m.外, m || await 書庫()); await 写す('5開けない絵');
     if (m) { await 幕を押す('棚を見る'); k = await 書庫(); 見る(N + '棚を見る で、その棚が開いたままになる', k.見 && !(await 幕()) && /絵の棚/.test(k.字), k); await 話へ(); await 札('無い絵').click(); await p.waitForTimeout(1500); 門.無い絵 = false; await 幕を押す('もう一度'); const n = await 幕(); 見る(N + 'もう一度 は、宿に新しく聞き直して開く', n && n.絵 && /無い絵\.png#新$/.test(門.絵[門.絵.length - 1]), [n, 門.絵.slice(-2)]); await 閉じる(); } await 話へ();
     await 札('無い紙').click(); await p.waitForTimeout(1500); k = await 書庫(); 見る(N + '開けない紙: わけと、次の手（名前で探す・ドライブ）', k.見 && /読めなかった/.test(k.字) && /名前で探す/.test(k.字) && /ドライブで/.test(k.字), k); await 写す('6開けない紙'); await 話へ();
     await 札('正装_候補2', 1).click(); await p.waitForTimeout(3000); m = await 幕(); 見る(N + '名前だけの絵も、ありそうな棚から見つけて開く', !!m && m.絵, m || await 書庫()); if (m) await 閉じる(); await 話へ();
