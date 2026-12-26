@@ -83,7 +83,7 @@
     else if (帯の時計) { clearInterval(帯の時計); 帯の時計 = null; }
   }
   // 版22（12-26「チャット画面を閉じた時でも会話は続くように」）: 小窓を閉じると帯も見えなくなるので、続いていることと止め方を マスコットの吹き出しで言う
-  function 閉じたら言う() { setTimeout(function () { try { if (開いた && !場が見える && 道具.口.閉じ中か()) 道具.小窓.吹き出し(名(), '📞 話し中だよ。このまま話してね。やめる時は 灯 → ■'); } catch (e) { } }, 1300); }
+  function 閉じたら言う() { setTimeout(function () { try { if (開いた && !場が見える && 道具.口.閉じ中か()) 道具.小窓.吹き出し(名(), '📞 話し中だよ。このまま話してね。やめる時は ランタン → ■'); } catch (e) { } }, 1300); }
   function 場を見張る(場) {
     if (見張り) { 見張り.disconnect(); 見張り = null; } 場が見える = true;
     try { if (window.IntersectionObserver && 場) { 見張り = new IntersectionObserver(function (並) { var 前 = 場が見える; 場が見える = 並.some(function (x) { return x.isIntersecting; }); 帯を描く(); if (前 && !場が見える) 閉じたら言う(); }); 見張り.observe(場); } } catch (e) { }
