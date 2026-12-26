@@ -1,0 +1,38 @@
+// 矢印と戻るの試し（12-27「左矢印を押し続けると最後にランタンにカーソルが合わさって、キーボードが下がっちゃう」「チャットから戻ろうとしたら カレンダーが開いた」）
+//   NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/矢印と戻るの試し.js   ／ R=<別の置き場> で前の版とくらべられる
+//   スマホのブラウザは 矢印でボタンへ移る（空間ナビ）。ヘッドレスでは --enable-spatial-navigation で同じになる。本物の宿・鍵・AI には触らない
+const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright'), 待 = ms => new Promise(f => setTimeout(f, ms));
+const 根 = process.env.R || path.join(__dirname, '../..'), 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.webm': 'video/webm', '.mp4': 'video/mp4' };
+let だめ = 0; const 見る = (文, ok, 他) => { if (!ok) だめ++; console.log((ok ? '✅ ' : '❌ ') + 文 + (ok || 他 === undefined ? '' : '  ' + JSON.stringify(他))); };
+(async () => {
+  const s = http.createServer((q, r) => { let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', 型[path.extname(f)] || 'application/octet-stream');
+    if (f.endsWith('裏の掲示板.js')) return r.end(fs.readFileSync(f, 'utf8').replace('}, function (道具) {', '}, function (道具) { window.__画 = 道具.画面;')); fs.createReadStream(f).pipe(r); }); await new Promise(r => s.listen(0, r));
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox', '--enable-spatial-navigation'] });
+  const 開く = async (w, h) => { const 指 = w < 700, c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: 指, isMobile: 指, serviceWorkers: 'block' }), p = await c.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200)));
+    await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); await p.waitForFunction(() => window.__画 && document.querySelector('.土台-灯'), null, { timeout: 40000 }); await 待(2500);
+    p.開 = () => p.evaluate(() => document.documentElement.hasAttribute('data-話す')); p.部屋か = () => p.evaluate(() => [...document.querySelectorAll('.ch-頭の戻る')].some(e => e.offsetParent)); p.窓 = () => p.evaluate(() => [...document.querySelectorAll('.土台-ページ[data-窓]')].filter(e => !e.hidden && e.querySelector('.wk-閉')).map(e => e.getAttribute('data-ページ')).join());
+    p.的 = () => p.evaluate(() => { const a = document.activeElement; return a === document.body ? '無' : a.className.toString().slice(0, 20) || a.id || a.tagName; });
+    p.所 = 級 => p.evaluate(級 => { const e = [...document.querySelectorAll(級)].find(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden"); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, 級); p.字の所 = 字 => p.evaluate(字 => { const e = [...document.querySelectorAll('.ch-duet *')].find(e => e.offsetParent && !e.children.length && e.textContent.trim() === 字), r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, 字);
+    p.押す = q => 指 ? p.touchscreen.tap(...q) : p.mouse.click(...q); if (!(await p.開())) { await p.押す(await p.所('.土台-灯')); await 待(900); }
+    p.部屋へ = async () => { const m = await p.所('.ch-頭の戻る'); if (m) { await p.押す(m); await 待(1000); } await p.押す(await p.字の所('奈央')); await 待(1000); }; await p.部屋へ(); return p; };
+  const 矢 = async (名, w, h) => { const p = await 開く(w, h), 欄 = p.locator('.nyu-欄:visible').first(), 続 = async (k, 数) => { for (let i = 0; i < 数; i++) await p.keyboard.press(k); };
+    await 欄.fill('一行目の字だよ\n二行目の字'); await 欄.focus();
+    for (const [k, 端] of [['ArrowLeft', 0], ['ArrowRight', 13], ['ArrowUp', 0], ['ArrowDown', 13]]) { await 続(k, 22); const v = [await p.的(), await 欄.evaluate(e => e.selectionStart)]; 見る(名 + ' ' + k + ' を押し続けても カーソルは欄の' + (端 ? '終わり' : '頭') + 'に残る', /nyu-欄/.test(v[0]) && v[1] === 端, v); await 欄.focus(); }
+    await 続('ArrowLeft', 3); 見る(名 + ' ← は ふつうに1字ずつ動く', await 欄.evaluate(e => e.selectionStart) === 10); await 続('ArrowUp', 1); const 上 = await 欄.evaluate(e => e.selectionStart); 見る(名 + ' ↑ は 上の行へ動く', 上 > 0 && 上 < 8, 上);
+    await p.keyboard.press('Control+A'); await 続('ArrowLeft', 1); 見る(名 + ' 全部選んで ← は 頭へ', JSON.stringify(await 欄.evaluate(e => [e.selectionStart, e.selectionEnd])) === '[0,0]' && /nyu-欄/.test(await p.的())); await p.keyboard.press('Shift+ArrowRight'); await p.keyboard.press('Shift+ArrowRight'); 見る(名 + ' Shift+→ で字を選べる', await 欄.evaluate(e => e.selectionEnd - e.selectionStart) === 2);
+    // ほかの形の欄（どの塊の欄も同じ守り）
+    await p.evaluate(() => { const d = document.createElement('div'); d.id = '試し欄'; d.style.cssText = 'position:fixed;left:60px;top:200px;z-index:99999;background:#fff'; d.innerHTML = '<input id="一" value="あいう"><input id="数" type="number" value="5"><div id="紙" contenteditable="true" style="width:200px">ひと<b>ふた</b>みっつ</div><div id="影"></div>'; document.body.appendChild(d); d.querySelector('#影').attachShadow({ mode: 'open' }).innerHTML = '<textarea>かげの字</textarea>'; });
+    await p.locator('#一').focus(); await 続('ArrowLeft', 8); await 続('ArrowRight', 8); await 続('ArrowUp', 3); await 続('ArrowDown', 3); 見る(名 + ' 1行の欄も 出ない', await p.的() === '一', await p.的());
+    await p.locator('#数').focus(); await 続('ArrowUp', 1); 見る(名 + ' 数の欄の ↑ は 今までどおり数が増える', await p.locator('#数').inputValue() === '6');
+    await p.locator('#紙').focus(); await 続('ArrowRight', 3); const 中 = await p.evaluate(() => { const s = getSelection(), r = document.createRange(); r.selectNodeContents(document.getElementById('紙')); r.setEnd(s.focusNode, s.focusOffset); return r.toString().length; }); await 続('ArrowRight', 12); const 終 = await p.的(); await 続('ArrowLeft', 20); 見る(名 + ' 紙（その場で書く所）も 中は動いて 出ない', 中 === 3 && 終 === '紙' && await p.的() === '紙', [中, 終, await p.的()]);
+    await p.locator('#影 textarea').focus(); await 続('ArrowLeft', 9); 見る(名 + ' 影の箱の中の欄も 出ない', await p.的() === '影', await p.的()); await p.evaluate(() => document.getElementById('試し欄').remove());
+    // ランタンはカーソルを受けない
+    if (w > 700) { await p.押す(await p.所('.土台-灯')); await 待(800); 見る(名 + ' ランタンで閉じる', !(await p.開())); await p.押す(await p.所('.土台-灯')); await 待(800); 見る(名 + ' ランタンで開く・カーソルは残らない', await p.開() && await p.的() === '無', await p.的()); await p.keyboard.press('Control+A'); await p.keyboard.press('Control+C'); await p.keyboard.press('Space'); await p.keyboard.press('Enter'); await 待(500); 見る(名 + ' そのまま 全選択・写す・空白・Enter を押しても 閉じない', await p.開()); }
+    見る(名 + ' あやまりなし', !p.誤.length, p.誤); await p.context().close(); };
+  const 戻 = async () => { const p = await 開く(412, 915), m = await p.所('.ch-頭の戻る'); await p.押す(m); await 待(150); const 下 = await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('.土台-左の品'), m); 見る('スマホ ‹ の所に 左のメニューの品が来る形になっている（この試しが意味を持つ）', 下);
+    await p.押す(m); await 待(1200); 見る('スマホ ‹ を続けて2回押しても 左のメニューの品は開かない', await p.開() && !(await p.窓()), [await p.開(), await p.窓()]);
+    await p.押す(m); await 待(1300); 見る('スマホ 少しおいて押したら いつもどおり開く', !!(await p.窓()), await p.窓()); await p.押す(await p.所('.wk-戻る')); await 待(1200); 見る('スマホ その窓の ‹ → チャットへもどる', await p.開() && !(await p.窓()));
+    await p.部屋へ(); await p.押す(await p.所('.ch-頭の戻る')); await 待(200); await p.押す(await p.字の所('ミスト')); await 待(900); 見る('スマホ ‹ のすぐあと ほかの所（話の一覧）は すぐ押せる', await p.部屋か()); 見る('スマホ 戻る あやまりなし', !p.誤.length, p.誤); await p.context().close(); };
+  await Promise.all([矢('スマホ', 412, 915), 矢('パソコン', 1440, 860), 戻()].map(x => x.catch(e => 見る('止まった ' + String(e).slice(0, 300), false))));
+  console.log(だめ ? '❌ ' + だめ + 'つ だめ' : '✅ 全部通った'); await b.close(); s.close(); process.exit(だめ ? 1 : 0);
+})();
