@@ -254,6 +254,43 @@ function hibiHenjiNoE_(d) {
   return { 鍵: k, 型: { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }[形], b64: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 
+/** 書庫の小絵 { 根, 道々: ['棚/…/名.webp|版', …（24まで）], 大きさ } → { 絵: { 同じ字: 'data:image/…;base64,…' } }（12-26 けんじ「サムネイルが一部しか表示されない」「初回の読み込みも早くしたい」）
+ *  読むだけ。資料室と作品箱の絵だけ。前は 書庫の一覧の小さな枠にも 元の大きな絵（1枚300KBほど）を 1枚ずつ 宿に聞いていた（遅く、見えない所の絵が先に読まれて 見えている枠が空のまま）。
+ *  ここは ドライブが作る小さな絵（thumbnailLink）を、棚ごとに1回の一覧と まとめての読み（fetchAll）で返す。| の後ろ（版）は 門の写しの鍵を分けるためだけで、読まない。
+ *  小さな絵が無い物・読めなかった物は入れない（画面は 前の道 木の絵 で1枚ずつ読む）。出さない棚・ずるい名前は 根幹の honkanTreeSegOk_・honkanTreeHidden_・honkanTreeDir_ が断る */
+var HIBI_KOE_MAX = 24, HIBI_KOE_BYTES = 400000;
+function hibiShokoKoE_(d) {
+  var 根 = String(d && d.根 || ''), 並 = d && Array.isArray(d.道々) ? d.道々.slice(0, HIBI_KOE_MAX).map(String) : [], 大 = Math.max(120, Math.min(640, Math.round(Number(d && d.大きさ) || 360)));
+  if (根 !== 'v:資料室' && 根 !== 'w:now') return { 無: true, わけ: '資料室と作品箱だけ' };
+  if (!並.length) return { 無: true, わけ: '道々が無い' };
+  var 棚々 = {}, 出 = {};
+  並.forEach(function (s) {
+    var 道 = s.split('|')[0].split('/'), 名 = 道.pop();
+    if (!名 || !/\.(png|jpe?g|gif|webp)/i.test(名) || 道.length > 11 || !honkanTreeSegOk_(名) || 道.some(function (x) { return !honkanTreeSegOk_(x); }) || honkanTreeHidden_(根, 道.concat([名]), false)) return;
+    var k = 道.join('/'); if (!棚々[k]) 棚々[k] = { 段: 道, 名々: {} }; if (!棚々[k].名々[名]) 棚々[k].名々[名] = s;
+  });
+  var 組 = Object.keys(棚々).map(function (k) { var dir = null; try { dir = honkanTreeDir_(根, 棚々[k].段); } catch (e) { dir = null; } return dir ? { 棚: 棚々[k], id: String(dir.getId()) } : null; }).filter(function (x) { return x && /^[\w-]+$/.test(x.id); });
+  if (!組.length) return { 絵: 出 };
+  var 頭 = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, 取る = [];
+  var 一覧 = UrlFetchApp.fetchAll(組.map(function (x) { return { url: 'https://www.googleapis.com/drive/v3/files?pageSize=1000&fields=' + encodeURIComponent('files(name,mimeType,thumbnailLink)') + '&q=' + encodeURIComponent("'" + x.id + "' in parents and trashed=false and mimeType contains 'image/'"), headers: 頭, muteHttpExceptions: true }; }));
+  一覧.forEach(function (r, i) {
+    if (r.getResponseCode() !== 200) return; var j = null; try { j = JSON.parse(r.getContentText()); } catch (e) { j = null; }
+    ((j && j.files) || []).forEach(function (f) {
+      var s = 組[i].棚.名々[f.name], u = String(f.thumbnailLink || '');
+      if (!s || 出[s] === null || !/^https:\/\/[a-z0-9.-]+\.(googleusercontent|google)\.com\//.test(u)) return;
+      出[s] = null; 取る.push({ s: s, u: u.replace(/=s\d+(-[a-z0-9-]+)?$/i, '') + '=s' + 大 }); // 同じ名前が2つある時は はじめの1つ
+    });
+  });
+  var 絵々 = 取る.length ? UrlFetchApp.fetchAll(取る.map(function (x) { return { url: x.u, headers: 頭, muteHttpExceptions: true }; })) : [];
+  var 返す = {};
+  絵々.forEach(function (r, i) {
+    if (r.getResponseCode() !== 200) return; var b = r.getBlob(), 型 = String(b.getContentType() || ''), 中 = b.getBytes();
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(型) || 中.length < 32 || 中.length > HIBI_KOE_BYTES) return;
+    返す[取る[i].s] = 'data:' + 型 + ';base64,' + Utilities.base64Encode(中);
+  });
+  return { 絵: 返す };
+}
+
 /** 書庫の動画 { 根, 道:[棚…, 名.mp4], 始め, 長さ } → { b64, mime, 全体, 次, 版 } か { 無: true, わけ }（12-23 けんじ「リンクを押しても宿では出てこない」）
  *  読むだけ。資料室と作品箱の動画だけを、1切れずつ返す（絵と音は 木の絵 のまま）。出さない棚・ずるい名前は 根幹の honkanTreeDir_ が断る */
 function hibiShokoDouga_(d) {
