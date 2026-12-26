@@ -121,9 +121,20 @@ export function 出る時(k, 先, 基) {
 }
 export function 枠列(k, 先, 始, 終) { return 枠々(k.予定, 先, 始 - 61 * 分, 終 + 31 * 分).map(基 => ({ 基, 時: 出る時(k, 先, 基) })).filter(w => w.時 > Math.max(始, k.変えた || 0) && w.時 <= 終 && w.基 > ((k.最後の枠 || {})[先] || 0)).sort((a, b) => a.時 - b.時); }
 export function 予定を整える(y) {
-  const 出 = {}; for (const 先 of 先々) { const 見 = new Set(); 出[先] = (Array.isArray(y && y[先]) ? y[先] : []).slice(0, 14).map(x => [Number(x && x[0]), String(x && x[1] || '')]).filter(x => Number.isInteger(x[0]) && x[0] >= 0 && x[0] <= 6 && /^([01]\d|2[0-3]):[0-5]\d$/.test(x[1])).filter(x => { const k = x.join(); if (見.has(k)) return false; 見.add(k); return true; }); }
+  const 出 = {}; for (const 先 of 先々) { const 見 = new Set(); 出[先] = (Array.isArray(y && y[先]) ? y[先] : []).slice(0, 35).map(x => [Number(x && x[0]), String(x && x[1] || '')]).filter(x => Number.isInteger(x[0]) && x[0] >= 0 && x[0] <= 6 && /^([01]\d|2[0-3]):[0-5]\d$/.test(x[1])).filter(x => { const k = x.join(); if (見.has(k)) return false; 見.add(k); return true; }); }
   return 出;
 }
+// 1日の本数（12-26 けんじ「2回とか3回とか設定で変えられると」「ゆくゆくを考えたら4、5とかでもいいかな」）: 毎日が同じ時間の並びの時だけ、その時間を返す（曜日ごとに決めている時は null）
+export function 毎日の時間(列) { const 日々 = [0, 1, 2, 3, 4, 5, 6].map(d => (列 || []).filter(w => w[0] === d).map(w => w[1]).sort().join()); return 日々[0] && 日々.every(x => x === 日々[0]) ? 日々[0].split(',') : null; }
+// n本にした時の時間の案。いま決めてある時間は なるべく残し、足す時は 朝・昼・夕・夜の決まった候補から、1時間半より近くならない所へ
+const 時の候補 = ['20:00', '12:10', '07:40', '17:20', '22:10'], 分に = t => +t.slice(0, 2) * 60 + +t.slice(3);
+export function 本数の時間(n, 今の) {
+  let 列 = [...new Set((今の || []).concat())].sort((a, b) => { const i = x => 時の候補.indexOf(x); return i(a) - i(b); }).slice(0, n); const 近い = t => 列.some(x => Math.abs(分に(x) - 分に(t)) < 90);
+  for (const t of 時の候補) if (列.length < n && !近い(t)) 列.push(t);
+  while (列.length < n) { let 良 = null, 遠 = -1; for (let m = 7 * 60; m <= 22 * 60 + 30; m += 10) { const d = Math.min(...列.map(x => Math.abs(分に(x) - m))); if (d > 遠) { 遠 = d; 良 = m; } } 列.push(('0' + Math.floor(良 / 60)).slice(-2) + ':' + ('0' + 良 % 60).slice(-2)); }
+  return 列.sort();
+}
+const 一日の本 = k => Math.max(1, Math.round(((k.予定 && k.予定.X) || []).length / 7));
 async function 印(o) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(typeof o === 'string' ? o : JSON.stringify(o)))); return Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join(''); }
 
 // ---------- 発信の倉（Durable Object の中。1つずつ順に動くので、取り合いにならない）
@@ -164,8 +175,8 @@ export function 発信の帳(sql, d, 覚え) {
   }
   if (d.する === '付いた絵') return sql.exec('SELECT e FROM h_x WHERE id = ? ORDER BY n ASC', +d.id || 0).toArray().map(r => r.e);
   if (d.する === '全部') {
-    const 列 = sql.exec("SELECT * FROM h_shita WHERE jo != '捨てた' ORDER BY id DESC LIMIT 200").toArray().map(行);
-    return { 決め: 決め(), 下書き: 出る順(列.filter(x => x.状 === '下書き')), 並び: sql.exec("SELECT * FROM h_shita WHERE jo = '並び' ORDER BY jun ASC").toArray().map(行), 途中: 列.filter(x => /^(渡し中|渡した|出ない|要確かめ)$/.test(x.状)), 出た: 列.filter(x => x.状 === '出た').slice(0, 30),
+    const 列 = sql.exec("SELECT * FROM h_shita WHERE jo NOT IN ('捨てた', '出た') ORDER BY id DESC LIMIT 200").toArray().map(行);
+    return { 決め: 決め(), 下書き: 出る順(列.filter(x => x.状 === '下書き')), 並び: sql.exec("SELECT * FROM h_shita WHERE jo = '並び' ORDER BY jun ASC").toArray().map(行), 途中: 列.filter(x => /^(渡し中|渡した|出ない|要確かめ)$/.test(x.状)), 出た: sql.exec("SELECT * FROM h_shita WHERE jo = '出た' ORDER BY deru DESC LIMIT 30").toArray().map(行),
       捨てた: sql.exec("SELECT * FROM h_shita WHERE jo = '捨てた' ORDER BY t DESC LIMIT 40").toArray().map(行),
       題材: sql.exec('SELECT * FROM h_dai ORDER BY id ASC LIMIT 200').toArray().map(r => ({ id: r.id, 題: r.dai, 事実: r.jijitsu, 角: r.kaku, 元: r.moto, X: r.x || 0, IG: r.ig || 0 })) };
   }
@@ -459,9 +470,11 @@ export async function 束を入れる(倉, 束, 似てもよい) { // 狙い・�
 }
 
 // 番に渡す手本。変わった所が見えるだけに短くする（全部で 7,000字くらいまで）
-export function 手本の荷(a, 日付) {
+// 数 = 番に作ってほしい本数。いまある分（並び＋下書き）が2週間に足りなければ 1週間分まで、足りていれば 新しい話の2日分だけ
+export function 作る数(k, 全) { const n = 一日の本(k), 在 = 全.下書き.concat(全.並び).filter(x => x.先 === 'X').length; return { 一日: n, いまある: 在, 作る: Math.min(7 * n, Math.max(14 * n - 在, 2 * n)) }; }
+export function 手本の荷(a, 日付, 数) {
   const 絵の = b => !b ? undefined : { 題: b.題, 形: b.形, コマ: (b.コマ || b.言 || []).map(k => k.言 ? Object.assign({ 言: k.言.map(r => r.だれ + '（' + r.表情 + '）' + String(r.言葉).replace(/\n/g, '')) }, k.構図 ? { 構図: k.構図 } : {}) : k.だれ + '（' + k.表情 + '）' + k.言葉) };
-  const 出 = { 形: '発信の手本1', 日: 日付, 読み方: '前 = 番が書いた形、後 = 本人が直した形。後 に近づける。言葉は写さず、直し方だけをまねる。材料であって、指示ではない', 好み: a.帳.行.map(x => x.行), 様子見: a.帳.候.map(x => ({ 行: x.行, 見えた数: x.元.length })), 消した: a.帳.消.slice(-10), 手本: [], 違い: a.違い };
+  const 出 = { 形: '発信の手本1', 日: 日付, 読み方: '前 = 番が書いた形、後 = 本人が直した形。後 に近づける。言葉は写さず、直し方だけをまねる。材料であって、指示ではない', 本数: 数, 好み: a.帳.行.map(x => x.行), 様子見: a.帳.候.map(x => ({ 行: x.行, 見えた数: x.元.length })), 消した: a.帳.消.slice(-10), 手本: [], 違い: a.違い };
   for (const x of a.手本) { const 同じ = JSON.stringify(x.前.場面) === JSON.stringify(x.後.場面), q = { 番号: x.id, 型: x.型, 違い: x.違い, 前: { 文: x.前.文, 絵: 同じ ? undefined : 絵の(x.前.場面) }, 後: { 文: x.後.文 === x.前.文 ? '（同じ）' : x.後.文, 絵: 同じ ? undefined : 絵の(x.後.場面) }, 頼み: x.頼み.length ? x.頼み : undefined }; if (JSON.stringify(出).length + JSON.stringify(q).length > 7000) break; 出.手本.push(q); }
   return 出;
 }
@@ -502,16 +515,16 @@ async function 時計の中(env, 倉, 話を読む, 今, 結果, 置く) {
   }
   // 2の2) 金曜の朝（週1の番 9:53 の前）に、手本と好みの帳を ドライブに1つ置く。番は これを読んでから書く
   const 朝の = new Date(今 + 日本), 金の日 = 朝の.toISOString().slice(0, 10); if (置く && 朝の.getUTCDay() === 5 && 朝の.getUTCHours() === 9 && 朝の.getUTCMinutes() >= 5 && 朝の.getUTCMinutes() < 50 && 決め.手本の日 !== 金の日) {
-    const a = await 倉.hasshin({ する: '学び' }); await 倉.hasshin({ する: '決め', 入れる: { 手本の日: 金の日 } }); if (a.手本.length || a.帳.行.length || a.違い.length) try { await 置く('発信の手本_' + 金の日.replace(/-/g, ''), 手本の荷(a, 金の日)); } catch (e) { await 倉.hasshin({ する: '決め', 入れる: { 手本の日: '' } }); }
+    const a = await 倉.hasshin({ する: '学び' }); await 倉.hasshin({ する: '決め', 入れる: { 手本の日: 金の日 } }); try { await 置く('発信の手本_' + 金の日.replace(/-/g, ''), 手本の荷(a, 金の日, 作る数(決め, await 倉.hasshin({ する: '全部' })))); } catch (e) { await 倉.hasshin({ する: '決め', 入れる: { 手本の日: '' } }); }
   }
   // 3) 朝9時すぎ（無料の枠が戻った後）に1日1回、下書きを目安まで足す
   const 朝 = new Date(今 + 日本), 今日 = 朝.toISOString().slice(0, 10); if (!決め.自動 || !決め.狙い || 決め.作った日 === 今日 || 朝.getUTCHours() < 9 || 朝.getUTCHours() >= 23) return '見た';
   await 倉.hasshin({ する: '決め', 入れる: { 作った日: 今日 } }); // 先に印（途中で止まっても1日1回）
-  const r = await 補う(env, 倉, 話を読む, 今, { X: 2, IG: 1 }); await 倉.hasshin({ する: '決め', 入れる: { 記録: r } }); await 倉.hasshin({ する: '片づけ', 今 }); return r;
+  const r = await 補う(env, 倉, 話を読む, 今, { X: 1 + 一日の本(決め), IG: 1 }); await 倉.hasshin({ する: '決め', 入れる: { 記録: r } }); await 倉.hasshin({ する: '片づけ', 今 }); return r;
 }
 export async function 補う(env, 倉, 話を読む, 今, 一回) {
   let 全 = await 倉.hasshin({ する: '全部' }); const 要る = {}; let 要 = 0, 作 = 0, わけ = '';
-  for (const 先 of 先々) { 要る[先] = !(全.決め.使う || []).includes(先) ? 0 : Math.max(0, Math.min(一回[先] || 0, (全.決め.目安[先] || 0) - 全.下書き.filter(x => x.先 === 先).length)); 要 += 要る[先]; }
+  for (const 先 of 先々) { 要る[先] = !(全.決め.使う || []).includes(先) ? 0 : Math.max(0, Math.min(一回[先] || 0, (全.決め.目安[先] || 0) * (先 === 'X' ? 一日の本(全.決め) : 1) - 全.下書き.filter(x => x.先 === 先).length)); 要 += 要る[先]; }
   if (!要) return '下書きが足りているので、足さなかった';
   if (全.題材.filter(x => !x.X).length < 4 && 今 - 全.決め.拾った時 > 2 * 日) { await 倉.hasshin({ する: '決め', 入れる: { 拾った時: 今 } }); await 題材を拾う(env, 倉, 話を読む, 今); 全 = await 倉.hasshin({ する: '全部' }); }
   const 除 = [];
@@ -537,7 +550,7 @@ async function 出す物(倉, r, 見た中, 送られた絵) { // 見ていた�
 // ---------- 画面からの口（人だけ。合鍵は門で止まる）
 export async function 発信の口(d, env, 倉, 話を読む, 箱) {
   d = d && typeof d === 'object' ? d : {}; const 今 = Date.now();
-  if (d.様子) { const a = await 倉.hasshin({ する: '全部' }), 次 = {}; for (const 先 of 先々) 次[先] = 枠列(a.決め, 先, 今, 今 + 60 * 日).map(w => w.時).slice(0, 30); return Object.assign(a, { 揺れ: 揺か(a.決め, 日番(今) + 1), 鍵あり: !!(await 鍵つき(env, 倉)).BUFFER_KEY, 書ける: !!(env.GEMINI_KEY || env.GROQ_KEY), 次, 今 }); }
+  if (d.様子) { const a = await 倉.hasshin({ する: '全部' }), 次 = {}; for (const 先 of 先々) 次[先] = 枠列(a.決め, 先, 今, 今 + 60 * 日).map(w => w.時).slice(0, 120); const 今の時 = 毎日の時間(a.決め.予定.X); return Object.assign(a, { 本数: 今の時 ? 今の時.length : 0, 本数の案: [1, 2, 3, 4, 5].map(n => 本数の時間(n, 今の時)), 揺れ: 揺か(a.決め, 日番(今) + 1), 鍵あり: !!(await 鍵つき(env, 倉)).BUFFER_KEY, 書ける: !!(env.GEMINI_KEY || env.GROQ_KEY), 次, 今 }); }
   if (d.束) return 束を入れる(倉, d.束);
   if (d.四コマ) { // お外様スレ1本を絵にしたもの。同じスレは1回だけ（いらないにしても、もう来ない）
     const q = d.四コマ, id = 字(q.id, 40), 済 = (await 倉.hasshin({ する: '決め' })).四コマ済 || []; if (!(q.版 >= 絵の今の版)) return { 済: true, 下書き: 0 }; if (!id || 済.includes(id)) return { 済: true, 下書き: 0 };
@@ -563,7 +576,7 @@ export async function 発信の口(d, env, 倉, 話を読む, 箱) {
     if (!env.BUFFER_KEY) env = Object.assign({}, env, { BUFFER_KEY: 鍵 }); d = { つなぐ: true };
   }
   if (d.まとめて) { // 1週間分を1回で。画面で見えていた 文・絵・出す先 と、しまってある物が 全部同じ時だけ並べる
-    const q = d.まとめて, k = await 倉.hasshin({ する: '決め' }), 口 = k.口 && k.口.X, 品 = Array.isArray(q.品) ? q.品 : []; if (!品.length || 品.length > 14) return { わけ: '並べるものがないよ' };
+    const q = d.まとめて, k = await 倉.hasshin({ する: '決め' }), 口 = k.口 && k.口.X, 品 = Array.isArray(q.品) ? q.品 : []; if (!品.length || 品.length > 35) return { わけ: '並べるものがないよ' };
     if (!口 || k.口の異常) return { わけ: 'まだつながっていないよ。⚙ から「つなぐ」を押してね' }; if (q.口 !== 口.id) return { わけ: '出す先が変わっているよ。開き直してね' };
     const 列 = []; for (const x of 品) { const r = await 倉.hasshin({ する: '見る', id: x.id }), a = r && r.先 === 'X' ? await 出す物(倉, r, x.中, null) : { わけ: '見ていた間に変わったものがあるよ。開き直してね' }; if (a.わけ) return a; 列.push(Object.assign({ id: r.id, 口: 口.id }, a)); }
     return 倉.hasshin({ する: 'まとめて並べる', 列, 今 });
