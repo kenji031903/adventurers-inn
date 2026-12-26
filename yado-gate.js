@@ -672,6 +672,19 @@ async function 外の値を聞く(env, 足し) { const h = await 日々の口で
   const j = h ? JSON.parse(new TextDecoder().decode(h.中)) : null; return j && !j.道がない ? j : null; }
 // 12-26 株のお手本が使う道具（yado-tehon.js へ渡す）。日本の株の値と けんじの練習の帳は 前からある 株の見張り/様子 を読むだけ。お知らせの口は 前からある 引き出しの知らせ。紙は 荷の上げ口
 async function 宿に聞く(env, 塊, する, データ) { const h = await 宿を呼ぶ(env, await 本館の口(env), 塊, する, JSON.stringify(データ)); if (!h || !h.中) return null; const j = JSON.parse(new TextDecoder().decode(h.中)); return j && j.返事 && typeof j.返事 === 'object' ? j.返事 : j; }
+// 12-26 お手本の時計を回す。倉が呼べない・時計が投げた時は、門の側から 様子の紙を1枚 荷の上げ口へ（1時間に1回まで。倉の中の仕掛け 手本の様子を作る は 倉が答えない時には動けないため）。
+//   12-26 の 19時までは 調べのために、うまくいった回も 10分に1回 置く（紙がドライブに出ないわけを 外から見る）。中身は 練習の帳の数と時刻だけ
+let 手本の報せ = 0;
+async function 手本を回す(env) {
+  const 今 = Date.now(), 調べ = 今 < Date.UTC(2026, 11, 26, 10); let r = '', だめ = '';
+  try { r = await 株の倉(env).tehon_tokei(); } catch (e) { だめ = String((e && e.message) || e).slice(0, 700); }
+  if (!(だめ ? 今 - 手本の報せ >= 55 * 60e3 : 調べ && 今 - 手本の報せ >= 9 * 60e3)) return r;
+  手本の報せ = 今; const 時刻 = t => t ? new Date(+t + 9 * 36e5).toISOString().slice(5, 19).replace('T', ' ') : '', 物 = { 形: 'お手本の時計の様子', 側: '門', 時: 時刻(今), 結果: String(r || '').slice(0, 200), だめ };
+  try { const j = await 株の倉(env).tehon_kuchi({ 手本: '様子', 軽く: true }), b = j && j.帳, 紙 = p => p ? { 日: p.日, 作った: 時刻(p.作った), 置いた: 時刻(p.置いた), 置いた時: 時刻(p.置いた時), 置き名: p.置き名 || '', 置き試し: p.置き試し || 0, 下読み: p.下読み, 候補: (p.候補 || []).length, 決め: (p.決め々 || []).length, 置けないわけ: p.置けないわけ || '' } : null;
+    物.帳 = b ? { 版: b.版, 型: b.型, 設定: b.設定, 用意: b.用意, 試した: 時刻(b.試した), 見た: 時刻(b.見た), 持ち: (b.持ち || []).length, 注文: (b.注文 || []).length, 紙: 紙(b.紙), 週紙: 紙(b.週紙) } : null; 物.時計 = j && j.時計 ? { 時: 時刻(j.時計.時), 結果: j.時計.結果 || '', だめ: j.時計.だめ || '' } : null; 物.できない = (j && j.できない) || '';
+  } catch (e) { 物.帳を読めない = String((e && e.message) || e).slice(0, 300); }
+  await 上げ口に置く(env, 'tehon-yousu-' + 時刻(今).replace(/\D/g, ''), 物); return r;
+}
 function 手本の具(env, 中) {
   return {
     様子: async () => { const j = await 宿に聞く(env, '株の見張り', '様子', { 取り直す: false }); return j && j.日々 && j.帳 ? j : null; },
@@ -1109,7 +1122,7 @@ async function 索引を進める(env, 前) {
 export default {
   // 12-22 夜: 倉がある時は 温める が 根幹 の道を呼ぶので、本館を起こす は重ねない（宿を呼ぶ数を減らす）。終わったら数を倉へ
   // 12-23 発信は別の時計（*/5 の回は 宿を呼ぶ数が多く、1回に呼べる数の上限に近いので分ける）
-  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { ctx.waitUntil(発信の倉(env).hasshin_tokei().catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); ctx.waitUntil(米の時計(env, 株の倉(env), 足 => 外の値を聞く(env, 足)).catch(() => { })); ctx.waitUntil(日の時計(株の倉(env), 番号 => 日本の注文を取り消す(env, 番号)).catch(() => { })); if (手本の時か(Date.now())) ctx.waitUntil(株の倉(env).tehon_tokei().catch(() => { })); ctx.waitUntil(よその板の時計(env, よその倉(env), (名, 物) => 上げ口に置く(env, 名, 物)).catch(() => { })); if (集める時か(Date.now())) ctx.waitUntil(倉を取る(env, '集めの倉').atsume_tokei().catch(() => { })); } return; } ctx.waitUntil((async () => {
+  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { ctx.waitUntil(発信の倉(env).hasshin_tokei().catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); ctx.waitUntil(米の時計(env, 株の倉(env), 足 => 外の値を聞く(env, 足)).catch(() => { })); ctx.waitUntil(日の時計(株の倉(env), 番号 => 日本の注文を取り消す(env, 番号)).catch(() => { })); if (手本の時か(Date.now())) ctx.waitUntil(手本を回す(env).catch(() => { })); ctx.waitUntil(よその板の時計(env, よその倉(env), (名, 物) => 上げ口に置く(env, 名, 物)).catch(() => { })); if (集める時か(Date.now())) ctx.waitUntil(倉を取る(env, '集めの倉').atsume_tokei().catch(() => { })); } return; } ctx.waitUntil((async () => {
     if (!env.KURA) return 本館を起こす(env).catch(() => { });
     let 前 = null, 倉のわけ = ''; try { 前 = await 倉(env).tokei_mae(); } catch (e) { 倉のわけ = '呼べない: ' + String(e && e.message || e).slice(0, 300); } if (前 && 前.断り) 倉のわけ = '読めない: ' + 前.断り; // 倉が今日の分を使い切っている間は、温めも索引もしない
     if (倉のわけ && Date.now() < Date.UTC(2026, 11, 24, 6)) { const 他 = {}; for (const [n, f] of [['LINEの倉', () => LINEの倉(env).line({ 読む: true, から: Date.now() })], ['株の倉', () => 株の倉(env).kabu({ 読む: ['設定'] })], ['保存の倉', () => 保存の倉(env).わたし()]]) try { await f(); 他[n] = 'ok'; } catch (e) { 他[n] = String(e && e.message || e).slice(0, 200); } await 上げ口に置く(env, 'kazu' + new Date().toISOString().replace(/\D/g, '').slice(0, 12), { 形: '倉が止まったわけ', 時: Date.now(), 宿の倉: 倉のわけ, 他 }).catch(() => { }); } // 12-24 だけ: 9時に枠が戻ったはずなのに倉が答えない時、断りの文だけを ドライブへ
