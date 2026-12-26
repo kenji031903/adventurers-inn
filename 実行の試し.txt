@@ -1,0 +1,39 @@
+http://localhost:8788/chat-koe/ → "メニュー 閉じた"
+http://localhost:8788/chat-koe/ → "true"
+12-26 08:07:00.523 14419 14419 I KOMADO  : KOMADO_MOTION set 奈央_メイド服_
+12-26 08:07:02.433 14419 14419 I KOMADO  : KOMADO_MOTION ready 奈央_メイド服_
+http://localhost:8788/chat-koe/ → "true"
+http://localhost:8788/chat-koe/ → "true"
+http://localhost:8788/chat-koe/ → "true"
+http://localhost:8788/chat-koe/ → "true"
+http://localhost:8788/chat-koe/ → "true"
+ShortcutInfo {id=toggle_mascot, flags=0x1a4 [ImManIc-rStr]
+  packageName=jp.kenji.komado2
+  activity=ComponentInfo{jp.kenji.komado2/jp.kenji.komado2.MainActivity}
+  shortLabel=出し入れ, resId=2130903044[toggle_short]
+  longLabel=マスコット出し入れ, resId=2130903043[toggle_label]
+http://localhost:8788/chat-koe/ → "true"
+http://localhost:8788/chat-koe/ → "t1"
+http://localhost:8788/chat-koe/ → "function:true"
+http://localhost:8788/chat-koe/ → "まだ聞いている / "
+http://localhost:8788/chat-koe/ → "true"
+http://localhost:8788/chat-koe/ → "マイクの様子 {\"call\":false,\"silenced\":0,\"recs\":0,\"fg\":true,\"listening\":false,\"ear\":\"\"}"
+http://localhost:8788/chat-koe/ → "押し直し"
+http://localhost:8788/chat-koe/ → "押し直しのあと {\"call\":false,\"silenced\":0,\"recs\":1,\"fg\":true,\"listening\":true,\"ear\":\"\"} 目もり 17 終わり なし"
+http://localhost:8788/chat-koe/ → "読み直す"
+http://localhost:8788/chat-koe/ → "読み直したあと {\"call\":false,\"silenced\":0,\"recs\":0,\"fg\":true,\"listening\":false,\"ear\":\"\"}"
+http://localhost:8788/chat-koe/ → "function:{\"わけ\":\"コピーした物が見つからなかったよ（読めないことがあるので、小窓の窓を一度さわってからもう一度押してね）\"}"
+12-26 08:07:32.605 14419 14419 I KOMADO  : KOMADO_MOTION set ないこ_
+12-26 08:07:34.892 14419 14419 I KOMADO  : KOMADO_MOTION failed ないこ_ 動画が見つからない
+12-26 08:07:58.557 14419 14419 I KOMADO  : KOMADO_MOTION set -
+12-26 08:07:59.130 14419 14419 I KOMADO  : KOMADO_TOGGLE false
+12-26 08:07:59.392 14419 14419 I KOMADO  : KOMADO_MOTION set -
+12-26 08:08:02.868 14419 14419 I KOMADO  : KOMADO_TOGGLE true
+12-26 08:08:07.644 14419 14419 I KOMADO  : KOMADO_TTS ready true
+12-26 08:08:07.645 14419 14419 I KOMADO  : KOMADO_TTS say 12 [こんにちは、小窓の声だよ]
+12-26 08:08:15.635 14419 14419 I KOMADO  : KOMADO_LISTEN start 2 {"call":false,"silenced":0,"recs":0,"fg":true,"listening":true,"ear":""}
+12-26 08:08:16.047 14419 14419 I KOMADO  : KOMADO_LISTEN ready
+12-26 08:08:17.003 14419 14419 I KOMADO  : KOMADO_LISTEN ready
+12-26 08:08:21.757 14419 14419 I KOMADO  : KOMADO_LISTEN start 4 {"call":false,"silenced":0,"recs":0,"fg":true,"listening":true,"ear":""}
+12-26 08:08:21.766 14419 14419 I KOMADO  : KOMADO_LISTEN start 6 {"call":false,"silenced":0,"recs":0,"fg":true,"listening":true,"ear":""}
+12-26 08:08:21.833 14419 14419 I KOMADO  : KOMADO_LISTEN ready

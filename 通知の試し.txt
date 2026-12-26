@@ -1,0 +1,32 @@
+版 versionName=3.6 合言葉 "true"
+1 許可の前: "{\"allowed\":false,\"apps\":[]}" 合言葉なし: ["false"]
+2 許可のあと・はじめは何も選んでいない: "{\"allowed\":true,\"apps\":[]}"
+3 選んでいないアプリは残さない: [""] 合図 "[]"
+4 選ぶ: 殻 "true" LINE "false" 無いアプリ "false"
+  いま出ている分はすぐ並ぶ（声は出ない）: "" 声 []
+5 並ぶ: "小窓:見本の題/見本の文"
+  合図（名前だけのはず）: "[{\"pkg\":\"jp.kenji.komado2\",\"app\":\"小窓\",\"鳴らす\":true}]"
+  声（1回・名前だけのはず）: 10 [小窓の通知が来てるよ] 
+6 出し直し・音楽・ダウンロードは並ばない、音なしと中身替わりは並ぶが鳴らさない: "小窓:見本の題/替わった文 | 小窓:音なし/音なしの文"
+  合図: "[{\"pkg\":\"jp.kenji.komado2\",\"app\":\"小窓\",\"鳴らす\":false},{\"pkg\":\"jp.kenji.komado2\",\"app\":\"小窓\",\"鳴らす\":false}]"
+7 子がいる束ねは並ばない: "小窓:束ね/子の文 | 小窓:見本の題/替わった文 | 小窓:音なし/音なしの文"
+8 おやすみモード: "[]"
+9 マナー（Ringer mode:  - mode (internal) = VIBRATE - mode (external) = VIBRATE ）: "[]"
+10 LINE の合図（選んでいない人の2通目も・名前は無い）:
+  "[{\"pkg\":\"jp.naver.line.android\",\"app\":\"LINE\",\"鳴らす\":false,\"部屋\":\"17a26f4b8c83fd95\",\"選んだ\":false},{\"pkg\":\"jp.naver.line.android\",\"app\":\"LINE\",\"鳴らす\":false,\"部屋\":\"17a26f4b8c83fd95\",\"選んだ\":false},{\"pkg\":\"jp.naver.line.android\",\"app\":\"LINE\",\"鳴らす\":false,\"部屋\":\"17a26f4b8c83fd95\",\"選んだ\":false},{\"pkg\":\"jp.naver.line.android\",\"app\":\"LINE\",\"鳴らす\":false,\"部屋\":\"17a26f4b8c83fd95\",\"選んだ\":true}]"
+  🔔 に LINE は入らない: "false"
+11 画面が消えている間:
+  声 10 [小窓の通知が来てるよ] 
+12-26 08:00:58.712 I/KOMADO  (11571): KOMADO_NOTI take ring=true rows=4
+12-26 08:01:00.216 I/KOMADO  (11571): KOMADO_TTS say 10 [小窓の通知が来てるよ]
+マスコット 114 1505
+12 押すと開く（日付の設定の画面のはず）: "true"
+      topResumedActivity=ActivityRecord{74a44e6 u0 com.android.settings/.Settings$DateTimeSettingsActivity t20}
+13 閉じて開き直しても残る・声は出ない:
+  "小窓:消えている間/文 | 小窓:束ね/子の文 | 小窓:見本の題/替わった文 | 小窓:音なし/音なしの文" 声 []
+14 許可の画面: "true"
+      topResumedActivity=ActivityRecord{a42db90 u0 com.android.settings/.Settings$NotificationAccessDetailsActivity t20}
+15 外すと消える: "true" "小窓:消えている間/文 | 小窓:束ね/子の文 | 小窓:見本の題/替わった文 | 小窓:音なし/音なしの文" / 空にする "true" [""] つなぎ直しても戻らない: 
+  [""]
+落ちた数 0
+16 ログに中身もアプリの名前も出ていない

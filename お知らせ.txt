@@ -1,0 +1,14 @@
+                android.title=String (小窓 3.6)
+                android.text=String (ログインの印 1こ INN・しまった印 1こ（12/26 8:04）)
+                android.bigText=String (ランタンとマスコットが浮いています
+--
+                android.title=String (小窓 is displaying over other apps)
+                android.text=String (If you don’t want 小窓 to use this feature, tap to open settings and turn it off.)
+                android.bigText=String (If you don’t want 小窓 to use this feature, tap to open settings and turn it off.)
+                android.title=String (小窓 3.6)
+                android.text=String (ログインの印 1こ INN・しまった印 1こ（12/26 8:04）)
+                android.bigText=String (ランタンとマスコットが浮いています
+--
+                android.title=String (小窓 is displaying over other apps)
+                android.text=String (If you don’t want 小窓 to use this feature, tap to open settings and turn it off.)
+                android.bigText=String (If you don’t want 小窓 to use this feature, tap to open settings and turn it off.)

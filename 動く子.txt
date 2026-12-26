@@ -1,0 +1,40 @@
+12-26 08:08:38.257 14803 14831 I cr_VariationsUtils: Failed reading seed file "/data/user/0/jp.kenji.komado2/app_webview/variations_seed_new"
+12-26 08:08:38.304   521  2304 I ActivityManager: Start proc 14839:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i11 for  {jp.kenji.komado2/org.chromium.content.app.SandboxedProcessService0:0}
+12-26 08:08:38.410   521   598 W AppOps  : Noting op not finished: uid 10194 pkg jp.kenji.komado2 code 24 startTime of in progress event=1798272518180
+12-26 08:08:38.449   521  1175 W AppOps  : Noting op not finished: uid 10194 pkg jp.kenji.komado2 code 24 startTime of in progress event=1798272518180
+12-26 08:08:38.460 14803 14803 I KOMADO  : KOMADO_ECO false (off 20% / 100% true)
+12-26 08:08:38.485 14803 14803 I KOMADO  : KOMADO_COOKIE present INN
+12-26 08:08:38.636   521  1175 D CoreBackPreview: Window{db581d0 u0 jp.kenji.komado2/jp.kenji.komado2.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@500d07f, mPriority=0, mIsAnimationCallback=false}
+12-26 08:08:39.243   521   540 W ziparchive: Unable to open '/data/app/~~uNa2ZPM8nPufLx3sHWfg_A==/jp.kenji.komado2-6_g8kG4SZxPiwvjzpqVqog==/base.dm': No such file or directory
+12-26 08:08:39.244   521   540 I ActivityTaskManager: Displayed jp.kenji.komado2/.MainActivity for user 0: +1s946ms
+12-26 08:08:39.262   521  2304 D CoreBackPreview: Window{c5f5c0b u0 jp.kenji.komado2/jp.kenji.komado2.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7483b50, mPriority=0, mIsAnimationCallback=false}
+12-26 08:08:39.433   521  2304 D CoreBackPreview: Window{e54ff00 u0 jp.kenji.komado2}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c48fd5a, mPriority=0, mIsAnimationCallback=false}
+12-26 08:08:39.822   521  2304 D CoreBackPreview: Window{1e9ee9c u0 Splash Screen jp.kenji.komado2 EXITING}: Setting back callback null
+12-26 08:08:39.823   521   598 W InputManager-JNI: Input channel object '1e9ee9c Splash Screen jp.kenji.komado2 (client)' was disposed without first being removed with the input manager!
+12-26 08:08:40.254   521   598 D CoreBackPreview: Window{5bbba97 u0 jp.kenji.komado2}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8795657, mPriority=0, mIsAnimationCallback=false}
+12-26 08:08:40.520   521  2196 D CoreBackPreview: Window{e4ea69 u0 jp.kenji.komado2}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d0d47ae, mPriority=0, mIsAnimationCallback=false}
+12-26 08:08:40.867 14803 14803 D KOMADO  : KOMADO_FIT 32 1369 164 273 area 1080x2400 r=0.6
+12-26 08:08:40.871 14803 14803 I KOMADO  : KOMADO_LANTERN 1038 972
+12-26 08:08:40.871 14803 14803 I KOMADO  : KOMADO_LANTERN 1038 972
+12-26 08:08:40.873 14803 14803 I KOMADO  : KOMADO_NAV 8:08:40 localhost/chat-koe/
+12-26 08:08:41.415 14803 14803 I KOMADO  : KOMADO_MASCOT 114 1505
+12-26 08:08:41.415 14803 14803 I KOMADO  : KOMADO_MASCOT 114 1505
+12-26 08:08:41.700 14803 14853 I komado  : KOMADO_STORE got 詰/愛莉_星空ドレス_立つ.mp4 606K
+12-26 08:08:42.037 14803 14858 W p.kenji.komado2: Long monitor contention with owner ThreadPoolForeg (14854) at org.chromium.net.AndroidCertVerifyResult OB0.h(byte[][], java.lang.String, java.lang.String)(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:242) waiters=0 in java.security.cert.X509Certificate OB0.b(byte[]) for 563ms
+12-26 08:08:45.648 14803 14860 D p.kenji.komado2: PlayerBase::PlayerBase()
+12-26 08:08:48.213 14803 14803 I KOMADO  : KOMADO_READY_MS 10077 http://localhost:8788/chat-koe/
+12-26 08:08:49.815   521   540 V WindowManager:     info={id=81 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{714c0a Task{64eec8d #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0xc583950 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{58eef5d Task{4bf8b70 #30 type=standard A=10194:jp.kenji.komado2}}} m=TO_BACK f=NONE leash=Surface(name=Task=30)/@0x3f55888 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{62550e6 token=android.os.Binder@4a9b341})/@0xcf868f sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-26 08:08:54.275   521   915 I MediaFocusControl: requestAudioFocus() from uid/pid 10194/14803 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@2e3ee2aorg.chromium.content.browser.AudioFocusDelegate@c19641b callingPack=jp.kenji.komado2 req=1 flags=0x0 sdk=35
+12-26 08:08:54.865 14803 14803 I KOMADO  : KOMADO_KIND 他
+12-26 08:08:55.028 14803 14803 I KOMADO  : KOMADO_LANTERN 1038 1056
+12-26 08:08:55.038 14803 14803 I KOMADO  : KOMADO_MASCOT 114 1505
+12-26 08:08:55.462 14803 14811 I p.kenji.komado2: NativeAlloc concurrent copying GC freed 66985(3251KB) AllocSpace objects, 34(936KB) LOS objects, 49% free, 3471KB/6943KB, paused 20us,14us total 123.219ms
+12-26 08:08:56.737 14803 14803 D KOMADO  : KOMADO_FIT 39 1369 150 273 area 1080x2337 r=0.5492064
+12-26 08:08:56.783 14803 14853 I komado  : KOMADO_STORE got 詰/愛莉_星空ドレス_歩く.mp4 692K
+12-26 08:08:57.767 14803 14803 D KOMADO  : KOMADO_FIT 40 1369 148 273 area 1080x2337 r=0.540625
+12-26 08:08:58.148 14803 14803 I KOMADO  : KOMADO_MOTION ready 愛莉_星空ドレス_
+12-26 08:09:11.572 14803 14803 D KOMADO  : KOMADO_FIT 923 1369 150 273 area 1080x2337 r=0.5492064
+12-26 08:09:18.893 14803 14853 I komado  : KOMADO_STORE got 詰/愛莉_星空ドレス_座る.mp4 403K
+12-26 08:09:19.508 14803 14803 D KOMADO  : KOMADO_FIT 923 1369 150 273 area 1080x2337 r=0.5492064
+12-26 08:09:31.416 14803 14803 D KOMADO  : KOMADO_FIT 923 1369 150 273 area 1080x2337 r=0.5492064
+12-26 08:09:42.161 14803 14803 D KOMADO  : KOMADO_FIT 903 1369 148 273 area 1080x2337 r=0.540625

@@ -1,0 +1,40 @@
+設定の 🎀 マスコット で替える:
+http://localhost:8788/chat-koe/ → "セツナ を押した: 小窓の子=\"セツナ\" 動き=\"セツナ_\""
+  → 08:11:23.167 に替え、08:11:26.253 : KOMADO_MOTION ready
+http://localhost:8788/chat-koe/ → "奈央 を押した: 小窓の子=\"奈央\" 動き=\"奈央_メイド服_\""
+  → 08:11:30.150 に替え、08:11:32.442 : KOMADO_MOTION ready
+http://localhost:8788/chat-koe/ → "ミスト を押した: 小窓の子=\"ミスト\" 動き=\"ミスト_アオザイ_\""
+  → 08:11:35.975 に替え、08:11:39.103 : KOMADO_MOTION ready
+http://localhost:8788/chat-koe/ → "愛莉 を押した: 小窓の子=\"愛莉\" 動き=\"愛莉_星空ドレス_\""
+  → 08:11:45.059 に替え、08:11:47.370 : KOMADO_MOTION ready
+http://localhost:8788/chat-koe/ → "ヒナタ を押した: 小窓の子=\"ヒナタ\" 動き=\"\""
+  → 08:11:50.920 に替え、08:11:50.920 : KOMADO_MOTION set
+宿をまるごと開いたまま替えて、ホームへ:
+http://localhost:8788/chat-koe/ → "セツナ を押した: 小窓の子=\"セツナ\" 動き=\"セツナ_\""
+  → 08:11:59.927 に替え、08:12:05.030 : KOMADO_MOTION ready
+替わりそこね（動画を捨てて宿を止めてから 奈央 に）→ 宿がもどる → しまう・出す:
+http://localhost:8788/chat-koe/ → "奈央 を押した: 小窓の子=\"奈央\" 動き=\"奈央_メイド服_\""
+12-26 08:12:08.756 15382 15382 I KOMADO  : KOMADO_MOTION set 奈央_メイド服_
+12-26 08:12:28.823 15382 15382 I KOMADO  : KOMADO_MOTION failed 奈央_メイド服_ 動画を取りに行けない（電波）
+http://localhost:8788/chat-koe/ → "チャット欄=書きかけのことば"
+http://localhost:8788/chat-koe/ → "窓=枠 札=1"
+http://localhost:8788/chat-koe/ → "同じ頁 / チャット欄=書きかけのことば / 窓の字=窓の書きかけ / 窓=しまってある / 札=デザイン帳"
+12-26 08:12:39.718 15382 15382 I KOMADO  : KOMADO_TABS 1
+  → 08:12:47.224 に替え、08:12:48.801 : KOMADO_MOTION ready
+12-26 08:12:46.762 15382 15382 I KOMADO  : KOMADO_TOGGLE false
+12-26 08:12:47.224 15382 15382 I KOMADO  : KOMADO_MOTION set 奈央_メイド服_
+12-26 08:12:47.361 15382 15382 I KOMADO  : KOMADO_REBUILD 奈央 奈央_メイド服_ tabs=1
+12-26 08:12:48.801 15382 15382 I KOMADO  : KOMADO_MOTION ready 奈央_メイド服_
+12-26 08:12:51.534 15382 15382 I KOMADO  : KOMADO_TOGGLE true
+http://localhost:8788/chat-koe/ → "同じ頁 / チャット欄=書きかけのことば / 窓の字=窓の書きかけ / 窓=しまってある / 札=デザイン帳"
+札を指で押した:
+http://localhost:8788/chat-koe/ → "同じ頁 / チャット欄=書きかけのことば / 窓の字=窓の書きかけ / 窓=開いている / 札="
+http://localhost:8788/chat-koe/ → "ミスト を押した: 小窓の子=\"ミスト\" 動き=\"ミスト_アオザイ_\""
+しまう・出す ミスト:
+  → 08:13:12.735 に替え、08:13:16.846 : KOMADO_MOTION ready
+http://localhost:8788/chat-koe/ → "愛莉 を押した: 小窓の子=\"愛莉\" 動き=\"愛莉_星空ドレス_\""
+しまう・出す 愛莉:
+  → 08:13:24.592 に替え、08:13:27.794 : KOMADO_MOTION ready
+http://localhost:8788/chat-koe/ → "セツナ を押した: 小窓の子=\"セツナ\" 動き=\"セツナ_\""
+しまう・出す セツナ:
+  → 08:13:35.570 に替え、08:13:38.918 : KOMADO_MOTION ready
