@@ -25,6 +25,7 @@ import { 米の口, 米の時計, 日の口, 日の時計, 株をまとめて, �
 import { 手本の口, 手本の時計, 手本の時か } from './yado-tehon.js'; // 12-26 株のお手本（/_kabu の 手本 と 10分ごとの時計）。にせのお金の練習だけ。中身は yado-tehon.js だけが知っている
 import { 株の口, 株の帳, 株の時計, 開示を取る } from './yado-kabu.js'; // 12-23 株の「動いた理由」（/_kabu と 5分ごとの時計）。中身は yado-kabu.js だけが知っている
 import { 秘密の口, 秘密の帳, 少しずつ移す } from './yado-himitsu.js'; // 12-23 秘密の部屋の音・絵・動画の倉（/_himitsu）。中身は yado-himitsu.js だけが知っている
+import { チャットの絵の口, チャットの絵の帳 } from './yado-chat-e.js'; // 12-26 チャットの絵の棚（けんじが送った絵の表示用と、返事の絵の小さい絵。/_chate）。中身は yado-chat-e.js だけが知っている
 import { 保存の口, 保存の帳, 保存の道か, 置く間 } from './yado-hozon.js'; // 12-23 絵と動画を端末に保存（今の小窓のための、2時間だけの預かり所。/_hozon）。中身は yado-hozon.js だけが知っている
 import { お土産の口, お土産の数 } from './yado-omiyage.js'; // 12-25 出かけた子のお土産（/_omiyage）
 import { 集めの時計, 集める時か } from './yado-atsume.js'; // 12-25 集め役: 定期の番の下調べ（案件・ニュース）を外の係に。中身は yado-atsume.js だけが知っている
@@ -196,13 +197,16 @@ async function 本館を起こす(env) {
 // 写す道: 組 → 写しを「まだ新しい」とみなす秒（それより古ければ 返したあと裏で聞き直す。若ければ聞き直さない）
 const 写す道 = {
   '根幹/引き出しの質問': 20, '根幹/進捗の行': 20, '根幹/愛莉の様子': 15, 'チャット/タスクを見る': 20, '受け渡し箱/一覧': 15,
-  '朝の作戦会議/今日': 120, '知識の書庫/一覧': 300, '知識の書庫/木の中': 300, '知識の書庫/木を読む': 600, '知識の書庫/木の絵': 86400, '書庫の小絵/読む': 86400 * 30, '知識の書庫/読む': 600,
+  '朝の作戦会議/今日': 120, '知識の書庫/一覧': 300, '知識の書庫/木の中': 300, '知識の書庫/木を読む': 600, '知識の書庫/木の絵': 86400, '書庫の小絵/読む': 86400 * 30, '返事の絵/読む': 86400 * 30, '知識の書庫/読む': 600,
   '予定とやること/暦の一覧': 300, 'カレンダー/始め': 30, 'カレンダー/月の予定': 30, 'カレンダー/やることの一覧': 20,
   '株の見張り/様子': 60, '絵日記/目録': 60, '絵日記/1日': 60, '絵日記/写真': 86400 * 7, '絵日記/サムネ': 86400 * 30, '絵日記/ひな形': 3600,
   'デザイン帳/目録': 60, 'デザイン帳/小さい絵': 86400 * 30, 'デザイン帳/絵': 86400 * 30, '試着室/動く服の一覧': 600,
   '郵便箱/様子': 60, 'クエストの掲示板/読む': 300, 'お願い事/読む': 30, 'みんなの仲/読む': 300, 'プロフィール/みんな': 3600,
   '副業の管理画面/読む': 120, '巻物/読む': 300, '頼みの番号表/読む': 300, '部屋と階/好感度': 120
 };
+// 12-26 返事の絵: 鍵が中身の印（同じ鍵は同じ絵）なので長く写す。絵が入っている返事だけ写す（「まだ無い」を写すと、あとで絵が着いても 無いままになる）
+const 中身のある時だけ = { '返事の絵/読む': /"b64"\s*:\s*"/ };
+function 写してよい(組, 中) { if (!写せるか(中)) return false; const 形 = 中身のある時だけ[組]; return !形 || 形.test(new TextDecoder().decode(new Uint8Array(中, 0, Math.min(中.byteLength, 400)))); }
 // 先に新しくしておく道（5分ごとの時計）。データはいつも空
 // 12-23 けんじ「進捗はもういらない」: 進捗の行・愛莉の様子・お願い事 は 先に温めない（朝の一枚 と つながり が 開いた時にだけ読む）
 const 温める道 = ['根幹/引き出しの質問', '朝の作戦会議/今日', '知識の書庫/一覧', '絵日記/目録', 'カレンダー/やることの一覧'];
@@ -232,10 +236,10 @@ const 捨てない塊 = { 根幹: 1, チャット: 1, ハンズフリー: 1 };
 //   段: どれかが 枠の5割で 飾り（写し・索引・絵・発信・株の理由・秘密の部屋の引っ越し）を休み → 7割5分で LINE・メーター・答えの帳 も → 9割2分で AI の数えと鈴も。話・手紙・株の注文・予約 は最後まで。読むだけの物は 1段おそく休む
 export const 枠の上 = { 書: 100000, 読: 5000000, 門: 100000, 倉: 100000 };
 const 段の割合 = [0.5, 0.75, 0.92];
-const 種の段 = { 控え: 1, 写し: 1, 索引: 1, 秘密: 1, 絵: 1, 発信: 1, 株: 1, 注文: 9, 予約: 9, LINE: 2, 保存: 2, 共: 2, 答え: 2, 招待: 2, 他: 2, 鈴: 3, AI: 3, 話: 9, 手紙: 9, 数: 9 };
+const 種の段 = { 控え: 1, 写し: 1, 索引: 1, 秘密: 1, 絵: 1, 発信: 1, 株: 1, 注文: 9, 予約: 9, LINE: 2, 保存: 2, チャット絵: 2, 共: 2, 答え: 2, 招待: 2, 他: 2, 鈴: 3, AI: 3, 話: 9, 手紙: 9, 数: 9 };
 // 線で通す 宿への聞きもの（画面が くり返し聞く、軽い読み物だけ）
 const 線で通す組 = { '根幹/引き出しの写し': 1, '根幹/引き出しの知らせ': 1, '根幹/引き出しの質問': 1, '暮らしの台本/印': 1, '暮らしの台本/もらう': 1 };
-const 倉の名々 = ['宿の倉', '絵の倉', '発信の倉', '秘密の倉', 'LINEの倉', '株の倉', '保存の倉', '集めの倉'];
+const 倉の名々 = ['宿の倉', '絵の倉', '発信の倉', '秘密の倉', 'LINEの倉', '株の倉', '保存の倉', '集めの倉', 'チャットの絵の倉'];
 const 書く文 = /^\s*(INSERT|UPDATE|DELETE|REPLACE|DROP)\b/i;
 const 表を作る文 = /^\s*CREATE\s+(TABLE|INDEX)\s+IF\s+NOT\s+EXISTS\b/i;
 const 空の答え = { toArray: () => [], one: () => undefined, rowsWritten: 0, rowsRead: 0, [Symbol.iterator]: function* () { } };
@@ -619,6 +623,8 @@ export class YadoKura extends DurableObject {
   async tehon_tokei() { return 手本の時計(this.env, this.tehon_naka(), 手本の具(this.env, this.tehon_naka()), Date.now(), false); }
   async tehon_kuchi(d) { const 中 = this.tehon_naka(), 具 = 手本の具(this.env, 中), r = await 手本の口(d, this.env, 中, 具); if (d && ((d.手本 === '様子' && !d.軽く) || d.手本 === '設定')) { this.ctx.waitUntil(手本の時計(this.env, 中, 具, Date.now(), true).catch(() => { })); r.裏 = true; } return r; } // 画面を開いた時は 返事を先に返して、裏で 急ぎの時計（3分に1回まで）
   himitsu(d) { this.種('秘密'); return 秘密の帳(this.sql, d, this.秘密の覚え || (this.秘密の覚え = {})); }
+  // 12-26 'チャットの絵の倉' だけで使う（チャットに出す絵の控え。yado-chat-e.js）
+  chat_e(d) { this.種('チャット絵'); return チャットの絵の帳(this.sql, d, this.チャ絵の覚え || (this.チャ絵の覚え = {})); }
   // 12-23 '保存の倉' だけで使う。置いた物は 2時間で時計（alarm）が消す
   async hozon(d) { this.種('保存'); const r = 保存の帳(this.sql, d, this.保存の覚え || (this.保存の覚え = {})); if (d.する === '置く' && d.番 === 0) await this.ctx.storage.setAlarm(Date.now() + 置く間); return r; }
   async alarm() { this.種('保存'); let 残り = 1; try { 残り = 保存の帳(this.sql, { する: '片づけ' }, this.保存の覚え || (this.保存の覚え = {})).残り; } catch (e) { } if (残り) await this.ctx.storage.setAlarm(Date.now() + 置く間); }
@@ -638,6 +644,7 @@ function 倉(env) { return 倉を取る(env, '宿の倉'); }
 function 絵の倉(env) { return 倉を取る(env, '絵の倉'); }
 const 発信の回 = '2-57/5 * * * *'; // wrangler.jsonc の crons の2つ目と同じ字にする
 function 保存の倉(env) { return 倉を取る(env, '保存の倉'); }
+function チャットの絵の倉(env) { return 倉を取る(env, 'チャットの絵の倉'); }
 function 発信の倉(env) { return 倉を取る(env, '発信の倉'); }
 function 秘密の倉(env) { return 倉を取る(env, '秘密の倉'); }
 function 株の倉(env) { return 倉を取る(env, '株の倉'); }
@@ -895,7 +902,7 @@ async function 写しの鍵(組, 文) { return 組 + '|' + (空か(文) ? '-' : 
 async function 写しへ(env, 組, 文) {
   const i = 組.indexOf('/'), 塊 = 組.slice(0, i), 口 = await 本館の口(env); if (!口) throw new Error('宿の口がわからない');
   const 始め = Date.now(), r = await 宿を呼ぶ(env, 口, 塊, 組.slice(i + 1), 文, false);
-  if (r.番号 === 200 && 写せるか(r.中)) { try { await 倉(env).oku(await 写しの鍵(組, 文), 塊, r.中, 始め); } catch (e) { } } // 写しを置けなくても返事は返す
+  if (r.番号 === 200 && 写してよい(組, r.中)) { try { await 倉(env).oku(await 写しの鍵(組, 文), 塊, r.中, 始め); } catch (e) { } } // 写しを置けなくても返事は返す
   return r;
 }
 function 読む道か(塊, する) { const t = Object.prototype.hasOwnProperty.call(日々の道, 塊) ? 日々の道[塊] : null; return !!t && t[する] === 0; }
@@ -1085,7 +1092,7 @@ export default {
   })()); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_omiyage' && u.pathname !== '/_e' && u.pathname !== '/_shoutai' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami' && u.pathname !== '/_himitsu' && u.pathname !== '/_kabu' && u.pathname !== '/_sen' && !保存の道か(u.pathname)) return env.ASSETS.fetch(req);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_omiyage' && u.pathname !== '/_e' && u.pathname !== '/_chate' && u.pathname !== '/_shoutai' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami' && u.pathname !== '/_himitsu' && u.pathname !== '/_kabu' && u.pathname !== '/_sen' && !保存の道か(u.pathname)) return env.ASSETS.fetch(req);
     const 読む道 = u.pathname === '/_key' || u.pathname === '/_suzu' || u.pathname === '/_sen';
     if (u.pathname !== '/_himitsu' && !保存の道か(u.pathname) && req.method !== (読む道 ? 'GET' : 'POST')) return 返す({ わけ: 読む道 ? 'GET だけ' : 'POST だけ' }, 405);
     くじ('門', 保存の道か(u.pathname) ? '/_hozon' : u.pathname); 呼びを送る(env, ctx);
@@ -1130,6 +1137,12 @@ export default {
       const 文 = await req.text(); if (文.length > 1600000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
       try { return 返す(await 絵の口(d, env, 絵の倉(env)), 200); } catch (e) { return 止まった('絵', e, 80); }
+    }
+    if (u.pathname === '/_chate') { // 12-26 チャットの絵の棚。人だけ（合鍵は上で止まる）
+      if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
+      const 文 = await req.text(); if (文.length > 1700000) return 返す({ わけ: '大きすぎる' }, 413);
+      let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
+      try { const a = await チャットの絵の口(d, チャットの絵の倉(env)); return 返す(a.本体, a.番号); } catch (e) { return 止まった('チャットの絵', e, 80); }
     }
     if (u.pathname === '/_shoutai') { // 12-23 招待したAI。人だけ（合鍵は上で止まる）。話の中身はここに残さない
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
