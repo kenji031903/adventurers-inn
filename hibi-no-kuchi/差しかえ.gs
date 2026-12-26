@@ -68,25 +68,35 @@ function hibiBeiJikan_(日) {
   var 差 = (日 >= 日曜('03', 2) && 日 < 日曜('11', 1) ? 4 : 5) * 3600000;
   return { 始: 零 + 差 + 9.5 * 3600000, 終: 零 + 差 + (HIBI_米の早じまい.indexOf(日) >= 0 ? 13 : 16) * 3600000 };
 }
-function hibiSotoNoKabu_() {
+/** けんじが画面から足した会社（門が 足し で渡す。アメリカの株のティッカーだけ・英大文字1〜5字・15社まで。もとの一覧にある物は数えない） */
+function hibiSotoTashi_(d) {
+  var 列 = d && Object.prototype.toString.call(d.足し) === '[object Array]' ? d.足し : [], 出 = [];
+  for (var i = 0; i < 列.length && 出.length < 15; i++) { var c = String(列[i] == null ? '' : 列[i]); if (/^[A-Z]{1,5}$/.test(c) && HIBI_外の株.indexOf(c) < 0 && 出.indexOf(c) < 0) 出.push(c); }
+  return 出;
+}
+function hibiSotoNoKabu_(d) {
   var 今 = Date.now(), 遅れ = 20 * 60000, 帳 = 塊_株の見張り_読む('外の値の帳.json', null) || {}, 日 = '', 前日 = '', 間 = null, わけ = '';
+  var 足し = hibiSotoTashi_(d), 並 = HIBI_外の株.concat(足し); // 足した会社は 取引所の名を付けずに聞く（Google が自分で探す）
   帳.日々 = 帳.日々 || {}; 帳.済 = 帳.済 || '';
-  for (var i = 0; i < 14 && !前日; i++) { var d = new Date(今 - i * 86400000).toISOString().slice(0, 10), t = hibiBeiJikan_(d); if (!t || 今 < t.始 + 遅れ) continue; if (日) 前日 = d; else { 日 = d; 間 = t; } }
+  for (var i = 0; i < 14 && !前日; i++) { var d2 = new Date(今 - i * 86400000).toISOString().slice(0, 10), t = hibiBeiJikan_(d2); if (!t || 今 < t.始 + 遅れ) continue; if (日) 前日 = d2; else { 日 = d2; 間 = t; } }
   function 返す() { return { 日々: 帳.日々, 今: 今, 取った: 帳.取った || 0, わけ: わけ }; }
-  if (!日 || 帳.済 === 日 || 今 - (帳.試した || 0) < 遅れ) return 返す();
+  var 初めて = 足し.filter(function (c) { for (var k in 帳.日々) if (帳.日々[k][c]) return false; return true; }), 急ぐ = 初めて.length > 0 && 今 - (帳.足し試し || 0) >= 60000; // まだ1度も値の無い会社が来た時だけ、20分を待たずに1回取る（1分に1回まで）
+  var 済んだ = 帳.済 === 日 && 足し.every(function (c) { return !!(帳.日々[日] || {})[c]; });
+  if (!日 || (!急ぐ && (済んだ || 今 - (帳.試した || 0) < 遅れ))) return 返す();
+  if (急ぐ) 帳.足し試し = 今;
   var 終わった = 今 >= 間.終 + 遅れ, 数 = 0, 待ち = 0;
   try {
-    var 表 = honkanCalcSheet_('株の見張り', HIBI_外の株.map(function (c) { return [c].concat(['price', 'closeyest', 'changepct', 'priceopen'].map(function (k) { return '=IFERROR(GOOGLEFINANCE("NASDAQ:' + c + '","' + k + '"),"")'; })); }));
+    var 表 = honkanCalcSheet_('株の見張り', 並.map(function (c) { var 印 = HIBI_外の株.indexOf(c) < 0 ? c : 'NASDAQ:' + c; return [c].concat(['price', 'closeyest', 'changepct', 'priceopen'].map(function (k) { return '=IFERROR(GOOGLEFINANCE("' + 印 + '","' + k + '"),"")'; })); }));
     待ち = 表.待ち || 0;
     (表.行 || []).forEach(function (r) {
-      var c = String(r[0] || ''), 値 = 塊_株の見張り_数(r[1]), 前 = 塊_株の見張り_数(r[2]), 率 = 塊_株の見張り_数(r[3]), 始 = 塊_株の見張り_数(r[4]); if (HIBI_外の株.indexOf(c) < 0 || !(値 > 0)) return;
+      var c = String(r[0] || ''), 値 = 塊_株の見張り_数(r[1]), 前 = 塊_株の見張り_数(r[2]), 率 = 塊_株の見張り_数(r[3]), 始 = 塊_株の見張り_数(r[4]); if (並.indexOf(c) < 0 || !(値 > 0)) return;
       var 品 = { 値: 値, 率: 率 }; if (始 > 0) 品.始 = 始; if (!終わった) 品.時 = Utilities.formatDate(new Date(今), 'Asia/Tokyo', 'HH:mm');
       (帳.日々[日] = 帳.日々[日] || {})[c] = 品; 数++;
       if (前 > 0 && 前日) { var p = 帳.日々[前日] = 帳.日々[前日] || {}; var 古 = p[c]; p[c] = { 値: 前, 率: 古 && !古.時 ? 古.率 : null }; if (古 && 古.始 > 0) p[c].始 = 古.始; } // 見ていなかった日も、前の日の終わりの値で埋まる
     });
   } catch (e) { わけ = String(e && e.message || e).slice(0, 80); }
   帳.試した = 数 && !待ち ? 今 : 今 - 17 * 60000; // 取れなかった時・読みこみ中の時は 3分あとにまた取る
-  if (数) { 帳.取った = 今; if (終わった && 数 === HIBI_外の株.length) 帳.済 = 日; } else わけ = わけ || (待ち ? '表が読みこみ中' : '値が空');
+  if (数) { 帳.取った = 今; if (終わった && 数 === 並.length) 帳.済 = 日; } else わけ = わけ || (待ち ? '表が読みこみ中' : '値が空');
   Object.keys(帳.日々).sort().slice(0, -120).forEach(function (k) { delete 帳.日々[k]; });
   塊_株の見張り_書く('外の値の帳.json', 帳);
   return 返す();
