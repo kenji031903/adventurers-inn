@@ -22,7 +22,7 @@ import { 日々の口で, 日々の道 } from './yado-hibi.js'; // 12-22 毎日�
 import { 絵の口, 絵の帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
 import { 発信の口, 発信の帳, 発信の時計 } from './yado-hasshin.js'; // 12-23 X とインスタの発信（/_hasshin と 5分ごとの時計）。中身は yado-hasshin.js だけが知っている
 import { 米の口, 米の時計, 日の口, 日の時計, 株をまとめて, 会社の口, 足しを読む, 足した番号 } from './yado-beikabu.js'; // 12-23 アメリカの株の練習の帳（/_kabu の 米 と 時計）
-import { 手本の口, 手本の時計, 手本の時か } from './yado-tehon.js'; // 12-26 株のお手本（/_kabu の 手本 と 10分ごとの時計）。にせのお金の練習だけ。中身は yado-tehon.js だけが知っている
+import { 手本の口, 手本の時計, 手本の時か, 手本の様子を作る } from './yado-tehon.js'; // 12-26 株のお手本（/_kabu の 手本 と 10分ごとの時計）。にせのお金の練習だけ。中身は yado-tehon.js だけが知っている
 import { 株の口, 株の帳, 株の時計, 開示を取る } from './yado-kabu.js'; // 12-23 株の「動いた理由」（/_kabu と 5分ごとの時計）。中身は yado-kabu.js だけが知っている
 import { 秘密の口, 秘密の帳, 少しずつ移す } from './yado-himitsu.js'; // 12-23 秘密の部屋の音・絵・動画の倉（/_himitsu）。中身は yado-himitsu.js だけが知っている
 import { チャットの絵の口, チャットの絵の帳 } from './yado-chat-e.js'; // 12-26 チャットの絵の棚（けんじが送った絵の表示用と、返事の絵の小さい絵。/_chate）。中身は yado-chat-e.js だけが知っている
@@ -620,7 +620,10 @@ export class YadoKura extends DurableObject {
   kabu(d) { this.種(d && (d.替える || (d.読む || []).some(k => k === '米の帳' || k === '日の控え' || k === '手本の帳')) ? '注文' : '株'); return 株の帳(this.sql, d, this.株の覚え || (this.株の覚え = {})); } // 12-23 '株の倉' だけで使う
   // 12-26 株のお手本（'株の倉' だけで使う）。値の表を読んで しぼるのは重いので 倉の中で（門の1回は計算が10ミリ秒まで）
   tehon_naka() { return { kabu: async d => this.kabu(d) }; }
-  async tehon_tokei() { return 手本の時計(this.env, this.tehon_naka(), 手本の具(this.env, this.tehon_naka()), Date.now(), false); }
+  async tehon_tokei() { // 12-26 止まった時に わけが外から見えるように: 困った時だけ、様子の紙を1枚 荷の上げ口へ（30分に1回・1日8回まで。中身は 練習の帳の数と時刻だけ）
+    const 中 = this.tehon_naka(), 今 = Date.now(); let r = '', だめ = ''; try { r = await 手本の時計(this.env, 中, 手本の具(this.env, 中), 今, false); } catch (e) { だめ = String((e && e.stack) || e).slice(0, 700); }
+    try { const 物 = await 手本の様子を作る(中, r, だめ, 今); if (物) await 上げ口に置く(this.env, 'tehon-yousu-' + new Date(今 + 9 * 36e5).toISOString().slice(5, 19).replace(/[-:T]/g, ''), 物); } catch (e) { }
+    if (だめ) throw new Error(だめ); return r; }
   async tehon_kuchi(d) { const 中 = this.tehon_naka(), 具 = 手本の具(this.env, 中), r = await 手本の口(d, this.env, 中, 具); if (d && ((d.手本 === '様子' && !d.軽く) || d.手本 === '設定')) { this.ctx.waitUntil(手本の時計(this.env, 中, 具, Date.now(), true).catch(() => { })); r.裏 = true; } return r; } // 画面を開いた時は 返事を先に返して、裏で 急ぎの時計（3分に1回まで）
   himitsu(d) { this.種('秘密'); return 秘密の帳(this.sql, d, this.秘密の覚え || (this.秘密の覚え = {})); }
   // 12-26 'チャットの絵の倉' だけで使う（チャットに出す絵の控え。yado-chat-e.js）
