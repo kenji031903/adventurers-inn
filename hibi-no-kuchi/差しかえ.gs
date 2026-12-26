@@ -264,6 +264,22 @@ function hibiHenjiNoE_(d) {
   return { 鍵: k, 型: { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }[形], b64: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 
+/** 間柄 {} → { 間柄: ['・…'（20行まで・1行220字）], 表: '口調の目安の表の字' } か { 無: true, わけ }（12-26 けんじ「これまでの関係が全部リセットされたような感じ」「好感度の帳もあるでしょ」）
+ *  読むだけ。保管庫の決まった2つの紙だけ: 塊/起動の荷造り/間柄_愛莉.md の「・」で始まる行（パソコンの話す係が起動で読む物と同じ）と、.claude/口調の目安の表.md（気持ちの帳が引く表）。
+ *  棚も名前も受けとらないので、ほかの物は読めない。門（yado-aidagara.js）が、数字（個室/愛莉の気持ち）と合わせて 宿の愛莉の頭に足す字を組む。ここでは言葉を足さない・変えない */
+function hibiAidagara_() {
+  var v = honkanVault_(); if (!v) return { 無: true, わけ: '保管庫が見つからない' };
+  var 読む = function (段, 名, 上限) {
+    var d = v; for (var i = 0; i < 段.length && d; i++) d = honkanFind_(d, 段[i]);
+    var f = d ? honkanNewestFile_(d, 名) : null; if (!f || f.getSize() > 上限 * 4) return '';
+    return hibiShokoYomu_(f).replace(/\r\n/g, '\n').slice(0, 上限);
+  };
+  var 間 = 読む(['塊', '起動の荷造り'], '間柄_愛莉.md', 8000).split('\n').filter(function (l) { return /^・/.test(l); }).map(function (l) { return l.slice(0, 220); }).slice(0, 20);
+  var 表 = 読む(['.claude'], '口調の目安の表.md', 30000);
+  if (!間.length && !表) return { 無: true, わけ: '間柄の記録も 口調の目安の表も 見つからない' };
+  return { 間柄: 間, 表: 表 };
+}
+
 /** 書庫の小絵 { 根, 道々: ['棚/…/名.webp|版', …（24まで）], 大きさ } → { 絵: { 同じ字: 'data:image/…;base64,…' } }（12-26 けんじ「サムネイルが一部しか表示されない」「初回の読み込みも早くしたい」）
  *  読むだけ。資料室と作品箱の絵だけ。前は 書庫の一覧の小さな枠にも 元の大きな絵（1枚300KBほど）を 1枚ずつ 宿に聞いていた（遅く、見えない所の絵が先に読まれて 見えている枠が空のまま）。
  *  ここは ドライブが作る小さな絵（thumbnailLink）を、棚ごとに1回の一覧と まとめての読み（fetchAll）で返す。| の後ろ（版）は 門の写しの鍵を分けるためだけで、読まない。
