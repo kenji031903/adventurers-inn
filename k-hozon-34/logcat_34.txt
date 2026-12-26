@@ -1,0 +1,2 @@
+--------- beginning of main
+12-26 08:09:40.237  2827  2827 I KOMADO  : KOMADO_DOWNLOAD 山の動画.webm

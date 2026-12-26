@@ -1,0 +1,120 @@
+12-26 08:13:20.496   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(9)
+12-26 08:13:20.820   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(3)
+12-26 08:13:21.018   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(5)
+12-26 08:13:23.783  2548  2548 I KOMADO  : KOMADO_KIND メニュー
+12-26 08:13:23.851   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(3)
+12-26 08:13:24.082  2548  2548 I KOMADO  : KOMADO_COOKIE save: none on localhost
+12-26 08:13:24.087  2548  2548 I KOMADO  : KOMADO_READY_MS 314504 http://localhost:8788/chat-koe/
+12-26 08:13:24.240   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(7)
+12-26 08:13:24.713  2548  2548 I KOMADO  : KOMADO_LANTERN 1038 1056
+12-26 08:13:24.736  2548  2548 I KOMADO  : KOMADO_MASCOT 114 1624
+12-26 08:13:24.955   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(4)
+12-26 08:13:24.984   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(1)
+12-26 08:13:25.146   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(32)
+12-26 08:13:27.616   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(9)
+12-26 08:13:27.701   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(12)
+12-26 08:13:27.840   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(19)
+12-26 08:13:27.978   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(25)
+12-26 08:13:28.181   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(18)
+12-26 08:13:29.790   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(9)
+12-26 08:13:29.881   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(6)
+12-26 08:13:31.329  2548  2548 I KOMADO  : KOMADO_TTS say 79 [「（この相談の話し手は 愛莉。宿の看板娘で、開発とけんじの身の回りの係。明るく元気」って言ったのね。本物の宿につなぐと、ここに愛莉のちゃんとした返事が来るよ。]
+12-26 08:13:31.689   425   425 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-26 08:13:32.125   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(3)
+12-26 08:13:32.259   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(18)
+12-26 08:13:35.048   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(1)
+12-26 08:13:36.930   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(4)
+12-26 08:13:41.847   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(22)
+12-26 08:13:42.086   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(42)
+12-26 08:13:42.462   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(16)
+12-26 08:13:42.552   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(20)
+12-26 08:13:42.605   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(3)
+12-26 08:13:42.899   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(15)
+12-26 08:13:43.026   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(6)
+12-26 08:13:43.073   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(13)
+12-26 08:13:43.120   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(9)
+12-26 08:13:43.404   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(6)
+12-26 08:13:43.461   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(17)
+12-26 08:13:43.748   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(19)
+12-26 08:13:44.257   425  4432 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000004) and output flags (00000002)
+12-26 08:13:44.271  2548  2548 I KOMADO  : KOMADO_TALK true true
+12-26 08:13:44.726   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(2)
+12-26 08:13:44.850   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(40)
+12-26 08:13:45.084   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(5)
+12-26 08:13:47.099   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(8)
+12-26 08:13:47.112  2548  2548 I KOMADO  : KOMADO_TALK false false
+12-26 08:13:47.177   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(16)
+12-26 08:13:47.462   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(14)
+12-26 08:13:47.737   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(23)
+12-26 08:13:47.841   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(35)
+12-26 08:13:48.206   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(3)
+12-26 08:13:48.306   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(25)
+12-26 08:13:48.336   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(5)
+12-26 08:13:48.373   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(4)
+12-26 08:13:48.478   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(8)
+12-26 08:13:48.597   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(53)
+12-26 08:13:50.171   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(24)
+12-26 08:13:50.225   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(15)
+12-26 08:13:50.323   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(8)
+12-26 08:13:50.525   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(14)
+12-26 08:13:50.609   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(1)
+12-26 08:13:50.693   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(7)
+12-26 08:13:50.717   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(1)
+12-26 08:13:50.808   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(10)
+12-26 08:13:50.903   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(14)
+12-26 08:13:50.993   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(7)
+12-26 08:13:51.048   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(18)
+12-26 08:13:51.195   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(18)
+12-26 08:13:51.237   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(5)
+12-26 08:13:51.431   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(35)
+12-26 08:13:52.225   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(18)
+12-26 08:13:52.316   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(9)
+12-26 08:13:52.503   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(22)
+12-26 08:13:52.657   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(14)
+12-26 08:13:52.746   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(6)
+12-26 08:13:52.905   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(5)
+12-26 08:13:54.015   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(2)
+12-26 08:13:54.284   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(2)
+12-26 08:13:54.368   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(3)
+12-26 08:13:54.434   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(5)
+12-26 08:13:54.654   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(16)
+12-26 08:13:54.763   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(1)
+12-26 08:13:59.634   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(1)
+12-26 08:14:00.155   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(19)
+12-26 08:14:00.300   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(18)
+12-26 08:14:00.476   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(2)
+12-26 08:14:02.334   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(5)
+12-26 08:14:46.872   425  4432 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-26 08:14:46.873   425  4432 D AudioFlinger: Client defaulted notificationFrames to 2006 for frameCount 4012
+12-26 08:14:46.950   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(33)
+12-26 08:14:47.035  2548  2548 I KOMADO  : KOMADO_NAV 8:14:47 localhost/chat-koe/
+12-26 08:14:55.681  2548  2548 I KOMADO  : KOMADO_KIND メニュー
+12-26 08:14:55.946   425   644 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-26 08:14:55.946   425   644 D AudioFlinger: Client defaulted notificationFrames to 2006 for frameCount 4012
+12-26 08:14:55.993  2548  2548 I KOMADO  : KOMADO_COOKIE save: none on localhost
+12-26 08:14:56.004  2548  2548 I KOMADO  : KOMADO_READY_MS 406421 http://localhost:8788/chat-koe/
+12-26 08:14:56.029   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(33)
+12-26 08:14:56.957   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(22)
+12-26 08:14:57.061   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(4)
+12-26 08:14:57.090   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(1)
+12-26 08:14:57.818   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(15)
+12-26 08:14:58.502   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(8)
+12-26 08:14:59.427   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(7)
+12-26 08:14:59.495   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(6)
+12-26 08:14:59.563   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(1)
+12-26 08:15:04.540  2548  2548 I KOMADO  : KOMADO_KIND 他
+12-26 08:15:04.563  2548  2548 I KOMADO  : KOMADO_OPEN_MS 73 what=話す js="ok"
+12-26 08:15:04.847   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(23)
+12-26 08:15:05.097   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(13)
+12-26 08:15:05.418  2548  2548 I KOMADO  : KOMADO_COOKIE save: none on localhost
+12-26 08:15:05.429  2548  2548 I KOMADO  : KOMADO_READY_MS 415846 http://localhost:8788/chat-koe/
+12-26 08:15:05.432  2548  2548 I KOMADO  : KOMADO_COOKIE save: none on localhost
+12-26 08:15:05.434   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(8)
+12-26 08:15:05.440  2548  2548 I KOMADO  : KOMADO_READY_MS 415856 http://localhost:8788/chat-koe/
+12-26 08:15:05.442  2548  2548 I KOMADO  : KOMADO_COOKIE save: none on localhost
+12-26 08:15:05.457  2548  2548 I KOMADO  : KOMADO_READY_MS 415874 http://localhost:8788/chat-koe/
+12-26 08:15:05.496  2548  2548 I KOMADO  : KOMADO_COOKIE save: none on localhost
+12-26 08:15:05.507  2548  2548 I KOMADO  : KOMADO_READY_MS 415924 http://localhost:8788/chat-koe/
+12-26 08:15:07.615   425   644 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000104) and output flags (00000002)
+12-26 08:15:07.616   425   644 D AudioFlinger: Client defaulted notificationFrames to 960 for frameCount 4360
+12-26 08:15:07.679   425   534 D AudioFlinger: mixer(0x7a444a66b8e0) throttle end: throttle time(3)
