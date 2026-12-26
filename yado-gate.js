@@ -617,7 +617,7 @@ export class YadoKura extends DurableObject {
   // 12-26 株のお手本（'株の倉' だけで使う）。値の表を読んで しぼるのは重いので 倉の中で（門の1回は計算が10ミリ秒まで）
   tehon_naka() { return { kabu: async d => this.kabu(d) }; }
   async tehon_tokei() { return 手本の時計(this.env, this.tehon_naka(), 手本の具(this.env, this.tehon_naka()), Date.now(), false); }
-  async tehon_kuchi(d) { const 中 = this.tehon_naka(), 具 = 手本の具(this.env, 中), r = await 手本の口(d, this.env, 中, 具); if (d && d.手本 === '様子' && !d.軽く) { this.ctx.waitUntil(手本の時計(this.env, 中, 具, Date.now(), true).catch(() => { })); r.裏 = true; } return r; } // 画面を開いた時は 返事を先に返して、裏で 急ぎの時計（3分に1回まで）
+  async tehon_kuchi(d) { const 中 = this.tehon_naka(), 具 = 手本の具(this.env, 中), r = await 手本の口(d, this.env, 中, 具); if (d && ((d.手本 === '様子' && !d.軽く) || d.手本 === '設定')) { this.ctx.waitUntil(手本の時計(this.env, 中, 具, Date.now(), true).catch(() => { })); r.裏 = true; } return r; } // 画面を開いた時は 返事を先に返して、裏で 急ぎの時計（3分に1回まで）
   himitsu(d) { this.種('秘密'); return 秘密の帳(this.sql, d, this.秘密の覚え || (this.秘密の覚え = {})); }
   // 12-23 '保存の倉' だけで使う。置いた物は 2時間で時計（alarm）が消す
   async hozon(d) { this.種('保存'); const r = 保存の帳(this.sql, d, this.保存の覚え || (this.保存の覚え = {})); if (d.する === '置く' && d.番 === 0) await this.ctx.storage.setAlarm(Date.now() + 置く間); return r; }
@@ -1150,7 +1150,7 @@ export default {
         if (d && Array.isArray(d.まとめて)) return 返す(await 株をまとめて(d, env, 株の倉(env), () => 外の値を聞く(env)), 200); // 12-24 理由と米の帳を1回で
         if (d && d.外の値) return 返す(await 外の値を聞く(env) || { 道がない: true }, 200); // アメリカの株のドルの値だけ
         if (d && d.日) return 返す(await 日の口(d, 株の倉(env)), 200); // 日本の株の取り消しの控えと 取消中
-        if (d && d.手本) return 返す(await 株の倉(env).tehon_kuchi(d), 200); // 12-26 株のお手本（にせのお金の練習の帳・見るのと 回数の設定だけ）
+        if (d && d.手本) return 返す(await 株の倉(env).tehon_kuchi(d), 200); // 12-26 株のお手本（にせのお金の練習の帳・見るのと チェックの回数・元手の設定だけ）
         if (d && d.米) return 返す(await 米の口(d, env, 株の倉(env), () => 外の値を聞く(env)), 200);
         return 返す(await 株の口(d, env, 株の倉(env)), 200);
       } catch (e) { return 止まった('株の知らせ', e, 80); }
