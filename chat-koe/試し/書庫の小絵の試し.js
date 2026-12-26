@@ -22,7 +22,7 @@ const 絵 = fs.readFileSync(path.join(根, 'apple-touch-icon.png')).toString('ba
   const 全数 = 121;
   for (const [幅, 高] of [[390, 800], [1280, 800]].filter(x => !組 || 組 === String(x[0]))) {
     for (const 口 of ['新しい', '古い', '遅い棚']) {
-      const N = 幅 + '・' + 口 + 'の口: ', 門 = { 絵: 0, 束: [], 棚: 0, 束全: 0 }, ctx = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block', hasTouch: 幅 < 700 });
+      const N = 幅 + '・' + 口 + 'の口: ', 門 = { 絵: 0, 束: [], 棚: 0, 束全: 0, 遅さ: 120 }, ctx = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block', hasTouch: 幅 < 700 });
       await ctx.route(/.*/, async r => {
         const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort(); const 道 = decodeURIComponent(u.pathname), 体 = r.request().postData() || '';
         if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
@@ -30,7 +30,7 @@ const 絵 = fs.readFileSync(path.join(根, 'apple-touch-icon.png')).toString('ba
         if (道 === '/_saki') {
           const する = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(体 || 'null') || {}, k = [d.根].concat(d.道 || []).join('/');
           if (する === '知識の書庫/木の中') { 門.棚++; if (口 === '遅い棚') await 待つ(1500); return r.fulfill({ json: { 中: 棚々[k] || [] } }); }
-          if (する === '知識の書庫/木の絵') { 門.絵++; await 待つ(120); return r.fulfill({ json: { b64: 絵, 型: 'image/png' } }); }
+          if (する === '知識の書庫/木の絵') { 門.絵++; await 待つ(門.遅さ); return r.fulfill({ json: { b64: 絵, 型: 'image/png' } }); }
           if (する === '書庫の小絵/読む') {
             門.束.push((d.道々 || []).slice()); 門.束全++; if (口 === '古い') return r.fulfill({ json: { 道がない: true, まちがい: 'この口にはない道' } });
             await 待つ(250); const o = {}; (d.道々 || []).forEach(s => { o[s] = 'data:image/png;base64,' + 絵; }); return r.fulfill({ json: { 絵: o } });
@@ -76,8 +76,14 @@ const 絵 = fs.readFileSync(path.join(根, 'apple-touch-icon.png')).toString('ba
         見る(N + '巻いても 大きな絵は読まない', 門.絵 === 0, 門.絵);
         const n束 = 門.束.length; await 押す('.sk .部-ボ', 'もどる'); await p.waitForTimeout(500); await p.locator('.sk [data-形の棚] .部-タイル', { hasText: 'イラスト' }).first().click(); await p.waitForTimeout(1500);
         v = await 見えた枠(); 見る(N + '2回目に開くと 端末の絵ですぐうまり、宿には聞かない', v.length >= 9 && v.every(x => x.絵) && 門.束.length === n束, [門.束.length - n束, v.filter(x => !x.絵).map(x => x.名)]);
-        await p.locator('.sk-写真の1').first().click(); await p.waitForTimeout(1200);
-        見る(N + '押すと大きく見られる（大きい絵はその時に読む）', await p.evaluate(() => !!document.querySelector('.部-見る')) && 門.絵 >= 1, 門.絵);
+        門.遅さ = 1500; const 絵前 = 門.絵; await p.locator('.sk-写真の1').nth(1).click(); await p.waitForTimeout(250);
+        const 早 = await p.evaluate(() => { const i = document.querySelector('.部-見る img'); return i && i.getAttribute('src') || ''; });
+        見る(N + '押すとすぐ（大きい絵が届く前に）小さな絵で大きく出る', /^blob:/.test(早) && 門.絵 - 絵前 <= 3, [早.slice(0, 20), 門.絵 - 絵前]);
+        await p.waitForTimeout(3200); const 遅 = await p.evaluate(() => { const i = document.querySelector('.部-見る img'); return i && i.getAttribute('src') || ''; });
+        見る(N + '大きい絵が届いたら 入れかわる', /^blob:/.test(遅) && 遅 !== 早, [早.slice(-8), 遅.slice(-8)]);
+        見る(N + '前後の1枚ずつの大きい絵も 裏で先に読む', 門.絵 - 絵前 >= 3, 門.絵 - 絵前); 門.遅さ = 120;
+        await p.evaluate(() => { const b = [...document.querySelectorAll('.部-見る button')].find(x => /次/.test(x.title || '') || x.textContent.trim() === '›'); if (b) b.click(); }); await p.waitForTimeout(300);
+        見る(N + '› で次へ行くと、先に読んだ大きい絵がすぐ出る', await p.evaluate(() => /^blob:/.test((document.querySelector('.部-見る img') || {}).getAttribute && document.querySelector('.部-見る img').getAttribute('src') || '')));
         await p.evaluate(() => { const x = document.querySelector('.部-見る-閉'); if (x) x.click(); });
       }
       見る(N + 'まちがいなし・⚠ 配線 なし', !誤.length && !(await p.evaluate(() => /⚠ 配線/.test(document.body.innerText))), 誤);

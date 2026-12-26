@@ -6,7 +6,7 @@
 //   ・本館を直したら、これをもう一度動かして送り直す（同じ働きを2か所で手直ししない）
 //   ・足りない名前が1つでもあれば止まる（出し先に何も作らない）
 //   ・本館にまだ無い物（株の4社など）は 足す物.js が、読んだ文に足す。源にもう入っていれば何もしない
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 足す } = require('./足す物.js');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { 足す } = require('./足す物.js'), { 直の塊 } = require('./直の塊.js');
 let acorn; try { acorn = require('internal/deps/acorn/acorn/dist/acorn'); } catch (e) {
   if (process.env.HIBI_2) { console.log('✕ node の中の構文の読み手を借りられない。node 18 以上で動かしてね（今 ' + process.version + '）'); process.exit(1); }
   const r = require('child_process').spawnSync(process.execPath, ['--expose-internals', '--no-warnings', __filename].concat(process.argv.slice(2)), { stdio: 'inherit', env: Object.assign({}, process.env, { HIBI_2: '1' }) }); process.exit(r.status == null ? 1 : r.status);
@@ -42,9 +42,10 @@ const 頭文 = fs.readFileSync(path.join(__dirname, '頭.gs'), 'utf8'), 頭木 =
 const 道 = new Function(頭文.slice(...(n => [n.start, n.end])(頭木.body.find(n => n.type === 'VariableDeclaration' && n.declarations[0].id.name === 'HIBI_道'))) + ';return HIBI_道')();
 const 差名 = new Set(差木.body.filter(n => n.type === 'FunctionDeclaration').map(n => n.id.name));
 const 頭名 = new Set([].concat(...頭木.body.map(n => n.type === 'FunctionDeclaration' ? [n.id.name] : n.type === 'VariableDeclaration' ? [].concat(...n.declarations.map(d => 名々(d.id))) : [])));
+const 直 = 直の塊(頭文);
 // 窓口は、道の表にある すること だけ残す（要らない AI や メールの関数を連れて来ないため）
 Object.keys(道).forEach(塊 => {
-  const 品 = 前物.get('塊_' + 塊 + '_窓口'); if (!品) { if (塊 !== '根幹' && 塊 !== 'セツナの頼み' && 塊 !== 'いっしょに書く' && 塊 !== '外の株' && 塊 !== '書庫に書く' && 塊 !== '書庫の動画' && 塊 !== '返事の絵') 止める('源に 塊_' + 塊 + '_窓口 がない'); return; }
+  const 品 = 前物.get('塊_' + 塊 + '_窓口'); if (!品) { if (!直.has(塊)) 止める('源に 塊_' + 塊 + '_窓口 がない'); return; } // 12-26: 窓口が無くていいのは 頭.gs の hibiChoku_ が受ける塊（前は手で並べていて、書庫の小絵を足し忘れた）
   const 木 = 読む木(品.芯, 塊); let o = null; 木.body[0].body.body.forEach(n => { if (n.type === 'ReturnStatement' && n.argument && n.argument.type === 'ObjectExpression') o = n.argument; }); if (!o) return; // 個室は 窓口を2つ足し合わせる形なので、そのまま写す
   const 残 = o.properties.filter(p => p.key && Object.prototype.hasOwnProperty.call(道[塊], p.key.name || p.key.value));
   Object.keys(道[塊]).forEach(k => { if (!残.some(p => (p.key.name || p.key.value) === k)) 止める('本館の ' + 塊 + ' に「' + k + '」がない'); });
