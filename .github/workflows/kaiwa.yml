@@ -1,5 +1,5 @@
-# ● の会話を小窓で試す（12-26）。落ちても実行は成功で終える。結果と署名前の apk は枝 kaiwa-ima に1つにまとめる
-name: 会話の試し
+# 小窓 3.6 をまとめて試す（12-26）。落ちても実行は成功で終える。結果と署名前の apk は枝 kaiwa-ima に1つにまとめる
+name: 小窓3.6のまとめた試し
 on: { push: { branches: [kaiwa-tameshi] } }
 permissions: { contents: write }
 concurrency: { group: kaiwa, cancel-in-progress: true }
@@ -11,6 +11,19 @@ jobs:
         include:
           - { n: kaiwa, api: 34 }
           - { n: kaiwa, api: 35 }
+          - { n: kaiwa, api: 31 }
+          - { n: uwagaki35, api: 34 }
+          - { n: uwagaki35, api: 35 }
+          - { n: kb, api: 34 }
+          - { n: tsunagi, api: 34 }
+          - { n: mimi, api: 34 }
+          - { n: maiku, api: 34 }
+          - { n: fuda, api: 34 }
+          - { n: hozon, api: 34 }
+          - { n: yubi, api: 34 }
+          - { n: noti, api: 34 }
+          - { n: line, api: 34 }
+          - { n: karu, api: 34 }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true
@@ -27,7 +40,10 @@ jobs:
         run: |
           set +e; mkdir -p out; A="-PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line"; F=komado-app/app/src/main/java/jp/kenji/komado2/FloatService.java
           (cd komado-app && gradle --no-daemon assembleDebug $A > ../out/組み立て.txt 2>&1); cp komado-app/app/build/outputs/apk/debug/*.apk out/komado2-debug-mihon.apk; cp out/komado2-debug-mihon.apk out/yubi.apk
-          ls -la out; true
+          mae() { git worktree add -f ../mae $1; [ -n "$2" ] && sed -i 's/!"https".equals(u.getScheme())/!inn.getScheme().equals(u.getScheme())/' ../mae/$F; [ -n "$3" ] && cp komado-app/app/src/debug/java/jp/kenji/komado2/FakeListen.java ../mae/komado-app/app/src/debug/java/jp/kenji/komado2/
+            (cd ../mae/komado-app && gradle --no-daemon assembleDebug $A >> "$GITHUB_WORKSPACE/out/組み立て.txt" 2>&1; cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/mae.apk"); }
+          case ${{ matrix.n }} in uwagaki35) mae 0f7441a;; esac
+          [ ${{ matrix.n }} = maiku ] && (cd komado-app && gradle --no-daemon assembleRelease >> ../out/組み立て.txt 2>&1; cp app/build/outputs/apk/release/*.apk ../out/komado2-release-unsigned.bin; git rev-parse HEAD > ../out/元.txt); ls -la out; true
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm; true
@@ -40,7 +56,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: API=${{ matrix.api }} timeout 1500 bash .github/kaiwa-test.sh || true
+          script: API=${{ matrix.api }} timeout 1500 bash .github/kasane-run.sh ${{ matrix.n }} || true
       - if: always()
         run: rm -f out/*.apk; tail -15 out/組み立て.txt > k; mv k out/組み立て.txt; true
       - if: always()
