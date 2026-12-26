@@ -622,7 +622,10 @@ export class YadoKura extends DurableObject {
   kabu(d) { this.種(d && (d.替える || (d.読む || []).some(k => k === '米の帳' || k === '日の控え' || k === '手本の帳')) ? '注文' : '株'); return 株の帳(this.sql, d, this.株の覚え || (this.株の覚え = {})); } // 12-23 '株の倉' だけで使う
   // 12-26 株のお手本（'株の倉' だけで使う）。値の表を読んで しぼるのは重いので 倉の中で（門の1回は計算が10ミリ秒まで）
   tehon_naka() { return { kabu: async d => this.kabu(d) }; }
-  async tehon_tokei() { // 12-26 止まった時に わけが外から見えるように: 困った時だけ、様子の紙を1枚 荷の上げ口へ（30分に1回・1日8回まで。中身は 練習の帳の数と時刻だけ）
+  // 12-26 門の定期の回は 待てる時間が短い（宿の値の口は 返事に何十秒もかかることがある。待っている間に回が切れると 倉の仕事も一緒に切れて、紙がいつまでも出来なかった）。
+  //   なので 定期の回には すぐ「裏」と返して、仕事は 倉の中で続ける（画面を開いた時の 急ぎの時計と同じやり方）
+  async tehon_tokei() { const p = this.tehon_mawasu().catch(() => { }); try { this.ctx.waitUntil(p); } catch (e) { } return '裏'; }
+  async tehon_mawasu() { // 止まった時に わけが外から見えるように: 困った時だけ、様子の紙を1枚 荷の上げ口へ（30分に1回・1日8回まで。中身は 練習の帳の数と時刻だけ）
     const 中 = this.tehon_naka(), 今 = Date.now(); let r = '', だめ = ''; try { r = await 手本の時計(this.env, 中, 手本の具(this.env, 中), 今, false); } catch (e) { だめ = String((e && e.stack) || e).slice(0, 700); }
     try { const 物 = await 手本の様子を作る(中, r, だめ, 今); if (物) await 上げ口に置く(this.env, 'tehon-yousu-' + new Date(今 + 9 * 36e5).toISOString().slice(5, 19).replace(/[-:T]/g, ''), 物); } catch (e) { }
     if (だめ) throw new Error(だめ); return r; }
