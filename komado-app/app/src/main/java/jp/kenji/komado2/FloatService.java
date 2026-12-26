@@ -360,7 +360,7 @@ public final class FloatService extends Service {
     /** お知らせの中身。ログインの印があるかも書く（うまくいかないとき、ケンジがお知らせを見れば分かる） */
     private Notification note(PendingIntent pi) {
         if (talkWho != null) return new Notification.Builder(this, "float").setSmallIcon(android.R.drawable.star_on)
-                .setContentTitle(talkWho + "と話し中" + (talkMute ? "（ミュート）" : "")).setContentText("小窓を閉じていても、話せば届くよ")
+                .setContentTitle(talkWho + "と話し中" + (talkMute ? "（ミュート）" : "")).setContentText(talkMute ? "いまは声が届かないよ" : "小窓を閉じていても、話せば届くよ")
                 .setUsesChronometer(true).setWhen(talkAt).setShowWhen(true).setContentIntent(pi).setOngoing(true)
                 .addAction(talkAct("hangup", "終了", 2)).addAction(talkAct("mute", talkMute ? "ミュートをやめる" : "ミュート", 1)).build();
         String st = login == null ? "" : login.status();

@@ -88,6 +88,27 @@ const 根の中 = () => document.querySelector('.品-古い器[data-古い塊="�
     見る('⚠ 配線 も書きまちがいも無い', !t.誤.length && !(await t.p.evaluate(() => !!document.querySelector('.土台-配線の知らせ, [data-配線の知らせ]'))), t.誤);
     await t.終();
   }
+  { // 🏢 会社を足す・外す（⚙ 設定のいちばん下。アメリカの株の記号）
+    const 門 = []; let 一覧 = [], 断る = '';
+    const 米帳 = () => ({ 帳: { 版: 1, 元手: 200000, 手元: 200000, 持ち: [], 済み: [], 注文: [], 約定: [], 取り消し: [] }, 余力: 200000, 日々: {}, 為替: { 率: 150 }, 回: null, 窓: [], 今: 1, 会社: 一覧 });
+    const t = await 宿(b, 412, 840, '2026-12-23T09:50:00+09:00', async () => 様子(空の帳(), {}, '2026-12-23 09:50'), 門へ(async x => {
+      if (x && x.会社) { 門.push(x); if (断る) return { 会社: 一覧, できない: 断る }; if (x.会社 === '足す') 一覧 = 一覧.concat({ コード: x.コード, 名: x.名, 時: 1 }); else if (x.会社 === '外す') 一覧 = 一覧.filter(y => y.コード !== x.コード); return { 会社: 一覧 }; }
+      if (x && x.手本) return { 帳: null, 今: 1 }; if (x && x.米) return 米帳(); return { 答え: {}, 待ち: {} };
+    }));
+    const 入れる = (印, 字) => t.p.evaluate(([印, 字]) => { const e = document.querySelector('.品-古い器[data-古い塊="株の見張り"]').shadowRoot.querySelector('[data-kmh="' + 印 + '"]'); e.focus(); e.value = 字; e.dispatchEvent(new Event('input', { bubbles: true })); e.blur(); }, [印, 字]);
+    const 入れた = 印 => t.p.evaluate(印 => document.querySelector('.品-古い器[data-古い塊="株の見張り"]').shadowRoot.querySelector('[data-kmh="' + 印 + '"]').value, 印);
+    await t.開く(); await t.p.waitForTimeout(500); await t.押す('タブ:設定'); await t.p.waitForTimeout(300);
+    let 札 = await t.字('会社'); 見る('設定に「会社を足す・外す」の札（練習の一覧だけ・日本の会社は セツナに）', /会社を足す・外す（アメリカの株）/.test(札 || '') && /まだ足した会社は無い/.test(札) && /本物の注文にはつながらない/.test(札) && /日本の会社を足したい時は、セツナに/.test(札), 札);
+    await t.押す('会社:足す'); await t.p.waitForTimeout(200); 見る('何も入れずに押すと わけが出る（門へは送らない）', /記号と名前の両方/.test(await t.字('会社:わけ') || '') && !門.length, await t.字('会社:わけ'));
+    await 入れる('会社:記号', 'tsla'); await 入れる('会社:名', 'テスラ'); await t.押す('会社:足す'); await t.p.waitForTimeout(500); 札 = await t.字('会社');
+    見る('記号（大文字に直す）と名前が 門へ届いて、札に並ぶ・入れた字は消える', 門.length === 1 && 門[0].会社 === '足す' && 門[0].コード === 'TSLA' && 門[0].名 === 'テスラ' && /テスラ（TSLA）/.test(札) && (await 入れた('会社:記号')) === '' && (await 入れた('会社:名')) === '' && (await t.数('会社:外す:TSLA')) === 1, [門, 札]);
+    断る = 'その記号の値段が取れなかったので、足していない（記号がちがうか、値段の口がまだ新しくなっていない）'; await 入れる('会社:記号', 'ZZZZ'); await 入れる('会社:名', 'なぞの会社'); await t.押す('会社:足す'); await t.p.waitForTimeout(500);
+    見る('門が断った時は わけを出して、一覧は変えない・入れた字は残す', /値段が取れなかった/.test(await t.字('会社:わけ') || '') && !/なぞの会社（/.test(await t.字('会社')) && (await 入れた('会社:記号')) === 'ZZZZ', await t.字('会社'));
+    断る = ''; const 送る前 = 門.length; await t.押す('会社:外す:TSLA'); await t.p.waitForTimeout(200); 見る('外すは 2度押し（1度目は送らない）', 門.length === 送る前 && /本当に外す（もう一度）/.test(await t.字('会社')), await t.字('会社'));
+    const x9 = await t.はみ出し(); 見る('会社の札は はみ出さない', !x9.length, x9);
+    await t.押す('会社:外す:TSLA'); await t.p.waitForTimeout(500); 見る('2度目で 門へ 外す が届いて、札から消える', 門.length === 送る前 + 1 && 門[送る前].会社 === '外す' && 門[送る前].コード === 'TSLA' && !/テスラ（TSLA）/.test(await t.字('会社')), 門.slice(-1));
+    見る('⚠ 配線 も書きまちがいも無い（会社の札）', !t.誤.length, t.誤); await t.写す('会社の札'); await t.終();
+  }
   { // 帳がまだ無い時・読めない時
     const t = await 宿(b, 412, 840, '2026-12-23T07:40:00+09:00', async () => 様子(空の帳(), {}, '2026-12-23 07:40'), 門へ(async x => (x && x.手本 ? { 帳: null, 今: 1, 時計: 'まだ' } : { 答え: {}, 待ち: {} })));
     await t.開く(); await t.p.waitForTimeout(500); await t.押す('タブ:手本'); await t.p.waitForTimeout(300);

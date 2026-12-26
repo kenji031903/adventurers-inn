@@ -6,10 +6,11 @@
 //   ・v14（12-26）🎓 お手本: セツナ（AI）が にせのお金で売り買いする見本と理由・日経平均とのくらべ・週の振り返り・1日の売り買いの回数。帳と決まりは 門の yado-tehon.js
 //   ・v15（12-26）🎓 お手本を型2に: 1回のチェックで何社でも・何株でも（買う・売る）。元手を画面で（初め100万円）。📖 分析（1件ごとに 理由 → 結果 → 当たり・外れ・学び、勝ち負けの数）・📚 ことば
 //   ・v16（12-26）🎓 お手本に アメリカのAIの会社（🇺🇸・ドルと円・夜に決まる）。⏳ 決まるのを待っている注文の札
+//   ・v17（12-26）⚙ 設定に 🏢 会社を足す・外す（アメリカの株の記号。一覧は門が持つ。🤖 AI・練習帳・お手本が同じ一覧を見る）
 本館.塊を登録(
   {
     名前: "株の見張り",
-    版: "v16",
+    版: "v17",
     頭: "kmh",
     道具: ["席", "画面", "サーバー", "知らせ", "掲示板", "モード", "しまう"],
     席: "メニュー",
@@ -49,6 +50,7 @@
       ".kmh-手本の率{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.kmh-手本の名{flex:1 1 150px;min-width:0;font-weight:700}.kmh-手本の数{font-size:20px;font-variant-numeric:tabular-nums;min-width:68px;text-align:right}.kmh-手本の率 .kmh-小{flex:1 1 100%}" +
       ".kmh-手本の候補{padding:6px 0;border-top:1px dashed var(--本館-紙の枠);min-width:0;overflow-wrap:anywhere}.kmh-手本の候補 p{margin:2px 0 0}.kmh-手本の問い{font-weight:700;margin-top:4px!important}" +
       ".kmh-手本の件{padding:10px 0 8px;border-top:2px solid var(--本館-紙の枠);min-width:0;overflow-wrap:anywhere}.kmh-手本の件 p{margin:3px 0 0}.kmh-手本の件の頭{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:16px}" +
+      ".kmh-会社の入れ{flex-wrap:wrap;gap:6px}.kmh-会社の入れ .kmh-入れ{width:120px;text-align:left;padding:0 8px;font-weight:400}.kmh-会社の入れ .kmh-会社の名{flex:1 1 150px;min-width:0}" +
       ".kmh-手本の絵 svg{height:130px}.kmh-手本の絵 polyline{fill:none;vector-effect:non-scaling-stroke}.kmh-手本の絵 .kmh-手本A{stroke:var(--本館-紙の見出し);stroke-width:3}.kmh-手本の絵 .kmh-手本B{stroke:#3f7fc4;stroke-width:2;stroke-dasharray:7 4}.kmh-手本の絵 .kmh-手本C{stroke:#2f8f5b;stroke-width:2.5;stroke-dasharray:2 4;stroke-linecap:round}" +
       ".kmh-手本の凡例{display:flex;flex-wrap:wrap;gap:2px 12px}.kmh-手本Aの字{color:var(--本館-紙の見出し);font-weight:700}.kmh-手本Bの字{color:#2a66a8;font-weight:700}.kmh-手本Cの字{color:#23764a;font-weight:700}" +
       ".kmh-並び{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}" +
@@ -948,7 +950,7 @@
       else if (タブ === "口座") kmh買った株();
       else if (タブ === "成績") kmh成績();
       else if (タブ === "手本") kmhお手本();
-      else kmh設定();
+      else { kmh設定(); kmh会社の札(); }
     }
     function kmh帯の文(見) {
       var 取り = 様子.取り || {},
@@ -1040,6 +1042,7 @@
       var v = 道具.しまう.読む("米の写し", null); if (!v || !v.帳 || !v.帳.持ち) return;
       米.帳 = v.帳; 米.余力 = v.余力; 米.回 = v.回; 米.窓 = v.窓 || []; 米.写し = v.時; if (v.日の控え) 米.日の控え = v.日の控え;
       if (!為替 && v.為替) 為替 = v.為替;
+      if (Array.isArray(v.会社) && !足した会社.length) kmh足した会社を映す(v.会社);
       if (外.状 !== "来た" && v.日々 && Object.keys(v.日々).length) 外 = { 状: "来た", 日々: v.日々, 今: null, 取った: 0 };
     }
     /** 帳が今のものでない時の一言。出したら true */
@@ -1058,8 +1061,9 @@
       var 変 = (r.帳.持ち.length || r.帳.注文.length) && (!米.帳 || 米.帳.版 !== r.帳.版);
       米.帳 = r.帳; 米.余力 = r.余力; 米.回 = r.回; 米.窓 = r.窓 || []; if (r.日の控え) 米.日の控え = r.日の控え; 米.取った = 米.読めた = Date.now(); 米.写し = 0; 米.だめ = "";
       if (r.為替 && r.為替.率 > 0) 為替 = { 率: r.為替.率, 日: r.為替.日 };
+      if (Array.isArray(r.会社)) kmh足した会社を映す(r.会社);
       if (r.日々 && Object.keys(r.日々).length) 外 = { 状: "来た", 日々: r.日々, 今: r.今 || null, 取った: Date.now() };
-      道具.しまう.書く("米の写し", { 時: Date.now(), 帳: 米.帳, 余力: 米.余力, 回: 米.回, 窓: 米.窓, 日の控え: 米.日の控え, 為替: 為替, 日々: 外.日々 });
+      道具.しまう.書く("米の写し", { 時: Date.now(), 帳: 米.帳, 余力: 米.余力, 回: 米.回, 窓: 米.窓, 日の控え: 米.日の控え, 為替: 為替, 日々: 外.日々, 会社: 足した会社 });
       if (kmh米を見ているか() || (変 && 場 && タブ === "今日" && !kmh字を打っている())) kmh描く();
     }
     function kmh米を呼ぶ(d, 済んだら) {
@@ -2743,6 +2747,45 @@
           }),
         );
       kmh絵(c2, 列, null);
+    }
+    // ---------- 🏢 会社を足す・外す（12-26 けんじ「俺が理解できる…企業たちも追加できるといいのかな」）。アメリカの株の記号だけ。一覧は門が持ち、練習の帳も お手本も 同じ一覧を見る
+    var 足した会社 = [], 会社下書き = { コード: "", 名: "" }, 会社文 = "", 会社忙 = false;
+    function kmh足した会社を映す(列) {
+      AIの会社 = AIの会社.filter(function (x) { return !x.足した; });
+      足した会社 = (列 || []).filter(function (x) { return x && /^[A-Z]{1,5}$/.test(x.コード) && !AIの会社.some(function (y) { return y.コード === x.コード; }); });
+      足した会社.forEach(function (x) { var 紹 = ["あなたが足した会社", "あなたが足した会社（" + x.コード + "）。説明はまだ無いので、自分で分かっている事を手がかりに見てね。"]; AIの会社.push({ コード: x.コード, 名: String(x.名 || x.コード), 国: "米", 足した: true, 紹介: 紹 }); 会社の紹介[x.コード] = 紹; });
+    }
+    function kmh会社を呼ぶ(d, できた) {
+      if (会社忙 || !道具.サーバー.知らせ) return;
+      会社忙 = true; 会社文 = ""; 二度押し = ""; kmh描く();
+      道具.サーバー.知らせ(d).then(function (r) {
+        会社忙 = false;
+        if (!r || r.わけ) 会社文 = (r && r.わけ) || "返事が空だった。少しあとでもう一度";
+        else { if (Array.isArray(r.会社)) kmh足した会社を映す(r.会社); if (r.できない) 会社文 = r.できない; else { if (d.会社 === "足す") 会社下書き = { コード: "", 名: "" }; 道具.知らせ.出す(できた); kmh外を読む(false); } }
+        if (場) kmh描く();
+      }, function (e) { 会社忙 = false; 会社文 = kmhやさしいわけ(e) + "。変わっていないかもしれないので、少しあとでもう一度"; if (場) kmh描く(); });
+    }
+    function kmh会社の札() {
+      if (!道具.サーバー.知らせ) return;
+      var c = kmh要素("div", "本館部品-紙のカード kmh-札", 場);
+      c.setAttribute("data-kmh", "会社");
+      kmh要素("p", "kmh-札の頭", c, "🏢 会社を足す・外す（アメリカの株）");
+      kmh要素("p", "kmh-小", c, "自分で分かる会社を、アメリカの株の記号（ティッカー）で足せる。足した会社は 🤖 AI に並んで、あなたの練習帳で買えて、🎓 お手本の候補にも入る。練習の一覧だけの話で、本物の注文にはつながらない。");
+      var 段 = kmh要素("div", "kmh-段 kmh-会社の入れ", c);
+      var コ = kmh要素("input", "kmh-入れ", 段); コ.type = "text"; コ.maxLength = 5; コ.placeholder = "記号 例: TSLA"; コ.autocapitalize = "characters"; コ.value = 会社下書き.コード; コ.setAttribute("data-kmh", "会社:記号"); コ.setAttribute("aria-label", "アメリカの株の記号");
+      コ.oninput = function () { 会社下書き.コード = コ.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5); };
+      var 名 = kmh要素("input", "kmh-入れ kmh-会社の名", 段); 名.type = "text"; 名.maxLength = 30; 名.placeholder = "会社の名前 例: テスラ"; 名.value = 会社下書き.名; 名.setAttribute("data-kmh", "会社:名"); 名.setAttribute("aria-label", "会社の名前");
+      名.oninput = function () { 会社下書き.名 = 名.value; };
+      kmhボタン("➕ 足す", 段, function () { 会社下書き.コード = コ.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5); 会社下書き.名 = 名.value.trim(); if (!会社下書き.コード || !会社下書き.名) { 会社文 = "記号と名前の両方を入れてね"; kmh描く(); return; } kmh会社を呼ぶ({ 会社: "足す", コード: 会社下書き.コード, 名: 会社下書き.名 }, 会社下書き.名 + " を足したよ"); }, "会社:足す").disabled = 会社忙;
+      if (会社忙) kmh要素("p", "kmh-小", c, "値段が取れる記号か、確かめている…（少しかかる）");
+      if (会社文) kmh要素("p", "kmh-下げ", c, 会社文).setAttribute("data-kmh", "会社:わけ");
+      if (!足した会社.length) kmh要素("p", "kmh-小", c, "まだ足した会社は無い。はじめからある7社（アンソロピックなど）は 🤖 AI に並んでいる。");
+      足した会社.forEach(function (x) {
+        var r = kmh要素("div", "kmh-段", c), 鍵 = "会社を外す:" + x.コード;
+        kmh要素("span", "kmh-段の名", r, x.名 + "（" + x.コード + "）");
+        kmhボタン(二度押し === 鍵 ? "⚠ 本当に外す（もう一度）" : "✖ 外す", r, function () { if (二度押し !== 鍵) { 二度押し = 鍵; kmh描く(); return; } kmh会社を呼ぶ({ 会社: "外す", コード: x.コード }, x.名 + " を外したよ"); }, "会社:外す:" + x.コード).disabled = 会社忙;
+      });
+      kmh要素("p", "kmh-小", c, "足せるのは15社まで。値段が取れない記号は足せない。持っている間・注文している間は外せない。日本の会社を足したい時は、セツナに言ってね（日本の株は 宿のサーバーの一覧に足すので、画面からは まだ足せない）。");
     }
     function kmh設定() {
       var 帳 = kmh帳(),

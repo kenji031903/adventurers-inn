@@ -10,6 +10,41 @@
 import { 株の口 } from './yado-kabu.js';
 const 分 = 60e3, 時 = 60 * 分, 日 = 24 * 時, 遅れ = 20 * 分, 鍵 = '米の帳', 控え鍵 = '日の控え', 元手の初め = 200000;
 export const 米の会社 = { ANT: 'アンソロピック', NVDA: 'エヌビディア', GOOGL: 'アルファベット（Google）', MSFT: 'マイクロソフト', PLTR: 'パランティア', AMD: 'AMD', CRWV: 'コアウィーブ' };
+// 12-26 けんじ「俺が理解できる…企業たちも追加できるといいのかな」→ 画面から足した アメリカの会社（'株の倉' の kabu の '足した会社' 1行。{ 版, 列: [{ コード, 名, 時 }] }・15社まで）。
+//   ここで 米の会社 に映すので、練習の帳も お手本も 同じ一覧を見る。値の口（日々の口の 外の株/値）へは 足した番号だけを 足し で渡す
+const 元の会社 = Object.assign({}, 米の会社), 足しの鍵 = '足した会社', 足せる数 = 15;
+export const 元からか = c => Object.prototype.hasOwnProperty.call(元の会社, String(c));
+export function 足しを映す(列) { for (const k of Object.keys(米の会社)) if (!元からか(k)) delete 米の会社[k]; (Array.isArray(列) ? 列 : []).slice(0, 足せる数).forEach(x => { const c = String((x && x.コード) || ''); if (/^[A-Z]{1,5}$/.test(c) && !元からか(c)) 米の会社[c] = String(x.名 || c).slice(0, 30); }); }
+export const 足した番号 = () => Object.keys(米の会社).filter(c => !元からか(c));
+/** 倉から読んで 一覧に映す。読めない時は 今の一覧のまま（消さない） */
+export async function 足しを読む(倉) { try { const r = await 倉.kabu({ 読む: [足しの鍵] }), j = r[足しの鍵] ? JSON.parse(r[足しの鍵][0]) : null, 列 = j && Array.isArray(j.列) ? j.列 : []; 足しを映す(列); return { 版: (j && +j.版) || 0, 列 }; } catch (e) { return { 版: 0, 列: [], だめ: true }; } }
+/** 画面からの口: アメリカの会社を足す・外す。d = { 会社: '足す', コード, 名 } ｜ { 会社: '外す', コード } ｜ { 会社: '一覧' } → { 会社: 列, できない }。足す時は 値段が取れる記号だけ（取れない会社は入れない） */
+export async function 会社の口(d, env, 倉, 値を聞く, 今) {
+  今 = 今 || Date.now(); const する = String(d.会社 || ''), コード = String(d.コード || '').trim().toUpperCase(); if (!['足す', '外す', '一覧'].includes(する)) return { わけ: 'その道はない' };
+  for (let 回 = 0; 回 < 3; 回++) {
+    const 足 = await 足しを読む(倉); if (足.だめ) return { できない: '今は一覧を読めなかったので、何も変えていない' }; if (する === '一覧') return { 会社: 足.列 };
+    let 列 = 足.列.slice(); const 断る = わけ => ({ 会社: 足.列, できない: わけ });
+    if (する === '足す') {
+      const 名 = String(d.名 || '').replace(/https?:\/\/\S+|www\.\S+/g, '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+      if (!/^[A-Z]{1,5}$/.test(コード)) return 断る('アメリカの株の記号（ティッカー）は 英字1〜5字で（例: TSLA）');
+      if (元からか(コード) || 列.some(x => x.コード === コード)) return 断る('その会社は もう一覧にあるよ');
+      if (!名) return 断る('会社の名前も入れてね（自分で分かる呼び名でいい）');
+      if (列.length >= 足せる数) return 断る('足せるのは ' + 足せる数 + '社まで。どれかを外してからね');
+      let v = null; try { v = await 値を聞く(足した番号().concat(コード)); } catch (e) { }
+      if (!v || v.道がない || !v.日々) return 断る('今は値段の口につながらないので、足せなかった。少しあとでもう一度');
+      if (!Object.keys(v.日々).some(k => v.日々[k] && v.日々[k][コード] && v.日々[k][コード].値 > 0)) return 断る('その記号の値段が取れなかったので、足していない（記号がちがうか、値段の口がまだ新しくなっていない）');
+      列.push({ コード, 名, 時: 今 });
+    } else {
+      if (!列.some(x => x.コード === コード)) return 断る(元からか(コード) ? 'はじめからある会社は外せない' : 'その会社は一覧に無いよ');
+      const r = await 倉.kabu({ 読む: [鍵, '手本の帳'] }), 使う = k => { try { const j = r[k] ? JSON.parse(r[k][0]) : null; return !!j && [].concat(j.持ち || [], j.注文 || []).some(x => x.コード === コード); } catch (e) { return true; } }; // 読めない時は 外さない
+      if (使う(鍵)) return 断る('あなたの練習帳で 持っているか 注文しているので、まだ外せない（売ってからね）');
+      if (使う('手本の帳')) return 断る('お手本が 持っているか 注文しているので、今は外せない');
+      列 = 列.filter(x => x.コード !== コード);
+    }
+    let w = null; try { w = await 倉.kabu({ 替える: [足しの鍵, 足.版, JSON.stringify({ 版: 足.版 + 1, 列 })] }); } catch (e) { return 断る('今は一覧に書けなかったので、何も変えていない'); } if (w && w.済) { 足しを映す(列); return { 会社: 列 }; }
+  }
+  return { できない: 'ほかの画面と重なったので、何も変えていない。もう一度押してね' };
+}
 const 休み = ['2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'], 早じまい = ['2026-12-24', '2027-11-26']; // 画面・日々の口と同じ
 export function 米の時間(d) {
   const 零 = Date.parse(d + 'T00:00:00Z'), 曜 = new Date(零).getUTCDay(), 年 = d.slice(0, 4); if (!曜 || 曜 === 6 || 休み.includes(d)) return null;
@@ -100,7 +135,7 @@ export function まとめ読み(倉, 鍵々) {
 }
 /** 画面を開いた時の1回: d = { まとめて: [{見る, 名} か {米: '様子', 軽く} …] } → { まとめて: [答え…] }。1つがだめでも、ほかは返す */
 export async function 株をまとめて(d, env, 倉, 値を聞く, 今) {
-  const 束 = まとめ読み(倉, [鍵, 控え鍵, '為替']);
+  const 束 = まとめ読み(倉, [鍵, 控え鍵, '為替', 足しの鍵]);
   return { まとめて: await Promise.all(d.まとめて.slice(0, 3).map(async x => {
     try { return x && x.米 === '様子' ? await 米の口(x, env, 束, 値を聞く, 今) : x && Array.isArray(x.見る) ? await 株の口({ 見る: x.見る, 名: x.名 }, env, 束, 今) : { わけ: '形がちがう' }; }
     catch (e) { return { だめ: true, わけ: String(e && e.message || e).slice(0, 100) }; }
@@ -108,10 +143,11 @@ export async function 株をまとめて(d, env, 倉, 値を聞く, 今) {
 }
 /** 画面からの口。d = { 米: '様子', 軽く } ｜ '注文' {取引, コード, 株, 口座, 持ちid} ｜ '取消' {id} ｜ 'はじめから' {元手} */
 export async function 米の口(d, env, 倉, 値を聞く, 今) {
-  今 = 今 || Date.now(); const する = String(d.米 || ''); 倉 = まとめ読み(倉, [鍵].concat(する === '様子' ? [控え鍵, '為替'] : する === '注文' ? ['為替'] : []));
+  今 = 今 || Date.now(); const する = String(d.米 || ''); 倉 = まとめ読み(倉, [鍵, 足しの鍵].concat(する === '様子' ? [控え鍵, '為替'] : する === '注文' ? ['為替'] : []));
   if (!['様子', '注文', '取消', 'はじめから'].includes(する)) return { わけ: 'その道はない' };
+  const 足 = await 足しを読む(倉); // けんじが足した会社を 一覧に映してから（注文の受けつけ・値の口が 同じ一覧を見る）
   const 日の = する === '様子' ? await 日の控え(倉) : undefined; let 帳 = await 読む(倉); const 空か = !帳.持ち.length && !帳.注文.length, 要る = する === '注文' || (する === '様子' && !(d.軽く && 空か));
-  const [値々, 為替] = 要る ? await Promise.all([Promise.resolve().then(値を聞く).catch(() => null), 株の口({ 為替: true }, env, 倉, 今).catch(() => null)]) : [null, null];
+  const [値々, 為替] = 要る ? await Promise.all([Promise.resolve().then(() => 値を聞く(足した番号())).catch(() => null), 株の口({ 為替: true }, env, 倉, 今).catch(() => null)]) : [null, null];
   const 良 = 値々 && 値々.日々 ? 値々 : { 日々: {} }, 率 = 為替 && 為替.率 > 0 ? 為替 : null; let できない = '', 済 = true;
   for (let 回 = 0; 回 < 3; 回++) {
     if (回) 帳 = await 読む(倉); let 変 = 進める(帳, 良, 率, 今); できない = '';
@@ -127,7 +163,7 @@ export async function 米の口(d, env, 倉, 値を聞く, 今) {
     if (済) break;
   }
   if (!済) return { できない: 'ほかの画面と重なったので、何も変えていない。もう一度押してね' };
-  return { 日の控え: 日の, 帳, 余力: 使えるお金(帳), 日々: 良.日々, 為替: 率, 回: 次の回(今), 窓: 止まる窓(今), 今, できない, 値: 要る ? !!Object.keys(良.日々).length : null };
+  return { 日の控え: 日の, 帳, 余力: 使えるお金(帳), 日々: 良.日々, 為替: 率, 回: 次の回(今), 窓: 止まる窓(今), 今, できない, 値: 要る ? !!Object.keys(良.日々).length : null, 会社: 足.列 };
 }
 // ---------- 日本の株の 取り消しの控え。列 = [{番号, 取引, コード, 名, 株, 種類, 口座, 予定日, 予定, 出した, 時, いつ, 状: '取消中'|'取消'|'取り消せなかった', わけ}]
 const 控えを読む = async 倉 => { const r = await 倉.kabu({ 読む: [控え鍵] }); return r[控え鍵] ? JSON.parse(r[控え鍵][0]) : { 版: 0, 列: [] }; };
@@ -157,7 +193,7 @@ export async function 終わりの値を取っておく(倉, 値を聞く, 今) 
   const t = 終わった回(今); if (!t || 取れた日 === t.日) return '済み';
   const r = await 倉.kabu({ 読む: [値の日] }); let 前 = null; try { 前 = r[値の日] ? JSON.parse(r[値の日][0]) : null; } catch (e) { }
   if (前 && 前.日 === t.日 && (前.済 || 前.回 >= 6)) { 取れた日 = t.日; return '済み'; }
-  let j = null, わけ = ''; try { j = await 値を聞く(); } catch (e) { わけ = String(e && e.message || e).slice(0, 80); }
+  await 足しを読む(倉); let j = null, わけ = ''; try { j = await 値を聞く(足した番号()); } catch (e) { わけ = String(e && e.message || e).slice(0, 80); }
   const 本 = (j && j.日々 && j.日々[t.日]) || {}, 数 = Object.keys(本).filter(c => 米の会社[c] && 本[c].値 > 0 && !本[c].時).length, 済 = 数 === Object.keys(米の会社).length;
   await 倉.kabu({ 書く: [[値の日, JSON.stringify({ 日: t.日, 済, 数, 回: (前 && 前.日 === t.日 ? 前.回 : 0) + 1, わけ: 済 ? '' : (わけ || (j ? j.わけ || '値が足りない' : '道がまだない')) })]] });
   if (済) 取れた日 = t.日; return 済 ? '取れた' : 'まだ';
@@ -169,7 +205,7 @@ export async function 米の時計(env, 倉, 値を聞く, 今) {
   const 日々 = [0, 1].map(i => 米の時間(new Date(今 - i * 日).toISOString().slice(0, 10))).filter(Boolean), 中 = 日々.some(t => 今 >= t.始 + 25 * 分 && 今 < t.終 + 時);
   // 閉まっている間は1時間に1回だけ、決まっていない注文が残っていないかを見る（倉が止まっていた夜の分を、戻ってから決める）
   if (!中 && Math.floor(今 / (5 * 分)) % 12) return '休み';
-  let 帳; try { 帳 = await 読む(倉); } catch (e) { if (中) try { await 値を聞く(); } catch (e2) { } return '倉がお休み'; } // 倉が読めない夜も、始まりの値段だけは Google の側に残しておく（あとから その値段で決められるように）
+  let 帳; try { 帳 = await 読む(倉); } catch (e) { if (中) try { await 値を聞く(足した番号()); } catch (e2) { } return '倉がお休み'; } // 倉が読めない夜も、始まりの値段だけは Google の側に残しておく（あとから その値段で決められるように）
   if (!帳.注文.some(o => { const t = 米の時間(o.予定日); return t && 今 >= t.始 + 25 * 分; })) return 'なし';
   const r = await 米の口({ 米: '様子' }, env, 倉, 値を聞く, 今); return r.帳 && r.帳.注文.length < 帳.注文.length ? '決めた' : 'まだ';
 }

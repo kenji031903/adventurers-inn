@@ -789,6 +789,8 @@ html,body{overflow-x:clip}
 .awa-荷{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
 .awa-荷の絵{width:96px;height:96px;object-fit:cover;border-radius:8px}
 .awa-荷の札{font-size:13px;padding:2px 6px;border-radius:8px;background:var(--面)}
+/* 12-26 送った絵を待つ枠（絵と同じ大きさ。届いたら絵に替わる＝話がずれない） */
+.awa-荷の待ち{display:inline-block;width:96px;height:96px;border-radius:8px;background:var(--面);opacity:.55}
 /* 泡 版37: 返事に付いた絵（パソコンの話す係が見せた絵）。枠は はじめから同じ大きさ（読みこみで話がずれない）。絵は切らずに全部見せる */
 .awa-画{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0 6px;width:280px;max-width:100%}
 .awa-画[data-数="1"]{grid-template-columns:1fr}
