@@ -2375,3 +2375,11 @@ html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-
 .広3-枠[data-だめ="1"]{border-color:#e5484d;background:#e5484d3d}
 .広3-枠[hidden]{display:none}
 .広-出せない{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(320px,86%);padding:16px 18px;border-radius:14px;background:#fff8ec;color:#3a2410;font-size:15px;line-height:1.7}
+
+/* 12-26 特別なハート（けんじ「普段は普段で 進んだ時だけ ちょっと特別なハートに」）: 数えが進んだ返事の泡の右下に1つ。泡の中の字や大きさは変えない */
+.awa[data-特]{position:relative}
+.awa-特{position:absolute;right:8px;bottom:-11px;font-size:19px;line-height:1;pointer-events:none;user-select:none;filter:drop-shadow(0 1px 2px #0003)}
+.awa-特-新{animation:awa-toku .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes awa-toku{0%{transform:scale(0) rotate(-20deg);opacity:0}60%{transform:scale(1.4) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@media (prefers-reduced-motion:reduce){.awa-特-新{animation:none}}
+html[data-軽く] .awa-特-新{animation:none}
