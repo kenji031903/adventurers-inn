@@ -53,7 +53,7 @@
     if (根 == null) return; if (f && f.手 && !C.段.some(function (x) { return 同(x.親, s); })) { f.文 = 今文; f.根 = 根; if (C.実) delete C.実[s.段 + '/' + s.案]; } else C.今 = 手を残す(C, s, 今文, 根); C.始 = ずれ(C.後, 今文, C.始); C.後 = 今文;
   }
   // 行き先の文を作る。{文, 手: ぶつかって消える手直しを残す手続き}
-  function 移る(C, 今文, 先) { 合わせ直す(C, 今文); var y = 運ぶ(C, C.今, 今文, 先), 元今 = C.今; return { 文: y.文, 残す: function () { if (y.重) 手を残す(C, 元今, 今文, 運ぶ(C, 先, y.文, { 段: 元今.段, 案: -1 }).文); } }; }
+  function 移る(C, 今文, 先) { 合わせ直す(C, 今文); var y = 運ぶ(C, C.今, 今文, 先), 元今 = C.今; return { 文: y.文, 重: y.重, 残す: function () { if (y.重) 手を残す(C, 元今, 今文, 運ぶ(C, 先, y.文, { 段: 元今.段, 案: -1 }).文); } }; }
   function 着いた(C, 先, 文) { C.今 = 先; C.始 = ずれ(C.後, 文, C.始); C.後 = 文; (C.実 = C.実 || {})[先.段 + '/' + 先.案] = 文; C.時 = Date.now(); }
   function 前の形(C) { return C.今.案 < 0 ? C.後 : 運ぶ(C, C.今, C.後, { 段: C.今.段, 案: -1 }).文; } // 今の案だけを外した形（直した所の印・前を見る）
   function つなぐ(C, k) { // 新しい段。頼む前に同じ所を自分で直していたら、その形も1つの案として残す
@@ -61,6 +61,28 @@
     else { k.親 = null; C.今 = { 段: 0, 案: -1 }; if (C.後 == null) C.後 = k.前; } C.段.push(k); return C.段.length - 1;
   }
 
+  // ---- 歩み: 変えるたびの 差 を1列に。歩 = いま何番目までの形か。↶ のあとに別の直しをしても、先の分は消さずに列へ残す
+  function 一つ差(甲, 乙) { var d = 差(甲, 乙); return { 始: d[0], 旧: 甲.slice(d[0], d[1]), 新: d[2] }; }
+  function 進む(h, d) { return h.slice(0, d.始) + d.新 + h.slice(d.始 + d.旧.length); }
+  function 戻る(h, d) { return h.slice(0, d.始) + d.旧 + h.slice(d.始 + d.新.length); }
+  function 歩みを持たせる(p) {
+    if (Array.isArray(p.歩み)) { p.歩 = Math.max(0, Math.min(p.歩み.length, +p.歩 || 0)); return p; } p.歩み = []; p.歩 = 0; var 前 = Array.isArray(p.前) ? p.前 : []; p.始め = (前[0] || {}).時 || Date.now();
+    前.forEach(function (x, i) { var 後 = i + 1 < 前.length ? 前[i + 1].文 : p.文; if (typeof x.文 !== 'string' || x.文 === 後) return; p.歩み.push(Object.assign({ 時: x.時, わけ: String(x.わけ || '直し').replace(/(?:を替える|を直す|す|の)?前(?=（|$)/, '') }, 一つ差(x.文, 後))); }); p.歩 = p.歩み.length; delete p.前; return p; // 前の版の控え（丸ごと）から
+  }
+  function 歩む(p, 新, 訳, まとめる) {
+    var a = p.歩み, 今 = Date.now(); if (新 === p.文) return;
+    if (p.歩 < a.length) { var 先 = p.文; for (var i = p.歩; i < a.length; i++) 先 = 進む(先, a[i]); a.push(Object.assign({ 時: 今, わけ: (a.length - p.歩) + 'つ戻した' }, 一つ差(先, p.文))); p.歩 = a.length; }
+    var 末 = a[p.歩 - 1]; if (まとめる && 末 && 末.ま === まとめる && 今 - 末.時 < 2500) { var 元 = 戻る(p.文, 末), d = 一つ差(元, 新); if (元 === 新) { a.pop(); p.歩--; } else Object.assign(末, d, { 時: 今 }); }
+    else { a.push(Object.assign({ 時: 今, わけ: 訳 }, まとめる ? { ま: まとめる } : {}, 一つ差(p.文, 新))); p.歩 = a.length; }
+    p.文 = 新; var 重 = 0, k = a.length; while (k > 0 && a.length - k < 300 && (重 += a[k - 1].旧.length + a[k - 1].新.length) < 3e6) k--; if (k > 0) { a.splice(0, k); p.歩 = Math.max(0, p.歩 - k); p.切れた = true; }
+  }
+  // ---- 3案くらべ: 同じ頼みに、向きのちがう3つを1通で。返事を《案n》で分ける
+  //   いつもの形（12-25 けんじ「直しで3案出すのは デフォルトにしよう オンオフ とかじゃなくてさ」）。答えが1つに決まる頼みまで3つに増やさないよう、はっきりした物は宿が、あとは書く子が見分ける
+  function 三つか(t) {
+    t = String(t || ''); if (/(1つ|１つ|一つ|ひとつ|1案|１案)(だけ|で(いい|よい|お願い|OK|おけ|十分)|にして)|案は(いらない|要らない|なし)/.test(t)) return false; if (/([3３三]|みっ)(つ|案|パターン|種類)|いくつか|案を(出|見|くらべ)|ほかの案|別の案/.test(t)) return true;
+    return !(/誤字|脱字|(字|漢字|言葉)(が|の)(まちが|間違)|「[^」]+」(を|は).{0,12}「[^」]+」|「[^」]+」(に|へ)(して|変え|替え|直し|かえ)|(\d|[０-９])+ ?(px|％|%|倍)|動かない|うごかない|止まる|止まって|効かない|きかない|押せない|はみ出|ずれて|切れて|重なって|こわれ|壊れ/.test(t) || /(消して|けして|削除して|外して|はずして|戻して|もどして|入れかえて|複製して|コピーして)(ほしい|くれる|ください)?[。！!？? ]*$/.test(t));
+  }
+  function 案に分ける(t) { var a = String(t || '').split(/《案\s*([1-3１-３])》/), 出 = []; for (var i = 1; i < a.length; i += 2) if (a[i + 1].trim()) 出.push(a[i + 1].trim()); return 出.slice(0, 3); }
   // ---- しまう形: 長い文は 前の形との差だけ
   function 差(甲, 乙) { var i = 0, m = 甲.length, n = 乙.length, 小 = Math.min(m, n); while (i < 小 && 甲.charCodeAt(i) === 乙.charCodeAt(i)) i++; while (m > i && n > i && 甲.charCodeAt(m - 1) === 乙.charCodeAt(n - 1)) { m--; n--; } return [i, m, 乙.slice(i, n)]; }
   function 戻(甲, d) { return 甲.slice(0, d[0]) + d[2] + 甲.slice(d[1]); }
@@ -79,6 +101,6 @@
       覚える: function () { if (!鍵 || 待) return; try { Promise.resolve(蔵.奥へ('鎖/' + 鍵, 列.filter(function (C) { return C.段.length; }).map(詰める))).catch(function () { }); } catch (e) { } }
     }; return 口;
   }
-  var 出 = { 差々: 差々, 合わせる: 合わせる, ずれ: ずれ, 同: 同, 文は: 文は, 形は: 形は, 移る: 移る, 着いた: 着いた, 前の形: 前の形, つなぐ: つなぐ, 合わせ直す: 合わせ直す, 詰める: 詰める, 広げる: 広げる, 係: 係 };
+  var 出 = { 差々: 差々, 合わせる: 合わせる, ずれ: ずれ, 同: 同, 文は: 文は, 形は: 形は, 移る: 移る, 着いた: 着いた, 前の形: 前の形, つなぐ: つなぐ, 合わせ直す: 合わせ直す, 詰める: 詰める, 広げる: 広げる, 係: 係, 進む: 進む, 戻る: 戻る, 歩む: 歩む, 歩みを持たせる: 歩みを持たせる, 三つか: 三つか, 案に分ける: 案に分ける };
   if (typeof module === 'object' && module.exports) module.exports = 出; else 根.作業場の案 = 出;
 })(typeof window === 'undefined' ? globalThis : window);

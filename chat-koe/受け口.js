@@ -97,7 +97,7 @@
   // 12-23 夜 けんじ「重さと速さ」: 後で読む物を、宿が落ち着いてから 手のあいた時に1つずつ端末へ取っておく（動かしはしない）。はじめて押した時に 読みこみを待たない。中身が変わった物だけ 次も取る。通信量をおさえる端末ではしない
   function 先に取る() {
     var c = navigator.connection || {}; if (c.saveData || /2g/.test(c.effectiveType || '') || navigator.onLine === false || !window.宿の住所) return;
-    var 列 = Object.keys(後で読む).map(function (n) { return 後で読む[n][1]; }).concat(['塊/発信_中.js', '塊/お絵かき_中.js', '塊/いっしょに書く_中.js', '塊/文書の直し.js', '塊/動画を服に_中.js', '塊/キャラクタープレビュー_中.js']);
+    var 列 = Object.keys(後で読む).map(function (n) { return 後で読む[n][1]; }).concat(['塊/発信_中.js', '塊/お絵かき_中.js', '塊/いっしょに書く_中.js', '塊/編集の枠.js', '塊/作業場の案.js', '塊/話の切れ目.js', '塊/文書の直し.js', '塊/動画を服に_中.js', '塊/キャラクタープレビュー_中.js']);
     (function 次() { var f = 列.shift(); if (!f) return; var l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = window.宿の住所(f); l.onload = l.onerror = function () { l.remove(); setTimeout(次, 150); }; document.head.appendChild(l); })();
   }
   setTimeout(function () { if (typeof requestIdleCallback === 'function') requestIdleCallback(先に取る, { timeout: 10000 }); else 先に取る(); }, 12000);

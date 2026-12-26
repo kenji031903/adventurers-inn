@@ -9,7 +9,7 @@ window.noteへの中 = function (道具, o) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   function 短く(s, n) { s = String(s || '').replace(/^#+\s*/, '').replace(/\*\*|~~|`/g, '').replace(/!\[([^\]]*)\]\([^)]*\)/g, '🖼 $1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
   function 日(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function 頭を出す(字) { o.本.textContent = ''; var 列 = 要('div', 'ik-列', o.本); 部.ボタン(列, { 絵: '‹', 字: '戻る', 形: '小', 押す: o.戻る }); 要('span', '', 列, 字).style.fontWeight = '700'; }
+  function 頭を出す(字) { o.本.textContent = ''; if (o.頭) { o.頭(字); return; } var 列 = 要('div', 'ik-列', o.本); 部.ボタン(列, { 絵: '‹', 字: '戻る', 形: '小', 押す: o.戻る }); 要('span', '', 列, 字).style.fontWeight = '700'; }
   function 段取り(番, 字, 横) { var t = 要('div', 'ik-札 ik-段取り', o.本); if (番) 要('b', '', t, 番); 要('span', '', t, 字); if (横) 横(t); return t; }
   function 印を付ける(b, 字) { var x = b.querySelector('.部-ボの字'); if (x) x.textContent = 字; b.setAttribute('data-写した', ''); }
 

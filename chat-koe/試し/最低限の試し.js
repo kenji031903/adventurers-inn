@@ -766,7 +766,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     // 3つの品: 開く → 見える → ✕ は閉じるだけ（12-23）・‹ でチャットへもどる
     const 窓 = 頁 => p.evaluate(頁 => { const e = document.querySelector('.土台-ページ[data-ページ="' + 頁 + '"]'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), t2 = document.elementFromPoint(r.right - 60, r.top + r.height / 2); return { 当: e.contains(t) && e.contains(t2), 話: document.documentElement.hasAttribute('data-話す'), ボ: [...e.querySelectorAll('[data-面]')].filter(x => !x.hidden).map(x => x.getAttribute('data-面')).join() }; }, 頁);
     const 品を押す = async n => { await p.locator('.土台-左の品[data-品="' + ({ いっしょに書く: 'いっしょに書く/いっしょに書く', ホワイトボード: '仕事道具/ボード' })[n] + '"]').click(); if (n === 'いっしょに書く') { await p.waitForTimeout(700); const t = await p.evaluate(() => [[...document.querySelectorAll('.部-選びの品')].map(e => e.textContent), document.documentElement.hasAttribute('data-話す')]); 見る(幅名 + ' いっしょに作る: 「何を作る？」の札が、チャットの上に出る', t[1] && ['白い紙に書く', '表を作る', 'スライドを作る', '下書きをお願いする'].every((x, i) => t[0][i].includes(x)), t); await 写す(p, '左_' + 幅名 + '_作る札'); await p.locator('.部-選びの品', { hasText: '白い紙' }).click(); } await p.waitForTimeout(900); };
-    for (const [品, 頁] of [['いっしょに書く', 'いっしょに書く'], ['ホワイトボード', '仕事道具']]) {
+    for (const [品, 頁] of [['いっしょに書く', '作業場'], ['ホワイトボード', '仕事道具']]) {
       await 品を押す(品); let k = await 窓(頁); await 写す(p, '左_' + 幅名 + '_' + 品); 見る(幅名 + ' ' + 品 + ' が開いて見える', k && k.当 && (頁 !== '仕事道具' || k.ボ === 'ボード'), k);
       const 開いていた = await p.evaluate(() => document.documentElement.hasAttribute('data-話す'));
       if (品 === 'ホワイトボード') await p.locator('.sd-ボードの紙:visible').first().fill('見本のメモ');
