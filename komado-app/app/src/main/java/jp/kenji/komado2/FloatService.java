@@ -362,7 +362,7 @@ public final class FloatService extends Service {
         if (talkWho != null) return new Notification.Builder(this, "float").setSmallIcon(android.R.drawable.star_on)
                 .setContentTitle(talkWho + "と話し中" + (talkMute ? "（ミュート）" : "")).setContentText("小窓を閉じていても、話せば届くよ")
                 .setUsesChronometer(true).setWhen(talkAt).setShowWhen(true).setContentIntent(pi).setOngoing(true)
-                .addAction(talkAct("mute", talkMute ? "ミュートをやめる" : "ミュート", 1)).addAction(talkAct("hangup", "終了", 2)).build();
+                .addAction(talkAct("hangup", "終了", 2)).addAction(talkAct("mute", talkMute ? "ミュートをやめる" : "ミュート", 1)).build();
         String st = login == null ? "" : login.status();
         return new Notification.Builder(this, "float").setSmallIcon(android.R.drawable.star_on)
                 .setContentTitle("小窓 " + BuildConfig.VERSION_NAME).setContentText(st.isEmpty() ? "ランタンとマスコットが浮いています" : st)
