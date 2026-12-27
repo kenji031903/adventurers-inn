@@ -116,7 +116,7 @@
 //   まだ返していない数を 一覧のいちばん上と その部屋の上に出し、押すと その質問へ。答えの手紙は 行.渡す に覚え、もう一度送る も同じ中身で
 // 版100（12-25 けんじが 奈央の1対1で予定を頼んだら「開発のチャットで」と断られた）: 予定・やること・メモの頼みは、だれとの話でも お願いの札 が受ける（速い頭が1回で中身を札にする → 押したら入る）。
 //   パソコンの部屋へは回さない。入れる頼みでなかった時だけ 今までの道へ。写真つきなどで 奈央・ミストの部屋へ回った時も、返事の印を札にする
-土台.塊を登録({ 名前: 'チャット', 版: 'v122', 道具: ['好感度', 'お願い', '早い返事', '質問', '招待', '設定', '三人', '雑談', '円卓', '裏口', 'LINE', '人柄', '席', '画面', '口', '荷物', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', 'マイク', '鍵', '小窓', '部品'], 席: 'ページ', 聞く: ['話が増えた', '返事を読む', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る', '個別へ渡す', '文書の手紙', '文書のひとこと'], 出す: ['下書きの頼み', '下書きを開く', '下書きの札を押した', 'セツナと話した', '声の会話', '裏の手紙の様子', '裏の書きこみ', 'お土産が届いた', '書庫で開く', 'チャットの絵を置く', 'チャットの絵が着いたら', '会話の写し'] }, function (道具) {
+土台.塊を登録({ 名前: 'チャット', 版: 'v123', 道具: ['好感度', 'お願い', '早い返事', '質問', '招待', '設定', '三人', '雑談', '円卓', '裏口', 'LINE', '人柄', '席', '画面', '口', '荷物', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', 'マイク', '鍵', '小窓', '部品'], 席: 'ページ', 聞く: ['話が増えた', '返事を読む', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る', '個別へ渡す', '文書の手紙', '文書のひとこと'], 出す: ['下書きの頼み', '下書きを開く', '下書きの札を押した', 'セツナと話した', '声の会話', '裏の手紙の様子', '裏の書きこみ', 'お土産が届いた', '書庫で開く', 'チャットの絵を置く', 'チャットの絵が着いたら', '会話の写し'] }, function (道具) {
   // 版15（12-18 ケンジ「タブ2段は場所だけ取る」）: 💬MAX/🔑API/✨セツナ は、上のタブの「チャット」の席にそのまま入る（1段）。質問箱は右のタブのまま
   var 先の席 = document.createElement('div');
   var デュエット = !!(道具.画面.並び && 道具.画面.並び() === 'duet');
@@ -287,17 +287,38 @@
     量の帯.toggleAttribute('data-古い', 古さ > 30 * 60000);
     // 版29（12-19 ケンジ「設定画面は全体で17%、宿は8%」）: 見張りの数が 全体 でないときは「愛莉の分」と札に出す（数の出どころを隠さない）
     var 全体 = q.Max && q.Max.出どころ === '全体', Max名 = 全体 ? 'Max（全体）' : 'Max（愛莉の分）';
-    [[今の道 === 'API' ? 'API' : 'Max', 今の道 === 'API' ? 'API' : Max名], ['ヒナタ', 'ヒナ（Gemini）']].forEach(function (k) {
-      var v = q[k[0]]; if (!v) return;
+    var ひなたの枠 = q.ヒナタ && q.ヒナタ.枠 && typeof q.ヒナタ.枠 === 'object' ? q.ヒナタ.枠 : null;
+    [[今の道 === 'API' ? 'API' : 'Max', 今の道 === 'API' ? 'API' : Max名], ['ヒナタ', 'ひなた']].forEach(function (k) {
+      var v = q[k[0]]; if (!v || (k[0] === 'ヒナタ' && ひなたの枠)) return;
       var 箱 = document.createElement('span'); 箱.className = 'ch-量の1つ'; if (v.近い) 箱.setAttribute('data-警告', '1');
-      var 割 = +v.割合 || 0; if (割 > 0 && 割 <= 1) 割 *= 100; 割 = Math.max(0, Math.min(100, 割));
+      var 割 = +v.割合 || 0; if (割 > 0 && 割 < 1) 割 *= 100; 割 = Math.max(0, Math.min(100, 割));
       var 字 = document.createElement('span'); 字.textContent = k[1] + ' ' + String(v.文 || (Math.round(割) + '%')); 箱.appendChild(字);
       var 棒 = document.createElement('i'); 棒.style.width = 割 + '%'; var 溝 = document.createElement('b'); 溝.appendChild(棒); 箱.appendChild(溝);
       箱.title = { Max: 全体 ? 'Max の今週の使用量（プラン全体・設定画面と同じ数）' : 'Max の今週の使用量（パソコンの愛莉の分だけ。Duet のセツナの分は入っていない）', API: 'API の残り（毎月27日に戻る $100 のうち）', ヒナタ: 'ヒナタ（Gemini）の今週（7日）の使用量' }[k[0]] + (v.近い ? '（上限が近い）' : '');
       量の帯.appendChild(箱);
     });
-    if (量の帯.firstChild) { var 前 = document.createElement('span'); 前.className = 'ch-量の前'; var 分 = Math.round(古さ / 60000), 時 = new Date(+q.時刻ms || 0); 前.textContent = (分 < 1 ? 'いま' : 分 < 60 ? 分 + '分前' : Math.round(分 / 60) + '時間前') + '（' + 時.getHours() + ':' + ('0' + 時.getMinutes()).slice(-2) + ' の数）'; 前.title = 'パソコンの愛莉の見張りが測った時刻。どの入口でも同じ一番新しい数を出すよ'; 量の帯.appendChild(前); }
+    if (量の帯.firstChild || ひなたの枠) { var 前 = document.createElement('span'); 前.className = 'ch-量の前'; var 分 = Math.round(古さ / 60000), 時 = new Date(+q.時刻ms || 0); 前.textContent = (分 < 1 ? 'いま' : 分 < 60 ? 分 + '分前' : Math.round(分 / 60) + '時間前') + '（' + 時.getHours() + ':' + ('0' + 時.getMinutes()).slice(-2) + ' の数）' + (ひなたの枠 && +ひなたの枠.時刻ms ? '・ひなた ' + ひなたの古さ(+ひなたの枠.時刻ms) : ''); 前.title = 'パソコンの愛莉の見張りが測った時刻。どの入口でも同じ一番新しい数を出すよ'; 量の帯.appendChild(前); }
+    if (ひなたの枠) 量の帯.appendChild(ひなたの枠を描く(ひなたの枠));
     if (!量の帯.firstChild) 量の帯.hidden = true;
+  }
+  // 版123（12-28 けんじ「AGY になったから 宿のひなたのメーターもそっちに合わせたい」）: ひなたは 使った字の数でなく、公式のコマンドが言う枠の残り。量.ヒナタ.枠 = { 時刻ms, 五時間: {残, 戻ms}, 週: {残, 戻ms}, 読めない }
+  //   棒の長さは 書いてある残りと同じ。戻る時刻を過ぎた数は もう当てにならないので「戻った」とだけ書く（満タンとは書かない）。読めない時は 数を出さずに そう書く。数は Max と別の時に測るので、いつの数かも自分で持つ
+  function ひなたの古さ(測) { var 分 = Math.round((Date.now() - 測) / 60000); return 分 < 1 ? 'いま' : 分 < 60 ? 分 + '分前' : 分 < 48 * 60 ? Math.round(分 / 60) + '時間前' : Math.round(分 / 1440) + '日前'; }
+  function ひなたの枠を描く(枠) {
+    var 列 = document.createElement('div'), 今 = Date.now(), 測 = +枠.時刻ms || 0; 列.className = 'ch-量の枠';
+    function 字を足す(類, 文) { var e = document.createElement('span'); e.className = 類; e.textContent = 文; 列.appendChild(e); return e; }
+    function 時(ms) { var d = new Date(ms), n = new Date(今); return (d.toDateString() === n.toDateString() ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+    字を足す('ch-量の名', 'ひなた');
+    var 出た = 0; [['五時間', '5時間'], ['週', '1週間']].forEach(function (k) {
+      var v = 枠[k[0]]; if (枠.読めない || !v || typeof v.残 !== 'number' || !isFinite(v.残)) return; 出た++;
+      var 残 = Math.max(0, Math.min(100, v.残)), 戻 = +v.戻ms || 0, 過ぎた = 戻 > 0 && 戻 <= 今, 箱 = document.createElement('span'), 字 = document.createElement('span'); 箱.className = 'ch-量の1つ';
+      字.textContent = k[1] + (過ぎた ? ' ' + 時(戻) + 'に戻った' : ' 残り' + (残 > 0 && 残 < 1 ? '1%より少ない' : Math.floor(残) + '%') + (戻 ? ' ' + 時(戻) + 'に戻る' : '')); 箱.appendChild(字);
+      if (!過ぎた) { if (残 <= 10) 箱.setAttribute('data-警告', '1'); var 溝 = document.createElement('b'), 棒 = document.createElement('i'); 棒.style.width = 残 + '%'; 溝.appendChild(棒); 箱.appendChild(溝); }
+      列.appendChild(箱);
+    });
+    if (!出た) 字を足す('ch-量の読めない', '枠の残りが読めない');
+    列.title = 'ひなた（アンチグラビティの Gemini）の枠の残り。' + (測 ? 時(測) + ' に' + (出た ? '測った数。' : '読めなかった。') : '') + 'ひなたが仕事をした後に測り直すよ';
+    return 列;
   }
   箱.appendChild(相談の列);
   // 宿の 根幹.js の 引出の頼みの頭.自動 と同じ文（変えるときは宿と一緒に）

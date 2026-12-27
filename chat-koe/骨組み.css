@@ -1643,6 +1643,12 @@ body>.土台-声のやり直し{position:fixed;left:50%;transform:translateX(-50
 .sd-暦の体{height:auto!important;min-height:0!important;max-height:none!important;overflow-x:auto;overflow-y:hidden}
 .ch-量[data-古い]{opacity:.6}
 .ch-量の前{font-size:10.5px;color:var(--薄い文字);white-space:nowrap;align-self:center}
+/* チャット v123: ひなたの枠（5時間・1週間）は2行目。狭い窓では折り返す */
+.ch-量{flex-wrap:wrap;row-gap:3px}
+.ch-量の枠{flex:1 0 100%;min-width:0;display:flex;flex-wrap:wrap;gap:3px 8px}
+.ch-量 .ch-量の1つ{flex:1 1 auto}
+.ch-量の名{white-space:nowrap}
+.ch-量の読めない{flex:1 1 auto;white-space:nowrap}
 
 /* 進捗 v3（12-19）: タブの札の数・上の帯の作業部屋・目標の1枚（ケンジの番→塊の折りたたみ→頼みの元の一言とタイムライン） */
 .shk-札{position:relative}
