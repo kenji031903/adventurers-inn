@@ -4,7 +4,8 @@
 //  ・ページは 宿から切り離した枠（sandbox、同じ家の印なし）で動く。宿の鍵・覚え・画面には触れない。宿とは postMessage だけで話す
 //  ・選ぶ: 押した要素を知らせる（ページのボタンは動かさない）／触る: ページをそのまま動かす。よそへの行き先は 宿に渡すだけで、自分では開かない
 //  ・絵: 住所が「この品の棚の中」の絵は、宿からもらって中で出す
-window.作業場の指 = function (合言, 項目) {
+// 版4（12-27 けんじ「画面が見えないこと、実際の画面で開くよであっても見えるようにしたいね」「左右スワイプで戻るとか進むができるように」）: ページの中のお試しを宿からもらって枠の中で動かす（塊/作業場のお試し.js）・横への払いを宿に伝える（塊/指の払い.js）
+window.作業場の指 = function (合言, 項目, 指の払い) {
   'use strict'; 項目 = 項目 || [];
   var 様 = '選ぶ', 今 = null, 多 = [], 揃 = false, 枠 = null, 書 = null, 書ける = '', 誤 = [], 絵 = {}, 頼んだ = {}, 済んだ = false;
   function 出す(x) { x.作業場 = 合言; try { parent.postMessage(x, '*'); } catch (e) { } }
@@ -17,7 +18,17 @@ window.作業場の指 = function (合言, 項目) {
   function 絵が来たら(名, f) { 名 = 頼む(名); if (絵[名]) f(絵[名]); else 頼んだ[名].push(f); }
   var 白 = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   function 絵を直す(e) { var u = e.getAttribute('data-sg-src') || e.getAttribute('src'); if (!中の絵か(u)) return; e.removeAttribute('data-sg-src'); e.src = 白; 絵が来たら(u, function (b) { e.src = b; }); }
-  function 枠を直す(e) { var u = e.getAttribute('src'); if (!中の絵か(u)) return; e.removeAttribute('src'); e.srcdoc = '<body style="margin:0;display:grid;place-items:center;height:100vh;font:700 15px/1.8 sans-serif;text-align:center;color:#444;background:#fff">この中のお試しは、<br>もとのページで動くよ'; }
+  // ---- お試し（ページの中の別の頁）: 中身を宿からもらい、もう1つ切り離した枠として ここで開く
+  var 試々 = []; function 枠を直す(e) { var u = e.getAttribute('src'); if (!中の絵か(u)) return; e.removeAttribute('src'); お試しに(e, u); }
+  function お試しに(e, u) { e.__試 = u; if (試々.indexOf(e) < 0) 試々.push(e); e.srcdoc = '<body style="margin:0;display:grid;place-items:center;height:100vh;font:700 15px/1.8 sans-serif;text-align:center;color:#5a4a30;background:#f6efe0">お試しを出しているよ…'; 出す({ お試しを: u, 題: e.title || '' }); }
+  var 枠元 = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'src'); if (枠元 && 枠元.set) Object.defineProperty(HTMLIFrameElement.prototype, 'src', { configurable: true, enumerable: true, get: 枠元.get, set: function (v) { if (中の絵か(String(v))) お試しに(this, String(v)); else 枠元.set.call(this, v); } });
+  function お試しから(ev, d) { // 中の枠からの知らせ: 外への行き先・横への払い・もう一度
+    var e = 試々.filter(function (x) { return x.contentWindow === ev.source; })[0]; if (!e) return;
+    if (d.お試し外) 出す({ 外: String(d.お試し外) }); if (d.お試しもと) 出す({ もと: true }); if (d.お試しもう一度) お試しに(e, e.__試);
+    if (d.お試し払) { var v = d.値; if (d.お試し払 === '始' && v) { var r = e.getBoundingClientRect(); v = { x: r.left + v.x, y: r.top + v.y, 手: v.手, 速: v.速 }; } 出す({ 払: d.お試し払, 値: v }); }
+  }
+  if (指の払い) 指の払い(window, function (段, 値) { if (書 && 段 === '始') 書き終える(false); 出す({ 払: 段, 値: 値 }); });
+  var 枠止め = document.createElement('style'); 枠止め.__自分 = 1; 枠止め.textContent = 'html:not([data-sg触]) iframe{pointer-events:none!important}'; (document.head || document.documentElement).appendChild(枠止め); // 選ぶ間は 中の枠に指を取らせない（押すと その囲みを選べる）
   function 形を直す(e) {
     var t = e.textContent, 型 = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g, m, 名々 = []; while ((m = 型.exec(t))) if (中の絵か(m[2]) && 名々.indexOf(m[2]) < 0) 名々.push(m[2]);
     名々.forEach(function (u) { 絵が来たら(u, function (b) { e.textContent = e.textContent.split(u).join(b); }); });
@@ -199,11 +210,12 @@ window.作業場の指 = function (合言, 項目) {
   var 巻針 = 0; addEventListener('scroll', function () { if (巻針) return; 巻針 = setTimeout(function () { 巻針 = 0; 見所を覚える(); 出す({ 位: Math.round(scrollY) }); }, 200); }, { passive: true });
 
   addEventListener('message', function (ev) {
-    var d = ev.data; if (!d || d.作業場へ !== 合言) return;
+    var d = ev.data; if (!d) return; if (d.お試し払 || d.お試し外 || d.お試しもと || d.お試しもう一度) { お試しから(ev, d); return; } if (d.作業場へ !== 合言) return;
+    if (d.お試し) { 試々.forEach(function (e) { if (e.__試 === d.お試し) e.srcdoc = d.頁; }); return; }
     if (d.絵) { var b = URL.createObjectURL(d.絵); 絵[d.名] = b; (頼んだ[d.名] || []).splice(0).forEach(function (f) { try { f(b); } catch (e) { } }); return; }
     if (d.試す) { 試す(d.試す); return; }
     if (書 && (d.外す || d.親へ || d.同じ形 || d.項目へ || typeof d.選び直す === 'number')) 書き終える(false);
-    if (d.様) { if (書) 書き終える(false); 様 = d.様; 指す = null; if (様 !== '選ぶ') 合わせる(); }
+    if (d.様) { if (書) 書き終える(false); 様 = d.様; document.documentElement.toggleAttribute('data-sg触', 様 !== '選ぶ'); 指す = null; if (様 !== '選ぶ') 合わせる(); }
     if (d.当てる) 当てる(d.当てる); if ('書ける' in d) 書ける = d.書ける; if (d.欄書き) 欄書き(); if ('打つ' in d) 打つ(d.打つ); if (d.書き終える) 書き終える(d.書き終える === 'やめる');
     if ('直し印' in d) 直しの印(d.直し印, d.飛ぶ); if (typeof d.直へ === 'number') 直へ(d.直へ);
     if (d.親へ && 今) { var p = 今.parentElement; if (台本の要素か(p)) 選ぶ(p); }

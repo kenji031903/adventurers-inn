@@ -24,7 +24,7 @@
 //  直しは必ず 見えない所で1回開いてみてから出す（ページがこわれる直しは入れない）。前と後は指1本で見くらべられる
 //  文を替えるのは 入れかえる() の1か所だけ。前の形はここで残し、少し待って保管庫へ 差 だけ送る
 window.作業場の中 = function (道具, 台, 設) {
-  var 部 = 道具.部品, 蔵 = 道具.しまう, 直 = window.文書の直し, 芯 = window.作業場の芯, 当 = window.作業場の当て方, 納 = window.作業場の納め, 案 = window.作業場の案, 絵具 = window.作業場の絵, 漫 = null, 漫役 = 設.役 === '漫', 鍵尾 = 漫役 ? '/漫' : '', 根 = 'v:資料室', 頭道 = ['作業場'], 要 = 部.要;
+  var 部 = 道具.部品, 蔵 = 道具.しまう, 直 = window.文書の直し, 芯 = window.作業場の芯, 当 = window.作業場の当て方, 納 = window.作業場の納め, 案 = window.作業場の案, 絵具 = window.作業場の絵, 試具 = window.作業場のお試し, 漫 = null, 漫役 = 設.役 === '漫', 鍵尾 = 漫役 ? '/漫' : '', 根 = 'v:資料室', 頭道 = ['作業場'], 要 = 部.要;
   function 印を作る(頭) { return 頭 + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   function 短く(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
   function わけ(e) { return String(e && (e.わけ || e.まちがい || e.message) || e || 'つながらない').slice(0, 80); }
@@ -313,17 +313,18 @@ window.作業場の中 = function (道具, 台, 設) {
   function 窓を作る(h, r) {
     var 合 = 印を作る('m'), f = document.createElement('iframe'), 項 = 項目々(今品).filter(function (x) { return x.所; }), 品 = 今品, W = { 枠: f, 誤: [], h: h };
     f.setAttribute('sandbox', 'allow-scripts'); f.title = 今品.名; f.setAttribute('data-裏', ''); f.setAttribute('referrerpolicy', 'no-referrer');
-    var 字 = 芯.印付き(h, r), 係 = '<script>(' + String(window.作業場の指).replace(/<\/script/gi, '<\\/script') + ')(' + JSON.stringify(合) + ',' + JSON.stringify(項).replace(/</g, '\\u003c') + ')</scr' + 'ipt>'; f.srcdoc = /<head[^>]*>/i.test(字) ? 字.replace(/<head[^>]*>/i, function (m) { return m + 係; }) : 係 + 字;
+    var 字 = 芯.印付き(h, r), 係 = '<script>(' + String(window.作業場の指).replace(/<\/script/gi, '<\\/script') + ')(' + JSON.stringify(合) + ',' + JSON.stringify(項).replace(/</g, '\\u003c') + ',' + String(window.指の払い).replace(/<\/script/gi, '<\\/script') + ')</scr' + 'ipt>'; f.srcdoc = /<head[^>]*>/i.test(字) ? 字.replace(/<head[^>]*>/i, function (m) { return m + 係; }) : 係 + 字;
     W.送る = function (x) { x.作業場へ = 合; try { f.contentWindow.postMessage(x, '*'); } catch (e) { } };
     W.準備 = new Promise(function (ok) {
       var 針 = setTimeout(ok, 7000);
       W.聞く = function (e) {
         if (e.source !== f.contentWindow || !e.data || e.data.作業場 !== 合) return; var d = e.data; if (d.誤) W.誤 = d.誤;
         if (d.準備) { clearTimeout(針); W.項の番 = d.項の番 || {}; ok(); }
-        if (d.絵を) 絵を渡す(品, d.絵を, W); if (d.試した && W.試済) W.試済();
+        if (d.絵を) 絵を渡す(品, d.絵を, W); if (typeof d.お試しを === 'string') 試係.頁(品, d.お試しを, String(d.題 || '')).then(function (r) { W.送る({ お試し: d.お試しを, 頁: r.頁 }); }); if (d.試した && W.試済) W.試済();
         if (W !== 今窓) return;
         if (typeof d.位 === 'number' && P) P.位 = d.位;
-        if (typeof d.幅 === 'number') 幅に(d.幅); if (d.外) 外へ(d.外);
+        if (typeof d.幅 === 'number') 幅に(d.幅); if (d.外) 外へ(d.外); if (d.もと && 品.見本) 外へ(品.見本);
+        if (d.払 && 道具.画面.払う) { var 払値 = d.値; if (d.払 === '始' && 払値) { var 四角 = f.getBoundingClientRect(), 倍 = 四角.width / (f.offsetWidth || 1); 払値 = { x: 四角.left + 払値.x * 倍, y: 四角.top + 払値.y * 倍, 手: 払値.手, 速: 払値.速 }; } 道具.画面.払う(d.払, 見, 払値); }
         if ('選' in d) 選んだ(d.選, d.静か);
         if ('当てた' in d) { if (d.だめ) { 今窓.文 = null; ページを出す(); } else if (d.項の番) 項の番 = d.項の番; }
         if ('欄字' in d) 欄の字(d.欄字, d.型); if (d.直に) 直に書く(); if ('直所' in d) 印の数(d.直所); if (d.まとめ終) 札を見せる('全部はずしたよ'); if ('書いた' in d) 書いた(d.書いた); if (d.鍵) 鍵で(d.鍵);
@@ -341,6 +342,7 @@ window.作業場の中 = function (道具, 台, 設) {
   var 前広 = null; function 広さが変わった() { 寸を合わせる(); var b = 広いか(); if (b !== 前広) { 前広 = b; if (今品) { 帯を描く(); if (覗) 覗の幅を描く(); 下を描く(); } } }
   if (window.ResizeObserver) new ResizeObserver(広さが変わった).observe(見); else window.addEventListener('resize', 寸を合わせる);
   var 絵係 = 絵具.作る({ 蔵: 蔵, 呼ぶ: 呼ぶ, 根: 根, 棚の道: 棚の道, 計画: function () { return 計画; }, 知: 知 });
+  var 試係 = 試具.作る({ 蔵: 蔵, 呼ぶ: 呼ぶ, 根: 根, 棚の道: 棚の道, 計画: function () { return 計画; } }); // ページの中のお試し
   var 見た絵 = {}, 納面 = 納.面({ 道具: 道具, 今: function () { return { 品: 今品, 文: P.文, R: R, 番: 選の番() }; }, 呼ぶ: 呼ぶ, 根: 根, 棚の道: 棚の道, 塊本: function () { return 塊本々; }, 足した: function (n) { if (塊本々.indexOf(n) < 0) 塊本々.push(n); 写しを書く(); }, 入れかえる: 入れかえる, 知: 知, 幕: 幕, 絵を読む: function (品, n) { return 絵係.読む(品, n); }, 絵の名々: function () { return Object.keys(見た絵[今品.id] || {}); }, 印: 印を作る }); // ⋯ の 書き出す・塊をしまう・塊を置く
   var 絵の様 = {}; // 3つずつ。無い絵は、その開きの間はもう聞かない
   var 絵列 = [], 絵中 = 0;
