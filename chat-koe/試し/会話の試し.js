@@ -1,5 +1,5 @@
 // ● の会話の試し（12-26 けんじ「途中でも送れるように」「一番下に戻らないように」「チャットを閉じても会話は続くように」の戻り止め）
-//   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/会話の試し.js [組: 途|漏|端|巻|閉|版|止]
+//   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/会話の試し.js [組: 途|漏|端|巻|閉|窓|版|止]
 //   にせの門・作り物の声（__口 = けんじの声の大きさ、__漏 = 鳴っている宿の声がマイクへ回りこむ割合）。本物の宿・鍵・AI には触らない
 const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv[2] || '', { chromium } = require('playwright');
 let 落ち = 0; const 見る = (名, ok, 補) => { 補 = JSON.parse(JSON.stringify(補 === undefined ? '' : 補, (k, v) => k === '文' ? '…' + String(v).slice(-14) : v));  if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 600))); };
@@ -38,7 +38,7 @@ const 音 = 秒 => { const Hz = 16000, N = Hz * 秒, w = Buffer.alloc(44 + N * 2
     return p;
   }
   const ctxを閉じる = p => p.context().close();
-  const 走 = { 途, 漏, 端, 巻, 閉, 版, 止 }; for (const k of Object.keys(走)) if (!組 || 組 === k) await 走[k]();
+  const 走 = { 途, 漏, 端, 巻, 閉, 窓, 版, 止 }; for (const k of Object.keys(走)) if (!組 || 組 === k) await 走[k]();
   // 途: 返事の声の途中・返事を考えている間でも、話したらすぐ送る。前の返事の字は消えない
   async function 途() {
     for (const [名, 大] of [['ふつうの声', .12], ['小さめの声', .05]]) { const 門 = { 声秒: 12 }, p = await 開く(門); await p.始める(); await p.言う(1500, 大); 見る('途 ' + 名 + ': 送れて、返事の声が鳴る', await p.待つ(p.鳴, 6000), [門.話, await p.状()]); await p.waitForTimeout(1500);
@@ -65,6 +65,12 @@ const 音 = 秒 => { const Hz = 16000, N = Hz * 秒, w = Buffer.alloc(44 + N * 2
     const 所 = () => p.evaluate(() => { const e = document.querySelector('.ch-列'); return { 上: Math.round(e.scrollTop), 残: Math.round(e.scrollHeight - e.scrollTop - e.clientHeight) }; }); 見る('巻: 下にいる間は 新しい話に付いていく', (await 所()).残 < 120, await 所());
     await p.evaluate(() => { const e = document.querySelector('.ch-列'); e.dispatchEvent(new WheelEvent('wheel', { deltaY: -400, bubbles: true })); e.scrollTop = 200; }); await p.waitForTimeout(600); const 前 = await 所(), n = 門.話.length; await p.言う(1200); await p.待つ(() => 門.話.length > n, 6000); await p.waitForTimeout(700); const 後 = await 所(); 見る('巻: さかのぼっている時に話しても 下へ戻らない', Math.abs(後.上 - 前.上) < 4, [前, 後]); await p.待つ(p.鳴, 5000); await p.waitForTimeout(500); 見る('巻: 返事が来ても そのまま・「新着」の印が出る', Math.abs((await 所()).上 - 前.上) < 4 && await p.evaluate(() => { const e = document.querySelector('.ch-最新へ'); return !e.hidden && /新着/.test(e.textContent); }), [await 所(), 前]);
     await p.終('巻');
+  }
+  // 窓: 会話の途中でチャットから書庫を開く（チャットは引っこむ・12-27）→ 待っていた返事の声も鳴り、そのまま続けて話せる。鳴っている途中で開いても 声は切れない
+  async function 窓() {
+    for (const 小窓 of [true, false]) { const N = '窓 ' + (小窓 ? '小窓' : 'ブラウザ') + ': ', 門 = { 小窓, 声秒: 4, 考: () => 1500 }, p = await 開く(門), 書庫を = () => p.evaluate(() => [...document.querySelectorAll('.土台-メニューの品')].find(e => /書庫/.test(e.textContent)).click()), 見え = () => p.evaluate(() => !document.documentElement.hasAttribute('data-話す') && !document.querySelector('.土台-ページ[data-ページ="知識の書庫"]').hidden);
+      await p.始める(); await p.言う(1300); await p.待つ(() => 門.話.length, 5000); await 書庫を(); await p.waitForTimeout(600); 見る(N + '書庫が見えて チャットは引っこむ', await 見え()); 見る(N + '待っていた返事の声が鳴る', await p.待つ(p.鳴, 5000), await p.状());
+      await p.evaluate(() => { if (window.__ykOpen) window.__ykOpen('話す'); else document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(500); await 書庫を(); await p.waitForTimeout(500); 見る(N + '声の途中で開いても 切れない', await 見え() && await p.鳴(), [await 見え(), await p.鳴()]); await p.待つ(async () => !(await p.鳴()), 6000); await p.waitForTimeout(1500); const n = 門.話.length; await p.言う(1300); 見る(N + '窓を見ながら話しても 送れる', await p.待つ(() => 門.話.length > n, 5000), [門.話, await p.生()]); 見る(N + '返事の声も鳴る', await p.待つ(p.鳴, 6000)); await p.終(N); }
   }
   // 閉: チャット（ランタン）を閉じても続く。小窓とブラウザの両方
   async function 閉() {
