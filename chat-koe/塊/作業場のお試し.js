@@ -1,10 +1,18 @@
-// 作業場のお試し（版1）2026-12-27 セツナ（けんじ「画面が見えないこと、実際の画面で開くよであっても見えるようにしたいね」）
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「作業場のお試し」（版 03d162400e）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+(function (世) {
+var 土台 = { 部品を置く: function (札, 作り) {
+  var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
+  var 道具 = { 借り: 借り }, 物 = 作り(道具);
+  if (typeof module === 'object' && module.exports) module.exports = 物; else 世[札.名前] = 物;
+} };
+// ==== ここから 部品の中身（そのまま） ====
+// 作業場のお試し（棚）: スマホの大きさで見る
 //  名刺やサイトの中の「お試し」（別のページを中の枠で開く物）を、作業場の見本の中でも そのまま動かす
 //  ・元は 計画の棚の紙 `お試し_<絵棚>_<道>_<何枚目>.md`。中は お試しの頁（台本と形をつないだ1枚）と絵を まとめて縮めた字（sagyouba-no-dougu/お試しを包む.js が作る）。品の札に お試し棚 があれば、名の <絵棚> は それ（同じ絵の棚を使う品どうしで、中のお試しだけ別にしたい時）
-//  ・守りはゆるめない: ページの枠（sandbox は allow-scripts だけ）の中に、もう1つ切り離した枠として 字だけを渡す。宿の鍵・覚え・画面には触れない。外へ出るのも宿に聞いてから
 //  ・紙が無い・読めない時は、白い画面でなく 止まった絵と「もとのページで開く」
 //  借 = { 蔵, 呼ぶ, 根, 棚の道(段), 計画() }
-(function (根) {
+// 売り物に: 使ってよい（素材なし・うちで書いた物）
+土台.部品を置く({ 名前: '作業場のお試し', 役: 'スマホの大きさで見る', 道具: [] }, function () {
   'use strict';
   var 白 = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   function 割る(u) { var i = u.indexOf('#'), 節 = i < 0 ? '' : u.slice(i + 1), 道 = (i < 0 ? u : u.slice(0, i)).replace(/\?.*$/, '').replace(/^\.\//, ''); try { 道 = decodeURIComponent(道); } catch (e) { } if (/\/$/.test(道)) 道 += 'index.html'; return { 道: 道, 節: 節 }; }
@@ -72,5 +80,7 @@
     return { 読む: 読む, 頁: function (品, u, 題) { var x = 割る(u); return 読む(品, x.道).then(function (荷) { return { 頁: 頁に(荷, x.節) }; }, function () { return { 頁: 止まった頁(題, /^https:\/\//.test(品.見本 || '')), だめ: true }; }); } };
   }
   var 口 = { 作る: 作る, 割る: 割る, 紙の名: 紙の名, 紙から: 紙から, 頁に: 頁に, 止まった頁: 止まった頁 };
-  if (typeof module === 'object' && module.exports) module.exports = 口; else 根.作業場のお試し = 口;
+  return 口;
+});
+// ==== ここまで ====
 })(typeof window === 'object' ? window : this);

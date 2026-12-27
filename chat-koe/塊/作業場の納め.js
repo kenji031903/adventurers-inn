@@ -1,10 +1,21 @@
-// 作業場の納め（版1）2026-12-25 セツナ（けんじ「ページも塊に分ける」「納品まで行けちゃう？」）: 塊の出し入れと、1枚のページへの組み立て。上の段は画面を持たない（node でも動く）。いちばん下の 面 が ⋯ の3つ（1枚に書き出す・塊をしまう・塊を置く）
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「作業場の納め」（版 da613f496f）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+(function (世) {
+var 土台 = { 部品を置く: function (札, 作り) {
+  var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
+  var 道具 = { 借り: 借り }, 物 = 作り(道具);
+  if (typeof module === 'object' && module.exports) module.exports = 物; else 世[札.名前] = 物;
+} };
+// ==== ここから 部品の中身（そのまま） ====
+// 作業場の納め（棚）: ページを部品に分けて納品の1枚に組む
 //  ・塊 = data-塊="名" data-説明="…" の付いた要素まるごと。中の最後に、その塊だけの style と script を一緒に持つ。元の字は いつも1枚のページのままなので、組み立て忘れや 分けた物とのずれが起きない
 //  ・持ち出す: 塊が借りている「この品の決まり」（頭の style）と色も いっしょに包む。置いた先でも同じ形で動く
 //  ・置く: 色は 置いた先の品の役（頭の style の「役: 主=--blue …」）に合わせる。名や id がぶつかったら 番号を付ける
 //  ・組む: 字体・絵を中に入れて、そのファイルだけで動く1枚にする。style は頭へ集める（開いた時に形がちらつかない）
-(function (根) {
-  var 芯 = typeof module === 'object' && module.exports ? require('./作業場の芯.js') : 根.作業場の芯;
+// 売り物に: 使ってよい（素材なし・うちで書いた物）
+土台.部品を置く({ 名前: '作業場の納め', 役: 'ページを部品に分けて納品の1枚に組む', 道具: [], 借りる: ['作業場の芯'] }, function (道具) {
+  var 言 = { 取る: function () { return Promise.reject(new Error('外を読む口が無い')); } }; // 作品ごとのちがいは ここへ渡す: 決める({ … })
+  function 決める(o) { Object.assign(言, o); }
+  var 芯 = 道具.借り.作業場の芯;
   function 値は(h, x, 名) { var a = x.属.filter(function (y) { return y.名 === 名 && y.値始 >= 0; })[0]; return a ? 芯.字に(h.slice(a.値始, a.値終)) : ''; }
   function 選びを割る(s) { var 出 = [], 深 = 0, 今 = ''; for (var i = 0; i < s.length; i++) { var c = s.charAt(i); if (c === '(' || c === '[') 深++; if (c === ')' || c === ']') 深--; if (c === ',' && !深) { 出.push(今.trim()); 今 = ''; } else 今 += c; } if (今.trim()) 出.push(今.trim()); return 出; }
   // 選び方の いちばん後ろの段に「この塊の根か、その中」の条件を足す。:where なので強さは変わらない
@@ -73,7 +84,7 @@
   function 面(借) {
     var 道具 = 借.道具, 中 = false;
     function 絵を字に(品, n) { if (借.絵を読む) return 借.絵を読む(品, n).then(function (b) { if (!b) return ''; return new Promise(function (ok, ng) { var f = new FileReader(); f.onload = function () { ok(String(f.result)); }; f.onerror = ng; f.readAsDataURL(b); }); }); return 借.呼ぶ('書庫の絵', { 根: 借.根, 道: 借.棚の道((品.絵棚 || []).concat(n.split('/'))) }, { ms: 90000 }).then(function (r) { return typeof r.b64 === 'string' ? 'data:' + (r.型 || r.mime || 'image/webp') + ';base64,' + r.b64 : ''; }); }
-    function 外を読む(u, 物) { return fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { if (!r.ok) throw r; return 物 ? r.blob().then(function (b) { return new Promise(function (ok, ng) { var f = new FileReader(); f.onload = function () { ok({ b64: String(f.result).split(',')[1] }); }; f.onerror = ng; f.readAsDataURL(b); }); }) : r.text().then(function (t) { return { 字: t }; }); }); }
+    function 外を読む(u, 物) { return 言.取る(u, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { if (!r.ok) throw r; return 物 ? r.blob().then(function (b) { return new Promise(function (ok, ng) { var f = new FileReader(); f.onload = function () { ok({ b64: String(f.result).split(',')[1] }); }; f.onerror = ng; f.readAsDataURL(b); }); }) : r.text().then(function (t) { return { 字: t }; }); }); }
     // 渡す前に、外へつながらない枠で1回開いてみる。{誤, 外}
     function ためす(h) {
       return new Promise(function (ok) {
@@ -107,5 +118,11 @@
   }
 
   var 口 = { 囲む選び: 囲む選び, 囲む: 囲む, 持ち出す: 持ち出す, 紙に: 紙に, 紙から: 紙から, 置く: 置く, 組む: 組む, 屋号を題に: 屋号を題に, もう1つ: もう1つ, 面: 面, 外なし: 外なし, 色々: 色々, 役々: 役々, 頭の形: 頭の形 };
-  if (typeof module === 'object' && module.exports) module.exports = 口; else 根.作業場の納め = 口;
+  口.決める = 決める; return 口;
+});
+// ==== ここまで ====
 })(typeof window === 'object' ? window : this);
+// つなぎ（部品表.json に書いてある、この作品だけの分。物 = 上の部品）
+(function (物) {
+物.決める({ 取る: function (u, o) { return fetch(u, o); } });
+})(typeof module === 'object' && module.exports ? module.exports : window.作業場の納め);

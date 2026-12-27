@@ -1,9 +1,20 @@
-// キーボード（版1）: ケンジ専用の試しのキーボード。ここで配置と触り心地を決めてから、APK のキーボード（IME）に移す
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「キーボード」（版 c29b042b9d）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+(function (世) {
+var 土台 = { 部品を置く: function (札, 作り) {
+  var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
+  var 道具 = { 借り: 借り }, 物 = 作り(道具);
+  if (typeof module === 'object' && module.exports) module.exports = 物; else 世[札.名前] = 物;
+} };
+// ==== ここから 部品の中身（そのまま） ====
+// キーボード（棚）: 配列の試し
 //  ・12キーのフリック（あ＝真ん中、い＝左、う＝上、え＝右、お＝下）。同じキーを続けて押すと あ→い→う… と回る
 //  ・フリックの軽さ（何px動いたらフリックか）、左寄せ／真ん中／右寄せ、幅、キーの高さ を ⚙ で変えられて、しまう に覚える
 //  ・書く欄・🎤・➤ は 入力欄 の塊から借りる（横）。マイクはチャットやメモと同じ1つ。➤ はチャットへ渡す、📋 は写す
 //  ・変換はまだ（かなとカナだけ）。変換を決めるのは次の版
-土台.塊を登録({ 名前: 'キーボード', 版: 'v2', 道具: ['席', '画面', '入力', 'しまう', '知らせ', '掲示板'], 席: 'ページ', 聞く: [], 出す: ['チャットへ渡す'] }, function (道具) {
+// 使い方: 借り.キーボード.作る(道具)。道具 … 席{ ページ }、入力{ 欄を作る }、掲示板{ 出す }、合図{ チャットへ渡す }、知らせ{ 出す }、しまう{ 読む・書く }
+// 売り物に: 使ってよい（素材なし・うちで書いた物）
+土台.部品を置く({ 名前: 'キーボード', 役: '配列の試し', 道具: [] }, function () {
+  function 作る(道具) {
   var 箱 = 道具.席.ページ({ 名前: 'キーボード', 絵: '⌨' });
   箱.classList.add('kb');
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
@@ -157,4 +168,12 @@
   };
   消.onclick = function () { 欄.value = ''; 欄.dispatchEvent(new Event('input', { bubbles: true })); 前の押し = null; };
   描く();
+  }
+  return { 作る: 作る };
 });
+// ==== ここまで ====
+})(typeof window === 'object' ? window : this);
+// つなぎ（部品表.json に書いてある、この作品だけの分。物 = 上の部品）
+(function (物) {
+土台.塊を登録({ 名前: 'キーボード', 版: 'v3', 道具: ['席', '画面', '入力', 'しまう', '知らせ', '掲示板'], 席: 'ページ', 聞く: [], 出す: ['チャットへ渡す'] }, function (道具) { 物.作る(道具); });
+})(typeof module === 'object' && module.exports ? module.exports : window.キーボード);

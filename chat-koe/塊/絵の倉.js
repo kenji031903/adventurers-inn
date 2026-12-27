@@ -1,13 +1,23 @@
-// 絵の倉 版2（12-22 ケンジ「動画の読み込みの速さ。写真の読み込みの速さ。ドライブとか、よそから読み込むものをもっと速く」）:
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「絵の倉」（版 6e09d94021）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+(function (世) {
+var 土台 = { 部品を置く: function (札, 作り) {
+  var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
+  var 道具 = { 借り: 借り }, 物 = 作り(道具);
+  if (typeof module === 'object' && module.exports) module.exports = 物; else 世[札.名前] = 物;
+} };
+// ==== ここから 部品の中身（そのまま） ====
+// 絵の倉（棚）: 写真や動画を速く見せる
 //   ・棚を3つに分けて数える（絵・動く服・ドライブの動画）。前は全部で80MBの1つの棚だったので、大きい動画を1本見ると 写真も服も全部追い出され、80MBを超える動画は自分も残らず毎回読み直していた
-//   ・あるなら(鍵) … 端末にある時だけ返す（宿を呼ばない）　・集める(o) … 大きい物を切れ切れに 何本か同時に読んで1つにつなぐ（前は1切れずつ順番に待っていた）
 // 絵の倉（版1）: 重い絵（絵日記の写真など）を、この端末（スマホ）の中に置いておく、ただ1つの所。
-// 2回目からは宿（ドライブ）を呼ばずに、端末の中からすぐ出す。上限を超えたら、いちばん長く見ていない絵から消す。
 // 置き場は ブラウザの Cache Storage（スマホなら スマホの中）。使えないときは、開いている間だけの覚えにする。
 // 同じ絵は同じ blob URL を使い回す（ちらつきの決まり: 作り直さない）。
-// ほかの塊は 道具.絵.取る(鍵, 作る) だけを使う。作る() は Blob を返す Promise（宿から読むのは呼ぶ側の仕事）。
-土台.塊を登録({ 名前: '絵の倉', 版: 'v5', 道具: ['絵', '設定', '部品', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
-  var 倉の名 = 'chat-koe-絵', 頭 = 'https://絵の倉.invalid/';
+// 使い方: 借り.絵の倉.作る(道具)。道具 … しまう{ 読む・書く }、絵{ 預ける }、部品、設定{ 置く }、知らせ{ 出す }
+// 売り物に: 使ってよい（素材なし・うちで書いた物）
+土台.部品を置く({ 名前: '絵の倉', 役: '写真や動画を速く見せる', 道具: [] }, function () {
+  var 言 = { 倉の名: '絵の倉', 場: 'ここ' }; // 作品ごとのちがいは ここへ渡す: 決める({ … })
+  function 決める(o) { Object.assign(言, o); }
+  function 作る(道具) {
+  var 倉の名 = 言.倉の名, 頭 = 'https://絵の倉.invalid/';
   var 覚え = {}, 作り中 = {}, 目次 = 道具.しまう.読む('目次', []) || [];
   function 上限MB() { return +道具.しまう.読む('上限', 80) || 80; }
   var 数の上限 = 600;
@@ -64,7 +74,6 @@
       var 前 = 覚え[鍵]; 覚え[鍵] = URL.createObjectURL(b); if (前) setTimeout(function () { try { URL.revokeObjectURL(前); } catch (e) { } }, 60000); return 覚え[鍵];
     });
   }
-  // 端末にある時だけ（宿もネットも呼ばない）。いま読んでいる途中のものは待たずに null
   function あるなら(鍵) {
     鍵 = String(鍵 || ''); if (!鍵) return Promise.resolve(null);
     if (覚え[鍵]) return Promise.resolve(覚え[鍵]);
@@ -85,7 +94,6 @@
         if (!r || !r.u || !r.u.length) throw new Error('読めなかった');
         if (!全体) { 全体 = +r.全体 > 0 ? +r.全体 : r.u.length; 数 = 番目(全体 - 1) + 1; }
         if (i === 0 && r.型) 型 = r.型;
-        // 頼んだ長さと少しちがう返事もそろえる（宿の前のやり方は、小さい物は丸ごと・大きい物は2MBずつ返す）
         var u = r.u, 要 = Math.min(長(i), 全体 - 始点(i)); if (要 <= 0) throw new Error('終わりの先'); if (i && u.length === 全体) u = u.subarray(始点(i));
         if (u.length < 要) throw new Error('途中で切れた');
         return u.length > 要 ? u.subarray(0, 要) : u;
@@ -136,7 +144,7 @@
     回 = 回 || 0; return あるなら(鍵).then(function (u) {
       if (u) { if (o.進み) o.進み(1); return u; }
       var 集 = 集め始める(鍵, o); 集.保存の進み = o.進み; if (o.進み && 集.割) o.進み(集.割);
-      return 集.全部.then(function (u2) { if (!u2) throw { わけ: '大きすぎて、宿の中では保存できないよ', 止: true }; return u2; });
+      return 集.全部.then(function (u2) { if (!u2) throw { わけ: '大きすぎて、' + 言.場 + 'の中では保存できないよ', 止: true }; return u2; });
     }).catch(function (e) { if (e && e.止) throw e; if (回 >= 2) throw { わけ: '電波が切れたみたい。もう一度押すと続きから読むよ' }; return new Promise(function (ok) { setTimeout(ok, 1500 * (回 + 1)); }).then(function () { return まるごと(鍵, o, 回 + 1); }); });
   }
   try { navigator.serviceWorker.addEventListener('message', function (m) {
@@ -179,4 +187,12 @@
   [40, 80, 160].forEach(function (mb) { 部.ボタン(帯, { 字: '上限 ' + mb + 'MB', 形: '小', 押す: function () { 道具.しまう.書く('上限', mb); 倉().then(減らす).then(描く); } }); });
   部.ボタン(帯, { 字: '空にする', 絵: '🧹', 形: '危', 押す: function () { 空にする().then(function () { 描く(); 道具.知らせ.出す('絵の倉を空にしたよ'); }); } });
   描く();
+  }
+  return { 作る: 作る, 決める: 決める };
 });
+// ==== ここまで ====
+})(typeof window === 'object' ? window : this);
+// つなぎ（部品表.json に書いてある、この作品だけの分。物 = 上の部品）
+(function (物) {
+物.決める({ 倉の名: 'chat-koe-絵', 場: '宿' }); 土台.塊を登録({ 名前: '絵の倉', 版: 'v6', 道具: ['絵', '設定', '部品', 'しまう', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) { 物.作る(道具); });
+})(typeof module === 'object' && module.exports ? module.exports : window.絵の倉);

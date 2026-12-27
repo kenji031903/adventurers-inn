@@ -1,10 +1,18 @@
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「紙めくり」（版 f167ed7f74）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+(function (世) {
+var 土台 = { 部品を置く: function (札, 作り) {
+  var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
+  var 道具 = { 借り: 借り }, 物 = 作り(道具);
+  if (typeof module === 'object' && module.exports) module.exports = 物; else 世[札.名前] = 物;
+} };
+// ==== ここから 部品の中身（そのまま） ====
+// 紙めくり（棚）: 本やカタログを紙のようにめくる
 // 紙めくり（図解の棚）: 本の紙を1枚めくる動き・指の払い・罫線の紙・木の枠。どの紙へ行くかは 知らない（持ち主が決めて、ここは 紙を動かすだけ）
-//   使う所は2つ: 図解の頁（頁にする.js が 中に差しこむ）と、宿の書庫の本（宿の置き場の chat-koe/塊/紙めくり.js。1字も変えずに同じ物を置く）
-//   **直すのは 骨組みの置き場の この1枚だけ**。直したら 宿へ同じ物を写す（ずれていれば 骨組みの 確かめ が言う）。足して入れる物は無い
 //   形 = [場 .ba [枚 .mai [平 .hira [巻 .maki [紙 .kei]]]]…]。枠と帯は動かさず、場の中の紙だけが めくれる
 //   var め = 紙めくり.作る(場, { となり: (向) => 次に出る枚 か null, めくる: (向, 途中) => {}, 落ち着いた: () => {}, 測った: (行の高さ) => {}, 譲る: (向) => その払いを 外に渡すか, 静か: () => めくりの動きを省くか })
 //     向 = 1 は先の紙（左へ払う）、-1 は前の紙（右へ払う）。指で決まると めくる が呼ばれるので、持ち主は「今どこ」を直してから め.動かす(次の枚, 向, 途中) を呼ぶ
-var 紙めくり = (() => {
+// 売り物に: 使ってよい（素材なし・うちで書いた物）
+土台.部品を置く({ 名前: '紙めくり', 役: '本やカタログを紙のようにめくる', 道具: [] }, function () {
   const 木の色 = '--koge:#2e1a0b;--kin:#c8ab6c;--kinari:#fdf1d6;--shi:#fffdf6;--sen:#e9dcc0;--ura:#f6ecd6;--ita:linear-gradient(#ffffff1a,#0000004d),var(--kabe) center/220px,#7a5230;--waku:linear-gradient(#ffd9a02e,#1f0d0252),var(--kabe) center/230px,#6e4a2c;';
   const 形 = `
 /* 場: 紙を重ねる所。.mai = 折り目で切る枠、.hira = その中の紙1枚、.maki = 紙の中の めくれる中身。
@@ -118,9 +126,10 @@ var 紙めくり = (() => {
     場.addEventListener('pointerup', 離す); 場.addEventListener('pointercancel', 離す);
 
     // 大きさ。紙の1行の高さは 本当に並べて測る（端末の字の大きさの設定で 行が変わっても、線が同じだけ動く）
-    const 測る = () => { 幅 = 場.clientWidth || 1; 高 = 場.clientHeight; 場.style.setProperty('--W', 幅 + 'px'); 場.style.setProperty('--H', 高 + 'px'); const 紙 = 要('kei', 場); 紙.style.cssText = 'position:absolute;visibility:hidden;min-height:0'; 紙.innerHTML = '<p>' + 'あ<br>'.repeat(20) + '</p>'; 行 = 紙.firstChild.getBoundingClientRect().height / 20; 紙.remove(); if (行 > 8) 場.style.setProperty('--行', 行 + 'px'); if (o.測った) o.測った(行); };
+    const 測る = () => { 幅 = 場.clientWidth || 1; 高 = 場.clientHeight; 場.style.setProperty('--W', 幅 + 'px'); 場.style.setProperty('--H', 高 + 'px'); const 紙 = 要('kei', 場); 紙.style.cssText = 'position:absolute;visibility:hidden;min-height:0'; const 段 = document.createElement('p'); for (let i = 0; i < 20; i++) 段.append('あ', document.createElement('br')); 紙.append(段); 行 = 紙.firstChild.getBoundingClientRect().height / 20; 紙.remove(); if (行 > 8) 場.style.setProperty('--行', 行 + 'px'); if (o.測った) o.測った(行); };
     return { 見せる, 動かす, 止める, 測る, 動いている: () => 動き中 || !!(指 && 指.横), 指の番: () => !!(指 && 指.横), 今: () => 見えた, 大きさ: () => ({ 幅, 高, 行 }) };
   }
   return { 作る, 形, 木の色, 払い };
-})();
-if (typeof module !== 'undefined') module.exports = 紙めくり;
+});
+// ==== ここまで ====
+})(typeof window === 'object' ? window : this);
