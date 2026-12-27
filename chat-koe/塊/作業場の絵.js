@@ -46,6 +46,8 @@
     var x = R.要[番], 出 = h.slice(x.始, x.開終), 有 = false; x.属.slice().sort(function (a, b) { return b.始 - a.始; }).forEach(function (a) { var s = a.始 - x.始, e = a.終 - x.始, 新 = a.名 === 'src' ? 'src="' + 名 + '"' : a.名 === 'width' ? 'width="' + w + '"' : a.名 === 'height' ? 'height="' + 高 + '"' : a.名 === 'srcset' || a.名 === 'sizes' ? '' : null; if (a.名 === 'src') 有 = true; if (新 != null) 出 = 出.slice(0, s) + 新 + 出.slice(e); });
     if (!有) 出 = 出.replace(/^<img/i, '<img src="' + 名 + '"'); return h.slice(0, x.始) + 出 + h.slice(x.開終);
   }
+  // ページに書いた絵の道 → 棚の道。1つ下の棚に出るページ（品の札の 公開.道 が nakama/index.html など）は、そこから数える（../img/a.webp → img/a.webp）。自分で置いた絵の名は そのまま。棚の外へ出る道は 空
+  function 正す(品, 名) { if (置き名.test(名)) return 名; var 道 = 品 && 品.公開 && 品.公開.道 || '', 段 = 道.split('/').slice(0, -1); return 名.split('/').every(function (s) { if (s === '..') return !!段.length && (段.pop(), true); if (s && s !== '.') 段.push(s); return true; }) ? 段.join('/') : ''; }
   function 作る(借) {
     var 蔵 = 借.蔵, 手元 = {}, 中 = false, 選口 = null;
     function 待ち() { var a = 蔵.読む('絵の待ち', []); return Array.isArray(a) ? a : []; }
@@ -53,7 +55,7 @@
     function 覚え(計, 名) { return '置いた絵/' + 計 + '/' + 名; }
     // 中身を読む: 置いた絵 → 端末の控えか 保管庫の紙。もとからある絵 → 書庫の絵。無ければ null
     function 読む(品, 名) {
-      var m = 置き名.exec(名), 計 = 借.計画(); if (!m) return 借.呼ぶ('書庫の絵', { 根: 借.根, 道: 借.棚の道((品.絵棚 || []).concat(名.split('/').filter(Boolean))) }, { ms: 90000 }).then(function (r) { return typeof r.b64 === 'string' ? 物に(r.b64, r.型 || r.mime || 'image/webp') : null; });
+      var m = 置き名.exec(名), 計 = 借.計画(); if (!m) return 借.呼ぶ('書庫の絵', { 根: 借.根, 道: 借.棚の道((品.絵棚 || []).concat(正す(品, 名).split('/').filter(Boolean))) }, { ms: 90000 }).then(function (r) { return typeof r.b64 === 'string' ? 物に(r.b64, r.型 || r.mime || 'image/webp') : null; });
       if (手元[計 + '/' + 名]) return Promise.resolve(手元[計 + '/' + 名]); return Promise.resolve(蔵.奥を読む(覚え(計, 名))).catch(function () { return null; }).then(function (字) {
         if (typeof 字 === 'string' && 字) return 字; var 列 = []; for (var i = 1; i <= +m[2]; i++) 列.push(借.呼ぶ('書庫の本', { 根: 借.根, 道: 借.棚の道([本(名, i)]) }, { ms: 60000 }).then(function (r) { var t = 紙から(r.文); if (!t || r.途中) throw { わけ: '絵の紙が読めない' }; return t; })); return Promise.all(列).then(function (a) { return a.join(''); });
       }).then(function (字) { return 物に(字, 名の型[m[3]]); });
@@ -82,6 +84,6 @@
       }
     };
   }
-  var 口 = { 作る: 作る, 置く所: 置く所, 入れる: 入れる, 替える: 替える, 字の絵: 字の絵, 分ける: 分ける, 紙に: 紙に, 紙から: 紙から, 置き名: 置き名, 名の型: 名の型 };
+  var 口 = { 作る: 作る, 置く所: 置く所, 入れる: 入れる, 替える: 替える, 字の絵: 字の絵, 分ける: 分ける, 紙に: 紙に, 紙から: 紙から, 置き名: 置き名, 名の型: 名の型, 正す: 正す };
   if (typeof module === 'object' && module.exports) module.exports = 口; else 根.作業場の絵 = 口;
 })(typeof window === 'object' ? window : this);

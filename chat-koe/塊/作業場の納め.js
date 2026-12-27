@@ -52,7 +52,7 @@
     var R = 芯.読む(h), 塊 = 芯.塊々(h, R), 形 = [], 切 = []; R.要.forEach(function (x, i) { if (x.名 !== 'style' || !塊.some(function (k) { return 芯.中か(R, i, k.番); })) return; 形.push(h.slice(x.開終, x.内終).trim()); 切.push([x.始, x.終]); });
     切.sort(function (a, b) { return b[0] - a[0]; }).forEach(function (c) { h = h.slice(0, c[0]).replace(/\n$/, '') + h.slice(c[1]); }); if (形.length) { var p = h.search(/<\/head>/i); h = h.slice(0, p) + '<style>\n' + 形.filter(function (t, i) { return 形.indexOf(t) === i; }).join('\n') + '\n</style>\n' + h.slice(p); }
     // 絵: 書いてある名と、塊の data-絵（動いてから名を作る絵は ここに全部書く）と、画面で見た名
-    var 名々 = [], m, 型 = /img\/[\w./-]*?\.(?:webp|png|jpe?g|svg|gif|mp4|webm)|(?<=src=")[\w./-]+\.(?:webp|png|jpe?g|svg|gif|mp4|webm)(?=")/g; h = h.replace(/<!--(?!\[if)[\s\S]*?-->\n?/g, ''); while ((m = 型.exec(h))) if (名々.indexOf(m[0]) < 0) 名々.push(m[0]); (o.見た絵 || []).forEach(function (n) { if (名々.indexOf(n) < 0) 名々.push(n); });
+    var 名々 = [], m, 型 = /(?:\.\.\/)*img\/[\w./-]*?\.(?:webp|png|jpe?g|svg|gif|mp4|webm)|(?<=src=")[\w./-]+\.(?:webp|png|jpe?g|svg|gif|mp4|webm)(?=")/g; h = h.replace(/<!--(?!\[if)[\s\S]*?-->\n?/g, ''); while ((m = 型.exec(h))) if (名々.indexOf(m[0]) < 0) 名々.push(m[0]); (o.見た絵 || []).forEach(function (n) { if (名々.indexOf(n) < 0) 名々.push(n); });
     h = h.replace(/ data-(?:説明|絵)="[^"]*"/g, ''); var 素 = h, 絵 = {}, 無 = [];
     return Promise.all(名々.map(function (n) { return Promise.resolve().then(function () { return o.取る(n); }).then(function (d) { if (d) 絵[n] = d; else 無.push(n); }, function () { 無.push(n); }); })).then(function () {
       return 字体を入れる(h, o.読む); // 字体は、絵を入れる前の字で（長い b64 を数えない）

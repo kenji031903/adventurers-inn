@@ -427,8 +427,8 @@ export async function 題材を拾う(env, 倉, 話を読む, 今) {
 // ---------- 鍵（宿の ⚙ から入れた分）。YADO_KEY から作った鍵で AES-GCM。YADO_KEY が変わったら読めない → 入れ直してもらう
 const b64 = u => btoa(String.fromCharCode(...u)), 戻b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function 包む鍵(env) { const 元 = String(env.YADO_KEY || '').trim(); if (元.length < 8) throw new 渡せない('宿の鍵がないので しまえない'); return crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('発信の鍵:' + 元)), 'AES-GCM', false, ['encrypt', 'decrypt']); }
-async function 包む(env, 文) { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await 包む鍵(env), new TextEncoder().encode(文)))); }
-async function ほどく(env, 暗) { const [a, b] = String(暗).split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: 戻b64(a) }, await 包む鍵(env), 戻b64(b))); }
+export async function 包む(env, 文) { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await 包む鍵(env), new TextEncoder().encode(文)))); }
+export async function ほどく(env, 暗) { const [a, b] = String(暗).split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: 戻b64(a) }, await 包む鍵(env), 戻b64(b))); }
 export async function 鍵つき(env, 倉) { if (env.BUFFER_KEY) return env; const { 暗 } = await 倉.hasshin({ する: '鍵' }); if (!暗) return env; try { return Object.assign({}, env, { BUFFER_KEY: await ほどく(env, 暗) }); } catch (e) { return env; } }
 
 // ---------- 束を ドライブの「発信の箱」から取りこむ（12-27 けんじ「発信を受け渡し箱じゃなくて、二人も共通して入れる発信専用の箱を」）。置くのは 話す係・セツナ・毎週の番。名前は 発信の束_….json
