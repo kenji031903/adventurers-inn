@@ -10,7 +10,7 @@ window.作業場の声 = function (道具, 台, 戻る) {
     中.textContent = ''; 要('div', 'sg-小', 中, '押すと鳴るよ。聞くだけで、宿の声は変わらないよ。');
     道具.覚えた声.頼む('見本', j.見本.reduce(function (l, v) { return l.concat(v.音.filter(function (x) { return x.読み; }).map(function (x) { return { 文: x.読み, 子: x.子 }; })); }, []));
     j.見本.forEach(function (v) {
-      要('div', 'sg-組', 中, v.名); if (v.ちがい) 要('div', 'sg-小', 中, v.ちがい); var 列 = 要('div', 'sg-列', 中);
+      要('div', 'sg-組', 中, v.名); if (v.ちがい) 要('div', 'sg-小', 中, v.ちがい); var 列 = 要('div', 'sg-列', 中); 列.style.flexWrap = 'wrap'; 列.style.overflow = 'visible'; // 4つ並ぶとスマホでは右にかくれるので、折り返す
       v.音.forEach(function (x) {
         var 札 = 部.ボタン(列, { 字: x.字 || x.文, 絵: '▶', 押す: function () { 道具.声.聞いてから(押した); } }), 押した = x.列 ? function () { // 音を止めている間は、1回だけ確かめてから（元栓.js）
           道具.人柄.音を流す(x.列.map(function (f) { return /^\.\.\//.test(f) ? f.slice(3) : '見本/' + f; }), { 割りこむ: true }).then(function (r) {
