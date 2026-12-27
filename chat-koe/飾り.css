@@ -459,3 +459,12 @@ html[data-軽く] .ot-大{background:var(--木板)}
 .ot-小[aria-pressed=true],.ot-日[aria-pressed=true]{background:linear-gradient(#f3d58f,#b98d45);border-color:#8a5a22;color:#3b2a18}
 .ot-注{color:var(--茶板)}
 .ot-札{background:linear-gradient(#ffffff18,#0000002a),#3b2a18;border:1px solid #c79a4a;color:#f3e2bd;box-shadow:0 2px 12px #000a}
+/* 過去問: 紙の色と 金の縁 */
+.kq-札,.kq-問,.kq-足,.kq-肢,.kq-説,.kq-改,.kq-コツ,.kq-終,.kq-結{background:var(--紙);color:var(--茶字)}
+.kq-札,.kq-問,.kq-足,.kq-肢,.kq-終,.kq-コツ,.kq-題々 span,.kq-肢 i{border-color:var(--金枠)}
+.kq-札 h3{color:var(--茶板)}
+.kq-肢[aria-pressed=true]{background:#fbeac0}
+.kq-肢[aria-pressed=true] i{background:var(--木枠);border-color:var(--木枠);color:#fff}
+.kq-肢[data-丸="1"]{border-color:var(--良い)}
+.kq-下{background:var(--生成り);border-top:2px solid var(--木枠)}
+.kq-薄{color:#6b553c}
