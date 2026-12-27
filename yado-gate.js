@@ -566,7 +566,7 @@ export class YadoKura extends DurableObject {
     if (!this.手紙の表) { try { this.sql.exec('CREATE TABLE IF NOT EXISTS tegami (id TEXT PRIMARY KEY, body TEXT, t INTEGER, jo TEXT, henji TEXT, ht INTEGER, n INTEGER)'); this.sql.exec('CREATE INDEX IF NOT EXISTS tegami_jo ON tegami (jo, t)'); this.手紙の表 = true; } catch (e) { } }
     const 形 = id => typeof id === 'string' && /^[0-9A-Za-z-]{8,64}$/.test(id);
     if (誰 === '人') {
-      if (d.様子) return { 見張り: this.見張りの時 ? 今 - this.見張りの時 : null };
+      if (d.様子) return { 見張り: this.見張りの時 ? 今 - this.見張りの時 : null, 絵: !!this.見張りの絵 }; // 12-27 絵 = この見張りは 荷札の絵（棚の鍵）を読める
       if (d.出す) {
         const id = d.出す.id, body = JSON.stringify(d.出す.荷札 == null ? null : d.出す.荷札);
         if (!形(id)) return { はじいた: '手紙の id の形がちがう' };
@@ -583,7 +583,7 @@ export class YadoKura extends DurableObject {
           let h = null; try { h = r.henji ? JSON.parse(r.henji) : null; } catch (e) { h = null; }
           返事[id] = Object.assign({}, h || {}, { 門の状: r.jo, 出した時: r.t, 印: r.jo + ':' + (r.ht || 0) });
         }
-        return { 返事, 見張り: this.見張りの時 ? 今 - this.見張りの時 : null };
+        return { 返事, 見張り: this.見張りの時 ? 今 - this.見張りの時 : null, 絵: !!this.見張りの絵 };
       }
       if (d.下げる) { // まだ見張りが受けとっていない手紙だけ下げられる（下げた手紙は今の道で送り直す。二重にならない）
         if (!形(d.下げる)) return { 下げた: false };
@@ -596,9 +596,9 @@ export class YadoKura extends DurableObject {
     }
     if (誰 === '合鍵') {
       if (!this.見張りの時 || 今 - this.見張りの時 > 60e3) this.知らせる('見張り'); // パソコンが起きた（画面は写しを すぐ見に行く）
-      this.見張りの時 = 今; for (const f of [...(this.見張り待ち || [])]) f();
+      this.見張りの時 = 今; if (d.まだ) this.見張りの絵 = !!d.絵; for (const f of [...(this.見張り待ち || [])]) f();
       if (d.まだ) {
-        return { 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }), 時: 今 };
+        return { 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }).filter(x => d.絵 || !(x.荷札 && Array.isArray(x.荷札.絵) && x.荷札.絵.length)), 時: 今 }; // 絵を読めない見張りには 絵つきの手紙を渡さない（画面が90秒で下げて 前の道で出し直す）
       }
       if (d.受けた) { if (!形(d.受けた)) return { 受けた: false }; const c = this.sql.exec("UPDATE tegami SET jo = '受けた' WHERE id = ? AND jo = 'まだ'", d.受けた); this.手紙が動いた(); return { 受けた: !!c.rowsWritten }; }
       if (d.返事) {
@@ -1187,7 +1187,7 @@ export default {
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
       try { return 返す(await 絵の口(d, env, 絵の倉(env)), 200); } catch (e) { return 止まった('絵', e, 80); }
     }
-    if (u.pathname === '/_chate') { // 12-26 チャットの絵の棚。人が置く・読む。12-27 合鍵は 元の絵を置くだけ
+    if (u.pathname === '/_chate') { // 12-26 チャットの絵の棚。人が置く・読む。12-27 合鍵は 元の絵を置く・けんじが2日のうちに送った絵を1枚ずつ読む だけ
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 1700000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }

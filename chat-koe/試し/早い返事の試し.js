@@ -26,7 +26,9 @@ async function 画面の試し() {
   const 音 = (() => { const N = 7200, w = Buffer.alloc(44 + N * 2); w.write('RIFF', 0); w.writeUInt32LE(36 + N * 2, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(24000, 24); w.writeUInt32LE(48000, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(N * 2, 40); return w; })();
   const 眠 = ms => new Promise(f => setTimeout(f, ms)), 写し = process.env.UTSUSHI || '';
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  const 定型で = { 'チャットと声/揃え': JSON.stringify({ 'チャット/早い返事の道2': { 値: '定型', 時: Date.now() } }) }; // 12-27: 初めの形は「なし」になった。決まったひとことの試しは、⚙ で選んだ時の形で見る
   async function 開く(幅, 高, 覚え, 声なし) {
+    覚え = 覚え || 定型で;
     const ctx = await b.newContext({ viewport: { width: 幅, height: 高 }, serviceWorkers: 'block' }), p = await ctx.newPage(); p.誤 = []; p.預 = []; p.AI = []; p.返 = {}; p.声頼 = [];
     p.on('pageerror', e => p.誤.push(String(e).slice(0, 200)));
     let 人; vm.runInNewContext(塊('人柄'), { 土台: { 塊を登録: (荷, f) => f({ 人柄: { 預ける: x => { 人 = x; } }, 声: {}, マイク: {} }) }, Object, Array, String, Promise, Date, Math });
@@ -86,10 +88,11 @@ async function 画面の試し() {
   見る('終わりまで まちがいなし', !p.誤.length, p.誤); await p.context().close();
 
   for (const 道 of ['AI', 'なし']) {
-    p = await 開く(390, 800, { 'チャットと声/揃え': JSON.stringify({ 'チャット/早い返事の道': { 値: 道, 時: Date.now() } }) }); r = await 送る(p, '明日の予定を調べて、まとめて教えて', 道 === 'AI' ? 6500 : 2500); console.log('  ' + 道 + ' 頼み:', JSON.stringify(r), '手紙', p.預.length, 'AI', p.AI.length);
+    p = await 開く(390, 800, { 'チャットと声/揃え': JSON.stringify({ 'チャット/早い返事の道2': { 値: 道, 時: Date.now() } }) }); r = await 送る(p, '明日の予定を調べて、まとめて教えて', 道 === 'AI' ? 6500 : 2500); console.log('  ' + 道 + ' 頼み:', JSON.stringify(r), '手紙', p.預.length, 'AI', p.AI.length);
     if (道 === 'AI') 見る('⚙ AI: 今までの道のまま', p.AI.length === 1 && p.預.length === 1 && r.字 > 1.4, [r, p.AI.length, p.預.length]); else 見る('⚙ なし: ひとことを出さず、手紙だけ', !p.AI.length && p.預.length === 1 && r.字 == null, [r, p.AI.length, p.預.length]);
     await p.context().close();
   }
+  p = await 開く(390, 800, {}); r = await 送る(p, '今日は寒いね', 2500); 見る('何も選んでいない時（なし）: 軽い雑談も ひとことを出さず、手紙1通だけ。つなぎも付かない', !p.AI.length && p.預.length === 1 && r.字 == null && !/つなぎ: /.test(p.預[0].文), [r, p.AI.length, p.預.length]); await p.context().close();
   p = await 開く(390, 800, null, true); r = await 送る(p, '明日の予定を調べて、まとめて教えて', 2500); 見る('声がまだ無い間は 字だけ（端末の声で代わりをしない）', r.字 < 0.5 && !r.鳴 && !p.声頼.length && !(await p.evaluate(() => __端末.length)), r); await p.context().close();
   for (const [名, 幅, 高] of [['小窓', 330, 420], ['パソコン', 1280, 800]]) {
     p = await 開く(幅, 高); r = await 送る(p, 'つかれたー', 1500); 見る(名 + ': ひとことと声が出る・まちがいなし', r.字 < 0.5 && r.音 < 0.5 && !p.誤.length, [r, p.誤]);

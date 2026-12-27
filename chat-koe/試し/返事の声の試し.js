@@ -57,7 +57,7 @@ const A = 'a'.repeat(16), B = 'b'.repeat(16), C = 'c'.repeat(16), G = 'd'.repeat
   const まで = async (p, 字, ms) => { for (const 終 = Date.now() + ms; Date.now() < 終;) { if ((await 読(p)).some(t => t.includes(字))) return true; await p.waitForTimeout(150); } return false; };
   const 早送り = (p, 分) => p.evaluate(分 => { const D = Date.now; Date.now = () => D() + 分 * 60e3; }, 分);
 
-  const AIの道 = { 'チャットと声/揃え': JSON.stringify({ 'チャット/早い返事の道': { 値: 'AI', 時: Date.now() } }) }; // 12-25: 先の一言を AI が書く道での読み上げを見る（決まったひとことの声は 早い返事の試し）
+  const AIの道 = { 'チャットと声/揃え': JSON.stringify({ 'チャット/早い返事の道2': { 値: 'AI', 時: Date.now() } }) }; // 12-25: 先の一言を AI が書く道での読み上げを見る（決まったひとことの声は 早い返事の試し）
   let p = await 開く(Object.assign({ 'チャットと声/共/音:ひとりごと': 'true' }, AIの道));
   見る('読みこみでまちがいなし', !p.誤.length, p.誤); 見る('⚠ 配線 が出ていない', !(await p.evaluate(() => /⚠ 配線/.test(document.body.innerText)))); 見る('開いただけでは、何も言わない（独り言も、もう来ていた LINE も）', !(await 読(p)).length, await 読(p));
   // 二段の返事: 先の一言と、あとから来る本当の返事の両方

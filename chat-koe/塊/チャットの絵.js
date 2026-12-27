@@ -10,7 +10,7 @@
 //   速くする決まり（書庫と同じ形）: ①端末にあればすぐ ②無ければ 小さい絵を まとめて1回で（24枚まで）③大きい絵は 押した時だけ。押したら 小さい絵をすぐ出して、届いたら入れかえる
 //   合図: チャットの絵を {並:[{鍵, 名}], 待てる?, 来た(番, URL か '')}・チャットの絵を大きく {鍵, 来た(URL か '', 仮か)}・チャットの絵を置く {鍵, b64, 型}
 //   門が無い・止まっている・いっぱい の時: この端末の絵はそのまま出る。門へ置けなかった分は覚えておいて、次に開いた時にもう一度置く（8回まで）
-土台.塊を登録({ 名前: 'チャットの絵', 版: 'v2', 道具: ['口', '絵', '掲示板', '荷物', 'しまう'], 席: 'なし', 聞く: ['チャットの絵を', 'チャットの絵を大きく', 'チャットの絵を置く'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: 'チャットの絵', 版: 'v3', 道具: ['口', '絵', '掲示板', '荷物', 'しまう'], 席: 'なし', 聞く: ['チャットの絵を', 'チャットの絵を大きく', 'チャットの絵を置く', 'チャットの絵が着いたら'], 出す: [] }, function (道具) {
   var 送の形 = /^k[0-9a-z]{11}\.(png|jpe?g|webp)$/, 返の形 = /^[0-9a-f]{12}\.(png|jpe?g|gif|webp)$/;
   var 小の上 = 60000, 大の上 = 380000; // 門の棚（yado-chat-e.js）と同じ数
   function 源(鍵) { return 送の形.test(鍵) ? '送' : 返の形.test(鍵) ? '返' : ''; }
@@ -41,12 +41,12 @@
   }
 
   // ---------------- 門の棚へ置く（置けなかった分は覚えておく）
-  var 待ち = 道具.しまう.読む('上げ待ち', []) || [], 上げ中 = false, 上げ針 = 0; // [[鍵, 種, 回]]
+  var 待ち = 道具.しまう.読む('上げ待ち', []) || [], 上げ中 = false, 上げ針 = 0, 着いた = {}, 着かない = {}, 急ぎ = 0; // [[鍵, 種, 回]]。着いた・着かない = 中くらいの絵（大）が棚に置けた・置けない鍵。急ぎ = 話す係へ届けるのを待っている数
   function 待ちを書く() { 道具.しまう.書く('上げ待ち', 待ち.slice(-60)); }
-  function 上げに並べる(鍵, 種) { if (待ち.some(function (x) { return x[0] === 鍵 && x[1] === 種; })) return; 待ち.push([鍵, 種, 0]); 待ちを書く(); 上げる(1500); }
+  function 上げに並べる(鍵, 種) { if (待ち.some(function (x) { return x[0] === 鍵 && x[1] === 種; })) return; 待ち.push([鍵, 種, 0]); 待ちを書く(); 上げる(急ぎ ? 0 : 1500); }
   function 上げる(ms) { clearTimeout(上げ針); 上げ針 = setTimeout(上げを回す, ms || 0); }
   function 上げを回す() {
-    if (上げ中 || !待ち.length || document.hidden) return;
+    if (上げ中 || !待ち.length || (document.hidden && !急ぎ)) return;
     var 鍵 = 待ち[0][0], 組 = 待ち.filter(function (x) { return x[0] === 鍵; }); 上げ中 = true;
     Promise.all(組.map(function (x) {
       return 道具.絵.あるなら(倉鍵(鍵, x[1])).then(function (u) { return u ? fetch(u).then(function (r) { return r.blob(); }) : null; }).then(function (b) {
@@ -60,14 +60,15 @@
     }).then(function (r) {
       上げ中 = false;
       // 受けた・断った（いっぱい・形がちがう）・端末にもう無い: どれも待ちから外す。もう一度送っても同じなので
-      待ち = 待ち.filter(function (x) { return x[0] !== 鍵; }); 待ちを書く();
+      var 送った = 組.map(function (x) { return x[1]; }); 待ち = 待ち.filter(function (x) { return x[0] !== 鍵 || 送った.indexOf(x[1]) < 0; }); 待ちを書く(); // 小を送っている間に並んだ大は残す
+      if (送った.indexOf('大') >= 0) { if (r && Array.isArray(r.受けた) && r.受けた.indexOf(鍵 + '|大') >= 0) 着いた[鍵] = 1; else 着かない[鍵] = 1; }
       if (r && Array.isArray(r.受けた) && r.受けた.indexOf(鍵 + '|小') >= 0) delete 門に無い[鍵];
-      if (待ち.length) 上げる(800);
+      if (待ち.length) 上げる(急ぎ ? 0 : 800);
     }, function (e) {
       上げ中 = false; var 門なし = /門がない/.test(String(e && e.message || e));
       待ち.forEach(function (x) { if (x[0] === 鍵) x[2]++; }); 待ち = 待ち.filter(function (x) { return x[2] < 8; });
       if (待ち.length > 1) 待ち.push(待ち.shift()); // 同じ1枚で止まり続けない
-      待ちを書く(); if (!門なし) 上げる(Math.min(600e3, 30e3 * Math.pow(2, Math.min(5, (待ち[0] || [0, 0, 0])[2])))); // 門が無い所（見本）では くり返さない
+      待ちを書く(); if (!門なし) 上げる(急ぎ ? 2000 : Math.min(600e3, 30e3 * Math.pow(2, Math.min(5, (待ち[0] || [0, 0, 0])[2])))); // 門が無い所（見本）では くり返さない
     });
   }
   if (待ち.length) 上げる(6000);
@@ -171,12 +172,26 @@
     後で(function () {
       var 元 = null; try { 元 = 道具.荷物.b64から(字, 型); } catch (e) { return; }
       道具.荷物.縮める(元, { 型: 'image/jpeg', 段: [[1280, 0.82], [1280, 0.7], [1024, 0.7], [800, 0.65]], 重さ: 大の上 - 20000, 小: [320, 0.72] }).then(function (r) {
-        if (!r || !r.blob) return;
+        if (!r || !r.blob) { 着かない[鍵] = 1; return; }
+        if (r.blob.size > 大の上) 着かない[鍵] = 1;
         var 小 = r.小 ? 道具.荷物.b64から(r.小, 'image/jpeg') : null, 置く = [];
         if (小 && 小.size <= 小の上) 置く.push(道具.絵.しまう(倉鍵(鍵, '小'), 小).then(function () { 上げに並べる(鍵, '小'); }));
         if (r.blob.size <= 大の上) 置く.push(道具.絵.しまう(倉鍵(鍵, '大'), r.blob).then(function () { 上げに並べる(鍵, '大'); }));
         return Promise.all(置く);
-      }).catch(function () { });
+      }).catch(function () { 着かない[鍵] = 1; });
     });
+  });
+  // 版3（12-27 けんじの写真「画像が見えてない」）: {鍵々, 済んだ(b)}。送った絵の 中くらいの絵 が全部 棚に着いたら true、置けない・25秒で着かないなら false。
+  //   着いてから チャットが 荷札に 絵:[鍵] を付けて門へ出し、パソコンの見張りが 棚からじかに読む（ドライブの同期を待たない）
+  道具.掲示板.聞く(道具.合図.チャットの絵が着いたら, function (d) {
+    var 鍵々 = d && Array.isArray(d.鍵々) ? d.鍵々.map(String) : [], 済んだ = d && typeof d.済んだ === 'function' ? d.済んだ : null; if (!済んだ) return;
+    var 始 = Date.now(), 見た = {}; 急ぎ++; 上げる(0);
+    (function 見る() {
+      var 残 = 鍵々.filter(function (k) { return !着いた[k]; }), だめ = 残.some(function (k) { return 着かない[k] || 源(k) !== '送'; }) || Date.now() - 始 > 25000;
+      if (!残.length || だめ) { 急ぎ = Math.max(0, 急ぎ - 1); try { 済んだ(!残.length && !!鍵々.length); } catch (e) { } return; }
+      // 閉じて開き直した後など: 端末に絵はあるのに 並んでいない → 並べ直す（もう有れば 門は「受けた」と返す）
+      残.forEach(function (k) { if (見た[k] || Date.now() - 始 < 2500 || 待ち.some(function (x) { return x[0] === k && x[1] === '大'; })) return; 見た[k] = 1; 道具.絵.あるなら(倉鍵(k, '大')).then(function (u) { if (u) 上げに並べる(k, '大'); }); });
+      setTimeout(見る, 250);
+    })();
   });
 });
