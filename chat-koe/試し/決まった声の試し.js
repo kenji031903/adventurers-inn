@@ -86,7 +86,7 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
   }
 
   for (const 名 of ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ']) { // 小窓アプリ: 浮かぶ子をさわると、アプリが __ykOpen('メニュー') を呼ぶ
-    p = await 開く(390, 800, false, 名, 名); const 呼 = await p.evaluate(名 => { const 元 = window.fetch; window.__道 = []; window.fetch = function (u) { if (/声\/%|声\/[^目]/.test(decodeURI(String(u)))) __道.push(String(u)); return 元.apply(this, arguments); }; const ok = typeof __ykOpen === 'function'; if (ok) __ykOpen('メニュー'); return ok; }, 名); await p.waitForTimeout(2000);
+    p = await 開く(390, 800, false, 名, 名); const 呼 = await p.evaluate(名 => { const 元 = window.fetch; window.__道 = []; window.fetch = function (u) { if (/声\/試し\//.test(decodeURIComponent(String(u)))) /* 開いて4秒後に読む 見本の一覧 は数えない */ __道.push(String(u)); return 元.apply(this, arguments); }; const ok = typeof __ykOpen === 'function'; if (ok) __ykOpen('メニュー'); return ok; }, 名); await p.waitForTimeout(2000);
     const 後 = await 数(p), 番 = await p.evaluate(() => __道.map(u => +/試し\/(\d+)_/.exec(decodeURIComponent(u))[1])), 主 = [...new Set(番.map(i => 全[i].名))].join(); 見る(呼 && 後.鳴.length === 2 && !後.端末.length && 主 === 名, '小窓の子をさわる: ' + 名 + ' の声が鳴る', 後.鳴.length + '片 ' + 主); 見る(!p.誤.length, 'まちがいなし（小窓 ' + 名 + '）', p.誤.join(' | ')); await p.close();
   }
 
