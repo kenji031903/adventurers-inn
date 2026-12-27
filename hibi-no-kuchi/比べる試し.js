@@ -125,12 +125,13 @@ const 前 = 新.写(); 見る('鍵がちがうと断る', 新呼ぶ('受け渡�
 見る('壊れた手紙を断る', JSON.parse(vm.runInContext('doPost', 新.c)({ postData: { contents: '{' } }).s).まちがい === '鍵がちがう'); ['チャット/話す', '根幹/預けた手紙', '受け渡し箱/constructor', 'constructor/一覧', '知識の書庫/書く'].forEach(x => 見る('表にない道を断る ' + x, 新呼ぶ(...x.split('/'), {}).道がない === true)); 見る('資料室と作品箱の外は読まない', 新呼ぶ('知識の書庫', '木の中', { 根: 'v:個人データ', 道: [] }).道がない === true); 見る('断った時は何も書かない', 新.写() === 前);
 const 許 = vm.runInContext('yurusu', 新.c)(); 見る('許しの確かめ', 許.every(x => /^○/.test(x)), 許.join('／')); 見る('様子', 新呼ぶ('根幹', '様子', {}).口 === '宿の日々の口');
 // ---- 本館に無い道: 自分だけの試しを、組んだ物の上で動かす。通した道は 試しが自分で数えて言う（ここに名前を書いて素通りにはしない）
-const 自分 = new Set();
+//   中身が空でも答えるのが正しい道（一覧など）は、その試しが「空でよい道」の行で言う（ここに名前を並べると、道を足した時に書き忘れる。12-27 に 発信の箱/一覧 で起きた）
+const 自分 = new Set(), 空可 = new Set();
 fs.readdirSync(__dirname).filter(x => /口の試し\.js$/.test(x)).sort().forEach(x => {
   const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, x), 組], { encoding: 'utf8', maxBuffer: 1 << 26 }), 出た = String(r.stdout || ''), 言 = /^通した道: (.+)$/m.exec(出た);
-  見る(x + ' が 組んだ物の上で全部通る', r.status === 0 && !!言, '\n' + (出た.split('\n').filter(l => /^❌/.test(l)).join('\n') || String(r.stderr || '').slice(0, 600) || '通した道 を言わなかった')); if (r.status === 0 && 言) 言[1].split('・').forEach(k => 自分.add(k));
+  見る(x + ' が 組んだ物の上で全部通る', r.status === 0 && !!言, '\n' + (出た.split('\n').filter(l => /^❌/.test(l)).join('\n') || String(r.stderr || '').slice(0, 600) || '通した道 を言わなかった')); if (r.status === 0 && 言) { 言[1].split('・').forEach(k => 自分.add(k)); const 空 = /^空でよい道: (.+)$/m.exec(出た); if (空) 空[1].split('・').forEach(k => 空可.add(k)); }
 });
 const 道 = vm.runInContext('HIBI_道', 新.c); 自分.forEach(k => { const [塊, す] = k.split('/'); 見る('ある道を通した ' + k, !!道[塊] && す in 道[塊]);
-  const 門前 = 新.写(), r = 新呼ぶ(塊, す, {}); 見る('入口から届く・中身が空なら断る ' + k, r && !r.道がない && !r.まちがい && (塊 === '外の株' || r.無 === true), JSON.stringify(r)); 見る('鍵がちがえば断る ' + k, 新呼ぶ(塊, す, {}, 'x'.repeat(40)).まちがい === '鍵がちがう'); if (塊 !== '外の株') 見る('空の頼みでは何も書かない ' + k, 新.写() === 門前); 通.add(k); });
+  const 門前 = 新.写(), r = 新呼ぶ(塊, す, {}); const 空で = 塊 === '外の株' || 空可.has(k); 見る((空で ? '入口から届く・中身が空でも答える ' : '入口から届く・中身が空なら断る ') + k, r && !r.道がない && !r.まちがい && (空で ? (塊 === '外の株' || !r.無) : r.無 === true), JSON.stringify(r)); 見る('鍵がちがえば断る ' + k, 新呼ぶ(塊, す, {}, 'x'.repeat(40)).まちがい === '鍵がちがう'); if (塊 !== '外の株') 見る('空の頼みでは何も書かない ' + k, 新.写() === 門前); 通.add(k); });
 Object.keys(道).forEach(k => Object.keys(道[k]).forEach(s => { if (!通.has(k + '/' + s)) 見る('試していない道 ' + k + '/' + s, false); }));
 console.log((失 ? '❌ 失敗 ' + 失 + '・' : '✅ 全部同じ: ') + '通った確かめ ' + 良 + '・道 ' + 通.size + '本（うち この口だけの道 ' + 自分.size + '本は 自分だけの試しで）'); process.exit(失 ? 1 : 0);
