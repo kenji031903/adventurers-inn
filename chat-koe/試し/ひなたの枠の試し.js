@@ -1,4 +1,4 @@
-// ひなたの枠のメーターの試し（12-28）: チャットの細い帯に、5時間と1週間の残り・戻る時刻・いつの数かが出る。読めない時・戻る時刻を過ぎた時・前の形（字の数だけ）の時も見る。外へは何も出ない
+// ひなたの枠のメーターの試し（12-28）: チャットの細い帯に、5時間と1週間の枠を 何％使ったか・戻る時刻・いつの数かが出る。読めない時・戻る時刻を過ぎた時・前の形（字の数だけ）の時も見る。外へは何も出ない
 //   CHROMIUM=/tmp/chromium node chat-koe/試し/ひなたの枠の試し.js [写しを置くフォルダ]
 const fs = require('fs'), path = require('path'), 根 = path.resolve(__dirname, '..', '..'), 写し = process.argv[2] || '';
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json' };
@@ -10,7 +10,7 @@ const 場面 = {
   空: 量({ 枠: { 時刻ms: 今 - 3 * 分, 五時間: { 残: 0, 戻ms: 今 + 2 * 時間 }, 週: { 残: 55, 戻ms: 0 } } }),
   過ぎた: 量({ 枠: { 時刻ms: 今 - 7 * 時間, 五時間: { 残: 12, 戻ms: 今 - 2 * 時間 }, 週: { 残: 87, 戻ms: 今 + 60 * 時間 } } }),
   読めない: 量({ 枠: { 時刻ms: 今 - 3 * 分, 読めない: true } }),
-  前の形: 量({}), ひなた無し: 量(null)
+  前の形: 量({}), 一つだけ: 量({ 文: '残り99%' }), 使い始め: 量({ 枠: { 時刻ms: 今 - 3 * 分, 五時間: { 残: 100, 戻ms: 0 }, 週: { 残: 99.4, 戻ms: 今 + 60 * 時間 } } }), ひなた無し: 量(null)
 };
 (async () => {
   const b = await require('playwright').chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] });
@@ -33,10 +33,10 @@ const 場面 = {
     };
     await 開く('ふつう');
     const 形 = () => p.evaluate(() => { const e = document.querySelector('.ch-量'), 箱 = [...e.querySelectorAll('.ch-量の枠>.ch-量の1つ')], r = e.getBoundingClientRect(); return { 古棒: (e.querySelectorAll(':scope>.ch-量の1つ i')[1] || { style: {} }).style.width, 字: e.innerText.replace(/\s+/g, ' '), 高: Math.round(r.height), 枠: 箱.map(x => ({ 字: x.innerText, 赤: x.hasAttribute('data-警告'), 棒: x.querySelector('i') ? x.querySelector('i').style.width : null })), 切れ: [...e.querySelectorAll('span')].filter(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map(x => x.textContent), 外: [...e.querySelectorAll('*')].some(x => x.getBoundingClientRect().right > r.right + 1) }; });
-    let y = await 形(); 見る(名 + ': 5時間と1週間の残り・戻る時刻・いつの数か', /^Max（全体） 60%/.test(y.字) && /ひなた/.test(y.字) && /^5時間 残り99% (\d+\/\d+ )?\d+:\d\dに戻る$/.test((y.枠[0] || {}).字) && /^1週間 残り87% \d+\/\d+ \d+:\d\dに戻る$/.test((y.枠[1] || {}).字) && /の数）・ひなた [34]分前/.test(y.字) && !/0\.9M/.test(y.字), y);
-    見る(名 + ': 棒は残りと同じ・字が切れない・はみ出さない（高さ ' + y.高 + '）', y.枠[0] && y.枠[0].棒 === '99%' && !y.枠[0].赤 && !y.切れ.length && !y.外, y);
+    let y = await 形(); 見る(名 + ': 5時間と1週間で使った割合・戻る時刻・いつの数か', /^Max（全体） 60%/.test(y.字) && /ひなた/.test(y.字) && /^5時間 1% (\d+\/\d+ )?\d+:\d\dに戻る$/.test((y.枠[0] || {}).字) && /^1週間 12% \d+\/\d+ \d+:\d\dに戻る$/.test((y.枠[1] || {}).字) && /の数）・ひなた [34]分前/.test(y.字) && !/0\.9M/.test(y.字), y);
+    見る(名 + ': 棒は字と同じ・字が切れない・はみ出さない（高さ ' + y.高 + '）', y.枠[0] && y.枠[0].棒 === '1%' && !y.枠[0].赤 && !y.切れ.length && !y.外, y);
     if (写し) { await p.screenshot({ path: path.join(写し, 名 + '_ふつう.png') }); const e = await p.$('.ch-量'); await e.screenshot({ path: path.join(写し, 名 + '_帯.png') }); }
-    for (const [k, 決] of [['少ない', z => /残り1%より少ない/.test(z.枠[0].字) && z.枠[0].赤 && !z.枠[1].赤], ['空', z => /^5時間 残り0% /.test(z.枠[0].字) && z.枠[0].赤 && z.枠[0].棒 === '0%' && z.枠[1].字 === '1週間 残り55%'], ['過ぎた', z => /^5時間 (\d+\/\d+ )?\d+:\d\dに戻った$/.test(z.枠[0].字) && z.枠[0].棒 === null && !/100%|12%/.test(z.枠[0].字) && /・ひなた 7時間前/.test(z.字)], ['読めない', z => /・ひなた [34]分前 ひなた 枠の残りが読めない/.test(z.字) && !z.枠.length && !/ひなた.*%/.test(z.字)], ['前の形', z => /ひなた 7日 0\.9M/.test(z.字) && !z.枠.length && z.古棒 === '1%'], ['ひなた無し', z => !/ひなた/.test(z.字) && /Max/.test(z.字)]]) {
+    for (const [k, 決] of [['少ない', z => /^5時間 99% /.test(z.枠[0].字) && z.枠[0].赤 && !z.枠[1].赤], ['空', z => /^5時間 100% /.test(z.枠[0].字) && z.枠[0].赤 && z.枠[0].棒 === '100%' && z.枠[1].字 === '1週間 45%'], ['過ぎた', z => /^5時間 (\d+\/\d+ )?\d+:\d\dに戻った$/.test(z.枠[0].字) && z.枠[0].棒 === null && !/\d%/.test(z.枠[0].字) && /・ひなた 7時間前/.test(z.字)], ['読めない', z => /・ひなた [34]分前 ひなた 枠が読めない/.test(z.字) && !z.枠.length && !/ひなた.*%/.test(z.字)], ['一つだけ', z => /ひなた 1%/.test(z.字) && z.古棒 === '1%' && !/残り/.test(z.字)], ['使い始め', z => z.枠[0].字 === '5時間 0%' && z.枠[0].棒 === '0%' && /^1週間 1% /.test(z.枠[1].字)], ['前の形', z => /ひなた 7日 0\.9M/.test(z.字) && !z.枠.length && z.古棒 === '1%'], ['ひなた無し', z => !/ひなた/.test(z.字) && /Max/.test(z.字)]]) {
       await 開く(k); const z = await 形(); let ok = false; try { ok = 決(z); } catch (e) { } 見る(名 + ': ' + k, ok && !z.切れ.length && !z.外, z);
       if (写し) { const e = await p.$('.ch-量'); await e.screenshot({ path: path.join(写し, 名 + '_' + k + '.png') }); }
     }
