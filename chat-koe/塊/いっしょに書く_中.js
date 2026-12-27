@@ -464,6 +464,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   var 話し中 = false, 器 = null, 開け中 = false, 見張り = 0, 待ち見せ = false, 世 = 0, 話戻す = null; // 世: 紙を離れたら増やす。前の紙で話した残りの字が、次の紙に入らないように
   var 話面 = 要('div', 'ik-話'), 仮 = 要('div', '土台-仮', 話面), 話列 = 要('div', 'ik-列', 話面), マ = 部.マイク(話列, { 題: '聞くのをやめる', 押す: function () { if (話し中) 話を止める(true); else 聞きはじめる(); } }); マ.classList.add('ik-マ');
   var 話欄 = 要('textarea', 'ik-欄', 話列); 話欄.rows = 1; 話欄.setAttribute('data-マイクあり', ''); 話欄.setAttribute('aria-label', '話した字'); 話欄.placeholder = '聞いてるよ。直したいことを話してね';
+  話列.appendChild(マ); // 🎤 は ➤ のすぐ左（どの画面の欄とも同じ並び）
   部.ボタン(話列, { 絵: '➤', 形: '丸', 題: '頼む', 押す: function () { 話を送る(false); } }).setAttribute('data-形', '丸'); 部.ボタン(話列, { 字: '✕', 形: '小', 題: '話すのをやめる', 押す: function () { 話を止める(false); 話をしまう(); } });
   function 話欄の丈() { 話欄.style.height = 'auto'; 話欄.style.height = Math.min(130, Math.max(44, 話欄.scrollHeight + 2)) + 'px'; }
   話欄.addEventListener('input', function () { 送り止め(); 話欄の丈(); }); 話欄.addEventListener('pointerdown', function () { 送り止め(); });

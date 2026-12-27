@@ -3,7 +3,7 @@
 //   ・送る時、文の終わりに「🖼 書庫の絵 N枚」と ![名](道) の行が付く。道は話す係の作業場所から そのまま開ける形。絵は上げない・縮めない・手紙に乗せない
 //   ・絵の場所(文) … その行を読み取る（受ける側が、開けない相手に送らない・その場の直しに回さない ために見る）
 // 入力欄 版32（12-25 けんじ「入力欄はチャットと同じデザイン、配置がいいな」）: 作業場も この欄をそのまま借りる。借り手が替えられる所を足した:
-//   o.足す（＋ を押した時に借り手がすること）・o.写さない（📋 を出さない）・o.下書きしない（書きかけは借り手が覚える）・横に置く の 左（🎤 の右に並べる）・送る(宛)（同じ字を 別の行き先へ。o.送る の3つ目に渡る）・送ボ・高さ・忙しいか
+//   o.足す（＋ を押した時に借り手がすること）・o.写さない（📋 を出さない）・o.下書きしない（書きかけは借り手が覚える）・横に置く の 左（＋ の右に並べる）・送る(宛)（同じ字を 別の行き先へ。o.送る の3つ目に渡る）・送ボ・高さ・忙しいか
 // 入力欄 版26（12-22 ケンジ「写真を送る部品は1つに」）: 選ぶ・手元に写す・型を見分ける・縮める・上げる・動画のこま は 荷物 の塊（ただ1つの所）へ移した。
 //   ここに残すのは ＋ の棚の見た目と ✏ 手直し だけ。動画は手紙を待たせず預け、5MBを越える動画は 絵6枚 にして届ける（前は宿が全部受けた後に断っていた）
 // 入力欄 版22（12-21 ケンジ「小窓からだと縮められなくて、写真が送れない」）: 小窓（Android の選ぶ画面）から来た写真は、名前が数字だけ（1000086586）で
@@ -48,21 +48,24 @@
 //   チャットの欄もここから借りる（前はチャットだけ別の作りで、スマホの文字起こしはチャットだけ・声のやり直しはほかの欄だけ だった）。ボタンの形は 部品.マイク。
 //   待つ(ms) … 字になり終わるまで待つ口（しまう・送る の前に）。欄が閉じたあとに来た字は ホワイトボード に足して なくさない
 // 版27（12-23）: 作る の口に 横に置く（送るの左に 同じ丸のボタンを足す。円卓の 新しい会議・まとめて）と 返信を外す
-土台.塊を登録({ 名前: '入力欄', 版: 'v34', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す', '書庫を先に', '書庫の絵を選ぶ'] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v35', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す', '書庫を先に', '書庫の絵を選ぶ'] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
     var 欄 = document.createElement('textarea'); 欄.className = 'nyu-欄'; 欄.rows = 1; 欄.placeholder = o.置き文 || '話す';
     var 帯 = document.createElement('div'); 帯.className = 'nyu-帯';
-    var マ = 道具.部品.マイク(帯, { 肌: 'nyu-マ', 押す: function () { 声.押す(); } });
+    // 並び（版35 12-28 けんじ「マイクは常に送信ボタンの左側に揃えたい、全部の画面で」「会話モードのボタンは そのマイクの左側」）:
+    //   左から ＋・（左）・様子の字 … 右の組（横に置く・📋・📥・● 会話・🎤・➤）。🎤 と ➤ の間には何も入れない。足すボタンは 右の組なら ● より左へ
+    var 右 = document.createElement('span'); 右.className = 'nyu-右';
+    var マ = 道具.部品.マイク(右, { 肌: 'nyu-マ', 押す: function () { 声.押す(); } });
     var 状 = document.createElement('span'); 状.className = 'nyu-状';
     var 送 = document.createElement('button'); 送.className = 'nyu-送'; 送.textContent = '➤'; 送.setAttribute('aria-label', '送る');
     // 版17（12-19 ケンジ「外で使う時は小窓のチャットで字にしてコピペ」）: 欄に字がある間だけ ➤ の左に小さな 📋。押すと送らずに写す
     var 写 = document.createElement('button'); 写.className = 'nyu-写'; 写.textContent = '📋'; 写.setAttribute('aria-label', '送らずに写す'); 写.title = '送らずに写す'; 写.hidden = true;
-    帯.appendChild(状); 帯.appendChild(写); 帯.appendChild(送);
+    帯.appendChild(状); 帯.appendChild(右); 右.insertBefore(写, マ); 右.appendChild(送);
     var 横 = null, 左 = null;
     function 横に置く(p) { // p = { 絵, 印?, 名, 題, 押す }
-      if (p.左 && !左) { 左 = document.createElement('span'); 左.className = 'nyu-左'; 帯.insertBefore(左, 状); } else if (!p.左 && !横) { 横 = document.createElement('span'); 横.className = 'nyu-横'; 帯.insertBefore(横, 写); }
+      if (p.左 && !左) { 左 = document.createElement('span'); 左.className = 'nyu-左'; 帯.insertBefore(左, 状); } else if (!p.左 && !横) { 横 = document.createElement('span'); 横.className = 'nyu-横'; 右.insertBefore(横, 写); }
       var b = document.createElement('button'), i = document.createElement('span'); b.type = 'button'; b.className = 'nyu-横のボ'; b.title = p.題 || p.名; b.setAttribute('aria-label', p.名); i.textContent = p.絵; b.appendChild(i);
       if (p.印) { var 印 = document.createElement('span'); 印.className = 'nyu-横の印'; 印.textContent = p.印; b.appendChild(印); }
       b.onclick = p.押す; (p.左 ? 左 : 横).appendChild(b); return b;
@@ -70,7 +73,7 @@
     var 会 = null, 会場 = null, 会中 = false;
     if (typeof o.会話 === 'function') {
       会 = document.createElement('button'); 会.className = 'nyu-会'; 会.textContent = '●'; 会.setAttribute('aria-label', '声で話す');
-      帯.insertBefore(会, マ);
+      右.insertBefore(会, マ);
       会場 = document.createElement('div'); 会場.className = 'nyu-会場'; 会場.hidden = true;
       会.onclick = function () { 会話を始める({}); };
     }
@@ -81,7 +84,7 @@
       o.会話(会場, function 戻す() { 会中 = false; 枠.removeAttribute('data-会話'); 会場.hidden = true; 会場.textContent = ''; }, 追加 || {});
       return true;
     }
-    var 貯 = o.貯める ? 貯めを作る(枠, 帯, 送, o) : null;
+    var 貯 = o.貯める ? 貯めを作る(枠, 右, 会 || マ, o) : null;
     var 荷 = o.荷物 ? 荷を作る(枠, 帯, 欄, o) : null, 盆 = o.絵の場所 ? 盆を作る(o.名前) : null;
     if (!荷 && typeof o.足す === 'function') { var 足 = document.createElement('button'); 足.type = 'button'; 足.className = 'nyu-荷'; 足.textContent = '＋'; 足.title = o.足す題 || '足す'; 足.setAttribute('aria-label', 足.title); 足.onclick = o.足す; 帯.insertBefore(足, 帯.firstChild); }
     var 仮 = document.createElement('div'); 仮.className = '土台-仮'; 仮.hidden = true; // 話している間の灰色の字（マイクの口の 仮の字）
@@ -416,9 +419,9 @@
     if (!静か) 道具.知らせ.出す('📥 ストックに入れたよ（' + 品.length + '/' + 貯めの最多 + '）');
     return true;
   }
-  function 貯めを作る(枠, 帯, 送, o) {
+  function 貯めを作る(枠, 組, 次, o) { // 組 の 次 の前に 📥 を置く
     var ボ = document.createElement('button'); ボ.className = 'nyu-貯'; ボ.setAttribute('aria-label', 'ストックに入れる');
-    帯.insertBefore(ボ, 送);
+    組.insertBefore(ボ, 次);
     var 棚 = document.createElement('div'); 棚.className = 'nyu-棚'; 棚.hidden = true;
     var 頭 = document.createElement('button'); 頭.className = 'nyu-棚の頭'; 棚.appendChild(頭);
     var 並び = document.createElement('div'); 並び.className = 'nyu-棚の並び'; 棚.appendChild(並び);
@@ -616,5 +619,5 @@
       待つ: function (ms) { return new Promise(function (ok) { if (!忙しいか()) return ok(true); var 針 = setTimeout(function () { ok(false); }, ms || 12000); 待ち人.push(function () { clearTimeout(針); ok(true); }); }); }
     };
   }
-  道具.入力.預ける(Object.freeze({ 版: 'v34', 絵を指す: 絵を指す, 絵の場所: 絵の場所, 場所の見せ字: 場所の見せ字, 盆の品: 盆の品, 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
+  道具.入力.預ける(Object.freeze({ 版: 'v35', 絵を指す: 絵を指す, 絵の場所: 絵の場所, 場所の見せ字: 場所の見せ字, 盆の品: 盆の品, 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
 });
