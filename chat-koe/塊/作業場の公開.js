@@ -2,11 +2,12 @@
 //  ・開いただけで、変わったページと 見せない言葉・知らない行き先・無い絵 を門（/_koukai・yado-koukai.js）に見てもらう。0か所の時だけ 押せる。だから ふだんは 1回押すだけ
 //  ・入れる相手・見せない言葉は 門の向こうの置き場にある。ここには書かない（このリポは公開）
 //  ・初めの1回だけ 鍵を貼る（その置き場だけに書ける物）。鍵は門が暗号にしてしまい、画面には残さない
-//  借 = { 戻る, 頁々() → [{品, 名, 道}], 文を(品) → 字, 絵を(品, 道) → Blob, 置き場の名() }
+//  ・出すボタンは、全部の項目に 仕上げの印がそろってから。それまでは 同じ所に「仕上げ あと○つ」（残り・残りを見せる）
+//  借 = { 戻る, 残り() → 数, 残りを見せる(元, 済んだら), 頁々() → [{品, 名, 道}], 文を(品) → 字, 絵を(品, 道) → Blob, 置き場の名() }
 window.作業場の公開 = function (道具, 台, 借) {
   var 部 = 道具.部品, 口 = 道具.口, 番 = 0, 忙 = false; 台.setAttribute('data-公開', '');
   function 要(名, 類, 親, 字) { var e = document.createElement(名); if (類) e.className = 類; if (字 != null) e.textContent = 字; 親.appendChild(e); return e; }
-  var 頭 = 要('div', 'sg-題', 台); 部.ボタン(頭, { 字: '‹ 一覧', 形: '小', 押す: 借.戻る }); 要('span', '', 頭, 'サイトに入れる'); 部.ボタン(頭, { 絵: '🔄', 形: '小', 題: 'もう一度 見る', 押す: function () { 見る(); } });
+  var 頭 = 要('div', 'sg-題', 台); 部.ボタン(頭, { 字: '‹ 一覧', 形: '小', 押す: 借.戻る }); 要('span', '', 頭, 'サイトの準備'); 部.ボタン(頭, { 絵: '🔄', 形: '小', 題: 'もう一度 見る', 押す: function () { 見る(); } });
   var 中 = 要('div', '', 台), 鍵の住所 = 'https://github.com/settings/personal-access-tokens/new?name=yado-site&description=yado&expires_in=366&contents=write';
   function わけ(e) { return String(e && (e.わけ || e.message) || e || '').slice(0, 120); }
   function 記(題, 字) { var g = 要('div', 'sg-記', 中); if (題) 要('b', '', g, 題); (Array.isArray(字) ? 字 : 字 ? [字] : []).forEach(function (t) { 要('div', '', g, t); }); return g; }
@@ -28,11 +29,13 @@ window.作業場の公開 = function (道具, 台, 借) {
     中.textContent = ''; var 困 = (q.困 || []).map(function (k) { return k.何 + ': ' + k.所; }).concat(w.残.map(function (n) { return '絵が見つからない: ' + n; })), 変 = q.変 || [];
     記('変わったページ', 変.length ? 変.map(名は) : 'まだ無いよ。サイトは いまの作業場と同じ形').setAttribute('data-変', 変.length);
     記(困.length ? '✋ 先に直す所が ' + 困.length + 'か所' : '✅ 見せない言葉も、開けない所も 0か所', 困).setAttribute('data-困', 困.length);
-    var 列 = 要('div', 'sg-列', 中), ボ = 部.ボタン(列, { 絵: '🌐', 字: q.出てる !== false ? 'この形をサイトに出す' : '公開の束に入れる', 形: '送る', 押す: 入れる }); ボ.setAttribute('data-入れる', ''); ボ.disabled = !!困.length || !変.length;
-    要('div', 'sg-小', 中, 困.length ? '直してから、もう一度開いてね' : !変.length ? '' : q.出てる !== false ? '押すと、1〜2分で だれでも見られるサイトが この形になるよ' : 'サイトは まだ外に出ていないよ。押しても、入るのは公開用の束だけ');
+    var 列 = 要('div', 'sg-列', 中), 残 = 借.残り ? 借.残り() : 0;
+    if (残) { var 残ボ = 部.ボタン(列, { 字: '仕上げ あと' + 残 + 'つ', 形: '送る', 押す: function () { 借.残りを見せる(残ボ, 見る); } }); 残ボ.setAttribute('data-残り', 残); 要('div', 'sg-小', 中, '全部の項目に ✓ が付くと、ここが 出すボタンに変わるよ'); }
+    var ボ = 残 ? null : 部.ボタン(列, { 絵: '🌐', 字: q.出てる !== false ? 'この形をサイトに出す' : '公開の束に入れる', 形: '送る', 押す: 入れる }); if (ボ) { ボ.setAttribute('data-入れる', ''); ボ.disabled = !!困.length || !変.length; }
+    if (ボ) 要('div', 'sg-小', 中, 困.length ? '直してから、もう一度開いてね' : !変.length ? '' : q.出てる !== false ? '押すと、1〜2分で だれでも見られるサイトが この形になるよ' : 'サイトは まだ外に出ていないよ。押しても、入るのは公開用の束だけ');
     if (q.前) 要('div', 'sg-小', 中, '前に入れた: ' + 時刻(q.前.時)); var 下 = 要('div', 'sg-列', 中); 下.style.marginTop = '18px'; if (q.出てる && q.住所) 部.ボタン(下, { 絵: '🔗', 字: 'サイトを開く', 形: '小', 押す: function () { 道具.小窓.外で開く(q.住所); } }); 部.ボタン(下, { 字: '鍵を外す', 形: '小', 押す: function () { 道具.画面.確かめる('ここにしまった鍵を外す？\nサイトの中身は そのままだよ', function () { 口.公開({ 鍵: '' }).then(見る, 見る); }); } });
     function 入れる() {
-      if (忙) return; 忙 = true; ボ.disabled = true; var 字 = ボ.querySelector('.部-ボの字'); if (字) 字.textContent = '入れているよ…'; var この = 番;
+      if (忙 || !ボ) return; 忙 = true; ボ.disabled = true; var 字 = ボ.querySelector('.部-ボの字'); if (字) 字.textContent = '入れているよ…'; var この = 番;
       口.公開({ 入れる: { 頁: 頁, 絵: w.絵 } }).then(function (r) { if (この !== 番) return; 忙 = false; if (r.わけ) throw r; if (r.止めた || !r.鍵) { 見る(); return; }
         中.textContent = ''; 記(r.出てる !== false ? '🎉 サイトに出したよ' : '📦 公開の束に入れたよ', r.出てる !== false ? '1〜2分で、だれでも見られるサイトが この形になるよ' : '外にはまだ出ていないよ。サイトを出した時に、この形で見えるよ').setAttribute('data-済', ''); 部.ボタン(要('div', 'sg-列', 中), { 字: '‹ 一覧へ', 押す: 借.戻る });
       }).catch(function (e) { if (この !== 番) return; 忙 = false; 道具.知らせ.出す('入れられなかったよ（' + わけ(e) + '）'); 見る(); });

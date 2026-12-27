@@ -273,6 +273,20 @@
 
   function 台本だけ(h) { return 読む(h).要.filter(function (x) { return x.名 === 'script'; }).map(function (x) { return h.slice(x.開終, x.内終); }).join('\n'); }
 
+  // ---- 項目の指紋: 仕上げの印を付けた時の形の覚え（12-27）。{内: 言葉の形, デ: 見た目の形}
+  // 見た目は その項目の中の札・クラス・絵と、そのクラスや id の名が出てくる決まり（style）だけ。よその項目を直しても変わらない。台本（script）の中と、ページ全体の色の決めは見ない
+  function 指(s) { var a = 5381, b = 52711; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36); }
+  function 項の指紋(h, R, 番) {
+    var x = R.要[番]; if (!x) return null; var 片 = h.slice(x.始, x.終), S = 読む(片), 名々 = {}, 形 = [];
+    S.要.forEach(function (y) {
+      if (y.名 === 'script') return; if (y.名 === 'style') { 形.push(片.slice(y.開終, y.内終)); return; }
+      形.push(y.名 + y.属.filter(function (a) { return /^(class|style|src|width|height)$/.test(a.名); }).map(function (a) { if (a.名 === 'class' && a.値始 >= 0) 片.slice(a.値始, a.値終).split(/\s+/).forEach(function (c) { if (c) 名々['.' + c] = 1; }); return ' ' + 片.slice(a.始, a.終); }).join(''));
+      y.属.forEach(function (a) { if (a.名 === 'id' && a.値始 >= 0) 名々['#' + 片.slice(a.値始, a.値終).trim()] = 1; });
+    });
+    R.要.forEach(function (y) { if (y.名 !== 'style' || y.始 >= x.始 && y.終 <= x.終) return; h.slice(y.開終, y.内終).replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{([^{}]*)\}/g, function (m, 選, 中) { if ((選.match(/[.#][^\s.#:,>+~\[\](){}*]+/g) || []).some(function (t) { return 名々[t]; })) 形.push((選 + '{' + 中 + '}').replace(/\s+/g, ' ').trim()); return m; }); });
+    return { 内: 指(言葉だけ(片)), デ: 指(形.join('\n')) };
+  }
+
   // ---- 項目を自分で見つける（品の札に項目が無い時）: 大きい区切りごと。[{名, 所（探し方）}]
   function 項目を拾う(h, R) {
     R = R || 読む(h); var 塊 = 塊々(h, R).filter(function (k) { return k.外 < 0; }); if (塊.length > 1) return 塊.slice(0, 24).map(function (k, i) { return { id: 'k' + (i + 1), 名: k.名.slice(0, 22), 所: '[data-塊="' + k.名 + '"]' }; });
@@ -299,6 +313,6 @@
   // よその係（セツナなど）が置く直し: 頭に 品・だれ・ひとこと、そのあと《直し》
   function 届いた紙(文) { function 引(k) { var m = new RegExp('^' + k + ':[ \\t]*(.+)$', 'm').exec(文); return m ? m[1].trim() : ''; } return { 品: 引('品'), だれ: 引('だれ') || 'セツナ', 頼み: 引('頼み'), ひとこと: 引('ひとこと'), 体: 文.slice(Math.max(0, 文.indexOf('《直し》'))) }; }
 
-  var 口 = { 字に: 字に, 決めを割る: 決めを割る, 読む: 読む, 中か: 中か, 塊々: 塊々, 塊は: 塊は, 外の形: 外の形, 印付き: 印付き, 始まりで: 始まりで, 字々: 字々, 台本の字: 台本の字, 字を替える: 字を替える, 自分の決め: 自分の決め, 見た目を替える: 見た目を替える, 倍にする: 倍にする, CSSを抜く: CSSを抜く, 決まりに割る: 決まりに割る, 語を集める: 語を集める, 元の字: 元の字, 台本を割る: 台本を割る, 関わる台本: 関わる台本, 台本だけ: 台本だけ, 地図: 地図, 手紙: 手紙, 一通の上限: 一通の上限, 三案の決まり: 三案の決まり, 言葉だけ: 言葉だけ, 見た目だけ: 見た目だけ, 項目を拾う: 項目を拾う, ほどく: ほどく, 包む: 包む, 札を読む: 札を読む, 帳を読む: 帳を読む, 帳を書く: 帳を書く, 帳を合わせる: 帳を合わせる, 届いた紙: 届いた紙, 詰: 詰 };
+  var 口 = { 項の指紋: 項の指紋, 字に: 字に, 決めを割る: 決めを割る, 読む: 読む, 中か: 中か, 塊々: 塊々, 塊は: 塊は, 外の形: 外の形, 印付き: 印付き, 始まりで: 始まりで, 字々: 字々, 台本の字: 台本の字, 字を替える: 字を替える, 自分の決め: 自分の決め, 見た目を替える: 見た目を替える, 倍にする: 倍にする, CSSを抜く: CSSを抜く, 決まりに割る: 決まりに割る, 語を集める: 語を集める, 元の字: 元の字, 台本を割る: 台本を割る, 関わる台本: 関わる台本, 台本だけ: 台本だけ, 地図: 地図, 手紙: 手紙, 一通の上限: 一通の上限, 三案の決まり: 三案の決まり, 言葉だけ: 言葉だけ, 見た目だけ: 見た目だけ, 項目を拾う: 項目を拾う, ほどく: ほどく, 包む: 包む, 札を読む: 札を読む, 帳を読む: 帳を読む, 帳を書く: 帳を書く, 帳を合わせる: 帳を合わせる, 届いた紙: 届いた紙, 詰: 詰 };
   if (typeof module === 'object' && module.exports) module.exports = 口; else 根.作業場の芯 = 口;
 })(typeof window === 'object' ? window : this);
