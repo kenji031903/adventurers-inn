@@ -107,7 +107,7 @@
       var 済 = 要('div', 'qh-答え', 箱); 要('span', 'qh-印', 済, '✏️ あなたの答え'); 要('div', 'qh-字', 済, 文(行.答.字));
       var 様 = 行.答.行 && 借.届き ? 借.届き(行.答.行) : null;
       if (様 && 様.字) 要('span', 'qh-様', 済, 様.字).setAttribute('data-種', 様.種 || '');
-      if (様 && 様.下) { var 下 = 要('div', 'qh-落ち', 済); 要('span', '', 下, 様.下.字); if (様.下.押す) { var も = 要('button', '', 下, 様.下.押す字 || 'もう一度送る'); も.type = 'button'; も.onclick = function (e) { e.stopPropagation(); も.disabled = true; 様.下.押す(); }; } }
+      if (様 && 様.下) { var 下 = 要('div', 様.下.種 === '仕' ? 'qh-様' : 'qh-落ち', 済); 要('span', '', 下, 様.下.字); if (様.下.押す) { var も = 要('button', '', 下, 様.下.押す字 || 'もう一度送る'); も.type = 'button'; も.onclick = function (e) { e.stopPropagation(); も.disabled = true; 様.下.押す(); }; } }
       return;
     }
     if (下書き[行.id]) {
