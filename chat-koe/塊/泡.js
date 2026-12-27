@@ -1,3 +1,4 @@
+// 泡 版44（12-28 けんじ「自分のログインしたアカウントで入れるように」）: 募集のページのリンクの下に「📱 アプリで開く」（入っている時だけ）と「🔑 ログイン」。前の分のリンクにも出る
 // 泡 版43（12-27）: 書庫の絵を場所で渡した行（塊 入力欄 の 絵の場所）は「🖼 書庫の絵 N枚」とだけ見せ、絵は下の札で。札は 絵12枚・ほか6つまで
 // 泡 版40（12-27 けんじ「愛莉からの画像が読み込めなくなっちゃった」）: 札の合図（書庫を先に・書庫で開く）に 行の時 を添える（新しい返事の絵は、届くまで待って出す。待つのは 知識の書庫）。文の中の ![名](道) は「!」を残さず 【名】 で見せる
 // 泡 版39（12-26 けんじ「普段は普段で 進んだ時だけ ちょっと特別なハートに」）: 返事の泡の右下に 特別なハート（泡の 特別(字)）。どの返事に付けるかは チャット が決める（数えが進んだかは 好感度 の 歩み）
@@ -34,7 +35,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v43', 道具: ['泡', '荷物', '声', '部品', '掲示板', 'しまう', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に', 'チャットの絵を', 'チャットの絵を大きく'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v44', 道具: ['泡', '荷物', '声', '部品', '掲示板', 'しまう', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に', 'チャットの絵を', 'チャットの絵を大きく'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -237,6 +238,27 @@
     });
     return 枠;
   }
+  // 小窓ではスマホのブラウザで開く（ブラウザの宿は <a> のまま新しいタブ）。data-アプリ があれば、そのアプリを名指しで
+  function 外へ(e) {
+    e.stopPropagation(); var k = window.YadoKomado, ア = this.getAttribute('data-アプリ'), 先 = ア || this.href;
+    if (k && typeof k.openOutside === 'function' && (ア || this.host !== location.host)) { e.preventDefault(); try { k.openOutside(先); } catch (x) { location.href = this.href; } }
+  }
+  // 版44: ログインが要る募集のページのリンクの下に、小さい近道を並べる。足すサイトは この表に1行。住所は どれも そのサイトのページが自分で使っている物だけ（12-28 に見た）
+  //   アプリ = そのサイトのアプリ（スマホに入っている時だけ「📱 アプリ」が出る。受け取れない時は アプリの入口が開く）。ログイン(住所) = ログインの画面
+  var 募集の表 = [
+    { 形: /^https:\/\/crowdworks\.jp\/public\/jobs\/\d+(?=$|[?#])/, アプリ: 'jp.co.crowdworks.androidapp', 字: '🔑 ログイン', ログイン: function () { return 'https://crowdworks.jp/login'; } },
+    { 形: /^https:\/\/coconala\.com\/(?:requests|job_matching\/outsources)\/\d+(?=$|[?#])/, 字: '🔑 ログインして開く', ログイン: function (u) { return 'https://coconala.com/login?redirect_to=' + encodeURIComponent(u); } }
+  ];
+  function 近道を足す(本, u) {
+    var x = null, m = null; 募集の表.some(function (y) { m = y.形.exec(u); if (m) x = y; return !!m; }); if (!x) return;
+    var 列 = document.createElement('span'); 列.className = 'awa-近道たち'; u = m[0];
+    function 札(字, 道, アプリ) { // 字は CSS が出す（泡の textContent を変えない。読み上げの追いと 写す が、字で泡を見分けるため）
+      var a = document.createElement('a'); a.className = 'awa-近道'; a.href = 道; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('data-字', 字); a.setAttribute('aria-label', 字.replace(/^\S+ /, '')); if (アプリ) a.setAttribute('data-アプリ', アプリ);
+      a.addEventListener('click', 外へ); 列.appendChild(a);
+    }
+    if (x.アプリ && 道具.小窓.アプリの名前(x.アプリ)) 札('📱 アプリで開く', u, 'intent://' + u.slice(8) + '#Intent;scheme=https;package=' + x.アプリ + ';S.browser_fallback_url=' + encodeURIComponent(u) + ';end');
+    札(x.字, x.ログイン(u)); 本.appendChild(列);
+  }
   function 字だけを置く(本, t) {
     var 前 = 0, m; リンクの形.lastIndex = 0;
     while ((m = リンクの形.exec(t))) {
@@ -245,8 +267,8 @@
       if (m.index > 前) 本.appendChild(document.createTextNode(t.slice(前, m.index)));
       var a = document.createElement('a'); a.className = 'awa-リンク'; a.href = u; a.textContent = 名 || u; if (名) a.title = u;
       a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.addEventListener('click', function (e) { e.stopPropagation(); var k = window.YadoKomado; if (k && typeof k.openOutside === 'function' && this.host !== location.host) { e.preventDefault(); try { k.openOutside(this.href); } catch (x) { location.href = this.href; } } }); // 小窓ではスマホのブラウザで開く
-      本.appendChild(a); 前 = m.index + 長さ; リンクの形.lastIndex = 前;
+      a.addEventListener('click', 外へ);
+      本.appendChild(a); 近道を足す(本, u); 前 = m.index + 長さ; リンクの形.lastIndex = 前;
     }
     if (前 < t.length) 本.appendChild(document.createTextNode(t.slice(前)));
   }

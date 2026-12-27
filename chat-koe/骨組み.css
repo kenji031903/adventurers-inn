@@ -1955,6 +1955,10 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 
 /* 泡 v16: 本文のリンク（押すと新しいタブ） */
 .awa-文 a.awa-リンク{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all;cursor:pointer}
+/* 泡 v44: 募集のリンクの下の近道。字は data-字 から（泡の字は変えない）。幅いっぱいの1行を取り、次の字は その下から */
+.awa-文 .awa-近道たち{display:inline-flex;flex-wrap:wrap;gap:6px;width:100%;margin:4px 0 2px;vertical-align:top;white-space:normal}
+.awa-文 a.awa-近道{display:inline-flex;align-items:center;min-height:36px;padding:2px 12px;box-sizing:border-box;border:1px solid var(--枠);border-radius:10px;background:var(--面);color:inherit;font-size:14px;line-height:1.3;text-decoration:none;cursor:pointer}
+.awa-文 a.awa-近道::before{content:attr(data-字)}
 
 /* 仕事道具 v14（12-22 ケンジ「スクロールバーが2つ」）: 予定の時はページを巻かず、カレンダーが残りの高さにぴったり。やることは下の帯（押すと開く） */
 .部-中.sd-一枚{display:flex;flex-direction:column;overflow:hidden}
