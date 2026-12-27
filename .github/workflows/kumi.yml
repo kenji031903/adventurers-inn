@@ -4,7 +4,7 @@ permissions: { contents: write }
 concurrency: { group: kumi3, cancel-in-progress: false }
 jobs:
   gamen:
-    strategy: { fail-fast: false, matrix: { t: [左の板 重 スマホ, 左の板 重 小さい小窓, 左の板 重 パソコン] } }
+    strategy: { fail-fast: false, matrix: { t: [左の板 重 スマホ, 左の板 重 小さい小窓, 左の板 重 パソコン, 左の板 板 スマホ, 左の板 板 小さい小窓, 左の板 板 パソコン, 左の板 組 スマホ, 左の板 組 小さい小窓, 左の板 組 パソコン, メニュー 初, メニュー 直, メニュー 外, メニュー 絵, メニュー 組, 矢印と戻る, 閉じる, 並び, チャットをどける 道, チャットをどける 札, チャットをどける 話, チャットをどける 並, 通し, 木札, 重なり, ホワイトボード, カレンダーの下の帯, 最低限 左, 最低限 窓, 最低限 束, 最低限 裏] } }
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -17,6 +17,6 @@ jobs:
           export NODE_PATH=/tmp/pw/node_modules CHROMIUM=/usr/bin/google-chrome FURUI=/tmp/furui; set -- $T
           git worktree add -q /tmp/furui f42007e; [ -n "$3" ] && export HABA="$3"
           A=/tmp/shot; [ -n "$2" ] && A="/tmp/shot $2"; [ "$1" = 最低限 ] && A="- $2"
-          if node "chat-koe/試し/$1の試し.js" $A; then echo "結果: 通った"; else echo "結果: 落ちた"; fi
+          F="chat-koe/試し/$1の試し.js"; [ -f "$F" ] || F="chat-koe/試し/$1試し.js"; if node "$F" $A; then echo "結果: 通った"; else echo "結果: 落ちた"; fi
       - if: startsWith(matrix.t, '左の板 重') && always()
         run: cd /tmp/shot && git init -q -b "kumi-gamen-${{ strategy.job-index }}" . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com && git add -A && git commit -qm 写し --allow-empty && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "kumi-gamen-${{ strategy.job-index }}"
