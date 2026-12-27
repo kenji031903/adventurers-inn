@@ -8,7 +8,7 @@ window.作業場の公開 = function (道具, 台, 借) {
   var 部 = 道具.部品, 口 = 道具.口, 番 = 0, 忙 = false; 台.setAttribute('data-公開', '');
   function 要(名, 類, 親, 字) { var e = document.createElement(名); if (類) e.className = 類; if (字 != null) e.textContent = 字; 親.appendChild(e); return e; }
   var 頭 = 要('div', 'sg-題', 台); 部.ボタン(頭, { 字: '‹ 一覧', 形: '小', 押す: 借.戻る }); 要('span', '', 頭, 'サイトの準備'); 部.ボタン(頭, { 絵: '🔄', 形: '小', 題: 'もう一度 見る', 押す: function () { 見る(); } });
-  var 中 = 要('div', '', 台), 鍵の住所 = 'https://github.com/settings/personal-access-tokens/new?name=yado-site&description=yado&expires_in=366&contents=write';
+  var 中 = 要('div', '', 台), 鍵の住所 = 'https://github.com/settings/personal-access-tokens/new?name=yado-site&description=yado&expires_in=360&contents=write';
   function わけ(e) { return String(e && (e.わけ || e.message) || e || '').slice(0, 120); }
   function 記(題, 字) { var g = 要('div', 'sg-記', 中); if (題) 要('b', '', g, 題); (Array.isArray(字) ? 字 : 字 ? [字] : []).forEach(function (t) { 要('div', '', g, t); }); return g; }
   function 時刻(t) { var d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -49,7 +49,7 @@ window.作業場の公開 = function (道具, 台, 借) {
     var 欄 = 部.欄(中, { 字: 'GitHub の鍵', 型: 'password', 印: 'ここに貼る' }), つなぐ = 部.ボタン(要('div', 'sg-列', 中), { 絵: '🔌', 字: 'つなぐ', 形: '送る', 押す: function () {
       var v = 欄.value.trim(); if (!v) { 道具.知らせ.出す('鍵を貼ってから押してね'); return; } つなぐ.disabled = true; 口.公開({ 鍵: v }).then(function (r) { if (r.わけ) throw r; 欄.value = ''; 道具.知らせ.出す('つながったよ'); 見る(); }).catch(function (e) { つなぐ.disabled = false; 道具.知らせ.出す(わけ(e)); });
     } });
-    記('困った時', ['ログインを聞かれたら、いつもの GitHub の入り方で。スマホの確かめが出ることもあるよ', '選ぶ所に置き場が出ない時は、「Select repositories」の欄に 名前の初めの字を打つ', '貼って「入れない」と出たら、Permissions の Contents が「Read and write」かを見てね', '鍵は1年で切れるよ。切れたら ここにまた この画面が出るから、同じように作り直してね']);
+    記('困った時', ['ログインを聞かれたら、いつもの GitHub の入り方で。スマホの確かめが出ることもあるよ', '選ぶ所に置き場が出ない時は、「Select repositories」の欄に 名前の初めの字を打つ', '貼って「入れない」と出たら、Permissions の Contents が「Read and write」かを見てね', '鍵は1年くらいで切れるよ。あと何日かは ⚙ 設定の「つながり」で見られるよ。切れたら ここにまた この画面が出るから、同じように作り直してね', '日数で断られたら、Expiration を Custom にして、少し近い日を選ぶ']);
   }
   見る();
 };
