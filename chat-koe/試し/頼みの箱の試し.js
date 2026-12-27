@@ -44,13 +44,25 @@ async function 包む(公, 物) { // 骨組みの置き場の 頼み口（ひな
   置 = []; 棚.帳.数['2026-12-28'] = 60; await 入れる('hinatatest0009', { 何を: '多い', 材料: '', 返す形: '1行' }); const d = 渡.length; await 回す(); 見る('1日の回数を使い切ったら 頼まずに わけを返す', 置.length === 1 && /使い切った/.test(置[0][1].わけ) && 渡.length === d, 置);
   置 = []; 箱.push({ 名: '../x', 時, 荷: {} }, { 名: 'hinatatest0010', 時: 時 - 3 * 864e5, 荷: {} }); 先 = 印('8'); await 回す(); 見る('名のおかしい物・古い物は さわらない', !置.length, 置);
   { // 起きているパソコンの道へ先に頼む。だめなら 無料の口へ
-    const 来 = []; let 返す = async () => ({ 字: '```json\n{"答え":"パソコンから"}\n```', モデル: 'gemini-x' }); パ = async (名, 文, ms) => { 来.push([名, 文, ms]); return 返す(); }; delete 棚.帳.数['2026-12-28']; delete 棚.帳.数['2026-12-28パ'];
+    const 来 = []; let 返す = async () => ({ 字: '```json\n{"答え":"パソコンから"}\n```', モデル: 'gemini-x' }); パ = async (名, 文, ms) => { 来.push([名, 文, ms]); return 返す(); }; delete 棚.帳.数['2026-12-28'];
     const 頼 = async 名 => { 置 = []; await 入れる(名, { 何を: '書く', 材料: 'ざい', 返す形: '1行' }); await 回す(); return 置[0] && 置[0][1]; };
     返 = [() => G({ 答え: '無料' })]; let c = 渡.length, a = await 頼('hinatatest0020'); 見る('パソコンが起きていれば そちらで書き、無料の口は使わない', a.答え === 'パソコンから' && a.道 === 'パソコン' && a.書いたモデル === 'gemini-x' && a.落ちた === false && 渡.length === c && /ざい/.test(来[0][1]) && /従わない/.test(来[0][1]), [a, 来]);
-    返す = async () => ({ わけ: 'パソコンが寝ている' }); a = await 頼('hinatatest0021'); 見る('寝ていたら 無料の口へ。わけが付き、パソコンの回数に数えない', a.答え === '無料' && a.道 === '無料の口' && /寝ている/.test(a.パソコンを使わなかったわけ) && 棚.帳.数['2026-12-28パ'] === 1, [a, 棚.帳.数]);
+    返す = async () => ({ わけ: 'パソコンが寝ている' }); a = await 頼('hinatatest0021'); 見る('寝ていたら 無料の口へ。わけが付く', a.答え === '無料' && a.道 === '無料の口' && /寝ている/.test(a.パソコンを使わなかったわけ), a);
     返す = async () => ({ 字: 'はい、書きました' }); a = await 頼('hinatatest0022'); 見る('パソコンの答えの形がちがえば 無料の口へ', a.答え === '無料' && /読めない/.test(a.パソコンを使わなかったわけ), a);
     返す = async () => { throw new Error('x'); }; a = await 頼('hinatatest0023'); 見る('道が切れても 無料の口へ', a.答え === '無料' && /切れた/.test(a.パソコンを使わなかったわけ), a);
-    棚.帳.数['2026-12-28パ'] = 30; const n = 来.length; a = await 頼('hinatatest0024'); 見る('1日30回をこえたら パソコンへは頼まない', a.答え === '無料' && 来.length === n, a); パ = null; 棚.帳.数['2026-12-28'] = 60;
+    // 枠切れ: 黙って回さない・知らせは1つ・返事のとおりに動く
+    const 最後 = 名 => (置.filter(x => x[0] === 名).pop() || [])[1], 選ぶ = async (名, w) => 入れる(名, { 枠の選び: w }), 切れ = 分 => async () => ({ わけ: 'パソコンの枠切れ', 枠: { まで: 時 + 分 * 60e3, 読めた: true, 週: false, 知らせる: true, 選び: '' } }), 頼む物 = { 何を: '書く', 材料: 'ざい', 返す形: '1行' };
+    返す = 切れ(95); c = 渡.length; 置 = []; await 入れる('hinatatest0030', 頼む物); await 入れる('hinatatest0031', 頼む物); await 回す(); const w1 = 最後('hinatatest0030waku'), w2 = 最後('hinatatest0031waku'), 知 = [w1, w2].filter(x => x && x.けんじに知らせる);
+    見る('枠に当たったら 無料の口へ回さず待たせ、けんじへの知らせは2つのうち1つだけ', 渡.length === c && 置.length === 2 && 知.length === 1 && /5時間の枠に当たったよ。戻るのは \d+:\d\d。待っている頼みは [12]つ/.test(知[0].知らせる言葉) && 棚.帳.枠 && Object.keys(棚.帳.待たせ).length === 2, [置, 棚.帳]);
+    const n = 来.length, k0 = 倉へ; await 入れる('hinatatest0032', 頼む物); await 回す(); 見る('枠切れの間に来た頼みは 呼びに行かずに待たせ、もう知らせない', 来.length === n && 最後('hinatatest0032waku').けんじに知らせる === false && 渡.length === c, 置);
+    const k1 = 倉へ; await 回す(); await 回す(); 見る('待っている間は 倉を起こさない', 倉へ === k1, [k0, k1, 倉へ]);
+    返す = async () => ({ 字: '受けた' }); await 選ぶ('hinataerabi001', '無料'); await 回す(); await 回す(); await 回す(); 見る('「無料」の返事で、待っていた3つが 無料の道で返る。返事はパソコンにも伝わる', ['hinatatest0030', 'hinatatest0031', 'hinatatest0032'].every(x => (最後(x) || {}).答え === '無料' && 最後(x).道 === '無料の口') && 来.some(x => x[1] === '枠の選び:無料') && !Object.keys(棚.帳.待たせ).length, [置.slice(-5), 来.slice(-2)]);
+    時 += 96 * 60e3; 返す = 切れ(200); await 入れる('hinatatest0033', 頼む物); await 回す(); 見る('次の枠切れでは また1回だけ知らせる', 最後('hinatatest0033waku').けんじに知らせる === true, 置); 返す = async () => ({ 字: '受けた' }); await 選ぶ('hinataerabi002', 'Sonnet'); await 回す(); await 回す(); 見る('「Sonnet」の返事で、作業係へ回すように返る（ひなたの答えは作らない）', 最後('hinatatest0033').Sonnetへ === true && 最後('hinatatest0033').だめ === true, 置.slice(-2));
+    時 += 201 * 60e3; 返す = 切れ(60); await 入れる('hinatatest0034', 頼む物); await 回す(); 返す = async () => ({ 字: '受けた' }); await 選ぶ('hinataerabi003', '待つ'); await 回す(); await 回す(); 見る('「待つ」の返事なら 戻るまで そのまま', !最後('hinatatest0034') && 棚.帳.待たせ.hinatatest0034, 置.slice(-2));
+    時 += 61 * 60e3; m.覚えを消す(); c = 渡.length; 返す = async () => ({ わけ: 'パソコンが寝ている' }); await 回す(); 見る('戻っても パソコンが寝ていれば、無料の口へ回さず 起きるまで待つ', !最後('hinatatest0034') && 渡.length === c && 棚.帳.待たせ.hinatatest0034.次 > 時, 棚.帳); 時 += 11 * 60e3; m.覚えを消す(); 返す = async () => ({ 字: '{"答え":"パソコンから"}', モデル: 'x' }); await 回す(); 見る('起きたら 自分で続きをやって返す', 最後('hinatatest0034').答え === 'パソコンから', 置.slice(-1));
+    置 = []; await 選ぶ('hinataerabi004', '無料'); await 回す(); 見る('枠切れでない時の返事は わけを返す', /もう戻った/.test(最後('hinataerabi004').わけ), 置);
+    返す = 切れ(6e3); await 入れる('hinatatest0035', 頼む物); await 回す(); 時 += 48.1 * 36e5; m.覚えを消す(); await 入れる('hinatatest0036', 頼む物); await 回す(); 見る('2日待っても戻らなければ「だめ」と返る（黙って消えない）', /2日/.test((最後('hinatatest0035') || {}).わけ), 置.slice(-3));
+    パ = null; 時 = Date.parse('2026-12-28T10:00:00+09:00'); 棚.帳.数['2026-12-28'] = 60;
   }
   const 門 = fs.readFileSync(path.join(根, 'yado-gate.js'), 'utf8'), i = 門.indexOf('ev.cron === 頼みの回'); 見る('1分の回は ほかの時計より先に分かれて、そこで終わる・wrangler と字が同じ・頁に出さない', i > 0 && i < 門.indexOf('ev.cron === 発信の回') && /頼みの回\) \{[^\n]{0,200}return; \}/.test(門) && fs.readFileSync(path.join(根, 'wrangler.jsonc'), 'utf8').includes('"' + m.頼みの回 + '"]') && /^yado-tanomi\.js$/m.test(fs.readFileSync(path.join(根, '.assetsignore'), 'utf8')));
   console.log(落ち ? '❌ 落ちた ' + 落ち + ' 件' : '✅ 全 ' + 数 + ' 件 通った'); process.exit(落ち ? 1 : 0);
