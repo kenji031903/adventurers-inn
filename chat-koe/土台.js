@@ -1352,7 +1352,7 @@
         // v109（12-24 けんじ「ずっとオンにしてると3、4分ぐらいで、急に声を拾ってくれなくなった。押し直したらまた拾ってくれる」「抜けがないように」）:
         //   スマホの文字起こしは、始めたまま何も返さなくなることがある（終わりの知らせも来ない）。何も来ない時は、宿が自分で押し直す（立て直す）。だめが続く時だけ わけの札を出す
         //   灰色のまま 決まりの字にならずに 次の聞きとりへ移った時は、その灰色を捨てずに欄へ入れる（灰）
-        var 灰 = '', 灰の時 = 0, 生き時 = Date.now(), 立て時 = 0, 立て回 = 0, 声目 = 0, 始め直す = null;
+        var 灰 = '', 灰の時 = 0, 生き時 = Date.now(), 平値 = 0, 平の時 = 0, 立て時 = 0, 立て回 = 0, 声目 = 0, 始め直す = null;
         function 灰を入れる() { var t = 灰; 灰 = ''; if (t && o.字になった) try { o.字になった(t); } catch (e) { } }
         function 立て直す(t) { 立て時 = t; 立て回++; 声目 = 0; 目 = []; 灰を入れる(); try { 始め直す(); } catch (e) { } つながりを記す('スマホの文字起こし', '黙ったので聞き直した（' + 立て回 + '）'); }
         声の口.さえぎる();
@@ -1362,11 +1362,14 @@
         function おわり(わけ) { if (止めた) return; 止めた = true; clearInterval(見る針); 片づけを数える(700); if (今 === 私) 今 = null; if (o.おわり) try { o.おわり(String(わけ || '')); } catch (e) { } }
         function 届け(種) { if (種 === 届かず) return; 届かず = 種; if (o.届き) try { o.届き(!種, 種 === '強' ? 届かないわけ() : 種 === '長' ? 届かないわけ() : 種 ? 'まだ声が字になっていないよ（話す前なら、そのままで大丈夫）' : '', 種 === '強' || 種 === '長'); } catch (e) { } }
         // 音の目もり（小窓 v3.4 から。0.1秒に1回）: 動いていれば マイクは生きている。まったく動かない・来ないなら 届いていない
-        function 目もり(v) { var t = Date.now(); 目の時 = 生き時 = t; if (v > 3) 声目++; 目.push([t, +v || 0]); while (目.length && t - 目[0][0] > 4000) 目.shift(); if (o.大きさ) o.大きさ(Math.max(0, Math.min(1, (v + 1) / 9)), v > 2); }
+        function 目もり(v) { var t = Date.now(); 目の時 = 生き時 = t; if (!平の時 || Math.abs(v - 平値) >= .15) { 平値 = v; 平の時 = t; } if (v > 3) 声目++; 目.push([t, +v || 0]); while (目.length && t - 目[0][0] > 4000) 目.shift(); if (o.大きさ) o.大きさ(Math.max(0, Math.min(1, (v + 1) / 9)), v > 2); }
         function 見る() {
           if (止めた) return; var t = Date.now(); if (document.hidden) { 始 = 生き時 = t; 目の時 = 目の時 && t; 目 = []; return; }
           if (目の時) { // 目もりのある小窓: 黙って考えているだけなら何も言わない
             var 並 = 目.map(function (x) { return x[1]; }), 平 = 目.length > 8 && t - 目[0][0] > 3000 && Math.max.apply(null, 並) - Math.min.apply(null, 並) < .15;
+            // 12-27（けんじ「しばらく話すと、話し始めのわずかな時間を聞き取ってくれない」）: 静かなだけで目もりが動かないスマホでは、考えている間も4.5秒ごとにマイクをつかみ直し、その瞬間の声を落としていた。
+            //   一度でも聞こえたあとの 平ら は、12秒続くまで待つ（ほかのアプリに取られた無音は 下の silenced ですぐ分かる）。目もりが来ない時は 今までどおり すぐ
+            if (平 && 聞こえた && t - Math.max(平の時, 立て時) < 12000 && !小窓のマイクの様子().silenced) 平 = false;
             var だまり = t - 目の時 > 4000 || 平;
             var 様 = だまり ? 小窓のマイクの様子() : {}; if (!だまり) 立て回 = 0; else if (始め直す && 立て回 < 3 && !様.call && !様.silenced) { if (t - Math.max(始, 立て時) > 4500) 立て直す(t); if (立て回 < 2) だまり = false; } // まず黙って2回 聞き直す。それでも来なければ 札（通話やほかのアプリが持っている時は、聞き直しても取れないので すぐ札）
             if (!だまり && 始め直す && 声目 > 60 && t - Math.max(始, 聞こえた, 立て時) > 12000) 立て直す(t); // 声は入っているのに 12秒たっても1字も来ない
@@ -1392,17 +1395,20 @@
           } catch (e) { clearInterval(見る針); return Promise.reject(e); }
           器 = { 止める: function () { 止めた = true; clearInterval(見る針); 片づけを数える(700); try { b.listenStop(); } catch (e) { } } };
         } else {
-          var SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = null, 回 = 0;
+          var SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = null, 回 = 0, 起きた時 = 0;
           var 耳を作る = function () {
             var 私の = r = new SR(); function よそ() { return 止めた || r !== 私の; } // 聞き直したあとに来る 前の耳の遅れた知らせは聞かない
             r.lang = 'ja-JP'; r.continuous = true; r.interimResults = true;
             r.onresult = function (e) { if (よそ()) return; for (var i = e.resultIndex; i < e.results.length; i++) { var x = e.results[i]; 字(x[0] && x[0].transcript, x.isFinal); } };
-            r.onstart = r.onaudiostart = r.onsoundstart = function () { if (!よそ()) 生き時 = Date.now(); };
+            r.onaudiostart = r.onsoundstart = function () { if (!よそ()) 生き時 = Date.now(); };
+            r.onstart = function () { if (!よそ()) 生き時 = 起きた時 = Date.now(); };
             r.onspeechstart = function () { if (よそ()) return; 生き時 = Date.now(); if (o.大きさ) o.大きさ(.5, true); };
             r.onerror = function (e) { if (よそ()) return; var w = e && e.error || ''; if (/not-allowed|service-not-allowed|audio-capture|network|language-not-supported/.test(w) && !document.hidden) おわり({ 'audio-capture': 'マイクの音をとれなかったよ。ほかのアプリが使っているかも', network: 'スマホの文字起こしにつながらなかったよ', 'not-allowed': 'マイクの許可がないよ。' + マイクの直し方() }[w] || w); };
             r.onend = function () {
               if (よそ()) return; 生き時 = Date.now(); 灰を入れる(); if (++回 > 400) return おわり('長すぎた');
-              (function また() { setTimeout(function () { if (よそ()) return; if (document.hidden) return また(); try { 私の.start(); } catch (e) { おわり(String(e && e.message || e)); } }, document.hidden ? 700 : 250); })(); // 画面を離れている間は待ち、戻ったら続きから
+              // 12-27: 切れたら その場で次を聞く（前は0.25秒あけていて、話し始めが抜けた）。始めてすぐ切れた時と、すぐには始められない時だけ 0.25秒あける。画面を離れている間は待ち、戻ったら続きから
+              if (!document.hidden && 生き時 - 起きた時 > 1000) try { 私の.start(); return; } catch (e) { }
+              (function また() { setTimeout(function () { if (よそ()) return; if (document.hidden) return また(); try { 私の.start(); } catch (e) { おわり(String(e && e.message || e)); } }, document.hidden ? 700 : 250); })();
             };
             return r;
           };

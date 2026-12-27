@@ -1,0 +1,38 @@
+{
+ "道具": "Irodori-TTS",
+ "版": "f3c7855",
+ "型": "Aratako/Irodori-TTS-v5-Small-Quantized/int8-weight-only",
+ "手本秒": 89,
+ "音": {
+  "1_C": {
+   "文": "おかえりー、待ってたよぉ。",
+   "話し方": "甘えるような、やわらかく親しげな話し方。会えてうれしそうに。",
+   "音の秒": 2.72,
+   "起きてから全部の秒": 22.5,
+   "道具の時間": [
+    "[timing] tokenize_text: 0.7 ms",
+    "[timing] prepare_reference: 2501.5 ms",
+    "[timing] predict_duration: 884.9 ms",
+    "[timing] sample_rf: 1989.3 ms",
+    "[timing] decode_latent: 164.0 ms",
+    "[timing] silentcipher_watermark: 54.5 ms",
+    "[timing] total_to_decode: 5.595 s"
+   ]
+  },
+  "1_D": {
+   "文": "[warm, affectionate]おかえりー、待ってたよぉ。",
+   "話し方": "甘えるような、やわらかく親しげな話し方。会えてうれしそうに。",
+   "音の秒": 2.68,
+   "起きてから全部の秒": 22.5,
+   "道具の時間": [
+    "[timing] tokenize_text: 1.6 ms",
+    "[timing] prepare_reference: 2707.1 ms",
+    "[timing] predict_duration: 905.3 ms",
+    "[timing] sample_rf: 2030.6 ms",
+    "[timing] decode_latent: 170.7 ms",
+    "[timing] silentcipher_watermark: 56.0 ms",
+    "[timing] total_to_decode: 5.872 s"
+   ]
+  }
+ }
+}
