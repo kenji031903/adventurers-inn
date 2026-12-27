@@ -240,6 +240,7 @@ if (手 === '始め') {
   if (列.length > 15) 言う('  …ほか ' + (列.length - 15) + ' つ → node dasu.js 進み');
   言う('\n今 直している人:'); 今を出す(false);
   決め書く('yado.mita', 先);
+  try { const 預 = require('./sagyouba-no-dougu/預かり.js'), 場 = 預.棚の所(true); if (場) { 預.要点を置く(場); const n = 預.待ち(場); if (n) 言う('\n・宿の作業場の預かりが ' + n + 'つ 順番待ち: node sagyouba-no-dougu/預かり.js 一覧'); } } catch (e) { } // 保管庫のある箱だけ。骨組みの要点の紙も ここで新しくなる
   if (文) {
     骨組みを見る('始め', 引かない, 文);
     const 名 = 'ima/' + 自分のid() + '.json', 可 = 今を書く((今) => 今.filter((x) => 古い(x) && x.名 !== 名).map((x) => ({ 名: x.名, 中身: null })).concat([{ 名, 中身: { 係, 文, 頼み, 時: Date.now(), 元: 先.slice(0, 7) } }]), '今ここ');
