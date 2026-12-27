@@ -48,6 +48,8 @@ function 場面を整える(b) {
   o.言 = 言(b.言, 10); return o.言.length ? o : null;
 }
 const 場面の字 = b => !b ? '' : [b.題].concat((b.言 || b.コマ.flatMap(k => k.言.concat(k.足し || [], (k.札 || []).map(t => ({ 言葉: t }))))).map(r => r.言葉)).join('\n');
+// 漫画のはずなのに、絵が1枚も付いていない下書き（12-27）。まとめてOK にも、出す番にも入れない。けんじが自分で直した物（漫画を外して文だけにした等）は、文だけで出してよい
+export const 絵待ちか = x => x.先 === 'X' && !x.直した && !(x.中.絵 || []).length && (/^(?:4コマ|漫画)$/.test(x.角 || '') || (x.気 || []).some(t => /^付くはずの/.test(t)));
 export function 全部の字(先, 中) { return 先 === 'X' ? 中.文 : [中.表紙].concat(中.枚.map(x => x.頭 + '\n' + x.文), 中.文).join('\n'); }
 
 // ---------- 機械の見はり（AI に任せない所）
@@ -160,7 +162,7 @@ export function 発信の帳(sql, d, 覚え) {
   const 箱を読む = k => { const r = sql.exec('SELECT v FROM h_kime WHERE k = ?', k).toArray()[0]; try { return r ? JSON.parse(r.v) : null; } catch (e) { return null; } }, 箱に書く = (k, v) => sql.exec('INSERT INTO h_kime (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', k, JSON.stringify(v));
   const 好みの帳 = () => Object.assign({ 行: [], 候: [], 消: [] }, 箱を読む('好み'));
   const 済みに = r => { const a = sql.exec('SELECT id FROM h_te WHERE id = ?', r.id).toArray()[0]; if (a) sql.exec('UPDATE h_te SET sumi = ? WHERE id = ?', 今, r.id); else sql.exec("INSERT INTO h_te (id, kaku, mae, ato, tano, t, sumi, sa) VALUES (?, ?, '', '', '[]', ?, ?, 0)", r.id, r.kaku || '', 今, 今); }; // 直さずにOKしたものは 違い0
-  const 行 = r => { let 中 = {}, 気 = []; try { 中 = JSON.parse(r.naka); 気 = JSON.parse(r.ki || '[]'); } catch (e) { } return { id: r.id, 先: r.saki, 状: r.jo, 中, 角: r.kaku, 題: r.dai, 気, 時: r.t, 押した: r.ok || 0, 出る: r.deru || 0, リンク: r.link || '', わけ: r.wake || '', 直した: !!r.naoshi, 場面元: 場面は(r.id), 印: r.shirushi || '', 口: r.kuchi || '', bid: r.bid || '', 回: r.kai || 0 }; };
+  const 行 = r => { let 中 = {}, 気 = []; try { 中 = JSON.parse(r.naka); 気 = JSON.parse(r.ki || '[]'); } catch (e) { } const 待 = 絵待ちか({ 先: r.saki, 直した: !!r.naoshi, 中, 角: r.kaku, 気 }); return { ...(待 ? { 絵待ち: true } : {}), id: r.id, 先: r.saki, 状: r.jo, 中, 角: r.kaku, 題: r.dai, 気, 時: r.t, 押した: r.ok || 0, 出る: r.deru || 0, リンク: r.link || '', わけ: r.wake || '', 直した: !!r.naoshi, 場面元: 場面は(r.id), 印: r.shirushi || '', 口: r.kuchi || '', bid: r.bid || '', 回: r.kai || 0 }; };
   const 足す = x => { const 端 = x.後ろ && sql.exec('SELECT MIN(id) AS i FROM h_shita').toArray()[0], id = 端 && 端.i ? 端.i - 1 : 新id('h_shita'); /* 後ろ = いちばん後に出る場所へ足す */  sql.exec("INSERT INTO h_shita (id, saki, jo, naka, kaku, dai, ki, t, jun, kai, naoshi) VALUES (?, ?, '下書き', ?, ?, ?, ?, ?, 0, 0, 0)", id, x.先, JSON.stringify(x.中), x.角 || '', x.題 || 0, JSON.stringify(x.気 || []), 今); (x.絵 || []).forEach((e, n) => sql.exec('INSERT INTO h_x (id, n, e) VALUES (?, ?, ?)', id, n, e)); 場面をしまう(id, x.場面元 || x.中.場面); return id; };
   const 出る順 = 列 => { const 先 = 箱を読む('先へ') || {}; const k = x => 先[x.id] || x.id; return 列.slice().sort((a, b) => k(b) - k(a)); }; // ふだんは新しい順。先へ 動かしたものだけ、しまった番号で間に入る
   if (d.する === '箱の番') { // 発信の箱から入れるのは1度に1つの端末だけ（90秒で自分で空く）。進 = 束ごとに どこまで入れたか（-1 = 全部入れた）
@@ -240,7 +242,7 @@ export function 発信の帳(sql, d, 覚え) {
     for (const 先 of 先々) {
       if (!k.口[先] || (d.除く || []).includes(先)) continue;
       const w = 枠列(k, 先, 今 - 遅れ許し, 今 + 早渡し).pop(), 枠 = w && w.時; if (!w) continue;
-      const r = sql.exec("SELECT * FROM h_shita WHERE jo = '並び' AND saki = ? AND ok <= ? ORDER BY jun ASC LIMIT 1", 先, 枠).toArray()[0]; if (!r) continue; // 枠より後に押したものは 次の枠
+      const r = sql.exec("SELECT * FROM h_shita WHERE jo = '並び' AND saki = ? AND ok <= ? ORDER BY jun ASC", 先, 枠).toArray().find(q => !行(q).絵待ち); if (!r) continue; // 枠より後に押したものは 次の枠
       sql.exec("UPDATE h_shita SET jo = '渡し中', deru = ?, kai = kai + 1, t = ? WHERE id = ?", Math.max(枠, 今 + 2 * 分), 今, r.id);
       決める({ 最後の枠: Object.assign({}, k.最後の枠, { [先]: w.基 }) });
       return { 品: 行(読む(r.id)), 絵: sql.exec('SELECT e FROM h_e WHERE id = ? ORDER BY n ASC', r.id).toArray().map(x => x.e), 口: k.口, 枠, 前の枠: k.最後の枠[先] || 0, 上: (() => { const a = sql.exec('SELECT a FROM h_a WHERE id = ? AND t > ?', r.id, 今 - 6 * 日).toArray()[0]; try { return a ? JSON.parse(a.a) : null; } catch (e) { return null; } })() };
@@ -250,7 +252,7 @@ export function 発信の帳(sql, d, 覚え) {
   // 絵のある次の1本を、出る前の日のうちに Buffer へ上げておく（鍵に絵の許しが無い時などが、出る直前でなく早く分かる）。上げるのは けんじが押したものだけ・30分に1回まで
   if (d.する === '前上げ') {
     const k = 決め(); if (k.止 || !k.口 || k.口の異常 || !k.口.X || (覚え.上.時 && 今 - 覚え.上.時 < 30 * 分)) return null; if (!枠列(k, 'X', 今, 今 + 20 * 時).length) return null;
-    const r = sql.exec("SELECT * FROM h_shita WHERE jo = '並び' AND saki = 'X' ORDER BY jun ASC LIMIT 1").toArray()[0]; if (!r || !行(r).中.絵 || sql.exec('SELECT id FROM h_a WHERE id = ? AND t > ?', r.id, 今 - 5 * 日).toArray().length) return null;
+    const r = sql.exec("SELECT * FROM h_shita WHERE jo = '並び' AND saki = 'X' ORDER BY jun ASC").toArray().find(q => !行(q).絵待ち); if (!r || !行(r).中.絵 || sql.exec('SELECT id FROM h_a WHERE id = ? AND t > ?', r.id, 今 - 5 * 日).toArray().length) return null;
     覚え.上.時 = 今; return { 品: 行(r), 絵: sql.exec('SELECT e FROM h_e WHERE id = ? ORDER BY n ASC', r.id).toArray().map(x => x.e), 口: k.口 };
   }
   if (d.する === '上げた') { const r = 読む(d.id); if (!r || r.jo !== '並び' || r.shirushi !== d.印) return { 済: false }; sql.exec('INSERT INTO h_a (id, a, t) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET a = excluded.a, t = excluded.t', r.id, JSON.stringify(d.番), 今); return { 済: true }; }
@@ -495,8 +497,9 @@ export function 手本の荷(a, 日付, 数) {
 }
 // ---------- 5分ごとの時計
 // 置く(名, 物) = 結果の覚え書きを ドライブに1つ置く道（無ければ置かない）。入れるのは 時・状・わけ だけ（文・アカウントの名前・リンクは入れない）
+// 荷の名は 英数だけ（宿の上げ口の約束。12-27: 日本語の名で断られて、結果も手本も1回も届いていなかった）。中の 形 で見分ける
 export async function 発信の時計(env, 倉, 話を読む, 今 = Date.now(), 置く) {
-  const 結果 = []; try { return await 時計の中(env, 倉, 話を読む, 今, 結果, 置く); } finally { if (置く && 結果.length) { const 刻 = new Date(今 + 日本).toISOString(); try { await 置く('発信の結果_' + 刻.slice(0, 16).replace(/[-:]/g, '').replace('T', '-'), { 形: '発信の結果', 時: 刻.slice(0, 16).replace('T', ' '), 結果 }); } catch (e) { } } }
+  const 結果 = []; try { return await 時計の中(env, 倉, 話を読む, 今, 結果, 置く); } finally { if (置く && 結果.length) { const 刻 = new Date(今 + 日本).toISOString(); try { await 置く('hasshinKekka' + 刻.slice(0, 16).replace(/[-:T]/g, ''), { 形: '発信の結果', 時: 刻.slice(0, 16).replace('T', ' '), 結果 }); } catch (e) { } } }
 }
 async function 時計の中(env, 倉, 話を読む, 今, 結果, 置く) {
   const 決め = await 倉.hasshin({ する: '決め' }); if (!決め.狙い && !決め.口) return '休み'; // 束が入るまでは何もしない
@@ -530,7 +533,7 @@ async function 時計の中(env, 倉, 話を読む, 今, 結果, 置く) {
   }
   // 2の2) 金曜の朝（週1の番 9:53 の前）に、手本と好みの帳を ドライブに1つ置く。番は これを読んでから書く
   const 朝の = new Date(今 + 日本), 金の日 = 朝の.toISOString().slice(0, 10); if (置く && 朝の.getUTCDay() === 5 && 朝の.getUTCHours() === 9 && 朝の.getUTCMinutes() >= 5 && 朝の.getUTCMinutes() < 50 && 決め.手本の日 !== 金の日) {
-    const a = await 倉.hasshin({ する: '学び' }); await 倉.hasshin({ する: '決め', 入れる: { 手本の日: 金の日 } }); try { await 置く('発信の手本_' + 金の日.replace(/-/g, ''), 手本の荷(a, 金の日, 作る数(決め, await 倉.hasshin({ する: '全部' })))); } catch (e) { await 倉.hasshin({ する: '決め', 入れる: { 手本の日: '' } }); }
+    const a = await 倉.hasshin({ する: '学び' }); await 倉.hasshin({ する: '決め', 入れる: { 手本の日: 金の日 } }); try { await 置く('hasshinTehon' + 金の日.replace(/-/g, ''), 手本の荷(a, 金の日, 作る数(決め, await 倉.hasshin({ する: '全部' })))); } catch (e) { await 倉.hasshin({ する: '決め', 入れる: { 手本の日: '' } }); }
   }
   // 3) 朝9時すぎ（無料の枠が戻った後）に1日1回、下書きを目安まで足す
   const 朝 = new Date(今 + 日本), 今日 = 朝.toISOString().slice(0, 10); if (!決め.自動 || !決め.狙い || 決め.作った日 === 今日 || 朝.getUTCHours() < 9 || 朝.getUTCHours() >= 23) return '見た';
@@ -555,7 +558,7 @@ const 絵の形 = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/;
 async function 出す物(倉, r, 見た中, 送られた絵) { // 見ていた文と絵が しまってある物と同じかを確かめて、印を付ける
   const 中 = 形にする(r.先, 見た中); if (JSON.stringify(中) !== JSON.stringify(r.中)) return { わけ: '見ていた文と、しまってある文がちがうよ。開き直してね' };
   if (r.先 === 'X' && (!中.文 || Xの重さ(中.文) > Xの上限)) return { わけ: '長すぎて X に出せないものがあるよ。少し短くしてね' };
-  if (中.場面) return { わけ: '絵がまだできていないものがあるよ。少し待って、開き直してね' };
+  if (中.場面) return { わけ: '絵がまだできていないものがあるよ。少し待って、開き直してね' }; if (r.絵待ち) return { わけ: '「' + 字(中.文.split('\n')[0], 16) + '」は、漫画の絵がまだ付いていないよ。絵が付くまで待ってね' };
   if (中.絵 && 中.絵.some(x => !x.写 && !(x.版 >= 絵の下の版))) return { わけ: '「' + 字(中.文.split('\n')[0], 16) + '」は、前の描き方の絵のままだよ。開き直しても変わらなければ、その1本を外してね' };
   let 絵 = [];
   if (r.先 === 'X' && 中.絵) { const 有 = {}; for (const e of await 倉.hasshin({ する: '付いた絵', id: r.id })) 有[await 印(e)] = e; 絵 = 中.絵.map(x => 有[x.印]); if (絵.some(e => !e || !絵の形.test(e))) return { わけ: '付ける絵が見つからないよ。「直す」で絵を外すか、開き直してね' }; }
