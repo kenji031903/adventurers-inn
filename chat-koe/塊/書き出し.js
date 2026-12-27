@@ -1,7 +1,19 @@
-// 書き出しの芯（版2: 表計算 .xlsx とスライド .pptx も。版1:）2026-12-23 セツナ（けんじ「Google ドキュメントにエクスポートできるように」）: 紙（Markdown）を 段の並び に読み、Word の形（.docx）に組む。画面も通信も持たない（node でも動く＝試し/書き出しの試し.js）
-//  ・段の並びは Google ドキュメントを作る口（hibi-no-kuchi の いっしょに書く/ドキュメントにする）へもそのまま渡す。見出し・箇条・番号・太字・表・引用・リンクの読み方はここ1か所
-//  段: {k:'h', 深:1〜4, 字} {k:'p', 字} {k:'li', 番:false|true, 深:0〜4, 始?:番号, 字} {k:'q', 字} {k:'pre', 字} {k:'hr'} {k:'表', 行:[[字…]…]}　　字: [[文, 太(0|1), 先('' か https://…)]…]
-(function (根) {
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「書き出し」（版 069b41792a）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+(function (世) {
+var 土台 = { 部品を置く: function (札, 作り) {
+  var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
+  var 道具 = { 借り: 借り }, 物 = 作り(道具);
+  if (typeof module === 'object' && module.exports) module.exports = 物; else 世[札.名前] = 物;
+} };
+// ==== ここから 部品の中身（そのまま） ====
+// 書き出し（棚）: 文書を Word・Excel・PowerPoint のファイルにする（外へ送らず、その場で作る）
+//   var 段 = 借り.書き出し.段々に('# 報告書\n\n- 1つ目\n\n|品|数|\n|---|---|\n|机|2|');   // 見出し・箇条・番号・表・引用・太字・リンク（Markdown の書き方）
+//   借り.書き出し.docx(段) ／ xlsx(段) ／ pptx(段) → ファイルの中身（Uint8Array）。借り.書き出し.落とす('報告書.docx', 中身) で 使う人の端末に保存
+//   xlsx は 段の中の表だけを、見出しを名にしたシートにする。頭の行は太字。= で始まる字も 式にはならない
+// ★ 外へ送らない（部品も通信も使わず その場で組む）。画像と、行をまたいだ結合は入らない
+//   段の形: {k:'h', 深, 字} {k:'p', 字} {k:'li', 番, 深, 始?, 字} {k:'q', 字} {k:'pre', 字} {k:'hr'} {k:'表', 行:[[字…]…]}　　字: [[文, 太(0|1), 先('' か https://…)]…]
+// 売り物に: 使ってよい（素材もライブラリも使わず うちで書いた物）。.docx などの形は だれでも使える公の決まり
+土台.部品を置く({ 名前: '書き出し', 役: '文書を Word・Excel・PowerPoint のファイルにする（外へ送らず、その場で作る）', 道具: [], 借りる: ['文書の直し'] }, function (道具) {
   function 字に(s) { // 太字・リンク・` ` を読む。よその場所へのリンクは https だけ
     var 出 = [], 位 = 0, m, re = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|!?\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\[\[([^\]\n]+)\]\]/g;
     function 足(t, 太, 先) { if (t) 出.push([t, 太 ? 1 : 0, 先 || '']); }
@@ -10,7 +22,7 @@
   }
   function 段々に(文, 直しの芯) {
     var 出 = [], 番の中 = false, 前終 = 0;
-    直しの芯.割る(文).forEach(function (b) {
+    (直しの芯 || 道具.借り.文書の直し).割る(文).forEach(function (b) {
       var 生 = 文.slice(b.始, b.終), m, 離 = /\n\s*\n/.test(文.slice(前終, b.始)); 前終 = b.終;
       if (b.種 === '見出し') { m = /^(#+)\s+([\s\S]*)$/.exec(生); 出.push({ k: 'h', 深: Math.min(4, m[1].length), 字: 字に(m[2].replace(/\s+#+\s*$/, '')) }); 番の中 = false; }
       else if (b.種 === '箇条') {
@@ -69,7 +81,6 @@
       ['word/_rels/document.xml.rels', 頭 + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="k1" Type="' + 関 + 'styles" Target="styles.xml"/><Relationship Id="k2" Type="' + 関 + 'numbering" Target="numbering.xml"/>' + 先々.map(function (u, i) { return '<Relationship Id="s' + (i + 1) + '" Type="' + 関 + 'hyperlink" Target="' + 逃(u) + '" TargetMode="External"/>'; }).join('') + '</Relationships>']
     ]);
   }
-  // ---- 表計算の形（.xlsx。版2 12-23 けんじ「グーグル系のやつなら一緒に作れる？」）: 紙の中の表1つが シート1枚。表が無ければ 1行を1マスに。= で始まる字も ただの字のまま（式にしない）
   var 関2 = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', 束関 = 'http://schemas.openxmlformats.org/package/2006/relationships', 束型 = 'http://schemas.openxmlformats.org/package/2006/content-types';
   function 平(字) { return (字 || []).map(function (x) { return x[0]; }).join(''); }
   function 関係(並) { return 頭 + '<Relationships xmlns="' + 束関 + '">' + 並.map(function (x) { return '<Relationship Id="' + x[0] + '" Type="' + 関2 + '/' + x[1] + '" Target="' + x[2] + '"/>'; }).join('') + '</Relationships>'; }
@@ -145,7 +156,7 @@
     }
     function 図(名, 中, 後) { return 頭 + '<p:' + 名 + ' ' + N + '><p:cSld><p:spTree>' + 木 + 中 + '</p:spTree></p:cSld>' + 後 + '</p:' + 名 + '>'; }
     var 空字 = '<a:p><a:endParaRPr lang="ja-JP"/></a:p>', 写 = '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>', 色々 = [['dk1', '3A2C1C'], ['lt1', 'FFFFFF'], ['dk2', '5A4630'], ['lt2', 'FBF5EA'], ['accent1', 色], ['accent2', 'D98A2B'], ['accent3', '4F7F6B'], ['accent4', '4F6FA8'], ['accent5', 'A05A7A'], ['accent6', '8A7A5C'], ['hlink', '1155CC'], ['folHlink', '6A4C93']];
-    var 塗 = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', 主題 = 頭 + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="宿"><a:themeElements><a:clrScheme name="宿">' + 色々.map(function (c) { return '<a:' + c[0] + '><a:srgbClr val="' + c[1] + '"/></a:' + c[0] + '>'; }).join('') + '</a:clrScheme><a:fontScheme name="宿"><a:majorFont><a:latin typeface="Arial"/><a:ea typeface="Noto Sans JP"/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Arial"/><a:ea typeface="Noto Sans JP"/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="宿"><a:fillStyleLst>' + 塗 + 塗 + 塗 + '</a:fillStyleLst><a:lnStyleLst><a:ln w="9525">' + 塗 + '</a:ln><a:ln w="9525">' + 塗 + '</a:ln><a:ln w="9525">' + 塗 + '</a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst>' + 塗 + 塗 + 塗 + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>';
+    var 塗 = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', 主題 = 頭 + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="文書"><a:themeElements><a:clrScheme name="文書">' + 色々.map(function (c) { return '<a:' + c[0] + '><a:srgbClr val="' + c[1] + '"/></a:' + c[0] + '>'; }).join('') + '</a:clrScheme><a:fontScheme name="文書"><a:majorFont><a:latin typeface="Arial"/><a:ea typeface="Noto Sans JP"/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Arial"/><a:ea typeface="Noto Sans JP"/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="文書"><a:fillStyleLst>' + 塗 + 塗 + 塗 + '</a:fillStyleLst><a:lnStyleLst><a:ln w="9525">' + 塗 + '</a:ln><a:ln w="9525">' + 塗 + '</a:ln><a:ln w="9525">' + 塗 + '</a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst>' + 塗 + 塗 + 塗 + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>';
     function 段形(名, 大, 太) { var L = ''; for (var i = 1; i <= 5; i++) L += '<a:lvl' + i + 'pPr marL="' + (名 === 'bodyStyle' ? 342900 + (i - 1) * 400000 : 0) + '" indent="' + (名 === 'bodyStyle' ? -342900 : 0) + '" algn="l"><a:buNone/><a:defRPr sz="' + 大 + '"' + (太 ? ' b="1"' : '') + '><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/></a:defRPr></a:lvl' + i + 'pPr>'; return '<p:' + 名 + '>' + L + '</p:' + 名 + '>'; }
     var P = 'presentationml.', 品 = [
       ['[Content_Types].xml', 型録([['/ppt/presentation.xml', P + 'presentation.main'], ['/ppt/slideMasters/slideMaster1.xml', P + 'slideMaster'], ['/ppt/slideLayouts/slideLayout1.xml', P + 'slideLayout'], ['/ppt/slideLayouts/slideLayout2.xml', P + 'slideLayout'], ['/ppt/theme/theme1.xml', 'theme']].concat(枚々.map(function (m, i) { return ['/ppt/slides/slide' + (i + 1) + '.xml', P + 'slide']; })))],
@@ -176,6 +187,10 @@
     var 出 = new Uint8Array(片.reduce(function (a, p) { return a + p.length; }, 0)), p = 0; 片.forEach(function (x) { 出.set(x, p); p += x.length; }); return 出;
   }
   function b64に(b) { var s = ''; for (var i = 0; i < b.length; i += 8190) s += String.fromCharCode.apply(null, b.subarray(i, i + 8190)); return btoa(s); }
-  var 口 = { 段々に: 段々に, docx: docx, xlsx: xlsx, pptx: pptx, 表々に: 表々に, 枚々に: 枚々に, b64に: b64に };
-  if (typeof module === 'object' && module.exports) module.exports = 口; else 根.書き出し = 口;
+  var 型 = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
+  function 落とす(名, 中身) { var u = URL.createObjectURL(new Blob([中身], { type: 型[String(名).split('.').pop()] || 'application/octet-stream' })), a = document.createElement('a'); a.href = u; a.download = 名; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
+  var 口 = { 落とす: 落とす, 段々に: 段々に, docx: docx, xlsx: xlsx, pptx: pptx, 表々に: 表々に, 枚々に: 枚々に, b64に: b64に };
+  return 口;
+});
+// ==== ここまで ====
 })(typeof window === 'object' ? window : this);

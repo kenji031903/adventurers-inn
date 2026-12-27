@@ -6,6 +6,7 @@
 ## 地図（どこが今の宿か）
 
 - `chat-koe/` … **今の宿の画面**（けんじが開いている宿）。塊は `chat-koe/塊/名前.js` に1つずつ。試しは `chat-koe/試し/`
+- `chat-koe/部品表.json` … 骨組みの棚から機械が写した部品の一覧と版。載っているファイルは **ここで直さない**（骨組みの `tana/` を直して `node dasu.js 取りこむ 宿`）
 - `yado-gate.js` と `yado-*.js` … 宿の門（Cloudflare の Worker）
 - `honkan/` … 本館（GAS）の源の写し。前の宿の画面もここ。今の宿の画面とは別物なので、今の宿の事を ここを読んで答えない
 - `hibi-no-kuchi/` … 日々の口（GAS）を組む道具。`komado-app/`・`koe-no-mado/` … 小窓アプリと配る物
