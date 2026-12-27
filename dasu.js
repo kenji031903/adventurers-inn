@@ -22,8 +22,16 @@ const 言う = (s) => console.log(s);
 const 止まる = (s, 番) => { console.error('❌ ' + s); process.exit(番 || 1); };
 const 寝る = (秒) => spawnSync(process.execPath, ['-e', 'setTimeout(()=>{},' + Math.round(秒 * 1000) + ')']);
 
+// git に名前の設定が無いパソコンでも出せるように、その commit にだけ 係の名（役の名）を渡す。設定は変えない。設定があれば 何もしない。
+// 渡さないと、止まるか、git がパソコンの使い手の名と機械の名から勝手に作って 消せない記録に残す
+function 名乗り() {
+  const 出 = {}, 要る = (k, e) => !process.env['GIT_AUTHOR_' + e] && !決め読む('user.' + k);
+  if (要る('name', 'NAME')) 出.GIT_AUTHOR_NAME = 出.GIT_COMMITTER_NAME = いつもの係();
+  if (要る('email', 'EMAIL')) 出.GIT_AUTHOR_EMAIL = 出.GIT_COMMITTER_EMAIL = 'kakari@honegumi.invalid';
+  return 出;
+}
 function git(引, o) {
-  o = o || {};
+  o = o || {}; if (引[0] === 'commit' || 引[0] === 'cherry-pick') o = Object.assign({}, o, { env: Object.assign(名乗り(), o.env) });
   const r = spawnSync('git', ['-c', 'core.quotepath=false'].concat(引), { cwd: 根, encoding: o.生 ? 'buffer' : 'utf8', input: o.入, env: Object.assign({}, process.env, o.env || {}), maxBuffer: 256 * 1024 * 1024 });
   const 出 = o.生 ? r.stdout : String(r.stdout || '').replace(/\r?\n$/, ''), 困 = String(r.stderr || '');
   if (r.error) 止まる('git が動かない: ' + r.error.message);
@@ -35,8 +43,9 @@ const 決め読む = (k) => git(['config', '--get', k], { 許す: true }).出;
 const 決め書く = (k, v) => git(['config', k, v]);
 const 決め消す = (k) => git(['config', '--unset', k], { 許す: true });
 
+const いつもの係 = () => 決め読む('yado.kakari') || (process.env.CCR_AGENT_PROXY_ENABLED || fs.existsSync('/mnt/project-files') ? 'セツナ' : '話す係');
 function 係の名() {
-  const k = 取('--係') || 決め読む('yado.kakari') || (process.env.CCR_AGENT_PROXY_ENABLED || fs.existsSync('/mnt/project-files') ? 'セツナ' : '話す係');
+  const k = 取('--係') || いつもの係();
   if (!/^[^\s:：|｜]{1,12}$/.test(k)) 止まる('係の名は12字まで: ' + k);
   return k;
 }
