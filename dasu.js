@@ -15,8 +15,8 @@
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), { spawnSync } = require('child_process');
 const 根 = __dirname, 宿 = path.join(根, 'chat-koe'), 手 = process.argv[2] || '', av = process.argv.slice(3), 機械の名 = /^(komado-bot|yado-mimawari|github-actions(\[bot\])?)$/;
 // どの置き場でも同じ所（git・今ここ・最新を取る・直しの帳・組み立てを見る）は 骨組みの部品（honegumi-no-buhin/出す芯.js。直すのは骨組みで）。ここには 宿だけの事を置く
-const { 取, 取みな, 旗, 言う, 止まる, 寝る, git, 札, 決め読む, 決め書く, 決め消す, 係の名, 文を見る, 知らない旗で止まる, 帳を読む, 帳を出す, 今を置く, 今を下げる, 今を出す, 変わった物, 最新を取る, 入れる物を見る, 押す, 組み立てを見る } = require('./honegumi-no-buhin/出す芯.js')({
-  根, 決め: 'yado', 係: { 箱: 'セツナ', 手元: '話す係' }, メール: 'kakari@honegumi.invalid', わけ: 'この置き場は公開', 版の形: /^宿 (\d{4}-\d{4}): ?/, 大きい時: '入れるなら --大きい物も',
+const { 取, 取みな, 旗, 言う, 止まる, 寝る, git, 札, 決め読む, 決め書く, 決め消す, 係の名, 文を見る, 知らない旗で止まる, 帳を読む, 帳を出す, 今を置く, 今を下げる, 今を出す, 変わった物, 最新を取る, 入れる物を見る, 足した字を見る, 押す, 組み立てを見る } = require('./honegumi-no-buhin/出す芯.js')({
+  根, 決め: 'yado', 係: { 箱: 'セツナ', 手元: '話す係' }, メール: 'kakari@honegumi.invalid', わけ: 'この置き場は公開', 版の形: /^宿 (\d{4}-\d{4}): ?/, 大きい時: '入れるなら --大きい物も', 言葉の主: ['けんじ', 'ケンジ', '本人'], 引用も: () => true,
   係を当てる: (名) => (機械の名.test(名) ? '機械' : 名 === 'Claude' || 名 === 'setsuna' ? 'セツナ' : 'パソコンの係'), のせる前: () => 作る物を元へ('HEAD'),
 }, av);
 const 今の版 = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(5, 16).replace(/-|:/g, '').replace('T', '-'); // 1227-0130
@@ -66,10 +66,8 @@ const 見える道 = (f) => /^chat-koe\//.test(f) && !/^chat-koe\/(試し|見ま
 
 // ---------- 確かめ ----------
 const 鍵 = require('./honegumi-no-buhin/鍵らしい字.js'); // 鍵の形は 骨組みの部品1つだけが知っている（ここに形を書き足さない）
-function 混ざり物() { // 公開の置き場に入れてはいけない物（種類・大きさ・鍵らしい字）
-  const だめ = 入れる物を見る(旗の大きい), 足 = git(['diff', '--cached', '--no-color', '-U0', '--text']).出.split('\n'); let 今 = '';
-  for (const l of 足) { if (l.startsWith('+++ b/')) 今 = l.slice(6); else if (l[0] === '+' && 鍵.ある(l)) だめ.push(今 + ': 鍵らしい字が入っている（中身は出さない）'); }
-  return [...new Set(だめ)];
+function 混ざり物() { // 公開の置き場に入れてはいけない物（種類・大きさ・鍵・メールの住所・本人の言葉の引用）
+  return [...new Set(入れる物を見る(旗の大きい).concat(足した字を見る(鍵)))]; // 見るのは 足した行だけ。形は 骨組みの部品（出す芯・鍵らしい字）が知っている
 }
 function 走らせる(名, 引) {
   const r = spawnSync(process.execPath, 引, { cwd: 根, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -132,6 +130,7 @@ if (手 === '始め') {
     const r = 最新を取る(); if (r.進んだ) 言う('・相手の直しを ' + r.進んだ + ' つ取りこんだ');
     作る物を元へ('HEAD');
     const 変 = 変わった物(); if (!変.length) 止まる('出す物が無い（何も変わっていない）');
+    git(['add', '-A']); const 先だめ = 混ざり物(); git(['reset', '-q']); if (先だめ.length) 止まる('公開の置き場に入れない字や物が まざっている。出していない（直しは手元に残っている）:\n  ' + 先だめ.join('\n  '), 2); // 試しで待たせる前に止める
     見える = 版あり || (!版なし && 変.some((v) => 見える道(v.道)));
     const 帳変 = 帳面を合わせる(); if (帳変.length) 言う('・帳面を合わせた: ' + 帳変.join('・'));
     版 = 見える ? 版を打つ() : ''; if (版) 言う('・版 ' + 版);
