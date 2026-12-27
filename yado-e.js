@@ -16,7 +16,7 @@ export const 手本たち = {
   ミスト: 'an adult woman knight in her twenties with a silver-white bob haircut, violet eyes, steel shoulder armour and breastplate, black gauntlets, a white skirt with black tights, a white cape with purple lining, black boots',
   奈央: 'an adult woman in her twenties working as a maid, with long straight black hair with bangs, reddish-brown eyes, a white frilled headband, a navy blue long-sleeved dress, a long white frilled apron, a black neck ribbon, brown boots'
 };
-// 漫画のコマの絵（12-28 けんじ「漫画 編集する画面で思い描いた絵をその場でお絵かきで作ってもらえるのがいいな」）。手本は 今のカラー漫画の絵（絵/手本/漫画/だれ_1.png・_2.png）。ヒナタは 大人に描き直した絵なので、漫画の時だけ手本にできる
+// 漫画のコマの絵（12-28）。手本は 今のカラー漫画の絵（絵/手本/漫画/だれ_1.png・_2.png）。ヒナタは 大人に描き直した絵なので、漫画の時だけ手本にできる
 export const 漫画の手本たち = {
   セツナ: 'an adult woman in her late twenties with shoulder-length dark brown hair with bangs, red eyes, a green leaf hair ornament on one side, a sleeveless white dress with gold trim, a high collar and a green gem pendant, gold armlets',
   愛莉: 'an adult woman in her twenties with very long wavy light-brown hair with straight bangs, green eyes, a teal-green hooded cape closed with a round gold brooch and a thin black ribbon, a white high-collared dress',
@@ -193,10 +193,10 @@ export async function 絵の口(d, env, 倉, 奥 = {}) {
   return { 絵: 'data:image/' + 絵型 + ';base64,' + s, 残り: 取 ? 残り枚(取.使った) : null, 値, 秒: Math.round((Date.now() - 始) / 100) / 10, 英: 見.英 };
 }
 
-// ---------- 仕上げの道（12-28）: けんじのパソコンの絵の道具（ComfyUI）と、今の漫画を描いたのと同じ絵の型で描く
+// ---------- 仕上げの道（12-28）: 家のパソコンの絵の道具（ComfyUI）と、今の漫画を描いたのと同じ絵の型で描く
 // ・新しく呼ぶ物は無い。頼みは 宿の倉に1行置き、パソコンの見張りが 10秒ごとの便（手紙の口の まだ）で持っていく。描けた絵は チャットの絵の棚（種 '元'）へ直に置かれ、画面が ここから受けとる
-// ・断る決まりは「すぐ描く」と同じ物（表 → 係 → 直した英語と札をもう一度）。通った物だけが パソコンへ行く。渡すのは 英語の札だけ（けんじの言葉は渡さない）
-// ・残すのは1日だけ。けんじの言葉は ここにも書かない
+// ・断る決まりは「すぐ描く」と同じ物（表 → 係 → 直した英語と札をもう一度）。通った物だけが パソコンへ行く。渡すのは 英語の札だけ（頼んだ言葉は渡さない）
+// ・残すのは1日だけ。頼んだ言葉は ここにも書かない
 const 絵の鍵 = /^[0-9a-z]{12}\.webp$/, 仕上げの番 = /^shiage[0-9a-z]{10,24}$/;
 export function 仕上げの帳(sql, d, 覚え, 時々 = {}) { // 時々 = { 見張り: 最後に便が来た時, 描く: 描けると言った最後の時, 閉: 道具が閉じていると言った最後の時 }
   const 今 = Date.now(), 様 = () => 時々.描く && 今 - 時々.描く < 40e3 ? 'できる' : !時々.見張り || 今 - 時々.見張り > 60e3 ? '寝ている' : 時々.閉 && 今 - 時々.閉 < 40e3 ? '閉じている' : 'まだ無い';
