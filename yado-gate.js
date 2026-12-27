@@ -526,7 +526,7 @@ export class YadoKura extends DurableObject {
   // 12-25 '集めの倉' だけで使う。頁を読んで分けるのは重いので 倉の中で（門の1回は計算が10ミリ秒まで）
   async atsume_tokei() { const env = this.env; return 集めの時計(env, { 読む: async () => await this.ctx.storage.get('集め') || {}, 書く: async v => { await this.ctx.storage.put('集め', v); } }, (名, 物) => 上げ口に置く(env, 名, 物)); }
   // 12-27 '頼みの倉' だけで使う。外の係への頼みを1回に3つまで。待つ間が長いので 倉の中で（同じ時に2回は動かさない）
-  async tanomi_tokei(先) { if (this.頼み中) return { 残り: true }; this.頼み中 = true; const env = this.env, 棚 = this.ctx.storage; try { return await 箱を見る(env, { 読む: k => 棚.get(k), 書く: (k, v) => 棚.put(k, v), 消す: k => 棚.delete(k) }, (名, 物) => 上げ口に置く(env, 名, 物), 先); } finally { this.頼み中 = false; } }
+  async tanomi_tokei(先) { if (this.頼み中) return { 残り: true }; this.頼み中 = true; const env = this.env, 棚 = this.ctx.storage; try { return await 箱を見る(env, { 読む: k => 棚.get(k), 書く: (k, v) => 棚.put(k, v), 消す: k => 棚.delete(k) }, (名, 物) => 上げ口に置く(env, 名, 物), 先, null, (id, 文, ms) => 倉(env).hinata_tanomu(id, 文, ms)); } finally { this.頼み中 = false; } }
   // 12-22 夜 門の AI のお金の守り: 日ごとの回数と週ごとの額（本館と同じ上限）
   ai(d) {
     this.種('AI');
@@ -567,9 +567,16 @@ export class YadoKura extends DurableObject {
       const 前 = d.前 && typeof d.前 === 'object' ? d.前 : {}, 数 = this.出した数 || 0, 同じ = x => Object.keys(x.返事).every(id => !x.返事[id].無い && String(前[id]) === x.返事[id].印);
       while (同じ(r) && Date.now() < 終 && (this.出した数 || 0) === 数) { await this.手紙を待つ(終 - Date.now()); r = this.手紙の口(d, 誰); } // 別の手紙が出たら、それも一緒に待てるように いったん返す
     } else if (誰 === '合鍵' && d && d.まだ && r.手紙) {
-      while (!r.手紙.length && Date.now() < 終 && this.人の時 && Date.now() - this.人の時 < 180e3) { await this.手紙を待つ(終 - Date.now()); r = this.手紙の口(d, 誰); }
+      while (!r.手紙.length && !r.ひなた && Date.now() < 終 && this.人の時 && Date.now() - this.人の時 < 180e3) { await this.手紙を待つ(終 - Date.now()); r = this.手紙の口(d, 誰); }
     }
     return r;
+  }
+  // 12-27 外の係への頼みを、起きているパソコンの公式の道具へ回す。見張りの まだ に ひなた: true が付いている間だけ使う（付いていなければ 前と同じ）
+  //   頼みは この倉の手元の覚えだけに置く（SQL に書かない・倉が落ちたら 頼みの倉が 無料の口へ回す）。渡すのも答えも 見張りの 10秒ごとの便に相乗り（新しく呼ぶ物は無い）
+  async hinata_tanomu(id, 文, ms) { // 頼みの倉から。→ { 字, モデル } か { わけ }
+    if (!this.ひなたの時 || Date.now() - this.ひなたの時 > 40e3) return { わけ: 'パソコンが寝ている' };
+    const 並 = this.ひなたの並び = this.ひなたの並び || new Map(); if (並.size >= 6) return { わけ: 'パソコンの順番がいっぱい' };
+    return await new Promise(ok => { const 針 = setTimeout(() => { 並.delete(id); ok({ わけ: 'パソコンから時間内に返らなかった' }); }, ms); 並.set(id, { 文, 渡: false, 済む: r => { clearTimeout(針); 並.delete(id); ok(r); } }); this.手紙が動いた(); });
   }
   手紙の口(d, 誰) {
     this.種('手紙'); const 今 = Date.now();
@@ -609,8 +616,11 @@ export class YadoKura extends DurableObject {
     if (誰 === '合鍵') {
       if (!this.見張りの時 || 今 - this.見張りの時 > 60e3) this.知らせる('見張り'); // パソコンが起きた（画面は写しを すぐ見に行く）
       this.見張りの時 = 今; if (d.まだ) this.見張りの絵 = !!d.絵; for (const f of [...(this.見張り待ち || [])]) f();
+      if (d.ひなた答え) { const a = d.ひなた答え, x = (this.ひなたの並び || new Map()).get(String(a && a.id)); if (!x) return { 受けた: false }; x.済む(typeof a.字 === 'string' && a.字.trim() ? { 字: a.字.slice(0, 60000), モデル: String(a.モデル || '').slice(0, 60) } : { わけ: String(a.わけ || 'パソコンの道具が答えなかった').slice(0, 80) }); return { 受けた: true }; }
       if (d.まだ) {
-        return { 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }).filter(x => d.絵 || !(x.荷札 && Array.isArray(x.荷札.絵) && x.荷札.絵.length)), 時: 今 }; // 絵を読めない見張りには 絵つきの手紙を渡さない（画面が90秒で下げて 前の道で出し直す）
+        if (d.ひなた === true) this.ひなたの時 = 今;
+        const 頼 = d.ひなた === true ? [...(this.ひなたの並び || new Map())].filter(([, x]) => !x.渡).slice(0, 2).map(([id, x]) => { x.渡 = true; return { id, 文: x.文 }; }) : [];
+        return { ...(頼.length ? { ひなた: 頼 } : {}), 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }).filter(x => d.絵 || !(x.荷札 && Array.isArray(x.荷札.絵) && x.荷札.絵.length)), 時: 今 }; // 絵を読めない見張りには 絵つきの手紙を渡さない（画面が90秒で下げて 前の道で出し直す）
       }
       if (d.受けた) { if (!形(d.受けた)) return { 受けた: false }; const c = this.sql.exec("UPDATE tegami SET jo = '受けた' WHERE id = ? AND jo = 'まだ'", d.受けた); this.手紙が動いた(); return { 受けた: !!c.rowsWritten }; }
       if (d.返事) {

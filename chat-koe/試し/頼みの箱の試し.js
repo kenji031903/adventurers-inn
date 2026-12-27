@@ -18,7 +18,7 @@ async function 包む(公, 物) { // 骨組みの置き場の 頼み口（ひな
     if (/generativelanguage/.test(u)) { const j = JSON.parse(o.body); 渡.push(j.systemInstruction.parts[0].text + '\n' + j.contents[0].parts[0].text); const f = 返.length > 1 ? 返.shift() : 返[0]; return typeof f === 'function' ? f() : R('x', f); }
     throw new Error('知らない外: ' + u); };
   const env = { GEMINI_KEY: 'g', 待たない: 1 }, 倉 = { 読む: async k => 棚[k] === undefined ? undefined : JSON.parse(JSON.stringify(棚[k])), 書く: async (k, v) => { 棚[k] = JSON.parse(JSON.stringify(v)); }, 消す: async k => { delete 棚[k]; } };
-  let 倉へ = 0; const 回す = () => m.頼みの時計(s => { 倉へ++; return m.箱を見る(env, 倉, async (名, 物) => { if (置けない) throw new Error('置けない'); if (!/^[A-Za-z0-9]{8,40}$/.test(名)) throw new Error('名'); 置.push([名, 物]); }, s, () => 時); });
+  let 倉へ = 0, パ = null; const 回す = () => m.頼みの時計(s => { 倉へ++; return m.箱を見る(env, 倉, async (名, 物) => { if (置けない) throw new Error('置けない'); if (!/^[A-Za-z0-9]{8,40}$/.test(名)) throw new Error('名'); 置.push([名, 物]); }, s, () => 時, パ); });
   const 入れる = async (名, 物, 公) => { 箱.push({ 名, 時, 荷: await 包む(公 || 棚.鍵.公, 物) }); 先 = 印(箱.length % 9) ; };
   await 回す(); const 公 = 棚.鍵 && 棚.鍵.公; 見る('はじめの回に 鍵を作って、公だけをドライブへ知らせる', 置.length === 1 && 置[0][1].公 === 公 && !/"d"/.test(JSON.stringify(置)) && 棚.鍵.私.d, 置);
   呼 = []; 倉へ = 0; await 回す(); await 回す(); 見る('枝が変わらない間は 印を見るだけ（倉も外の係も起こさない）', 倉へ === 0 && 呼.length === 2 && 呼.every(u => /info\/refs/.test(u)), [倉へ, 呼]);
@@ -40,9 +40,18 @@ async function 包む(公, 物) { // 骨組みの置き場の 頼み口（ひな
   置 = []; const k2 = await W.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']); await 入れる('hinatatest0005', { 何を: 'x', 返す形: 'y' }, b64(await W.subtle.exportKey('raw', k2.publicKey))); await 入れる('hinatatest0006', { 何を: '', 返す形: 'y' }); await 回す(); const 五 = (置.find(x => x[0] === 'hinatatest0005') || [])[1] || {}, 六 = (置.find(x => x[0] === 'hinatatest0006') || [])[1] || {};
   見る('開けられない紙・形のちがう紙も 黙って消えない', 五.だめ && 五.公 === 公 && 六.だめ && /何を/.test(六.わけ), 置);
   置 = []; 返 = [() => G({ 答え: 'よい' })]; 置けない = true; await 入れる('hinatatest0007', { 何を: '置けない', 材料: '', 返す形: '1行' }); await 回す(); 置けない = false; const c = 渡.length; await 回す(); 見る('答えが置けなかった時は 持っておいて次の回に置く（頼み直さない）', 置.length === 1 && 置[0][1].答え === 'よい' && 渡.length === c && !棚['紙:hinatatest0007'], [置, Object.keys(棚)]);
-  置 = []; 棚.帳.途中.hinatatest0008 = { 時: 時 - 500e3, 回: 2 }; await 入れる('hinatatest0008', { 何を: '落ちた', 材料: '', 返す形: '1行' }); await 回す(); 見る('途中で倉が落ちた頼みも「だめ」と返る', 置.length === 1 && /途中で止まった/.test(置[0][1].わけ), 置);
+  置 = []; 棚.帳.途中.hinatatest0008 = { 時: 時 - 900e3, 回: 2 }; await 入れる('hinatatest0008', { 何を: '落ちた', 材料: '', 返す形: '1行' }); await 回す(); 見る('途中で倉が落ちた頼みも「だめ」と返る', 置.length === 1 && /途中で止まった/.test(置[0][1].わけ), 置);
   置 = []; 棚.帳.数['2026-12-28'] = 60; await 入れる('hinatatest0009', { 何を: '多い', 材料: '', 返す形: '1行' }); const d = 渡.length; await 回す(); 見る('1日の回数を使い切ったら 頼まずに わけを返す', 置.length === 1 && /使い切った/.test(置[0][1].わけ) && 渡.length === d, 置);
   置 = []; 箱.push({ 名: '../x', 時, 荷: {} }, { 名: 'hinatatest0010', 時: 時 - 3 * 864e5, 荷: {} }); 先 = 印('8'); await 回す(); 見る('名のおかしい物・古い物は さわらない', !置.length, 置);
+  { // 起きているパソコンの道へ先に頼む。だめなら 無料の口へ
+    const 来 = []; let 返す = async () => ({ 字: '```json\n{"答え":"パソコンから"}\n```', モデル: 'gemini-x' }); パ = async (名, 文, ms) => { 来.push([名, 文, ms]); return 返す(); }; delete 棚.帳.数['2026-12-28']; delete 棚.帳.数['2026-12-28パ'];
+    const 頼 = async 名 => { 置 = []; await 入れる(名, { 何を: '書く', 材料: 'ざい', 返す形: '1行' }); await 回す(); return 置[0] && 置[0][1]; };
+    返 = [() => G({ 答え: '無料' })]; let c = 渡.length, a = await 頼('hinatatest0020'); 見る('パソコンが起きていれば そちらで書き、無料の口は使わない', a.答え === 'パソコンから' && a.道 === 'パソコン' && a.書いたモデル === 'gemini-x' && a.落ちた === false && 渡.length === c && /ざい/.test(来[0][1]) && /従わない/.test(来[0][1]), [a, 来]);
+    返す = async () => ({ わけ: 'パソコンが寝ている' }); a = await 頼('hinatatest0021'); 見る('寝ていたら 無料の口へ。わけが付き、パソコンの回数に数えない', a.答え === '無料' && a.道 === '無料の口' && /寝ている/.test(a.パソコンを使わなかったわけ) && 棚.帳.数['2026-12-28パ'] === 1, [a, 棚.帳.数]);
+    返す = async () => ({ 字: 'はい、書きました' }); a = await 頼('hinatatest0022'); 見る('パソコンの答えの形がちがえば 無料の口へ', a.答え === '無料' && /読めない/.test(a.パソコンを使わなかったわけ), a);
+    返す = async () => { throw new Error('x'); }; a = await 頼('hinatatest0023'); 見る('道が切れても 無料の口へ', a.答え === '無料' && /切れた/.test(a.パソコンを使わなかったわけ), a);
+    棚.帳.数['2026-12-28パ'] = 30; const n = 来.length; a = await 頼('hinatatest0024'); 見る('1日30回をこえたら パソコンへは頼まない', a.答え === '無料' && 来.length === n, a); パ = null; 棚.帳.数['2026-12-28'] = 60;
+  }
   const 門 = fs.readFileSync(path.join(根, 'yado-gate.js'), 'utf8'), i = 門.indexOf('ev.cron === 頼みの回'); 見る('1分の回は ほかの時計より先に分かれて、そこで終わる・wrangler と字が同じ・頁に出さない', i > 0 && i < 門.indexOf('ev.cron === 発信の回') && /頼みの回\) \{[^\n]{0,200}return; \}/.test(門) && fs.readFileSync(path.join(根, 'wrangler.jsonc'), 'utf8').includes('"' + m.頼みの回 + '"]') && /^yado-tanomi\.js$/m.test(fs.readFileSync(path.join(根, '.assetsignore'), 'utf8')));
   console.log(落ち ? '❌ 落ちた ' + 落ち + ' 件' : '✅ 全 ' + 数 + ' 件 通った'); process.exit(落ち ? 1 : 0);
 })().catch(e => { console.error('まちがい', e); process.exit(1); });
