@@ -14,6 +14,7 @@
 //   ・5分ごとの時計で、質問箱・様子・作戦・書庫の一覧・絵日記の目録 の写しを先に新しくしておく（開いた時にもう手元にある）。
 //   ・倉は Cloudflare の中だけ（中身はケンジの宿の返事と同じ。外へは出さない）。1つ 1.9MB を超える返事は写さない
 import { DurableObject } from 'cloudflare:workers';
+import { くらべる, くらべ終えた } from './yado-kiki.js'; // 12-27 だけ（聞きとりのくらべ）
 import { LINEの帳 } from './yado-line.js'; // 12-22 選んだ人の LINE（/_line）。中身は yado-line.js だけが知っている
 import { 招待の口, 招待の帳, 人のことらしい } from './yado-shoutai.js'; // 12-23 招待したAI（/_shoutai）
 import { 性格の道, 頼みを組む as 性格の頼み, 返事を洗う as 性格の返事 } from './yado-seikaku.js'; // 12-25 キャラクタープレビュー（性格の試し）。頼みの組み方は yado-seikaku.js だけが知っている
@@ -289,6 +290,7 @@ export class YadoKura extends DurableObject {
     } catch (e) { }
   }
   種(名) { this.今の種 = 名; return this; }
+  async kiki(終) { if (終) return くらべ終えた(this.生); return くらべる(this.生, this.env, 聞きとりの言葉, b64); } // 12-27 だけ（聞きとりのくらべ）
   // 朝9時に枠が戻ったあとも「使い切った」と断られ続ける時は、5分ごとに 倉を起き直させる（12-24 は 9時を過ぎても断られ続け、9:29 に門を出し直した時に戻った。断りが起きている倉に残っているだけかもしれないため）
   起き直す() { if (this.直し予約 || Date.now() - this.起きた時 < 300e3 || new Date().getUTCHours() > 3) return; this.直し予約 = true; setTimeout(() => { try { this.ctx.abort('枠が戻ったかを見るため起き直す'); } catch (e) { this.直し予約 = false; this.起きた時 = Date.now(); } }, 200); }
   // ---- 線（12-24 けんじ「門を通るときって、なるべく一回のほうがいいのかな」）: 画面は開いた時に1回だけ門を通って 倉と線（WebSocket）をつなぎ、話の帳・手紙・メーターなどは みんなその1本で行き来する。
@@ -1135,7 +1137,7 @@ async function 索引を進める(env, 前) {
 export default {
   // 12-22 夜: 倉がある時は 温める が 根幹 の道を呼ぶので、本館を起こす は重ねない（宿を呼ぶ数を減らす）。終わったら数を倉へ
   // 12-23 発信は別の時計（*/5 の回は 宿を呼ぶ数が多く、1回に呼べる数の上限に近いので分ける）
-  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { ctx.waitUntil(発信の倉(env).hasshin_tokei().catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); ctx.waitUntil(米の時計(env, 株の倉(env), 足 => 外の値を聞く(env, 足)).catch(() => { })); ctx.waitUntil(日の時計(株の倉(env), 番号 => 日本の注文を取り消す(env, 番号)).catch(() => { })); if (手本の時か(Date.now())) ctx.waitUntil(手本を回す(env).catch(() => { })); ctx.waitUntil(よその板の時計(env, よその倉(env), (名, 物) => 上げ口に置く(env, 名, 物)).catch(() => { })); if (集める時か(Date.now())) ctx.waitUntil(倉を取る(env, '集めの倉').atsume_tokei().catch(() => { })); } return; } ctx.waitUntil((async () => {
+  async scheduled(ev, env, ctx) { if (ev.cron === 発信の回) { if (env.KURA) { if (Date.now() < Date.UTC(2026, 11, 27, 9)) ctx.waitUntil((async () => { const k = env.KURA.get(env.KURA.idFromName('kiki-tameshi')), r = await k.kiki(); if (r) await 上げ口に置く(env, (r.数 >= r.要る ? 'kiki20261227' : 'kiki27tochu') + Math.floor(Date.now() / 3e5), r); if (r && r.数 >= r.要る) await k.kiki(true); })().catch(e => 上げ口に置く(env, 'kiki27dame' + Math.floor(Date.now() / 3e5), { わけ: String(e && e.message || e).slice(0, 200) }).catch(() => { }))); ctx.waitUntil(発信の倉(env).hasshin_tokei().catch(() => { })); ctx.waitUntil(少しずつ移す(env, 秘密の倉(env)).catch(() => { })); ctx.waitUntil(株の時計(env, 株の倉(env)).catch(() => { })); ctx.waitUntil(米の時計(env, 株の倉(env), 足 => 外の値を聞く(env, 足)).catch(() => { })); ctx.waitUntil(日の時計(株の倉(env), 番号 => 日本の注文を取り消す(env, 番号)).catch(() => { })); if (手本の時か(Date.now())) ctx.waitUntil(手本を回す(env).catch(() => { })); ctx.waitUntil(よその板の時計(env, よその倉(env), (名, 物) => 上げ口に置く(env, 名, 物)).catch(() => { })); if (集める時か(Date.now())) ctx.waitUntil(倉を取る(env, '集めの倉').atsume_tokei().catch(() => { })); } return; } ctx.waitUntil((async () => {
     if (!env.KURA) return 本館を起こす(env).catch(() => { });
     let 前 = null, 倉のわけ = ''; try { 前 = await 倉(env).tokei_mae(); } catch (e) { 倉のわけ = '呼べない: ' + String(e && e.message || e).slice(0, 300); } if (前 && 前.断り) 倉のわけ = '読めない: ' + 前.断り; // 倉が今日の分を使い切っている間は、温めも索引もしない
     if (倉のわけ && Date.now() < Date.UTC(2026, 11, 24, 6)) { const 他 = {}; for (const [n, f] of [['LINEの倉', () => LINEの倉(env).line({ 読む: true, から: Date.now() })], ['株の倉', () => 株の倉(env).kabu({ 読む: ['設定'] })], ['保存の倉', () => 保存の倉(env).わたし()]]) try { await f(); 他[n] = 'ok'; } catch (e) { 他[n] = String(e && e.message || e).slice(0, 200); } await 上げ口に置く(env, 'kazu' + new Date().toISOString().replace(/\D/g, '').slice(0, 12), { 形: '倉が止まったわけ', 時: Date.now(), 宿の倉: 倉のわけ, 他 }).catch(() => { }); } // 12-24 だけ: 9時に枠が戻ったはずなのに倉が答えない時、断りの文だけを ドライブへ
