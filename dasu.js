@@ -51,7 +51,7 @@ function 作る物を元へ(元) { // 版と帳面の版は、元（HEAD）の�
 function 帳面を合わせる() { // 帳面.js の版を、塊が自分で名のっている版に合わせる（dasu-mae.js と同じ見方）
   if (!fs.existsSync(帳面の道) || !fs.existsSync(頁の道)) return [];
   const 読 = JSON.parse((/var 読む = (\[[^\]]*\])/.exec(fs.readFileSync(頁の道, 'utf8')) || [0, '[]'])[1]), 本 = {};
-  for (const f of 読) { const p = path.join(宿, f); if (fs.existsSync(p)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/塊を登録\(\{ *名前: *'([^']+)', *版: *'(v\d+)'/g)) 本[m[1]] = m[2]; }
+  for (const f of 読) { const p = path.join(宿, f); if (fs.existsSync(p)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/塊を登録\(\s*\{\s*名前: *['"]([^'"]+)['"],\s*版: *['"](v\d+)['"]/g)) 本[m[1]] = m[2]; }
   const 今 = fs.readFileSync(帳面の道, 'utf8'), 変 = [], 新 = 今.replace(/'([^':]+): (v\d+)'/g, (全, n, v) => { if (本[n] && 本[n] !== v) { 変.push(n + ' ' + v + '→' + 本[n]); return "'" + n + ': ' + 本[n] + "'"; } return 全; });
   if (新 !== 今) fs.writeFileSync(帳面の道, 新);
   return 変;

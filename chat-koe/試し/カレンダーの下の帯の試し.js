@@ -1,7 +1,7 @@
 // カレンダーの下の帯の試し（12-25 けんじ「カレンダーの上のやつ全部下に。スマホだと下の方が触りやすい」「📝 と ＋ は、表示・非表示のボタンと同じ列に」）。
 // 使い方: NODE_PATH=… CHROMIUM=<ブラウザ> node chat-koe/試し/カレンダーの下の帯の試し.js [写す先]
 // ・にせの門だけ（https://yado.test）。予定もカレンダーの名前も作り物。本物の宿・鍵・Google カレンダーには触らない
-// ・宿はふつうに開いて（ランタンの取っ手が出ている形）カレンダーの窓を開く。窓は 最大 と はじめの形 の両方。一つ窓（#窓=仕事道具）も1つ
+// ・宿はふつうに開いて（ランタンの取っ手が出ている形）カレンダーの窓を開く。窓は はじめの形（最大）と □ で小さくした形 の両方。一つ窓（#窓=仕事道具）も1つ
 // ・見る所: 指で使う狭い画面では 頭の帯が盤の下（1段目 = 📝 ＋ と見るカレンダーの札、2段目 = ‹ 年月 › 今日 日/3日/週/月 が1列）・盤が上へ広がる・
 //   小さな暦は上へ開いて画面の外へ出ない・予定の紙・キーボードの分だけ低い画面・ランタンの取っ手・やることの帯・パソコンも同じ形（12-26。細い窓は面の幅で）
 const fs = require('fs'), path = require('path'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '';
@@ -42,7 +42,7 @@ function 月の箱(m) {
     if (開き方 === '一つ窓') await p.goto('https://yado.test/chat-koe/#窓=' + encodeURIComponent('仕事道具'));
     else { await p.goto('https://yado.test/chat-koe/'); await p.waitForFunction(() => document.documentElement.getAttribute('data-土台') === '開いた' && window.__画, null, { timeout: 40000 }); await p.waitForTimeout(600); await p.evaluate(() => __画.ページを見せる('仕事道具')); }
     await p.waitForSelector('.sd-暦の切りの札', { timeout: 30000 }); await p.waitForTimeout(700);
-    if (開き方 === '最大') await p.evaluate(() => document.querySelector('[data-ページ="仕事道具"] .wk-ボ[aria-label="最大化"]').click());
+    if (開き方 === '小さく') await p.evaluate(() => document.querySelector('[data-ページ="仕事道具"] .wk-ボ[aria-label="最大化"]').click());
     await p.waitForTimeout(3200); // ランタンのよけ（窓が開いて 0.6秒と 2.8秒）が済むまで
     return { ctx, p, 誤, 入れた };
   }
@@ -59,7 +59,7 @@ function 月の箱(m) {
   const 写す = async (p, n) => { if (先) await p.screenshot({ path: path.join(先, n + '.png') }); };
   const Q = '[data-ページ="仕事道具"] ';
 
-  for (const [名, w, h, 開き方] of [['スマホ360', 360, 740, '最大'], ['スマホ412', 412, 857, '最大'], ['スマホ412の窓', 412, 857, ''], ['小さい320', 320, 600, '一つ窓']]) {
+  for (const [名, w, h, 開き方] of [['スマホ360', 360, 740, '小さく'], ['スマホ412', 412, 857, '小さく'], ['スマホ412の窓', 412, 857, ''], ['小さい320', 320, 600, '一つ窓']]) {
     const t = await 端末(w, h, true, 開き方), p = t.p, N = 名 + ' '; let k = await 形(p);
     見る(N + '下の形になる', k.下 && k.道具の親 === '下一', [k.下, k.道具の親]);
     見る(N + '盤がいちばん上（上に帯が残っていない）', k.盤 && k.盤.上 - k.面.上 <= (k.様 ? k.様.高 + 6 : 2), [k.盤, k.面, k.様]);
@@ -117,7 +117,7 @@ function 月の箱(m) {
     見る(N + 'まちがいなし', !t.誤.length, t.誤); await t.ctx.close();
   }
   // パソコン（マウス）も同じ形（12-26 けんじ「パソコンの宿のカレンダーとかもスマホと同じ形にしてほしい」）。細さは 画面でなく面の幅で決まる
-  for (const [名, w, h, 開き方, 年, 列] of [['パソコン', 1280, 800, '', true, true], ['パソコン最大', 1280, 800, '最大', true, true], ['狭いパソコン', 600, 800, '', true, true], ['パソコンの細い窓', 330, 640, '一つ窓', false, true], ['パソコンのとても細い窓', 270, 560, '一つ窓', false, false]]) {
+  for (const [名, w, h, 開き方, 年, 列] of [['パソコン', 1280, 800, '', true, true], ['パソコン小さく', 1280, 800, '小さく', true, true], ['狭いパソコン', 600, 800, '', true, true], ['パソコンの細い窓', 330, 640, '一つ窓', false, true], ['パソコンのとても細い窓', 270, 560, '一つ窓', false, false]]) {
     const t = await 端末(w, h, false, 開き方), p = t.p, N = 名 + ' '; let k = await 形(p);
     const 中に = o => o.頭のはみ出し <= 0 && o.頭の列.every(x => x.左 >= o.面.左 - 1 && x.右 <= o.面.右 + 1), 一列 = o => { const 中 = o.頭の列.map(x => (x.上 + x.下) / 2); return Math.max(...中) - Math.min(...中) <= 4 && 中に(o); };
     見る(N + 'スマホと同じ形: 盤 → 1段目（📝 ＋・札）→ 2段目 → やること', k.下 && k.道具の親 === '下一' && k.盤.上 - k.面.上 <= (k.様 ? k.様.高 + 6 : 2) && k.盤.下 <= k.下一.上 + 1 && k.下一.下 <= k.頭.上 + 1 && k.頭.下 <= k.や.上 + 1 && k.や.下 <= k.画面.高, [k.下, k.道具の親, k.盤, k.下一, k.頭, k.や]);

@@ -1,3 +1,4 @@
+// ショップ 版7（12-28）: 窓が最大から開くようになったので、広い画面では品を2列より多く並べる（スマホは2列のまま）
 // ショップ 版6 2026-12-18 セツナ（新しい宿へ。ケンジ「前の宿にあった品を戻して」）: v243 の版5 をほぼそのまま、受け口（受け口.js）の上で動かす。変えた所だけ:
 //  ・絵の置き場は 絵/ショップ/。床と壁紙の棚は外した（新しい宿の部屋は1枚の殻の絵なので、まだ替えられない）
 //  ・家具（ソファ・本棚・ランプ・テレビ・サイドテーブル）は、古い宿の窓口（window.__fif家具）を使わず、置いた家具をここで覚えて
@@ -7,7 +8,7 @@ var shp元 = "絵/ショップ/";
 本館.塊を登録(
   {
     名前: "ショップ",
-    版: "v6",
+    版: "v7",
     頭: "shp",
     道具: ["席", "画面", "しまう", "知らせ", "掲示板", "時計"],
     席: "メニュー",
@@ -19,7 +20,7 @@ var shp元 = "絵/ショップ/";
       ".shp-箱 *{box-sizing:border-box;max-width:100%}" +
       ".shp-金{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:bold;border:1px solid var(--本館-差し色);border-radius:12px;padding:10px;background:var(--本館-面)}" +
       ".shp-タブ{display:flex;gap:6px;flex-wrap:wrap}" +
-      ".shp-棚{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}" +
+      ".shp-棚{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(150px,16%),1fr));gap:10px}" +
       ".shp-カード{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:1px solid var(--本館-枠);border-radius:12px;background:var(--本館-面)}" +
       '.shp-カード[data-置="1"]{border-color:var(--本館-差し色)}' +
       ".shp-絵{width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}" +

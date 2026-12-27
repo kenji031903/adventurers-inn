@@ -19,7 +19,7 @@ try { // 帳面・読む物・版の番号がそろっているか
   if (JSON.parse(読む(path.join(宿, '版.json'))).版 !== 版) だめ.push('版.json と index.html の版がちがう');
   for (const f of 読) {
     const p = path.join(宿, f); if (!fs.existsSync(p)) { だめ.push('index.html が読む ' + f + ' が無い'); continue; }
-    for (const m of 読む(p).matchAll(/塊を登録\(\{ *名前: *'([^']+)', *版: *'(v\d+)'/g)) if (表[m[1]] !== m[2]) だめ.push('帳面: ' + m[1] + ' は ' + m[2] + '（帳面には ' + (表[m[1]] || '無い') + '）');
+    for (const m of 読む(p).matchAll(/塊を登録\(\s*\{\s*名前: *['"]([^'"]+)['"],\s*版: *['"](v\d+)['"]/g)) if (表[m[1]] !== m[2]) だめ.push('帳面: ' + m[1] + ' は ' + m[2] + '（帳面には ' + (表[m[1]] || '無い') + '）');
   }
 } catch (x) { だめ.push('index.html・帳面を読めない: ' + x.message); }
 try { // 骨組みの棚から機械が写した部品（chat-koe/部品表.json）を、宿の側で手で直していないか。直すと 次に新しくした時に消えるため
