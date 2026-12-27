@@ -6,6 +6,7 @@
 //   node dasu.js 進み [--日 3] [--数 40] [--誰 セツナ]   だれが・いつ・どの版で・何を（置き場の記録そのものから出す。別の紙には書かない）
 //   node dasu.js 今                               今だれが何を直しているか
 //   node dasu.js やめる                           自分の「今ここ」を下げる（出さずにやめた時）
+//   （始め と 出す は、骨組みを引いた跡が無いと1回止まって 引き方を出す。引けない所・急ぎは --骨組み無し "わけ" で進める）
 // ・帳は git の記録1つ。「今ここ」は枝 ima の ima/<id>.json（main には入れない。組み立ても走らない）
 // ・版（index.html の この版・版.json）と 帳面.js の版は、この道具が合わせる。手で書かない
 // ・この置き場は公開。文にも知らせにも、名前・話の中身・鍵・住所・仕事の事は書かない
@@ -124,6 +125,24 @@ function 今を出す(自分も) {
   for (const r of 列) 言う('  ' + (r.名 === 名 ? '自分' : r.係) + '（' + 前から(r.時) + 'から）' + (r.頼み ? '〔頼み ' + r.頼み + ' 受けた〕' : '') + ' ' + r.文 + (Date.now() - r.時 > 12 * 3600e3 ? ' ※古い。もう止まっているかも' : ''));
 }
 
+// ---------- 骨組みを引いたか ----------
+// 12-27 けんじ「自動にしよ！」: 作る・直す前に骨組み（近い技・踏んだ穴・もう宿にある働き）を見るのを、頼む人や係が忘れても抜けないように 道具が見る
+// 跡は 骨組みの置き場の「引く --宿」が、この箱の git config --global yado.honegumi に「時|始まり」で残す（置き場には入らない。写しが いくつあっても効く）。前に出したあとの跡だけを、新しい直しの分と見る
+const 一日 = 24 * 3600e3, 跡の時 = (k) => { const t = Number(決め読む(k).split('|')[0]) || 0; return Date.now() - t < 一日 ? t : 0; };
+function 骨組みの所() { const 決 = git(['config', '--global', '--get', 'honegumi.basho'], { 許す: true }).出; return [決, path.join(根, '..', 'honegumi')].find((p) => p && fs.existsSync(path.join(p, 'dasu.js'))) || ''; }
+function 骨組みを見る(場, わけ, 文) { // 引いていれば ''。引かない わけがあれば その わけ。どちらも無ければ ここで止まる
+  if (わけ) { わけ = 文を見る(わけ, 100, '骨組みを引かない わけ'); 決め書く('yado.honegumi-nashi', Date.now() + '|' + わけ); return わけ; }
+  if (場 === '始め') 決め消す('yado.honegumi-nashi');
+  if (跡の時('yado.honegumi') > (場 === '始め' ? 跡の時('yado.dashita') : 0)) return '';
+  if (場 === '出す' && 跡の時('yado.honegumi-nashi')) return 決め読む('yado.honegumi-nashi').split('|').slice(1).join('|');
+  const 所 = 骨組みの所(), 題 = String(文).replace(/["`$\\]/g, '').slice(0, 60);
+  止まる('まだ 骨組みを引いていない。' + (場 === '始め' ? '「今ここ」は置いていない。' : '出していない（直しは手元に残っている）。') + '近い技・前に踏んだ穴・もう宿にある働きを、先に見るため:\n'
+    + (所 ? '  1. cd ' + 所 + '\n' : '  1. 骨組みの置き場 honegumi（非公開）へ行く。Duet の係: 置き場をつないで、宿の写しの となりに clone。パソコンの係: 場所は git config --global --get honegumi.basho\n')
+    + '  2. node dasu.js 引く --宿 --始まり 直したい "' + 題 + '"   （機能を足す時は --始まり 機能が欲しい）\n'
+    + '  3. ここへ戻って、同じ命令を もう1回（引いたのに また止まる時は、骨組みの道具が古かった。もう1回引くと新しくなっている）\n'
+    + '引けない所・急ぎの時は、わけを書けば進める: --骨組み無し "わけ"', 4);
+}
+
 // ---------- 版と帳面 ----------
 const 頁の道 = path.join(宿, 'index.html'), 版の道 = path.join(宿, '版.json'), 帳面の道 = path.join(宿, '帳面.js'), 版の形 = /(var この版 = ')([^']+)(')/;
 const 元の字 = (名札, 道) => { const r = git(['show', 名札 + ':' + 道], { 許す: true }); return r.可 ? r.出 + '\n' : null; };
@@ -211,7 +230,7 @@ function 組み立てを見る(sha) { // Cloudflare の組み立て（Workers Bu
 let 旗の大きい = false;
 // ================= 手ごと =================
 if (手 === '始め') {
-  const 頼み = 取('--頼み'), 係 = 係の名(), 文 = av.length ? 文を見る(av.join(' '), 120, '何を直すか') : '';
+  const 頼み = 取('--頼み'), 引かない = 取('--骨組み無し'), 係 = 係の名(), 文 = av.length ? 文を見る(av.join(' '), 120, '何を直すか') : '';
   if (頼み && !/^[\w\-一-龠ぁ-んァ-ヶ]{1,16}$/.test(頼み)) 止まる('頼みの鍵は16字までの短い名（例 D3）');
   const 前 = 決め読む('yado.mita'), r = 最新を取る(), 先 = 札('origin/main');
   言う('✅ 最新を取った' + (r.進んだ ? '（' + r.進んだ + ' つ進んだ）' : '（もう最新）') + ' 宿の版 ' + ((版の形.exec(fs.readFileSync(頁の道, 'utf8')) || [])[2] || '?') + (変わった物().length ? '\n・書きかけがある（そのまま続けてよい。出す時に最新と合わせる）' : ''));
@@ -220,12 +239,13 @@ if (手 === '始め') {
   if (列.length) 帳を出す(列.slice(0, 15)); else 言う('  （無い）');
   if (列.length > 15) 言う('  …ほか ' + (列.length - 15) + ' つ → node dasu.js 進み');
   言う('\n今 直している人:'); 今を出す(false);
+  決め書く('yado.mita', 先);
   if (文) {
+    骨組みを見る('始め', 引かない, 文);
     const 名 = 'ima/' + 自分のid() + '.json', 可 = 今を書く((今) => 今.filter((x) => 古い(x) && x.名 !== 名).map((x) => ({ 名: x.名, 中身: null })).concat([{ 名, 中身: { 係, 文, 頼み, 時: Date.now(), 元: 先.slice(0, 7) } }]), '今ここ');
     if (頼み) 決め書く('yado.tanomi', 頼み); else 決め消す('yado.tanomi');
     言う('\n' + (可 ? '✅ 自分の「今ここ」を置いた: ' : '⚠ 「今ここ」は置けなかった（直しは続けてよい）: ') + 係 + ' ' + 文 + (頼み ? '〔頼み ' + 頼み + '〕' : ''));
   } else 言う('\n（何を直すかを書くと、相手に「今ここ」が見える: node dasu.js 始め "〇〇を直す"）');
-  決め書く('yado.mita', 先);
 } else if (手 === '今') { 言う('今 直している人:'); 今を出す(true);
 } else if (手 === 'やめる') { 言う(今を下げる() ? '✅ 自分の「今ここ」を下げた' : '⚠ 下げられなかった'); 決め消す('yado.tanomi');
 } else if (手 === '進み') {
@@ -234,9 +254,10 @@ if (手 === '始め') {
   言う('宿に出た直し（新しい順' + (日 ? '・この ' + 日 + ' 日' : '') + (誰 ? '・' + 誰 : '') + '）:'); if (列.length) 帳を出す(列.slice(0, 数), 160); else 言う('  （無い）');
   言う('\n今 直している人:'); 今を出す(true);
 } else if (手 === '出す') {
-  const 知らせ = 取みな('--知らせ').map((s) => 文を見る(s, 300, '知らせ')), 試し = 取('--試し').split(/[,、]/).map((s) => s.trim()).filter(Boolean), 版なし = 旗('--版なし'), 版あり = 旗('--版あり'), 見ない = 旗('--見ない'), 頼み = 取('--頼み') || 決め読む('yado.tanomi'), 係 = 係の名(); 旗の大きい = 旗('--大きい物も');
+  const 知らせ = 取みな('--知らせ').map((s) => 文を見る(s, 300, '知らせ')), 試し = 取('--試し').split(/[,、]/).map((s) => s.trim()).filter(Boolean), 版なし = 旗('--版なし'), 版あり = 旗('--版あり'), 見ない = 旗('--見ない'), 引かない = 取('--骨組み無し'), 頼み = 取('--頼み') || 決め読む('yado.tanomi'), 係 = 係の名(); 旗の大きい = 旗('--大きい物も');
   const 文 = 文を見る(av.join(' '), 400, '何がどう変わったか');
   for (const n of 試し) if (!fs.existsSync(path.join(宿, '試し', n + 'の試し.js'))) 止まる('試しが無い: chat-koe/試し/' + n + 'の試し.js');
+  const 引かないわけ = 骨組みを見る('出す', 引かない, 文);
   let sha = '', 版 = '', 見える = false;
   for (let 回 = 1; ; 回++) {
     git(['reset', '-q'], { 許す: true }); // 手で add した物も いったん外す（中身はそのまま）
@@ -253,14 +274,14 @@ if (手 === '始め') {
     const だめ = 入れる物を見る(); if (だめ.length) { git(['reset', '-q']); 作る物を元へ('HEAD'); 止まる('置き場に入れない物が まざっている。出していない:\n  ' + だめ.join('\n  '), 2); }
     const 新 = 変.filter((v) => v.印 === '??').map((v) => v.道); if (新.length) 言う('・新しく入るファイル: ' + 新.slice(0, 12).join('、') + (新.length > 12 ? ' ほか' + (新.length - 12) : ''));
     const 題 = (版 ? '宿 ' + 版 + ': ' : '') + 文 + (!版 && !/版は変わらない/.test(文) ? '（画面の版は変わらない）' : '');
-    const 体 = 知らせ.map((s) => '相手へ: ' + s).concat(頼み ? ['頼み: ' + 頼み] : [], ['係: ' + 係]).join('\n') + (process.env.DASU_SHOMEI ? '\n\n' + process.env.DASU_SHOMEI.trim() : '');
+    const 体 = 知らせ.map((s) => '相手へ: ' + s).concat(頼み ? ['頼み: ' + 頼み] : [], 引かないわけ ? ['骨組み: 引いていない（' + 引かないわけ + '）'] : [], ['係: ' + 係]).join('\n') + (process.env.DASU_SHOMEI ? '\n\n' + process.env.DASU_SHOMEI.trim() : '');
     git(['commit', '-q', '-m', 題 + '\n\n' + 体]); sha = 札('HEAD');
     let p = null; for (let i = 0; i < 3; i++) { p = git(['push', '-q', 'origin', 'HEAD:main'], { 許す: true }); if (p.可 || /rejected|fetch first|non-fast-forward/.test(p.困)) break; 寝る(4 * (i + 1)); }
     if (p.可) break;
     if (/rejected|fetch first|non-fast-forward/.test(p.困) && 回 < 4) { 言う('・出す間に相手が先に出した。取り直して もう一度（' + 回 + '回目）'); git(['reset', '-q', '--mixed', 'HEAD~1']); continue; }
     止まる('main に入れられなかった。commit は手元にある（' + sha.slice(0, 7) + '）。つながり・権限を見てから、もう一度 出す\n' + p.困.trim(), 2);
   }
-  git(['update-ref', 'refs/remotes/origin/main', sha]); 決め書く('yado.mita', sha);
+  git(['update-ref', 'refs/remotes/origin/main', sha]); 決め書く('yado.mita', sha); 決め書く('yado.dashita', String(Date.now()));
   言う('✅ main に入れた（' + sha.slice(0, 7) + '）' + (版 ? ' 宿の版 ' + 版 : ' 画面の版は変わらない'));
   const 下 = 今を下げる(); 決め消す('yado.tanomi');
   const 結 = 見ない ? '見ていない（--見ない）' : (言う('組み立てを見ている…（Cloudflare。1〜2分）'), 組み立てを見る(sha));
@@ -270,5 +291,5 @@ if (手 === '始め') {
   if (頼み) 言う('・頼み ' + 頼み + ' は、この直しで「済み」と帳に出る');
   if (/落ちた/.test(結)) process.exit(2);
 } else {
-  言う(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 13).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  言う(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 14).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
 }
