@@ -2,7 +2,7 @@
 // けんじ「自動で文章を作る仕組み」「タイマー形式にもしておいてほしい」: 題材 → 下書き → けんじが見て「出す」 → 決めた曜日と時間に1本ずつ X／インスタへ。
 // ・いちばん大事な決まり: けんじが 全文と出す先を見て「出す」を押したもの だけが出る。押した時の文と絵に印（SHA-256）を付け、出す直前にもう一度比べる。1字でもちがえば出さない
 // ・二重に出さない: 渡す前に 渡し中 の印を倉に書いてから渡す。返事が分からなかった時は 要確かめ にして、自分では送り直さない
-// ・12-23 夕（けんじ「AIとの日常を発信する感じでXでやろう」「簡略化して」）: ふだんは X だけ・毎日1本。1週間分を見て「まとめてOK」1回で並ぶ。束は ドライブの受け渡し箱に置けば 宿が自分で取りこむ（貼らなくてよい）
+// ・12-23 夕（けんじ「AIとの日常を発信する感じでXでやろう」「簡略化して」）: ふだんは X だけ・毎日1本。1週間分を見て「まとめてOK」1回で並ぶ。束は ドライブの「発信の箱」に置けば 宿が自分で取りこむ（貼らなくてよい）
 // ・出す道は Buffer の口1つ（X とインスタの両方・無料のプラン）。鍵は Cloudflare の秘密 BUFFER_KEY か、宿の ⚙ から入れた分（調べて通った時だけ、YADO_KEY で暗号にして この倉に置く）。画面には返さない・記録にも書かない
 // ・文を作るのは 今ある無料の枠だけ（Gemini → だめなら Groq）。宿の話から拾った題材は Gemini に渡さず Groq だけで書く（Gemini の無料の枠は学習に使われるため）
 // ・倉は別の部屋（'発信の倉'）。何も起きない時計の回は 1行も書かない
@@ -163,6 +163,12 @@ export function 発信の帳(sql, d, 覚え) {
   const 行 = r => { let 中 = {}, 気 = []; try { 中 = JSON.parse(r.naka); 気 = JSON.parse(r.ki || '[]'); } catch (e) { } return { id: r.id, 先: r.saki, 状: r.jo, 中, 角: r.kaku, 題: r.dai, 気, 時: r.t, 押した: r.ok || 0, 出る: r.deru || 0, リンク: r.link || '', わけ: r.wake || '', 直した: !!r.naoshi, 場面元: 場面は(r.id), 印: r.shirushi || '', 口: r.kuchi || '', bid: r.bid || '', 回: r.kai || 0 }; };
   const 足す = x => { const 端 = x.後ろ && sql.exec('SELECT MIN(id) AS i FROM h_shita').toArray()[0], id = 端 && 端.i ? 端.i - 1 : 新id('h_shita'); /* 後ろ = いちばん後に出る場所へ足す */  sql.exec("INSERT INTO h_shita (id, saki, jo, naka, kaku, dai, ki, t, jun, kai, naoshi) VALUES (?, ?, '下書き', ?, ?, ?, ?, ?, 0, 0, 0)", id, x.先, JSON.stringify(x.中), x.角 || '', x.題 || 0, JSON.stringify(x.気 || []), 今); (x.絵 || []).forEach((e, n) => sql.exec('INSERT INTO h_x (id, n, e) VALUES (?, ?, ?)', id, n, e)); 場面をしまう(id, x.場面元 || x.中.場面); return id; };
   const 出る順 = 列 => { const 先 = 箱を読む('先へ') || {}; const k = x => 先[x.id] || x.id; return 列.slice().sort((a, b) => k(b) - k(a)); }; // ふだんは新しい順。先へ 動かしたものだけ、しまった番号で間に入る
+  if (d.する === '箱の番') { // 発信の箱から入れるのは1度に1つの端末だけ（90秒で自分で空く）。進 = 束ごとに どこまで入れたか（-1 = 全部入れた）
+    const v = Object.assign({ 印: 0, 時: 0, 進: {} }, 箱を読む('箱の番'));
+    if (d.取る) { if (v.印 && 今 - v.時 < 90e3) return { 取れた: false }; v.印 = 今; v.時 = 今; v.進 = Object.fromEntries(Object.entries(v.進).filter(([k]) => (d.有 || []).includes(k))); }
+    else if (d.返す) { if (v.印 === d.返す) v.印 = 0; } else { v.進[d.id] = d.から; v.時 = 今; }
+    箱に書く('箱の番', v); return { 取れた: true, 印: v.印, 進: v.進 };
+  }
   if (d.する === '先へ') { // 下書きを、後（ある1本）のすぐ後ろへ書いた順に動かす。後 が下書きにもう無ければ いちばん前へ
     const 先 = 箱を読む('先へ') || {}, 列 = 出る順(sql.exec("SELECT * FROM h_shita WHERE jo = '下書き'").toArray().map(行)), k = x => 先[x.id] || x.id, 当 = q => 列.find(x => x.先 === 'X' && (x.中.文 === q.文 || q.題 && ((x.中.場面 && x.中.場面.題 === q.題) || (x.中.絵 || []).some(e => String(e.替 || '').includes('「' + q.題 + '」')))));
     const 動 = [...new Set(d.列.map(当).filter(Boolean))], 残 = 列.filter(x => !動.includes(x)), i = d.後 ? 残.indexOf(当(d.後)) : -1, 上 = i >= 0 ? k(残[i]) : 残.length ? k(残[0]) + 1000 : 今, 下 = 残[i + 1] ? k(残[i + 1]) : 上 - 1000;
@@ -422,15 +428,24 @@ async function 包む(env, 文) { const iv = crypto.getRandomValues(new Uint8Arr
 async function ほどく(env, 暗) { const [a, b] = String(暗).split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: 戻b64(a) }, await 包む鍵(env), 戻b64(b))); }
 export async function 鍵つき(env, 倉) { if (env.BUFFER_KEY) return env; const { 暗 } = await 倉.hasshin({ する: '鍵' }); if (!暗) return env; try { return Object.assign({}, env, { BUFFER_KEY: await ほどく(env, 暗) }); } catch (e) { return env; } }
 
-// ---------- 束を ドライブの受け渡し箱から取りこむ（置くのは 毎週の係。名前は 発信の束_….json）。取りこんだら箱から片づける（ゴミ箱へ・7日で消える）
+// ---------- 束を ドライブの「発信の箱」から取りこむ（12-27 けんじ「発信を受け渡し箱じゃなくて、二人も共通して入れる発信専用の箱を」）。置くのは 話す係・セツナ・毎週の番。名前は 発信の束_….json
+//   受け渡し箱は けんじの受け渡しの所なので、もう見ない。読む口は 日々の口 hibi-15 の 発信の箱（一覧・取り出す・片づけ）。取りこんだら箱から片づける（ゴミ箱へ・7日で消える）
+//   漫画の束は重い（13本で8MB）ので、口が 2〜4本ずつに切って渡す。1回の呼びで1切れだけ入れ、どこまで入れたかは倉が覚える。画面が 残り のある間 続けて呼ぶ。2つの端末が同時に開いても、番を取れた方だけが入れる
 export async function 箱を見る(env, 倉, 箱) {
-  if (!箱) return { 数: 0 }; const l = await 箱('一覧', {}); if (!l || !Array.isArray(l.品)) return { 数: 0, わけ: '受け渡し箱が読めない' };
-  let 数 = 0, 題材 = 0, 替えた = 0, わけ = ''; const 束々 = l.品.filter(x => x && !x.棚 && /^発信の束_[^/]*\.json$/.test(x.名前 || '')).sort((a, b) => a.更新 - b.更新);
-  for (const x of 束々.slice(0, 3)) {
-    const f = await 箱('取り出す', { id: x.id, 名前: x.名前 }); if (!f || typeof f.文 !== 'string') { わけ = '束が読めない'; continue; }
-    const r = await 束を入れる(倉, f.文); if (r.わけ) { わけ = r.わけ; continue; } 数 += r.下書き; 題材 += r.題材; 替えた += r.替えた || 0; await 箱('片づけ', { id: x.id, 名前: x.名前 });
-  }
-  return { 数, 題材, 替えた, わけ, 残り: Math.max(0, 束々.length - 3) }; // 残り = 次の3つ。画面が続けて もう1回呼ぶ
+  if (!箱) return { 数: 0 }; const l = await 箱('一覧', {}); if (l && l.道がない) return { 数: 0, わけ: '発信の箱がまだ読めないよ。少しあとで開き直してね' }; if (!l || !Array.isArray(l.品)) return { 数: 0, わけ: '発信の箱が読めない' };
+  const 束々 = l.品.filter(x => x && /^発信の束_[^/]*\.json$/.test(x.名前 || '')).sort((a, b) => a.更新 - b.更新); if (!束々.length) return { 数: 0, 残り: 0 };
+  const 番 = await 倉.hasshin({ する: '箱の番', 取る: true, 有: 束々.map(x => x.id) }); if (!番.取れた) return { 数: 0, ほかで: true, 残り: 0 };
+  let わけ = '', 出 = null; const 片 = x => 箱('片づけ', { id: x.id, 名前: x.名前 }), 覚える = (x, から) => 倉.hasshin({ する: '箱の番', id: x.id, から });
+  try {
+    for (let i = 0; i < 束々.length && !出; i++) {
+      const x = 束々[i], から = 番.進[x.id] || 0; if (から < 0) { await 片(x); continue; } // もう全部入れた。片づけだけ残っていた
+      const f = await 箱('取り出す', { id: x.id, 名前: x.名前, から }); if (!f || !f.束) { わけ = (f && f.わけ) || '束が読めない'; continue; } // だめな束は飛ばして、次の束へ（箱に残る）
+      const r = await 束を入れる(倉, f.束); if (r.わけ) { わけ = r.わけ; continue; }
+      const 済 = !(f.次 > から); await 覚える(x, 済 ? -1 : f.次); if (済) await 片(x);
+      出 = { 数: r.下書き, 題材: r.題材, 替えた: r.替えた || 0, 残り: (済 ? 0 : 1) + (束々.length - i - 1), 所: 済 ? f.全部 : f.次, 全部: f.全部 };
+    }
+  } finally { await 倉.hasshin({ する: '箱の番', 返す: 番.印 }); }
+  return Object.assign({ 数: 0, 題材: 0, 替えた: 0, 残り: 0 }, 出, { わけ });
 }
 // もう入っている下書きを、文か絵だけ新しくする: [{ 元: 前の文, 文: 新しい文, 場面 か 絵 }]。同じ場所・同じ順のまま。けんじが手で直したもの（絵の外しも）と、もう並べたものは さわらない
 // 束の 下げる: もう出さない下書きを いらないに移す（30日は 発信のいちばん下から戻せる）。{元: 今の文} か {角}。けんじが直したものと、並んだ・出たものは さわらない
@@ -464,7 +479,7 @@ export async function 束を入れる(倉, 束, 似てもよい) { // 狙い・�
   if (Array.isArray(b.場面つけ)) await 倉.hasshin({ する: '場面を足す', 列: b.場面つけ.slice(0, 60).map(x => ({ 元: 字(x && x.元, 1000), 場面: 場面を整える(x && x.場面) })).filter(x => x.元 && x.場面) });
   if (Array.isArray(b.好みの案)) await 倉.hasshin({ する: '好み', 案: b.好みの案.slice(0, 10).map(x => ({ 行: 字(x && x.行, 60).replace(/\s+/g, ' '), 元: (Array.isArray(x && x.元) ? x.元 : []).map(Number).filter(Number.isInteger).slice(0, 12) })).filter(x => x.行.length >= 6) });
   const 下げた = Array.isArray(b.下げる) ? await 下げる(倉, b.下げる, 全.下書き) : 0, 替えた = 下げた + (Array.isArray(b.差しかえ) ? await 差しかえる(倉, b.差しかえ, 全.下書き) : 0);
-  for (const x of 列.filter(x => x.後ろ).concat(列.filter(x => !x.後ろ).reverse())) await 倉.hasshin({ する: '足す', 列: [x] });
+  for (const x of b.順のまま ? 列 : 列.filter(x => x.後ろ).concat(列.filter(x => !x.後ろ).reverse())) await 倉.hasshin({ する: '足す', 列: [x] });
   if (b.先へ && Array.isArray(b.先へ.列)) { const 形 = q => ({ 文: 字(q && q.文, 1000), 題: 字(q && q.題, 40) }); await 倉.hasshin({ する: '先へ', 列: b.先へ.列.slice(0, 40).map(形), 後: b.先へ.後 ? 形(b.先へ.後) : null }); }
   return { 済: true, 題材: r1.数, 下書き: 列.length, 替えた }; // 絵が重いので1本ずつ
 }

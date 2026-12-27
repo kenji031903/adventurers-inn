@@ -101,6 +101,42 @@ function hibiSotoNoKabu_(d) {
   塊_株の見張り_書く('外の値の帳.json', 帳);
   return 返す();
 }
+/** 発信の箱（12-27 けんじ「発信を受け渡し箱じゃなくて、二人も共通して入れる発信専用の箱を作って」）: 保管庫の一番上の 発信の箱 の中の 発信の束_….json だけを見る。ほかの棚・ほかの名前の物には触らない
+ *  一覧 {} → { 品: [{ id, 名前, 大きさ, 更新 }] }（古い順・50まで。箱が無ければ空。同じ名の箱が2つできていても両方見る）
+ *  取り出す { id, 名前, から } → { 束, 全部, 次 }（次 = -1 で終わり）。漫画の束は絵が入って8MBをこえるので、下書きを HIBI_HASSHIN_切 字くらいずつに切って渡す（1本が重い時は1本だけ）
+ *    渡す順は 差しかえ → 後ろへ足す下書き → 前へ足す下書き（入れる順。順のまま の印を付ける）。狙い・題材・下げる などは最初の切れに、先へ は最後の切れに付ける
+ *  片づけ { id, 名前 } → { ok }（ゴミ箱の今日の日付フォルダへ移すだけ。7日で消える） */
+var HIBI_HASSHIN_名 = '発信の箱', HIBI_HASSHIN_形 = /^発信の束_[^\/]*\.json$/, HIBI_HASSHIN_切 = 2400000, HIBI_HASSHIN_上限 = 40 * 1024 * 1024;
+function hibiHasshin_(すること) { return { '一覧': hibiHasshinItiran_, '取り出す': hibiHasshinToru_, '片づけ': hibiHasshinKatazuke_ }[すること]; }
+function hibiHasshinMiru_(f) { // 箱の中の束を1つずつ f へ。f が true を返したら終わり
+  var v = honkanVault_(); if (!v) return false;
+  for (var 棚々 = v.getFoldersByName(HIBI_HASSHIN_名); 棚々.hasNext();) { var 棚 = 棚々.next(); if (棚.isTrashed()) continue; for (var 紙々 = 棚.getFiles(); 紙々.hasNext();) { var x = 紙々.next(); if (!x.isTrashed() && HIBI_HASSHIN_形.test(x.getName()) && f(x)) return true; } }
+  return true;
+}
+function hibiHasshinItiran_() {
+  var 品 = []; if (!hibiHasshinMiru_(function (x) { 品.push({ id: x.getId(), 名前: x.getName(), 大きさ: x.getSize(), 更新: x.getLastUpdated().getTime() }); return false; })) return { 無: true, わけ: '保管庫が見つからない' };
+  品.sort(function (a, b) { return a.更新 - b.更新; }); return { 品: 品.slice(0, 50), 全部: 品.length };
+}
+function hibiHasshinSagasu_(d) { var id = String(d && d.id || ''), 出 = null; if (id) hibiHasshinMiru_(function (x) { if (x.getId() !== id) return false; 出 = x; return true; }); return 出; }
+function hibiHasshinToru_(d) {
+  var x = hibiHasshinSagasu_(d); if (!x) return { 無: true, わけ: '束が見つからない（片づけたかも）' };
+  if (x.getSize() > HIBI_HASSHIN_上限) return { 無: true, わけ: '束が大きすぎる（40MB まで）' };
+  var b = null; try { b = JSON.parse(hibiShokoYomu_(x).replace(/^\uFEFF/, '')); } catch (e) { b = null; }
+  if (!b || typeof b !== 'object' || b.形 !== '発信の束') return { 無: true, わけ: '束の形がちがう: ' + x.getName() };
+  var 並 = function (k) { return Array.isArray(b[k]) ? b[k] : []; }, 本 = 並('下書き'), 列 = 並('差しかえ').map(function (y) { return ['差しかえ', y]; });
+  本.forEach(function (y) { if (y && y.後ろ) 列.push(['下書き', y]); }); 本.slice().reverse().forEach(function (y) { if (y && !y.後ろ) 列.push(['下書き', y]); });
+  var から = Math.max(0, Math.floor(Number(d.から) || 0)), 出 = { 形: '発信の束', 順のまま: true, 差しかえ: [], 下書き: [] }, i = から, 字 = 0;
+  if (!から) Object.keys(b).forEach(function (k) { if (k !== '下書き' && k !== '差しかえ' && k !== '先へ') 出[k] = b[k]; });
+  for (; i < 列.length; i++) { var 長 = JSON.stringify(列[i][1]).length; if (i > から && 字 + 長 > HIBI_HASSHIN_切) break; 字 += 長; 出[列[i][0]].push(列[i][1]); }
+  var 終 = i >= 列.length; if (終 && b.先へ) 出.先へ = b.先へ;
+  return { 束: 出, 全部: 列.length, 次: 終 ? -1 : i };
+}
+function hibiHasshinKatazuke_(d) {
+  var x = hibiHasshinSagasu_(d); if (!x) return { 無: true, わけ: '見つからない' };
+  var v = honkanVault_(), 根 = v, 親 = v.getParents(); if (親.hasNext()) 根 = 親.next(); // ゴミ箱は保管庫の外（受け渡し箱の片づけと同じ所）
+  var 箱 = honkanFind_(根, 'ゴミ箱') || honkanSub_(根, 'ゴミ箱'); x.moveTo(honkanSub_(honkanSub_(箱, Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd')), '宿の発信の箱の片づけ')); return { ok: true };
+}
+
 /** 書庫に書く（2026-12-23 セツナ・けんじ「保管庫、読めるだけじゃなく編集できるように」「写しはゴミ箱でお願いね」。本館には無い、この口だけの働き）
  *   直す   { 根, 道:[棚…, 名.md], 版, 直し:[{ 元, 新 }], 続き? } → { 版, 控え, 結果 , 文?（読んだあとに よそで変わっていた時だけ） }。1つでも合わなければ何も書かず { 書かない:true, 文, 版, 結果:[{ok, わけ}] }
  *   作る   { 題, 文, 根?, 段?, 印 } → { 根, 段, 名, 版, 更新 }。いつも新しい1枚（同じ名前があれば（2）…）。棚を言わなければ 本館の ✍ 書く と同じ棚

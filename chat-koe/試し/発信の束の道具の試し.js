@@ -1,0 +1,10 @@
+// 発信の束を作る道具の試し（12-27 セツナ）。作った束が 門の受ける形か、だめな紙では何も作らないか
+const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process'); const 箱 = fs.mkdtempSync(path.join(os.tmpdir(), 'tb-')), 出 = path.join(箱, 'out'), 道具 = path.join(__dirname, '../../hasshin-no-dougu/束を作る.js'); fs.mkdirSync(出);
+let 失 = 0; const 見る = (名, ok, 補) => { if (!ok) 失++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + String(補).slice(0, 500))); };
+const 回す = (紙, ...足) => { fs.writeFileSync(path.join(箱, '紙.json'), JSON.stringify(紙)); return spawnSync(process.execPath, ['--no-warnings', 道具, path.join(箱, '紙.json'), '--出す', 出, ...足], { encoding: 'utf8' }); }, 数 = () => fs.readdirSync(出).length;
+fs.writeFileSync(path.join(箱, 'a.jpg'), Buffer.from('/9j/4AAQSkZJRgABAQ==', 'base64')); fs.writeFileSync(path.join(箱, 'b.png'), 'png でない');
+let r = 回す([{ 文: '「あと5分」を12回きいた。', 絵: ['a.jpg'], 替: '寝ている人の4コマ' }, { 文: '文だけの、ちいさな話だよ。', 後ろ: true }]); 見る('束ができる', r.status === 0 && 数() === 1 && /^発信の束_\d{8}-\d{4}\.json$/.test(fs.readdirSync(出)[0]), r.stdout + r.stderr);
+const b = JSON.parse(fs.readFileSync(path.join(出, fs.readdirSync(出)[0]), 'utf8')); 見る('中身は門の受ける形', b.形 === '発信の束' && b.下書き.length === 2 && b.下書き[0].先 === 'X' && b.下書き[0].角 === '4コマ' && /^data:image\/jpeg;base64,\/9j\//.test(b.下書き[0].絵[0].e) && b.下書き[1].後ろ === true, JSON.stringify(b).slice(0, 300));
+for (const [名, 紙, 字] of [['文が無い', [{ 文: '' }], /文が無い/], ['絵が無い', [{ 文: 'はなし', 絵: ['z.jpg'], 替: 'え' }], /絵が無い/], ['絵の説明が無い', [{ 文: 'はなし', 絵: ['a.jpg'] }], /説明/], ['絵が読めない', [{ 文: 'はなし', 絵: ['b.png'], 替: 'え' }], /直せなかった/], ['長すぎる', [{ 文: 'あ'.repeat(141) }], /長さ|字/], ['仕事の話', [{ 文: '利用者さんの話をしたよ' }], /1本目/], ['空の紙', [], /1〜60本/]]) { const n = 数(); r = 回す(紙); 見る('作らない: ' + 名, r.status === 1 && 数() === n && 字.test(r.stdout), r.stdout); }
+r = 回す([{ 文: '小窓の話だよ、気になる所つき。' }]); const 止 = r.status; r = 回す([{ 文: '小窓の話だよ、気になる所つき。' }], '--このまま'); 見る('気になる所は 先に止めて、--このまま で作れる', 止 === 1 && r.status === 0 && /気になる所/.test(r.stdout), r.stdout);
+fs.rmSync(箱, { recursive: true, force: true }); console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った'); process.exit(失 ? 1 : 0);

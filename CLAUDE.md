@@ -9,7 +9,7 @@
 - `yado-gate.js` と `yado-*.js` … 宿の門（Cloudflare の Worker）
 - `honkan/` … 本館（GAS）の源の写し。前の宿の画面もここ。今の宿の画面とは別物なので、今の宿の事を ここを読んで答えない
 - `hibi-no-kuchi/` … 日々の口（GAS）を組む道具。`komado-app/`・`koe-no-mado/` … 小窓アプリと配る物
-- `mimawari/` … 見まわり。`notes-no-dougu/` … ノーツの道具
+- `mimawari/` … 見まわり。`notes-no-dougu/` … ノーツの道具。`hasshin-no-dougu/` … 発信（X）の下書きと漫画を宿へ入れる道具（「発信用に作って」と頼まれたら ここの 読んでね.md）
 
 ## いつも同じ順
 
