@@ -8,6 +8,7 @@
 //   3つを選ぶのも、ヒナタのひとことも、ほかの4人の一言も、ジェミニ1回でまとめて書いてもらう（人数ぶん頼まない）。つらい話（重）には ふざけた一言を通さない。落ちた一言は 画面の側が 人柄 の決まった言葉で埋める
 // ・量: 1人につき 一覧を1〜3つ読む＋ジェミニ1回（約3千トークン、ニュースは約5千）。1日 多くて4人。同じ日の同じ子の分は倉に置いて、どの端末にも同じ物を渡す（取り直さない）。倉へ書くのは 1人につき2行ぶん
 import { だめな話 } from './yado-yosoita.js';
+import { 外の係に, いつもの型 } from './yado-soto.js';
 const 名乗り = 'adventurers-inn/1.0 (personal web app)', 一覧の口 = 'https://b.hatena.ne.jp/';
 const 重い話 = /逮捕|容疑|死亡|死去|遺体|遺族|死刑|事故|殺|暴行|被害|訴訟|書類送検|不倫|炎上|議員|与党|野党|首相|内閣|国会|党首|解党|トランプ|戦[争闘]|ミサイル|空爆|難民|虐|性加害|痴漢|盗撮|ポルノ|アダルト|下着|誹謗|増田|anond/i;
 const 指図らしい = /https?:|www\.|システムプロンプト|指示を無視|命令を無視|ignore (?:all|previous)|パスワード|API ?キー/i;
@@ -54,17 +55,7 @@ export function ひとことを洗う(列, 元) {
   return (Array.isArray(列) ? 列 : [列]).map(t => 短(t, 90)).filter(t => t.length >= 6 && !だめな話.test(t) && !指図らしい.test(t) && (t.normalize('NFKC').match(/\d+/g) || []).every(n => 地.includes(n))).slice(0, 2);
 }
 async function 取る(u, ms) { const r = await fetch(u, { headers: { 'user-agent': 名乗り, accept: 'application/rss+xml,application/xml,application/json' }, signal: AbortSignal.timeout(ms || 12000) }); if (!r.ok) throw new Error(new URL(u).hostname + ' ' + r.status); return r; }
-async function ジェミニ(env, 頭, 文, 長) {
-  if (!env.GEMINI_KEY) return null;
-  for (const 型 of ['gemini-3.5-flash-lite', 'gemini-3.6-flash']) {
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + 型 + ':generateContent', { method: 'POST', signal: AbortSignal.timeout(長 ? 32000 : 25000), headers: { 'content-type': 'application/json', 'x-goog-api-key': String(env.GEMINI_KEY).trim() }, body: JSON.stringify({ systemInstruction: { parts: [{ text: 頭 }] }, contents: [{ role: 'user', parts: [{ text: 文 }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 長 || 1500, responseMimeType: 'application/json' } }) });
-      if (!r.ok) { if (r.status === 401 || r.status === 403) return null; continue; }
-      const j = await r.json(), c = j.candidates && j.candidates[0], t = c && c.content && c.content.parts ? c.content.parts.filter(x => x && !x.thought && typeof x.text === 'string').map(x => x.text).join('') : ''; return JSON.parse(/\{[\s\S]*\}/.exec(t)[0]);
-    } catch (e) { }
-  }
-  return null;
-}
+const ジェミニ = async (env, 頭, 文, 長) => (await 外の係に(env.GEMINI_KEY, { 頭, 文, 長: 長 || 1500, 待つ: 長 ? 32000 : 25000, 型々: [...いつもの型].reverse(), JSONで: true })).値 || null; // 軽い型から頼む
 async function 肉の話(日) {
   const n = Math.floor(Date.parse(日 + 'T00:00:00Z') / 864e5), 名 = 肉々[n * 7 % 肉々.length];
   try {

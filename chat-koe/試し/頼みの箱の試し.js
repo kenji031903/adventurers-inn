@@ -9,7 +9,7 @@ async function 包む(公, 物) { // 骨組みの置き場の 頼み口（ひな
   return { 公: b64(await W.subtle.exportKey('raw', 一.publicKey)), 印: b64(印), 中: b64(await W.subtle.encrypt({ name: 'AES-GCM', iv: 印 }, 鍵, new TextEncoder().encode(JSON.stringify(物)))) };
 }
 (async () => {
-  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 't-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); ['yado-tanomi.js', 'yado-yosoita.js'].forEach(f => fs.copyFileSync(path.join(根, f), path.join(仮, f))); const m = await import(path.join(仮, 'yado-tanomi.js'));
+  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 't-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); ['yado-tanomi.js', 'yado-yosoita.js', 'yado-soto.js'].forEach(f => fs.copyFileSync(path.join(根, f), path.join(仮, f))); const m = await import(path.join(仮, 'yado-tanomi.js'));
   let 非公開 = false, 渡す鍵 = '', 鍵々 = [], 先 = '', 箱 = [], 呼 = [], 渡 = [], 返 = [], 置 = [], 置けない = false, 時 = Date.parse('2026-12-28T10:00:00+09:00'), 棚 = {}; const 印 = n => String(n).repeat(40).slice(0, 40), R = (t, s = 200) => new Response(t, { status: s });
   const G = o => R(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof o === 'string' ? o : JSON.stringify(o) }] } }] }));
   globalThis.fetch = async (u, o) => { u = String(u); 呼.push(u);

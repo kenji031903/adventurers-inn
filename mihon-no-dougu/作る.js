@@ -50,7 +50,8 @@ function 作る(o) {
   const 合図 = {}; for (const k of Object.keys(台.合図)) if (new RegExp(k).test(字ぜんぶ)) 合図[k] = '';
   const 芯 = '(function(){var w=window;\n' + 読む(path.join(__dirname, '型/入れ物.js')) + '\n})();\n';
   const 配線の字 = 'var 配線の台帳 = ' + JSON.stringify({ 版: 台.版, 宿の道: 使う道, 預ける頼み: 使う頼み, 合図, 塊: 役無し }) + ';\n';
-  let 芯の字 = [JS(芯), JS(読む(path.join(宿, '元栓.js'))), 配線の字, JS(読む(path.join(宿, '土台.js')))].map(通す).join('');
+  // 土台のすぐ後に並ぶ紙（録音・後読み など、土台が使う 骨組みの部品）も 一緒に
+  let 芯の字 = [JS(芯), JS(読む(path.join(宿, '元栓.js'))), 配線の字, JS(読む(path.join(宿, '土台.js')))].concat(並.slice(並.indexOf('土台.js') + 1, 並.indexOf('受け口.js')).map(f => JS(読む(path.join(宿, f))))).map(通す).join('');
   芯の字 = 芯の字.replace(/;?\s*$/, ';\n') + 通す(JS(読む(path.join(__dirname, '型/口.js'))));
   物['mihon/ie/ie.js'] = Buffer.from(芯の字); const 芯の悪 = 見はる('芯', 芯の字);
   // ---- 見た目: 使う塊の頭の字（sd- など）の決まりだけ残す

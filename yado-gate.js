@@ -38,6 +38,7 @@ import { 頼みの回, 頼みの時計, 箱を見る } from './yado-tanomi.js'; 
 import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い話を消す } from './yado-hikae.js'; // 12-24 チャットの古い話を 消す前に 月ごとにドライブへ。中身は yado-hikae.js だけが知っている
 import { 見る時, 日曜の時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名, 日曜を判じる } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
 import { 家の印, 家の帳 } from './yado-ie.js'; // 12-27 声と音の安全策: 線をつないだ画面が 家のネットワークの中か。中身は yado-ie.js だけが知っている（番号は残さない）
+import { 外の係に, いつもの型 } from './yado-soto.js';
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -769,28 +770,14 @@ function AIの額(u, 型) { u = u || {}; const 値 = AIの値[型] || AIの値[A
 //   無料の枠で送った文は Google の学習に使われる。だから 仕事の人のこと（利用者さん・ご家族・病気・住所・電話）や LINE らしい文が
 //   今の話か前の話にあれば Gemini には送らず、今までどおり Claude（ANTHROPIC_KEY）で返す。前の話もヒナタの窓の分だけ（画面がそう送る）
 //   お金のかかる設定はしない（課金の設定は鍵の側にも宿の側にも無い）。1日 ジェミニの日の上限 回まで。だめなら Claude → 今の道
-const ジェミニの型 = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'], ジェミニの日の上限 = 200;
+const ジェミニの型 = いつもの型, ジェミニの日の上限 = 200;
 // 人のことらしい（見分けの言葉）は yado-shoutai.js の1か所（ヒナタの Gemini と、招待したAIの円卓が同じ物を使う）
 const ジェミニの控え = { 日: '', 数: 0 }, ジェミニの控えの上限 = 60; // 倉が止まっている間だけ使う数（この門が起きている間）
 function ジェミニの控えで数える() { const 日 = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); if (ジェミニの控え.日 !== 日) { ジェミニの控え.日 = 日; ジェミニの控え.数 = 0; } return ++ジェミニの控え.数 <= ジェミニの控えの上限 ? { ok: true } : { ok: false, わけ: 'ヒナタ（Gemini）は今日はもう話しすぎ' }; }
 function ジェミニに送ってよいか(文々) { return !文々.some(t => 人のことらしい.test(String(t || ''))); }
 async function ジェミニで(env, 頭, msgs) {
-  const contents = msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
-  for (const 型 of ジェミニの型) {
-    for (const 考え of [true, false]) {
-      const 生 = { maxOutputTokens: 700, temperature: 0.8 }; if (考え && /3\.6-flash$/.test(型)) 生.thinkingConfig = { thinkingLevel: 'minimal' };
-      let r; try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + 型 + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': String(env.GEMINI_KEY).trim() }, body: JSON.stringify({ systemInstruction: { parts: [{ text: 頭 }] }, contents, generationConfig: 生 }), signal: AbortSignal.timeout(25000) }); } catch (e) { break; }
-      if (r.status === 400 && 生.thinkingConfig) continue; // 考えの深さを受けない型なら、付けずにもう1回
-      if (r.status === 401 || r.status === 403) return { だめ: '鍵が通らない（' + r.status + '）' };
-      if (!r.ok) break; // 429 回数・404 型が無い・混雑 → 次の型
-      let j = null; try { j = await r.json(); } catch (e) { j = null; }
-      const c = j && Array.isArray(j.candidates) && j.candidates[0];
-      const t = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.filter(x => x && typeof x.text === 'string' && !x.thought).map(x => x.text).join('').trim() : '';
-      if (t) return { 文: t, 型 };
-      break;
-    }
-  }
-  return null;
+  const r = await 外の係に(env.GEMINI_KEY, { 頭, 話: msgs, 温: 0.8, 長: 700, 待つ: 25000, 浅く: true });
+  return r.可 ? { 文: r.文.trim(), 型: r.型 } : r.番 === 401 || r.番 === 403 ? { だめ: '鍵が通らない（' + r.番 + '）' } : null;
 }
 // Claude を1回呼ぶ。{ j } か null（つながらない・鍵ちがい・混雑）。かかったお金は ここで記す
 async function クロードで(env, 主, 型, 頭, 時刻, msgs, 速) {

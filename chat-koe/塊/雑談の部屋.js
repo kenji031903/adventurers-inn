@@ -17,7 +17,7 @@
 // ・口調は 人柄 の「雑談」から借りる（ここには口調を書かない）
 // ・サーバー（チャット/みんな）の台本は 愛莉・ミスト・奈央・ヒナタ の4人だけを「名前: 」で拾う。セツナもいるので「【名前】: 」で書いてもらい、ここで分ける（台本で返って来た時もそのまま出せる）
 // 版12（12-25）: 予定・やること・メモの札（印を読む・描く・入れる）を お願いの札 の塊へ移した。1対1や招待した子の部屋でも 同じ札を使うため。お客だけを呼んで頼んだ時も、宿の子が札を出す
-土台.塊を登録({ 名前: '雑談の部屋', 版: 'v13', 道具: ['お願い', '招待', '雑談', '裏口', '人柄', '口', '入力', '泡', '話', 'しまう', '画面', '鍵', '掲示板', '部品', '知らせ'], 席: 'なし', 聞く: ['話が増えた'], 出す: ['返事を読む'] }, function (道具) {
+土台.塊を登録({ 名前: '雑談の部屋', 版: 'v14', 道具: ['お願い', '招待', '雑談', '裏口', '人柄', '口', '入力', '泡', '話', 'しまう', '画面', '鍵', '掲示板', '部品', '知らせ'], 席: 'なし', 聞く: ['話が増えた'], 出す: ['返事を読む'] }, function (道具) {
   var 部屋 = '雑談', 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], 作る = 道具.部品.要, 聞き手 = [], 開いた = false, 借り手 = {};
   function 行々() { return 道具.話.全部().filter(function (x) { return x.部屋 === 部屋 && x.文; }); }
 
@@ -222,77 +222,21 @@
   足.onclick = function () { 道具.部品.選ぶ札(足, { 題: 'どのお客さんを呼ぶ？', 候補: 道具.招待.候補(), 選んだ: function (字) { 名を入れる(見せ名(道具.招待.候補から(字))); } }); };
   function 顔を描く() { [].forEach.call(顔列.children, function (b) { if (b === 足) return; b.textContent = ''; b.appendChild(道具.泡.顔の丸(b.getAttribute('data-子'), { 大きさ: 32 })); 作る('span', 'zd-顔の名', b, b.getAttribute('data-子')); }); }
   var 様 = 作る('div', 'zd-様', 面); 様.hidden = true;
-  var 最新ボ = 作る('button', 'ch-最新へ', 面); 最新ボ.type = 'button'; 最新ボ.hidden = true; 最新ボ.setAttribute('aria-label', 'いちばん新しい話へ');
+  // 列の動き（付いていく・新着・既読・送信中・届いてないよ）は 招待の部屋 と同じ部品 話の面。開き直したら 読んでいた続きから（チャットと同じ 泡 の 続き）
+  var 見え = function () { return document.documentElement.hasAttribute('data-話す') && 道具.画面.今() === 'チャット'; };
+  var 話 = window.話の面.作る({ 面: 面, 列: 列, 様: 様, 自分: 'けんじ', 鍵: function () { return 開いた ? 部屋 : ''; }, 見え: 見え, しまう: 道具.しまう, 知らせる: 知らせる, 上へ足す: 道具.泡.上へ足す,
+    行々: 見せる行, 続: 道具.泡.続き({ 列: function () { return 列; }, 鍵: function () { return '雑談'; }, 見え: function () { return 開いた && 列.clientHeight > 0 && !document.hidden && 見え(); }, しまう: 道具.しまう }),
+    泡: function (親, x) { var p = 道具.泡.足す(親, x.だれ, x.文, { id: x.id, 時: x.時, 返信: function (だれ, 文) { var t = String(文 || '').replace(/\s+/g, ' ').trim(); 欄.返信を付ける(見せ名(だれ) + '「' + t.slice(0, 40) + (t.length > 40 ? '…' : '') + '」'); }, 円卓: 借り手.円卓へ ? function (だれ, 文) { 借り手.円卓へ(文); } : null }); if (x.頼み) 道具.お願い.札(x, p.el); return p; },
+    様子: function () { return { 中: 中, わけ: わけ, 待: 返事待ちの行().新 }; }, もう一度: 話しかける, わけを消す: function () { わけ = ''; }, わけの字: function (字) { return 字.replace(/^返事が来なかったよ（([\s\S]*)）$/, '$1').replace('口につながらない', 'つながらなかった'); },
+    飾る: function () { var 調 = 列.querySelector('.zd-調べ中'); if (調べ中) { if (調) 列.appendChild(調); else 作る('div', 'zd-調べ中', 列, '🔎 ヒナタが調べてるよ…'); } else if (調) 調.remove(); },
+    空: function (空) { 作る('b', '', 空, '🍵 みんなの雑談の部屋'); 作る('p', '', 空, 'なんでも話しかけてね。話に合う子が1〜3人返すよ。'); 作る('p', '', 空, '名前を呼ぶか、上の顔を押すと、その子が必ず答えるよ。仕事の頼みは、それぞれの子のチャットでね。'); 作る('p', '', 空, '「この近くに中華ない？」ならヒナタが調べに行くよ。「土曜10時に歯医者、予定に入れて」もできるよ。'); } });
+  function 見せる行() { return 行々().filter(function (x) { return !隠し[x.写し]; }); }
+  function 描く(全部, 目当て) { 話.描く(全部, 目当て); }
+  function 様子を描く() { 話.様子を描く(); }
+  function 見えている() { return 話.見えている(); }
   var 欄 = 道具.入力.欄を作る(面, { 名前: '雑談', 置き文: 'みんなに話す（名前を呼んでもいいよ）', 送る: 送る });
   function 名を入れる(n) { var e = 欄.欄, v = e.value, 印 = '@' + n + ' '; if (v.indexOf('@' + n) < 0) 欄.入れる(印 + v); e.focus(); e.dispatchEvent(new Event('input')); }
-  var 新着 = 0, 出した = {}, 続 = 道具.泡.続き({ 列: function () { return 列; }, 鍵: function () { return '雑談'; }, 見え: function () { return 開いた && 列.clientHeight > 0 && !document.hidden && document.documentElement.hasAttribute('data-話す') && 道具.画面.今() === 'チャット'; }, しまう: 道具.しまう }); // 開き直したら 読んでいた続きから（チャットと同じ 泡 の 続き）
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (開いた) 続.覚える(); } else if (開いた) 続.見え直した(); }); window.addEventListener('pagehide', function () { if (開いた) 続.覚える(); });
-  function 近いか() { return 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120; }
-  function 最新ボを描く() {
-    var 遠い = 列.clientHeight > 0 && 列.scrollHeight - 列.scrollTop - 列.clientHeight > 160; if (!遠い) 新着 = 0;
-    最新ボ.hidden = !遠い; if (!遠い) return; 最新ボ.textContent = 新着 ? '↓ 新着 ' + 新着 : '↓ 最新へ'; 最新ボ.toggleAttribute('data-新着', !!新着);
-    最新ボ.style.bottom = Math.max(8, 面.getBoundingClientRect().bottom - 列.getBoundingClientRect().bottom + 12) + 'px';
-  }
-  最新ボ.onclick = function () { 新着 = 0; 続.触れた(); try { 列.scrollTo({ top: 列.scrollHeight, behavior: 'smooth' }); } catch (e) { 列.scrollTop = 列.scrollHeight; } 最新ボ.hidden = true; };
-  var 針 = 0; 列.addEventListener('scroll', function () { if (!針) 針 = requestAnimationFrame(function () { 針 = 0; 最新ボを描く(); if (近いか()) 読んだ(); }); }, { passive: true });
-  function 泡を足す(x, 仮) {
-    出した[x.id] = 道具.泡.足す(仮 || 列, x.だれ, x.文, { id: x.id, 時: x.時, 返信: function (だれ, 文) { var t = String(文 || '').replace(/\s+/g, ' ').trim(); 欄.返信を付ける(見せ名(だれ) + '「' + t.slice(0, 40) + (t.length > 40 ? '…' : '') + '」'); }, 円卓: 借り手.円卓へ ? function (だれ, 文) { 借り手.円卓へ(文); } : null }); if (x.頼み) 道具.お願い.札(x, 出した[x.id].el);
-  }
-  // 足りない泡だけを足す。順が変わった（ほかの端末から前の時刻の行が来た）時だけ全部描き直す
-  function 描く(全部, 目当て) {
-    if (!開いた) return;
-    var L = 行々().filter(function (x) { return !隠し[x.写し]; }), 近い = 近いか(), 上 = 列.scrollTop;
-    var 今の = 全部 ? [] : [].map.call(列.querySelectorAll('.awa[data-id]'), function (e) { return e.getAttribute('data-id'); });
-    var 頭の = 今の.length ? L.map(function (x) { return x.id; }).indexOf(今の[0]) : -1; var 番 = function (id) { return id ? L.map(function (x) { return x.id; }).indexOf(id) : -1; }, 要 = 全部 && !目当て ? 続.要る() : '', j = 番(要);
-    L = L.slice(頭の >= 0 ? 頭の : 全部 && 目当て ? 0 : j >= 0 && L.length - j <= 300 ? Math.max(0, Math.min(j - 10, L.length - 120)) : -120);
-    if (全部 || 今の.some(function (id, i) { return !L[i] || L[i].id !== id; })) { 列.textContent = ''; 出した = {}; 今の = []; }
-    if (!L.length) { if (!列.querySelector('.zd-空')) { var 空 = 作る('div', 'zd-空', 列); 作る('b', '', 空, '🍵 みんなの雑談の部屋'); 作る('p', '', 空, 'なんでも話しかけてね。話に合う子が1〜3人返すよ。'); 作る('p', '', 空, '名前を呼ぶか、上の顔を押すと、その子が必ず答えるよ。仕事の頼みは、それぞれの子のチャットでね。'); 作る('p', '', 空, '「この近くに中華ない？」ならヒナタが調べに行くよ。「土曜10時に歯医者、予定に入れて」もできるよ。'); } }
-    else { var e = 列.querySelector('.zd-空'); if (e) e.remove(); }
-    var 足した = 0, 足す分 = L.slice(今の.length); // 開いた時は下の24だけ先に。上の古い分は 泡.上へ足す が手のあいた時に
-    if (全部 && !目当て && 足す分.length > 30 && (j < 0 || 番(要) >= L.length - 24)) { var 古 = 足す分.splice(0, 足す分.length - 24), 出 = 出した; 道具.泡.上へ足す(列, 古, function (仮, x) { 泡を足す(x, 仮); }, function () { return 出した === 出; }, function () { 届きを描く(返事待ちの行().新); }); }
-    足す分.forEach(function (x) { 泡を足す(x); 足した++; });
-    様子を描く();
-    if (目当て && 出した[目当て]) { 続.触れた(); 列.scrollTop += 出した[目当て].el.getBoundingClientRect().top - 列.getBoundingClientRect().top - 8; 出した[目当て].el.classList.add('ch-見つけた'); setTimeout(function () { if (出した[目当て]) 出した[目当て].el.classList.remove('ch-見つけた'); }, 2200); }
-    else if (全部) 続.戻す();
-    else if (足した && L[L.length - 1].だれ === 'けんじ') { 続.触れた(); 列.scrollTop = 列.scrollHeight; }
-    else if (近い) { if (!足した || !続.来た()) 列.scrollTop = 列.scrollHeight; }
-    else { 列.scrollTop = 上; if (足した && 今の.length) 新着 += 足した; }
-    最新ボを描く(); 読んだ();
-  }
-  // 版7: けんじの言葉1つずつの 送信中・既読・届いてないよ。だめだった時、読まれてもいないなら 下の帯は出さずに 言葉の下へ
-  function 届きを描く(待) {
-    var L = 行々(), 末 = L.length - 1, 待ちの = {}, 不 = false; while (末 >= 0 && L[末].だれ === 'けんじ') 末--; 待.forEach(function (x) { 待ちの[x.id] = 1; });
-    var 古 = !中 && 待.length && Date.now() - (待[待.length - 1].時 || 0) > 60000, 後 = 待[待.length - 1];
-    L.forEach(function (x, i) {
-      if (x.だれ !== 'けんじ' || !出した[x.id]) return; var 様 = null;
-      if (x.読 || (i < 末 && !待ちの[x.id])) 様 = { 種: '読', 字: '読んだ' };
-      else if (待ちの[x.id] && 中) 様 = { 種: '送', 字: '送信中' };
-      else if (待ちの[x.id] && x.id === 後.id && (わけ || 古)) { 不 = true; 様 = { 種: '', 字: '', 下: { 種: '不', 字: '届いてないよ' + (わけ ? '（' + わけ.replace(/^返事が来なかったよ（([\s\S]*)）$/, '$1').replace('口につながらない', 'つながらなかった') + '）' : ''), 押す字: 'もう一度送る', 押す: 話しかける } }; }
-      出した[x.id].届き(様);
-    });
-    return 不;
-  }
-  // 返事を待つ間は 既読 だけ（ケンジの決め: 返事が来るまで子の顔は出さない）。だめだった時・返事のないまま閉じた時は「もう一度」
-  function 様子を描く() {
-    var 待 = 返事待ちの行().新, 近い = 近いか(), 不 = 届きを描く(待); if (近い) 列.scrollTop = 列.scrollHeight;
-    var 調 = 列.querySelector('.zd-調べ中'); if (調べ中) { if (!調) 調 = 作る('div', 'zd-調べ中', 列, '🔎 ヒナタが調べてるよ…'); else 列.appendChild(調); if (近い) 列.scrollTop = 列.scrollHeight; } else if (調) 調.remove();
-    様.textContent = ''; var 古い待ち = !中 && 待.length && Date.now() - (待[待.length - 1].時 || 0) > 60000;
-    様.hidden = 不 || !(わけ || 古い待ち); if (様.hidden) return;
-    作る('span', '', 様, わけ || 'まだ返事をもらっていないよ');
-    if (!中 && 待.length) { var b = 作る('button', 'zd-もう一度', 様, '🔁 もう一度'); b.type = 'button'; b.onclick = 話しかける; }
-    else if (わけ) { var c = 作る('button', 'zd-もう一度', 様, '✕'); c.type = 'button'; c.setAttribute('aria-label', '閉じる'); c.onclick = function () { わけ = ''; 様子を描く(); }; }
-  }
 
-  // ---------- 既読と未読（端末をまたいで同じ。変わった時だけ15秒まとめて書く）
-  var 既読 = +道具.しまう.そろえて読む('既読', 0) || 0, 既読の針 = 0, 既読の変え = false;
-  function 見えている() { return 開いた && 面.isConnected && 列.clientHeight > 0 && !document.hidden && document.documentElement.hasAttribute('data-話す') && 道具.画面.今() === 'チャット'; }
-  function 既読をしまう(今すぐ) { if (!既読の変え) return; clearTimeout(既読の針); var f = function () { 既読の変え = false; 道具.しまう.そろえて書く('既読', 既読); }; if (今すぐ) f(); else 既読の針 = setTimeout(f, 15000); }
-  function 読んだ() { if (!見えている() || !近いか()) return; var L = 行々().filter(function (x) { return !隠し[x.写し]; }), t = L.length ? L[L.length - 1].時 || 0 : 0; if (t > 既読) { 既読 = t; 既読の変え = true; 既読をしまう(false); 知らせる(); } }
-  道具.しまう.そろったら(function (鍵々) { if (鍵々.indexOf('既読') < 0) return; var g = +道具.しまう.そろえて読む('既読', 0) || 0; if (g > 既読) { 既読 = g; 知らせる(); } });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) 既読をしまう(true); else 読んだ(); });
-  window.addEventListener('pagehide', function () { 既読をしまう(true); });
-  if (typeof ResizeObserver === 'function') new ResizeObserver(function () { 最新ボを描く(); 読んだ(); }).observe(列);
-  function 未読() { return 行々().filter(function (x) { return x.だれ !== 'けんじ' && (x.時 || 0) > 既読 && !隠し[x.写し]; }).length; }
   function 知らせる() { 聞き手.forEach(function (f) { try { f(); } catch (e) { } }); }
   道具.掲示板.聞く(道具.合図.話が増えた, function (d) {
     var 自分の = d && (d.まとめて ? (d.部屋たち || []).indexOf(部屋) >= 0 : d.行 && d.行.部屋 === 部屋); if (!自分の) return;
@@ -301,10 +245,10 @@
 
   道具.雑談.預ける(Object.freeze({
     面: function () { return 面; },
-    様子: function () { var L = 行々().filter(function (x) { return !隠し[x.写し]; }), 末 = L[L.length - 1]; return { 時: 末 ? 末.時 || 0 : 0, だれ: 末 ? 見せ名(末.だれ) : '', 文: 末 ? 末.文 : '', 未読: 未読() }; },
+    様子: function () { var L = 見せる行(), 末 = L[L.length - 1]; return { 時: 末 ? 末.時 || 0 : 0, だれ: 末 ? 見せ名(末.だれ) : '', 文: 末 ? 末.文 : '', 未読: 話.未読(部屋) }; },
     // o = { 戻る(), 円卓へ(文), 目当て(行の id) }
     見せる: function (o) { o = o || {}; 借り手 = o; 開いた = true; 顔を描く(); 描く(true, o.目当て); },
-    しまう: function () { if (開いた) 続.覚える(); 開いた = false; 列.textContent = ''; 出した = {}; 既読をしまう(true); },
+    しまう: function () { 話.しまう(function () { 開いた = false; }); },
     変わったら: function (f) { if (typeof f === 'function') 聞き手.push(f); }
   }));
 });

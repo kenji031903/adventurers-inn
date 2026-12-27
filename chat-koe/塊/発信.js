@@ -1,7 +1,7 @@
 // 発信（版2: X だけ・毎日1本・1週間分をまとめてOK・束は発信の箱から自分で取りこむ）2026-12-23 セツナ（けんじ「自動で文章を作る仕組み」「タイマー形式にもしておいてほしい」）: 下書きがたまり、見て「出す」を押すと、決めた曜日と時間に X とインスタへ1本ずつ出る。
 //  ・ここは入口だけ（起動を重くしない）。画面の中身 塊/発信_中.js は、窓を初めて開いた時に読む
 //  ・作る・ためる・出すのは、門の /_hasshin（yado-hasshin.js）の1か所だけ
-土台.塊を登録({ 名前: '発信', 版: 'v7', 道具: ['席', '画面', '口', '部品', '小窓', 'しまう', '知らせ', '裏口', '掲示板'], 席: 'ページ', 聞く: ['文書の返事'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '発信', 版: 'v8', 道具: ['席', '画面', '口', '部品', '小窓', 'しまう', '知らせ', '裏口', '掲示板'], 席: 'ページ', 聞く: ['文書の返事'], 出す: [] }, function (道具) {
   var 面 = null, 読み中 = false;
   // 窓の中は2枚: 一覧（今週の分・並び…）と、1本の編集（塊/作業場_中.js を差しこむ）。‹・右へ払う は いつも 編集 → 一覧 の1つ前（12-25 けんじ「発信の中身の編集を作業場でやるんじゃなくて、中身はいっそう 発信の中で完結させよう」）
   var 編 = null, 編中 = false, 見えている = false, 覚 = 道具.しまう;
@@ -19,10 +19,7 @@
     if (面) return 面.見えた();
     if (読み中) return; 読み中 = true;
     中.textContent = ''; 道具.部品.空(中, '下書きを出しているよ…');
-    var s = document.createElement('script'); s.async = true; s.src = 宿の住所('塊/発信_中.js');
-    s.onload = function () { 読み中 = false; if (typeof window.発信の中 !== 'function') return だめ(); 中.textContent = ''; 面 = window.発信の中(道具, 中, { 直す: 直す }); 面.見えた(); var 前 = 覚.読む('直している', null); if (!編中 && 前 && 前.id && Date.now() - 前.時 < 12 * 36e5) 直す(前.id); /* 直している途中で閉じた時は、その続きから */ };
-    s.onerror = function () { 読み中 = false; だめ(); };
-    document.head.appendChild(s);
+    後読み係.読む('塊/発信_中.js', '発信の中').then(function () { 読み中 = false; 中.textContent = ''; 面 = window.発信の中(道具, 中, { 直す: 直す }); 面.見えた(); var 前 = 覚.読む('直している', null); if (!編中 && 前 && 前.id && Date.now() - 前.時 < 12 * 36e5) 直す(前.id); /* 直している途中で閉じた時は、その続きから */ }, function () { 読み中 = false; だめ(); });
   }
   function だめ() { 中.textContent = ''; 道具.部品.空(中, '読みこめなかったよ'); 道具.部品.ボタン(中, { 字: 'もう一度', 絵: '🔄', 押す: 開いた }); }
   // ---------- 直す画面（塊/作業場の漫画.js）へ渡す、中身の出し入れ
@@ -42,15 +39,14 @@
     // 直したら 📣 の同じ場所の文と絵が替わり、OK の印は外れる。漫画が変わっていなければ 絵は送り直さない
     付いた絵: function (id) { var 印々 = ((元々[+id] || {}).絵 || []).map(function (q) { return q.印; }); return 呼ぶ({ 絵を見る: +id }).then(function (r) { var o = {}; (r.絵 || []).forEach(function (e, i) { if (印々[i]) o[印々[i]] = e; }); return o; }); },
     しまう: function (id, 編, 頼み, 写を読む) { var o = JSON.parse(編.見る()), 元 = 元々[id] || {}, 写形 = o.写 && o.写.length ? Object.assign({ 写: o.写.map(function (w) { return { 印: w.印 }; }) }, o.場面 && o.漫位 > 0 ? { 漫位: Math.min(o.漫位, o.写.length) } : {}) : {}, 写変 = JSON.stringify(写形) !== (元.写 || '{}'), 変 = o.場面 && (JSON.stringify(o.場面) !== 元.場面 || 写変 && !元.漫絵), 外 = !o.場面 && !!元.場面 && 元.場面 !== 'null'; /* 外 = 付いていた漫画を外した */ var 有 = {}; (元.絵 || []).forEach(function (q) { 有[q.印] = 1; }); return Promise.all([変 ? 編.絵にする() : null].concat(写変 ? (o.写 || []).map(function (w) { return 有[w.印] ? { 印: w.印 } : 写を読む(w.印).then(function (e) { if (!e) throw { わけ: '足した画像が この端末に見つからないよ。もう一度 選んでね' }; return { 印: w.印, e: e }; }); }) : [])).then(function (a) { var 絵 = a[0]; return 呼ぶ({ 直す: { id: +id, 写: 写変 ? a.slice(1) : undefined, 漫位: 写変 ? 写形.漫位 || 0 : undefined, 中: 元.絵 && !変 && !外 ? { 文: o.文, 絵: 元.絵 } : { 文: o.文 }, 場面: 変 ? o.場面 : undefined, 外: 外 || undefined, 絵: 絵 || undefined, 頼: 頼み || [] } }); }).then(function (r) { 元々[id] = 元に(r); if (変) 元々[id].場面 = JSON.stringify(o.場面); if (面) 面.見えた(); return r; }); },
-    編: function (台, 外) { return Promise.all([window.四コマを用意(), window.漫画の編集 ? null : new Promise(function (ok, ng) { var e = document.createElement('script'); e.src = 宿の住所('塊/漫画の編集.js'); e.onload = ok; e.onerror = function () { ng(new Error('漫画の編集が読めない')); }; document.head.appendChild(e); })]).then(function () { return window.漫画の編集(台, 外); }); }
+    編: function (台, 外) { return Promise.all([window.四コマを用意(), 後読み係.読む('塊/漫画の編集.js', '漫画の編集')]).then(function () { return window.漫画の編集(台, 外); }); }
   };
 });
 
 // 漫画を描く部品（塊/四コマ.js と その仲間）と字体の読みこみ。📣 発信 と 漫画の編集 が同じ所を使う。足す字 = これから描く字（字体を その分だけ取りに行く）
 window.四コマを用意 = (function () {
   var 部 = null, 読んだ字 = {}, 決まり字 = '冒険者の宿で本当にあった小さな話からうちのAIたちの、ゆるい作り話です書いているのは宿みんなの掲示板レス宿の子旅の人うちの人間不在と8（）一言から書いたゆるい話書きこみ＞0123456789:・　？♪zz愛莉奈央ミストヒナタセツナゴウロジスイ宿と旅のうちの人間みんな（569）';
-  function 足す(道) { return new Promise(function (ok, ng) { var e = document.createElement('script'); e.async = true; e.src = 宿の住所('塊/' + 道); e.onload = ok; e.onerror = function () { ng(new Error('四コマの部品が読めない')); }; document.head.appendChild(e); }); }
-  function 部品() { return 部 || (部 = [['お外様の形'], ['漫画の顔'], ['正装の顔'], ['宿の背景'], ['うちの人間'], ['構図'], ['よこ漫画'], ['四コマの絵', '四コマ'], ['場面の形']].reduce(function (p, x) { return p.then(function () { return window[x[0]] ? null : 足す((x[1] || x[0]) + '.js'); }); }, Promise.resolve()).then(null, function (e) { 部 = null; throw e; })); }
+  function 部品() { return 部 || (部 = [['お外様の形'], ['漫画の顔'], ['正装の顔'], ['宿の背景'], ['うちの人間'], ['構図'], ['よこ漫画'], ['四コマの絵', '四コマ'], ['場面の形']].reduce(function (p, x) { return p.then(function () { return 後読み係.読む('塊/' + (x[1] || x[0]) + '.js', x[0]); }); }, Promise.resolve()).then(null, function (e) { 部 = null; throw e; })); }
   function 字体(全) {
     var よ = /"組":"よこ"/.test(全 || '') ? 'よ' : '', 新 = Array.from(決まり字 + (全 || '')).filter(function (c) { return !読んだ字[よ + c]; }).join(''); if (!新) return Promise.resolve(); // よ = 横書きの4コマは 字体が別（BIZ UDGothic）
     return new Promise(function (ok) { var l = document.getElementById('hs-丸'); if (l) return ok(); l = document.createElement('link'); l.id = 'hs-丸'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&family=BIZ+UDGothic:wght@400;700&display=swap'; l.onload = l.onerror = ok; document.head.appendChild(l); setTimeout(ok, 5000); }).then(function () {

@@ -27,7 +27,7 @@ function 絵を読む(道, 仮) {
 (async () => {
   if (!紙の道 || !出す) 終(['使い方: node hasshin-no-dougu/束を作る.js 紙.json --出す <フォルダ> [--このまま]']); if (!fs.existsSync(出す) || !fs.statSync(出す).isDirectory()) 終(['出すフォルダが無い: ' + 出す]);
   let 紙; try { 紙 = JSON.parse(fs.readFileSync(紙の道, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { 終(['紙が読めない: ' + e.message]); } if (紙 && Array.isArray(紙.下書き)) 紙 = 紙.下書き; if (!Array.isArray(紙) || !紙.length || 紙.length > 60) 終(['紙は 1〜60本の並び（[ … ]）で書く']);
-  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'taba-')), だめ = [], 気々 = [], 本 = []; fs.copyFileSync(path.join(__dirname, '..', 'yado-hasshin.js'), path.join(仮, 'h.mjs')); const m = await import(pathToFileURL(path.join(仮, 'h.mjs'))), よこ = require('../chat-koe/塊/よこ漫画.js'), 形 = require('../chat-koe/塊/場面の形.js'), 描 = require('../chat-koe/塊/四コマ.js');
+  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'taba-')), だめ = [], 気々 = [], 本 = []; fs.copyFileSync(path.join(__dirname, '..', 'yado-hasshin.js'), path.join(仮, 'h.mjs')); fs.copyFileSync(path.join(__dirname, '..', 'yado-soto.js'), path.join(仮, 'yado-soto.js')); const m = await import(pathToFileURL(path.join(仮, 'h.mjs'))), よこ = require('../chat-koe/塊/よこ漫画.js'), 形 = require('../chat-koe/塊/場面の形.js'), 描 = require('../chat-koe/塊/四コマ.js');
   // 簡単な書き方（せりふ）を、人と吹き出しの場所まで決めた場面にする
   const 場面に = b => { if (!b) return null; const 簡 = (b.コマ || []).some(k => k && Array.isArray(k.せりふ)), o = 簡 ? よこ.起こす(Object.assign({ 作り話: true }, b)) : b, わけ = 形.見る(o); if (わけ.length) throw new Error('場面: ' + わけ.join('・')); if (!m.場面を整える(o)) throw new Error('場面の形が読めない'); return o; };
   紙.forEach((x, i) => {

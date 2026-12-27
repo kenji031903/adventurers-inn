@@ -7,6 +7,7 @@
 // ・文を作るのは 今ある無料の枠だけ（Gemini → だめなら Groq）。宿の話から拾った題材は Gemini に渡さず Groq だけで書く（Gemini の無料の枠は学習に使われるため）
 // ・倉は別の部屋（'発信の倉'）。何も起きない時計の回は 1行も書かない
 // ・このファイルは公開の倉庫に入ることがある。けんじの狙い・題材・下書き・アカウントの名前は ここに書かず、倉（画面の「束を貼る」）に入れる
+import { 外の係に } from './yado-soto.js';
 
 export const 先々 = ['X', 'IG'];
 const 分 = 60e3, 時 = 3600e3, 日 = 864e5, 日本 = 9 * 時;
@@ -347,18 +348,9 @@ export async function 渡す(env, 品, 絵々, 口, 上) {
 async function 出たか(env, bid) { const d = await 聞く(env, 'query($i: PostInput!) { post(input: $i) { id status sentAt externalLink error { message } } }', { i: { id: bid } }); return d.post || null; }
 
 // ---------- 文を作る
-const 型Gemini = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'], 型Groq = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+const 型Groq = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 function JSONを読む(t) { try { return JSON.parse(t); } catch (e) { } const m = /\{[\s\S]*\}/.exec(String(t || '')); if (m) try { return JSON.parse(m[0]); } catch (e) { } return null; }
-async function Geminiに(env, 頭, 文) {
-  if (!env.GEMINI_KEY) return null;
-  for (const 型 of 型Gemini) {
-    let r; try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + 型 + ':generateContent', { method: 'POST', signal: AbortSignal.timeout(40000), headers: { 'content-type': 'application/json', 'x-goog-api-key': String(env.GEMINI_KEY).trim() }, body: JSON.stringify({ systemInstruction: { parts: [{ text: 頭 }] }, contents: [{ role: 'user', parts: [{ text: 文 }] }], generationConfig: { temperature: 0.9, maxOutputTokens: 4000, responseMimeType: 'application/json' } }) }); } catch (e) { continue; }
-    if (!r.ok) { if (r.status === 401 || r.status === 403) return null; continue; }
-    let j = null; try { j = await r.json(); } catch (e) { } const c = j && j.candidates && j.candidates[0], t = c && c.content && c.content.parts ? c.content.parts.filter(x => x && !x.thought && typeof x.text === 'string').map(x => x.text).join('') : '';
-    const o = JSONを読む(t); if (o) return o;
-  }
-  return null;
-}
+const Geminiに = async (env, 頭, 文) => (await 外の係に(env.GEMINI_KEY, { 頭, 文, 温: 0.9, 待つ: 40000, JSONで: true })).値 || null;
 async function Groqに(env, 頭, 文, 温) {
   if (!env.GROQ_KEY) return null;
   for (const 型 of 型Groq) {

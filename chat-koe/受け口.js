@@ -444,10 +444,7 @@
       if (始まった || 読み中 || !後で読む[名]) return;
       読み中 = true;
       if (頁 && 頁.開き) 頁.根.innerHTML = '<p style="margin:16px;font:15px sans-serif;color:#7a6450">読みこみ中…</p>';
-      var s = document.createElement('script'); s.async = true;
-      s.src = 宿の住所(後で読む[名][1]);
-      s.onerror = function () { 読み中 = false; 待ち合図 = []; if (頁) 頁.根.innerHTML = '<p style="margin:16px;font:15px sans-serif;color:#a33">読みこめなかったよ。窓を閉じて、もう一度開いてね</p>'; };
-      document.head.appendChild(s);
+      後読み係.読む(後で読む[名][1]).catch(function () { 読み中 = false; 待ち合図 = []; if (頁) 頁.根.innerHTML = '<p style="margin:16px;font:15px sans-serif;color:#a33">読みこめなかったよ。窓を閉じて、もう一度開いてね</p>'; });
     }
     function 古い頁を閉じる(窓も) {
       var h = 今の頁; if (!h) return;

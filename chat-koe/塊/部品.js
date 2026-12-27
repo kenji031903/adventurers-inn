@@ -20,7 +20,7 @@
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v28', 道具: ['画面', '部品', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v29', 道具: ['画面', '部品', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -523,7 +523,7 @@
   // さがす欄に触れた時に呼ぶ。そろった() は、芯が あとから届いた時だけ呼ばれる（もう打ってあれば描き直す）
   function さがす用意(そろった) {
     if (window.さがす芯) return;
-    if (!芯待ち) 芯待ち = new Promise(function (ok) { var s = document.createElement('script'); s.async = true; s.src = 宿の住所('塊/さがす芯.js'); s.onload = function () { ok(!!window.さがす芯); }; s.onerror = function () { s.remove(); 芯待ち = null; ok(false); }; document.head.appendChild(s); });
+    if (!芯待ち) 芯待ち = 後読み係.読む('塊/さがす芯.js', 'さがす芯').then(function () { return true; }, function () { 芯待ち = null; return false; });
     芯待ち.then(function (可) { if (可 && そろった) そろった(); });
   }
   // 列（新しい順で渡す）から q に合う物 → [{ x, 段, 所 }]。段 5 = 打った字のまま、3 から下 = 言いかえや 離れた言葉で合う「近い」物

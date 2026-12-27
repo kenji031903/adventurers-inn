@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { pathToFileURL } = require('url'), { DatabaseSync } = require('node:sqlite'), 根 = path.resolve(__dirname, '..', '..');
 let 落ち = 0; const 見る = (n, ok, x) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + n + (ok ? '' : ' ← ' + JSON.stringify(x === undefined ? null : x).slice(0, 900))); };
 (async () => {
-  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'th-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); for (const n of ['yado-kabu.js', 'yado-shirabe.js', 'yado-yosoita.js', 'yado-beikabu.js', 'yado-tehon.js']) fs.copyFileSync(path.join(根, n), path.join(仮, n));
+  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'th-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); for (const n of ['yado-kabu.js', 'yado-shirabe.js', 'yado-yosoita.js', 'yado-soto.js', 'yado-beikabu.js', 'yado-tehon.js']) fs.copyFileSync(path.join(根, n), path.join(仮, n));
   const m = await import(pathToFileURL(path.join(仮, 'yado-tehon.js'))), k = await import(pathToFileURL(path.join(仮, 'yado-kabu.js')));
   const db = new DatabaseSync(':memory:'), sql = { exec(q, ...a) { const st = db.prepare(q); let 列 = []; if (/^\s*SELECT/i.test(q)) 列 = st.all(...a); else st.run(...a); return { toArray: () => 列 }; } }, 覚え = {};
   const 倉 = { kabu: async d => JSON.parse(JSON.stringify(k.株の帳(sql, JSON.parse(JSON.stringify(d)), 覚え))) };
