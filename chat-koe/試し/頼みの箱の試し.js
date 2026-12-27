@@ -10,15 +10,17 @@ async function 包む(公, 物) { // 骨組みの置き場の 頼み口（ひな
 }
 (async () => {
   const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 't-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); ['yado-tanomi.js', 'yado-yosoita.js'].forEach(f => fs.copyFileSync(path.join(根, f), path.join(仮, f))); const m = await import(path.join(仮, 'yado-tanomi.js'));
-  let 先 = '', 箱 = [], 呼 = [], 渡 = [], 返 = [], 置 = [], 置けない = false, 時 = Date.parse('2026-12-28T10:00:00+09:00'), 棚 = {}; const 印 = n => String(n).repeat(40).slice(0, 40), R = (t, s = 200) => new Response(t, { status: s });
+  let 非公開 = false, 渡す鍵 = '', 鍵々 = [], 先 = '', 箱 = [], 呼 = [], 渡 = [], 返 = [], 置 = [], 置けない = false, 時 = Date.parse('2026-12-28T10:00:00+09:00'), 棚 = {}; const 印 = n => String(n).repeat(40).slice(0, 40), R = (t, s = 200) => new Response(t, { status: s });
   const G = o => R(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof o === 'string' ? o : JSON.stringify(o) }] } }] }));
   globalThis.fetch = async (u, o) => { u = String(u); 呼.push(u);
+    if (非公開 && /github\.com\/|raw\.githubusercontent/.test(u) && !/api\.github/.test(u)) return R('', /raw/.test(u) ? 404 : 401);
+    if (/api\.github\.com/.test(u)) { 鍵々.push(o.headers.authorization); if (o.headers.authorization !== 'Bearer ためしの鍵') return R('{}', 404); if (/matching-refs\/heads\/tanomi$/.test(u)) return R(JSON.stringify(先 ? [{ ref: 'refs/heads/tanomi', object: { sha: 先 } }, { ref: 'refs/heads/tanomi2', object: { sha: 印('7') } }] : [])); if (u.endsWith('/contents/hako.json?ref=' + 先)) return R(JSON.stringify(箱)); return R('{}', 404); }
     if (/info\/refs/.test(u)) return R('001e# service=git-upload-pack\n0000' + '003f' + 印('9') + ' refs/heads/main\n' + (先 ? '003f' + 先 + ' refs/heads/tanomi\n' : '') + '0000');
     if (/raw\.githubusercontent/.test(u)) return u.includes(先) ? R(JSON.stringify(箱)) : R('', 404);
     if (/generativelanguage/.test(u)) { const j = JSON.parse(o.body); 渡.push(j.systemInstruction.parts[0].text + '\n' + j.contents[0].parts[0].text); const f = 返.length > 1 ? 返.shift() : 返[0]; return typeof f === 'function' ? f() : R('x', f); }
     throw new Error('知らない外: ' + u); };
-  const env = { GEMINI_KEY: 'g', 待たない: 1 }, 倉 = { 読む: async k => 棚[k] === undefined ? undefined : JSON.parse(JSON.stringify(棚[k])), 書く: async (k, v) => { 棚[k] = JSON.parse(JSON.stringify(v)); }, 消す: async k => { delete 棚[k]; } };
-  let 倉へ = 0, パ = null; const 回す = () => m.頼みの時計(s => { 倉へ++; return m.箱を見る(env, 倉, async (名, 物) => { if (置けない) throw new Error('置けない'); if (!/^[A-Za-z0-9]{8,40}$/.test(名)) throw new Error('名'); 置.push([名, 物]); }, s, () => 時, パ); });
+  const env = { GEMINI_KEY: 'g', 待たない: 1 }, 倉 = { 読む: async k => 棚[k] === undefined ? undefined : JSON.parse(JSON.stringify(棚[k])), 書く: async (k, v) => { 棚[k] = JSON.parse(JSON.stringify(v)); }, 消す: async k => { delete 棚[k]; }, 置き場の鍵: async () => 渡す鍵 };
+  let 倉へ = 0, パ = null; const 回す = () => m.頼みの時計(s => { 倉へ++; return m.箱を見る(env, 倉, async (名, 物) => { if (置けない) throw new Error('置けない'); if (!/^[A-Za-z0-9]{8,40}$/.test(名)) throw new Error('名'); 置.push([名, 物]); }, s, () => 時, パ); }, async () => 渡す鍵);
   const 入れる = async (名, 物, 公) => { 箱.push({ 名, 時, 荷: await 包む(公 || 棚.鍵.公, 物) }); 先 = 印(箱.length % 9) ; };
   await 回す(); const 公 = 棚.鍵 && 棚.鍵.公; 見る('はじめの回に 鍵を作って、公だけをドライブへ知らせる', 置.length === 1 && 置[0][1].公 === 公 && !/"d"/.test(JSON.stringify(置)) && 棚.鍵.私.d, 置);
   呼 = []; 倉へ = 0; await 回す(); await 回す(); 見る('枝が変わらない間は 印を見るだけ（倉も外の係も起こさない）', 倉へ === 0 && 呼.length === 2 && 呼.every(u => /info\/refs/.test(u)), [倉へ, 呼]);
@@ -43,6 +45,13 @@ async function 包む(公, 物) { // 骨組みの置き場の 頼み口（ひな
   置 = []; 棚.帳.途中.hinatatest0008 = { 時: 時 - 900e3, 回: 2 }; await 入れる('hinatatest0008', { 何を: '落ちた', 材料: '', 返す形: '1行' }); await 回す(); 見る('途中で倉が落ちた頼みも「だめ」と返る', 置.length === 1 && /途中で止まった/.test(置[0][1].わけ), 置);
   置 = []; 棚.帳.数['2026-12-28'] = 60; await 入れる('hinatatest0009', { 何を: '多い', 材料: '', 返す形: '1行' }); const d = 渡.length; await 回す(); 見る('1日の回数を使い切ったら 頼まずに わけを返す', 置.length === 1 && /使い切った/.test(置[0][1].わけ) && 渡.length === d, 置);
   置 = []; 箱.push({ 名: '../x', 時, 荷: {} }, { 名: 'hinatatest0010', 時: 時 - 3 * 864e5, 荷: {} }); 先 = 印('8'); await 回す(); 見る('名のおかしい物・古い物は さわらない', !置.length, 置);
+  { // 置き場が非公開になった時（12-27）: 鍵があれば同じように届く。無ければ 何も起こさず、公開に戻れば 自分で戻る
+    m.覚えを消す(); delete 棚.帳.数['2026-12-28']; 置 = []; 返 = [() => G({ 答え: '非公開でも' })]; 非公開 = true; 渡す鍵 = 'ためしの鍵'; await 入れる('hinatatest0090', { 何を: '書く', 材料: '', 返す形: '1行' }); await 回す(); 見る('非公開でも、鍵で読めれば 頼みが届いて答えが返る', 置.length === 1 && 置[0][1].答え === '非公開でも', 置);
+    呼 = []; 倉へ = 0; await 回す(); 見る('非公開で枝が変わらない間は、印を1回見るだけ', 倉へ === 0 && 呼.length === 1 && /matching-refs/.test(呼[0]), 呼);
+    見る('鍵は 答えにも倉にも 残らない', !/ためしの鍵/.test(JSON.stringify([置, 棚])));
+    置 = []; 渡す鍵 = ''; await 入れる('hinatatest0091', { 何を: '書く', 材料: '', 返す形: '1行' }); const e1 = await 回す().then(() => '', e => String(e)); 見る('鍵が無ければ 何も置かず、わけの分かる形で止まる', !置.length && /鍵が無い/.test(e1), e1);
+    渡す鍵 = 'よその鍵'; const e2 = await 回す().then(() => '', e => String(e)); 見る('この置き場に入れない鍵でも 止まるだけ', !置.length && /404/.test(e2), e2);
+    非公開 = false; m.覚えを消す(); await 回す(); 見る('公開に戻れば、待っていた頼みも 鍵なしで届く', 置.length === 1 && 置[0][0] === 'hinatatest0091', 置); 渡す鍵 = ''; }
   { // 起きているパソコンの道へ先に頼む。だめなら 無料の口へ
     const 来 = []; let 返す = async () => ({ 字: '```json\n{"答え":"パソコンから"}\n```', モデル: 'gemini-x' }); パ = async (名, 文, ms) => { 来.push([名, 文, ms]); return 返す(); }; delete 棚.帳.数['2026-12-28'];
     const 頼 = async 名 => { 置 = []; await 入れる(名, { 何を: '書く', 材料: 'ざい', 返す形: '1行' }); await 回す(); return 置[0] && 置[0][1]; };

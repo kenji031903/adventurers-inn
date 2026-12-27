@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 宿を直して出す道具（12-27 セツナ）。だれが直しても、同じ順・同じ確かめで出す。決まりは CLAUDE.md
 //   node dasu.js 始め "何を直すか" [--頼み 鍵]   最新を取る・相手がこの間に出した直し・今だれが何をしているかを見る・自分の「今ここ」を置く
-//   node dasu.js 出す "何がどう変わったか" [--知らせ "相手が知るべき事"]… [--試し 名,名] [--版なし|--版あり] [--見ない]
+//   node dasu.js 出す "何がどう変わったか" [--知らせ "相手が知るべき事"]… [--試し 名,名] [--版なし|--版あり] [--見ない] [--開くか無し]
 //                                                 最新を取り直す → 版と帳面を合わせる → 確かめ → main へ → 組み立てが通るまで見る → 「今ここ」を下げる
 //   node dasu.js 進み [--日 3] [--数 40] [--誰 セツナ]   だれが・いつ・どの版で・何を（置き場の記録そのものから出す。別の紙には書かない）
 //   node dasu.js 今                               今だれが何を直しているか
@@ -224,6 +224,22 @@ function 走らせる(名, 引) {
   if (r.status !== 0) { console.error(尾); return false; }
   言う('  ○ ' + 名 + ': ' + 尾.split('\n').pop()); 尾.split('\n').filter((s) => /^(?:⚠|🧩)/.test(s)).forEach((s) => 言う('    ' + s)); return true;
 }
+// 出す前に「宿が開くか」を この箱で見る（12-27）。見た版には commit に「開くか: 見た」と付き、GitHub の見張り（miharu.yml）は もう1回は見ない（非公開にすると GitHub の自動の作業は 月2,000分まで。前は出すたびに1分使っていた）
+//   → '見た' / '開かない' / わけ（見られなかった。GitHub の見張りが 今までどおり見る）
+const 開くかに効く = (道) => (/^chat-koe\//.test(道) && !/^chat-koe\/(見まわり|声|曲)\//.test(道) && !/\.md$/.test(道)) || /^yado-[^/]*\.js$/.test(道) || 道 === 'wrangler.jsonc'; // miharu.yml の paths と同じ
+function ブラウザの所() {
+  const 有 = (p) => { try { return !!p && fs.statSync(p).isFile(); } catch (e) { return false; } }, 窓 = ['ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA'].map((k) => process.env[k]).filter(Boolean);
+  return [process.env.CHROMIUM, '/tmp/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].concat(窓.map((d) => path.join(d, 'Google', 'Chrome', 'Application', 'chrome.exe')), 窓.map((d) => path.join(d, 'Microsoft', 'Edge', 'Application', 'msedge.exe'))).find(有) || '';
+}
+function 開くかを見る() {
+  const 覧 = ブラウザの所(), 部 = [process.env.NODE_PATH, '/opt/node22/lib/node_modules'].filter(Boolean).join(path.delimiter); if (!覧) return 'この箱にブラウザが無い';
+  for (let i = 0; i < 2; i++) {
+    const r = spawnSync(process.execPath, [path.join('chat-koe', '試し', '開くかの試し.js')], { cwd: 根, encoding: 'utf8', timeout: 180e3, maxBuffer: 64 * 1024 * 1024, env: Object.assign({}, process.env, { NODE_PATH: 部, CHROMIUM: 覧 }) }), 字 = String(r.stdout || '');
+    if (r.status === 0 || r.status === 3) { 言う('  ○ 宿が開くか: ' + 字.trim().split('\n').pop()); return '見た'; }
+    if (r.status !== 1) return 'ブラウザの試しが この箱では動かない'; if (i === 1) console.error(字.split('\n').filter((l) => /^❌/.test(l)).join('\n'));
+  }
+  return '開かない';
+}
 function 組み立てを見る(sha) { // Cloudflare の組み立て（Workers Builds）が通るまで見る。8分まで
   if (!置き場の名()) return '見ていない（置き場が GitHub でない）';
   let 見た = false;
@@ -264,7 +280,7 @@ if (手 === '始め') {
   言う('宿に出た直し（新しい順' + (日 ? '・この ' + 日 + ' 日' : '') + (誰 ? '・' + 誰 : '') + '）:'); if (列.length) 帳を出す(列.slice(0, 数), 160); else 言う('  （無い）');
   言う('\n今 直している人:'); 今を出す(true);
 } else if (手 === '出す') {
-  const 知らせ = 取みな('--知らせ').map((s) => 文を見る(s, 300, '知らせ')), 試し = 取('--試し').split(/[,、]/).map((s) => s.trim()).filter(Boolean), 版なし = 旗('--版なし'), 版あり = 旗('--版あり'), 見ない = 旗('--見ない'), 引かない = 取('--骨組み無し'), 頼み = 取('--頼み') || 決め読む('yado.tanomi'), 係 = 係の名(); 旗の大きい = 旗('--大きい物も');
+  const 知らせ = 取みな('--知らせ').map((s) => 文を見る(s, 300, '知らせ')), 試し = 取('--試し').split(/[,、]/).map((s) => s.trim()).filter(Boolean), 版なし = 旗('--版なし'), 版あり = 旗('--版あり'), 見ない = 旗('--見ない'), 開くか無し = 旗('--開くか無し'), 引かない = 取('--骨組み無し'), 頼み = 取('--頼み') || 決め読む('yado.tanomi'), 係 = 係の名(); 旗の大きい = 旗('--大きい物も');
   const 文 = 文を見る(av.join(' '), 400, '何がどう変わったか');
   for (const n of 試し) if (!fs.existsSync(path.join(宿, '試し', n + 'の試し.js'))) 止まる('試しが無い: chat-koe/試し/' + n + 'の試し.js');
   const 引かないわけ = 骨組みを見る('出す', 引かない, 文);
@@ -280,11 +296,14 @@ if (手 === '始め') {
     言う('確かめ:');
     if (!走らせる('出す前の確かめ', ['dasu-mae.js']) || !走らせる('構文', [path.join('chat-koe', '試し', '構文の試し.js')])) { 作る物を元へ('HEAD'); 止まる('確かめが落ちた。出していない（直しは手元に残っている）', 2); }
     for (const n of 試し) if (!走らせる(n, [path.join('chat-koe', '試し', n + 'の試し.js')])) { 作る物を元へ('HEAD'); 止まる('試し「' + n + '」が落ちた。出していない（直しは手元に残っている）', 2); }
+    const 開 = 開くか無し || !変.some((v) => 開くかに効く(v.道)) ? '' : 開くかを見る();
+    if (開 === '開かない') { 作る物を元へ('HEAD'); 止まる('この直しだと 宿が開かない（2回見た）。出していない（直しは手元に残っている）。試しの方がおかしいと分かっている時だけ --開くか無し', 2); }
+    if (開 && 開 !== '見た') 言う('  ・宿が開くかは 見ていない（' + 開 + '）。出したあと GitHub の見張りが見る');
     git(['add', '-A']);
     const だめ = 入れる物を見る(); if (だめ.length) { git(['reset', '-q']); 作る物を元へ('HEAD'); 止まる('置き場に入れない物が まざっている。出していない:\n  ' + だめ.join('\n  '), 2); }
     const 新 = 変.filter((v) => v.印 === '??').map((v) => v.道); if (新.length) 言う('・新しく入るファイル: ' + 新.slice(0, 12).join('、') + (新.length > 12 ? ' ほか' + (新.length - 12) : ''));
     const 題 = (版 ? '宿 ' + 版 + ': ' : '') + 文 + (!版 && !/版は変わらない/.test(文) ? '（画面の版は変わらない）' : '');
-    const 体 = 知らせ.map((s) => '相手へ: ' + s).concat(頼み ? ['頼み: ' + 頼み] : [], 引かないわけ ? ['骨組み: 引いていない（' + 引かないわけ + '）'] : [], ['係: ' + 係]).join('\n') + (process.env.DASU_SHOMEI ? '\n\n' + process.env.DASU_SHOMEI.trim() : '');
+    const 体 = 知らせ.map((s) => '相手へ: ' + s).concat(頼み ? ['頼み: ' + 頼み] : [], 開 === '見た' ? ['開くか: 見た'] : [], 引かないわけ ? ['骨組み: 引いていない（' + 引かないわけ + '）'] : [], ['係: ' + 係]).join('\n') + (process.env.DASU_SHOMEI ? '\n\n' + process.env.DASU_SHOMEI.trim() : '');
     git(['commit', '-q', '-m', 題 + '\n\n' + 体]); sha = 札('HEAD');
     let p = null; for (let i = 0; i < 3; i++) { p = git(['push', '-q', 'origin', 'HEAD:main'], { 許す: true }); if (p.可 || /rejected|fetch first|non-fast-forward/.test(p.困)) break; 寝る(4 * (i + 1)); }
     if (p.可) break;

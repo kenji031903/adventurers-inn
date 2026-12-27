@@ -3,7 +3,7 @@
 // ・載せるかは 公開の倉の '載せる'（道の名の並び。初めは空）。宿に新しい働きが増えても、作業場で「載せる」にするまで 外には出ない
 // ・宿の置き場が だれでも見られる間は 見本を足さない: 見本の中の字で検索すると、宿のコードと持ち主に着いてしまう。頁だけは いつもどおり出せる
 // ・外す にした働き・宿から消えた紙は、束からも消す（消すのは この2つの棚の中だけ）
-const 宿の置き場 = 'kenji031903/adventurers-inn', 棚々 = ['mihon/ie/', 'kinou/'], 表の道 = 'kinou/hyou.js', いつも = [表の道, 'kinou/kinou.js'], 空の紙 = '/**/\n';
+export const 宿の置き場 = 'kenji031903/adventurers-inn'; const 棚々 = ['mihon/ie/', 'kinou/'], 表の道 = 'kinou/hyou.js', いつも = [表の道, 'kinou/kinou.js'], 空の紙 = '/**/\n';
 const 字に = s => new TextEncoder().encode(s), 字の物 = k => /\.(?:js|css|html)$/.test(k);
 async function 印(u) { const h = 字に('blob ' + u.length + '\0'), a = new Uint8Array(h.length + u.length); a.set(h); a.set(u, h.length); return [...new Uint8Array(await crypto.subtle.digest('SHA-1', a))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 async function 棚から(env, 道) { // 門の中から 自分の静かなファイルを読む（index.html は 棚の名で）

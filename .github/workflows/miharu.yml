@@ -9,6 +9,8 @@ permissions: { contents: write }
 # 続けて出ても 前の見張りを止めない（止めると「Run cancelled」の知らせが けんじに行きうる。あとから来た版があれば 前の見張りは戻さずに終わる）
 jobs:
   miru:
+    # 出した係の箱で もう見た版は とばす（dasu.js 出す が「開くか: 見た」と書く。12-27。とばした仕事は 分を使わない）
+    if: "github.event_name != 'push' || !contains(github.event.head_commit.message, '開くか: 見た')"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

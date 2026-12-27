@@ -7,7 +7,7 @@
 // ・宿の働きの見本（mihon/ie/・kinou/）は yado-mihon.js が決める。載せると決めた物だけを、頁と同じ1つの commit に入れる
 //   POST { 見本:{ 様子:true } }｜{ 見本:{ 道, 入 } }（載せる・外す を替える。外には まだ出ない）｜ { つながり:true }（鍵が通るかと期限だけ。何も書かない。⚙ つながり の1行）｜ { 様子:true } ｜ { 鍵:'…' }（空で外す） ｜ { 見る:{ 頁:[{道,文}] } } ｜ { 入れる:{ 頁, 絵:[{道,b64}] } }
 import { 包む, ほどく } from './yado-hasshin.js';
-import { 見本の様子, 見本の荷, 載せるを替える } from './yado-mihon.js';
+import { 見本の様子, 見本の荷, 載せるを替える, 宿の置き場 } from './yado-mihon.js';
 const 決めの紙 = '見張り.json', 頁の上 = 6, 頁の字 = 900000, 絵の上 = 16, 絵の字 = 1400000;
 
 // ---------- 束にする（字だけの仕事。node でも動く）
@@ -57,8 +57,10 @@ async function 聞く(鍵, 道, 体, 方) {
 const 戻 = s => Uint8Array.from(atob(String(s).replace(/\s/g, '')), c => c.charCodeAt(0));
 const 字64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 async function 中の印(u) { const h = new TextEncoder().encode('blob ' + u.length + '\0'), a = new Uint8Array(h.length + u.length); a.set(h); a.set(u, h.length); return [...new Uint8Array(await crypto.subtle.digest('SHA-1', a))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+export async function 置き場の鍵(env, 倉) { const 覚 = await 倉.koukai({ する: '読む' }); return 覚.鍵 ? ほどく(env, 覚.鍵) : ''; } // 門の中だけで使う（頼みの箱を読む時）。返事や記録に出さない
 async function 置き場を見つける(鍵) { // 鍵で見える非公開の置き場は 1つだけのはず。広い鍵は受けとらない
-  const l = (await 聞く(鍵, '/user/repos?per_page=100&visibility=private')).filter(x => x.private); if (!l.length) throw new だめ('この鍵で見える 非公開の置き場が無いよ。Repository access で Only select repositories を選んで、置き場を1つ選んでね');
+  const l = (await 聞く(鍵, '/user/repos?per_page=100&visibility=private')).filter(x => x.private && x.full_name !== 宿の置き場); // 宿の置き場は 数えない（非公開にしたあと、頼みの箱を読むために 同じ鍵に足す。yado-tanomi.js）
+  if (!l.length) throw new だめ('この鍵で見える 非公開の置き場が無いよ。Repository access で Only select repositories を選んで、置き場を1つ選んでね');
   if (l.length > 1) throw new だめ('この鍵は 広すぎるよ（' + l.length + 'この置き場に入れる）。Only select repositories で、1つだけ選んでね'); return { 名: l[0].full_name, 枝: l[0].default_branch };
 }
 async function 棚を読む(鍵, 場) {
