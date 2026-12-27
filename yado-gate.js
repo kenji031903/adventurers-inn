@@ -621,7 +621,8 @@ export class YadoKura extends DurableObject {
       if (d.まだ) {
         if (d.ひなた === true) this.ひなたの時 = 今;
         const 頼 = d.ひなた === true ? [...(this.ひなたの並び || new Map())].filter(([, x]) => !x.渡).slice(0, 2).map(([id, x]) => { x.渡 = true; return { id, 文: x.文 }; }) : [];
-        return { ...(頼.length ? { ひなた: 頼 } : {}), 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }).filter(x => d.絵 || !(x.荷札 && Array.isArray(x.荷札.絵) && x.荷札.絵.length)), 時: 今 }; // 絵を読めない見張りには 絵つきの手紙を渡さない（画面が90秒で下げて 前の道で出し直す）
+        const 枠 = d.ひなたの枠; d.ひなたの枠 = null; if (枠 && +枠.時刻ms > 0) { d.枠受けた = +枠.時刻ms; this.tomo_oku('ひなたの枠', JSON.stringify(枠の形(枠)), +枠.時刻ms); this.種('手紙'); } // 12-28 外の係の枠の残り（測った時だけ付いてくる）。本館の口は知らない欄を落とすので、ここから入口をまたぐ値へ直に置く
+        return { ...(頼.length ? { ひなた: 頼 } : {}), ...(d.枠受けた ? { 枠受けた: d.枠受けた } : {}), 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }).filter(x => d.絵 || !(x.荷札 && Array.isArray(x.荷札.絵) && x.荷札.絵.length)), 時: 今 }; // 絵を読めない見張りには 絵つきの手紙を渡さない（画面が90秒で下げて 前の道で出し直す）
       }
       if (d.受けた) { if (!形(d.受けた)) return { 受けた: false }; const c = this.sql.exec("UPDATE tegami SET jo = '受けた' WHERE id = ? AND jo = 'まだ'", d.受けた); this.手紙が動いた(); return { 受けた: !!c.rowsWritten }; }
       if (d.返事) {
@@ -719,6 +720,8 @@ function 呼びを送る(env, ctx) {
 }
 // 日本の株の練習の注文を取り消す（前からある 株の見張り/取消 の道。時計だけが使う）
 async function 日本の注文を取り消す(env, 番号) { const h = await 日々の口で(env, '株の見張り', '取消', JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊: '株の見張り', すること: '取消', データ: { 番号 } })); const j = h ? JSON.parse(new TextDecoder().decode(h.中)) : null; return j && (j.帳 || j.できない) ? j : null; }
+// 見張りから来た 外の係の枠の残りを、決まった欄の数だけにする（12-28）
+function 枠の形(x) { const o = { 時刻ms: +x.時刻ms }; for (const k of ['五時間', '週']) { const y = x[k]; if (y && typeof y.残 === 'number' && isFinite(y.残)) o[k] = { 残: Math.max(0, Math.min(100, y.残)), 戻ms: +y.戻ms || 0 }; } if (x.読めない === true || (!o.五時間 && !o.週)) o.読めない = true; return o; }
 // アメリカの株のドルの値。日々の口（hibi-3 から）にだけある道。まだ無い間は null → 画面は「準備中」
 async function 外の値を聞く(env, 足し) { const h = await 日々の口で(env, '外の株', '値', JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊: '外の株', すること: '値', データ: Array.isArray(足し) && 足し.length ? { 足し: 足し.slice(0, 16) } : {} })); // 足し = けんじが画面から足した会社の記号（12-26。日々の口 hibi-12 から読む。前の口は だまって7社だけ返す）
   const j = h ? JSON.parse(new TextDecoder().decode(h.中)) : null; return j && !j.道がない ? j : null; }

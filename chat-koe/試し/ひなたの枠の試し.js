@@ -15,27 +15,28 @@ const 場面 = {
 (async () => {
   const b = await require('playwright').chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] });
   await Promise.all([['スマホ', 390, 800], ['小窓', 320, 560], ['パソコン', 1280, 800]].map(async ([名, w, h]) => {
-    const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', timezoneId: 'Asia/Tokyo', hasTouch: w < 700 }); let 渡す = null;
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', timezoneId: 'Asia/Tokyo', hasTouch: w < 700 }); let 渡す = null, 渡す枠 = null;
     await ctx.route(/.*/, async r => {
       const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort(); const 道 = decodeURIComponent(u.pathname);
       if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
-      if (道 === '/_kotae') return r.fulfill({ json: { 値: 渡す ? { 量: { 値: 渡す, 時: 渡す.時刻ms } } : {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
+      if (道 === '/_kotae') return r.fulfill({ json: { 値: 渡す ? Object.assign({ 量: { 値: 渡す, 時: 渡す.時刻ms } }, 渡す枠 ? { ひなたの枠: { 値: 渡す枠, 時: 渡す枠.時刻ms } } : {}) : {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
       let f = path.join(根, 道); if (道.endsWith('/')) f = path.join(f, 'index.html'); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const p = await ctx.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 300)));
     const 開く = async k => {
-      渡す = Object.assign({}, 場面[k], { 時刻ms: Date.now() }); await p.goto('https://yado.test/chat-koe/'); for (let i = 0; i < 100; i++) { await 待(200); if (await p.evaluate(() => !!(window.土台 && window.土台.様子().開いた)).catch(() => false)) break; }
+      渡す = Object.assign(JSON.parse(JSON.stringify(場面[k])), { 時刻ms: Date.now() }); 渡す枠 = (渡す.ヒナタ || {}).枠 || null; if (渡す枠) delete 渡す.ヒナタ.枠; // 本物と同じ: 量 には枠が付いてこない（本館の口が落とす）。枠は別の鍵で来る
+      await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (/チャット\/(量|ひなたの枠)$/.test(k)) localStorage.removeItem(k); }).catch(() => { }); await p.goto('https://yado.test/chat-koe/'); for (let i = 0; i < 100; i++) { await 待(200); if (await p.evaluate(() => !!(window.土台 && window.土台.様子().開いた)).catch(() => false)) break; }
       await p.evaluate(() => { const c = document.querySelector('.土台-話す'); if (c && c.hidden) document.querySelector('.土台-灯').click(); }); await 待(500);
       const 行 = p.locator('.ch-部屋の行[data-部屋="愛莉"]:visible').first(); if (await 行.count()) await 行.click();
-      for (let i = 0; i < 25; i++) { await 待(200); if (await p.evaluate(t => { const k = Object.keys(localStorage).find(x => /チャット\/量$/.test(x)); return !!k && localStorage.getItem(k).includes(String(t)); }, 渡す.時刻ms)) break; } await 待(200);
+      for (let i = 0; i < 25; i++) { await 待(200); if (await p.evaluate(([t, 要]) => { if (要 && !Object.keys(localStorage).some(x => /チャット\/ひなたの枠$/.test(x))) return false; const k = Object.keys(localStorage).find(x => /チャット\/量$/.test(x)); return !!k && localStorage.getItem(k).includes(String(t)); }, [渡す.時刻ms, !!渡す枠])) break; } await 待(200);
     };
     await 開く('ふつう');
     const 形 = () => p.evaluate(() => { const e = document.querySelector('.ch-量'), 箱 = [...e.querySelectorAll('.ch-量の枠>.ch-量の1つ')], r = e.getBoundingClientRect(); return { 古棒: (e.querySelectorAll(':scope>.ch-量の1つ i')[1] || { style: {} }).style.width, 字: e.innerText.replace(/\s+/g, ' '), 高: Math.round(r.height), 枠: 箱.map(x => ({ 字: x.innerText, 赤: x.hasAttribute('data-警告'), 棒: x.querySelector('i') ? x.querySelector('i').style.width : null })), 切れ: [...e.querySelectorAll('span')].filter(x => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline').map(x => x.textContent), 外: [...e.querySelectorAll('*')].some(x => x.getBoundingClientRect().right > r.right + 1) }; });
-    let y = await 形(); 見る(名 + ': 5時間と1週間の残り・戻る時刻・いつの数か', /^Max（全体） 60%/.test(y.字) && /ひなた/.test(y.字) && /^5時間 残り99% (\d+\/\d+ )?\d+:\d\dに戻る$/.test((y.枠[0] || {}).字) && /^1週間 残り87% \d+\/\d+ \d+:\d\dに戻る$/.test((y.枠[1] || {}).字) && /の数）・ひなた 3分前/.test(y.字) && !/0\.9M/.test(y.字), y);
+    let y = await 形(); 見る(名 + ': 5時間と1週間の残り・戻る時刻・いつの数か', /^Max（全体） 60%/.test(y.字) && /ひなた/.test(y.字) && /^5時間 残り99% (\d+\/\d+ )?\d+:\d\dに戻る$/.test((y.枠[0] || {}).字) && /^1週間 残り87% \d+\/\d+ \d+:\d\dに戻る$/.test((y.枠[1] || {}).字) && /の数）・ひなた [34]分前/.test(y.字) && !/0\.9M/.test(y.字), y);
     見る(名 + ': 棒は残りと同じ・字が切れない・はみ出さない（高さ ' + y.高 + '）', y.枠[0] && y.枠[0].棒 === '99%' && !y.枠[0].赤 && !y.切れ.length && !y.外, y);
     if (写し) { await p.screenshot({ path: path.join(写し, 名 + '_ふつう.png') }); const e = await p.$('.ch-量'); await e.screenshot({ path: path.join(写し, 名 + '_帯.png') }); }
-    for (const [k, 決] of [['少ない', z => /残り1%より少ない/.test(z.枠[0].字) && z.枠[0].赤 && !z.枠[1].赤], ['空', z => /^5時間 残り0% /.test(z.枠[0].字) && z.枠[0].赤 && z.枠[0].棒 === '0%' && z.枠[1].字 === '1週間 残り55%'], ['過ぎた', z => /^5時間 (\d+\/\d+ )?\d+:\d\dに戻った$/.test(z.枠[0].字) && z.枠[0].棒 === null && !/100%|12%/.test(z.枠[0].字) && /・ひなた 7時間前/.test(z.字)], ['読めない', z => /・ひなた 3分前 ひなた 枠の残りが読めない/.test(z.字) && !z.枠.length && !/ひなた.*%/.test(z.字)], ['前の形', z => /ひなた 7日 0\.9M/.test(z.字) && !z.枠.length && z.古棒 === '1%'], ['ひなた無し', z => !/ひなた/.test(z.字) && /Max/.test(z.字)]]) {
+    for (const [k, 決] of [['少ない', z => /残り1%より少ない/.test(z.枠[0].字) && z.枠[0].赤 && !z.枠[1].赤], ['空', z => /^5時間 残り0% /.test(z.枠[0].字) && z.枠[0].赤 && z.枠[0].棒 === '0%' && z.枠[1].字 === '1週間 残り55%'], ['過ぎた', z => /^5時間 (\d+\/\d+ )?\d+:\d\dに戻った$/.test(z.枠[0].字) && z.枠[0].棒 === null && !/100%|12%/.test(z.枠[0].字) && /・ひなた 7時間前/.test(z.字)], ['読めない', z => /・ひなた [34]分前 ひなた 枠の残りが読めない/.test(z.字) && !z.枠.length && !/ひなた.*%/.test(z.字)], ['前の形', z => /ひなた 7日 0\.9M/.test(z.字) && !z.枠.length && z.古棒 === '1%'], ['ひなた無し', z => !/ひなた/.test(z.字) && /Max/.test(z.字)]]) {
       await 開く(k); const z = await 形(); let ok = false; try { ok = 決(z); } catch (e) { } 見る(名 + ': ' + k, ok && !z.切れ.length && !z.外, z);
       if (写し) { const e = await p.$('.ch-量'); await e.screenshot({ path: path.join(写し, 名 + '_' + k + '.png') }); }
     }
