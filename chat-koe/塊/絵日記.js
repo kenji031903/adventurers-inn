@@ -32,7 +32,7 @@
 // 写真は 絵の倉（道具.絵.取る）に頼む: 1回目は宿から切れ切れに読み、2回目からは端末の中からすぐ出す。
 // 見本（🧪）のときは、しまう も 絵の倉 も別の棚（見本/）を使い、本物の写しとまぜない。
 // 絵日記は人に見せないもの。中身は鍵つきの宿の口からだけ読む（GitHub の中には何も置かない）。
-土台.塊を登録({ 名前: '絵日記', 版: 'v18', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', '荷物'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '絵日記', 版: 'v19', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', '荷物'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 曜 = ['日', '月', '火', '水', '木', '金', '土'];
   var 一枚の上 = 24 * 1048576;          // 写真1枚の上限（切れ切れに読むとき）
@@ -331,7 +331,7 @@
     if (下.length) { var 下箱 = 部.一覧(箱2); 下箱.classList.add('nk-下書き'); 下.slice(0, 10).forEach(function (日) { 部.行(下箱, { 絵: '✏️', 題: 日の題(日) + ' の下書き', 横: 'つづける', 押す: function () { 書く(日); } }); }); }
     // 🔍 さがした日
     if (探した) {
-      要('p', 'nk-小', 箱2, '🔍「' + 探した.言葉 + '」の日: ' + (探した.日々.length ? 探した.日々.length + ' 日' : '見つからなかったよ'));
+      要('p', 'nk-小', 箱2, '🔍「' + 探した.言葉 + '」の日: ' + (探した.近い ? '近い言葉で ' : '') + (探した.日々.length ? 探した.日々.length + ' 日' : '見つからなかったよ'));
       var 探 = 部.一覧(箱2); 探.setAttribute('data-nk', 'さがした');
       探した.日々.slice(0, 60).forEach(function (日) { 部.行(探, { 絵: '📔', 題: 日の題(日), 横: 添える題(行の(日)), 押す: function () { 日を開く(日); } }); });
       部.ボタン(箱2, { 字: 'さがすのをやめる', 絵: '✖', 形: '小', 押す: function () { 探した = null; 家の中を描く(); } });
@@ -1198,13 +1198,23 @@
 
   // ---- 🔍 さがす
   var 探した = null;
+  function 日記で引く(言) { return 呼ぶ(道.絵日記をさがす, { 言葉: 言 }, { ms: 60000 }).then(function (r) { return (Array.isArray(r.日々) ? r.日々 : []).filter(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d); }); }); }
+  // 版19（12-27）: 打った字のままで1日も無い時だけ、言葉に切って 言いかえも聞く（多くて6回）。言葉が2つ以上なら、全部がある日だけ
+  function 近い日を引く(言葉) {
+    var 組 = 部.さがす言葉(言葉).slice(0, 3), 各 = 組.length > 1 ? 2 : 4, 問 = 組.map(function (g) { return [g.元].concat(g.見る.filter(function (w) { return w !== g.元 && w.toLowerCase() !== g.元.toLowerCase(); })).slice(0, 各); });
+    if (!組.length || (組.length === 1 && 問[0].length < 2 && 問[0][0] === 言葉)) return Promise.resolve({ 日々: [] });
+    return Promise.all(問.map(function (列) { return Promise.all(列.filter(function (w) { return w !== 言葉; }).map(日記で引く)).then(function (a) { var 有 = {}; a.forEach(function (日々) { 日々.forEach(function (d) { 有[d] = 1; }); }); return 有; }); })).then(function (列) {
+      return { 近い: true, 日々: Object.keys(列[0]).filter(function (d) { return 列.every(function (有) { return 有[d]; }); }) };
+    });
+  }
   function さがす板() {
+    部.さがす用意();
     問う('🔍 さがす', '日記の中の言葉で さがすよ', [
       { 字: 'さがす', 絵: '🔍', 形: '送る', 押す: function (欄) {
         var 言葉 = String(欄.value || '').trim(); if (!言葉) return;
         if (場.注) 場.注.textContent = '🔍 さがしているよ…';
-        呼ぶ(道.絵日記をさがす, { 言葉: 言葉 }, { ms: 60000 }).then(function (r) {
-          探した = { 言葉: 言葉, 日々: (Array.isArray(r.日々) ? r.日々 : []).filter(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d); }).sort().reverse() };
+        日記で引く(言葉).then(function (日々) { return 日々.length ? { 日々: 日々 } : 近い日を引く(言葉); }).then(function (r) {
+          探した = { 言葉: 言葉, 日々: r.日々.sort().reverse(), 近い: !!r.近い && r.日々.length > 0 };
           if (顔 !== '家') 家を描く(); else { 場.注.textContent = ''; 家の中を描く(); }
         }, function (e) { if (場.注) 場.注.textContent = 'さがせなかったよ（' + わけ(e) + '）'; });
       } },

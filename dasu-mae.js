@@ -22,6 +22,10 @@ try { // 帳面・読む物・版の番号がそろっているか
     for (const m of 読む(p).matchAll(/塊を登録\(\{ *名前: *'([^']+)', *版: *'(v\d+)'/g)) if (表[m[1]] !== m[2]) だめ.push('帳面: ' + m[1] + ' は ' + m[2] + '（帳面には ' + (表[m[1]] || '無い') + '）');
   }
 } catch (x) { だめ.push('index.html・帳面を読めない: ' + x.message); }
+try { // さがす芯 は骨組みの置き場から機械が写した物。ここで手直しすると、次の写しで消えて もとに戻る
+  const 文 = 読む(path.join(宿, '塊', 'さがす芯.js')).replace(/\r\n/g, '\n'), 改 = 文.indexOf('\n'), 印 = (/印 ([0-9a-f]{12})$/.exec(文.slice(0, 改)) || [])[1];
+  if (require('crypto').createHash('sha256').update(文.slice(改 + 1)).digest('hex').slice(0, 12) !== 印) だめ.push('塊/さがす芯.js: 手で直してある。本物（骨組みの置き場の shin/さがす芯.js）を直して、そこで node dasu.js 写す');
+} catch (x) { だめ.push('塊/さがす芯.js が読めない: ' + x.message); }
 if (だめ.length) { console.error('❌ 出さない\n' + だめ.join('\n')); process.exit(1); }
 // 部品の印（12-23 夜 けんじ「重さと速さ」）: 部品ごとの中身の印を index.html の 印の表 に書きこむ。変わっていない部品は 端末の写しがそのまま使われる（前は版が上がるたびに全部読み直していた）。
 //   書くのは Cloudflare の組み立ての中だけ（WORKERS_CI）。手もとや main には書かない: 古い印が残ると、直したのに前の部品が使われてしまうため。試す時は 写しの置き場で KUMITATE=1

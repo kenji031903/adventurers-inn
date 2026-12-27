@@ -44,6 +44,12 @@ const 合 = '試しの合言葉1234';
     await p.goto('http://localhost:' + s.address().port + '/chat-koe/?見本=1'); await p.waitForFunction(() => window.__画 && document.querySelector('.土台-灯'), null, { timeout: 30000 }); await 待(前 ? 4000 : 1500);
     await 開く(); await ある('本物の石ころにつなぐ'); await 押す('本物の石ころにつなぐ'); await 待(100); await 押す('もう一度押すとつなぐ'); await ある('石ころを作る');
     await 欄('マスターパスワード').fill(合); await 欄('もう一度').fill(合); await 押す('作る'); 言(await ある('足す'), 名('作って開く'));
+    if (process.argv[2] === 'さがす') { // 12-27 検索の芯（塊/さがす芯.js）を借りる: かな・カナ・2つの言葉・言いかえ
+      for (const n of ['つくりばなしカメラ店', '写真のプリント', 'お花の店']) { await 押す('足す'); await 欄('名前').fill(n); await 押す('しまう'); await ある('お気に入り'); await 押す('戻る'); await ある('足す'); }
+      const 引く = async q => { const e = p.locator(箱 + ' input:visible').first(); await e.click(); await e.fill(q); await 待(400); const t = await 字(); return ['つくりばなしカメラ店', '写真のプリント', 'お花の店'].filter(n => t.includes(n)).join(); };
+      for (const [q, 望] of [['カメラ', 'つくりばなしカメラ店'], ['かめら', 'つくりばなしカメラ店'], ['画像', '写真のプリント'], ['店 花', 'お花の店'], ['店', 'つくりばなしカメラ店,お花の店'], ['ふんすい', '']]) { const 出 = await 引く(q); 言(出 === 望, 名('さがす「' + q + '」'), 出); }
+      言(!誤.length, 名('あやまりなし'), 誤); await c.close(); return;
+    }
     if (process.argv[2] === '速さ') { // 12-23 ケンジ「石ころ開く速さもうちょっとだけ速くしたいかも」: 箱を先に取っておく・鍵の画面をすぐ出す
       const 覚 = () => 宿(() => sessionStorage.setItem('__試し', JSON.stringify(__宿.ふ))), 灯 = async () => { await p.waitForFunction(() => window.__画 && document.querySelector('.土台-灯'), null, { timeout: 30000 }); };
       await c.addInitScript(() => { try { const x = JSON.parse(sessionStorage.getItem('__試し')); if (x) { __宿.ふ = x; __宿.遅 = +sessionStorage.getItem('__遅') || 30; } } catch (e) { } const 元 = __宿.読む; __宿.読 = 0; __宿.読む = function () { __宿.読++; return 元.call(__宿); }; });

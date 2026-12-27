@@ -41,7 +41,7 @@
 //   宿が小さな絵をくれるなら（木の絵 {小さく:true} → {小さく:true}）先に小さく出して、見えている間に大きい絵へ替える。くれない宿なら1回で終わる。
 //   絵は 絵の倉（道具.絵）に置くので、2回目からは宿を呼ばない。本の字と棚の一覧は しまう に写して、先に出してから裏で新しくする。
 // 見本（🧪）のときは しまう も 絵の倉 も 見本/ の棚を使う（本物の写しとまぜない）。
-土台.塊を登録({ 名前: '知識の書庫', 版: 'v29', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '掲示板', '小窓', '設定', '入力'], 席: 'ページ', 聞く: ['書庫で開く', '書庫を先に', '本をしまった', '書庫の絵を選ぶ'], 出す: ['作業場を開く', '個別へ渡す', '一緒に直す', '紙を出して', '書きかけを聞く', '作る札を出して'] }, function (道具) {
+土台.塊を登録({ 名前: '知識の書庫', 版: 'v30', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '掲示板', '小窓', '設定', '入力'], 席: 'ページ', 聞く: ['書庫で開く', '書庫を先に', '本をしまった', '書庫の絵を選ぶ'], 出す: ['作業場を開く', '個別へ渡す', '一緒に直す', '紙を出して', '書きかけを聞く', '作る札を出して'] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 根 = 'v:資料室', 作品箱の印 = '@作品箱';
   // 版5: 段の頭が '@作品箱' なら 作品箱（宿の道の根 'w:now'）。それ以外は資料室
@@ -288,7 +288,7 @@
       次の本(); 次の本();
       if (r.多い) 要('p', 'sk-注', 親, 'この棚は多いので、宿が途中まで返したよ');
       絞り.hidden = 行々.length < 15;
-      絞り.oninput = function () { var q = 絞り.value.trim().toLowerCase(); 行々.forEach(function (e) { e.hidden = !!q && e.getAttribute('data-名').toLowerCase().indexOf(q) < 0; }); };
+      絞り.onfocus = function () { 部.さがす用意(絞り.oninput); }; 絞り.oninput = function () { var q = 絞り.value.trim(), 残る = q ? 部.さがす(q, 行々, function (e) { return e.getAttribute('data-名'); }).map(function (r) { return r.x; }) : 行々; 行々.forEach(function (e) { e.hidden = 残る.indexOf(e) < 0; }); };
       絞り.oninput();
     }, { 写し: { しまう: 蔵, 名: function () { return 棚() + '棚/' + 段.join('/'); } } });
     読.読む();
@@ -820,7 +820,9 @@
     }, function () { return 索引; }).then(function (x) { 索引待ち = null; return x; });
     return 索引待ち;
   }
-  function 索引で引く(語) {
+  var 近い数 = 0;
+  function 索引で引く(語, 近いも) {
+    近い数 = 0;
     var k = 形(語), 語々 = String(語 || '').normalize('NFKC').toLowerCase().split(/[\s　]+/).map(形).filter(Boolean);
     if (!索引 || !k) return [];
     var 出 = [];
@@ -829,7 +831,12 @@
       if (点) 出.push({ x: x, 点: 点 + (x.種 === '棚' ? 0.1 : 0) });
     }
     出.sort(function (a, b) { return b.点 - a.点 || String(b.x.更新).localeCompare(String(a.x.更新)); });
-    return 出.map(function (o) { return o.x; });
+    出 = 出.map(function (o) { return o.x; });
+    if (!近いも) return 出;
+    // 版30（12-27）: 名前に字のまま入る物の下に、言いかえ（写真 と 画像 など）や 棚の名と合わせて合う物を 新しい順で
+    var 残 = 索引.filter(function (x) { return 出.indexOf(x) < 0; }).sort(function (a, b) { return String(b.更新).localeCompare(String(a.更新)); });
+    var 近 = 部.さがす(語, 残, function (x) { return (作品か(x.段) ? x.段.slice(1) : x.段).concat([x.名]).join(' '); }).map(function (r) { return r.x; });
+    近い数 = 近.length; return 出.concat(近);
   }
   function 索引の行(一, x) {
     var 作 = 作品か(x.段), 見 = (作 ? ['作品箱'] : ['資料室']).concat(作 ? x.段.slice(1) : x.段);
@@ -847,12 +854,12 @@
       if (!索引) { 様.textContent = 'まだ索引ができていないよ。宿が少しずつ作っているので、しばらくしてからもう一度ね'; return; }
       var 語 = 欄.value.trim();
       if (!語) { 様.textContent = '棚と紙 ' + 索引.length + ' 件から探せるよ'; return; }
-      var 出 = 索引で引く(語);
-      様.textContent = 出.length ? 出.length + ' 件' + (出.length > 80 ? '（上の80件）' : '') : '「' + 語 + '」は見つからなかったよ';
+      var 出 = 索引で引く(語, true);
+      様.textContent = 出.length ? 出.length + ' 件' + (近い数 ? '（近い言葉で ' + 近い数 + ' 件）' : '') + (出.length > 80 ? '（上の80件）' : '') : '「' + 語 + '」は見つからなかったよ';
       出.slice(0, 80).forEach(function (x) { 索引の行(一, x); });
     }
     欄.oninput = function () { clearTimeout(時計); 時計 = setTimeout(出す, 120); };
-    索引を読む().then(出す);
+    索引を読む().then(出す); 部.さがす用意(function () { if (欄.value.trim()) 出す(); });
     setTimeout(function () { try { 欄.focus(); } catch (e) { } }, 50);
   }
   // 版16: 資料室の絵は 索引（.md と棚だけ）に入らない。名前だけの時は、絵のありそうな棚（名前に 絵・写真… か、絵の名の言葉が入る棚）を新しい順に8つまで、4つずつ宿に聞く
