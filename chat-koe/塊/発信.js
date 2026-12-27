@@ -32,6 +32,8 @@
   function 元に(x) { return { 絵: x.中.絵 || null, 写: JSON.stringify(写の形(x)), 漫絵: (x.中.絵 || []).some(function (q) { return !q.写; }), 場面: JSON.stringify(漫あり(x) ? x.場面元 || x.中.場面 || null : null) }; }
   var 元々 = {}; function 呼ぶ(d) { return 道具.口.発信(d).then(function (r) { if (r && r.わけ && !r.id) throw r; return r; }); }
   function 中身に(x) { var b = x.場面元 || x.中.場面, 絵 = (x.中.絵 || []).filter(function (q) { return !q.写; }); return JSON.stringify(Object.assign(b && 漫あり(x) ? { 文: x.中.文, 場面: b } : 絵.length ? { 文: x.中.文, 一枚: 絵.map(function (q) { return { 印: q.印, 替: q.替 || '' }; }) } : { 文: x.中.文 }, 写の形(x))); } // 一枚 = 部品のない絵だけの下書き（見せるだけ。12-27 けんじ「漫画の編集できないのと、愛莉に絵が届いてないみたい」）
+  function 絵の口(d) { return 道具.口.絵を描く(d); }
+  window.コマの絵を読む = function (印) { return 絵の口({ コマの絵: { 読む: 印 } }).then(function (r) { if (!r || !r.絵) throw r; return r.絵; }); };
   window.編集の品 = window.編集の品 || {}; window.編集の品.漫画 = {
     名: 'Xの下書きと漫画', 絵: '🎞',
     一覧: function () { return 呼ぶ({ 様子: true }).then(function (r) { return r.下書き.concat(r.並び).filter(function (x) { return x.先 === 'X'; }).map(function (x, i) { var b = x.場面元 || x.中.場面; return { id: x.id, 名: (b && b.題) || x.中.文.split('\n')[0].slice(0, 24), 小: (x.状 === '並び' ? 'OKずみ' : (i + 1) + '本目') + (x.角 ? '・' + x.角 : ''), 絵か: 漫あり(x) || 写々(x).length > 0, 直した: !!x.直した }; }); }); },
@@ -39,18 +41,20 @@
     // 直したら 📣 の同じ場所の文と絵が替わり、OK の印は外れる。漫画が変わっていなければ 絵は送り直さない
     付いた絵: function (id) { var 印々 = ((元々[+id] || {}).絵 || []).map(function (q) { return q.印; }); return 呼ぶ({ 絵を見る: +id }).then(function (r) { var o = {}; (r.絵 || []).forEach(function (e, i) { if (印々[i]) o[印々[i]] = e; }); return o; }); },
     しまう: function (id, 編, 頼み, 写を読む) { var o = JSON.parse(編.見る()), 元 = 元々[id] || {}, 写形 = o.写 && o.写.length ? Object.assign({ 写: o.写.map(function (w) { return { 印: w.印 }; }) }, o.場面 && o.漫位 > 0 ? { 漫位: Math.min(o.漫位, o.写.length) } : {}) : {}, 写変 = JSON.stringify(写形) !== (元.写 || '{}'), 変 = o.場面 && (JSON.stringify(o.場面) !== 元.場面 || 写変 && !元.漫絵), 外 = !o.場面 && !!元.場面 && 元.場面 !== 'null'; /* 外 = 付いていた漫画を外した */ var 有 = {}; (元.絵 || []).forEach(function (q) { 有[q.印] = 1; }); return Promise.all([変 ? 編.絵にする() : null].concat(写変 ? (o.写 || []).map(function (w) { return 有[w.印] ? { 印: w.印 } : 写を読む(w.印).then(function (e) { if (!e) throw { わけ: '足した画像が この端末に見つからないよ。もう一度 選んでね' }; return { 印: w.印, e: e }; }); }) : [])).then(function (a) { var 絵 = a[0]; return 呼ぶ({ 直す: { id: +id, 写: 写変 ? a.slice(1) : undefined, 漫位: 写変 ? 写形.漫位 || 0 : undefined, 中: 元.絵 && !変 && !外 ? { 文: o.文, 絵: 元.絵 } : { 文: o.文 }, 場面: 変 ? o.場面 : undefined, 外: 外 || undefined, 絵: 絵 || undefined, 頼: 頼み || [] } }); }).then(function (r) { 元々[id] = 元に(r); if (変) 元々[id].場面 = JSON.stringify(o.場面); if (面) 面.見えた(); return r; }); },
-    編: function (台, 外) { return Promise.all([window.四コマを用意(), 後読み係.読む('塊/漫画の編集.js', '漫画の編集')]).then(function () { return window.漫画の編集(台, 外); }); }
+    // 漫画のコマに絵を描く（塊/コマに描く.js）。描く・置く・読むは 門の /_e（yado-e.js）の1か所だけ。すぐ = その場で描く／仕上げ = けんじのパソコンの絵の型で描く
+    描く口: { 様子: function () { return 絵の口({ 様子: true }); }, 仕上げの様子: function () { return 絵の口({ 仕上げの様子: true }); }, すぐ: function (q) { return 絵の口({ 描く: Object.assign({ 漫画: true }, q) }); }, 仕上げ: function (q) { return 絵の口({ 仕上げ: q }); }, 仕上がり: function (id) { return 絵の口({ 仕上がり: id }); }, 仕上げの絵: function (id, 鍵) { return 絵の口({ 仕上がり: id, 絵: 鍵 }); }, 置く: function (e) { return 絵の口({ コマの絵: { 置く: e } }); }, 部: 道具.部品 },
+    編: function (台, 外) { return Promise.all([window.四コマを用意(), 後読み係.読む('塊/漫画の編集.js', '漫画の編集'), 後読み係.読む('塊/コマに描く.js', 'コマに描く')]).then(function () { return window.漫画の編集(台, 外); }); }
   };
 });
 
 // 漫画を描く部品（塊/四コマ.js と その仲間）と字体の読みこみ。📣 発信 と 漫画の編集 が同じ所を使う。足す字 = これから描く字（字体を その分だけ取りに行く）
 window.四コマを用意 = (function () {
   var 部 = null, 読んだ字 = {}, 決まり字 = '冒険者の宿で本当にあった小さな話からうちのAIたちの、ゆるい作り話です書いているのは宿みんなの掲示板レス宿の子旅の人うちの人間不在と8（）一言から書いたゆるい話書きこみ＞0123456789:・　？♪zz愛莉奈央ミストヒナタセツナゴウロジスイ宿と旅のうちの人間みんな（569）';
-  function 部品() { return 部 || (部 = [['お外様の形'], ['漫画の顔'], ['正装の顔'], ['宿の背景'], ['うちの人間'], ['構図'], ['よこ漫画'], ['四コマの絵', '四コマ'], ['場面の形']].reduce(function (p, x) { return p.then(function () { return 後読み係.読む('塊/' + (x[1] || x[0]) + '.js', x[0]); }); }, Promise.resolve()).then(null, function (e) { 部 = null; throw e; })); }
+  function 部品() { return 部 || (部 = [['お外様の形'], ['漫画の顔'], ['正装の顔'], ['宿の背景'], ['うちの人間'], ['構図'], ['コマの絵'], ['よこ漫画'], ['四コマの絵', '四コマ'], ['場面の形']].reduce(function (p, x) { return p.then(function () { return 後読み係.読む('塊/' + (x[1] || x[0]) + '.js', x[0]); }); }, Promise.resolve()).then(null, function (e) { 部 = null; throw e; })); }
   function 字体(全) {
     var よ = /"組":"よこ"/.test(全 || '') ? 'よ' : '', 新 = Array.from(決まり字 + (全 || '')).filter(function (c) { return !読んだ字[よ + c]; }).join(''); if (!新) return Promise.resolve(); // よ = 横書きの4コマは 字体が別（BIZ UDGothic）
     return new Promise(function (ok) { var l = document.getElementById('hs-丸'); if (l) return ok(); l = document.createElement('link'); l.id = 'hs-丸'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&family=BIZ+UDGothic:wght@400;700&display=swap'; l.onload = l.onerror = ok; document.head.appendChild(l); setTimeout(ok, 5000); }).then(function () {
       return document.fonts && document.fonts.load ? Promise.race([Promise.all([document.fonts.load('700 40px "Zen Maru Gothic"', 新), document.fonts.load('900 56px "Zen Maru Gothic"', 新)].concat(よ ? [document.fonts.load('700 50px "BIZ UDGothic"', 新), document.fonts.load('400 28px "BIZ UDGothic"', 新)] : [])).then(function () { Array.from(新).forEach(function (c) { 読んだ字[c] = 1; if (よ) 読んだ字[よ + c] = 1; }); }), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(null, function () { }) : null; });
   }
-  return function (足す字) { return Promise.all([字体(足す字), 部品()]).then(function () { return window.四コマの絵; }); };
+  return function (足す字) { return Promise.all([字体(足す字), 部品()]).then(function () { window.コマの絵.読み口 = window.コマの絵を読む || null; return window.四コマの絵; }); };
 })();

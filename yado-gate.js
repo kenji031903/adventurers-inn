@@ -21,7 +21,7 @@ import { 性格の道, 頼みを組む as 性格の頼み, 返事を洗う as �
 import { 間柄の子, 間柄を組む } from './yado-aidagara.js'; // 12-26 二人の間柄（保管庫の 気持ちの帳・口調の目安の表・間柄の記録 から、愛莉の頭に足す字を組む）。組み方は yado-aidagara.js だけが知っている
 import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（/_shirabe）
 import { 日々の口で, 日々の道 } from './yado-hibi.js'; // 12-22 毎日使う道具は 前の宿を通さず 新しい口へ（住所が入るまでは何も変わらない）
-import { 絵の口, 絵の帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
+import { 絵の口, 絵の帳, 仕上げの帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
 import { 発信の口, 発信の帳, 発信の時計 } from './yado-hasshin.js'; // 12-23 X とインスタの発信（/_hasshin と 5分ごとの時計）。中身は yado-hasshin.js だけが知っている
 import { 米の口, 米の時計, 日の口, 日の時計, 株をまとめて, 会社の口, 足しを読む, 足した番号 } from './yado-beikabu.js'; // 12-23 アメリカの株の練習の帳（/_kabu の 米 と 時計）
 import { 手本の口, 手本の時計, 手本の時か, 手本の様子を作る } from './yado-tehon.js'; // 12-26 株のお手本（/_kabu の 手本 と 10分ごとの時計）。にせのお金の練習だけ。中身は yado-tehon.js だけが知っている
@@ -568,7 +568,7 @@ export class YadoKura extends DurableObject {
       const 前 = d.前 && typeof d.前 === 'object' ? d.前 : {}, 数 = this.出した数 || 0, 同じ = x => Object.keys(x.返事).every(id => !x.返事[id].無い && String(前[id]) === x.返事[id].印);
       while (同じ(r) && Date.now() < 終 && (this.出した数 || 0) === 数) { await this.手紙を待つ(終 - Date.now()); r = this.手紙の口(d, 誰); } // 別の手紙が出たら、それも一緒に待てるように いったん返す
     } else if (誰 === '合鍵' && d && d.まだ && r.手紙) {
-      while (!r.手紙.length && !r.ひなた && Date.now() < 終 && this.人の時 && Date.now() - this.人の時 < 180e3) { await this.手紙を待つ(終 - Date.now()); r = this.手紙の口(d, 誰); }
+      while (!r.手紙.length && !r.ひなた && !r.描く && Date.now() < 終 && this.人の時 && Date.now() - this.人の時 < 180e3) { await this.手紙を待つ(終 - Date.now()); r = this.手紙の口(d, 誰); }
     }
     return r;
   }
@@ -579,6 +579,12 @@ export class YadoKura extends DurableObject {
     const 並 = this.ひなたの並び = this.ひなたの並び || new Map(); if (並.size >= 6) return { わけ: 'パソコンの順番がいっぱい' };
     return await new Promise(ok => { const 針 = setTimeout(() => { 並.delete(id); ok({ わけ: 'パソコンから時間内に返らなかった' }); }, ms); 並.set(id, { 文, 渡: false, 済む: r => { clearTimeout(針); 並.delete(id); ok(r); } }); this.手紙が動いた(); });
   }
+  // 12-28 漫画のコマの「仕上げ」: パソコンの絵の道具への頼み（帳は yado-e.js の 仕上げの帳）。渡すのも答えも 見張りの便に相乗り
+  async shiage(d) {
+    this.種('絵'); if (d.する === '様子' && !this.見張りの時) await new Promise(ok => { const 起 = () => { clearTimeout(針); this.見張り待ち.delete(起); ok(); }, 針 = setTimeout(起, 11500); this.見張り待ち = this.見張り待ち || new Set(); this.見張り待ち.add(起); }); // 倉が眠って 見張りの時 を忘れた時は、次の便まで待つ
+    const r = this.仕上げの(d); if (d.する === '出す' && r.id) { this.仕上げ待ち = true; this.手紙が動いた(); } return r;
+  }
+  仕上げの(d) { return 仕上げの帳(this.sql, d, this.仕上げの覚え || (this.仕上げの覚え = {}), { 見張り: this.見張りの時, 描く: this.描ける時, 閉: this.描けない時 }); }
   手紙の口(d, 誰) {
     this.種('手紙'); const 今 = Date.now();
     // 見張りがいる印（見張りの時）は 倉の手元の覚えだけで、SQL には書かない（まだ を10秒ごとに聞かれても書きこみは0）。
@@ -618,11 +624,15 @@ export class YadoKura extends DurableObject {
       if (!this.見張りの時 || 今 - this.見張りの時 > 60e3) this.知らせる('見張り'); // パソコンが起きた（画面は写しを すぐ見に行く）
       this.見張りの時 = 今; if (d.まだ) this.見張りの絵 = !!d.絵; for (const f of [...(this.見張り待ち || [])]) f();
       if (d.ひなた答え) { const a = d.ひなた答え, x = (this.ひなたの並び || new Map()).get(String(a && a.id)); if (!x) return { 受けた: false }; x.済む(typeof a.字 === 'string' && a.字.trim() ? { 字: a.字.slice(0, 60000), モデル: String(a.モデル || '').slice(0, 60) } : Object.assign({ わけ: String(a.わけ || 'パソコンの道具が答えなかった').slice(0, 80) }, a.枠 && +a.枠.まで ? { 枠: { まで: +a.枠.まで, 読めた: a.枠.読めた === true, 週: a.枠.週 === true, 知らせる: a.枠.知らせる === true, 選び: /^(待つ|無料|Sonnet)$/.test(a.枠.選び) ? a.枠.選び : '' } } : {})); return { 受けた: true }; }
+      if (d.描いた) return this.仕上げの({ する: '描いた', 答え: d.描いた });
       if (d.まだ) {
+        // 描く: true = 絵の道具が開いていて 手があいている / '描き中' = 描けるが いまは1つ描いている / false = 閉じている / 無し = まだ支度をしていない
+        if (d.描く === true || d.描く === '描き中') this.描ける時 = 今; else if (d.描く === false) this.描けない時 = 今;
+        const 描 = d.描く === true && this.仕上げ待ち !== false ? this.仕上げの({ する: '渡す' }) : []; if (d.描く === true && !描.length) this.仕上げ待ち = false; // 頼みが無いと分かっている間は 倉を読まない
         if (d.ひなた === true) this.ひなたの時 = 今;
         const 頼 = d.ひなた === true ? [...(this.ひなたの並び || new Map())].filter(([, x]) => !x.渡).slice(0, 2).map(([id, x]) => { x.渡 = true; return { id, 文: x.文 }; }) : [];
         const 枠 = d.ひなたの枠; d.ひなたの枠 = null; if (枠 && +枠.時刻ms > 0) { d.枠受けた = +枠.時刻ms; this.tomo_oku('ひなたの枠', JSON.stringify(枠の形(枠)), +枠.時刻ms); this.種('手紙'); } // 12-28 外の係の枠の残り（測った時だけ付いてくる）。本館の口は知らない欄を落とすので、ここから入口をまたぐ値へ直に置く
-        return { ...(頼.length ? { ひなた: 頼 } : {}), ...(d.枠受けた ? { 枠受けた: d.枠受けた } : {}), 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }).filter(x => d.絵 || !(x.荷札 && Array.isArray(x.荷札.絵) && x.荷札.絵.length)), 時: 今 }; // 絵を読めない見張りには 絵つきの手紙を渡さない（画面が90秒で下げて 前の道で出し直す）
+        return { ...(頼.length ? { ひなた: 頼 } : {}), ...(描.length ? { 描く: 描 } : {}), ...(d.枠受けた ? { 枠受けた: d.枠受けた } : {}), 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }).filter(x => d.絵 || !(x.荷札 && Array.isArray(x.荷札.絵) && x.荷札.絵.length)), 時: 今 }; // 絵を読めない見張りには 絵つきの手紙を渡さない（画面が90秒で下げて 前の道で出し直す）
       }
       if (d.受けた) { if (!形(d.受けた)) return { 受けた: false }; const c = this.sql.exec("UPDATE tegami SET jo = '受けた' WHERE id = ? AND jo = 'まだ'", d.受けた); this.手紙が動いた(); return { 受けた: !!c.rowsWritten }; }
       if (d.返事) {
@@ -1232,7 +1242,7 @@ export default {
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 1600000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
-      try { return 返す(await 絵の口(d, env, 絵の倉(env)), 200); } catch (e) { return 止まった('絵', e, 80); }
+      try { return 返す(await 絵の口(d, env, 絵の倉(env), { 仕上げ: x => 倉(env).shiage(x), 棚: x => チャットの絵の倉(env).chat_e(x) }), 200); } catch (e) { return 止まった('絵', e, 80); }
     }
     if (u.pathname === '/_chate') { // 12-26 チャットの絵の棚。人が置く・読む。12-27 合鍵は 元の絵を置く・けんじが2日のうちに送った絵を1枚ずつ読む だけ
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);

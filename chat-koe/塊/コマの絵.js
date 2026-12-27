@@ -1,0 +1,33 @@
+// コマの絵（版1）2026-12-28 セツナ（けんじ「漫画 編集する画面で思い描いた絵をその場でお絵かきで作ってもらえるのがいいな」）
+//  漫画のコマに、描いてもらった四角い絵を入れる部品。4コマの2つの描き方（塊/四コマ.js と 塊/よこ漫画.js）が同じ物を使う
+//  ・コマ.画 = [{ 範囲: '全体'|'左'|'右', 印, だれ, x, y, 倍 }]（左と右で2枚まで。全体は1枚だけ）。印 = 絵の中身の印（中身は門の倉。yado-e.js の コマの絵）。頼んだ言葉は書かない。x, y = 絵のどこを見せるか（0〜1）、倍 = 寄り（1〜3）
+//  ・もとの人・表情・置き場所は 消さずに残る。画 を外せば 元の絵に戻る。絵の範囲にいる人は 描かない（吹き出しは上に出る）
+//  ・コマの絵.読み口 = function (印) → Promise<data:…>（塊/発信.js が入れる）。用意(場面) で先に読み、描く は手元の絵だけを使う。読めない絵のコマは 元の絵で描き、場面.画の無い に印が並ぶ
+(function (g0) {
+  var 手 = {}, 出 = { 読み口: null }, 範囲々 = ['全体', '左', '右'];
+  function 整える(列) { // 形をそろえる。全体があれば それだけ
+    var 有 = {}; (Array.isArray(列) ? 列 : []).forEach(function (q) { if (!q || 範囲々.indexOf(q.範囲) < 0 || !/^[0-9a-f]{32}$/.test(q.印)) return; 有[q.範囲] = q; }); return 有.全体 ? [有.全体] : [有.左, 有.右].filter(Boolean);
+  }
+  function 入れる(k, 画) { k.画 = 整える(画.範囲 === '全体' ? [画] : (k.画 || []).filter(function (q) { return q.範囲 !== '全体' && q.範囲 !== 画.範囲; }).concat(画)); }
+  function 外す(k, 範囲) { k.画 = (k.画 || []).filter(function (q) { return q.範囲 !== 範囲; }); if (!k.画.length) delete k.画; }
+  function 覚える(印, e) { return new Promise(function (ok, ng) { var i = new Image(); i.onload = function () { 手[印] = i; ok(i); }; i.onerror = function () { ng(new Error('描いた絵が開けない')); }; i.src = e; }); }
+  function 用意(場面) {
+    var 印々 = []; (場面 && 場面.コマ || []).forEach(function (k) { (k.画 || []).forEach(function (q) { if (!手[q.印] && 印々.indexOf(q.印) < 0) 印々.push(q.印); }); }); if (!印々.length) return Promise.resolve([]);
+    return Promise.all(印々.map(function (印) { return (出.読み口 ? Promise.resolve(出.読み口(印)).then(function (e) { return 覚える(印, e); }) : Promise.reject(new Error('読む口が無い'))).then(function () { return null; }, function () { return 印; }); })).then(function (a) { return a.filter(Boolean); });
+  }
+  function 中(q) { return !!手[q.印]; }
+  function 所(q, x, y, w, h) { var 半 = Math.round(w / 2); return q.範囲 === '左' ? [x, y, 半, h] : q.範囲 === '右' ? [x + 半, y, w - 半, h] : [x, y, w, h]; }
+  // 横の場所 fx（0〜1）にいる人が、絵の後ろに隠れるか
+  function 隠す(k, fx) { return (k.画 || []).some(function (q) { return 中(q) && (q.範囲 === '全体' || (q.範囲 === '左') === (fx < 0.5)); }); }
+  // 絵を その範囲いっぱいに（はみ出す分は x, y で選ぶ）。左右に分ける時は 間に白い すき間と 線
+  function 測る(q, r) { var i = 手[q.印], s = Math.max(r[2] / i.width, r[3] / i.height) * Math.max(1, q.倍 || 1), w = i.width * s, h = i.height * s; return { x: r[0] + (r[2] - w) * (q.x == null ? 0.5 : q.x), y: r[1] + (r[3] - h) * (q.y == null ? 0.3 : q.y), w: w, h: h, 余x: r[2] - w, 余y: r[3] - h }; }
+  function 描く(g, k, i, x, y, w, h, 線, 太, 記) {
+    (k.画 || []).forEach(function (q, n) {
+      if (!中(q)) return; var r = 所(q, x, y, w, h), a = 測る(q, r); g.save(); g.beginPath(); g.rect(r[0], r[1], r[2], r[3]); g.clip(); g.fillStyle = '#fff'; g.fillRect(r[0], r[1], r[2], r[3]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(手[q.印], a.x, a.y, a.w, a.h); g.restore();
+      if (q.範囲 !== '全体') { var m = x + Math.round(w / 2); g.save(); g.fillStyle = '#fff'; g.fillRect(m - 8, y, 16, h); g.fillStyle = 線; g.fillRect(m - 8 - 太, y, 太, h); g.fillRect(m + 8, y, 太, h); g.restore(); }
+      if (記) 記.push({ 種: '画', コマ: i, 何: n, 範囲: q.範囲, x: r[0], y: r[1], w: r[2], h: r[3], 余x: a.余x, 余y: a.余y });
+    });
+  }
+  Object.assign(出, { 整える: 整える, 入れる: 入れる, 外す: 外す, 覚える: 覚える, 用意: 用意, 隠す: 隠す, 描く: 描く, 有る: function (印) { return !!手[印]; }, 範囲々: 範囲々 });
+  g0.コマの絵 = 出; if (typeof module === 'object' && module && module.exports) module.exports = 出;
+})(typeof globalThis !== 'undefined' ? globalThis : window);

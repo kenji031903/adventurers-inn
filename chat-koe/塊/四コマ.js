@@ -37,6 +37,7 @@
     var 名々 = 列.map(function (q) { return q[0]; }); return (正 ? 正.用意(名々) : Promise.resolve()).then(function () { var 無 = 正 && 名々.filter(function (n) { return 正.人[n] && !正.有る(n); }); if (無 && 無.length && !出方.丸でもよい) throw new Error('立ち絵が読めない: ' + 無.join('・')); return 正 ? 正.絵を選ぶ(列, 柄) : null; }).then(function (一枚) { if (選んだ && 一枚 !== true) throw new Error('画風の絵が読めない'); return (一枚 === true && 宿の中 ? 背景.用意(正.読む) : Promise.resolve(false)).then(function (背) { if (c) 色を寄せる(c, 一枚 === true && !色漫); 背景.使う(背 === true); if (正) 正.絵柄にする(柄, 一枚 === true); var r; try { r = 中(); } finally { if (正) 正.絵柄にする('カラー'); } return Promise.resolve(r).then(function (x) { return c && 全白 ? 白黒に(c) : x; }); }); }); }
   var 出方 = g0.四コマの出方 || { 丸でもよい: false }, 宿の名 = ''; // 宿の名 = 絵に入れる名前（空なら入れない。12-23 夜 けんじ「外しとこうか」）
   var 人間 = g0.うちの人間; if (!人間 && typeof require === 'function') 人間 = require('./うちの人間.js');
+  var 画 = g0.コマの絵; if (!画 && typeof require === 'function') 画 = require('./コマの絵.js');
   var 背景 = g0.宿の背景; if (!背景 && typeof require === 'function') 背景 = require('./宿の背景.js');
   var 主 = 'うちの人間'; function 主か(n) { return n === 主 || n === 'けんじ'; } // けんじ は、絵の中では いつも「うちの人間」
   var 幅 = 1080, 高 = 1440, 線 = 顔.線, 塗 = 顔.塗, 引 = 顔.引, 丸 = 顔.丸, 字体 = '"Zen Maru Gothic","Hiragino Maru Gothic ProN","Kosugi Maru","Noto Sans JP",sans-serif';
@@ -137,11 +138,12 @@
   function 帯々(k, i, 名) { if (k.割) return k.割; var 物 = 名 === '家具' && 家具(k.絵)[0]; return 物 ? 家具つき[Math.min(2, k.言.length)].割(i) : 構.々[名].割; }
   function 帯の幅(q, w) { return (q.帯[1] - q.帯[0]) * w; }
   function コマを描く(g, 本, i, x, y, w, h) {
-    var k = 本.コマ[i], 名 = 本.構図[i], 割 = 帯々(k, i, 名), P = { g: g, x: x, y: y, w: w, h: h, 役: k.役 || k.言.slice(0, 2), 場所: k.背景 || 本.背景[i], 道具: 道具, 本: 本, 置: k.置, 記: [] }, 物 = 名 === '家具' && 家具(k.絵)[0]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.lineJoin = g.lineCap = 'round'; g.fillStyle = '#fff'; g.fillRect(x, y, w, h);
+    var k = 本.コマ[i], 名 = 本.構図[i], 割 = 帯々(k, i, 名), P = { g: g, x: x, y: y, w: w, h: h, 役: k.役 || k.言.slice(0, 2), 場所: k.背景 || 本.背景[i], 道具: 道具, 本: 本, 置: k.置, 記: [], 隠す: 画.隠す(k, 0) || 画.隠す(k, 1) ? function (fx) { return 画.隠す(k, fx); } : null }, 半 = P.隠す && !(画.隠す(k, 0) && 画.隠す(k, 1)), 物 = 名 === '家具' && 家具(k.絵)[0]; if (半) P.寄せる = function (fx) { return fx < 0.5 ? Math.min(fx, 0.37) : Math.max(fx, 0.63); }; /* 半分だけ絵の時、もう半分の人は 境目から離す */ g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.lineJoin = g.lineCap = 'round'; g.fillStyle = '#fff'; g.fillRect(x, y, w, h);
     if (k.描) k.描(P); else if (物) 家具つき[P.役.length].描(P, 物, i); else 構.々[名].描(P);
+    var 画記 = []; 画.描く(g, k, i, x, y, w, h, 線, 5, 画記); // 描いてもらった四角い絵（12-28）。人の絵の上、吹き出しの下
     g.restore(); g.lineWidth = 6; g.lineJoin = 'miter'; g.strokeStyle = 線; g.strokeRect(x, y, w, h); if (k.はみ出す) k.はみ出す(P); g.save(); g.beginPath(); g.rect(x + 3, y + 3, w - 6, h - 6); g.clip();
     // 吹[何番目] = { x, y } があれば、吹き出しのまん中を そこに置く。人か吹き出しを手で動かしたコマは、しっぽを その人の口もとへ向ける
-    本.記.push({ 種: 'コマ', コマ: i, x: x, y: y, w: w, h: h, 構図: 名 }); P.記.forEach(function (o) { o.コマ = i; if (o.種 === '人') { o.px = x + w * o.x; o.py = y + h * o.y; } 本.記.push(o); });
+    本.記.push({ 種: 'コマ', コマ: i, x: x, y: y, w: w, h: h, 構図: 名 }); P.記.forEach(function (o) { o.コマ = i; if (o.種 === '人') { o.px = x + w * o.x; o.py = y + h * o.y; if (o.隠) { o.px = x + w * ((k.画[0] || {}).範囲 === '全体' ? 0.5 : o.x < 0.5 ? 0.25 : 0.75); o.py = y + h * 0.42; o.大 = Math.min(o.大, h * 0.7); } } 本.記.push(o); }); 本.記 = 本.記.concat(画記);
     function 人を(j) { return P.記.filter(function (o) { return o.種 === '人' && o.何 === j; })[0]; }
     function 口もと(人所, bx, by, b) { var 右 = bx + b.w / 2 > 人所.px, 口x = 人所.px + (右 ? 1 : -1) * 人所.大 * 0.4, 口y = 人所.py + 人所.大 * 0.16, 端 = 右 ? bx : bx + b.w, 遠 = Math.abs(口x - 端), 限 = w * 0.2; if (遠 > 限) { 口y = by + b.h / 2 + (口y - by - b.h / 2) * 限 / 遠; 口x = 端 + (右 ? -限 : 限); } if (右 ? 口x > bx + 8 : 口x < bx + b.w - 8) 口x = null; return [口x, 口y]; } // 人の上に重ねた吹き出しは しっぽなし
     k.言.slice(0, 割.length).forEach(function (r, j) { if (!r.言葉) return; var q = 割[j], 吹 = k.吹 && k.吹[j], 人所 = (吹 || k.置 && k.置[j]) && 人を(j), 倍 = 吹 && 吹.倍 || 1, b = 吹き出しを測る(r.言葉, h - 20, 帯の幅(q, w) * Math.max(1, 倍), 本.字 * 倍), l = x + w * q.帯[0], e = x + w * q.帯[1], bx = q.揃 === 'l' ? l : q.揃 === 'r' ? e - b.w : (l + e - b.w) / 2, by = y + 10 + Math.max(0, h - 20 - b.h) * q.寄, 口x = q.口 && x + w * q.口[0], 口y = q.口 && y + h * q.口[1];
@@ -206,7 +208,8 @@
     return Promise.resolve(c);
   }
   function よこか(b) { return b.形 === '四コマ' && b.組 === 'よこ'; }
-  function 場面を描く(c, b) { return よこか(b) ? (g0.よこ漫画 || require('./よこ漫画.js')).描く(c, b, { 顔: 顔, 吹き出し: 吹き出し, 札: 札 }) : b.形 === 'グループ' ? グループ(c, b) : b.形 === '掲示板' ? 掲示板(c, b) : 描く(c, b); }
+  function 場面を描く(c, b) { return 画.用意(b).then(function (無) { return Promise.resolve(場面を描く中(c, b)).then(function (r) { c.画の無い = 無; return r; }); }); }
+  function 場面を描く中(c, b) { return よこか(b) ? (g0.よこ漫画 || require('./よこ漫画.js')).描く(c, b, { 顔: 顔, 吹き出し: 吹き出し, 札: 札 }) : b.形 === 'グループ' ? グループ(c, b) : b.形 === '掲示板' ? 掲示板(c, b) : 描く(c, b); }
   // 一場面: 広間に、名を挙げた子たちがそろって並ぶ横長の絵（1200×675）。だれ は 名前か [名前, 表情]
   function 一場面(c, だれ) {
     var 前 = だれ.filter(function (q) { return 主か([].concat(q)[0]); })[0]; だれ = だれ.filter(function (q) { return !主か([].concat(q)[0]); }); // うちの人間は、みんなの前に小さく立つ（まわりから見張られている形）

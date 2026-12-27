@@ -17,15 +17,15 @@
     k = Math.max(k, (P.h * (q.底 != null ? q.底 : 1) + 6) / (a.辺 - 3)); return { 顔: [q.顔 ? q.顔[0] : q.x, (a.頭[1] * k - 3 + a.丈 * k * 0.755) / P.h], 大: a.丈 * k, 向: q.向, 回: q.回, 静: q.静, 底: q.底, 姿: q.姿 };
   }
   function 人(P, r, q) {
-    var 何 = P.役.indexOf(r), 手 = P.置 && P.置[何]; if (!手) q = ふちに(P, r, q); if (手) q = { 顔: [手.x, 手.y], 大: 手.大, 向: q.向, 回: q.回, 静: q.静, 底: q.底, 姿: q.姿, 裏: 手.裏 };
+    var 何 = P.役.indexOf(r), 手 = P.置 && P.置[何]; if (!手) { q = ふちに(P, r, q); if (P.寄せる) { var 元x = q.顔 ? q.顔[0] : q.x, 新x = P.寄せる(元x); if (新x !== 元x) q = Object.assign({}, q, q.顔 ? { 顔: [新x, q.顔[1]] } : { x: 新x }); } } if (手) q = { 顔: [手.x, 手.y], 大: 手.大, 向: q.向, 回: q.回, 静: q.静, 底: q.底, 姿: q.姿, 裏: 手.裏 };
     var 絵の人 = 主か(r.だれ) && 正.人の絵か && 正.人の絵か(), 字の人 = 主か(r.だれ) && !絵の人; // カラー漫画では うちの人間も 顔の絵で出る（5人と同じ置き方）
-    var g = P.g, 限 = (正.人[r.だれ] || {}).上限, 大 = 限 ? Math.min(q.大, 限) : q.大, X = P.x + P.w * (q.顔 ? q.顔[0] : q.x), Y = q.顔 ? P.y + P.h * q.顔[1] : 0, 向 = q.向 || 0; if (P.記) { var 顔y = q.顔 ? Y : 字の人 ? (q.足 != null ? P.y + P.h * q.足 : P.y + P.h * q.上 + 342 * 大 / 244) - 256 * 大 / 244 : (q.足 != null ? P.y + P.h * q.足 - 大 * 1.42 : P.y + P.h * q.上) + 大 * 0.755; P.記.push({ 種: '人', 何: 何, だれ: r.だれ, x: (X - P.x) / P.w, y: (顔y - P.y) / P.h, 大: 大, 裏: !!q.裏 }); } g.save(); if (手 && 手.裏 && !字の人) { g.translate(2 * X, 0); g.scale(-1, 1); } if (q.回) { g.translate(X, Y); g.rotate(q.回); g.translate(-X, -Y); }
+    var g = P.g, 限 = (正.人[r.だれ] || {}).上限, 大 = 限 ? Math.min(q.大, 限) : q.大, X = P.x + P.w * (q.顔 ? q.顔[0] : q.x), Y = q.顔 ? P.y + P.h * q.顔[1] : 0, 向 = q.向 || 0; if (P.記) { var 顔y = q.顔 ? Y : 字の人 ? (q.足 != null ? P.y + P.h * q.足 : P.y + P.h * q.上 + 342 * 大 / 244) - 256 * 大 / 244 : (q.足 != null ? P.y + P.h * q.足 - 大 * 1.42 : P.y + P.h * q.上) + 大 * 0.755; P.記.push({ 種: '人', 何: 何, だれ: r.だれ, x: (X - P.x) / P.w, y: (顔y - P.y) / P.h, 大: 大, 裏: !!q.裏 }); } if (P.隠す && P.隠す((X - P.x) / P.w)) { if (P.記) P.記[P.記.length - 1].隠 = true; return; } /* 描いてもらった四角い絵（塊/コマの絵.js）の後ろの人 */ g.save(); if (手 && 手.裏 && !字の人) { g.translate(2 * X, 0); g.scale(-1, 1); } if (q.回) { g.translate(X, Y); g.rotate(q.回); g.translate(-X, -Y); }
     if (字の人 && (人間 = 人間 || g0.うちの人間)) { var k = 大 / 244, 足 = q.顔 ? Y + 256 * k : q.足 != null ? P.y + P.h * q.足 : P.y + P.h * q.上 + 342 * k; 人間.描く(g, r.表情, X, 足, k, { 姿: q.姿 || r.姿, 向: q.裏 ? -1 : 1 }); }
     else { var 上 = q.顔 ? Y - 大 * 0.755 : q.足 != null ? P.y + P.h * q.足 - 大 * 1.42 : P.y + P.h * q.上; if (!((絵の人 || 正.有る(r.だれ)) && 正.描く(g, 絵の人 ? 'うちの人間' : r.だれ, r.表情, X, 上, 大, 向, q.静, q.底 != null ? P.y + P.h * q.底 : q.足 != null ? P.y + P.h * q.足 : P.y + P.h))) 顔.描く(g, r.だれ, r.表情, X, 上 + 大 * 0.6, 大 * 0.38, { 向: 向, 印: false }); }
     g.restore();
   }
   // 影だけにする（別の紙に描いてから、1色で塗る）
-  function 影(P, 色, 中) { var 紙 = 出.紙(P.w, P.h), g = 紙.getContext('2d'), Q = { g: g, x: 0, y: 0, w: P.w, h: P.h, 役: P.役, 道具: P.道具, 置: P.置, 記: P.記 }; 中(Q); g.globalCompositeOperation = 'source-in'; g.fillStyle = 色; g.fillRect(0, 0, P.w, P.h); P.g.drawImage(紙, P.x, P.y); }
+  function 影(P, 色, 中) { var 紙 = 出.紙(P.w, P.h), g = 紙.getContext('2d'), Q = { g: g, x: 0, y: 0, w: P.w, h: P.h, 役: P.役, 道具: P.道具, 置: P.置, 記: P.記, 隠す: P.隠す }; 中(Q); g.globalCompositeOperation = 'source-in'; g.fillStyle = 色; g.fillRect(0, 0, P.w, P.h); P.g.drawImage(紙, P.x, P.y); }
   // 一枚絵の時の背景は、白い紙に 線だけで描く（12-24 けんじ「背景を白で…その上から漫画の背景を書き込む」）。g.白地 を見て、塊/四コマ.js の 色を寄せる が 明るい面を白にする
   function 景(P, 寄, 中) { P.g.白地 = true; try { 景を描く(P, 寄, 中); } finally { P.g.白地 = false; } }
   function 景を描く(P, 寄, 中) { var 名 = 宿.描く(P.g, P.場所 || '広間', P.x, P.y, P.w, P.h, { 寄: 寄 || 1, 中: 中, 台ごし: P.台ごし }); if (P.記 && 名) P.記.push({ 種: '背景', 名: 名 }); }
