@@ -336,7 +336,8 @@ function hibiYarukotoNaosu_(d) {
 /** 書庫の小絵 { 根, 道々: ['棚/…/名.webp|版', …（24まで）], 大きさ } → { 絵: { 同じ字: 'data:image/…;base64,…' } }（12-26 けんじ「サムネイルが一部しか表示されない」「初回の読み込みも早くしたい」）
  *  読むだけ。資料室と作品箱の絵だけ。前は 書庫の一覧の小さな枠にも 元の大きな絵（1枚300KBほど）を 1枚ずつ 宿に聞いていた（遅く、見えない所の絵が先に読まれて 見えている枠が空のまま）。
  *  ここは ドライブが作る小さな絵（thumbnailLink）を、棚ごとに1回の一覧と まとめての読み（fetchAll）で返す。| の後ろ（版）は 門の写しの鍵を分けるためだけで、読まない。
- *  小さな絵が無い物・読めなかった物は入れない（画面は 前の道 木の絵 で1枚ずつ読む）。出さない棚・ずるい名前は 根幹の honkanTreeSegOk_・honkanTreeHidden_・honkanTreeDir_ が断る */
+ *  動画（mp4・webm・mov・m4v）も同じ。ドライブが動画の中の1枚で作る小さな絵を返す（12-28 けんじ「動画もサムネイル出るようにしてほしい」）。動画の中身は読まない
+ *  小さな絵が無い物・読めなかった物は入れない（画面は 前の道 木の絵 で1枚ずつ読む。動画は 端末が頭から1枚作る）。出さない棚・ずるい名前は 根幹の honkanTreeSegOk_・honkanTreeHidden_・honkanTreeDir_ が断る */
 var HIBI_KOE_MAX = 24, HIBI_KOE_BYTES = 400000;
 function hibiShokoKoE_(d) {
   var 根 = String(d && d.根 || ''), 並 = d && Array.isArray(d.道々) ? d.道々.slice(0, HIBI_KOE_MAX).map(String) : [], 大 = Math.max(120, Math.min(640, Math.round(Number(d && d.大きさ) || 360)));
@@ -345,13 +346,13 @@ function hibiShokoKoE_(d) {
   var 棚々 = {}, 出 = {};
   並.forEach(function (s) {
     var 道 = s.split('|')[0].split('/'), 名 = 道.pop();
-    if (!名 || !/\.(png|jpe?g|gif|webp)/i.test(名) || 道.length > 11 || !honkanTreeSegOk_(名) || 道.some(function (x) { return !honkanTreeSegOk_(x); }) || honkanTreeHidden_(根, 道.concat([名]), false)) return;
+    if (!名 || !/\.(png|jpe?g|gif|webp|mp4|webm|mov|m4v)/i.test(名) || 道.length > 11 || !honkanTreeSegOk_(名) || 道.some(function (x) { return !honkanTreeSegOk_(x); }) || honkanTreeHidden_(根, 道.concat([名]), false)) return;
     var k = 道.join('/'); if (!棚々[k]) 棚々[k] = { 段: 道, 名々: {} }; if (!棚々[k].名々[名]) 棚々[k].名々[名] = s;
   });
   var 組 = Object.keys(棚々).map(function (k) { var dir = null; try { dir = honkanTreeDir_(根, 棚々[k].段); } catch (e) { dir = null; } return dir ? { 棚: 棚々[k], id: String(dir.getId()) } : null; }).filter(function (x) { return x && /^[\w-]+$/.test(x.id); });
   if (!組.length) return { 絵: 出 };
   var 頭 = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, 取る = [];
-  var 一覧 = UrlFetchApp.fetchAll(組.map(function (x) { return { url: 'https://www.googleapis.com/drive/v3/files?pageSize=1000&fields=' + encodeURIComponent('files(name,mimeType,thumbnailLink)') + '&q=' + encodeURIComponent("'" + x.id + "' in parents and trashed=false and mimeType contains 'image/'"), headers: 頭, muteHttpExceptions: true }; }));
+  var 一覧 = UrlFetchApp.fetchAll(組.map(function (x) { return { url: 'https://www.googleapis.com/drive/v3/files?pageSize=1000&fields=' + encodeURIComponent('files(name,mimeType,thumbnailLink)') + '&q=' + encodeURIComponent("'" + x.id + "' in parents and trashed=false and (mimeType contains 'image/' or mimeType contains 'video/')"), headers: 頭, muteHttpExceptions: true }; }));
   一覧.forEach(function (r, i) {
     if (r.getResponseCode() !== 200) return; var j = null; try { j = JSON.parse(r.getContentText()); } catch (e) { j = null; }
     ((j && j.files) || []).forEach(function (f) {

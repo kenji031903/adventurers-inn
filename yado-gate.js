@@ -660,8 +660,32 @@ export class YadoKura extends DurableObject {
   // 12-23 '保存の倉' だけで使う。置いた物は 2時間で時計（alarm）が消す
   async hozon(d) { this.種('保存'); const r = 保存の帳(this.sql, d, this.保存の覚え || (this.保存の覚え = {})); if (d.する === '置く' && d.番 === 0) await this.ctx.storage.setAlarm(Date.now() + 置く間); return r; }
   async alarm() { this.種('保存'); let 残り = 1; try { 残り = 保存の帳(this.sql, { する: '片づけ' }, this.保存の覚え || (this.保存の覚え = {})).残り; } catch (e) { } if (残り) await this.ctx.storage.setAlarm(Date.now() + 置く間); }
-  sakuin_yomu(k) { this.種('索引'); this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); const r = this.sql.exec('SELECT v, t FROM sakuin WHERE k = ?', k).toArray()[0]; return r ? { v: r.v, t: r.t } : null; }
-  sakuin_oku(k, v) { this.種('索引'); this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); this.sql.exec('INSERT INTO sakuin (k, v, t) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, t = excluded.t', k, v, Date.now()); }
+  // 12-28: 1行は 2MB までなので、長い字は 50万字ずつ k・k#01・k#02… に分けて置く（書庫の索引は約1.4万行・1.7MB で、あと少しで入らなくなる所だった。入らないと 黙って作り直しが止まる）
+  sakuin_yomu(k) { this.種('索引'); this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); const r = this.sql.exec('SELECT k, v, t FROM sakuin WHERE k >= ? AND k < ? ORDER BY k', k, k + '$').toArray().filter(x => x.k === k || x.k.startsWith(k + '#')); return r.length ? { v: r.map(x => x.v).join(''), t: r[0].t } : null; }
+  sakuin_oku(k, v) {
+    this.種('索引'); this.sql.exec('CREATE TABLE IF NOT EXISTS sakuin (k TEXT PRIMARY KEY, v TEXT, t INTEGER)'); const 今 = Date.now(), 切れ = 字を分ける(String(v), 500000);
+    切れ.forEach((s, i) => this.sql.exec('INSERT INTO sakuin (k, v, t) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, t = excluded.t', i ? k + '#' + String(i).padStart(2, '0') : k, s, 今));
+    this.sql.exec('DELETE FROM sakuin WHERE k > ? AND k < ?', k + '#' + String(切れ.length - 1).padStart(2, '0'), k + '$');
+  }
+  // 索引が出来た（12-28 けんじ「検索で引くと読み込みが少し時間がかかる」）: 前の索引とくらべて 変わった所だけの帳（sa）と、新しい方から200こ（shin）も一緒に置く。
+  //   端末は索引の写しを持っていて、ふだんは「前と同じ」か「変わった所だけ」を受けとる。帳は 40回分・30万字まで（それより古い端末には まるごと）
+  sakuin_dekita(v) {
+    const 新 = JSON.parse(v); let 列 = [];
+    try { const 前 = this.sakuin_yomu('deki'), 帳 = this.sakuin_yomu('sa'), 前物 = 前 && JSON.parse(前.v); if (前物 && 前物.時) { 列 = ((帳 && JSON.parse(帳.v).列) || []).filter(x => x.時 <= 前物.時); if (列.length && 列[列.length - 1].時 !== 前物.時) 列 = []; 列.push(Object.assign({ 前: 前物.時, 時: 新.時 }, 索引の差(前物.本 || [], 新.本 || []))); } } catch (e) { 列 = []; }
+    while (列.length && (列.length > 40 || JSON.stringify(列).length > 300000)) 列.shift();
+    this.sakuin_oku('deki', v); this.sakuin_oku('sa', JSON.stringify({ 時: 新.時, 列 })); this.sakuin_oku('shin', JSON.stringify({ 本: 索引の新しい方(新.本, 200) }));
+  }
+  // 画面への答え。{新着: 数} = 新しい方からいくつか ／ {版, 軽く} = 端末の写しの版から 変わった所だけ（まるごと要る時は {まるごと: true}。大きい字は 線ではなく 門の道で取り直す。門の道は縮めて送られる） ／ それ以外 = まるごと
+  sakuin_kotae(d) {
+    if (+d.新着 > 0) { let 本 = []; try { const s = this.sakuin_yomu('shin'); if (s) 本 = JSON.parse(s.v).本; else { const x = this.sakuin_yomu('deki'); 本 = 索引の新しい方((x && JSON.parse(x.v).本) || [], 200); } } catch (e) { 本 = []; } return JSON.stringify({ 本: 本.slice(0, Math.min(100, +d.新着)) }); }
+    if (d.軽く) {
+      const 版 = +d.版 || 0, s = this.sakuin_yomu('sa'); let 帳 = null; try { 帳 = s && JSON.parse(s.v); } catch (e) { 帳 = null; }
+      if (!帳) { const 頭 = this.sql.exec("SELECT substr(v, 1, 40) AS v FROM sakuin WHERE k = 'deki'").toArray()[0], m = 頭 && /^\{"時":(\d+)/.exec(頭.v); 帳 = { 時: m ? +m[1] : 0, 列: [] }; }
+      if (版 && 帳.時 === 版) return JSON.stringify({ 同じ: true, 時: 版 });
+      const i = 版 ? 帳.列.findIndex(x => x.前 === 版) : -1; return JSON.stringify(i >= 0 ? { 時: 帳.時, 差: 帳.列.slice(i) } : { まるごと: true, 時: 帳.時 });
+    }
+    const x = this.sakuin_yomu('deki'); return x ? x.v : '{"本":[]}';
+  }
 }
 function 同じ中身(a, b) {
   try { const x = a instanceof ArrayBuffer ? new Uint8Array(a) : ArrayBuffer.isView(a) ? new Uint8Array(a.buffer, a.byteOffset, a.byteLength) : new TextEncoder().encode(String(a)); const y = b instanceof ArrayBuffer ? new Uint8Array(b) : ArrayBuffer.isView(b) ? new Uint8Array(b.buffer, b.byteOffset, b.byteLength) : new TextEncoder().encode(String(b)); if (x.length !== y.length) return false; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false; return true; } catch (e) { return false; }
@@ -1029,9 +1053,8 @@ async function 帳の答え(d, env, 主) {
   if (d && d.つまずき && typeof d.つまずき === 'object') { await 主.tsumazuki(d.つまずき); return { 本体: { 済: true }, 番号: 200 }; } // 12-24 端末での配線のまちがい（字だけ・話の中身は入らない）。毎朝の見まわりが読む
   if (d && d.読む) return { 本体: { 答え: await 主.kotae_list(+d.から || 0), 今: Date.now() }, 番号: 200 };
   if (d && d.倉の数) return { 本体: Object.assign(await 主.数え(), { 鍵の様子: await 鍵を確かめる(env) }), 番号: 200 }; // 12-22: 今日 倉に何行書いたか（つながりの画面が出す）
-  // 12-23 書庫の表紙の新着: 索引の全部でなく、新しい方からいくつかの紙だけ（棚は入れない）
-  if (d && d.索引 && +d.新着 > 0) { let 本 = []; try { const x = await 主.sakuin_yomu('deki'); 本 = (x && JSON.parse(x.v).本) || []; } catch (e) { 本 = []; } return { 本体: { 本: 本.filter(b => b[3] !== '棚' && b[4]).sort((a, b) => a[4] < b[4] ? 1 : a[4] > b[4] ? -1 : 0).slice(0, Math.min(100, +d.新着)) }, 番号: 200 }; }
-  if (d && d.索引) { const x = await 主.sakuin_yomu('deki'); return { 字: x ? x.v : '{"本":[]}', 番号: 200 }; }
+  // 書庫の索引（12-23 新着: 新しい方からいくつかの紙だけ。12-28 端末の写しと合わせる形）: 中身は 倉の sakuin_kotae
+  if (d && d.索引) return { 字: await 主.sakuin_kotae({ 新着: +d.新着 || 0, 軽く: !!d.軽く, 版: +d.版 || 0 }), 番号: 200 };
   return { 本体: { わけ: '何をするかがない' }, 番号: 400 };
 }
 // 12-22 夜 つながりの画面: AI の鍵が本当に通るかを、お金のかからない「型の一覧」で確かめる（10分は前の答え）。鍵の値はどこにも出さない
@@ -1100,6 +1123,15 @@ async function 温める(env, 見ている) {
 //   全部の紙と棚の名前を1つの索引にする。読み終えたら 出来 に置き、30分たったら また頭から作り直す。画面は索引から一瞬で探す。
 //   Cloudflare の1回の呼び出しの数に収まるように少しずつ。宿の側（GAS）は変えない
 const 索引の根 = [['資料室', 'v:資料室'], ['作品箱', 'w:now']];
+// 長い字を n 字ずつに分ける（絵文字など 2つで1字の物の 真ん中では切らない）
+function 字を分ける(s, n) { const 出 = []; let i = 0; do { let j = Math.min(s.length, i + n); if (j < s.length && /[\uD800-\uDBFF]/.test(s[j - 1])) j--; 出.push(s.slice(i, j)); i = j; } while (i < s.length); return 出; }
+// 前の索引と新しい索引のちがい: 消 = もう無い名（[根の印, 棚, 名]）、足 = 増えた行・変わった行（その名の行を ぜんぶ入れかえる）
+export function 索引の差(前, 新) {
+  const 組 = 本 => { const m = new Map(); for (const x of 本) { const k = x[0] + '\n' + x[1] + '\n' + x[2], a = m.get(k); if (a) a.push(x); else m.set(k, [x]); } return m; }, a = 組(前), b = 組(新), 足 = [], 消 = [];
+  for (const [k, 行] of b) { const 前の = a.get(k); if (!前の || JSON.stringify(前の) !== JSON.stringify(行)) 足.push(...行); }
+  for (const [k, 行] of a) if (!b.has(k)) 消.push(行[0].slice(0, 3)); return { 足, 消 };
+}
+function 索引の新しい方(本, n) { return (本 || []).filter(b => b[3] !== '棚' && b[4]).sort((a, b) => a[4] < b[4] ? 1 : a[4] > b[4] ? -1 : 0).slice(0, n); }
 async function 索引を進める(env, 前) {
   if (!env.YADO_KEY || !env.KURA) return;
   const 時 = (new Date().getUTCHours() + 9) % 24; if (時 >= 2 && 時 < 6) return;
@@ -1130,7 +1162,7 @@ async function 索引を進める(env, 前) {
   }
   await Promise.all([一つ(), 一つ(), 一つ(), 一つ()]);
   if (!作.待ち.length) {
-    await 主.sakuin_oku('deki', JSON.stringify({ 時: Date.now(), 棚数: 作.棚数, 本: 作.本 }));
+    await 主.sakuin_dekita(JSON.stringify({ 時: Date.now(), 棚数: 作.棚数, 本: 作.本 }));
     await 主.sakuin_oku('tsukuri', 'null');
   } else await 主.sakuin_oku('tsukuri', JSON.stringify(作));
 }

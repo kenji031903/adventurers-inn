@@ -15,9 +15,9 @@ const 応 = (code, t, 型, 中) => ({ getResponseCode: () => code, getContentTex
 function 取る(o) {
   const u = String(o.url); 頭々.push(o.headers && o.headers.Authorization); if (o.method && o.method !== 'get') 書いた('送る');
   let m = /^https:\/\/www\.googleapis\.com\/drive\/v3\/files\?pageSize=1000&fields=([^&]+)&q=(.+)$/.exec(u);
-  if (m) { 一覧の数++; const q = decodeURIComponent(m[2]), id = /^'([\w-]+)' in parents and trashed=false and mimeType contains 'image\/'$/.exec(q); if (!id || !全[id[1]]) return 応(404, '{}');
+  if (m) { 一覧の数++; const q = decodeURIComponent(m[2]), id = /^'([\w-]+)' in parents and trashed=false and \(mimeType contains 'image\/' or mimeType contains 'video\/'\)$/.exec(q); if (!id || !全[id[1]]) return 応(404, '{}');
     if (網 === '止') return 応(403, '{"error":1}');
-    return 応(200, JSON.stringify({ files: 全[id[1]].L.filter(x => x instanceof 紙 && !x.捨 && /^image\//.test(x.型)).map(x => ({ name: x.名, mimeType: x.型, thumbnailLink: x.小 ? 'https://lh3.googleusercontent.com/drive-storage/' + x.id + '=s220' : undefined })) })); }
+    return 応(200, JSON.stringify({ files: 全[id[1]].L.filter(x => x instanceof 紙 && !x.捨 && /^(image|video)\//.test(x.型)).map(x => ({ name: x.名, mimeType: x.型, thumbnailLink: x.小 ? 'https://lh3.googleusercontent.com/drive-storage/' + x.id + '=s220' : undefined })) })); }
   m = /^https:\/\/lh3\.googleusercontent\.com\/drive-storage\/(\w+)=s(\d+)$/.exec(u);
   if (m) { 絵の数++; const f = 全[m[1]]; return f && f.小 ? 応(200, '', 'image/jpeg', Buffer.concat([Buffer.from(m[2] + ':'), f.小])) : 応(404, ''); }
   return 応(404, '');
@@ -39,6 +39,9 @@ const 字 = Object.keys(r.絵 || {}).sort();
 見る('棚ごとに一覧は1回・小さな絵は まとめて1回（fetchAll）', 一覧の数 === 2 && まとめ.length === 2 && まとめ[0] === 2 && まとめ[1] === 4 && 絵の数 === 4, [一覧の数, まとめ, 絵の数]);
 見る('ドライブへは 鍵を付けて聞く', 頭々.length && 頭々.every(x => x === 'Bearer TOKEN'), 頭々);
 見る('小さな絵が無い物・大きすぎる物は入れない（画面は前の道で読む）', !('イラスト/小なし.png' in r.絵) && !('イラスト/大すぎ.png' in r.絵), Object.keys(r.絵));
+const 動 = new 棚('動画', 作), v = new 紙('踊り.mp4', 'video/mp4', 動, 小(600)); new 紙('話す.webm', 'video/webm', 動, 小(500)); new 紙('まだ.mov', 'video/quicktime', 動, null); new 紙('声.wav', 'audio/wav', 動, 小(300));
+r = 呼({ 根: 'w:now', 道々: ['動画/踊り.mp4|2026-12-25 21:54', '動画/話す.webm', '動画/まだ.mov', '動画/声.wav'], 大きさ: 400 });
+見る('動画も、ドライブが作る小さな絵を返す（中身は読まない・まだ絵の無い動画と 音は入れない）', Object.keys(r.絵).sort().join(',') === ['動画/話す.webm', '動画/踊り.mp4|2026-12-25 21:54'].sort().join(',') && 絵の中(r.絵['動画/踊り.mp4|2026-12-25 21:54']).equals(Buffer.concat([Buffer.from('400:'), v.小])), Object.keys(r.絵));
 const 多 = new 棚('多い', イ); for (let i = 0; i < 30; i++) new 紙('絵' + i + '.png', 'image/png', 多, 小(50 + i));
 r = 呼({ 根: 'w:now', 道々: Array.from({ length: 30 }, (_, i) => 'イラスト/多い/絵' + i + '.png|' + i) }); 見る('1回に24まで', Object.keys(r.絵).length === 24, Object.keys(r.絵).length);
 const だめ = (名, d, 空でよい) => { const n = 絵の数, r = 呼(d); 見る('読まない: ' + 名, ((r.無 === true && !!r.わけ) || (空でよい && r.絵 && !Object.keys(r.絵).length)) && 絵の数 === n, r); };
