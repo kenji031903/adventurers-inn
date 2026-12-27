@@ -12,7 +12,8 @@
 // 版7（12-24）: 裏で先に読んだ後（宿を開いて6秒〜5分）に開くと、真っ白のままだった。まだ描いていなければ 必ず描く
 // 版8（12-24 けんじ「直すとこまでやってほしい」）: 当番のひとことの下に「宿の様子」の1行。毎朝の見まわり（門の yado-mimawari.js、AIなし）の結果を読むだけ:
 //   直したよ（見まわり/直した帳.json。直した係が書く）→ けんじの手がいる → いま見ている → 宿は元気 → 見まわりがまだ（10時をすぎても来ない日だけ）。読めない時は 何も出さない（元気とは言わない）
-土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v8', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '絵', '鍵', '掲示板', '動く絵'], 席: 'ページ', 聞く: ['質問の数'], 出す: [] }, function (道具) {
+// 版9（12-27 夜 けんじ「予定が終わったら声を出す、できる？ 朝の1枚にも 何時に始まって何時に終わりって出してもらってるから、それをベースに」）: 読んだ予定の「時刻だけ」を 今日の予定 として貸す（音の元栓が借りる）。題・場所・だれとの予定かは 渡さない
+土台.塊を登録({ 名前: '朝の作戦会議', 版: 'v9', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '絵', '鍵', '掲示板', '動く絵', '今日の予定'], 席: 'ページ', 聞く: ['質問の数', '暦に入った'], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 当番たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'];
   var 立ち絵 = { 愛莉: '絵/C_愛莉.webp', ミスト: '絵/C_ミスト.webp', 奈央: '絵/C_奈央.webp', ヒナタ: '絵/C_ヒナタ.webp', セツナ: '絵/セツナ/ポーズ_手をふる.webp' };
@@ -54,13 +55,34 @@
     if (!分 || !読んだ時 || Date.now() - 読んだ時 > 300000 || (分 && 分.date && 分.date !== 今日())) 読み.読む();
   }, 隠れた: function () { 見えている = false; clearInterval(今の針); 済みを流す(); } });
   箱.classList.add('as');
-  var 読み = 部.読みこみ(部.中(箱), function () {
+  function 宿から() {
     return 道具.口.呼ぶ(道.今日の作戦, {}).then(function (r) {
       if (r && r.err === 'auth') throw { わけ: '許可がまだ。Apps Script で innMorningAuth を1回動かしてね' };
       if (!r || typeof r !== 'object' || !(r.date || r.at || r.隠す)) throw { わけ: '中身が空' };
-      読んだ時 = Date.now(); if (足もと) 足もとを塗る(); return r;
+      読んだ時 = Date.now(); if (足もと) 足もとを塗る(); 時刻を渡す(r); return r;
     });
-  }, function (親, r) { 分 = r; もっと = false; 描く(親); }, { 写し: { しまう: 蔵, 名: '今日' } });
+  }
+  var 読み = 部.読みこみ(部.中(箱), 宿から, function (親, r) { 分 = r; もっと = false; 描く(親); }, { 写し: { しまう: 蔵, 名: '今日' } });
+  // ---------------- 予定の時刻だけを貸す（道具.今日の予定）。形: { 日, 時: 宿が読んだ時, 列: [[始, 終, 仕事か, 早朝の分か]] }。分は その日の0時から数える（次の日は 1440〜）
+  var 時刻の聞き手 = [], 今の時刻 = null, 足した = [];
+  function 刻(s, 日) { // 'H:mm' / 'M/d H:mm'（ほかの日から・ほかの日まで続く予定）
+    var m = /^(?:(\d+)\/(\d+) )?(\d{1,2}):(\d{2})$/.exec(String(s || '')); if (!m) return null; var n = +m[3] * 60 + +m[4]; if (!m[1]) return n;
+    var 元 = Date.parse(日 + 'T00:00:00Z'), 年 = +日.slice(0, 4), 差 = [年 - 1, 年, 年 + 1].map(function (y) { return Math.round((Date.UTC(y, +m[1] - 1, +m[2]) - 元) / 864e5); }).sort(function (a, b) { return Math.abs(a) - Math.abs(b); })[0]; return n + 差 * 1440; // 年は書いていないので いちばん近い日
+  }
+  function 時刻だけ(r) {
+    var 日 = String(r && r.date || ''); if (!/^\d{4}-\d\d-\d\d$/.test(日) || r.隠す || r.err || !Array.isArray(r.events)) return null;
+    var 列 = [], 時 = typeof r.at === 'number' ? r.at : Date.now();
+    function 入れる(e, ずれ, 早) { if (!e || e.all) return; var s = 刻(e.s, 日), z = 刻(e.e, 日); if (s == null) return; if (z == null) z = s + 30; if (z < s) z += 1440; s = Math.max(0, s + ずれ); z += ずれ; if (z <= 0 || (早 && s >= 1800 + 240)) return; 列.push([s, z, e.k && e.k !== 'w' ? 0 : 1, 早 ? 1 : 0]); }
+    r.events.forEach(function (e) { 入れる(e, 0, false); });
+    ((r.mine && r.mine.tomorrow && r.mine.tomorrow.events) || []).forEach(function (e) { if (e && !/\//.test(String(e.s || ''))) 入れる(e, 1440, true); }); // 次の朝が早い時（日が変わる朝6時より前に出かける）
+    return { 日: 日, 時: 時, 列: 列 };
+  }
+  function 時刻を配る() { if (!今の時刻) return; 足した = 足した.filter(function (x) { return x.日 === 今の時刻.日 && x.時 + 30000 > 今の時刻.時; }); var y = { 日: 今の時刻.日, 時: 今の時刻.時, 列: 今の時刻.列.concat(足した.map(function (x) { return x.分; })) }; 時刻の聞き手.forEach(function (f) { try { f(y); } catch (e) { } }); }
+  function 時刻を渡す(r) { var y = 時刻だけ(r); if (y) { 今の時刻 = y; 時刻を配る(); } return y; }
+  // 宿の中で入れた予定は、宿の写しが新しくなるのを待たずに足しておく
+  道具.掲示板.聞く(道具.合図.暦に入った, function (d) { (d && Array.isArray(d.品) ? d.品 : []).forEach(function (x) { var 日 = 今日(); if (!x || x.種 !== '予定' || x.日 !== 日) return; var s = 刻(x.始め, 日), z = 刻(x.終わり, 日); if (s == null) return; if (z == null) z = s + 60; if (z < s) z += 1440; 足した.push({ 日: 日, 時: Date.now(), 分: [s, z, 1, 0] }); }); 時刻を配る(); });
+  道具.今日の予定.預ける({ 読む: function () { return 宿から().then(function (r) { var y = 時刻だけ(r); if (!y) throw new Error('予定が読めない'); return y; }); }, 変わったら: function (f) { 時刻の聞き手.push(f); 時刻を配る(); } });
+
   function 塗る() { 塗り直す.forEach(function (f) { try { f(); } catch (e) { } }); }
 
   // ---------------- 空の看板（日付・当番のひとこと・天気の空）
