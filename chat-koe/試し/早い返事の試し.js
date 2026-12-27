@@ -1,6 +1,7 @@
 // 戻り止め（12-25）: 愛莉の早い返事（先に作ったひとことと声）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/早い返事の試し.js [文 | 画面]
 // ・文: 作り物の文（早い返事の文.txt）で場面の選び分けを見る。ブラウザは要らない。傷つける選びまちがい（つらい話・危ない言葉に 明るいひとこと）は 1つでも落とす。ほかは1割まで
 // ・画面: にせの門（AI の一言は1.5秒、パソコンの声は2秒かかるつもり）で、出るまでの秒・呼んだ数・⚙ の切りかえを見る。本物の宿・AI には触らない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), vm = require('vm'), 根 = path.resolve(__dirname, '..', '..'), 塊 = n => fs.readFileSync(path.join(根, 'chat-koe', '塊', n + '.js'), 'utf8');
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補))); };
 const 組 = process.argv[2] || '';

@@ -2,6 +2,7 @@
 //   使い方: [NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ>] node chat-koe/試し/特別なハートの試し.js [写す先か -]
 // ・芯（好感度 の 歩み: 毎晩の数えと同じ決まりで、いまの一言で数えが進んだか）は node だけで見る
 // ・CHROMIUM があれば 画面も（にせの門。本物の宿・鍵・AI には触らない。返事は作りもの）: 進んだ一言への はじめの返事にだけ 泡の右下に1つ・ふだんの ♡ はそのまま・開き直しても残る
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), vm = require('vm'), 根 = path.resolve(__dirname, '..', '..'), 宿 = path.join(根, 'chat-koe'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '';
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + String(JSON.stringify(補)).slice(0, 700))); };
 const ハート = ['💗', '💖', '💞', '💓', '💘', '💝', '🩷', '💕'];

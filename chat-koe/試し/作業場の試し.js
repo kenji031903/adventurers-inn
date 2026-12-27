@@ -1,6 +1,7 @@
 // 作業場の試し（12-25）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/作業場の試し.js [写す先か -] [芯|390|330|1280|390あと|330あと|1280あと|板|切|編390|編1280|動|欄|塊|測]（板 = 下の板をたたむ・隠れたら上げる。測 = 押した時にページが見える高さ）
 // ・芯（作業場の芯.js）は node でそのまま。画面は にせの門（本物の宿・鍵・愛莉・保管庫には触らない）。品は全部ここで作った作り物
 // ・SAGYOU=<棚の写し> を付けると、その棚（作業場/<計画>/ の形）で開くところだけを見る。本物の品はこのリポに入れない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), 芯 = require('../塊/作業場の芯.js'), 直 = require('../塊/文書の直し.js');
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)).slice(0, 900))); }

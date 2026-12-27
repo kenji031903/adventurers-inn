@@ -1,6 +1,7 @@
 // マイクの試し（12-23 けんじ「マイクは同じ機能なのに部品違いがいろんなところにある・1回書いた後 2回目が出ない」の戻り止め）
 //   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/マイクの試し.js [写しの置き場か -] [組: 出|形|声|端|日|文|無|離|耳|パ]
 //   にせの門とにせの声（4秒鳴って2秒黙る）。本物の宿・鍵・AI には触らない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..');
 const 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)).slice(0, 500))); }

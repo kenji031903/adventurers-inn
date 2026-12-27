@@ -1,6 +1,7 @@
 // 🔔 アプリの知らせの試し（12-23）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/アプリの知らせの試し.js [写す先]
 // 作り物の通知と、にせの小窓の橋だけ。本物の宿・スマホ・AI には触らない。
 // ①許可がない → ②何も選んでいない → ③選ぶ → ④並ぶ・押すと開く → ⑤声はアプリの名前だけ・まとめて1回 → ⑥中身がどこにも出ていかない → ⑦外す → ⑧古い小窓・ブラウザで壊れない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] || '';
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 500))); };

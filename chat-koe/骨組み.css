@@ -601,7 +601,7 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .mn-自分の絵{width:64px;flex:0 0 64px}
 .mn-説{font-size:12px;color:var(--薄い文字)}
 .mn-注意{font-size:13px;color:var(--注意)}
-.mn-下{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mn-下{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) repeat(3,minmax(0,1fr));gap:6px}
 .mn-下 .部-ボ{min-width:0;min-height:48px;padding:4px 2px;white-space:nowrap;overflow:hidden}
 .mn-下 .部-ボの絵{font-size:18px}
 
@@ -2391,3 +2391,35 @@ html[data-一枚][data-並び=duet] .土台-話す{padding-bottom:env(safe-area-
 @keyframes awa-toku{0%{transform:scale(0) rotate(-20deg);opacity:0}60%{transform:scale(1.4) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 @media (prefers-reduced-motion:reduce){.awa-特-新{animation:none}}
 html[data-軽く] .awa-特-新{animation:none}
+
+/* ---- 音の元栓（12-27）: ⚙ 設定 → 声 の「鳴らす決まり」・マスコットメニューの 🔊・黙った時の小さな札（塊/音の元栓.js） */
+.ot-札の中,.ot-中{display:flex;flex-direction:column;gap:8px}
+.ot-中{padding:12px 14px 14px;overflow:auto}
+.mn-盤[data-音]{display:block;overflow:auto}
+.mn-盤[data-音] .ot-札の中{padding:6px 4px}
+.ot-今{padding:8px 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.ot-今[data-鳴る="0"]{border-style:dashed}
+.ot-大{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;box-sizing:border-box;padding:8px 14px;border:2px solid var(--枠);border-radius:10px;background:var(--面);color:var(--文字);font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.ot-大の絵{flex:none;font-size:24px;line-height:1}
+.ot-大の字{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+.ot-大の字 b{font-size:16px}
+.ot-大の字 small{font-size:12.5px;opacity:.85}
+.ot-様{margin:6px 0;padding:8px 12px;border-left:4px solid var(--枠);background:var(--面);color:var(--文字);font-size:14.5px;line-height:1.5}
+.ot-行{margin:8px 0;padding:8px 10px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字)}
+.ot-行[data-切]{opacity:.6}
+.ot-時{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.ot-時の欄{flex:1 1 0;min-width:0;min-height:44px;box-sizing:border-box;padding:2px 6px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit;font-size:16px;text-align:center}
+.ot-小{flex:0 0 44px;min-height:44px;padding:0;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit;font-size:15px}
+.ot-曜{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.ot-日{min-width:0;min-height:44px;padding:0;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit;font-size:15px}
+.ot-小[aria-pressed=true],.ot-日[aria-pressed=true]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色);font-weight:700}
+.ot-注{margin-top:6px;font-size:13px;color:var(--薄い文字)}
+.st-段 .部-空{white-space:pre-line}
+.ot-文{padding:2px 2px 0;white-space:pre-wrap;line-height:1.6}
+.ot-中 .選板-下{padding:4px 0 0}
+.ot-閉{align-self:flex-end;min-width:104px}
+.ot-札{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:8900;max-width:min(88vw,420px);min-height:36px;padding:5px 14px;border-radius:999px;border:1px solid var(--枠);background:var(--面);color:var(--文字);font:inherit;font-size:14px;line-height:1.4;box-shadow:0 2px 10px #0006;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ot-札[hidden]{display:none}
+.ot-札[data-小]{min-width:40px;min-height:40px;padding:0;font-size:18px}
+html[data-小窓] .ot-札{top:calc(var(--小窓-上,0px) + 8px)}
+@media (pointer:coarse){.ot-時の欄::-webkit-calendar-picker-indicator{display:none}}

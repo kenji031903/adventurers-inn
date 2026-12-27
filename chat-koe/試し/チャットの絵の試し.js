@@ -5,6 +5,7 @@
 // ・見る事: ①送った絵は、開き直しても絵のまま（名前の札にならない）②ほかの端末でも 門の棚から絵が出る（小さい絵をまとめて1回）
 //   ③押すと 小さい絵のあと 中くらいの絵に替わる ④返事の絵は 1台目が小さい絵を作って棚に置き、2台目は宿に聞かずに出る
 //   ⑤門の棚が止まっていても 送った端末では絵が出る（ほかの端末は名前の札）。置けなかった分は覚えておく ⑥話す係へ届ける絵は今までどおり
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), os = require('os'), { pathToFileURL } = require('url'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : String(JSON.stringify(補))).slice(0, 900))); };
 if (!process.env.CHROMIUM) { console.log('（CHROMIUM がないので画面は飛ばした）'); process.exit(0); }

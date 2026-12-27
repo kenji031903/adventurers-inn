@@ -1,6 +1,7 @@
 // 朝の一枚の試し（12-23）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/朝の一枚の試し.js [写す先|-] [スマホ|小窓|小さい小窓|パソコン|ほか|様子]（別々に同時に回せる）
 // ・にせの門（中身は全部作りもの）で、チャットの左のメニュー → 🌅 朝の一枚 を開いて見る。本物の宿・鍵・AI には触らない
 // ・見る物: 入口・7つの段・「いま」の線・済みにする（もどす・送る・送れない）・読めない時・お休みの時・はみ出し・配線・門の倉へ書かない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json' };

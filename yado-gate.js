@@ -36,6 +36,7 @@ import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示
 import { 頼みの回, 頼みの時計, 箱を見る } from './yado-tanomi.js'; // 12-27 外の係への頼みの箱（1分ごとの時計）。中身は yado-tanomi.js だけが知っている
 import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い話を消す } from './yado-hikae.js'; // 12-24 チャットの古い話を 消す前に 月ごとにドライブへ。中身は yado-hikae.js だけが知っている
 import { 見る時, 日曜の時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名, 日曜を判じる } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
+import { 家の印, 家の帳 } from './yado-ie.js'; // 12-27 声と音の安全策: 線をつないだ画面が 家のネットワークの中か。中身は yado-ie.js だけが知っている（番号は残さない）
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -235,7 +236,7 @@ const 捨てない塊 = { 根幹: 1, チャット: 1, ハンズフリー: 1 };
 //   段: どれかが 枠の5割で 飾り（写し・索引・絵・発信・株の理由・秘密の部屋の引っ越し）を休み → 7割5分で LINE・メーター・答えの帳 も → 9割2分で AI の数えと鈴も。話・手紙・株の注文・予約 は最後まで。読むだけの物は 1段おそく休む
 export const 枠の上 = { 書: 100000, 読: 5000000, 門: 100000, 倉: 100000 };
 const 段の割合 = [0.5, 0.75, 0.92];
-const 種の段 = { 控え: 1, 写し: 1, 索引: 1, 秘密: 1, 絵: 1, 発信: 1, 株: 1, 注文: 9, 予約: 9, LINE: 2, 保存: 2, チャット絵: 2, 図: 1, 共: 2, 答え: 2, 招待: 2, 他: 2, 鈴: 3, AI: 3, 話: 9, 手紙: 9, 数: 9 };
+const 種の段 = { 控え: 1, 写し: 1, 索引: 1, 秘密: 1, 絵: 1, 発信: 1, 株: 1, 注文: 9, 予約: 9, LINE: 2, 保存: 2, チャット絵: 2, 図: 1, 共: 2, 答え: 2, 招待: 2, 他: 2, 鈴: 3, AI: 3, 話: 9, 手紙: 9, 数: 9, 家: 9 };
 // 線で通す 宿への聞きもの（画面が くり返し聞く、軽い読み物だけ）
 const 線で通す組 = { '根幹/引き出しの写し': 1, '根幹/引き出しの知らせ': 1, '根幹/引き出しの質問': 1, '暮らしの台本/印': 1, '暮らしの台本/もらう': 1 };
 const 倉の名々 = ['宿の倉', '絵の倉', '発信の倉', '秘密の倉', 'LINEの倉', '株の倉', '保存の倉', '集めの倉', 'チャットの絵の倉', 'めくる図の倉', '頼みの倉'];
@@ -286,9 +287,15 @@ export class YadoKura extends DurableObject {
   //   ・つなげるのは Access を通った本人だけ（門が確かめてから渡す。合鍵は入れない）。本人確認の期限が来たら切る
   async fetch(req) {
     if (String(req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return new Response('線だけ', { status: 426 });
-    const 対 = new WebSocketPair(), 主 = 対[1]; this.ctx.acceptWebSocket(主); 主.serializeAttachment({ 終: +new URL(req.url).searchParams.get('owari') || 0 });
+    const 対 = new WebSocketPair(), 主 = 対[1]; this.ctx.acceptWebSocket(主); const q = new URL(req.url).searchParams, 元 = { 印: String(q.get('ie') || ''), 携: q.get('kei') === '1' }; 主.serializeAttachment({ 終: +q.get('owari') || 0, 元 });
     try { this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('?', '!')); } catch (e) { } // 生きているかの確かめは 倉を起こさずに返る
+    try { 主.send(JSON.stringify({ 知: '家', 値: this.家の帳().答え(元) })); } catch (e) { } // つないだ時に1通だけ。追加の門の呼びは無い
     return new Response(null, { status: 101, webSocket: 対[0] });
+  }
+  家の帳() { this.種('家'); return this._家 || (this._家 = new 家の帳(this.sql)); }
+  家の用(d, 元) { // 画面の「ここを家にする」「忘れる」。変わったら、つながっている画面の全部に それぞれの答えを知らせる
+    const 帳 = this.家の帳(), 済 = 帳.する(d, 元); if (済 && !d.見る) { const 列 = 帳.全部(); for (const w of this.ctx.getWebSockets()) try { w.send(JSON.stringify({ 知: '家', 値: 帳.答え(w.deserializeAttachment().元, 列) })); } catch (e) { } }
+    return Object.assign({ 済 }, 帳.答え(元));
   }
   async webSocketMessage(ws, 文) {
     let j = null; try { j = JSON.parse(typeof 文 === 'string' && 文.length <= 1500000 ? 文 : 'x'); } catch (e) { }
@@ -300,6 +307,7 @@ export class YadoKura extends DurableObject {
     try {
       if (j.道 === '手紙') { if (d.まだ || d.受けた || d.返事) return 返(403, '{"わけ":"見張りの口"}'); if (JSON.stringify(d).length > 70000) return 返(413, '{"わけ":"大きすぎる"}'); return 返(200, JSON.stringify(await this.tegami(Object.assign({}, d, { 待つ: 0 }), '人'))); }
       if (j.道 === '帳') { const a = await 帳の答え(d, this.env, this); return 返(a.番号, a.字 == null ? JSON.stringify(a.本体) : a.字); }
+      if (j.道 === '家') return 返(200, JSON.stringify(this.家の用(d, ws.deserializeAttachment().元)));
       if (j.道 === '宿') { const a = await this.線の宿(d); return 返(a.番号, a.字); }
       返(404, '{"わけ":"道がない"}');
     } catch (e) { 返(502, JSON.stringify(止まったわけ('倉', e, 120))); }
@@ -1167,7 +1175,7 @@ export default {
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       if (req.headers.get('origin') !== u.origin) return 返す({ わけ: '入れない' }, 403);
       if (String(req.headers.get('upgrade') || '').toLowerCase() !== 'websocket') return 返す({ わけ: '線だけ' }, 426);
-      try { return await 倉(env).fetch(new Request('https://kura/_sen?owari=' + 期限(req), req)); } catch (e) { return 止まった('線', e, 80); }
+      try { const 元 = await 家の印(req, env).catch(() => ({ 印: '' })); return await 倉(env).fetch(new Request('https://kura/_sen?owari=' + 期限(req) + '&ie=' + 元.印 + '&kei=' + (元.携 ? 1 : 0), req)); } catch (e) { return 止まった('線', e, 80); }
     }
     if (u.pathname === '/_listen') return 聞きとる(req, env);
     // 12-22 ケンジ「進捗で質問が読めない。サーバー500」: 門の中で投げた（宿へつながらない・倉が止まった など）ときも 500 にせず、どこで止まったかを返す

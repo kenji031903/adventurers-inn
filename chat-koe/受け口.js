@@ -239,9 +239,16 @@
   document.addEventListener('keydown', 待ちを鳴らす, true);
   // 12-22（ケンジ「読み込みの速さ」）: 開いてすぐは、曲（1本 約0.8MB）を読みに行かない。部屋の絵と動く子が先に届くように、4秒たつか、どこかを押すまで待つ
   var 曲の待ち = 0;
+  // 12-27 元栓（家の外・時間割・すぐ黙らせる）: 黙っている間は 曲を読みに行かない・流さない。どの曲だったかだけ覚えておき、鳴らしてよくなったら その曲から
+  var 望み = null;
+  function 曲を休む() { var a = 曲.a; clearInterval(曲.針); if (a) { 待ちの曲 = null; try { a.pause(); } catch (e) { } } }
+  window.元栓.変わったら(function (今, 前) { if (!今.鳴る) return 曲を休む(); if (!前.鳴る && 望み && !document.hidden) BGMの口.流す(望み[0], 望み[1]); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && 望み && !(曲.a && 曲.a.getAttribute('data-曲'))) BGMの口.流す(望み[0], 望み[1]); }); // 隠れている間に 鳴らしてよくなっていた時
+  window.元栓.鳴っている間は(function () { return !!曲.a && !曲.a.paused; }, true);
   function まだ早い() { try { return performance.now() < 4000 && !(navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) { return false; } }
   var BGMの口 = Object.freeze({
     流す: function (場所, o) {
+      望み = [場所, o]; if (!window.元栓.よし()) return; // 望み は 止める まで覚えておく
       clearTimeout(曲の待ち); if (まだ早い()) { 曲の待ち = setTimeout(function () { if (!document.hidden) BGMの口.流す(場所, o); else document.addEventListener('visibilitychange', function f() { if (document.hidden) return; document.removeEventListener('visibilitychange', f); BGMの口.流す(場所, o); }); }, 4000 - performance.now() + 20); return; }
       o = o || {}; var 先 = Math.max(0, Math.min(1, o.音量 == null ? 0.35 : +o.音量));
       try {
@@ -252,12 +259,12 @@
         音を寄せる(a, 先, o.秒 || 1.2);
       } catch (e) { }
     },
-    止める: function (秒) { clearTimeout(曲の待ち); var a = 曲.a; if (!a) return; 音を寄せる(a, 0, 秒 || 0.4, function () { try { a.pause(); } catch (e) { } a.removeAttribute('data-曲'); }); },
-    音量: function (v, 秒) { if (曲.a && !曲.a.paused) 音を寄せる(曲.a, Math.max(0, Math.min(1, +v || 0)), 秒 || 0.4); },
+    止める: function (秒) { 望み = null; clearTimeout(曲の待ち); var a = 曲.a; if (!a) return; 音を寄せる(a, 0, 秒 || 0.4, function () { try { a.pause(); } catch (e) { } a.removeAttribute('data-曲'); }); },
+    音量: function (v, 秒) { if (望み) 望み = [望み[0], Object.assign({}, 望み[1], { 音量: v })]; if (曲.a && !曲.a.paused) 音を寄せる(曲.a, Math.max(0, Math.min(1, +v || 0)), 秒 || 0.4); },
     断られたら: function (f) { if (typeof f === 'function') { 断られ聞き.push(f); if (断られた && 待ちの曲) f(); } }
   });
   // 画面が隠れたら曲も休む（スマホの裏で鳴り続けない）
-  document.addEventListener('visibilitychange', function () { var a = 曲.a; if (!a || !a.getAttribute('data-曲')) return; try { if (document.hidden) a.pause(); else { var p = a.play(); if (p && p.catch) p.catch(function () { }); } } catch (e) { } });
+  document.addEventListener('visibilitychange', function () { var a = 曲.a; if (!a || !a.getAttribute('data-曲')) return; try { if (document.hidden) a.pause(); else if (window.元栓.よし()) { var p = a.play(); if (p && p.catch) p.catch(function () { }); } } catch (e) { } });
   function 音の場() {
     if (曲.場 && 曲.場.state !== 'closed') return 曲.場;
     var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;

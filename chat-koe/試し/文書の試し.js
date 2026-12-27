@@ -1,5 +1,6 @@
 // いっしょに書く（文書の窓）の試し（12-22）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/文書の試し.js [写す先か -] [芯|390|1280|しまう|切|声|息|相手|まぜ|はやさ|頼|束|書出|note|道具|うつし|席|作る]（組を書くとその組だけ）
 // ・芯（文書の直し.js）は node でそのまま。画面は にせの門（本物の宿・鍵・愛莉・書庫には触らない）。文書は全部ここで作った物
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), 芯 = require('../塊/文書の直し.js');
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)).slice(0, 700))); }

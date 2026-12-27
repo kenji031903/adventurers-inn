@@ -1,6 +1,7 @@
 // 声と続きの試し（12-24 けんじ「入力欄が追いかけてくれない」「カーソルがあってるところに」「3、4分で急に声を拾わなくなる」「開き直した時、常に最新に飛ばされる」の戻り止め）
 //   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/声と続きの試し.js [組: 追|耳|橋|所]
 //   にせの門・にせの聞きとり・作り物の話だけ。本物の宿・鍵・AI には触らない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv[2] || '', { chromium } = require('playwright');
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + String(JSON.stringify(補)).slice(0, 500))); };
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };

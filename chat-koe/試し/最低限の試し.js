@@ -3,6 +3,7 @@
 // ・子: 5人の入れ替え → 閉じて開いても同じ子・同じ服、別の端末でも同じ。小窓アプリの橋（にせ）でも
 // ・話: 1対1の4人（その子の口調・前の話が渡る・ほかの子の話が混ざらない・開き直しても残る・別の端末でも続き）
 // ・切: 電波なし・門が止まった・送り直し・本人確認が切れた の見え方
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json' };

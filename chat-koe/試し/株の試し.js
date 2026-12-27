@@ -1,6 +1,7 @@
 // 📈 株のページの試し（12-23 セツナ）。使い方: NODE_PATH=<npm の置き場> CHROMIUM=<ブラウザ> node chat-koe/試し/株の試し.js [写しを置くフォルダ]
 // ・宿のサーバーはまねもの（値段も会社の動きも作りもの）。本物の宿・練習の帳・ネットには触らない
 // ・見る所: 買った株（注文中だけ／買った日／4日たった後／売った後）の数が、手で計算した数と同じか・控えのあと新しい値に自動で変わるか・はみ出し・⚠ 配線
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 'use strict';
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const 根 = path.resolve(__dirname, '..', '..'), 出先 = process.argv[2] || '';

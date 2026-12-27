@@ -1,6 +1,7 @@
 // お出かけの試し（12-25 けんじ「みんなたまに出かけるのはどうかな？帰ってきたらお土産を持ってくる！」）: node chat-koe/試し/お出かけの試し.js [門|画] [写す先]
 //   門 = yado-omiyage.js に にせの一覧・にせのジェミニを渡す（本物だけを出すか・1日の量・だめな時）  画 = にせの門で宿を開く（出かける・帰る・持っている間の吹き出し・受けとる・棚・別の端末・紙・軽く）
 //   HABA=スマホ / パソコン で幅を1つに。回せる部屋の子は WebGL で描くので、swiftshader の印を付けて開く（付けないと影だけになる）
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), 根 = path.resolve(__dirname, '..', '..'), 組 = process.argv[2] || '', 先 = process.argv[3] || '';
 let 落 = 0; const 見る = (名, ok, x) => { if (!ok) 落++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(x === undefined ? '' : x).slice(0, 700))); };
 const 待 = ms => new Promise(f => setTimeout(f, ms));

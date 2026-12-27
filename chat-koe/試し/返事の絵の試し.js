@@ -3,6 +3,7 @@
 // ・にせの門だけ（本物の宿・鍵・箱には触らない）。話も絵も全部ここで作った物
 // ・見る事: ①もう入っている返事（絵なしで入った行）にも、写しの 画 から絵が付く ②新しい返事は絵つきで入る ③押すと大きく・めくれる
 //   ④口が古い（hibi-9 まで）時は 名前の札になり、押すと書庫が名前で探す ⑤2回目は宿を呼ばない ⑥同じ話が2つ並ばない・読み上げない・はみ出さない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : String(JSON.stringify(補))).slice(0, 900))); };
 if (!process.env.CHROMIUM) { console.log('（CHROMIUM がないので画面は飛ばした）'); process.exit(0); }

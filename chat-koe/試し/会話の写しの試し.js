@@ -2,6 +2,7 @@
 //   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/会話の写しの試し.js [組: 形|一|三|前]
 //   形 = ブラウザなし（塊 会話の写し の ためる・1通にする・戻す・外す と、声で話す が渡す・ベッドは渡さない）
 //   一・三・前 = にせの門で ● を動かし、門に着いた手紙を見る。本物の宿・鍵・AI・パソコンには触らない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv[2] || '';
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + String(JSON.stringify(補 === undefined ? '' : 補)).slice(0, 900))); };
 const 頭の印 = '⚙【会話モードの写し】', 終わりの印 = '⚙【写しここまで】';

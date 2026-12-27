@@ -1,5 +1,6 @@
 // 戻り止め（12-23）: 返事が声で読まれるか・独り言が黙っているか・LINEが来た時の声。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/返事の声の試し.js
 // ・にせの門・にせの小窓の橋（speak で読んだ字を覚える）・作り物の人。本物の宿・LINE・鍵には触らない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const 根 = path.resolve(__dirname, '..', '..');
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/json' };

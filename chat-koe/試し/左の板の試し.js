@@ -1,5 +1,6 @@
 // チャットの左の木の板を ✏ で編集する試し（12-23 夜 けんじ「自分で編集できるようにしたいな。マスコットメニューみたいにさ」）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/左の板の試し.js [写す先|-] [板|組]（書くとその組だけ。HABA=スマホ|小さい小窓|パソコン で幅も1つに）
 // にせの門と にせの小窓の橋（メニューの試し.js と同じ形）。本物の宿・鍵・AI には触らない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.webm': 'video/webm', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json' };

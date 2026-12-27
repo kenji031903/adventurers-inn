@@ -1,6 +1,7 @@
 // めくる図（塊/めくる図.js・門の /_mekuru・yado-mekuru.js）の試し（12-27 セツナ）
 //   使い方: NODE_PATH=… CHROMIUM=<ブラウザ> node chat-koe/試し/めくる図の試し.js [写す先か -] [ためしに出す頁.html]
 // ・門の棚は にせの倉（手元の SQLite）と にせの受け渡し箱で。画面は にせの門だけ。本物の宿・鍵・ドライブには触らない。頁の中身も ここで作った物
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), os = require('os'), path = require('path'), { pathToFileURL } = require('url'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '';
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + String(JSON.stringify(補 === undefined ? '' : 補)).slice(0, 600))); }, 待 = ms => new Promise(f => setTimeout(f, ms));
 const 頁 = 印 => `<!DOCTYPE html><html><body style="margin:0;background:#cde"><button id="a">中へ</button><b id="i">${印}</b><script>let 所='0';const 出=()=>{i.textContent='${印}:'+所;if(window.name==='mekuru')parent.postMessage({頁:'所',所},'*')};a.onclick=()=>{所+='-1';出()};addEventListener('message',e=>{if(e.source===parent&&e.data.頁==='へ'){所=e.data.所;出()}});let k='無';try{k=String(parent.document.title)}catch(e){k='切り離し'}document.body.dataset.k=k;出()</script></body></html>`;

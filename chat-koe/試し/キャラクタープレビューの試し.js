@@ -1,5 +1,6 @@
 // キャラクタープレビューの試し（12-25）。使い方:  [NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ>] node chat-koe/試し/キャラクタープレビューの試し.js [写す先か -]
 // ・芯（人柄 の書きかえ・門の頼みの組み方と守り）は node だけで見る。CHROMIUM があれば 画面も（にせの門。本物の宿・鍵・AI には触らない。返事は作りもの）
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), os = require('os'), path = require('path'), { pathToFileURL } = require('url'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '';
 let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)).slice(0, 900))); }
 const 子たち = ['愛莉', '奈央', 'ミスト', 'ヒナタ', 'セツナ'];

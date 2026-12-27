@@ -3,6 +3,7 @@
 //   使い方: NODE_PATH=… CHROMIUM=<ブラウザ> node chat-koe/試し/直に届く絵の試し.js [写す先か -]
 // ・にせの門だけ（本物の宿・鍵・パソコンには触らない）。門の棚は 本物の yado-chat-e.js を 手元の SQLite で動かす。絵はここで作った物（1.2MB の PNG = 切れ3つ）
 // ・見る事: 手紙を送る → 返事が 画 つきで着く → ドライブには まだ無い（宿の道 返事の絵 は「無い」）のに、泡に絵が出る・押すと大きく見える。小さい絵は この端末が作って棚に置く
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib'), crypto = require('crypto'), { pathToFileURL } = require('url'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '';
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : String(JSON.stringify(補))).slice(0, 900))); };
 if (!process.env.CHROMIUM) { console.log('（CHROMIUM がないので画面は飛ばした）'); process.exit(0); }

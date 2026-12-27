@@ -1,6 +1,7 @@
 // ● の会話の試し（12-26 けんじ「途中でも送れるように」「一番下に戻らないように」「チャットを閉じても会話は続くように」の戻り止め）
 //   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/会話の試し.js [組: 途|漏|端|巻|閉|窓|版|止]
 //   にせの門・作り物の声（__口 = けんじの声の大きさ、__漏 = 鳴っている宿の声がマイクへ回りこむ割合）。本物の宿・鍵・AI には触らない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv[2] || '', { chromium } = require('playwright');
 let 落ち = 0; const 見る = (名, ok, 補) => { 補 = JSON.parse(JSON.stringify(補 === undefined ? '' : 補, (k, v) => k === '文' ? '…' + String(v).slice(-14) : v));  if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 600))); };
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/json' };

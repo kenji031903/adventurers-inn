@@ -1,5 +1,6 @@
 // 戻り止め（12-23）: お知らせの声（LINE・アプリ）を、マスコットの子の声で1回だけ作って覚えるか。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/覚えた声の試し.js [写す先]
 // ・にせの門（パソコンの声の代わりに、宿にある決まったセリフの音を返す）・にせの小窓の橋・作り物の人だけ。本物の宿・LINE・鍵には触らない
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] || '';
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
