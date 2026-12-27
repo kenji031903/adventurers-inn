@@ -234,7 +234,7 @@ let 落ち = 0, 数 = 0; function 見る(名, ok, 補) { 数++; if (!ok) 落ち+
 
   // ---------- 門の守り（yado-gate.js を読んで確かめる）
   const 門 = fs.readFileSync(path.join(根, 'yado-gate.js'), 'utf8'), i = 門.indexOf("if (u.pathname === '/_hasshin')"); 見る('/_hasshin は 本人確認と合鍵の止めの後・wrangler と assetsignore にも書いてある', i > 門.indexOf("if (ok === '合鍵' && u.pathname !== '/_suzu'") && i > 0 && /"\/_hasshin"/.test(fs.readFileSync(path.join(根, 'wrangler.jsonc'), 'utf8')) && /^yado-hasshin\.js$/m.test(fs.readFileSync(path.join(根, '.assetsignore'), 'utf8')));
-  見る('絵つきを扱う所と時計は 倉の中で動く・予約の印は 書きこみが多い日も休まない', /発信の倉\(env\)\.hasshin_tokei\(\)/.test(門) && /d\.まとめて \|\| d\.出す\)\) return 返す\(await 発信の倉\(env\)\.hasshin_kuchi\(d\)/.test(門) && /予約: 9/.test(門));
+  見る('絵つきを扱う所と時計は 倉の中で動く・予約の印は 書きこみが多い日も休まない', /発信の倉\(env\)\.hasshin_tokei\(\)/.test(門) && /d\.まとめて \|\| d\.出す \|\| d\.その場\)\) return 返す\(await 発信の倉\(env\)\.hasshin_kuchi\(d\)/.test(門) && /予約: 9/.test(門));
   見る('発信の時計は別の回（門と wrangler の字が同じ）', /const 発信の回 = '2-57\/5 \* \* \* \*'/.test(門) && /"crons": \["\*\/5 \* \* \* \*", "2-57\/5 \* \* \* \*"/.test(fs.readFileSync(path.join(根, 'wrangler.jsonc'), 'utf8')));
   // ---------- 揺らぎ・絵の前上げ（12-23 夜。本物と同じ5分ごとの時計を、日をまたいで回す）
   { const 分 = 6e4, 日 = 864e5, 覚え書き = []; let 文n = 0, 結 = []; const 用意 = async (n, 絵の番, 決) => { まっさら0(); 直 = {}; 上 = []; 投稿 = []; 呼 = []; 結 = []; 止め = J('2027-05-01T22:30:00'); await 口({ 使う: ['X'] }); if (決) await 倉.hasshin({ する: '決め', 入れる: 決 }); await 口({ つなぐ: true });

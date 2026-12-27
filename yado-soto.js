@@ -1,9 +1,10 @@
-// これは機械が写した物。ここを手で直さない（直しても次の写しで消え、出す前の確かめでも止まる）。本物は骨組みの置き場の shin/外の係の口.js。本物を直して node dasu.js 写す。印 8d39e189b6a4
-// 外の係の口（芯・版1）。門（Cloudflare Worker）から 無料のAI（Google の Gemini）に頼む所は ここ1つ。鍵の付け方・型の替え方・枠切れの読み方・答えのほどき方を1か所に
+// これは機械が写した物。ここを手で直さない（直しても次の写しで消え、出す前の確かめでも止まる）。本物は骨組みの置き場の shin/外の係の口.js。本物を直して node dasu.js 写す。印 a2fa7ff9eed4
+// 外の係の口（芯・版2）。門（Cloudflare Worker）から 無料のAI（Google の Gemini）に頼む所は ここ1つ。鍵の付け方・型の替え方・枠切れの読み方・答えのほどき方を1か所に
 //   import { 外の係に } from '../../shin/外の係の口.js';
 //   const r = await 外の係に(場.鍵('GEMINI_KEY'), { 頭: '…の係。', 文: '材料', JSONで: true, 取る: 場.外 });
 //   r = { 可: true, 値（JSONで の時）, 文, 型, 前のわけ, 枠 } か { 可: false, わけ, 番, 枠 }。しくじっても投げない。どう言うか・ほかの道へ回すかは 使う側で
 //   o: 頭 … 役目　文 … 材料（1通だけの時）　話 … [{ role: 'user'|'assistant', content }]（やりとりの時）　型々 … 頼む順（上がだめなら次）
+//      絵 … 見せる絵 [{ 型: 'image/jpeg', 生: base64の字 }]（写真の字や数を読む時。いちばん後の頼みに付く。通知・人の顔・鍵が写っていないかは 使う側で）
 //      温 … ゆらぎ(0.7)　長 … 返す長さの上限(4000)　待つ … ミリ秒(45000)　浅く … 考える時間を短く（会話の返事）　枠も … 429 の時に どの枠かも読む
 //   ・無料の枠へ送った字は 学習に使われうる。人の事・仕事の事・鍵は渡さない（見分けるのは 使う側）。1日の回数を数えて止めるのも 使う側
 //   ・型が替わる目印: 混雑・回数切れ・答えが読めない → 次の型。鍵が通らない(401/403) → そこで終わり（何度やっても同じなので）
@@ -17,6 +18,7 @@ export function 物にする(t) { const 物か = (o) => (o && typeof o === 'obje
 export async function 外の係に(鍵, o) {
   let わけ = '鍵がない', 番 = 0, 枠 = null; if (!鍵) return { 可: false, わけ, 番, 枠 };
   const 取る = o.取る || ((u, i) => fetch(u, i)), 話 = (o.話 || [{ role: 'user', content: o.文 }]).map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  if (Array.isArray(o.絵) && o.絵.length) 話[話.length - 1].parts.unshift(...o.絵.map((e) => ({ inlineData: { mimeType: e.型 || 'image/jpeg', data: e.生 } })));
   let 前のわけ = '';
   for (const 型 of o.型々 || いつもの型) {
     for (const 考え of o.浅く && /3\.6-flash$/.test(型) ? [true, false] : [false]) {

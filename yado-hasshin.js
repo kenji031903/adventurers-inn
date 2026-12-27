@@ -49,7 +49,7 @@ export function 場面を整える(b) {
   if (b.形 === '四コマ') { o.場 = 字(b.場, 30); o.コマ = (Array.isArray(b.コマ) ? b.コマ : []).slice(0, 4).map(コマに); return o.コマ.length === 4 && o.コマ.every(k => k.言.length) ? o : null; }
   o.言 = 言(b.言, 10); return o.言.length ? o : null;
 }
-const 場面の字 = b => !b ? '' : [b.題].concat((b.言 || b.コマ.flatMap(k => k.言.concat(k.足し || [], (k.札 || []).map(t => ({ 言葉: t }))))).map(r => r.言葉)).join('\n');
+export const 場面の字 = b => !b ? '' : [b.題].concat((b.言 || b.コマ.flatMap(k => k.言.concat(k.足し || [], (k.札 || []).map(t => ({ 言葉: t }))))).map(r => r.言葉)).join('\n');
 // 漫画のはずなのに、絵が1枚も付いていない下書き（12-27）。まとめてOK にも、出す番にも入れない。けんじが自分で直した物（漫画を外して文だけにした等）は、文だけで出してよい
 export const 絵待ちか = x => x.先 === 'X' && !x.直した && !(x.中.絵 || []).length && (/^(?:4コマ|漫画)$/.test(x.角 || '') || (x.気 || []).some(t => /^付くはずの/.test(t)));
 export function 全部の字(先, 中) { return 先 === 'X' ? 中.文 : [中.表紙].concat(中.枚.map(x => x.頭 + '\n' + x.文), 中.文).join('\n'); }
@@ -139,7 +139,7 @@ export function 本数の時間(n, 今の) {
   return 列.sort();
 }
 const 一日の本 = k => Math.max(1, Math.round(((k.予定 && k.予定.X) || []).length / 7));
-async function 印(o) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(typeof o === 'string' ? o : JSON.stringify(o)))); return Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join(''); }
+export async function 印(o) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(typeof o === 'string' ? o : JSON.stringify(o)))); return Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join(''); }
 
 // ---------- 発信の倉（Durable Object の中。1つずつ順に動くので、取り合いにならない）
 // 状: 下書き → 並び（けんじが 出す を押した）→ 渡し中 → 渡した → 出た ／ 出ない・要確かめ ／ 捨てた
@@ -163,7 +163,7 @@ export function 発信の帳(sql, d, 覚え) {
   const 場面は = id => { const r = sql.exec('SELECT b FROM h_ba WHERE id = ?', id).toArray()[0]; try { return r ? JSON.parse(r.b) : null; } catch (e) { return null; } }, 場面をしまう = (id, b) => b ? sql.exec('INSERT INTO h_ba (id, b) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET b = excluded.b', id, JSON.stringify(b)) : 0;
   const 箱を読む = k => { const r = sql.exec('SELECT v FROM h_kime WHERE k = ?', k).toArray()[0]; try { return r ? JSON.parse(r.v) : null; } catch (e) { return null; } }, 箱に書く = (k, v) => sql.exec('INSERT INTO h_kime (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', k, JSON.stringify(v));
   const 好みの帳 = () => Object.assign({ 行: [], 候: [], 消: [] }, 箱を読む('好み'));
-  const 済みに = r => { const a = sql.exec('SELECT id FROM h_te WHERE id = ?', r.id).toArray()[0]; if (a) sql.exec('UPDATE h_te SET sumi = ? WHERE id = ?', 今, r.id); else sql.exec("INSERT INTO h_te (id, kaku, mae, ato, tano, t, sumi, sa) VALUES (?, ?, '', '', '[]', ?, ?, 0)", r.id, r.kaku || '', 今, 今); }; // 直さずにOKしたものは 違い0
+  const 済みに = r => { if (r.kaku === '自分で') return; /* ✍ で けんじが自分で書いた分は、直しの量に数えない */ const a = sql.exec('SELECT id FROM h_te WHERE id = ?', r.id).toArray()[0]; if (a) sql.exec('UPDATE h_te SET sumi = ? WHERE id = ?', 今, r.id); else sql.exec("INSERT INTO h_te (id, kaku, mae, ato, tano, t, sumi, sa) VALUES (?, ?, '', '', '[]', ?, ?, 0)", r.id, r.kaku || '', 今, 今); }; // 直さずにOKしたものは 違い0
   const 行 = r => { let 中 = {}, 気 = []; try { 中 = JSON.parse(r.naka); 気 = JSON.parse(r.ki || '[]'); } catch (e) { } const 待 = 絵待ちか({ 先: r.saki, 直した: !!r.naoshi, 中, 角: r.kaku, 気 }); return { ...(待 ? { 絵待ち: true } : {}), id: r.id, 先: r.saki, 状: r.jo, 中, 角: r.kaku, 題: r.dai, 気, 時: r.t, 押した: r.ok || 0, 出る: r.deru || 0, リンク: r.link || '', わけ: r.wake || '', 直した: !!r.naoshi, 場面元: 場面は(r.id), 印: r.shirushi || '', 口: r.kuchi || '', bid: r.bid || '', 回: r.kai || 0 }; };
   const 足す = x => { const 端 = x.後ろ && sql.exec('SELECT MIN(id) AS i FROM h_shita').toArray()[0], id = 端 && 端.i ? 端.i - 1 : 新id('h_shita'); /* 後ろ = いちばん後に出る場所へ足す */  sql.exec("INSERT INTO h_shita (id, saki, jo, naka, kaku, dai, ki, t, jun, kai, naoshi) VALUES (?, ?, '下書き', ?, ?, ?, ?, ?, 0, 0, 0)", id, x.先, JSON.stringify(x.中), x.角 || '', x.題 || 0, JSON.stringify(x.気 || []), 今); (x.絵 || []).forEach((e, n) => sql.exec('INSERT INTO h_x (id, n, e) VALUES (?, ?, ?)', id, n, e)); 場面をしまう(id, x.場面元 || x.中.場面); return id; };
   const 出る順 = 列 => { const 先 = 箱を読む('先へ') || {}; const k = x => 先[x.id] || x.id; return 列.slice().sort((a, b) => k(b) - k(a)); }; // ふだんは新しい順。先へ 動かしたものだけ、しまった番号で間に入る
@@ -204,7 +204,7 @@ export function 発信の帳(sql, d, 覚え) {
     const r = 読む(d.id); if (!r || (r.jo !== '下書き' && r.jo !== '並び' && r.jo !== '出ない')) return { わけ: 'もう直せない所まで進んでいるよ' };
     if (d.手で && r.saki === 'X') { // 前と後を 組で残す。前は いちばん初めの形のまま動かさない。元の形に戻したら 組は消す
       const 旧 = JSON.parse(r.naka), 有 = sql.exec('SELECT mae, tano FROM h_te WHERE id = ?', r.id).toArray()[0], 今の場 = 場面は(r.id), 前 = 有 && 有.mae ? JSON.parse(有.mae) : Object.assign({ 文: 旧.文 }, 今の場 ? { 場面: 今の場 } : {}), 後の場 = d.場面 || (d.外 ? null : 今の場), 後 = Object.assign({ 文: d.中.文 }, 後の場 ? { 場面: 後の場 } : {});
-      if (前.文 === 後.文 && 場面の字(前.場面) === 場面の字(後.場面) && !違い(前, 後)) sql.exec('DELETE FROM h_te WHERE id = ?', r.id); else { let 頼 = []; try { 頼 = JSON.parse(有 && 有.tano || '[]'); } catch (e) { } 頼 = 頼.concat(d.頼 || []).filter((x, i, a) => x && a.indexOf(x) === i).slice(-6);
+      if (前.文 === 後.文 && 場面の字(前.場面) === 場面の字(後.場面) && !違い(前, 後) || r.kaku === '自分で') sql.exec('DELETE FROM h_te WHERE id = ?', r.id); else { let 頼 = []; try { 頼 = JSON.parse(有 && 有.tano || '[]'); } catch (e) { } 頼 = 頼.concat(d.頼 || []).filter((x, i, a) => x && a.indexOf(x) === i).slice(-6);
         sql.exec('INSERT INTO h_te (id, kaku, mae, ato, tano, t, sumi, sa) VALUES (?, ?, ?, ?, ?, ?, 0, ?) ON CONFLICT(id) DO UPDATE SET mae = excluded.mae, ato = excluded.ato, tano = excluded.tano, t = excluded.t, sumi = 0, sa = excluded.sa', r.id, r.kaku || '', JSON.stringify(前), JSON.stringify(後), JSON.stringify(頼), 今, 違い(前, 後)); }
       場面をしまう(r.id, d.場面); if (d.絵) { sql.exec('DELETE FROM h_x WHERE id = ?', r.id); d.絵.forEach((e, n) => sql.exec('INSERT INTO h_x (id, n, e) VALUES (?, ?, ?)', r.id, n, e)); }
     }
@@ -351,7 +351,7 @@ async function 出たか(env, bid) { const d = await 聞く(env, 'query($i: Post
 const 型Groq = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 function JSONを読む(t) { try { return JSON.parse(t); } catch (e) { } const m = /\{[\s\S]*\}/.exec(String(t || '')); if (m) try { return JSON.parse(m[0]); } catch (e) { } return null; }
 const Geminiに = async (env, 頭, 文) => (await 外の係に(env.GEMINI_KEY, { 頭, 文, 温: 0.9, 待つ: 40000, JSONで: true })).値 || null;
-async function Groqに(env, 頭, 文, 温) {
+export async function Groqに(env, 頭, 文, 温) {
   if (!env.GROQ_KEY) return null;
   for (const 型 of 型Groq) {
     let r; try { r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(40000), headers: { authorization: 'Bearer ' + String(env.GROQ_KEY).trim(), 'content-type': 'application/json' }, body: JSON.stringify({ model: 型, messages: [{ role: 'system', content: 頭 }, { role: 'user', content: 文 }], response_format: { type: 'json_object' }, reasoning_effort: 'low', temperature: 温, max_completion_tokens: 3000 }) }); } catch (e) { continue; }
@@ -544,10 +544,10 @@ export async function 補う(env, 倉, 話を読む, 今, 一回) {
 }
 
 // 写 = けんじが＋で足した画像（漫画ではない絵）。X は1つの投稿に4枚・1枚5MBまで（X と Buffer の説明、12-25 確かめ）。7本をまとめて並べる時に倉へ1回で渡せるよう、1枚は 80万字までに
-const 写の上限 = 8e5;
+export const 写の上限 = 8e5;
 export const 絵の今の版 = 4; // chat-koe/塊/四コマ.js の 版 とそろえる
 const 絵の下の版 = 3; // これより前の絵には 宿の名前が入っているので、出さない（12-24）
-const 絵の形 = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/;
+export const 絵の形 = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/;
 async function 出す物(倉, r, 見た中, 送られた絵) { // 見ていた文と絵が しまってある物と同じかを確かめて、印を付ける
   const 中 = 形にする(r.先, 見た中); if (JSON.stringify(中) !== JSON.stringify(r.中)) return { わけ: '見ていた文と、しまってある文がちがうよ。開き直してね' };
   if (r.先 === 'X' && (!中.文 || Xの重さ(中.文) > Xの上限)) return { わけ: '長すぎて X に出せないものがあるよ。少し短くしてね' };

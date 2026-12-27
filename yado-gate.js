@@ -22,6 +22,8 @@ import { 間柄の子, 間柄を組む } from './yado-aidagara.js'; // 12-26 二
 import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（/_shirabe）
 import { 日々の口で, 日々の道 } from './yado-hibi.js'; // 12-22 毎日使う道具は 前の宿を通さず 新しい口へ（住所が入るまでは何も変わらない）
 import { 絵の口, 絵の帳, 仕上げの帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
+import { その場の口, その場の帳 } from './yado-kaku.js'; // 12-28 📣 発信 の ✍ その場で書いて出す。中身は yado-kaku.js だけが知っている
+import { 伸びの口, 伸びの帳 } from './yado-nobi.js'; // 12-28 📣 発信 の 📈 伸び（数をしまう・画面の写真から読む）
 import { 発信の口, 発信の帳, 発信の時計 } from './yado-hasshin.js'; // 12-23 X とインスタの発信（/_hasshin と 5分ごとの時計）。中身は yado-hasshin.js だけが知っている
 import { 米の口, 米の時計, 日の口, 日の時計, 株をまとめて, 会社の口, 足しを読む, 足した番号 } from './yado-beikabu.js'; // 12-23 アメリカの株の練習の帳（/_kabu の 米 と 時計）
 import { 手本の口, 手本の時計, 手本の時か, 手本の様子を作る } from './yado-tehon.js'; // 12-26 株のお手本（/_kabu の 手本 と 10分ごとの時計）。にせのお金の練習だけ。中身は yado-tehon.js だけが知っている
@@ -519,10 +521,10 @@ export class YadoKura extends DurableObject {
   line(d) { this.種('LINE'); return LINEの帳(this.sql, d, this.LINEの覚え || (this.LINEの覚え = {})); } // 12-22 'LINEの倉'（宿の倉とは別の部屋）だけで使う
   e(d) { this.種(d && d.招待 ? '招待' : '絵'); if (d && d.招待) return 招待の帳(this.sql, d.招待, this.絵の覚え || (this.絵の覚え = {})); return 絵の帳(this.sql, d, this.絵の覚え || (this.絵の覚え = {})); } // 12-22 '絵の倉'（宿の倉とは別の部屋）だけで使う
   // 予約と出たかの印は1日に数十行だけなので、書きこみが多い日でも休まない（予約）。絵や下書きをためる方（発信）は先に休む
-  hasshin(d) { this.種(/^(足す|題材を足す|絵を付ける|片づけ)$/.test(d && d.する) ? '発信' : '予約'); return 発信の帳(this.sql, d, this.発信の覚え || (this.発信の覚え = {})); } // 12-23 '発信の倉'（宿の倉とは別の部屋）だけで使う
+  hasshin(d) { this.種(/^(足す|題材を足す|絵を付ける|片づけ)$/.test(d && d.する) ? '発信' : '予約'); const 覚え = this.発信の覚え || (this.発信の覚え = {}); return (/^その場/.test(d && d.する) ? その場の帳 : /^伸び/.test(d && d.する) ? 伸びの帳 : 発信の帳)(this.sql, d, 覚え); } // 12-23 '発信の倉'（宿の倉とは別の部屋）だけで使う
   // 12-23 絵つきを扱う所（出す・まとめてOK・時計）は 倉の中で動かす。門の1回は計算が10ミリ秒まで、倉は30秒まで（無料の枠）。絵の印と送る用意は 門の1回には重い
   hasshin_naka() { return { hasshin: async d => this.hasshin(d) }; }
-  async hasshin_kuchi(d) { return 発信の口(d, this.env, this.hasshin_naka(), async () => []); }
+  async hasshin_kuchi(d) { if (d && d.その場) return その場の口(d, this.env, this.hasshin_naka()); return 発信の口(d, this.env, this.hasshin_naka(), async () => []); }
   async hasshin_tokei() { const env = this.env; return 発信の時計(env, this.hasshin_naka(), から => 倉(env).hanashi_yomu(から), Date.now(), (名, 物) => 上げ口に置く(env, 名, 物)); }
   // 12-25 '集めの倉' だけで使う。頁を読んで分けるのは重いので 倉の中で（門の1回は計算が10ミリ秒まで）
   async atsume_tokei() { const env = this.env; return 集めの時計(env, { 読む: async () => await this.ctx.storage.get('集め') || {}, 書く: async v => { await this.ctx.storage.put('集め', v); } }, (名, 物) => 上げ口に置く(env, 名, 物)); }
@@ -1272,7 +1274,7 @@ export default {
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 7500000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
-      try { if (d && (d.まとめて || d.出す)) return 返す(await 発信の倉(env).hasshin_kuchi(d), 200); return 返す(await 発信の口(d, env, 発信の倉(env), から => 倉(env).hanashi_yomu(から), async (する, データ) => { const h = await 宿を呼ぶ(env, await 本館の口(env), '発信の箱', する, JSON.stringify(データ)); if (!h || !h.中) return null; const j = JSON.parse(new TextDecoder().decode(h.中)); return j && j.返事 && typeof j.返事 === 'object' ? j.返事 : j; }), 200); } catch (e) { return 止まった('発信', e, 100); }
+      try { if (d && (d.まとめて || d.出す || d.その場)) return 返す(await 発信の倉(env).hasshin_kuchi(d), 200); if (d && d.案) return 返す(await その場の口(d, env, 発信の倉(env)), 200); if (d && d.伸び) return 返す(await 伸びの口(d.伸び, env, 発信の倉(env)), 200); return 返す(await 発信の口(d, env, 発信の倉(env), から => 倉(env).hanashi_yomu(から), async (する, データ) => { const h = await 宿を呼ぶ(env, await 本館の口(env), '発信の箱', する, JSON.stringify(データ)); if (!h || !h.中) return null; const j = JSON.parse(new TextDecoder().decode(h.中)); return j && j.返事 && typeof j.返事 === 'object' ? j.返事 : j; }), 200); } catch (e) { return 止まった('発信', e, 100); }
     }
     if (u.pathname === '/_kabu') { // 12-23 株の「動いた理由」。人だけ（合鍵は上で止まる）
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
