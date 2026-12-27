@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>触れる見本</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="ie.css">
+<style>.wk-帯 .wk-ボ:not(.wk-戻る),.wk-角,.wk-へり,.wk-動かす{display:none!important}</style>
+</head><body>
+<script src="../../kinou/hyou.js"></script>
+<script>
+(function () {
+  var 名の表 = /*名の表*/, 版々 = /*版々*/, 表 = window.機能の表 || [], 道 = (/[?&]m=([a-z0-9-]+)/.exec(location.search) || [])[1], m = 表.filter(function (x) { return x.道 === 道; })[0] || 表[0], 残り;
+  window.宿の版 = ''; window.宿の住所 = function (f) { return 名の表[f] || 'nai'; };
+  if (!m) { document.body.textContent = '見本は まだ無いよ'; return; }
+  document.title = m.名 + 'の見本'; history.replaceState(null, '', location.pathname + '?m=' + m.道 + '#窓=' + encodeURIComponent(m.窓));
+  if (m.隠す) { var 隠 = document.createElement('style'); 隠.textContent = m.隠す + '{display:none!important}'; document.head.appendChild(隠); }
+  var 列 = ['ie.js'].concat(m.読む); 残り = 列.length;
+  列.forEach(function (f) { var s = document.createElement('script'); s.src = f; s.async = false; s.onload = 済; s.onerror = function () { document.title = '読めなかった'; }; document.head.appendChild(s); });
+  function 済() {
+    if (--残り) return; 見本を開く(m); 土台.開く(['見本の宿: v1'].concat(m.塊.map(function (n) { return n + ': ' + 版々[n]; })), document.body);
+    if (parent !== window) parent.postMessage({ mihon: 'yado', m: m.道 }, '*');
+  }
+  addEventListener('message', function (e) { var k = e.source === parent && e.data && e.data.yado; if (k && k !== m.道 && 表.some(function (x) { return x.道 === k; })) location.replace(location.pathname + '?m=' + k); });
+})();
+</script>
+</body></html>

@@ -222,7 +222,7 @@ function 走らせる(名, 引) {
   const r = spawnSync(process.execPath, 引, { cwd: 根, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const 尾 = (String(r.stdout || '') + String(r.stderr || '')).trim().split('\n').slice(-12).join('\n');
   if (r.status !== 0) { console.error(尾); return false; }
-  言う('  ○ ' + 名 + ': ' + 尾.split('\n').pop()); return true;
+  言う('  ○ ' + 名 + ': ' + 尾.split('\n').pop()); 尾.split('\n').filter((s) => /^(?:⚠|🧩)/.test(s)).forEach((s) => 言う('    ' + s)); return true;
 }
 function 組み立てを見る(sha) { // Cloudflare の組み立て（Workers Builds）が通るまで見る。8分まで
   if (!置き場の名()) return '見ていない（置き場が GitHub でない）';

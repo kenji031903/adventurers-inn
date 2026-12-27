@@ -4,8 +4,10 @@
 // ・入れる前に 必ず見はる: 見せない言葉・知らない行き先・開けない物・絵の中の覚え書き。1つでもあれば 入れない（画面からも道具からも、同じ この1枚を通る）
 // ・鍵は 作業場から貼る（1つの置き場だけに書ける物。GitHub に聞いて 通った時だけ、暗号にして倉へ）。画面・返事・記録には出さない
 // ・道具（sagyouba-no-dougu/サイトに入れる.js）も ここの 束にする を使う。だから 手で入れても 宿から入れても 同じ字になる
-//   POST { つながり:true }（鍵が通るかと期限だけ。何も書かない。⚙ つながり の1行）｜ { 様子:true } ｜ { 鍵:'…' }（空で外す） ｜ { 見る:{ 頁:[{道,文}] } } ｜ { 入れる:{ 頁, 絵:[{道,b64}] } }
+// ・宿の働きの見本（mihon/ie/・kinou/）は yado-mihon.js が決める。載せると決めた物だけを、頁と同じ1つの commit に入れる
+//   POST { 見本:{ 様子:true } }｜{ 見本:{ 道, 入 } }（載せる・外す を替える。外には まだ出ない）｜ { つながり:true }（鍵が通るかと期限だけ。何も書かない。⚙ つながり の1行）｜ { 様子:true } ｜ { 鍵:'…' }（空で外す） ｜ { 見る:{ 頁:[{道,文}] } } ｜ { 入れる:{ 頁, 絵:[{道,b64}] } }
 import { 包む, ほどく } from './yado-hasshin.js';
+import { 見本の様子, 見本の荷, 載せるを替える } from './yado-mihon.js';
 const 決めの紙 = '見張り.json', 頁の上 = 6, 頁の字 = 900000, 絵の上 = 16, 絵の字 = 1400000;
 
 // ---------- 束にする（字だけの仕事。node でも動く）
@@ -53,6 +55,7 @@ async function 聞く(鍵, 道, 体, 方) {
   throw new だめ(r.status === 403 || r.status === 404 ? 'この鍵では 置き場に入れなかったよ（Contents が Read and write か、置き場を選んだかを見てね）' : r.status === 409 || r.status === 422 ? 'ほかの直しと重なったよ。もう一度押してね' : 'GitHub が ' + r.status + ' と答えたよ', r.status);
 }
 const 戻 = s => Uint8Array.from(atob(String(s).replace(/\s/g, '')), c => c.charCodeAt(0));
+const 字64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 async function 中の印(u) { const h = new TextEncoder().encode('blob ' + u.length + '\0'), a = new Uint8Array(h.length + u.length); a.set(h); a.set(u, h.length); return [...new Uint8Array(await crypto.subtle.digest('SHA-1', a))].map(b => b.toString(16).padStart(2, '0')).join(''); }
 async function 置き場を見つける(鍵) { // 鍵で見える非公開の置き場は 1つだけのはず。広い鍵は受けとらない
   const l = (await 聞く(鍵, '/user/repos?per_page=100&visibility=private')).filter(x => x.private); if (!l.length) throw new だめ('この鍵で見える 非公開の置き場が無いよ。Repository access で Only select repositories を選んで、置き場を1つ選んでね');
@@ -86,19 +89,22 @@ export async function 公開の口(d, env, 倉) {
       const 場 = await 置き場を見つける(鍵); await 棚を読む(鍵, 場); await 聞く(鍵, '/repos/' + 場.名 + '/git/blobs', { content: '', encoding: 'utf-8' }); // 空の中身を1つ置いてみて、書けるかを見る（どこにも つながらない）
       await 倉.koukai({ する: '書く', 値: { 鍵: await 包む(env, 鍵), 場, 通: { 時: Date.now(), 期限: 頭の期限 } } }); return { 済: true, 鍵: true };
     }
+    if (d.見本) { if (d.見本.道) { const 載 = 載せるを替える(覚, d.見本); if (!載) return { わけ: '形がちがう' }; await 倉.koukai({ する: '書く', 値: { 載せる: 載 } }); 覚.載せる = 載; } return { 見本: await 見本の様子(env, 覚) }; }
     if (!覚.鍵 || !覚.場) return { 鍵: false }; if (d.様子) return { 鍵: true, 前: 覚.前 || null };
     let 鍵; try { 鍵 = await ほどく(env, 覚.鍵); } catch (e) { return { 鍵: false }; }
     if (d.つながり) { try { await 聞く(鍵, '/repos/' + 覚.場.名 + '/git/ref/heads/' + 覚.場.枝); return { 鍵: true, 通る: true, ...(await 通った()) }; } catch (e) { if (e instanceof だめ) return { 鍵: true, 通る: false, わけ: e.わけ, 鍵切れ: e.番 === 401 || undefined, 前に通った: (覚.通 || {}).時 || null }; throw e; } }
-    if (d.見る) { const 頁 = 受けた頁(d.見る), 棚 = await 棚を読む(鍵, 覚.場); await 通った(); const r = 束にする(頁, 棚.決, new Set(棚.物.keys())), 変 = []; for (const k of Object.keys(r.出)) if (await 中の印(new TextEncoder().encode(r.出[k])) !== 棚.物.get(k)) 変.push(k); return { 鍵: true, 変, 困: r.困, 無い: r.無い, 出てる: await 出ているか(棚.決), 住所: 棚.決.住所, 前: 覚.前 || null }; }
+    const 見本を = (棚, 頁) => 見本の荷(env, 覚, 棚, 鍵, 頁.some(p => /["'(\/]kinou\//.test(p.文))), 荷の札 = m => ({ 変: m.変, 困: m.困, 待ち: m.待ち });
+    if (d.見る) { const 頁 = 受けた頁(d.見る), 棚 = await 棚を読む(鍵, 覚.場); await 通った(); const 荷 = await 見本を(棚, 頁), r = 束にする(頁, 棚.決, new Set([...棚.物.keys(), ...荷.要る.keys()])), 変 = []; for (const k of Object.keys(r.出)) if (await 中の印(new TextEncoder().encode(r.出[k])) !== 棚.物.get(k)) 変.push(k); return { 鍵: true, 変, 困: r.困, 無い: r.無い, 見本: 荷の札(荷), 出てる: await 出ているか(棚.決), 住所: 棚.決.住所, 前: 覚.前 || null }; }
     if (d.入れる) {
       const 頁 = 受けた頁(d.入れる), 絵 = 受けた絵(d.入れる);
       for (let 回 = 0; ; 回++) try {
-        const 棚 = await 棚を読む(鍵, 覚.場), r = 束にする(頁, 棚.決, new Set(棚.物.keys()), 絵); if (r.困.length || r.無い.length) return { 鍵: true, 止めた: true, 困: r.困, 無い: r.無い };
+        const 棚 = await 棚を読む(鍵, 覚.場), 荷 = await 見本を(棚, 頁), r = 束にする(頁, 棚.決, new Set([...棚.物.keys(), ...荷.要る.keys()]), 絵); if (r.困.length || r.無い.length) return { 鍵: true, 止めた: true, 困: r.困, 無い: r.無い };
         const 札 = [], 使 = new Set(Object.keys(r.出).flatMap(k => 使う物(r.出[k], k))); for (const k of Object.keys(r.出)) if (await 中の印(new TextEncoder().encode(r.出[k])) !== 棚.物.get(k)) 札.push({ path: 棚.決.棚 + '/' + k, mode: '100644', type: 'blob', content: r.出[k] });
         const 頁数 = 札.length; for (const x of 絵) if (使.has(x.道) && await 中の印(x.u8) !== 棚.物.get(x.道)) { if (棚.物.has(x.道)) continue; /* もうある絵は 上書きしない（ほかの頁も使っている） */ 札.push({ path: 棚.決.棚 + '/' + x.道, mode: '100644', type: 'blob', sha: (await 聞く(鍵, '/repos/' + 覚.場.名 + '/git/blobs', { content: x.b64, encoding: 'base64' })).sha }); }
+        const 頁と絵 = 札.length, 絵数 = 頁と絵 - 頁数; for (const [k, x] of 荷.要る) 札.push({ path: 棚.決.棚 + '/' + k, mode: '100644', type: 'blob', ...(x.文 != null ? { content: x.文 } : { sha: (await 聞く(鍵, '/repos/' + 覚.場.名 + '/git/blobs', { content: 字64(x.u8), encoding: 'base64' })).sha }) }); for (const k of 荷.消す) 札.push({ path: 棚.決.棚 + '/' + k, mode: '100644', type: 'blob', sha: null });
         const 時 = Date.now(), 出てる = await 出ているか(棚.決); if (!札.length) return { 鍵: true, 入れた: 0, 出てる, 住所: 棚.決.住所 };
-        const 道 = '/repos/' + 覚.場.名 + '/git/', 木 = await 聞く(鍵, 道 + 'trees', { base_tree: 棚.先, tree: 札 }), 新 = await 聞く(鍵, 道 + 'commits', { message: '作業場から: ' + 札.slice(0, 頁数).map(x => 棚.決.頁[x.path.slice(棚.決.棚.length + 1)].名).join('・') + (札.length > 頁数 ? '（絵 ' + (札.length - 頁数) + '枚）' : ''), tree: 木.sha, parents: [棚.先] });
-        await 聞く(鍵, 道 + 'refs/heads/' + 覚.場.枝, { sha: 新.sha, force: false }, 'PATCH'); await 倉.koukai({ する: '書く', 値: { 前: { 時, 数: 札.length } } }); return { 鍵: true, 入れた: 札.length, 時, 出てる, 住所: 棚.決.住所 };
+        const 道 = '/repos/' + 覚.場.名 + '/git/', 木 = await 聞く(鍵, 道 + 'trees', { base_tree: 棚.先, tree: 札 }), 新 = await 聞く(鍵, 道 + 'commits', { message: '作業場から: ' + 札.slice(0, 頁数).map(x => 棚.決.頁[x.path.slice(棚.決.棚.length + 1)].名).concat(荷.変.length ? '見本（' + 荷.変.join('・') + '）' : []).join('・') + (絵数 ? '（絵 ' + 絵数 + '枚）' : ''), tree: 木.sha, parents: [棚.先] });
+        await 聞く(鍵, 道 + 'refs/heads/' + 覚.場.枝, { sha: 新.sha, force: false }, 'PATCH'); await 倉.koukai({ する: '書く', 値: { 前: { 時, 数: 札.length }, 見本の前: 荷.前 } }); return { 鍵: true, 入れた: 札.length, 見本: 荷の札(荷), 時, 出てる, 住所: 棚.決.住所 };
       } catch (e) { if (!(e instanceof だめ) || !(e.番 === 409 || e.番 === 422) || 回) throw e; }
     }
     return { わけ: '形がちがう' };

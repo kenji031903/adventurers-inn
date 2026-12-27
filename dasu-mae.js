@@ -35,4 +35,9 @@ if (だめ.length) { console.error('❌ 出さない\n' + だめ.join('\n')); pr
     console.log('部品の印 ' + Object.keys(表).length + 'こ');
   }
 }
+// 見本の棚（12-27）: 宿の塊から、外に見せる見本と できることの一覧を作る（1秒もかからない・AI なし）。転んでも 宿は出す。書くのは Cloudflare の組み立ての中だけ、手もとでは 作れるかを見るだけ
+try {
+  const r = require('./mihon-no-dougu/作る.js').作る({ 書く: process.env.WORKERS_CI === '1' || process.env.KUMITATE === '1' });
+  console.log('見本の棚 ' + r.目.機能.length + 'こ' + (r.目.止.length ? '\n⚠ 見本に並べない物: ' + r.目.止.map(x => x.道 + '（' + x.わけ + '）').join('、') : '') + (r.目.まだ.length ? '\n🧩 新しい窓に 札が無い: ' + r.目.まだ.join('・') + '（mihon-no-dougu/読んでね.md。載せない物は 載せない.json に1行）' : ''));
+} catch (x) { console.log('⚠ 見本の棚は 作れなかった（宿は このまま出せる）: ' + String(x && x.message || x).slice(0, 400)); }
 console.log('✅ 出してよい');
