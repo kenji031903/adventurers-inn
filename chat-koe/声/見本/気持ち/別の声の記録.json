@@ -8,30 +8,210 @@
    "文": "おかえりー、待ってたよぉ。",
    "話し方": "甘えるような、やわらかく親しげな話し方。会えてうれしそうに。",
    "音の秒": 2.72,
-   "起きてから全部の秒": 22.5,
+   "起きてから全部の秒": 22.9,
    "道具の時間": [
-    "[timing] tokenize_text: 0.7 ms",
-    "[timing] prepare_reference: 2501.5 ms",
-    "[timing] predict_duration: 884.9 ms",
-    "[timing] sample_rf: 1989.3 ms",
-    "[timing] decode_latent: 164.0 ms",
-    "[timing] silentcipher_watermark: 54.5 ms",
-    "[timing] total_to_decode: 5.595 s"
+    "[timing] tokenize_text: 0.6 ms",
+    "[timing] prepare_reference: 2605.3 ms",
+    "[timing] predict_duration: 927.1 ms",
+    "[timing] sample_rf: 2104.4 ms",
+    "[timing] decode_latent: 169.9 ms",
+    "[timing] silentcipher_watermark: 59.4 ms",
+    "[timing] total_to_decode: 5.867 s"
    ]
   },
   "1_D": {
    "文": "[warm, affectionate]おかえりー、待ってたよぉ。",
    "話し方": "甘えるような、やわらかく親しげな話し方。会えてうれしそうに。",
    "音の秒": 2.68,
+   "起きてから全部の秒": 22.4,
+   "道具の時間": [
+    "[timing] tokenize_text: 1.0 ms",
+    "[timing] prepare_reference: 2515.8 ms",
+    "[timing] predict_duration: 896.9 ms",
+    "[timing] sample_rf: 2138.7 ms",
+    "[timing] decode_latent: 185.0 ms",
+    "[timing] silentcipher_watermark: 59.2 ms",
+    "[timing] total_to_decode: 5.797 s"
+   ]
+  },
+  "2_C": {
+   "文": "もぉー、照れるでしょ。",
+   "話し方": "照れて、はにかみながら話す。少し早口で、語尾は小さく。",
+   "音の秒": 2.2,
+   "起きてから全部の秒": 22.9,
+   "道具の時間": [
+    "[timing] tokenize_text: 1.2 ms",
+    "[timing] prepare_reference: 2837.5 ms",
+    "[timing] predict_duration: 970.5 ms",
+    "[timing] sample_rf: 2009.7 ms",
+    "[timing] decode_latent: 158.3 ms",
+    "[timing] silentcipher_watermark: 54.4 ms",
+    "[timing] total_to_decode: 6.032 s"
+   ]
+  },
+  "2_D": {
+   "文": "[shy, flustered]もぉー、照れるでしょ。",
+   "話し方": "照れて、はにかみながら話す。少し早口で、語尾は小さく。",
+   "音の秒": 2.12,
    "起きてから全部の秒": 22.5,
    "道具の時間": [
-    "[timing] tokenize_text: 1.6 ms",
-    "[timing] prepare_reference: 2707.1 ms",
-    "[timing] predict_duration: 905.3 ms",
-    "[timing] sample_rf: 2030.6 ms",
+    "[timing] tokenize_text: 2.1 ms",
+    "[timing] prepare_reference: 2539.2 ms",
+    "[timing] predict_duration: 943.3 ms",
+    "[timing] sample_rf: 2083.0 ms",
+    "[timing] decode_latent: 159.8 ms",
+    "[timing] silentcipher_watermark: 49.6 ms",
+    "[timing] total_to_decode: 5.778 s"
+   ]
+  },
+  "3_C": {
+   "文": "ねえー、こっち来て。",
+   "話し方": "甘えて誘うような、やわらかい話し方。",
+   "音の秒": 2.2,
+   "起きてから全部の秒": 22,
+   "道具の時間": [
+    "[timing] tokenize_text: 1.2 ms",
+    "[timing] prepare_reference: 2548.7 ms",
+    "[timing] predict_duration: 918.8 ms",
+    "[timing] sample_rf: 1950.3 ms",
+    "[timing] decode_latent: 152.7 ms",
+    "[timing] silentcipher_watermark: 51.5 ms",
+    "[timing] total_to_decode: 5.624 s"
+   ]
+  },
+  "3_D": {
+   "文": "[playful, affectionate]ねえー、こっち来て。",
+   "話し方": "甘えて誘うような、やわらかい話し方。",
+   "音の秒": 2.12,
+   "起きてから全部の秒": 23.1,
+   "道具の時間": [
+    "[timing] tokenize_text: 1.0 ms",
+    "[timing] prepare_reference: 2534.2 ms",
+    "[timing] predict_duration: 894.7 ms",
+    "[timing] sample_rf: 1968.0 ms",
+    "[timing] decode_latent: 153.0 ms",
+    "[timing] silentcipher_watermark: 50.3 ms",
+    "[timing] total_to_decode: 5.602 s"
+   ]
+  },
+  "4_C": {
+   "文": "おつかれさまー。がんばったねぇ。",
+   "話し方": "明るくやさしく、ねぎらう話し方。",
+   "音の秒": 2.88,
+   "起きてから全部の秒": 22.3,
+   "道具の時間": [
+    "[timing] tokenize_text: 0.6 ms",
+    "[timing] prepare_reference: 2487.9 ms",
+    "[timing] predict_duration: 871.3 ms",
+    "[timing] sample_rf: 1990.0 ms",
+    "[timing] decode_latent: 163.9 ms",
+    "[timing] silentcipher_watermark: 181.0 ms",
+    "[timing] total_to_decode: 5.695 s"
+   ]
+  },
+  "4_D": {
+   "文": "[warm, cheerful]おつかれさまー。がんばったねぇ。",
+   "話し方": "明るくやさしく、ねぎらう話し方。",
+   "音の秒": 2.8,
+   "起きてから全部の秒": 22,
+   "道具の時間": [
+    "[timing] tokenize_text: 1.4 ms",
+    "[timing] prepare_reference: 2529.3 ms",
+    "[timing] predict_duration: 869.0 ms",
+    "[timing] sample_rf: 1915.7 ms",
+    "[timing] decode_latent: 164.4 ms",
+    "[timing] silentcipher_watermark: 58.9 ms",
+    "[timing] total_to_decode: 5.539 s"
+   ]
+  },
+  "5_C": {
+   "文": "無理しないでね。心配だよぉ。",
+   "話し方": "心配そうに、ゆっくり、やさしく話す。",
+   "音の秒": 3.24,
+   "起きてから全部の秒": 23.1,
+   "道具の時間": [
+    "[timing] tokenize_text: 1.7 ms",
+    "[timing] prepare_reference: 2909.1 ms",
+    "[timing] predict_duration: 936.8 ms",
+    "[timing] sample_rf: 2039.8 ms",
+    "[timing] decode_latent: 176.7 ms",
+    "[timing] silentcipher_watermark: 112.5 ms",
+    "[timing] total_to_decode: 6.177 s"
+   ]
+  },
+  "5_D": {
+   "文": "[gentle, worried]無理しないでね。心配だよぉ。",
+   "話し方": "心配そうに、ゆっくり、やさしく話す。",
+   "音の秒": 3.2,
+   "起きてから全部の秒": 24.8,
+   "道具の時間": [
+    "[timing] tokenize_text: 1.7 ms",
+    "[timing] prepare_reference: 2906.7 ms",
+    "[timing] predict_duration: 988.1 ms",
+    "[timing] sample_rf: 2399.2 ms",
+    "[timing] decode_latent: 185.6 ms",
+    "[timing] silentcipher_watermark: 66.1 ms",
+    "[timing] total_to_decode: 6.548 s"
+   ]
+  },
+  "6_C": {
+   "文": "おやすみ。いい夢みてね。",
+   "話し方": "耳元でささやくような、とても小さくやさしい声。ゆっくり。",
+   "音の秒": 2.84,
+   "起きてから全部の秒": 24,
+   "道具の時間": [
+    "[timing] tokenize_text: 0.6 ms",
+    "[timing] prepare_reference: 2659.2 ms",
+    "[timing] predict_duration: 981.1 ms",
+    "[timing] sample_rf: 2036.5 ms",
     "[timing] decode_latent: 170.7 ms",
-    "[timing] silentcipher_watermark: 56.0 ms",
-    "[timing] total_to_decode: 5.872 s"
+    "[timing] silentcipher_watermark: 56.5 ms",
+    "[timing] total_to_decode: 5.905 s"
+   ]
+  },
+  "6_D": {
+   "文": "<whisper>おやすみ。いい夢みてね。</whisper>",
+   "話し方": "耳元でささやくような、とても小さくやさしい声。ゆっくり。",
+   "音の秒": 2.76,
+   "起きてから全部の秒": 22.4,
+   "道具の時間": [
+    "[timing] tokenize_text: 0.8 ms",
+    "[timing] prepare_reference: 2509.5 ms",
+    "[timing] predict_duration: 913.5 ms",
+    "[timing] sample_rf: 2034.5 ms",
+    "[timing] decode_latent: 164.3 ms",
+    "[timing] silentcipher_watermark: 57.2 ms",
+    "[timing] total_to_decode: 5.680 s"
+   ]
+  },
+  "7_C": {
+   "文": "やったぁ！うれしいなぁ。",
+   "話し方": "弾むように明るく、うれしそうに話す。",
+   "音の秒": 2.48,
+   "起きてから全部の秒": 23.1,
+   "道具の時間": [
+    "[timing] tokenize_text: 0.7 ms",
+    "[timing] prepare_reference: 2743.1 ms",
+    "[timing] predict_duration: 1093.9 ms",
+    "[timing] sample_rf: 2146.6 ms",
+    "[timing] decode_latent: 176.0 ms",
+    "[timing] silentcipher_watermark: 56.4 ms",
+    "[timing] total_to_decode: 6.217 s"
+   ]
+  },
+  "7_D": {
+   "文": "[cheerful, animated]やったぁ！うれしいなぁ。",
+   "話し方": "弾むように明るく、うれしそうに話す。",
+   "音の秒": 2.48,
+   "起きてから全部の秒": 23.5,
+   "道具の時間": [
+    "[timing] tokenize_text: 0.9 ms",
+    "[timing] prepare_reference: 2915.4 ms",
+    "[timing] predict_duration: 951.3 ms",
+    "[timing] sample_rf: 2077.5 ms",
+    "[timing] decode_latent: 170.0 ms",
+    "[timing] silentcipher_watermark: 54.9 ms",
+    "[timing] total_to_decode: 6.170 s"
    ]
   }
  }
