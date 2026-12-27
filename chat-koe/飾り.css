@@ -143,7 +143,7 @@ html[data-小窓] .木札{box-shadow:inset 0 1px 0 #ffffff40}
 .部-アプリのパ{color:var(--茶字)}
 .mn-盤 .ak-行{color:var(--濃茶)}.mn-盤 .ak-アプリ,.mn-盤 .ak-行 .部-行の横{color:var(--茶板)}
 .部-アプリ[aria-pressed=true]{background:#fbeec4;border-color:var(--光金);box-shadow:inset 0 0 0 1.5px var(--光金)}
-.mn-盤[data-えらぶ] .部-タイル[data-星="1"]{outline:3px solid var(--赤);opacity:1}
+.mn-盤[data-えらぶ] .部-タイル[data-星="1"],.mn-押した時[aria-pressed=true]{outline:3px solid var(--赤);opacity:1}
 .mn-盤[data-えらぶ] .部-タイル[data-星="0"]{opacity:.7}
 .mn-行 .部-ボ[aria-pressed=true]{outline:2px solid var(--光金)}
 .mn-盤 .部-ボ[data-形=危]{color:#ffd2cc}
@@ -471,3 +471,7 @@ html[data-軽く] .ot-大{background:var(--木板)}
 .kq-肢[data-丸="1"]{border-color:var(--良い)}
 .kq-下{background:var(--生成り);border-top:2px solid var(--木枠)}
 .kq-薄{color:#6b553c}
+/* 重ね（12-27）: 窓の題と同じ木に、見出しの札。今の札は 下の紙とつながって見える */
+.重札たち{background:linear-gradient(#00000033,#00000055),var(--本館-木目) center/240px,var(--木板)}
+.重札{border-color:#d4a93a99;color:var(--生成り);background:#2e1a0b99;text-shadow:0 1px 2px #000}
+.重札[aria-current=page]{background:#f6ecd2;border-color:#d4a93a;color:var(--茶板);text-shadow:none}

@@ -2385,8 +2385,11 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .mn-並び名 .部-重ね{font-size:16px;vertical-align:-5px}
 .mn-組の名行{display:flex;align-items:center;gap:8px}
 .mn-組の名行 .mn-名欄{flex:1}
-.mn-組にする{width:100%;min-height:44px;font-size:13px;position:sticky;top:0;z-index:2}
-.mn-組にする[disabled]{filter:saturate(.5) brightness(.82)}
+.mn-まとめ口{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mn-組にする,.mn-重ねる{min-width:0;min-height:44px;font-size:13px;line-height:1.25;white-space:normal}
+.mn-押した時{width:100%;min-height:44px;font-size:13px}
+.mn-押した時[aria-pressed=true]{outline:3px solid var(--危ない);outline-offset:-2px}
+.mn-組にする[disabled],.mn-重ねる[disabled],.mn-押した時[disabled]{filter:saturate(.5) brightness(.82)}
 /* 開いたグループの札（メニューの板の中でも、画面にじかに置いても同じ形） */
 .部-組の幕{position:absolute;inset:0;z-index:5;background:#0005}
 .部-組の幕[data-外]{position:fixed;z-index:9000}
@@ -2557,3 +2560,16 @@ html[data-軽く] .awa-特-新{animation:none}
 .ot-札[data-小]{min-width:40px;min-height:40px;padding:0;font-size:18px}
 html[data-小窓] .ot-札{top:calc(var(--小窓-上,0px) + 8px)}
 @media (pointer:coarse){.ot-時の欄::-webkit-calendar-picker-indicator{display:none}}
+/* 重ね（12-27）: 1つのボタンに重ねた物の札。窓の題のすぐ下に付く見出しの札で、中身の札（部-札）とは 形も色も別 */
+.wk-上の段{flex:none;min-width:0}
+.wk-上の段[hidden]{display:none}
+.重札たち{display:flex;gap:4px;padding:5px 8px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;background:var(--差し色2)}
+.重札たち::-webkit-scrollbar{display:none}
+.重札{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;min-height:40px;max-width:60%;padding:4px 12px;border:1px solid var(--枠);border-bottom:0;border-radius:10px 10px 0 0;background:transparent;color:inherit;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+.重札[aria-current=page]{background:var(--面);color:var(--文字);font-weight:700}
+.重札-名{overflow:hidden;text-overflow:ellipsis}
+.重札-絵{font-weight:400}
+.重札-画像{width:20px;height:20px;object-fit:contain}
+.重札-外{opacity:.75;font-size:12px}
+.mn-組の名行 .mn-絵欄{flex:0 0 3.2em;width:3.2em}
+.mn-組の名行 .mn-絵欄::placeholder{font-size:13px}
