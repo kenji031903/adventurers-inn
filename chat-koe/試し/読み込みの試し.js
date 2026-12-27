@@ -7,7 +7,7 @@ const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charse
 const 待つ = ms => new Promise(f => setTimeout(f, ms)), 日 = n => new Date(Date.now() + 9 * 36e5 - n * 864e5).toISOString().slice(0, 10);
 (async () => {
   const { chromium } = require('playwright'), b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox'] });
-  const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', hasTouch: true }), 呼 = []; let 遅 = 1200;
+  const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', hasTouch: true }), 呼 = [], 全 = []; let 遅 = 1200;
   const 日々 = {}; for (let i = 0; i < 6; i++) 日々[日(i)] = { 題: '作り物' + i, 更新: 1000 + i, 初め: '作り物', 写真: [] };
   const 答え = (す, d) => {
     const k = [d.根].concat(d.道 || []).join('/');
@@ -24,7 +24,7 @@ const 待つ = ms => new Promise(f => setTimeout(f, ms)), 日 = n => new Date(Da
   await ctx.route(/.*/, async r => {
     const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort(); const 道 = decodeURIComponent(u.pathname);
     if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
-    if (道 === '/_saki') { const す = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(r.request().postData() || 'null') || {}; 呼.push([す, (d.道 || []).join('/') || d.日 || d.月 || '', Date.now()]); const v = 答え(す, d); await 待つ(遅); return (v ? r.fulfill({ json: v }) : r.fulfill({ status: 502, json: { わけ: '試し' } })).catch(() => { }); }
+    if (道 === '/_saki') { const す = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(r.request().postData() || 'null') || {}; 全.push([す, d.月 || '']); 呼.push([す, (d.道 || []).join('/') || d.日 || d.月 || '', Date.now()]); const v = 答え(す, d); await 待つ(遅); return (v ? r.fulfill({ json: v }) : r.fulfill({ status: 502, json: { わけ: '試し' } })).catch(() => { }); }
     if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
     let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
   });
@@ -58,7 +58,7 @@ const 待つ = ms => new Promise(f => setTimeout(f, ms)), 日 = n => new Date(Da
 
   呼.length = 0; await 開く('仕事道具'); await p.waitForTimeout(遅 * 3 + 2500);
   const 月 = n => { const t = 日(0); return new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7); };
-  見る('カレンダーは、となりの月を1回ずつ先に読む', 数('カレンダー/月の予定', 月(1)) === 1 && 数('カレンダー/月の予定', 月(-1)) === 1, 呼.filter(x => /カレンダー/.test(x[0])));
+  const 月数 = m => 全.filter(x => /^カレンダー\/(?:始め|月の予定)$/.test(x[0]) && x[1] === m).length; 見る('カレンダーは、となりの月を1回ずつ先に読む', 月数(月(1)) === 1 && 月数(月(-1)) === 1, 全.filter(x => /カレンダー/.test(x[0]))); // 月末は 開く前の先読みで もう読んでいることがあるので、はじめから数える
   見る('画面のまちがい（pageerror）が出ない', !誤.length, 誤);
   await b.close(); console.log(落ち ? '落ち ' + 落ち : '読み込みの試し 全部通った'); process.exit(落ち ? 1 : 0);
 })().catch(e => { console.log('❌ 止まった', String(e && e.stack || e).slice(0, 900)); process.exit(1); });
