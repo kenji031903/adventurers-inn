@@ -315,7 +315,7 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
     返 = null; await 段を押す(p, 'これは、れんしゅう'); await 頼む(p, 'ここも'); await p.waitForTimeout(700); const 数2 = await 閉じて(2); await p.waitForTimeout(2500); 見る('席: 見に行っても無い時は、今までどおり「来なかった」と出る', 数2 === 1 && /返事が来なかったよ/.test(await p.evaluate(() => document.querySelector('.ik').innerText)), [数2, await p.evaluate(() => document.querySelector('.ik').innerText.slice(0, 500))]);
     見る('席: まちがいなし', !p.誤.length, p.誤); await p.context().close();
     const 門2 = 門を作る(); 門2.答え = () => null; const q = await 開く(門2, 390, 800, () => { }); await 話で(q, '愛莉', '旅のしおり書いて'); await q.waitForTimeout(800); 見る('席: チャットから頼んだ下書きも、席が受ける形で出る', 席へ(門2.手紙[0]) && /ペラ1枚/.test(門2.手紙[0].文), 門2.手紙.map(x => x.荷)); 机.閉じる();
-    await 話で(q, '愛莉', 'おはよう'); await q.waitForTimeout(800); 見る('席: ふだんの手紙は 装い の札も道も今までどおり', 門2.手紙.length === 2 && 門2.手紙[1].荷.装い === 'ふだん' && !机.受けるか(着く(門2.手紙[1])), 門2.手紙.map(x => x.荷)); await q.context().close();
+    await 話で(q, '愛莉', '棚の並べ方を直しておいて'); /* 「おはよう」は 決まったひとことだけで終わり、手紙を出さない（1225-0156） */ for (let i = 0; i < 20 && 門2.手紙.length < 2; i++) await q.waitForTimeout(400); 見る('席: ふだんの手紙は 装い の札も道も今までどおり', 門2.手紙.length === 2 && 門2.手紙[1].荷.装い === 'ふだん' && !机.受けるか(着く(門2.手紙[1])), 門2.手紙.map(x => x.荷)); await q.context().close();
   }
 
   // ---------- うつし（12-26）: 前の版（自分の窓だったころ）でしまった紙が、そのまま続きから開ける

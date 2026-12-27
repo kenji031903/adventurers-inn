@@ -57,7 +57,7 @@ let 落ち = 0; const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log(
   見る('画面: 強い頭 は 雑談でも二段でもない時だけ・会議は まとめだけ', /強い頭: !o\.雑談 && !o\.二段 \}/.test(チ) && (会.match(/強い頭: true/g) || []).length === 1);
   { // チャットの すぐ送る を本物の字のまま取り出して、送る荷と 出る字を見る
     const i = チ.indexOf('  function すぐ送る('), 元 = チ.slice(i, チ.indexOf('\n  }\n', i) + 5), 送 = [], 様子 = { textContent: '' }, 直 = [];
-    const 道具 = { 道: {}, 口: { 呼ぶ: (_, 荷) => { 送.push(荷); return Promise.resolve({ 文: '返事', だれ: 'ヒナタ', 頭: 荷.強い頭 ? 'Sonnet' : undefined }); } }, 話: { 直す: (行, x) => 直.push(x) }, 人柄: { 受けとり: () => '受けとったよ' } };
+    const 道具 = { 道: {}, 口: { 呼ぶ: (_, 荷) => { 送.push(荷); return Promise.resolve({ 文: '返事', だれ: 'ヒナタ', 頭: 荷.強い頭 ? 'Sonnet' : undefined }); } }, 話: { 直す: (行, x) => 直.push(x) }, 人柄: { 受けとり: () => '受けとったよ', 柄: () => '', 柄々: () => undefined } };
     const すぐ送る = new Function('道具', '様子', `var すぐ待ち = 0, 待ち = [], 二段の頭 = '', 雑談の頭 = '', 雑談の口すべり = /$^/; function 読んだ印() {} function 受けとりにする(n, t) { return t; } function すぐの文を整える(t) { return t; } function 返し手(a) { return a; }\n${元}\nreturn すぐ送る;`)(道具, 様子);
     const 回す = async o => { すぐ送る('話', [], '行', o); await new Promise(ok => setTimeout(ok, 5)); return [送.pop(), 様子.textContent]; };
     const 重 = await 回す({ 雑談: false, 名: 'ヒナタ' }), 軽 = await 回す({ 雑談: true, 名: '愛莉' }), 二 = await 回す({ 二段: true, 名: '愛莉' });

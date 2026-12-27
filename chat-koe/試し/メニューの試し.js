@@ -132,12 +132,12 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
     { id: 'blink', 名前: 'ブログ', リンク: 'https://example.com/', 種: 'リンク', 絵: '📚' }] };
   const g = 門を作る(), t = await 端末(g, true, 前), p = await t.開く(); await 待(1500); await 出す(p); const タブへ = async (p, 種) => { await p.evaluate(([m, 種]) => document.querySelector(m + ' [data-タブ="' + 種 + '"]').click(), [メ, 種]); await 待(300); };
   const 絵々 = p => p.evaluate(m => Object.fromEntries([...document.querySelectorAll(m + ' .mn-盤 .部-タイル[data-品^="自分/"]')].map(e => { const i = e.querySelector('img'), z = e.querySelector('.部-タイルの字'), 箱 = e.getBoundingClientRect(), r = z.getBoundingClientRect(); return [e.getAttribute('data-品').slice(3), { 画: !!i && i.naturalWidth === 96, 字: (e.querySelector('.部-タイルの絵') || {}).textContent || '', 名が見える: r.height > 8 && r.bottom <= 箱.bottom + 1 && (!i || i.getBoundingClientRect().bottom <= r.top + 1) }]; })), メ);
-  await タブへ(p, 'アプリ'); await 写す(p, 'アプリの絵'); let e = await 絵々(p); const 書0 = g.書;
+  await タブへ(p, 'アプリ'); await 写す(p, 'アプリの絵'); let e = await 絵々(p); const メの書き = () => g.書いた鍵.filter(k => /^揃え:メニュー/.test(k)).length; { let 前の = -1; for (let i = 0; i < 12 && 前の !== g.書; i++) { 前の = g.書; await 待(1500); } } const 書0 = メの書き(); /* 開いた時の合わせ（控え・ひとつ）が 書き終わってから、メニューの鍵だけを数える（チャットの既読などは別の働き） */
   見る('前に絵文字つきで足したクラウドワークスも、アプリの絵で出る', e.bcw && e.bcw.画, e); 見る('LINE（line: のリンク・絵文字つき）も', e.bline.画, e);
   見る('パッケージ名がちがっても、名前がぴったりのアプリの絵', e.bchigau.画, e); 見る('入っていないアプリは絵文字のまま', !e.bnai.画 && e.bnai.字 === '🎵', e); 見る('リンクは絵文字のまま', !e.blink.画 && e.blink.字 === '📚', e);
   見る('絵の下に名前がちゃんと見える', Object.values(e).every(x => x.名が見える), e);
   await p.evaluate(m => document.querySelector(m + ' [data-品="自分/bchigau"]').click(), メ); await 待(400); 見る('ちがうパッケージ名のボタンも、そのアプリを開く', await p.evaluate(() => /package=com\.betsu\.app;/.test((window.__開いた || []).join())), await p.evaluate(() => window.__開いた));
-  await 出す(p); await タブへ(p, 'アプリ'); await 閉じ(p); await 待(1500); 見る('絵のために門へ書かない', g.書 === 書0, g.書いた鍵);
+  await 出す(p); await タブへ(p, 'アプリ'); await 閉じ(p); await 待(1500); 見る('絵のために門へ書かない', メの書き() === 書0, g.書いた鍵);
   await 出す(p); await タブへ(p, 'アプリ'); await 押す(p, '✏'); await 押す(p, '並び順をかえる'); 見る('並び順の一覧にもアプリの絵', await p.evaluate(m => document.querySelectorAll(m + ' .mn-並び品 .mn-小さい絵').length, メ) === 3); await 押す(p, '自分のボタン・📱'); 見る('自分のボタンの一覧にもアプリの絵', await p.evaluate(m => document.querySelectorAll(m + ' .mn-自分の品 .mn-小さい絵').length, メ) === 3); await 写す(p, 'アプリの絵_編集');
   const 直す = async 名 => { await p.evaluate(([m, 名]) => { const r = [...document.querySelectorAll(m + ' .mn-自分の品')].find(e => e.textContent.includes(名)); [...r.querySelectorAll('button')].find(b => b.textContent.trim() === '直す').click(); }, [メ, 名]); await 待(200); };
   const 自 = id => ((ひと(g) || {}).自分 || []).find(x => x.id === id) || {};

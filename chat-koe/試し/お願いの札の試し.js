@@ -3,6 +3,7 @@
 // ・見る所: だれとの話でも札が出る／パソコンへ手紙を出さない／押すまで書かない・押したら1回だけ／直した時に前の札が押せなくなる／入れる頼みでない時は 今までの道へ
 const fs = require('fs'), path = require('path'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] || '', 組 = process.argv[3] || '';
 let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)))); }
+process.env.TZ = 'Asia/Tokyo'; // 機械が世界の時刻でも、日にちは日本で数える（朝9時前に1日ずれていた）
 const 日の = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
 const 本人の言葉 = 'ねえねえ、今日の１８：００に　料理する　の予定をいれて！タスクに食材を買う　もお願い';
 
