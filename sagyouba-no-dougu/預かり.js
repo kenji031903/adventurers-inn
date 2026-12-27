@@ -9,6 +9,7 @@
 //   node 預かり.js やめる <id>                順番待ちへ戻す
 //   node 預かり.js コツ <鍵> いらない｜戻した   作業場で拾ったコツを片づける
 //   node 預かり.js 要点                       骨組みの帳から 作業場が読む「骨組みの要点.md」を作り直す（始め・始める・できた でも 自動で）
+// ・始める から できた までに 計画の棚に増えた絵・変わった絵は、できた が 作品箱/イラスト/作業場の絵 にも写す（宿の「イラスト」の棚は そこしか見ない）
 // ・書く紙は3つだけ: 預かりの進み.md（宿は読むだけ）・直し_<品>_<id>.md・骨組みの要点.md。帳.md は宿の物なので 触らない
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { spawnSync } = require('child_process');
@@ -36,6 +37,16 @@ const 手もと = (id) => path.join(os.tmpdir(), 'yado-azukari', id);
 const 今の頁 = (場, y) => { if (!y.品.本) return null; const h = 芯.ほどく(読(path.join(場, y.計, y.品.本))); return h ? h.中 : null; };
 // 足すだけの直しは、すぐ前の1行だけを目印にする（すぐ後ろを けんじが直していても入るように）
 function 縮める(x, 元, 今) { const A = 直.行々(x.元), B = 直.行々(x.新), 一つ = (文, t) => !!t.trim() && 文.indexOf(t) >= 0 && 文.indexOf(t) === 文.lastIndexOf(t); while (A.length > 1 && B.length > 1 && A[A.length - 1] === B[B.length - 1]) { const t = A.slice(0, -1).join(''); if (!一つ(元, t) || !一つ(今, t)) break; A.pop(); B.pop(); } return { 元: A.join(''), 新: B.join('') }; }
+// 計画の棚の絵ぜんぶ（道 → 大きさと時刻）。始める で控えて、できた で増えた分・変わった分だけ見つける
+const 絵の名か = /\.(png|jpe?g|webp|gif|avif)$/i;
+function 絵々(所, 下) { const o = {}; for (const e of fs.readdirSync(path.join(所, 下 || ''), { withFileTypes: true })) { const p = path.join(下 || '', e.name); if (e.isDirectory()) Object.assign(o, 絵々(所, p)); else if (絵の名か.test(e.name)) { const s = fs.statSync(path.join(所, p)); o[p] = s.size + '/' + Math.round(s.mtimeMs); } } return o; }
+function 棚にも写す(場, y) {
+  const 控 = path.join(手もと(y.id), '絵の控え.json'); if (!fs.existsSync(控)) return []; const 前 = JSON.parse(読(控)), 所 = path.join(場, y.計), 今 = 絵々(所), 増 = Object.keys(今).filter((p) => 前[p] !== 今[p]); if (!増.length) return [];
+  const 棚 = path.join(場, '..', '..', '..', '作品箱', 'イラスト'); if (!fs.existsSync(棚)) return ['⚠ 作品箱/イラスト が見つからない。増えた絵 ' + 増.length + '枚は イラストの棚に出ない: ' + 増.join('・')];
+  const 先 = path.join(棚, '作業場の絵'); fs.mkdirSync(先, { recursive: true }); let 写 = 0;
+  for (const p of 増) { const 中身 = fs.readFileSync(path.join(所, p)), e = path.parse(p); for (let n = 1; ; n++) { const f = path.join(先, e.name + (n > 1 ? '_' + n : '') + e.ext); if (!fs.existsSync(f)) { fs.writeFileSync(f, 中身); 写++; break; } if (fs.readFileSync(f).equals(中身)) break; } } // 同じ名で中身がちがえば _2。前の絵は上書きしない
+  return 写 ? ['🖼 増えた絵 ' + 写 + '枚を 作品箱/イラスト/作業場の絵 にも写した（宿のイラストの棚に出る）'] : [];
+}
 const 残りのコツ = (場) => 全部(場).filter((y) => y.種 === 'コツ' && !y.進);
 
 function 一覧(場) {
@@ -45,11 +56,12 @@ function 一覧(場) {
 }
 function 始める(場, id) {
   const y = 探す(場, id), 所 = 骨組みの所(); if (所) spawnSync('git', ['pull', '-q', '--ff-only'], { cwd: 所, timeout: 20000 }); 要点を置く(場); 進みを書く(場, y.計, id, { 状: '今' });
-  const 頁 = 今の頁(場, y), d = 手もと(id), 直す = path.join(d, '直す.html'); if (頁 != null) { fs.mkdirSync(d, { recursive: true }); if (!fs.existsSync(直す) || 読(直す) === 読(path.join(d, '元.html'))) { fs.writeFileSync(path.join(d, '元.html'), 頁); fs.writeFileSync(直す, 頁); } else console.log('・前の書きかけが残っている（そのまま続ける）'); }
+  const 頁 = 今の頁(場, y), d = 手もと(id), 直す = path.join(d, '直す.html'); fs.mkdirSync(d, { recursive: true }); if (!fs.existsSync(path.join(d, '絵の控え.json'))) fs.writeFileSync(path.join(d, '絵の控え.json'), JSON.stringify(絵々(path.join(場, y.計)))); if (頁 != null) { if (!fs.existsSync(直す) || 読(直す) === 読(path.join(d, '元.html'))) { fs.writeFileSync(path.join(d, '元.html'), 頁); fs.writeFileSync(直す, 頁); } else console.log('・前の書きかけが残っている（そのまま続ける）'); }
   console.log('🔨 作業場に「今やってる」と出した\n\n品: ' + y.計 + ' ／ ' + y.品.名 + (y.x.項名 ? ' の「' + y.x.項名 + '」' : '') + '\nけんじの言葉: ' + y.x.言 + (y.x.見 ? '\n押した所: ' + y.x.見 : '') + (y.x.返 ? '\nその場の返事: ' + y.x.返 : ''));
+  const 絵所 = [...y.x.言.matchAll(/!\[[^\]\n]*\]\(((?:[^()\n]|\([^()\n]*\))+)\)/g)].map((m) => path.join(場, '..', '..', m[1])); if (絵所.length) console.log('\n■ けんじが指した絵（見るだけなら縮めて開く。作り直す元にする時は この元の絵を使う）\n' + 絵所.map((p) => '  ' + (fs.existsSync(p) ? p : '⚠ 見つからない（同期を待つか、けんじに聞く）: ' + p)).join('\n'));
   const 合 = 預.要点を選ぶ(帳の行(), y.x.言, /^漫-/.test(y.品id) ? 'manga' : 'web', 5); console.log('\n■ 骨組み: ' + (所 ? (合.length ? '合いそうな行（合わなければ読みとばす）\n' + 合.map((r) => '  ・' + r.種 + '｜' + r.題 + ' … ' + r.文).join('\n') : '帳に合う行は無かった。引き直さなくてよい') : '置き場 honegumi が見つからない（git config --global honegumi.basho）'));
   const 案 = 預.案の仕事(y.x.言); console.log('\n■ ひなた: ' + (案 ? '「' + 案 + '」の分は 案をたくさん出す仕事。先に骨組みの置き場で node dasu.js ひなた（紙なし）の見分けを通す。ページの字は渡さず、ほしい雰囲気と数だけ渡す。選ぶのと仕上げは自分で' : '機械が見た限り、案出しや下書きの分は無い'));
-  if (頁 != null) console.log('\n■ 直す: この1枚だけを直す（棚の .md は書きかえない）\n  ' + 直す + '\n  決まり: ' + (芯.塊々(頁, 芯.読む(頁)).length ? '塊（data-塊）の中だけで済ませる。形は :where([data-塊="名"]) の下・動きは 根 と $。' : '') + 'スマホの幅で はみ出さない・本文14px以上・よその読みこみを足さない・本名や勤め先は書かない\n  絵を足す時は 棚の ' + path.join(y.計, (y.品.絵棚 || ['絵'])[0], 'img') + ' に新しい名で置く（同じ名で上書きすると 前の絵が出ることがある）\n  今の形とずれた時は できた が止めて教える');
+  if (頁 != null) console.log('\n■ 直す: この1枚だけを直す（棚の .md は書きかえない）\n  ' + 直す + '\n  決まり: ' + (芯.塊々(頁, 芯.読む(頁)).length ? '塊（data-塊）の中だけで済ませる。形は :where([data-塊="名"]) の下・動きは 根 と $。' : '') + 'スマホの幅で はみ出さない・本文14px以上・よその読みこみを足さない・本名や勤め先は書かない\n  絵を足す時は 棚の ' + path.join(y.計, (y.品.絵棚 || ['絵'])[0], 'img') + ' に新しい名で置く（同じ名で上書きすると 前の絵が出ることがある）。イラストの棚へは できた が写すので、手で写さなくてよい\n  今の形とずれた時は できた が止めて教える');
   else console.log('\n■ この品はページでない。いつもの道で直してから、下の できた で知らせる');
   console.log('\n■ 終わったら（ほかの頁でも使える技か穴があれば コツ に。無ければ 無し）\n  node sagyouba-no-dougu/預かり.js できた ' + id + (頁 != null ? ' --頁 "' + 直す + '"' : '') + ' --ひとこと "何をどう変えたか" --コツ "題｜何が起きたか・わけ → どう避けるか｜名札"');
   const n = 残りのコツ(場).length; if (n) console.log('\n・作業場で拾ったコツが ' + n + 'つ たまっている（一覧 で見る。急がない）');
@@ -68,7 +80,7 @@ function できた(場, id, o) {
     const p = 芯.届いた紙(紙), z = 直.当てる(今, 直.読み解く(ひと + '\n' + p.体).直し, {}); if (z.文 !== r.文) 止('作った紙を試しに当てたら、直したページと同じにならなかった（行の終わりの空き など）。その所を1行ずつの直しに分ける');
     const 名 = '直し_' + y.品id + '_' + id + '.md'; if (fs.existsSync(path.join(場, y.計, 名))) 止('もう同じ預かりの紙がある: ' + 名); fs.writeFileSync(path.join(場, y.計, 名), 紙); 済.push('📬 直しの紙を置いた（' + 差.length + 'か所）: ' + 名);
   } else if (今 != null && !o['--頁無し']) 止('ページの直しなら --頁 "' + path.join(手もと(id), '直す.html') + '" を付ける。絵の差しかえだけなど ページの字が変わらない時は --頁無し はい');
-  進みを書く(場, y.計, id, { 状: '済', 一行: ひと }); 済.push('作業場に「できた」と出した');
+  進みを書く(場, y.計, id, { 状: '済', 一行: ひと }); 済.push('作業場に「できた」と出した'); try { 済.push(...棚にも写す(場, y)); } catch (e) { 済.push('⚠ 増えた絵を イラストの棚へ写せなかった（' + String(e.message).slice(0, 80) + '）。手で 作品箱/イラスト/作業場の絵 へ'); }
   if (コツ) { const 所 = 骨組みの所(); if (!所) 済.push('⚠ 骨組みの置き場が見つからない。コツは まだ戻っていない'); else { const r = spawnSync(process.execPath, ['dasu.js', '戻す', '落とし穴', コツ.題, コツ.文, '--骨組み', /^漫-/.test(y.品id) ? '漫画' : 'Web', '--名札', コツ.名札], { cwd: 所, encoding: 'utf8' }); 済.push(r.status === 0 ? '帳に入れた。骨組みの置き場（' + 所 + '）で: node dasu.js 出す "帳に1行足した（作業場の直しから）"' : '⚠ コツは戻っていない: ' + String(r.stdout + r.stderr).trim().split('\n').pop()); } }
   要点を置く(場); console.log(済.join('\n'));
 }

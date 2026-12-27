@@ -1,3 +1,7 @@
+// 入力欄 版33（12-27 けんじ「画像をもう1回貼り直すとかじゃなく、ここを見に行ってっていう指示」）: 絵の場所。書庫で選んだ絵を、中身ではなく置き場（道）で渡す部品。ここ1か所で、チャットも作業場も同じ物:
+//   ・絵を指す(欄の名, [{名, 段}]) … その欄の盆に置く（端末に覚える・12枚まで）。欄の上に小さな絵の札が出て、✕ で外せる。字が無くても送れる
+//   ・送る時、文の終わりに「🖼 書庫の絵 N枚」と ![名](道) の行が付く。道は話す係の作業場所から そのまま開ける形。絵は上げない・縮めない・手紙に乗せない
+//   ・絵の場所(文) … その行を読み取る（受ける側が、開けない相手に送らない・その場の直しに回さない ために見る）
 // 入力欄 版32（12-25 けんじ「入力欄はチャットと同じデザイン、配置がいいな」）: 作業場も この欄をそのまま借りる。借り手が替えられる所を足した:
 //   o.足す（＋ を押した時に借り手がすること）・o.写さない（📋 を出さない）・o.下書きしない（書きかけは借り手が覚える）・横に置く の 左（🎤 の右に並べる）・送る(宛)（同じ字を 別の行き先へ。o.送る の3つ目に渡る）・送ボ・高さ・忙しいか
 // 入力欄 版26（12-22 ケンジ「写真を送る部品は1つに」）: 選ぶ・手元に写す・型を見分ける・縮める・上げる・動画のこま は 荷物 の塊（ただ1つの所）へ移した。
@@ -44,7 +48,7 @@
 //   チャットの欄もここから借りる（前はチャットだけ別の作りで、スマホの文字起こしはチャットだけ・声のやり直しはほかの欄だけ だった）。ボタンの形は 部品.マイク。
 //   待つ(ms) … 字になり終わるまで待つ口（しまう・送る の前に）。欄が閉じたあとに来た字は ホワイトボード に足して なくさない
 // 版27（12-23）: 作る の口に 横に置く（送るの左に 同じ丸のボタンを足す。円卓の 新しい会議・まとめて）と 返信を外す
-土台.塊を登録({ 名前: '入力欄', 版: 'v32', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す'] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v33', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す', '書庫を先に', '書庫の絵を選ぶ'] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -78,7 +82,7 @@
       return true;
     }
     var 貯 = o.貯める ? 貯めを作る(枠, 帯, 送, o) : null;
-    var 荷 = o.荷物 ? 荷を作る(枠, 帯, 欄) : null;
+    var 荷 = o.荷物 ? 荷を作る(枠, 帯, 欄, o) : null, 盆 = o.絵の場所 ? 盆を作る(o.名前) : null;
     if (!荷 && typeof o.足す === 'function') { var 足 = document.createElement('button'); 足.type = 'button'; 足.className = 'nyu-荷'; 足.textContent = '＋'; 足.title = o.足す題 || '足す'; 足.setAttribute('aria-label', 足.title); 足.onclick = o.足す; 帯.insertBefore(足, 帯.firstChild); }
     var 仮 = document.createElement('div'); 仮.className = '土台-仮'; 仮.hidden = true; // 話している間の灰色の字（マイクの口の 仮の字）
     枠.appendChild(欄); 枠.appendChild(仮); 枠.appendChild(帯); if (会場) 枠.appendChild(会場); 箱.appendChild(枠);
@@ -95,6 +99,7 @@
     function 頭(v) { return 話題 && v ? (話題の種 === '返信' ? '＞ ' + 話題 + '\n' : '【' + 話題 + ' の話】\n') + v : v; }
     if (貯) 枠.insertBefore(貯.棚, 欄);
     if (荷) { 枠.insertBefore(荷.選び, 欄); 枠.insertBefore(荷.並び, 欄); }
+    if (盆) 枠.insertBefore(盆.並び, 欄);
     var 下書きの鍵 = '下書き-' + String(o.名前 || 'ふつう');
     if (!o.下書きしない) 欄.value = 道具.しまう.読む(下書きの鍵, '') || '';
     function 下書き(v) { if (!o.下書きしない) 道具.しまう.書く(下書きの鍵, v); }
@@ -122,21 +127,23 @@
       }
       var v = 欄.value.trim(), 品 = 荷 ? 荷.品() : [];
       if (荷 && 荷.読み中()) { 道具.知らせ.出す('写真を縮めているところ。少し待ってね'); return; }
-      if (!v && !品.length) return;
+      var 指 = 盆 ? 盆の品(o.名前) : [];
+      if (!v && !品.length && !指.length) return;
       if (typeof o.送る !== 'function') return;
-      if (o.送る(頭(v), 品, 宛) === false) return; // 送れなかったときは 欄も棚もそのまま
-      欄.value = ''; 下書き(''); 高さ(); if (荷) 荷.空に();
+      if (o.送る(場所を付ける(頭(v), 指), 品, 宛) === false) return; // 送れなかったときは 欄も棚もそのまま
+      欄.value = ''; 下書き(''); 高さ(); if (荷) 荷.空に(); if (盆) 盆に(o.名前, []);
     }
     送.onclick = function () { 送る(); };
     if (貯) {
       貯.ためるを押した = function () {
-        var v = 欄.value.trim(), 品 = 荷 ? 荷.品() : [];
+        var v = 欄.value.trim(), 品 = 荷 ? 荷.品() : [], 指 = 盆 ? 盆の品(o.名前) : [];
         if (荷 && 荷.読み中()) { 道具.知らせ.出す('付けたものを用意しているところ。少し待ってね'); return; }
-        if (!v && !品.length) { 貯.開け閉め(); return; }
-        if (ためる(頭(v), false, 品)) { 欄.value = ''; 下書き(''); 高さ(); if (荷) 荷.空に(); }
+        if (!v && !品.length && !指.length) { 貯.開け閉め(); return; }
+        if (ためる(場所を付ける(頭(v), 指), false, 品)) { 欄.value = ''; 下書き(''); 高さ(); if (荷) 荷.空に(); if (盆) 盆に(o.名前, []); }
       };
-      貯.書きかけ = function () { return !!(欄.value.trim() || (荷 && 荷.品().length)) && !(荷 && 荷.読み中()); };
+      貯.書きかけ = function () { return !!(欄.value.trim() || (盆 && 盆の品(o.名前).length) || (荷 && 荷.品().length)) && !(荷 && 荷.読み中()); };
       貯.戻す = function (t, 荷々) {
+        if (盆 && 絵の場所(t).length) { 絵を指す(o.名前, 絵の場所(t)); t = 場所を抜く(t); }
         if (t) { 欄.value = 欄.value.trim() ? 欄.value.replace(/\s*$/, '') + '\n' + t : t; 高さ(); 下書き(欄.value); }
         if (荷々 && 荷々.length) { if (荷) 荷.戻す(荷々); else 道具.知らせ.出す('この欄には写真を戻せないよ'); }
         欄.focus();
@@ -148,11 +155,43 @@
     高さ();
     return { 欄: 欄, 枠: 枠, 送ボ: 送, 高さ: 高さ, 忙しいか: function () { return 声.忙しいか(); }, 送る: function (宛) { 送る(false, 宛); }, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { 声.捨てる(); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); }, 返信を外す: function () { if (話題の種 === '返信') 話題を付ける(''); }, 横に置く: 横に置く };
   }
+  // ---- 絵の場所（版33）
+  var 盆の上限 = 12, 盆の描き手 = {}, 場所の頭 = /(?:^|\n+)🖼 書庫の絵 \d+枚（[^）\n]*）((?:\n!\[[^\]\n]*\]\((?:[^()\n]|\([^()\n]*\))+\))+)/;
+  function 盆の品(名) { var a = 道具.しまう.読む('絵の場所-' + 名, []); return Array.isArray(a) ? a.filter(function (x) { return x && x.名 && Array.isArray(x.段); }) : []; }
+  function 盆に(名, 並) { 道具.しまう.書く('絵の場所-' + 名, 並); (盆の描き手[名] || []).forEach(function (f) { try { f(); } catch (e) { } }); }
+  function 絵を指す(名, 並) { // → いま盆にある数
+    var 今 = 盆の品(名), 有 = {}; 今.forEach(function (x) { 有[道の字(x)] = 1; });
+    (並 || []).forEach(function (x) { var y = { 名: String(x.名), 段: x.段.map(String) }; if (!有[道の字(y)]) { 有[道の字(y)] = 1; 今.push(y); } });
+    if (今.length > 盆の上限) { 今 = 今.slice(0, 盆の上限); 道具.知らせ.出す('書庫の絵は1回に' + 盆の上限 + '枚までだよ'); }
+    盆に(名, 今); return 今.length;
+  }
+  // 道 = 話す係の作業場所（保管庫）から見た道。作品箱は その隣の箱
+  function 道の字(x) { return x.段[0] === '@作品箱' ? ['..', '作品箱'].concat(x.段.slice(1), [x.名]).join('/') : ['資料室'].concat(x.段, [x.名]).join('/'); }
+  function 場所を付ける(t, 並) { return 並.length ? (t ? t + '\n\n' : '') + '🖼 書庫の絵 ' + 並.length + '枚（貼っていないよ。場所を開いて見てね）\n' + 並.map(function (x) { return '![' + x.名.replace(/\.[A-Za-z0-9]{2,5}$/, '').replace(/[\[\]]/g, ' ') + '](' + 道の字(x) + ')'; }).join('\n') : t; }
+  function 絵の場所(文) { // → [{名, 段}]
+    var m = 場所の頭.exec(String(文 || '')), 出 = []; if (!m) return 出;
+    m[1].replace(/\]\(((?:[^()\n]|\([^()\n]*\))+)\)/g, function (_, 道) { var a = 道.split('/'), 作 = a[0] === '..'; if (a.length > 1) 出.push({ 名: a[a.length - 1], 段: (作 ? ['@作品箱'] : []).concat(a.slice(作 ? 2 : 1, -1)) }); return _; }); return 出;
+  }
+  function 場所を抜く(文) { return String(文 || '').replace(場所の頭, '').trim(); }
+  function 場所の見せ字(文) { var a = 絵の場所(文); return a.length ? (場所を抜く(文) + ' 🖼' + a.length + '枚').trim() : 文; }
+  function 盆を作る(名) {
+    var 並び = document.createElement('div'); 並び.className = 'nyu-荷の並び nyu-絵の場所'; 並び.hidden = true;
+    function 描く() {
+      var 並 = 盆の品(名); 並び.textContent = ''; 並び.hidden = !並.length; if (!並.length) return;
+      var 絵々 = 並.map(function (x, i) {
+        var c = document.createElement('div'), im = document.createElement('img'), n = document.createElement('span'), k = document.createElement('button'); c.className = 'nyu-荷の品'; c.title = x.名;
+        im.className = 'nyu-荷の絵'; im.alt = ''; im.hidden = true; n.className = 'nyu-荷の名'; n.textContent = '📚 ' + x.名.replace(/\.[A-Za-z0-9]{2,5}$/, ''); k.type = 'button'; k.className = 'nyu-荷の消'; k.textContent = '✕'; k.setAttribute('aria-label', x.名 + ' をはずす');
+        k.onclick = function () { var a = 盆の品(名); a.splice(i, 1); 盆に(名, a); }; c.appendChild(im); c.appendChild(n); c.appendChild(k); 並び.appendChild(c); return im;
+      });
+      道具.掲示板.出す(道具.合図.書庫を先に, { 並: 並, 小: true, 来た: function (i, u) { if (絵々[i]) { 絵々[i].src = u; 絵々[i].hidden = false; } } });
+    }
+    (盆の描き手[名] = 盆の描き手[名] || []).push(描く); setTimeout(描く, 0); return { 並び: 並び };
+  }
   // ---- ＋ 荷物（写真・スクショ・ファイル）。中身はこの端末のメモリだけに置き、送ったら手放す（話の帳には名前しか残さない）
   var 荷の最多 = 6;
   // 縮め方の決まり（この画面の分）: 長辺2560・質0.9。2.5MBを越える時だけ 質0.8 → 長辺1600
   var 決まり = { チャット: { 型: 'image/jpeg', 段: [[2560, 0.9], [2560, 0.8], [1600, 0.8]], 重さ: 2.5e6, 小: [240, 0.6] }, 絵日記: { 型: 'image/webp', 段: [[2560, 0.85]], 小: [240, 0.6] } };
-  function 荷を作る(枠, 帯, 欄) {
+  function 荷を作る(枠, 帯, 欄, o) {
     var 品々 = [], 読み = 0, 行き = 'いつもどおり';
     var 足 = document.createElement('button'); 足.className = 'nyu-荷'; 足.textContent = '＋'; 足.setAttribute('aria-label', '写真やファイルを付ける');
     帯.insertBefore(足, 帯.firstChild);
@@ -164,6 +203,7 @@
       b.onclick = function () { 選び.hidden = true; 行き = x[2]; 取り.開く({ 型: x[1], 複数: true }); };
       選び.appendChild(b);
     });
+    if (o.絵の場所) { var 書庫札 = document.createElement('button'); 書庫札.className = 'nyu-荷の選びの札'; 書庫札.textContent = '📚 書庫の絵'; 書庫札.onclick = function () { 選び.hidden = true; 道具.掲示板.出す(道具.合図.書庫の絵を選ぶ, { 宛: o.名前 }); }; 選び.appendChild(書庫札); }
     // 版23（12-21 ケンジ「小窓から画像を貼れない」）: 小窓では「📋 コピーした画像を貼る」も出す（アプリがクリップボードの画像を読んで渡す）
     function 小窓の画像を貼る() {
       var x = 道具.小窓.貼る画像 ? 道具.小窓.貼る画像() : null;
@@ -413,7 +453,7 @@
       並び.textContent = '';
       品.forEach(function (x, i) {
         var 行 = document.createElement('div'); 行.className = 'nyu-棚の品';
-        var 字 = document.createElement('button'); 字.className = 'nyu-棚の字'; 字.textContent = (i + 1) + '. ' + x.字 + (x.荷数 ? '  🖼' + x.荷数 : ''); 字.title = '押すと欄に戻す';
+        var 字 = document.createElement('button'); 字.className = 'nyu-棚の字'; 字.textContent = (i + 1) + '. ' + 場所の見せ字(x.字) + (x.荷数 ? '  🖼' + x.荷数 : ''); 字.title = '押すと欄に戻す';
         字.onclick = function () {
           function 戻る(a) { var j = 引きの品().indexOf(x); if (j < 0) return; 引きの品().splice(j, 1); if (x.荷) delete 荷の預け[x.荷]; 引きを書く(); if (口.戻す) 口.戻す(x.荷数 && /^（.*）$/.test(x.字) ? '' : x.字, a); }
           if (!x.荷) 戻る([]); else if (荷の預け[x.荷]) 戻る(荷の預け[x.荷]); else 荷を出す(x).then(戻る);
@@ -576,5 +616,5 @@
       待つ: function (ms) { return new Promise(function (ok) { if (!忙しいか()) return ok(true); var 針 = setTimeout(function () { ok(false); }, ms || 12000); 待ち人.push(function () { clearTimeout(針); ok(true); }); }); }
     };
   }
-  道具.入力.預ける(Object.freeze({ 版: 'v32', 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
+  道具.入力.預ける(Object.freeze({ 版: 'v33', 絵を指す: 絵を指す, 絵の場所: 絵の場所, 場所の見せ字: 場所の見せ字, 盆の品: 盆の品, 声を付ける: 声を付ける, 作る: 作る, ためる: ためる, 縮める: 縮める, 貯めの数: function () { return 引きの品().length; } }));
 });

@@ -2593,3 +2593,16 @@ html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-確認{displa
 /* 窓の中の欄を打っている間は、帯を引っこめて 窓を広く使う。メニューが出ている間は 見えなくするだけ（高さは変えない） */
 html[data-確認][data-鍵盤]:has(.土台-窓置き :is(input,textarea,select,iframe,[contenteditable]):focus) .土台-話す[hidden]:not([data-閉じ中]){display:none}
 html[data-確認][data-メニュー] .土台-話す[hidden]:not([data-閉じ中]){visibility:hidden}
+/* 書庫の絵を まとめて選ぶ（知識の書庫 v29）と、場所で渡す盆（入力欄 v33） */
+.sk [data-選べる]{position:relative;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.sk[data-選び中] [data-選べる]::after{content:'';position:absolute;top:6px;right:6px;box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#0005;box-shadow:0 0 3px #0008;pointer-events:none}
+.sk[data-選び中] [data-選]::after{content:attr(data-選);display:flex;align-items:center;justify-content:center;background:var(--差し色);color:#fff;font-size:13px;font-weight:700;line-height:1}
+.sk[data-選び中] [data-選]{outline:3px solid var(--差し色);outline-offset:-3px}
+.sk-選び帯{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--枠);background:var(--面)}
+.sk-選び帯[hidden]{display:none}
+.sk-選びの数{flex:1 1 auto;min-width:44px;font-weight:700;white-space:nowrap}
+@media (max-width:359px){.sk-選び帯{gap:5px;padding:8px 6px}.sk-選び帯 .部-ボ:not([data-形="丸"]){padding-left:8px;padding-right:8px;font-size:14px}.sk-選びの数{min-width:30px}}
+/* 絵を選んでいる間は、確認モードの帯を引っこめて 絵を広く見せる（終われば戻る） */
+html[data-確認]:has(.土台-ページ:not([hidden]).sk[data-選び中]) .土台-話す[hidden]:not([data-閉じ中]){display:none}
+.sk-選び帯 button:disabled{opacity:.45}
+.nyu-絵の場所 .nyu-荷の品{border-color:var(--差し色)}
