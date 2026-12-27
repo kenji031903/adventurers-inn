@@ -1418,6 +1418,42 @@ button{-webkit-user-select:none;user-select:none}
 .nk-絵の矢[data-向き=次]{right:6px}
 .nk-絵の矢:hover{opacity:1;background:rgba(0,0,0,.55)}
 .nk-絵の矢:disabled{opacity:0;pointer-events:none}
+/* 1日の画面の紙（版17）: 木の枠の中の罫線の紙。写真1つに紙1枚。めくる形は 塊/紙めくり.js が入れる。ここは 絵日記の中身を 行の高さ（--r）にそろえる分だけ */
+.nk[data-顔="日"] .nk-地{display:flex;flex-direction:column;overflow:hidden;padding:4px 6px 2px}
+.nk-めくり{--kabe:var(--本館-木目);--zu-ji:#fffdf6;--zu-g1:#fffdf6;--zu-g2:#c8ab6c;--zu-g3:#4a3520;--zu-g4:#6b5030;--zu-n1:#fffaf0;--zu-n2:#c8ab6c;--zu-n3:#3b2a18;--zu-n4:#6b5030;--nk-字:#4a3520;--nk-薄:#6b5030;flex:1 1 auto;min-height:0;display:flex;color:#4a3520}
+.nk-めくり *{box-sizing:border-box}
+.nk-めくり .obi button{font:inherit;color:inherit;cursor:pointer}
+.nk-めくり .obi .ya{color:#f6e7c4}
+.nk-めくり .ue{cursor:default}
+.nk-枠{position:relative;flex:1;min-width:0;width:100%;max-width:900px;margin:0 auto}
+.nk-めくり .men{position:relative;display:flex;flex-direction:column;height:100%;overflow:hidden}
+.nk-めくり .kei{padding-inline:max(18px,50% - 310px);padding-bottom:var(--r);overflow-wrap:anywhere}
+.nk-枚の絵{margin:0 0 var(--r)}
+.nk-めくり .nk-枚の絵 .nk-絵{height:calc(var(--r)*var(--絵の行,9));background:#f3e4c0;color:#6b5030;border-radius:6px;scroll-snap-align:none}
+.nk-絵の言葉{position:absolute;left:0;right:0;bottom:0;padding:2px 34px 2px 10px;font-size:13px;line-height:1.5;color:#fff;background:#2a1a0cb3}
+.nk-動画{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#1c1108}
+.nk-動画[hidden]{display:none}
+.nk-めくり .nk-文{font-size:inherit;line-height:inherit;color:inherit}
+.nk-めくり .nk-文 :is(p,ul,ol,pre,blockquote){margin:0 0 var(--r)}
+.nk-めくり .nk-文 :is(h4,h5){margin:var(--r) 0 0;padding:0;border:0;color:#6e4a24;font-size:17px;line-height:inherit}
+.nk-めくり .nk-文 h4{font-size:19px;line-height:var(--r)}
+.nk-めくり .nk-文>:first-child{margin-top:0}
+.nk-めくり .nk-文 :is(b,mark,s,code,.nk-つなぎ){line-height:0}
+.nk-めくり .nk-文 mark{padding:0;border-radius:0;color:inherit;background:linear-gradient(transparent 55%,#f3d98a 0)}
+.nk-めくり .nk-文 pre{padding:0 14px;background:#fbf1da;box-shadow:inset 0 0 0 1px #c8ab6c80}
+.nk-めくり .nk-文 blockquote{padding:0 0 0 14px;border:0;color:#6b5030;box-shadow:inset 3px 0 0 #c8ab6c}
+.nk-めくり .nk-文 hr{height:var(--r);margin:0 0 var(--r);background:linear-gradient(#c8ab6c,#c8ab6c) center/60% 1.5px no-repeat;border:0}
+.nk-めくり .nk-横{margin:0 0 var(--r)}
+.nk-めくり .nk-副題{margin:0;font-size:14px;line-height:var(--r)}
+.nk-めくり .nk-性{gap:0 10px;margin:0;font-size:12px}
+.nk-めくり .nk-性 span{margin:3px 0;line-height:calc(var(--r) - 6px);background:#f3e4c0}
+.nk-めくり[data-追なし] .nk-追記{display:none}
+/* めくる部品が まだ・読めない時: 紙を縦に並べる（写真も字も全部見える） */
+.nk-めくり[data-縦]{--r:30px}
+.nk-めくり[data-縦] .nk-上の絵{flex:1;min-height:0;overflow:hidden auto;background:#fffdf6}
+.nk-めくり[data-縦] .kei{padding-top:12px;font-size:17px;line-height:30px}
+.nk-めくり[data-縦] .obi{display:flex;justify-content:center;padding:10px;background:#f3e4c0}
+.nk-めくり[data-縦] :is(.obi .ya,.nk-枚の数){display:none}
 /* 仕事道具 v6（12-19）: 1枚にしたので [hidden] を必ず効かせる・立体の横の年と月 */
 .yb .yb-面[hidden],.sd-暦[hidden]{display:none!important}
 .yb .yb-面[data-面="やること"]{margin-top:10px}

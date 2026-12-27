@@ -26,7 +26,7 @@ const 待つ = ms => new Promise(f => setTimeout(f, ms)), 日 = n => new Date(Da
     if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
     if (道 === '/_saki') { const す = u.searchParams.get('塊') + '/' + u.searchParams.get('する'), d = JSON.parse(r.request().postData() || 'null') || {}; 全.push([す, d.月 || '']); 呼.push([す, (d.道 || []).join('/') || d.日 || d.月 || '', Date.now()]); const v = 答え(す, d); await 待つ(遅); return (v ? r.fulfill({ json: v }) : r.fulfill({ status: 502, json: { わけ: '試し' } })).catch(() => { }); }
     if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-    let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+    let f = path.join(根, 道); if (道.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
   });
   const p = await ctx.newPage(); p.setDefaultTimeout(9000); const 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 300)));
   const 数 = (す, 物) => 呼.filter(x => x[0] === す && (物 === undefined || x[1] === 物)).length;

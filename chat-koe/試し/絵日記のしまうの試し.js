@@ -5,9 +5,9 @@ const http = require('http'), fs = require('fs'), path = require('path'), { chro
 const 根 = path.resolve(__dirname, '..', '..'), 幅 = +process.argv[2] || 360; let 失 = 0; const 見る = (名, ok, 補) => { if (!ok) 失++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : '  ← ' + (補 || ''))); };
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/json' };
 const 点 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const 鯖 = http.createServer((q, s) => { let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!fs.existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('Content-Type', 型[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(s); });
+const 鯖 = http.createServer((q, s) => { let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); if (!fs.existsSync(f) || 止め紙 && /紙めくり\.js$/.test(f)) { s.statusCode = 404; return s.end(); } s.setHeader('Content-Type', 型[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(s); });
 // にせの宿（hibi の 書く・読む・写真を日記へ と同じ決まり: 更新がちがえば別の写しに残す）
-let 札 = {}, 写し = [], 絵 = {}, 刻 = 1000, 記 = [], 遅 = 0, 転ぶ = 0, 返事なし = 0, 抜く = false;
+let 札 = {}, 写し = [], 絵 = {}, 刻 = 1000, 記 = [], 遅 = 0, 転ぶ = 0, 返事なし = 0, 抜く = false, 止め紙 = false;
 const 頭の = 日 => '---\ntags: [日記]\ntitle: ' + 日 + '\n---\n', 行 = 日 => ({ 題: 日, 写真: [...札[日].文.matchAll(/!\[\[([^\]]+)\]\]/g)].map(x => x[1]).slice(0, 30), 初め: 'x', 更新: 札[日].更新 });
 const 書く = (日, 文, 前) => { const x = 札[日]; if (x && +前 !== x.更新) { if (x.文 === 文) return { 更新: x.更新, 同じ: true }; const 名 = 日 + '_ぶつかり_1.md'; 写し.push({ 名, 文 }); return { ぶつかった: true, 名, 更新: x.更新 }; } 札[日] = { 文, 更新: ++刻 }; return { 更新: 刻, 行: 行(日) }; };
 const 写真を = (日, 名) => { const x = 札[日]; let 文 = x ? x.文 : 頭の(日); if (抜く) { 文 = 頭の(日); 抜く = false; } 札[日] = { 文: 文.replace(/\s*$/, '\n\n') + '![[' + 名 + ']]\n', 更新: ++刻 }; };
@@ -19,7 +19,7 @@ const 口 = http.createServer((q, r) => { const a = []; q.on('data', c => a.push
   else if (す === '1日') o = 札[d.日] ? { ...札[d.日], ぶつかり: [] } : { 無: true };
   else if (す === 'しまう') { o = 書く(d.日, d.文, d.前の更新); if (返事なし > 0) { 返事なし--; r.statusCode = 500; return r.end('x'); } }
   else if (す === '写真を日記へ') { const 名 = d.想い出の名 + '.webp'; 絵[名] = d.b64; 写真を(d.日, 名); o = { 済: true, 名, 日: d.日, 更新: 刻 }; }
-  else if (す === '写真') o = 絵[d.名] ? { b64: d.長さ === 1 ? 'AA==' : 絵[d.名], mime: 'image/webp', 全体: Buffer.from(絵[d.名], 'base64').length, 次: -1 } : { 無: true, わけ: '見つからない' };
+  else if (す === '写真') o = 絵[d.名] ? { b64: d.長さ === 1 ? 'AA==' : 絵[d.名], mime: /mp4$/.test(d.名) ? 'video/mp4' : 'image/webp', 全体: Buffer.from(絵[d.名], 'base64').length, 次: -1 } : { 無: true, わけ: '見つからない' };
   else if (す === 'サムネ') o = { 絵: Object.fromEntries((d.名たち || []).map(n => [n, 絵[n] ? 'data:image/png;base64,' + 点 : ''])) };
   else if (す === 'ひな形') o = { ひな形: [{ 名: 'いつもの', 文: '---\ntitle: {{date}}\ntags: [日記]\n---\n' }] };
   setTimeout(() => r.end(JSON.stringify(o)), す === 'しまう' ? 遅 : 5); }); });
@@ -39,7 +39,7 @@ const 口 = http.createServer((q, r) => { const a = []; q.on('data', c => a.push
   const 日付 = new Date(); if (日付.getFullYear() !== 2026 || 日付.getMonth() !== 11) console.log('（時計を 2026-12-23 にして試す）');
   const 端末 = async () => { const c = await 新しい端末(); await c.clock.install({ time: new Date('2026-12-23T13:00:00Z') }); return c; };
 
-  const 組 = process.argv[3] || '123';
+  const 組 = process.argv[3] || '1234';
   if (組.includes('1')) {
   戻す(); 遅 = 4000; c = await 端末(); p = await 開(c); await 日へ(p, A); await 直す(p, '二つめの文'); ms = await しまう(p); z = await 字(p);
   見る('押したらすぐ戻る（宿の返事は4秒）: ' + ms + 'ms', ms < 700, ms); 見る('戻った画面は新しい文', /二つめの文/.test(z.本) && z.顔 === '日', JSON.stringify(z)); 見る('裏でしまっている印', /裏でしまっている/.test(z.時), z.時);
@@ -94,6 +94,34 @@ const 口 = http.createServer((q, r) => { const a = []; q.on('data', c => a.push
   await p.locator('[data-nk="写真を戻す"]').click(); await p.waitForTimeout(300); z = await 字(p); 見る('押すと15枚 全部写る・文も残る', z.絵 === 15 && /書いてあった文/.test(z.本) && !z.欠, JSON.stringify(z)); 見る('宿の文にも15枚', await まで(() => 数(日E) === 15 && /書いてあった文/.test(札[日E].文), 9000), 札[日E].文);
   if (process.env.写し) await p.screenshot({ path: process.env.写し + '4.png' });
   const 枚 = 記.filter(x => x === '写真を日記へ').length; 見る('写真は置き直していない（15回だけ）', 枚 === 15, 枚); 見る('別の写しは増えていない', !写し.length, 写し.length);
+  }
+  if (組.includes('4')) { 戻す(); c = await 端末(); p = await 開(c);
+  // 紙めくり（版17）: 写真1つに紙1枚・字は写真ごと・今までの字は1枚目。文の中身（印）も見る
+  const 絵を = (w, h, 色) => p.evaluate(([w, h, 色]) => { const v = document.createElement('canvas'); v.width = w; v.height = h; const g = v.getContext('2d'); g.fillStyle = 色; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(w / 4, h / 4, w / 2, h / 2); return v.toDataURL('image/png').split(',')[1]; }, [w, h, 色]);
+  const N = [A + '_100000.png', A + '_110000.png', A + '_120000.png', A + '_130000.mp4']; 絵[N[0]] = await 絵を(400, 300, '#4a86b8'); 絵[N[1]] = await 絵を(300, 420, '#b8644a'); 絵[N[2]] = await 絵を(400, 300, '#5a9a5a');
+  const 動 = path.join(require('os').tmpdir(), 'nikki-tameshi.mp4'), ff = require('child_process').spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=10:duration=2', '-c:v', 'libvpx-vp9', '-movflags', '+faststart', 動]); 絵[N[3]] = ff.status === 0 ? fs.readFileSync(動).toString('base64') : 点;
+  const 元の = 頭の(A) + '朝の散歩\n\n![[' + N[0] + ']]\n\n![[' + N[1] + ']]\n昔の字\n\n![[' + N[2] + ']]\n\n![[' + N[3] + ']]\n\n## 夜\n- 風呂\n'; 札[A] = { 文: 元の, 更新: ++刻 };
+  await p.close(); p = await 開(c); await 日へ(p, A); await p.waitForTimeout(1500);
+  const 今 = () => p.evaluate(() => { const m = document.querySelector('.nk .mai[data-me="ima"]'), t = s => [...m.querySelectorAll(s)].map(e => e.innerText).join('|'); return m && { 字: t('.nk-文'), 数: document.querySelector('.nk-枚の数').textContent, 印: /%%/.test(m.innerText) }; });
+  const 写す = async n => { if (process.env.写し) await p.screenshot({ path: process.env.写し + n + '.png' }); }, 次へ = async () => { await p.locator('.nk [aria-label="次の写真へ"]').click(); await p.waitForTimeout(900); };
+  z = await 今(); 見る('1枚目に 今までの字が全部・4枚', z && z.数 === '1 / 4' && /朝の散歩/.test(z.字) && /昔の字/.test(z.字) && /風呂/.test(z.字), JSON.stringify(z)); 見る('開いただけでは 日記の文は変わらない', 札[A].文 === 元の); await 写す('めくり1');
+  見る('横にはみ出さない', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // 指で左へ払う
+  const cdp = await c.newCDPSession(p), 払う = async 向 => { const 紙 = await p.locator('.nk-上の絵').boundingBox(), 左 = 紙.x + 40, 右 = 紙.x + 紙.width - 40, から = 向 > 0 ? 右 : 左, まで先 = 向 > 0 ? 左 : 右, y = 紙.y + 紙.height * 0.75; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: から, y }] }); for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: から + (まで先 - から) * i / 8, y }] }); if (i === 5) await 写す('めくり途中'); await p.waitForTimeout(16); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(1000); };
+  await 払う(1); z = await 今(); 見る('払うと2枚目・字はまだ無い', z.数 === '2 / 4' && !z.字, JSON.stringify(z));
+  await p.locator('.nk .mai[data-me="ima"] [data-nk="ここに書く"]').click(); await p.locator('.nk-直す textarea').fill('二枚目の字\n二行目'); await 写す('めくり直し'); await p.locator('[data-nk="直しをしまう"]').click(); await p.waitForTimeout(500);
+  z = await 今(); 見る('しまっても2枚目のまま・その字だけ出る', z.数 === '2 / 4' && z.字.trim() === '二枚目の字\n二行目' && !z.印, JSON.stringify(z)); await 写す('めくり2');
+  const 印つき = '%%文:' + N[1] + '%%\n二枚目の字\n二行目\n%%文おわり%%'; 見る('宿の文: 写真のすぐ下に印つきで入り、ほかの字は同じ', await まで(() => 札[A].文.includes('![[' + N[1] + ']]\n' + 印つき), 8000) && 札[A].文.replace(/%%文:[^]*?%%文おわり%%\n\n?/, '') === 元の, 札[A].文);
+  await p.locator('.nk .mai[data-me="ima"] [data-nk="ここに書く"]').click(); await p.locator('.nk-直す textarea').fill('書き足し'); await p.locator('[data-nk="直しをしまう"]').click(); 見る('もう1回書くと 同じ印の中へ', await まで(() => /二行目\n\n書き足し\n%%文おわり%%/.test(札[A].文) && 札[A].文.match(/%%文:/g).length === 1, 8000), 札[A].文);
+  await p.waitForTimeout(400); for (const 端 of ['last', 'first']) { await p.locator('.nk .mai[data-me="ima"] .nk-文 > p')[端]().click(); await p.locator('.nk-直す textarea').fill(''); await p.locator('[data-nk="直しをしまう"]').click(); await p.waitForTimeout(400); } 見る('字を全部空にすると 印ごと外れる', await まで(() => !/%%/.test(札[A].文) && /昔の字/.test(札[A].文), 9000), 札[A].文);
+  // 動画
+  await p.waitForTimeout(400); await 次へ(); await 次へ(); z = await 今(); 見る('4枚目は動画', z.数 === '4 / 4', JSON.stringify(z)); if (ff.status === 0) { await p.locator('.nk .mai[data-me="ima"] .nk-絵').click(); 見る('押すと その場で流れる', await まで(() => p.evaluate(() => { const v = document.querySelector('.nk video'); return !!v && !v.hidden && v.currentTime > 0; }), 9000), await p.evaluate(() => document.querySelector('.nk .mai[data-me="ima"]').innerText)); await 写す('めくり動画'); } else console.log('（ffmpeg が無いので 動画は見ていない）');
+  await 払う(-1); z = await 今(); 見る('右へ払うと前の紙・動画は止まって外れる', z.数 === '3 / 4' && !(await p.locator('.nk video').count()), JSON.stringify(z));
+  // 写真が無くなった字・閉じ忘れの印
+  札[B] = { 文: 頭の(B) + '![[' + N[0] + ']]\n\n%%文:無い写真.png%%\n残った字\n%%文おわり%%\n\n%%文:閉じ忘れ.png%%\n閉じ忘れの字\n', 更新: ++刻 }; await p.close(); p = await 開(c); await 日へ(p, B); await p.waitForTimeout(1500); z = await 今(); 見る('写真の無い字も 1枚目に出る（失くさない）・印は見えない', /残った字/.test(z.字) && /閉じ忘れの字/.test(z.字) && !z.印, JSON.stringify(z));
+  await 日へ(p, C); await p.waitForTimeout(700); z = await 今(); 見る('写真の無い日は 字だけの紙1枚・矢は出ない', z.数 === '' && /はじめの文/.test(z.字), JSON.stringify(z)); await 写す('めくり字だけ'); await c.close();
+  // めくる部品が読めない時
+  c = await 端末(); 止め紙 = true; p = await 開(c); await 日へ(p, A); await p.waitForTimeout(1200); 見る('部品が読めない時は 縦に並んで 全部見える', await p.evaluate(() => !!document.querySelector('.nk-めくり[data-縦]') && [...document.querySelectorAll('.nk .mai')].filter(e => e.offsetHeight > 100).length === 4)); await 写す('めくり縦'); 止め紙 = false; await c.close();
   }
   await b.close(); 鯖.close(); 口.close(); console.log(失 ? '❌ ' + 失 + '件' : '✅ 全部通った'); process.exit(失 ? 1 : 0);
 })().catch(e => { console.log('❌ 止まった', e.message.slice(0, 500)); process.exit(1); });
