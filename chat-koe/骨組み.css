@@ -1121,11 +1121,11 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .kq-力の字 b{flex:none}
 .kq-棒{position:relative;height:14px;margin-top:4px;border-radius:7px;background:#0000001a;overflow:hidden}
 .kq-棒 i{position:absolute;top:0;bottom:0;left:0}
-.kq-解{background:#c79a4a59}
 .kq-取{background:var(--良い)}
 .kq-棒 .kq-線{width:3px;margin-left:-1px;background:var(--危ない)}
 .kq-題々{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.kq-題々 span{padding:3px 10px;border:1px solid var(--枠);border-radius:999px;font-size:13px}
+.kq-題々 span,.kq-題々 button{padding:3px 10px;border:1px solid var(--枠);border-radius:999px;font:inherit;font-size:13px}
+.kq-題々 button{min-height:40px;min-width:56px;background:none;color:inherit;cursor:pointer}
 .kq-問{font-size:17px;line-height:1.8;overflow-wrap:anywhere}
 .kq-肢々{display:flex;flex-direction:column;gap:8px}
 .kq-肢{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:10px;width:100%;min-height:52px;padding:12px;border:1.5px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit;font-size:16px;line-height:1.7;text-align:left}
@@ -1157,10 +1157,41 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .kq-下 .部-ボ:disabled{opacity:1;filter:saturate(.35) brightness(.92)}
 .kq-終{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px;background:var(--面);border:1px solid var(--枠);border-radius:var(--角)}
 .kq-終 b{font-size:20px}
-.kq-行{display:flex;gap:10px;align-items:baseline;padding:8px 0;font-size:15px}
+.kq-行{display:flex;gap:10px;align-items:baseline;width:100%;padding:10px 0;border:0;background:none;color:inherit;font:inherit;font-size:15px;line-height:1.5;text-align:left}
+button.kq-行{min-height:44px;cursor:pointer}
 .kq-行+.kq-行{border-top:1px solid var(--枠)}
 .kq-行 i{font-style:normal}
 .kq-行 span{flex:1;min-width:0}
+/* 版2: 進み具合・単元・学ぶ・年度・図 */
+.kq-道{display:flex;gap:6px;margin:0;padding:0;list-style:none;counter-reset:d}
+.kq-道 li{counter-increment:d;flex:1;min-width:0;padding:6px 4px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);font-size:12px;line-height:1.4;text-align:center;opacity:.72}
+.kq-道 li::before{content:counter(d) " "}
+.kq-道 li[data-済]::before{content:"✓ "}
+.kq-道 li[aria-current]{opacity:1;font-weight:700;border-width:2px}
+.kq-単々{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px}
+.kq-単{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--枠);border-radius:var(--角);background:none;color:inherit;font:inherit;font-size:14px;line-height:1.5;text-align:left;cursor:pointer}
+.kq-単 span{flex:1;min-width:0;overflow-wrap:anywhere}
+.kq-単 small{flex:none;font-size:12px}
+.kq-単 em{flex:none;min-width:5.2em;padding:2px 6px;border-radius:999px;border:1px solid currentColor;font-style:normal;font-size:12px;text-align:center}
+.kq-単[data-印=できる] em{color:var(--良い)}
+.kq-単[data-印=これから] em{color:var(--危ない)}
+.kq-単[data-印=まだ] em{opacity:.7;border-style:dashed}
+.kq-要{margin:10px 0 0;padding-left:1.3em;font-size:16px;line-height:1.8}
+.kq-要 li+li{margin-top:6px}
+.kq-要 mark,.kq-問 mark{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:#c79a4a40;color:inherit;font-size:12px;line-height:1.7}
+.kq-問 mark{margin:0 6px 6px 0}
+.kq-問 p{margin:0;white-space:pre-line}
+.kq-問 .kq-前{margin-bottom:10px;font-size:15px}
+.kq-絵{display:block;max-width:100%;height:auto;margin:10px auto 0;background:#fff;border-radius:6px}
+.kq-表{overflow-x:auto;margin-top:10px}
+.kq-表 table{border-collapse:collapse;font-size:14px;line-height:1.5}
+.kq-表 th,.kq-表 td{padding:4px 8px;border:1px solid var(--枠);white-space:nowrap}
+.kq-字{overflow-x:auto;margin:10px 0 0;padding:10px;border:1px solid var(--枠);border-radius:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.6}
+.kq-年{display:flex;align-items:center;gap:8px;padding:8px 0}
+.kq-年+.kq-年{border-top:1px solid var(--枠)}
+.kq-年>div{flex:1;min-width:0}
+.kq-年 b,.kq-年 small{display:block;line-height:1.5}
+.kq-年 .部-ボ{flex:none;min-height:44px}
 /* 会議（12-18）: セツナと愛莉とケンジ。LINE の形・3人の顔（ビデオ通話の形） */
 .会-箱{display:flex;flex-direction:column;height:100%;min-height:0}
 .会-顔たち{display:flex;justify-content:space-around;gap:6px;padding:10px 6px 6px;flex:none}

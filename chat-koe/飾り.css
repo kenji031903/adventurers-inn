@@ -465,6 +465,9 @@ html[data-軽く] .ot-大{background:var(--木板)}
 .kq-札 h3{color:var(--茶板)}
 .kq-肢[aria-pressed=true]{background:#fbeac0}
 .kq-肢[aria-pressed=true] i{background:var(--木枠);border-color:var(--木枠);color:#fff}
+.kq-道 li{background:var(--紙);color:var(--茶字);border-color:var(--金枠)}
+.kq-道 li[aria-current]{border-color:var(--木枠);background:#fbeac0}
+.kq-単,.kq-題々 button,.kq-表 th,.kq-表 td,.kq-字{border-color:var(--金枠)}
 .kq-肢[data-丸="1"]{border-color:var(--良い)}
 .kq-下{background:var(--生成り);border-top:2px solid var(--木枠)}
 .kq-薄{color:#6b553c}
