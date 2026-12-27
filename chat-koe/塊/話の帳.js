@@ -24,7 +24,7 @@
 // 話の帳（版2: 行に 部屋（開発・株・副業・日常・API）をしまう。前の話は同じ部屋だけ。部屋のない古い行は 開発）
 // 話の帳（版1）: チャットも声で話すも、話はここ1か所にしまう（横）。ほかの塊は 道具.話 から借りる
 // 話の帳（版6: 12-21 差し込む行にも 宛先・鈴（セツナの帳の手紙 id）を持たせる。どの入口でも同じセツナの話を出すため）
-土台.塊を登録({ 名前: '話の帳', 版: 'v26', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた', '文書の返事'] }, function (道具) {
+土台.塊を登録({ 名前: '話の帳', 版: 'v27', 道具: ['話', 'しまう', '掲示板', '口'], 席: 'なし', 聞く: [], 出す: ['話が増えた', '文書の返事'] }, function (道具) {
   var 上限 = 500, 雑談の上限 = 200, 招待の上限 = 300, 裏の上限 = 200; // 裏の行は別に数える（本当の話の500行を押し出さない）
   // 裏の行か: パソコンの愛莉の会話の写しに混ざる、仕組みの文。写しで入った行（道 '写し'）だけを見る。けんじが宿で打った言葉には当てない
   var 裏の知らせ = /^📨 /, 裏の頼み = /^\s*(?:(?:（返事の形[^）]*）\s*)?【文書の窓】|あなたは(?:メイン|話す係)の愛莉(?:（このチャットの名前は|が裏で建てた)|（自動[）・]|続き。\s*node 塊\/|<task-notification|\[SYSTEM NOTIFICATION|This session is being continued)/, 裏の英語 = /which you asked to be notified about,\s*is idle now|automated notice|not a message from a person/i;
@@ -152,7 +152,7 @@
       新 = (Array.isArray(新) ? 新 : []).filter(function (x) { return x && x.文 && !裏の行か({ 道: '写し', だれ: String(x.だれ), 文: x.文, 部屋: x.部屋 }) && !窓のか({ 道: '写し', だれ: String(x.だれ), 文: x.文, 時: x.時 }); }); // 裏の行は入れない（門への書きこみも減る）
       if (!新.length) return 0;
       var 入れた = [];
-      新.forEach(function (x) { 行々.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), だれ: String(x.だれ), 文: String(x.文), 時: +x.時 || Date.now(), 道: '写し', 状態: '', 手紙: '', 裏: false, 部屋: String(x.部屋 || ''), 写し: String(x.写し || '') }); if (x.頼み && typeof x.頼み === 'object') 行々[行々.length - 1].頼み = x.頼み; if (Array.isArray(x.宛先) && x.宛先.length) 行々[行々.length - 1].宛先 = x.宛先.slice(0, 6).map(String); if (x.鈴) 行々[行々.length - 1].鈴 = String(x.鈴); if (x.間) 行々[行々.length - 1].間 = String(x.間); if (x.声id) 行々[行々.length - 1].声id = String(x.声id).slice(0, 80); if (Array.isArray(x.画) && x.画.length) 行々[行々.length - 1].画 = x.画.slice(0, 6).map(function (g) { return { 鍵: String(g.鍵), 名: String(g.名 || g.鍵).slice(0, 60) }; }); });
+      新.forEach(function (x) { 行々.push({ id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), だれ: String(x.だれ), 文: String(x.文), 時: +x.時 || Date.now(), 道: '写し', 状態: '', 手紙: '', 裏: false, 部屋: String(x.部屋 || ''), 写し: String(x.写し || '') }); if (x.頼み && typeof x.頼み === 'object') 行々[行々.length - 1].頼み = x.頼み; if (Array.isArray(x.宛先) && x.宛先.length) 行々[行々.length - 1].宛先 = x.宛先.slice(0, 6).map(String); if (x.鈴) 行々[行々.length - 1].鈴 = String(x.鈴); if (x.間) 行々[行々.length - 1].間 = String(x.間); if (x.所) 行々[行々.length - 1].所 = String(x.所).slice(0, 8); if (x.途) 行々[行々.length - 1].途 = 1; if (x.声id) 行々[行々.length - 1].声id = String(x.声id).slice(0, 80); if (Array.isArray(x.画) && x.画.length) 行々[行々.length - 1].画 = x.画.slice(0, 6).map(function (g) { return { 鍵: String(g.鍵), 名: String(g.名 || g.鍵).slice(0, 60) }; }); });
       行々.slice(-新.length).forEach(function (y) { y.更 = y.時; 入れた.push(y.id); });
       行々 = 行々.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return ((a[0].時 || 0) - (b[0].時 || 0)) || (a[1] - b[1]); }).map(function (a) { return a[0]; });
       if (行々.length > 上限) 行々 = 切る(行々); 書く(); 入れた.forEach(出したい);
