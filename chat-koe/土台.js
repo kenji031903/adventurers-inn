@@ -2088,6 +2088,12 @@
           if (!倉を使う(鍵の口._読む())) return Promise.reject(new Error('門がない'));
           return Promise.race([門の帳を呼ぶ(データ || {}, 'チャットの絵', '/_chate'), new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('時間がかかりすぎた')); }, 45000); })]);
         },
+        // 12-27 めくって読む図の棚（門の /_mekuru）。{一覧:true}｜{読む:名, 版}｜{箱:true}。呼べるのは めくる図 だけ
+        めくる図: function (データ) {
+          if (名 !== 'めくる図') { var e = new Error('図の棚を呼べるのは めくる図 だけ'); 記録('配線', e, 名); return Promise.reject(e); }
+          if (!倉を使う(鍵の口._読む())) return Promise.reject(new Error('門がない'));
+          return Promise.race([門の帳を呼ぶ(データ || {}, 'めくる図', '/_mekuru'), new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('時間がかかりすぎた')); }, 60000); })]);
+        },
         // 12-22 絵を描く口（門の /_e。Cloudflare の無料の分）。{様子:true}｜{描く:{文, 手本, 形, 絵柄, 種}}｜{残す:{絵, 小, 文, 手本, 形}}｜{棚:true, 前}｜{見る:id}｜{消す:id}。どの塊もここから頼む
         絵を描く: function (データ) {
           if (!倉を使う(鍵の口._読む())) return Promise.reject(new Error('門がない'));

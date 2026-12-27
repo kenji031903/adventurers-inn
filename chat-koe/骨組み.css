@@ -1103,6 +1103,9 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .nk-仮[hidden]{display:none}
 /* 品（12-18 古い宿のメニューの品を戻した）: 古い塊の器（影の箱）・よそのアプリの窓・書く */
 .wk-中>.品-よその窓{flex:1 1 auto;display:block;width:100%;min-height:440px;border:0;border-radius:10px;background:#fff}
+/* めくる図: 頁の木の枠が 題の帯のすぐ下から 窓の底まで ぴったり。送るのは枠の中の紙だけ */
+.wk-中:has(>.mk-枠){padding-bottom:env(safe-area-inset-bottom);overflow:hidden}
+.wk-中>.mk-枠{min-height:0;border-radius:0;background:#6e4a2c}
 /* 会議（12-18）: セツナと愛莉とケンジ。LINE の形・3人の顔（ビデオ通話の形） */
 .会-箱{display:flex;flex-direction:column;height:100%;min-height:0}
 .会-顔たち{display:flex;justify-content:space-around;gap:6px;padding:10px 6px 6px;flex:none}
