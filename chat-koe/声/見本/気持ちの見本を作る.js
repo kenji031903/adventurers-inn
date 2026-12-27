@@ -1,6 +1,6 @@
 // 気持ちの聞きくらべの素を作る（版1 12-27 セツナ）。パソコンで動かす。AI は使わない。今の声（声の割り当て・見張り・宿のセリフの声）は何も変えない
 //   使い方:  node chat-koe/声/見本/気持ちの見本を作る.js [--出す]
-// ・動いている AivisSpeech（127.0.0.1:10101）に、同じ声の人の3つの表情（ノーマル・Positive・Negative）で同じセリフを読ませて 気持ち/ に置く
+// ・動いている AivisSpeech（127.0.0.1:10101）に、同じセリフを 今の読ませ方と 気持ちを足した読ませ方で読ませて 気持ち/ に置く
 // ・声の表情の一覧・使う条件（声の持ち主が声のファイルに書いた物）・読んだ字・かかった時間は 気持ち/記録.json に書く
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process'), 声 = require('../気持ちの声.js');
 const 所 = __dirname, 根 = path.resolve(所, '..', '..', '..'), 置く = path.join(所, '気持ち'), 口 = process.env.AIVIS || 'http://127.0.0.1:10101', 出す = process.argv.includes('--出す');
@@ -15,8 +15,9 @@ const セリフ = {
   6: { 気持ち: 'ささやく', 今: 'おやすみ。いい夢みてね。', 気: 'おやすみ。いい夢、みてね。' },
   7: { 気持ち: 'うれしい', 今: 'やった、うれしいな。', 気: 'やったぁ！うれしいなぁ。' }
 };
-// 案: 表情と強さだけを替える（速さ・緩急・間は どれも その気持ちの表のまま）。n = 声は今のまま、読ませ方と緩急だけ
-const 案々 = { n: ['', 1], p1: ['Positive', 1], p2: ['Positive', 1.3], p3: ['Positive', 1.6], m1: ['Negative', 1], m2: ['Negative', 1.3], m3: ['Negative', 1.6] };
+// 案: n = 声の人は今のまま、読ませ方・速さ・緩急・間だけ。表情（Positive・Negative）は 強さ1.0・1.3・1.6 を12-27に作って測った: この声では、高さ・幅・声の質のどれも はっきりした差が出なかった。だから並べない
+//   別の声の表情を試す時は { p2: ['Positive', 1.3] } の形で足す。並べる前に 測る
+const 案々 = { n: ['', 1] };
 const 呼ぶ = async (p, o) => { const r = await fetch(口 + p, { ...(o || {}), signal: AbortSignal.timeout(120000) }); if (!r.ok) throw new Error(p.split('?')[0] + ' ' + r.status); return r; };
 function ffmpegの所() { // 見張りと同じ探し方
   if (!spawnSync('ffmpeg', ['-version'], { windowsHide: true }).error) return 'ffmpeg';
