@@ -59,7 +59,7 @@ button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!imp
 .土台-声の札>span{flex:1;min-width:0}
 .土台-声の札 .部-ボ{flex:none;min-height:40px}
 .土台-声の札.dm-札{position:fixed;z-index:2147483000;width:276px;margin:0;box-shadow:0 2px 6px #0003}
-.nyu-マ,.nyu-送,.nyu-会,.nyu-荷{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
+.nyu-マ,.nyu-送,.nyu-会,.nyu-荷,.nyu-写{width:44px;height:44px;border:1px solid var(--濃い枠);border-radius:50%;background:var(--面);font-size:19px;padding:0}
 .nyu-送{margin-left:auto}
 .nyu-状{font-size:13px;color:var(--薄い文字)}
 /* 声で話す */
@@ -1548,13 +1548,14 @@ html[data-鍵盤] .nyu-欄{max-height:min(calc(5.8em + 17px),18vh)}
 .dm-吹[hidden]{display:none!important}
 body>.土台-声のやり直し{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:2147483000;max-width:92vw}
 .土台-声のやり直し[hidden],.nyu[data-会話] .土台-声のやり直し{display:none!important}
-/* 入力欄 v17: 📋 送らずに写す（字があるときだけ・控えめ） */
-.nyu-写{width:30px;height:30px;padding:0;border:0;background:transparent;font-size:15px;opacity:.6;margin-left:auto}
-.nyu-写:hover,.nyu-写:focus-visible{opacity:1}
+/* 入力欄 v17: 📋 送らずに写す（字があるときだけ）。v34（12-28）: ほかと同じ丸に */
+.nyu-写{margin-left:auto}
 .nyu-写[hidden]{display:none!important}
 .nyu-写:not([hidden])+.nyu-送{margin-left:0}
 .nyu-マ{flex:0 1 auto;min-width:0}
-@media (max-width:320px){.nyu-帯{gap:3px}.nyu-状:empty{display:none}} /* 小さい小窓: 丸がつぶれて縦長にならないように */
+/* v34: 丸が7つ並んでも（＋●🎤👀📋📥➤）つぶれないように、せまい画面では丸ごと小さく */
+@media (max-width:400px){.nyu-帯{gap:5px}.nyu-帯 :is(.nyu-マ,.nyu-送,.nyu-会,.nyu-荷,.nyu-写,.nyu-貯,.nyu-横のボ){min-width:0;min-height:0;width:40px;height:40px;flex-shrink:0}.nyu-状:empty{display:none}}
+@media (max-width:350px){.nyu-帯{gap:3px}.nyu-帯 :is(.nyu-マ,.nyu-送,.nyu-会,.nyu-荷,.nyu-写,.nyu-貯,.nyu-横のボ){width:36px;height:36px;font-size:16px}} /* 小さい小窓: 丸がつぶれて縦長にならないように */
 /* 入力欄 版27: 送るの左の丸（送ると同じ大きさ） */
 .nyu-左{display:flex;gap:8px}
 .nyu-横{display:flex;gap:8px;margin-left:auto}
