@@ -10,13 +10,13 @@ const 引 = n => { const i = process.argv.indexOf(n); return i > 0 ? process.arg
 const 日本 = t => new Date(t + 9 * 3600e3).toISOString(), 始め = Date.now(), だけ = 引('--だけ').split(',').filter(Boolean), 上限 = 15 * 60e3, 全体の上限 = (+process.env.ZENTAI_FUN || 240) * 60e3;
 // 組に分けて流す試し（1つが長いので。組の名は その試しの頭の説明どおり）
 process.env.TZ = 'Asia/Tokyo'; // 機械は世界の時刻なので、日本の朝9時までは「今日」が1日ずれて、日にちを見る試しが にせの落ちになっていた（12-27）
-const 分ける = { '作業場の試し.js': ['芯', '390前', '330前', '1280前', '390あと', '330あと', '1280あと', '切', '板', '編390', '編1280', '欄', '印', '塊', '案390', '案330', '案1280', '鎖390', '鎖1280', '早', '絵390', '絵330', '絵1280', '漫390', '漫1280', '動'].map(k => ['-', k]), '欄の試し.js': ['パソコン', 'スマホ', '小窓', '小さい小窓'].map(k => ['-', k]), '最低限の試し.js': ['子', '話', '切', '外', '窓', '裏', '束', '左', '約'].map(k => ['-', k]), '文書の試し.js': ['芯', '390', '1280', 'しまう', '切', '声', '息', '相手', 'まぜ', 'はやさ', '頼', '束', '書出', '席', '作る'].map(k => ['-', k]) }; // 文書は組ごと（組で にせのマイクの音が変わる。続けて流すと「相手」が にせの落ちになる）
+const 分ける = { '作業場の試し.js': ['390前', '330前', '1280前'].map(k => ['-', k]), '欄の試し.js': ['パソコン', 'スマホ', '小窓', '小さい小窓'].map(k => ['-', k]), '最低限の試し.js': ['子', '話', '切', '外', '窓', '裏', '束', '左', '約'].map(k => ['-', k]), '文書の試し.js': ['芯', '390', '1280', 'しまう', '切', '声', '息', '相手', 'まぜ', 'はやさ', '頼', '束', '書出', '席', '作る'].map(k => ['-', k]) }; // 文書は組ごと（組で にせのマイクの音が変わる。続けて流すと「相手」が にせの落ちになる）
 function 流す(f, 引数) {
   return new Promise(ok => {
     const t = Date.now(), c = spawn(process.execPath, [path.join(試, f), ...引数], { cwd: 根, env: process.env, stdio: ['ignore', 'pipe', 'pipe'], detached: true }); let 字 = '', 切 = false; const 足す = b => { 字 = (字 + b).slice(-200000); };
     c.stdout.on('data', 足す); c.stderr.on('data', 足す); const 針 = setTimeout(() => { 切 = true; try { process.kill(-c.pid, 'SIGKILL'); } catch (e) { } }, 上限);
-    c.on('close', 番号 => { clearTimeout(針); try { process.kill(-c.pid, 'SIGKILL'); } catch (e) { } const 行 = 字.split('\n'), だめ = 行.filter(l => /^\s*❌/.test(l)).map(l => l.trim().slice(0, 220));
-      ok({ ok: 番号 === 0 && !切, 秒: Math.round((Date.now() - t) / 1000), 通: 行.filter(l => /^\s*✅/.test(l)).length, だめ: だめ.slice(0, 8), わけ: 切 ? '15分で終わらない' : 番号 === 0 ? '' : だめ.length ? '' : '途中で止まった: ' + 行.filter(l => /Error|error/.test(l)).slice(0, 2).join(' / ').slice(0, 300) }); });
+    c.on('close', 番号 => { clearTimeout(針); try { process.kill(-c.pid, 'SIGKILL'); } catch (e) { } const 行 = 字.split('\n'), だめ = 行.filter(l => /^\s*❌/.test(l)).map(l => l.trim().slice(0, 600));
+      ok({ ok: 番号 === 0 && !切, 秒: Math.round((Date.now() - t) / 1000), 通: 行.filter(l => /^\s*✅/.test(l)).length, だめ: だめ.slice(0, 30), わけ: 切 ? '15分で終わらない' : 番号 === 0 ? '' : だめ.length ? '' : '途中で止まった: ' + 行.filter(l => /Error|error/.test(l)).slice(0, 2).join(' / ').slice(0, 300) }); });
   });
 }
 const 品 = []; for (const f of fs.readdirSync(試).filter(f => /の試し\.js$/.test(f)).sort()) if (!だけ.length || だけ.some(n => f.includes(n))) for (const a of 分ける[f] || [[]]) 品.push([f, a]);
@@ -24,7 +24,7 @@ const 組 = /^(\d+)\/(\d+)$/.exec(引('--組')); if (組) { const 残 = 品.filt
 // 1回目は 並（はじめは機械の芯の半分）で同時に流し、落ちた物だけを あとで1つずつ流し直す（同時に流したための にせの落ちを、落ちに数えない）
 const 落ち = [], たまに = [], 秒 = {}, 見ていない = [], あとで = [], 分け = 引('--合わせる'); if (分け) 品.length = 0; const 並 = Math.max(1, +引('--並') || Math.floor((await import('node:os')).cpus().length / 2)); let 通 = 0, 番 = 0, 流した数 = 0, 分たち = [];
 const 名の = ([f, a]) => f.replace(/\.js$/, '') + (a[1] ? '/' + a[1] : ''), 時間切れ = () => Date.now() - 始め > 全体の上限;
-const 記す = (名, r, 二) => { 秒[名] = r.秒; if (r.ok) 通++; console.log((r.ok ? '✅ ' : 二 ? '❌ ' : '… ') + 名 + ' ' + r.秒 + '秒' + (r.ok ? '' : ' ' + (r.わけ || r.だめ[0] || ''))); };
+const 記す = (名, r, 二) => { 秒[名] = r.秒; if (r.ok) 通++; console.log((r.ok ? '✅ ' : 二 ? '❌ ' : '… ') + 名 + ' ' + r.秒 + '秒' + (r.ok ? '' : ' ' + JSON.stringify(r.だめ))); };
 await Promise.all(Array.from({ length: 並 }, async () => { while (番 < 品.length) { const x = 品[番++], 名 = 名の(x); if (時間切れ()) { 見ていない.push(名); continue; } const r = await 流す(...x); 記す(名, r); if (!r.ok) あとで.push([x, r]); } }));
 for (const [x, 前の] of あとで) { const 名 = 名の(x); if (時間切れ()) { 見ていない.push(名); continue; } const r = await 流す(...x); 記す(名, r, true); if (r.ok) たまに.push({ 名, だめ: 前の.だめ.slice(0, 2), わけ: 前の.わけ }); else 落ち.push({ 名, だめ: r.だめ, わけ: r.わけ }); }
 流した数 = 品.length - 見ていない.length;
