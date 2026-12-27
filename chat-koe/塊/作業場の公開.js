@@ -1,15 +1,26 @@
-// 作業場の公開（12-27 けんじ「これから作業場動かしてガンガン直してサイトの公開までキュッと進んじゃいたい」）: 作業場で直したページを、公開用の置き場へ入れる1枚
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「作業場の公開」（版 f838bb82fd）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+(function (世) {
+var 土台 = { 部品を置く: function (札, 作り) {
+  var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
+  var 道具 = { 借り: 借り }, 物 = 作り(道具);
+  if (typeof module === 'object' && module.exports) module.exports = 物; else 世[札.名前] = 物;
+} };
+// ==== ここから 部品の中身（そのまま） ====
+// 作業場の公開（棚）: 直したページを公開へ出す
 //  ・開いただけで、変わったページと 見せない言葉・知らない行き先・無い絵 を門（/_koukai・yado-koukai.js）に見てもらう。0か所の時だけ 押せる。だから ふだんは 1回押すだけ
 //  ・入れる相手・見せない言葉は 門の向こうの置き場にある。ここには書かない（このリポは公開）
 //  ・初めの1回だけ 鍵を貼る（その置き場だけに書ける物）。鍵は門が暗号にしてしまい、画面には残さない
 //  ・出すボタンは、全部の項目に 仕上げの印がそろってから。それまでは 同じ所に「仕上げ あと○つ」（残り・残りを見せる）
-//  ・宿の働きの見本（12-27 けんじ「札で乗せると決めたものだけ、それでいこう」）: 宿の本物の画面が 作り物の中身で動く一覧。1つずつ「載せる」を入れた物だけが、頁と一緒に出る。中身は 宿を出すたびに機械が作り直す（mihon-no-dougu/・門の yado-mihon.js）
 //  借 = { 戻る, 残り() → 数, 残りを見せる(元, 済んだら), 頁々() → [{品, 名, 道}], 文を(品) → 字, 絵を(品, 道) → Blob, 置き場の名() }
-window.作業場の公開 = function (道具, 台, 借) {
+// 売り物に: 使ってよい（素材なし・うちで書いた物）
+土台.部品を置く({ 名前: '作業場の公開', 役: '直したページを公開へ出す', 道具: [] }, function () {
+  var 言 = { 鍵の名: 'site', 鍵の説明: 'site', 見本の題: '🧩 働きの見本', 見本の説明: '本物の画面が、作り物の中身で動くよ。', 見本の頁の題: 'できること', 見本の頁: function () { return 'about:blank'; } }; // 作品ごとのちがいは ここへ渡す: 決める({ … })
+  function 決める(o) { Object.assign(言, o); }
+  function 作る(道具, 台, 借) {
   var 部 = 道具.部品, 口 = 道具.口, 番 = 0, 忙 = false; 台.setAttribute('data-公開', '');
   function 要(名, 類, 親, 字) { var e = document.createElement(名); if (類) e.className = 類; if (字 != null) e.textContent = 字; 親.appendChild(e); return e; }
   var 頭 = 要('div', 'sg-題', 台); 部.ボタン(頭, { 字: '‹ 一覧', 形: '小', 押す: 借.戻る }); 要('span', '', 頭, 'サイトの準備'); 部.ボタン(頭, { 絵: '🔄', 形: '小', 題: 'もう一度 見る', 押す: function () { 見る(); } });
-  var 中 = 要('div', '', 台), 見本台 = 要('div', '', 台), 鍵の住所 = 'https://github.com/settings/personal-access-tokens/new?name=yado-site&description=yado&expires_in=360&contents=write';
+  var 中 = 要('div', '', 台), 見本台 = 要('div', '', 台), 鍵の住所 = 'https://github.com/settings/personal-access-tokens/new?name=' + 言.鍵の名 + '&description=' + 言.鍵の説明 + '&expires_in=360&contents=write';
   function わけ(e) { return String(e && (e.わけ || e.message) || e || '').slice(0, 120); }
   function 記(題, 字) { var g = 要('div', 'sg-記', 中); if (題) 要('b', '', g, 題); (Array.isArray(字) ? 字 : 字 ? [字] : []).forEach(function (t) { 要('div', '', g, t); }); return g; }
   function 時刻(t) { var d = new Date(t); return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -22,14 +33,14 @@ window.作業場の公開 = function (道具, 台, 借) {
   // 見本: 並べる働きを選ぶ（外に出るのは 上のボタンを押した時だけ）
   function 見本を見る() { return 口.公開({ 見本: { 様子: true } }).then(function (r) { 見本を描く(r.見本 || {}); }).catch(function () { 見本台.textContent = ''; }); }
   function 見本を描く(q) {
-    見本台.textContent = ''; if (q.無い || !(q.機能 || []).length) return; 要('div', 'sg-組', 見本台, '🧩 宿の働きの見本'); 要('div', 'sg-小', 見本台, '宿の本物の画面が、作り物の中身で動くよ。入れた物だけが サイトに並ぶよ');
+    見本台.textContent = ''; if (q.無い || !(q.機能 || []).length) return; 要('div', 'sg-組', 見本台, 言.見本の題); 要('div', 'sg-小', 見本台, 言.見本の説明 + '入れた物だけが サイトに並ぶよ');
     q.機能.forEach(function (m) { var g = 要('div', 'sg-記', 見本台); g.setAttribute('data-見本', m.道); 部.スイッチ(g, { 字: m.名, 値: m.載せる, 変わる: function (v) { 口.公開({ 見本: { 道: m.道, 入: v } }).then(function (r) { if (r.わけ) throw r; 見本を描く(r.見本); if (番 && !中.querySelector('input')) 見る(true); }).catch(function (e) { 道具.知らせ.出す('変えられなかったよ（' + わけ(e) + '）'); 見本を見る(); }); } }); 要('div', 'sg-小', g, m.ひとこと + (!m.載せる ? '' : m.様 === '同じ' ? '。サイトと同じ形' : m.様 === '新しい' ? '。✨ 新しくなったよ' : '。まだサイトに出ていないよ')); });
     部.ボタン(要('div', 'sg-列', 見本台), { 絵: '👀', 字: '並んだページを見る', 押す: 見本の頁 });
     (q.止 || []).forEach(function (x) { 要('div', 'sg-小', 見本台, '✋ 並べない: ' + x.道 + '（' + x.わけ + '）'); });
   }
   function 見本の頁() { // 出す前の形。宿の中で そのまま触れる（本物の しまった物には 届かない入れ物の中）
     var 幕 = 要('div', '', 台); 幕.setAttribute('data-見本の頁', ''); 幕.style.cssText = 'position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#38200f'; var 帯 = 要('div', 'sg-列', 幕); 帯.style.cssText = 'padding:6px;margin:0'; 部.ボタン(帯, { 字: '‹ もどる', 形: '小', 押す: function () { 幕.remove(); } });
-    var f = 要('iframe', '', 幕); f.title = '宿でできること'; f.style.cssText = 'flex:1;width:100%;border:0;background:#fff'; f.src = 'tana/kinou/?v=' + encodeURIComponent(window.宿の版 || '');
+    var f = 要('iframe', '', 幕); f.title = 言.見本の頁の題; f.style.cssText = 'flex:1;width:100%;border:0;background:#fff'; f.src = 言.見本の頁();
   }
 
   function 見る(見本はそのまま) {
@@ -67,4 +78,12 @@ window.作業場の公開 = function (道具, 台, 借) {
     記('困った時', ['ログインを聞かれたら、いつもの GitHub の入り方で。スマホの確かめが出ることもあるよ', '選ぶ所に置き場が出ない時は、「Select repositories」の欄に 名前の初めの字を打つ', '貼って「入れない」と出たら、Permissions の Contents が「Read and write」かを見てね', '鍵は1年くらいで切れるよ。あと何日かは ⚙ 設定の「つながり」で見られるよ。切れたら ここにまた この画面が出るから、同じように作り直してね', '日数で断られたら、Expiration を Custom にして、少し近い日を選ぶ']);
   }
   見る();
-};
+}
+  作る.決める = 決める; return 作る;
+});
+// ==== ここまで ====
+})(typeof window === 'object' ? window : this);
+// つなぎ（部品表.json に書いてある、この作品だけの分。物 = 上の部品）
+(function (物) {
+物.決める({ 鍵の名: 'yado-site', 鍵の説明: 'yado', 見本の題: '🧩 宿の働きの見本', 見本の説明: '宿の本物の画面が、作り物の中身で動くよ。', 見本の頁の題: '宿でできること', 見本の頁: function () { return 'tana/kinou/?v=' + encodeURIComponent(window.宿の版 || ''); } });
+})(typeof module === 'object' && module.exports ? module.exports : window.作業場の公開);

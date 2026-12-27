@@ -1,9 +1,18 @@
-// noteの形の芯（版2）2026-12-24 セツナ（けんじ「一緒に作るのボタンと同じ感じで、相談をしながら note を書けるように」「投稿した後の記事も一緒に書くみたいに編集」）
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「noteの形」（版 bb6f9f766d）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+(function (世) {
+var 土台 = { 部品を置く: function (札, 作り) {
+  var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
+  var 道具 = { 借り: 借り }, 物 = 作り(道具);
+  if (typeof module === 'object' && module.exports) module.exports = 物; else 世[札.名前] = 物;
+} };
+// ==== ここから 部品の中身（そのまま） ====
+// noteの形（棚）: note 向けの文の形
 //  紙（Markdown）⇔ note（note.com）の編集画面に貼れる形 の行き来と、出した後に変わった段の拾い出しだけ。画面も通信も持たない（node でも動く＝試し/noteの試し.js）
 //  ・note には、個人が外から記事を入れる公式の道がない（note API と note pro MCP は法人の note pro だけ。12-24 に note のヘルプで確かめた）。非公式の道は使わず、写して貼る形にする
 //  ・note の見出しは2つだけ: 大見出し（##）と 小見出し（###）。表は無いので箇条に。見出しの中の太字は付けられない。画像は貼りつけで入らないので、置く場所の目印にする
 //  ・段の読み方は 塊/書き出し.js の 段々に、段の割り方は 塊/文書の直し.js の 割る（どちらも1か所のまま借りる）
-(function (根) {
+// 売り物に: 使ってよい（素材なし・うちで書いた物）
+土台.部品を置く({ 名前: 'noteの形', 役: 'note 向けの文の形', 道具: [] }, function () {
   function 逃(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   var 画行 = /^\s*!\[([^\]\n]*)\]\(([^)\n]*)\)\s*$/, 画印 = '\uE010';
   function 画像か(行) { var m = 画行.exec(String(行)); return m ? { 説明: m[1].trim(), 先: m[2].trim() } : null; }
@@ -74,14 +83,13 @@
   }
   function つなぐ(字々, 種々) { return 字々.map(function (x, k) { return (k ? (種々 && 種々[k] === '箇条' && 種々[k - 1] === '箇条' ? '\n' : '\n\n') : '') + x; }).join(''); }
 
-  // ---- 出す前の見直し（宿の中だけで見る。数と印だけで分かる物）
   function 気になる所(文) {
     var 出 = [], t = String(文 || ''), m;
     if ((m = /[\w.+-]+@[\w-]+\.[\w.]+/.exec(t))) 出.push('メールアドレスが入ってるよ（' + m[0].slice(0, 3) + '…）');
     if ((m = /(?:^|\D)(0\d{1,4}-\d{1,4}-\d{3,4}|0[789]0\d{8})(?!\d)/.exec(t))) 出.push('電話番号みたいな数が入ってるよ（' + m[1].slice(0, 3) + '…）');
     if (/〒\s*\d{3}|(?:^|[^\d-])\d{3}-\d{4}(?![-\d])/.test(t)) 出.push('郵便番号みたいな数が入ってるよ');
     if ((m = t.match(/（ここに[^）\n]*）/g))) 出.push('まだ空けてある所が' + m.length + 'つあるよ（' + m[0] + '）');
-    if ((m = t.match(/【[^】\n]{0,12}に聞く[^】\n]*】/g))) 出.push('まだ聞きかけの所が' + m.length + 'つあるよ（' + m[0].slice(0, 24) + '…）'); // 下書きに残した「けんじに聞く」の印
+    if ((m = t.match(/【[^】\n]{0,12}に聞く[^】\n]*】/g))) 出.push('まだ聞きかけの所が' + m.length + 'つあるよ（' + m[0].slice(0, 24) + '…）');
     if (/（未確認）/.test(t)) 出.push('（未確認）の印が残ってるよ');
     return 出;
   }
@@ -137,5 +145,7 @@
   function 住所(s) { var m = /https:\/\/[^\s"'<>]+/.exec(String(s || '')), u; try { u = new URL(m[0]); } catch (e) { return ''; } return u.protocol === 'https:' && /(^|\.)note\.(com|jp)$/.test(u.hostname) && !u.username && /^(\/[\w-]+)?\/n\/n[0-9a-z]+\/?$/i.test(u.pathname) ? 'https://' + u.hostname + u.pathname.replace(/\/$/, '') : ''; }
 
   var 口 = { 分ける: 分ける, noteに: noteに, 変わった所: 変わった所, つなぐ: つなぐ, 気になる所: 気になる所, noteから: noteから, 画像か: 画像か, 住所: 住所 };
-  if (typeof module === 'object' && module.exports) module.exports = 口; else 根.noteの形 = 口;
+  return 口;
+});
+// ==== ここまで ====
 })(typeof window === 'object' ? window : this);

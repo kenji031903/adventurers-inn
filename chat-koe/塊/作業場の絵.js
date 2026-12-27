@@ -1,9 +1,18 @@
-// 作業場の絵（版1）2026-12-25 セツナ（けんじ「プラスのとこには画像や動画を入れるボタンがほしい。押して画像を選ぶと、ページにおける。AIちゃん経由せずね」「サイズぐらいは自分で変えて」）
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「作業場の絵」（版 61cf9adf4d）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+(function (世) {
+var 土台 = { 部品を置く: function (札, 作り) {
+  var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
+  var 道具 = { 借り: 借り }, 物 = 作り(道具);
+  if (typeof module === 'object' && module.exports) module.exports = 物; else 世[札.名前] = 物;
+} };
+// ==== ここから 部品の中身（そのまま） ====
+// 作業場の絵（棚）: 頁に絵を置く
 //  ＋ で選んだ画像を、この端末で縮めて（撮った場所などの覚えも、描き直すので消える）、その場でページに置く。裏で 保管庫の計画の棚に 字の紙としてしまう
 //  ・新しい口は作らない: 絵の中身を 紙 `絵_oki-<印>-<枚数>_<何枚目>.md`（1枚 9万6千字まで）に分けて 文書を作る でしまい、書庫の本 で読む。ページの中の住所は img/oki-<印>-<枚数>.webp
 //  ・しまい終わるまでは 端末の奥に控えがあり、次に開いた時に続きをしまう。同じ計画の品なら、どのページからでも同じ住所で出る
 //  借 = { 蔵, 呼ぶ, 根, 棚の道(段), 計画(), 絵, 知 }
-(function (根) {
+// 売り物に: 使ってよい（素材なし・うちで書いた物）
+土台.部品を置く({ 名前: '作業場の絵', 役: '頁に絵を置く', 道具: [] }, function () {
   var 型の名 = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif' }, 名の型 = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif' };
   var 一枚 = 96000, 上限 = 3 * 一枚 * 3 / 4, 置き名 = /^img\/(oki-[a-z0-9]+-(\d))\.(webp|jpg|png|gif)$/;
   function 字に(b) { return new Promise(function (ok, ng) { var f = new FileReader(); f.onload = function () { ok(String(f.result).split(',')[1] || ''); }; f.onerror = ng; f.readAsDataURL(b); }); }
@@ -85,5 +94,7 @@
     };
   }
   var 口 = { 作る: 作る, 写に: 写に, 置く所: 置く所, 入れる: 入れる, 替える: 替える, 字の絵: 字の絵, 分ける: 分ける, 紙に: 紙に, 紙から: 紙から, 置き名: 置き名, 名の型: 名の型, 正す: 正す };
-  if (typeof module === 'object' && module.exports) module.exports = 口; else 根.作業場の絵 = 口;
+  return 口;
+});
+// ==== ここまで ====
 })(typeof window === 'object' ? window : this);
