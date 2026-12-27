@@ -19,10 +19,10 @@ function run(名, o, 分, 門の型){
   // 声: 4.2秒話して0.7秒黙る、をくり返す
   let proc=null; const sr=48000, 塊=2048, dt=塊/sr*1000;
   const AC=function(){this.sampleRate=sr;this.state='running';this.createMediaStreamSource=()=>({connect(){},disconnect(){}});this.createScriptProcessor=()=>{proc={connect(){},disconnect(){}};return proc};this.destination={};this.close=()=>{};this.resume=()=>{}};
-  const win={AudioContext:AC}; const nav={mediaDevices:{getUserMedia:()=>Promise.resolve({getTracks:()=>[{stop(){}}]})}};
+  const win={AudioContext:AC,addEventListener(){}}, doc={hidden:false,addEventListener(){},createElement:()=>({}),head:{appendChild(){}}}; const nav={mediaDevices:{getUserMedia:()=>Promise.resolve({getTracks:()=>[{stop(){}}]})}};
   const env={しまう読む:(k,d)=>d,しまう書く:()=>{},速さの記録:[],つながりを記す:()=>{},口を呼ぶ:()=>Promise.reject('no'),道の札:{聞きとり:{}},声の口:{今の種類:()=>'',さえぎる(){},相づち中か:()=>false,相づち(){}},預かり:{},門の耳を使う:()=>true,門の耳なし:false,門のわけ:''};
-  const f=new Function('Date','setTimeout','setInterval','clearTimeout','clearInterval','fetch','window','navigator','indexedDB','AbortController','Blob','FileReader',...Object.keys(env),code+'\nreturn マイクの口;');
-  const M=f(D,st,si,ct,ct,fetchMock,win,nav,undefined,undefined,class{constructor(p,o){this.size=p[0].byteLength}},undefined,...Object.values(env));
+  const f=new Function('Date','setTimeout','setInterval','clearTimeout','clearInterval','fetch','window','document','navigator','indexedDB','AbortController','Blob','FileReader',...Object.keys(env),code+'\nreturn マイクの口;');
+  const M=f(D,st,si,ct,ct,fetchMock,win,doc,nav,undefined,undefined,class{constructor(p,o){this.size=p[0].byteLength}},undefined,...Object.values(env));
   let 字=0; M.借りる(名,Object.assign({仮の字:()=>{},字になった:(t)=>{if(t)字++}},o)).then(()=>{});
   const end=now+分*60000; let 位相=0;
   // 先に getUserMedia の then を流す
