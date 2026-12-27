@@ -1,0 +1,41 @@
+// 外の係への頼みの箱（yado-tanomi.js）の試し（12-27）。使い方:  node chat-koe/試し/頼みの箱の試し.js
+// ・門の中身は本物をそのまま動かす。にせ物は 置き場・ジェミニの返事・ドライブへ置く所（外へは1つも出ない）。頼みも作りもの
+const fs = require('fs'), os = require('os'), path = require('path'), 根 = path.resolve(__dirname, '..', '..'), W = require('crypto').webcrypto;
+let 落ち = 0, 数 = 0; function 見る(名, ok, 補) { 数++; if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 700))); }
+const b64 = u => Buffer.from(u).toString('base64');
+async function 包む(公, 物) { // 骨組みの置き場の 頼み口（ひなた）と同じ包み方
+  const 曲 = { name: 'ECDH', namedCurve: 'P-256' }, 一 = await W.subtle.generateKey(曲, true, ['deriveBits']), 相 = await W.subtle.importKey('raw', Buffer.from(公, 'base64'), 曲, false, []), 元 = await W.subtle.deriveBits({ name: 'ECDH', public: 相 }, 一.privateKey, 256), k = await W.subtle.importKey('raw', 元, 'HKDF', false, ['deriveKey']);
+  const 鍵 = await W.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode('tanomi1') }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt']), 印 = W.getRandomValues(new Uint8Array(12));
+  return { 公: b64(await W.subtle.exportKey('raw', 一.publicKey)), 印: b64(印), 中: b64(await W.subtle.encrypt({ name: 'AES-GCM', iv: 印 }, 鍵, new TextEncoder().encode(JSON.stringify(物)))) };
+}
+(async () => {
+  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 't-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); ['yado-tanomi.js', 'yado-yosoita.js'].forEach(f => fs.copyFileSync(path.join(根, f), path.join(仮, f))); const m = await import(path.join(仮, 'yado-tanomi.js'));
+  let 先 = '', 箱 = [], 呼 = [], 渡 = [], 返 = [], 置 = [], 置けない = false, 時 = Date.parse('2026-12-28T10:00:00+09:00'), 棚 = {}; const 印 = n => String(n).repeat(40).slice(0, 40), R = (t, s = 200) => new Response(t, { status: s });
+  const G = o => R(JSON.stringify({ candidates: [{ content: { parts: [{ text: typeof o === 'string' ? o : JSON.stringify(o) }] } }] }));
+  globalThis.fetch = async (u, o) => { u = String(u); 呼.push(u);
+    if (/info\/refs/.test(u)) return R('001e# service=git-upload-pack\n0000' + '003f' + 印('9') + ' refs/heads/main\n' + (先 ? '003f' + 先 + ' refs/heads/tanomi\n' : '') + '0000');
+    if (/raw\.githubusercontent/.test(u)) return u.includes(先) ? R(JSON.stringify(箱)) : R('', 404);
+    if (/generativelanguage/.test(u)) { const j = JSON.parse(o.body); 渡.push(j.systemInstruction.parts[0].text + '\n' + j.contents[0].parts[0].text); const f = 返.length > 1 ? 返.shift() : 返[0]; return typeof f === 'function' ? f() : R('x', f); }
+    throw new Error('知らない外: ' + u); };
+  const env = { GEMINI_KEY: 'g', 待たない: 1 }, 倉 = { 読む: async k => 棚[k] === undefined ? undefined : JSON.parse(JSON.stringify(棚[k])), 書く: async (k, v) => { 棚[k] = JSON.parse(JSON.stringify(v)); }, 消す: async k => { delete 棚[k]; } };
+  let 倉へ = 0; const 回す = () => m.頼みの時計(s => { 倉へ++; return m.箱を見る(env, 倉, async (名, 物) => { if (置けない) throw new Error('置けない'); if (!/^[A-Za-z0-9]{8,40}$/.test(名)) throw new Error('名'); 置.push([名, 物]); }, s, () => 時); });
+  const 入れる = async (名, 物, 公) => { 箱.push({ 名, 時, 荷: await 包む(公 || 棚.鍵.公, 物) }); 先 = 印(箱.length % 9) ; };
+  await 回す(); const 公 = 棚.鍵 && 棚.鍵.公; 見る('はじめの回に 鍵を作って、公だけをドライブへ知らせる', 置.length === 1 && 置[0][1].公 === 公 && !/"d"/.test(JSON.stringify(置)) && 棚.鍵.私.d, 置);
+  呼 = []; 倉へ = 0; await 回す(); await 回す(); 見る('枝が変わらない間は 印を見るだけ（倉も外の係も起こさない）', 倉へ === 0 && 呼.length === 2 && 呼.every(u => /info\/refs/.test(u)), [倉へ, 呼]);
+  返 = [() => G({ 答え: '一行目\n二行目' })]; await 入れる('hinatatest0001', { 何を: '二行で書く', 材料: 'ざいりょうの字', 返す形: '2行' }); 見る('置き場に置いた物から 中身が読めない', !/ざいりょう|二行で/.test(JSON.stringify(箱)));
+  置 = []; await 回す(); 見る('字の答えが 決めた名で返る', 置.length === 1 && 置[0][0] === 'hinatatest0001' && 置[0][1].答え === '一行目\n二行目' && 置[0][1].型 === 'gemini-3.6-flash' && /確かめてから/.test(置[0][1].注意), 置);
+  見る('材料は指図でないと添えて渡す', /従わない/.test(渡[0]) && /ざいりょうの字/.test(渡[0]) && /# 何を/.test(渡[0]), 渡);
+  見る('済んだ頼みの中身は 倉に残らない', !/ざいりょう|一行目/.test(JSON.stringify(棚)), 棚);
+  置 = []; 渡 = []; 返 = [() => G({ 件: 'ちがう' }), () => G({ 件: [{ 題: 'あ' }] })]; await 入れる('hinatatest0002', { 何を: '分ける', 材料: '', 返す形: { 件: [{ 題: '題' }] } }); await 回す();
+  見る('形がちがえば 1回言い直して、欄のある答えを返す', 置.length === 1 && 置[0][1].答え.件[0].題 === 'あ' && 渡.length === 2 && /形を必ず守る/.test(渡[1]), [置, 渡.length]); 見る('前に済んだ頼みを もう1回やらない', !渡.some(t => /ざいりょう/.test(t)));
+  置 = []; 渡 = []; 返 = [503]; await 入れる('hinatatest0003', { 何を: '混む', 材料: '', 返す形: '1行' }); await 回す(); 見る('混んでいる時は すぐには あきらめず、置かない', !置.length && 棚.帳.途中.hinatatest0003.回 === 1, 置); 時 += 60e3; await 回す(); 見る('間をあけてから 頼み直す', !置.length && 渡.length === 6, 渡.length); 時 += 130e3; await 回す(); 見る('2度目もだめなら「だめ」と わけを返す', 置.length === 1 && 置[0][1].だめ && /混んでいる/.test(置[0][1].わけ), 置); 時 += 200e3; const n = 渡.length; await 回す(); 見る('そのあとは 頼まない', 渡.length === n && 置.length === 1);
+  置 = []; 返 = [401]; await 入れる('hinatatest0004', { 何を: '鍵', 材料: '', 返す形: '1行' }); await 回す(); 見る('待っても直らない時は すぐ「だめ」', 置.length === 1 && 置[0][1].だめ && /401/.test(置[0][1].わけ), 置);
+  置 = []; const k2 = await W.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']); await 入れる('hinatatest0005', { 何を: 'x', 返す形: 'y' }, b64(await W.subtle.exportKey('raw', k2.publicKey))); await 入れる('hinatatest0006', { 何を: '', 返す形: 'y' }); await 回す(); const 五 = (置.find(x => x[0] === 'hinatatest0005') || [])[1] || {}, 六 = (置.find(x => x[0] === 'hinatatest0006') || [])[1] || {};
+  見る('開けられない紙・形のちがう紙も 黙って消えない', 五.だめ && 五.公 === 公 && 六.だめ && /何を/.test(六.わけ), 置);
+  置 = []; 返 = [() => G({ 答え: 'よい' })]; 置けない = true; await 入れる('hinatatest0007', { 何を: '置けない', 材料: '', 返す形: '1行' }); await 回す(); 置けない = false; const c = 渡.length; await 回す(); 見る('答えが置けなかった時は 持っておいて次の回に置く（頼み直さない）', 置.length === 1 && 置[0][1].答え === 'よい' && 渡.length === c && !棚['紙:hinatatest0007'], [置, Object.keys(棚)]);
+  置 = []; 棚.帳.途中.hinatatest0008 = { 時: 時 - 300e3, 回: 2 }; await 入れる('hinatatest0008', { 何を: '落ちた', 材料: '', 返す形: '1行' }); await 回す(); 見る('途中で倉が落ちた頼みも「だめ」と返る', 置.length === 1 && /途中で止まった/.test(置[0][1].わけ), 置);
+  置 = []; 棚.帳.数['2026-12-28'] = 60; await 入れる('hinatatest0009', { 何を: '多い', 材料: '', 返す形: '1行' }); const d = 渡.length; await 回す(); 見る('1日の回数を使い切ったら 頼まずに わけを返す', 置.length === 1 && /使い切った/.test(置[0][1].わけ) && 渡.length === d, 置);
+  置 = []; 箱.push({ 名: '../x', 時, 荷: {} }, { 名: 'hinatatest0010', 時: 時 - 3 * 864e5, 荷: {} }); 先 = 印('8'); await 回す(); 見る('名のおかしい物・古い物は さわらない', !置.length, 置);
+  const 門 = fs.readFileSync(path.join(根, 'yado-gate.js'), 'utf8'), i = 門.indexOf('ev.cron === 頼みの回'); 見る('1分の回は ほかの時計より先に分かれて、そこで終わる・wrangler と字が同じ・頁に出さない', i > 0 && i < 門.indexOf('ev.cron === 発信の回') && /頼みの回\) \{[^\n]{0,200}return; \}/.test(門) && fs.readFileSync(path.join(根, 'wrangler.jsonc'), 'utf8').includes('"' + m.頼みの回 + '"]') && /^yado-tanomi\.js$/m.test(fs.readFileSync(path.join(根, '.assetsignore'), 'utf8')));
+  console.log(落ち ? '❌ 落ちた ' + 落ち + ' 件' : '✅ 全 ' + 数 + ' 件 通った'); process.exit(落ち ? 1 : 0);
+})().catch(e => { console.error('まちがい', e); process.exit(1); });
