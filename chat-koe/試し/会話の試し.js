@@ -27,7 +27,7 @@ const 音 = 秒 => { const Hz = 16000, N = Hz * 秒, w = Buffer.alloc(44 + N * 2
         return r.fulfill({ status: 502, json: { わけ: '試し' } }); }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
       if (/版\.json$/.test(道) && 門.新版) return r.fulfill({ json: { 版: 門.新版 } });
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); let 体2 = fs.readFileSync(f); if (/index\.html$/.test(f)) { 門.読 = (門.読 || 0) + 1; if (門.速く) 体2 = String(体2).replace('時々見る(180000); }, 30000)', '時々見る(4000); }, 1000)').replace('時々見る(60000)', '時々見る(1500)'); } if (/\/土台\.js$/.test(道)) 体2 = String(体2).replace('window.土台 = Object.freeze(', 'window.__声の口 = 声の口; window.__休み = 宿の休み; window.土台 = Object.freeze('); return r.fulfill({ body: 体2, contentType: 型[path.extname(f)] || 'application/octet-stream' });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); let 体2 = fs.readFileSync(f); if (/index\.html$/.test(f)) { 門.読 = (門.読 || 0) + 1; if (門.速く) 体2 = String(体2).replace('時々見る(180000); }, 30000)', '時々見る(4000); }, 1000)').replace('時々見る(60000)', '時々見る(1500)'); } if (/\/土台\.js$/.test(道)) 体2 = String(体2).replace('window.土台 = Object.freeze(', 'window.__声の口 = 声の口; window.__休み = 宿の休み; window.土台 = Object.freeze('); return r.fulfill({ body: 体2, contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(2600);
     p.待つ = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return Date.now() - t || 1; await p.waitForTimeout(60); } return 0; };

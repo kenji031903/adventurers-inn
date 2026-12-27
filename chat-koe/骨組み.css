@@ -2576,3 +2576,20 @@ html[data-小窓] .ot-札{top:calc(var(--小窓-上,0px) + 8px)}
 .重札-外{opacity:.75;font-size:12px}
 .mn-組の名行 .mn-絵欄{flex:0 0 3.2em;width:3.2em}
 .mn-組の名行 .mn-絵欄::placeholder{font-size:13px}
+
+/* 確認モード（12-27 けんじ「下に入力欄だけ残る形」）: チャットから窓を開いた時、同じ板のうち 最新の返事1行と入力欄だけを 下の帯に見せる。印は 土台 の data-確認、帯の高さは 土台 が測って --確認 に入れる */
+.ch-確認{display:none}
+html[data-確認] .土台-窓置き{bottom:calc(var(--確認,0px) + var(--鍵盤,0px))}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]){display:block;top:auto;left:auto;bottom:var(--鍵盤,0px);width:min(100%,600px);height:auto;border-left:0;border-top:2px solid var(--濃茶,var(--濃い枠));box-shadow:0 -4px 14px #2e1a0b55;animation:土台-確認出る .22s cubic-bezier(.16,.84,.3,1)}
+@keyframes 土台-確認出る{from{transform:translateY(100%)}to{transform:none}}
+html[data-軽く][data-確認] .土台-話す[hidden]{animation:none!important}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中])>:not(.土台-中),html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-duet>:not(.ch-右),html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>:not(.ch-確認):not(.nyu){display:none!important}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .土台-中,html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .土台-ページ:not([hidden]),html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-duet,html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-duet>.ch-右{display:block!important;position:static;height:auto;min-height:0;padding:0;overflow:visible}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-確認{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;box-sizing:border-box;padding:4px 12px;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.ch-確認の名{flex:none}
+.ch-確認の字{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ch-確認の待{flex:none;font-size:12px;font-style:normal;color:var(--薄い文字)}
+.ch-確認の印{flex:none;color:var(--薄い文字);font-weight:700}
+/* 窓の中の欄を打っている間は、帯を引っこめて 窓を広く使う。メニューが出ている間は 見えなくするだけ（高さは変えない） */
+html[data-確認][data-鍵盤]:has(.土台-窓置き :is(input,textarea,select,iframe,[contenteditable]):focus) .土台-話す[hidden]:not([data-閉じ中]){display:none}
+html[data-確認][data-メニュー] .土台-話す[hidden]:not([data-閉じ中]){visibility:hidden}

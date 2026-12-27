@@ -121,7 +121,7 @@
   var 続 = null;
   var 既読 = 道具.しまう.そろえて読む('既読', {}); if (!既読 || typeof 既読 !== 'object') 既読 = {};
   var LINEの人 = '', 外 = '', 一覧 = null, 一覧の中 = null, 見る = 道具.しまう.読む('見る', '一覧') === '話' ? '話' : '一覧';
-  var 箱 = 道具.席.ページ({ 名前: 'チャット', 絵: '💬', 場所: { 今: function () { return 今の場所(); }, へ: function (k) { 場所へ(k); }, 根: function () { return 今の場所() === '["一覧"]'; } }, 札: デュエット ? undefined : 先の席, 見えた: function () { 戻す(); 見回り(); 読んだ(); 一覧を描く(); }, 隠れた: function () { 位置を覚える(); 既読をしまう(true); }, もう一度: function () { 下へ(); }, 初めへ: デュエット ? 初めへ : undefined });
+  var 箱 = 道具.席.ページ({ 名前: 'チャット', 絵: '💬', 確認: { 今: function () { return デュエット && !LINEの人 && !外; }, 変わった: function (b) { if (b) 確認を描く(); } }, 場所: { 今: function () { return 今の場所(); }, へ: function (k) { 場所へ(k); }, 根: function () { return 今の場所() === '["一覧"]'; } }, 札: デュエット ? undefined : 先の席, 見えた: function () { 戻す(); 見回り(); 読んだ(); 一覧を描く(); }, 隠れた: function () { 位置を覚える(); 既読をしまう(true); }, もう一度: function () { 下へ(); }, 初めへ: デュエット ? 初めへ : undefined });
   // 版72: 下の「チャット」= 初めの全体（部屋の一覧）。さがす字は消し、書きかけの言葉は残す。一覧と話が並んでいる時は、右の話はそのまま
   function 初めへ() { if (!箱.hasAttribute('data-広い')) 見るにする('一覧'); if (一覧 && 一覧.探し && 一覧.探し.value) { 一覧.探し.value = ''; 一覧を描く(); } return 一覧の中; }
   var 帯 = document.createElement('div'); 帯.className = 'ch-帯'; 箱.appendChild(帯);
@@ -657,7 +657,7 @@
   }
   道具.掲示板.聞く(道具.合図.話が増えた, function (d) { if (d && d.直した && d.行 && !d.行.状態 && !d.行.重なり) 声で読む(d.行.だれ, d.行.文, +d.行.時 || Date.now(), d.行.id, d.行.声id); });
   道具.掲示板.聞く(道具.合図.話が増えた, function (d) { if (d && d.消えた) { d.消えた.forEach(function (id) { var 泡 = 泡々[id]; if (泡) { try { 泡.el.remove(); } catch (e) { } delete 泡々[id]; } }); return; } if (d && d.まとめて) { if ((d.部屋たち || []).some(function (k) { return 今の道 === 'API' ? k === 'API' : 会話の部屋.indexOf(k) >= 0; })) { var 近0 = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120, 上0 = 列.scrollTop; if (足りない分を描く()) { if (近0 && !続.来た()) 下へ(); 読んだ(); } else { 描き直す(); if (近0 && !続.来た()) 下へ(); } if (!近0) { 列.scrollTop = 上0; 新着++; 最新ボを描く(); } } return; } if (!d || !d.行 || !見える行(d.行)) return; 印を直す(d.行); if (d.直した && d.行.だれ === 'けんじ' && 泡々[d.行.id]) { var 近2 = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120; 届きを描く(d.行); if (近2) 下へ(); return; } var 近い = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120; var 新しい行 = !泡々[d.行.id]; 描く行(d.行); if (d.行.だれ === 'けんじ' && d.行.道 === '声' && !近い) { 最新ボを描く(); } /* 版108（12-26 けんじ「上に遡って見返しながら話してたりもするから、会話の時は一番下に戻らないように」）: ● で話した言葉は、さかのぼって読んでいる間は下へ送らない */ else if (d.行.だれ === 'けんじ') { if (!d.直した) 続.触れた(); 下へ(); } else if (近い) { if (!続.来た()) 下へ(); } else if (新しい行) { 新着++; 最新ボを描く(); } 読んだ(); });
-  道具.掲示板.聞く(道具.合図.話が増えた, function () { 一覧を描く(); });
+  道具.掲示板.聞く(道具.合図.話が増えた, function () { 一覧を描く(); 確認を描く(); });
 
   // ---- 待っている返事（閉じても残す）
   var 待ち = 道具.しまう.読む('待ち', []); if (!Array.isArray(待ち)) 待ち = [];
@@ -1837,6 +1837,15 @@
     });
     道具.部品.空(決めの段, '「なし」は、短い雑談も本人が答えるよ。待っている間は、けんじの言葉の横に「宿まで届いた → PCまで届いた → 読んだ・考え中」と、今いる所が出るよ。ほかの2つは、先にひとことが出て、短い雑談は早い頭が代わりに答えるよ。');
   } });
+  // 版118（12-27 けんじ「入力欄の上に、いちばん新しい返事を1行だけ出す。押すとチャットが全部開く」）: 確認モード（窓を見ている間、下に入力欄だけ残る形。出す・しまうは 土台）の1行。
+  //   LINE・雑談・円卓・裏口・招待 を開いていた時は 出さない（別の部屋へ送ってしまわないように）。見ただけでは 既読にしない
+  var 確認の札 = null, 確認の行 = '';
+  function 確認を描く() {
+    if (!確認の札 || !document.documentElement.hasAttribute('data-確認')) return;
+    var L = 今の道 === 'API' ? 道具.話.全部().filter(function (x) { return !x.重なり && 行の部屋(x) === 'API'; }) : 部屋の行々(相談), 待 = L.some(function (x) { return x.状態 === '待ち'; });
+    var x = L.filter(function (y) { return y.だれ !== 'けんじ' && y.だれ !== '知らせ' && y.状態 !== '待ち' && (y.文 || (y.荷 && y.荷.length)); }).pop();
+    確認の行 = x ? x.id : ''; 確認の札.名.textContent = x ? x.だれ : 今の道 === 'API' ? 'API' : 名の字(相談); 確認の札.字.textContent = x ? 短い字(x) : 'なんでも話してね'; 確認の札.待.hidden = !待;
+  }
   function 据える() { 道具.画面.左に据える(見る === '一覧' || 箱.hasAttribute('data-広い')); } // 一覧が見えている間は、その左に 左の3つ
   function 見るにする(v, LINEで) {
     if (!デュエット) return; if (!LINEで) LINEを閉じる(); 見る = v === '話' ? '話' : '一覧'; 箱.setAttribute('data-見る', 見る); 道具.しまう.書く('見る', LINEで ? '一覧' : 見る);
@@ -1858,6 +1867,9 @@
     箱.appendChild(一覧); 箱.appendChild(右); var 線の面 = 線('面'); if (線の面) 箱.appendChild(線の面); 線('変わったら', [一覧を描く]);
     ['雑談', '円卓', '裏口', '招待'].forEach(function (n) { var m = 貸し(n, '面'); if (m) 箱.appendChild(m); 貸し(n, '変わったら', [一覧を描く]); }); 箱.classList.add('ch-duet'); 箱.setAttribute('data-見る', 見る); 据える(); 題を置く();
     相談の列.hidden = true;
+    確認の札 = 道具.部品.要('button', 'ch-確認', 右); 確認の札.type = 'button'; 確認の札.setAttribute('aria-label', 'チャットを全部開く'); 右.insertBefore(確認の札, 右.firstChild);
+    確認の札.名 = 道具.部品.要('b', 'ch-確認の名', 確認の札); 確認の札.字 = 道具.部品.要('span', 'ch-確認の字', 確認の札); 確認の札.待 = 道具.部品.要('i', 'ch-確認の待', 確認の札); 確認の札.待.textContent = '返事待ち'; 道具.部品.要('span', 'ch-確認の印', 確認の札).textContent = '⌃';
+    確認の札.onclick = function () { var id = 確認の行; 道具.画面.話すを開く(true); if (見る !== '話') 見るにする('話'); if (id) 目当てへ(id); };
     // 広さ: チャットの板が 756px 以上（左の棒76＋箱680）なら 一覧と話を横に並べる。箱の幅で決めると、左の棒が出入りするたびに行ったり来たりするので 板で測る
     var 板 = 箱.closest('.土台-話す') || 箱;
     function 広さを見る() { var w = 箱.clientWidth && 板.clientWidth; if (!w) return; var 広い = w >= 756; if (広い !== 箱.hasAttribute('data-広い')) { 箱.toggleAttribute('data-広い', 広い); 据える(); if (広い) 読んだ(); 題を置く(); } }
