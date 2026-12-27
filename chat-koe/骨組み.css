@@ -2363,6 +2363,9 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .awa-行[data-だれ=自分][data-届下] .awa-並び{max-width:min(calc(100% - 52px),640px)}
 .awa-届下{flex:0 0 100%;order:9;box-sizing:border-box;padding:3px 46px 0 24px;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 8px;font-size:12px;line-height:1.45;color:var(--薄い文字);text-align:right}
 .awa-届下[data-種=不]{color:#a2442f}
+/* 今している事と 返事がいつ来るか（12-27）: 左にそろえて2行。1行目だけ、長ければ … で縮む（min-width:0 が無いと 折らない字が幅を押し広げる） */
+.awa-届下[data-種=仕]{min-width:0;flex-flow:column nowrap;align-items:stretch;gap:0;padding:4px 6px 0;text-align:left}
+.awa-届下[data-種=仕] span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .awa-届下 button{min-height:32px;padding:0 10px;border:1px solid currentColor;border-radius:9px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
 .awa-届下 button:disabled{opacity:.5}
 /* 12-23 けんじ「ホワイトボードとメモ、2ついらない」: ホワイトボードの中の 🗒 前のメモ・まだ送っていない印（ボードの帯の字と、左のメニュー／マスコットメニューの小さい点） */

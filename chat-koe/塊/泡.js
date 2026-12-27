@@ -33,7 +33,7 @@
 // 泡（版3: 12-18 ケンジ「貼った画像をタップしたらアップで」）: 泡の絵を押すと 部品.大きく見る で全画面。o.大 [大きい絵の URL] があればそれを、なければ小さい絵を出す。同じ泡の絵は左右に払って前後
 // 泡（版2: o.荷 [{名前,型}] と o.絵 [小さい絵の URL] で、付けた写真・ファイルを泡の上に並べる。絵はこの端末の今だけ。ないときは 🖼 名前 の札）
 // 泡（版1）: 話の吹き出しは、この塊1つが作る（横）。チャットも声で話すも、ここから借りる
-土台.塊を登録({ 名前: '泡', 版: 'v41', 道具: ['泡', '荷物', '声', '部品', '掲示板', 'しまう', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に', 'チャットの絵を', 'チャットの絵を大きく'] }, function (道具) {
+土台.塊を登録({ 名前: '泡', 版: 'v42', 道具: ['泡', '荷物', '声', '部品', '掲示板', 'しまう', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: ['書庫で開く', '約束に入れる', '下書きを開く', '下書きの札を押した', '書庫を先に', 'チャットの絵を', 'チャットの絵を大きく'] }, function (道具) {
   var 自分 = 'けんじ';
   function 時の字(ms) { var d = new Date(ms || Date.now()); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   // 版5: 文の中の本を拾う。段（棚の並び）が分かれば添える。分からなければ名前だけ（書庫が探す）
@@ -406,7 +406,7 @@
       if (様.字) { if (!届札) { 届札 = document.createElement('span'); 届札.className = 'awa-届き'; 下.insertBefore(届札, 時); } if (届札.textContent !== 様.字) 届札.textContent = 様.字; 届札.setAttribute('data-種', 様.種 || ''); }
       else if (届札) { 届札.remove(); 届札 = null; }
       var d = 様.下; if (届下) { 届下.remove(); 届下 = null; } 行.toggleAttribute('data-届下', !!d); if (!d) return;
-      届下 = document.createElement('div'); 届下.className = 'awa-届下'; 届下.setAttribute('data-種', d.種 || ''); var s = document.createElement('span'); s.textContent = d.字; 届下.appendChild(s);
+      届下 = document.createElement('div'); 届下.className = 'awa-届下'; 届下.setAttribute('data-種', d.種 || ''); var s = document.createElement('span'); s.textContent = d.字; 届下.appendChild(s); if (d.次) { var s2 = document.createElement('span'); s2.textContent = d.次; 届下.appendChild(s2); s.title = d.字; } // 版42: 次 = 2行目
       if (d.押す) { var b = document.createElement('button'); b.type = 'button'; b.textContent = d.押す字 || 'もう一度送る'; b.onclick = function (ev) { ev.stopPropagation(); b.disabled = true; d.押す(); }; 届下.appendChild(b); }
       行.appendChild(届下);
     }
