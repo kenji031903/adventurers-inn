@@ -44,14 +44,14 @@ export function まとめを洗う(j, 読んだ) {
   }).filter(Boolean);
 }
 async function 取る(道, ms) { const r = await fetch(板の口 + 道, { headers: { 'user-agent': 名乗り, accept: 'text/html,application/xml,text/plain' }, redirect: 'follow', signal: AbortSignal.timeout(ms || 15000) }); if (!r.ok) throw new Error(道.replace(/\?.*/, '') + ' ' + r.status); return r.text(); }
-export async function ジェミニ(env, 頭, 文, 温, o) { // o = { 長: 返す長さ, 待つ: ミリ秒, 型に: 使った型の名を受けとる }（無ければ前と同じ）
+export async function ジェミニ(env, 頭, 文, 温, o) { // o = { 長: 返す長さ, 待つ: ミリ秒, 型々: 頼む順, 型に: 使った型の名と、前の型がだめだった わけ を受けとる }（無ければ前と同じ）
   o = o || {};
   let わけ = '鍵がない'; if (!env.GEMINI_KEY) throw new Error('ジェミニ: ' + わけ);
-  for (const 型 of ['gemini-3.6-flash', 'gemini-3.5-flash-lite']) {
-    let r; try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + 型 + ':generateContent', { method: 'POST', signal: AbortSignal.timeout(o.待つ || 45000), headers: { 'content-type': 'application/json', 'x-goog-api-key': String(env.GEMINI_KEY).trim() }, body: JSON.stringify({ systemInstruction: { parts: [{ text: 頭 }] }, contents: [{ role: 'user', parts: [{ text: 文 }] }], generationConfig: { temperature: 温, maxOutputTokens: o.長 || 4000, responseMimeType: 'application/json' } }) }); } catch (e) { わけ = 'つながらない'; continue; }
+  for (const 型 of o.型々 || ['gemini-3.6-flash', 'gemini-3.5-flash-lite']) {
+    let r; try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + 型 + ':generateContent', { method: 'POST', signal: AbortSignal.timeout(o.待つ || 45000), headers: { 'content-type': 'application/json', 'x-goog-api-key': String(env.GEMINI_KEY).trim() }, body: JSON.stringify({ systemInstruction: { parts: [{ text: 頭 }] }, contents: [{ role: 'user', parts: [{ text: 文 }] }], generationConfig: { temperature: 温, maxOutputTokens: o.長 || 4000, responseMimeType: 'application/json' } }) }); } catch (e) { わけ = e && e.name === 'TimeoutError' ? '時間切れ' : 'つながらない'; continue; }
     if (!r.ok) { わけ = String(r.status); if (r.status === 401 || r.status === 403) break; continue; }
     const j = await r.json().catch(() => null), c = j && j.candidates && j.candidates[0], t = c && c.content && c.content.parts ? c.content.parts.filter(x => x && !x.thought && typeof x.text === 'string').map(x => x.text).join('') : '', m = /\{[\s\S]*\}/.exec(t);
-    try { const 出 = JSON.parse(m[0]); if (o.型に) o.型に(型); return 出; } catch (e) { わけ = c && c.finishReason === 'MAX_TOKENS' ? '答えが長すぎて切れた' : '返事が読めない'; }
+    try { const 出 = JSON.parse(m[0]); if (o.型に) o.型に(型, わけ === '鍵がない' ? '' : わけ); return 出; } catch (e) { わけ = c && c.finishReason === 'MAX_TOKENS' ? '答えが長すぎて切れた' : '返事が読めない'; }
   }
   throw new Error('ジェミニ: ' + わけ);
 }
