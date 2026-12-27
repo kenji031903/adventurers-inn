@@ -299,7 +299,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     const 門 = 門を作る(), 一 = await 端末(門, w, h), 小窓に = p => 小窓 ? p.evaluate(() => { const r = document.documentElement; r.style.setProperty('--小窓-上', '30px'); r.setAttribute('data-小窓', ''); }) : null; let p = await 一.開く(); await 小窓に(p);
     const 品を押す = async (p, 品) => { await p.evaluate(() => document.querySelector('.土台-三').click()); await p.waitForTimeout(700); await p.evaluate(() => { const b = [...document.querySelectorAll('.土台-メニュー button')].find(e => /ひらく/.test(e.textContent)); if (b) b.click(); }); await p.waitForTimeout(300); await p.evaluate(() => { const b = [...document.querySelectorAll('.土台-メニュー [data-タブ="設定"]')].find(e => e.offsetParent); if (b) b.click(); }); await p.waitForTimeout(400); await p.evaluate(品 => document.querySelector('.土台-メニュー [data-品="' + 品 + '"]').click(), 品); await p.waitForTimeout(800); };
     const 今の = p => p.evaluate(() => { const b = document.querySelectorAll('.st-帯 [aria-current=page]'); return b.length === 1 ? b[0].querySelector('.土台-札の名').textContent : String(b.length); });
-    const 段たち = ['小窓', '節電', 'マスコット', '着せ替え', '広間', '声', '声の見本', '愛莉との約束', 'LINE', 'つながり', '宿のこと', 'チャット', '絵の倉'], 見えた = {};
+    const 段たち = ['小窓', '節電', 'マスコット', '着せ替え', '広間', '声', '愛莉との約束', 'LINE', 'つながり', '宿のこと', 'チャット', '絵の倉'], 見えた = {};
     await 品を押す(p, '設定/設定');
     const 札 = await p.evaluate(() => [...document.querySelectorAll('.st-帯 button')].map(b => { const r = b.getBoundingClientRect(), 字 = b.querySelector('.土台-札の名').getBoundingClientRect(); return { 名: b.textContent, 幅: Math.round(r.width), 高: Math.round(r.height), 上: Math.round(r.top), はみ: 字.left < r.left - .5 || 字.right > r.right + .5 || 字.height > 22 }; }));
     見る(幅名 + ' ⚙ 札が全部同じ大きさ', 札.length === 10 && 札.every(x => Math.abs(x.幅 - 札[0].幅) <= 1 && x.高 === 札[0].高 && x.高 >= 44), 札); 見る(幅名 + ' ⚙ 札の字がはみ出さない・折れない', 札.every(x => !x.はみ), 札); 見る(幅名 + ' ⚙ 段の数', new Set(札.map(x => x.上)).size === (幅名 === 'パソコン' ? 1 : 2), 札.map(x => x.上));
@@ -307,7 +307,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
       await p.locator('.st-帯 button').nth(i).click(); await p.waitForTimeout(350); (await p.evaluate(() => [...document.querySelectorAll('[data-段]')].filter(e => e.offsetParent && e.innerText.trim()).map(e => e.getAttribute('data-段')))).forEach(n => { 見えた[n] = (見えた[n] || 0) + 1; }); await 写す(p, '設_' + 幅名 + '_' + (i + 1));
       const 残 = await p.evaluate(() => { const 巻 = document.querySelector('.st-帯').closest('.wk-中'), 帯 = document.querySelector('.st-帯'); 巻.scrollTop = 9999; const r = 帯.getBoundingClientRect(), v = 巻.getBoundingClientRect(); return Math.abs(r.top - v.top) < 2 && 帯.scrollWidth <= 帯.clientWidth + 1; }); if (!残) 見る(幅名 + ' ⚙ 中を送っても札は上に残る（' + 札[i].名 + '）', false);
     }
-    見る(幅名 + ' ⚙ 13の段が全部、どれか1つの札で見える', 段たち.every(n => 見えた[n] === 1) && Object.keys(見えた).length === 段たち.length, 見えた);
+    見る(幅名 + ' ⚙ 12の段が全部、どれか1つの札で見える', 段たち.every(n => 見えた[n] === 1) && Object.keys(見えた).length === 段たち.length, 見えた);
     await p.locator('.st-帯 button', { hasText: '声' }).click(); await p.waitForTimeout(300); 見る(幅名 + ' ⚙ 札を替えると中身は上から', await p.evaluate(() => document.querySelector('.st-帯').closest('.wk-中').scrollTop) === 0);
     await p.evaluate(() => [...document.querySelectorAll('.wk-閉')].filter(e => e.offsetParent).forEach(e => e.click())); await p.waitForTimeout(500);
     await 品を押す(p, '着せ替え/着せ替え'); 見る(幅名 + ' ⚙ メニューの 👗 で 着せ替え が開く', await 今の(p) === '着せ替え' && await p.locator('[data-段="着せ替え"]').isVisible(), await 今の(p));

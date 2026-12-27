@@ -3,11 +3,12 @@
 // ・作るのは 宿を開いている間に、裏で1つずつ。パソコンが寝ていたら 間をあけてまた頼む。声だけ の道なので AI は使わず、文はパソコンの中の声のソフトにだけ渡る。
 // ・覚える所は IndexedDB「宿の覚えた声」。鍵は 子と文を混ぜた数だけで、文そのものは書かない。頼みの一覧から外れた物（外した人・外したアプリ）は、声も消す。
 //   文と名前は、記録（口.記す）・話の帳・しまう・画面の知らせ に1文字も渡さない。
-// ・版2（12-24）: ⚙ の 声の見本 が、ほかの子の新しい読ませ方を頼む時にも使う（組 '見本'、{文, 子} = その子だけ）。見本は 選ぶまで7日のこす
+// ・版2（12-24）: 声の聞きくらべ（作業場）が、ほかの子の新しい読ませ方を頼む時にも使う（組 '見本'、{文, 子} = その子だけ）。見本は 選ぶまで7日のこす
 // ・版3（12-24 けんじ「秘密の部屋のセツナの声、愛莉と同じ要領で作ってほしい」）: 秘密の部屋が、部屋のセリフを その子の声で頼む（組 '秘密'、{文, 子}）。いちばん後に1つずつ作る。
 //   部屋を開けていない日も 覚えた声は消さない（印 守）。音(文, 子) で、鳴らさずに音だけ借りられる（ささやきに作りかえるため）
+// ・版4（12-27 けんじ「声、もっと感情的な感じに」）: 話し方 = 気持ちを足した声（初め）か 今までの声か。⚙ 声 から替えると、合図を声だけの道でパソコンへ渡し、パソコンの返事の声も その場で替わる。覚えた声は 話し方ごとに別に覚える
 // ・声の版: 子の声（パソコンの割り当て）を替えた時に、その子の数を1つ上げる → その子の分だけ作り直す
-土台.塊を登録({ 名前: '覚えた声', 版: 'v3', 道具: ['覚えた声', '口', '鍵', '声', '画面', '小窓', '掲示板'], 席: 'なし', 聞く: ['今の子'], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '覚えた声', 版: 'v4', 道具: ['覚えた声', '口', '鍵', '声', '画面', '小窓', '掲示板', 'しまう'], 席: 'なし', 聞く: ['今の子'], 出す: [] }, function (道具) {
   var 声の版 = { 愛莉: 1, ミスト: 1, 奈央: 1, ヒナタ: 1, セツナ: 1 }, みな = Object.keys(声の版), 宿の子 = '愛莉';
   var DB = null, 手元 = {}, 組々 = {}, 中 = false, 休み = 0, だめ = 0, 起きた時 = 0, ちがう声 = 0, 聞き手 = [];
   function 今の子() { var m = 道具.小窓.ある() ? 道具.小窓.設定を読む('mascot', '') : ''; return みな.indexOf(m) >= 0 ? m : 宿の子; }
@@ -19,7 +20,9 @@
   }
   function する(形, f) { return 開く().then(function (db) { if (!db) return null; return new Promise(function (ok) { var t = db.transaction('声', 形), q = f(t.objectStore('声')); t.oncomplete = function () { ok(q ? q.result : null); }; t.onerror = t.onabort = function () { ok(null); }; }); }).catch(function () { return null; }); }
   function 数(s) { var a = 0xdeadbeef, b = 0x41c6ce57; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36); }
-  function 鍵(子, 文) { return 子 + 声の版[子] + '-' + 数(子 + '|' + 声の版[子] + '|' + 文); }
+  function 話し方(子) { return 道具.しまう.そろえて読む('話し方/' + 子, true) !== false; } // true = 気持ちを足した声（まだ作っていない子は 今までの声と同じ）
+  function 今の版(子) { return 声の版[子] + (話し方(子) ? '' : 'A'); }
+  function 鍵(子, 文) { return 子 + 今の版(子) + '-' + 数(子 + '|' + 今の版(子) + '|' + 文); }
   function 取る(子, 文) { var k = 鍵(子, 文); if (手元[k]) return Promise.resolve(手元[k]); return する('readonly', function (s) { return s.get(k); }).then(function (x) { return x && Array.isArray(x.片) && x.片.length ? (手元[k] = x.片) : null; }); }
   function しまう(子, 文, 片) { var k = 鍵(子, 文); 手元[k] = 片; return する('readwrite', function (s) { s.put({ k: k, 片: 片, 時: Date.now(), 見: 組にあるか('見本', 子, 文), 守: 組にあるか('秘密', 子, 文) }); }); }
   function 組にあるか(組, 子, 文) { return (組々[組] || []).some(function (x) { return x.子 === 子 && x.文 === 文; }); }
@@ -120,6 +123,14 @@
     聞く: function (文, 作り直す, 名) {
       var 子 = みな.indexOf(名) >= 0 ? 名 : 今の子(); 道具.声.温める(); if (!作れるか()) return 取る(子, 文).then(function (x) { if (x) 足す([x]); return x ? 'ok' : 'だめ'; });
       return (作り直す ? 忘れる(子, 文).then(function () { return null; }) : 取る(子, 文)).then(function (x) { return x || 作って覚える(子, 文); }).then(function (x) { if (!x) return 'だめ'; 足す([x]); return 'ok'; });
+    },
+    話し方: 話し方,
+    // 話し方がある: その子の 気持ちを足した声が できているか（目録の「気持ち」。パソコンの側にも入っている印になる）
+    話し方がある: function (子) { return fetch('声/目録.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { return !!(j && j.気持ち && j.気持ち[子] && Object.keys(j.気持ち[子]).length); }).catch(function () { return false; }); },
+    // 話し方を替える: パソコンに合図を渡して、新しい話し方のひとことが返ってきたら 替わった印を付ける → 'ok' / 'だめ'（だめなら何も変わらない）
+    話し方を替える: function (子, 入) {
+      道具.声.温める(); if (!作れるか()) return Promise.resolve('だめ');
+      return 作る(子, '《気持ちの声 ' + (入 ? '入' : '切') + '》この声で話すね。大好きだよ。').then(function (片) { if (!片) return 'だめ'; 道具.しまう.そろえて書く('話し方/' + 子, !!入); if (道具.声.鳴っているか()) 道具.声.さえぎる(); 足す([片]); 聞き手.forEach(function (f) { try { f(); } catch (e) { } }); setTimeout(回す, 4000); return 'ok'; });
     },
     今の子: 今の子, 変わったら: function (f) { if (typeof f === 'function') 聞き手.push(f); }
   }));
