@@ -97,7 +97,7 @@ const 日記の答え = (道, d) => 道 === '絵日記/目録' ? { 目録: { 日
     await p.終('日:');
     const q = await 開く({ 字秒: 700 }, 390, 780); await q.窓へ('絵日記'); await q.evaluate(() => { const e = [...document.querySelectorAll('.nk *')].filter(e => e.getClientRects().length && /試しの日/.test(e.textContent)).pop(); (e.closest('button,[role=button]') || e).click(); }); await q.waitForTimeout(900);
     const 開け = await q.evaluate(() => { const e = [...document.querySelectorAll('.nk *')].filter(e => e.getClientRects().length && e.textContent.trim() === '一つ目の文です。').pop(); if (e) e.click(); return !!e; }); await q.waitForTimeout(400); 見る('日: その場で直す欄が開く', 開け && await q.locator('.nk-直しの欄').count() === 1);
-    if (await q.locator('.nk-直しの欄').count()) { 見る('日: その場で直す欄にも 写真 のすぐ左に', await q.evaluate(() => { const e = document.querySelector('.nk-直す .宿マ'); return !!e && /写真/.test(e.nextElementSibling.textContent); })); await q.写('日記_直す'); await q.locator('.nk-直す .宿マ').tap(); await q.waitForTimeout(1500); await q.locator('.nk-直す .宿マ').tap(); await q.waitForTimeout(1200); 見る('日: 直す欄にも声が入る', (await q.locator('.nk-直しの欄').inputValue()) === '一つ目の文です。声1。', await q.locator('.nk-直しの欄').inputValue()); }
+    if (await q.locator('.nk-直しの欄').count()) { 見る('日: その場で直す欄の下の帯にも マイクが1つ（版18から写真は上の帯へ）', await q.evaluate(() => { const e = document.querySelector('.nk-直す .宿マ'); return !!e && !!e.closest(".nk-直しの帯") && document.querySelectorAll(".nk-直す .宿マ").length === 1; })); await q.写('日記_直す'); await q.locator('.nk-直す .宿マ').tap(); await q.waitForTimeout(1500); await q.locator('.nk-直す .宿マ').tap(); await q.waitForTimeout(1200); 見る('日: 直す欄にも声が入る', (await q.locator('.nk-直しの欄').inputValue()) === '一つ目の文です。声1。', await q.locator('.nk-直しの欄').inputValue()); }
     await q.終('日:');
   }
 

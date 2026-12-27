@@ -1,3 +1,4 @@
+// 版18（12-27 けんじ「画像が上にあって 文字の部分だけ編集できるような」「キーボードの上の2つのボタンと その間の余白を消したい」）: 写真は上に残し、字だけ紙の上でそのまま書く。下の帯は無くし、釦は上の帯へ（書く＝今見ている写真・📷・⚙️＝日付やタグも入った全文）
 // 版17（12-27 けんじ「知識の書庫みたいに 写真1枚ごとにペラってめくれる感じで、下の文章も画像とか動画ごとに書けるように」）: 1日の画面を 木の枠の中の罫線の紙に。写真・動画1つに紙1枚
 //   ・めくる動きは 塊/紙めくり.js（書庫の本と同じ1つ）。読めない時は 紙を縦に並べて出す
 //   ・その写真だけの字は、日記の文の中に  %%文:写真の名%%  字  %%文おわり%%  と残す（Obsidian では印は見えない）。印の外の字（今までの日記）は 全部1枚目に出す。写真が消えた字も1枚目に出す（失くさない）
@@ -31,7 +32,7 @@
 // 写真は 絵の倉（道具.絵.取る）に頼む: 1回目は宿から切れ切れに読み、2回目からは端末の中からすぐ出す。
 // 見本（🧪）のときは、しまう も 絵の倉 も別の棚（見本/）を使い、本物の写しとまぜない。
 // 絵日記は人に見せないもの。中身は鍵つきの宿の口からだけ読む（GitHub の中には何も置かない）。
-土台.塊を登録({ 名前: '絵日記', 版: 'v17', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', '荷物'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '絵日記', 版: 'v18', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', '荷物'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 曜 = ['日', '月', '火', '水', '木', '金', '土'];
   var 一枚の上 = 24 * 1048576;          // 写真1枚の上限（切れ切れに読むとき）
@@ -456,7 +457,9 @@
     var 紙 = 顔替え('日'); 今の日 = 日; 今の月 = 日.slice(0, 7);
     var 行 = 行の(日) || {}, 自分 = 世;
     部.ボタン(上, { 字: 'もどる', 絵: '📔', 形: '戻る', 押す: function () { 離れる(function () { if (月から) 月を描く(); else 家を描く(); }); } });
-    部.ボタン(上, { 字: '書く', 絵: '✏️', 形: '戻る', 題: 'この日を書く・直す', 押す: function () { 離れる(function () { 書く(日); }); } }).setAttribute('data-nk', '書く');
+    部.ボタン(上, { 字: '書く', 絵: '✏️', 形: '戻る', 題: '今見ている写真の字を書く・直す', 押す: function () { ここに書く(場.枚[場.今番]); } }).setAttribute('data-nk', '書く');
+    部.ボタン(上, { 絵: '📷', 形: '丸', 題: '写真を足す（撮った日の日記の下に）', 押す: function () { 離れる(function () { if (場.直し) 直しをとじる(); 写真を選ぶ(function (fs) { 写真を日記へ足す(fs, 場.注); }); }); } }).setAttribute('data-nk', '日の写真');
+    部.ボタン(上, { 絵: '⚙️', 形: '丸', 題: 'タグ・日付・1日の全文を直す', 押す: function () { 離れる(function () { 書く(日); }); } }).setAttribute('data-nk', '全文を書く');
     場.時 = 部.様子(上, ''); 場.時.classList.add('nk-時');
     場.注 = 要('div', 'nk-注', 紙);
     場.欠 = 要('div', 'nk-注', 紙); 場.欠.hidden = true; 場.欠.setAttribute('data-nk', '抜けた写真');
@@ -466,9 +469,6 @@
     場.本 = 要('div', 'nk-本文', null);
     追を出す(false); 枚を並べる(日, (行.写真 || []).filter(Boolean), {});
     めくりを始める();
-    場.下 = 要('div', 'nk-下', 箱);
-    部.ボタン(場.下, { 字: '写真を足す', 絵: '📷', 形: '小', 題: '撮った日の日記の下に足す', 押す: function () { 写真を選ぶ(function (fs) { 写真を日記へ足す(fs, 場.注); }); } }).setAttribute('data-nk', '日の写真');
-    部.ボタン(場.下, { 字: '書く', 絵: '✏️', 形: '小', 押す: function () { 離れる(function () { 書く(日); }); } });
     var 写し = 日の写し(日), 描いた = null;
     var 開いた番 = しまい数[日] || 0; // 版12: 読んでいる間に しまった時は、後から来た前の文で上書きしない
     function 描く(文, 更新) {
@@ -529,7 +529,9 @@
       if (場.全 == null || 場.直し || !e.target.closest) return;
       if (e.target.closest('.nk-絵, .nk-つなぎ, a, button, textarea, .nk-直す')) return;
       var el = e.target.closest('.nk-文 > *'); if (!el || !el.__行) return;
-      直しを開く(el, el.__行[0], el.__行[1], { 枚: 場.枚.filter(function (y) { return y.m.contains(el); })[0] });
+      var 塊 = el.parentNode, 丸 = 塊.__塊; if (丸) el = 塊; // 版18: その写真の字は、まるごと1つの欄で
+      var r = document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX, e.clientY), 点 = r && r.startContainer.nodeType === 3 ? { 字: r.startContainer.data, 何字: r.startOffset } : null;
+      直しを開く(el, (丸 || el.__行)[0], (丸 || el.__行)[1], { 枚: 場.枚.filter(function (y) { return y.m.contains(el); })[0], 点: 点 });
     });
   }
   function 追を出す(出す) { if (出す) 場.面.removeAttribute('data-追なし'); else 場.面.setAttribute('data-追なし', ''); }
@@ -544,8 +546,8 @@
       譲る: function (向) { return !私.直し && (向 < 0 ? 私.今番 === 0 : 私.枚.length === 1); } // 1枚目で右へ払う = 宿の「戻る」。写真が1枚の日は 何も横取りしない
     });
     所.addEventListener('touchmove', function (e) { if (私.め.指の番()) e.stopPropagation(); }, { passive: true });
-    function 測る() { if (!所.clientWidth || !所.clientHeight) return; 私.め.測る(); var d = 私.め.大きさ(), 行 = d.行 > 8 ? d.行 : 30; 所.style.setProperty('--絵の行', Math.max(5, Math.floor(d.高 * 0.55 / 行))); }
-    測る(); if (window.ResizeObserver) { var 見 = new ResizeObserver(function () { if (!所.isConnected) return 見.disconnect(); 測る(); }); 見.observe(所); }
+    function 測る() { if (!所.clientWidth || !所.clientHeight) return; 私.め.測る(); var d = 私.め.大きさ(), 行 = d.行 > 8 ? d.行 : 30; 所.style.setProperty('--絵の行', Math.max(私.直し ? 3 : 5, Math.floor(d.高 * (私.直し ? 0.4 : 0.55) / 行))); if (私.直し) 私.直し.見せる(); }
+    私.測る = 測る; 測る(); if (window.ResizeObserver) { var 見 = new ResizeObserver(function () { if (!所.isConnected) return 見.disconnect(); 測る(); }); 見.observe(所); }
     私.枚.forEach(function (y) { y.m.inert = true; }); 枚を見せる(私.今番);
   }
   function 枚の帯() { var n = 場.枚.length; 場.数.textContent = n > 1 ? (場.今番 + 1) + ' / ' + n : ''; 場.前へ.disabled = 場.今番 <= 0; 場.次へ.disabled = 場.今番 >= n - 1; }
@@ -589,12 +591,12 @@
     var 本 = 本文だけ(文), 行々 = 本.split('\n'), 塊 = 字の塊たち(行々), 外 = [], k = 0;
     塊.forEach(function (x) { if (x.始 > k) 外.push([k, x.始]); k = x.終 + 1; }); if (k < 行々.length) 外.push([k, 行々.length]);
     集め = { 名: [], 添え: {} };
-    var 今まで = md(null, 本, 日, 外); 塊.forEach(function (x) { x.字 = md(null, 本, 日, [[x.始 + 1, x.終]]); });
+    var 今まで = md(null, 本, 日, 外); 塊.forEach(function (x) { x.字 = md(null, 本, 日, [[x.始 + 1, x.終]]); x.字.__塊 = [x.始 + 1, x.終]; });
     var 名々 = 集め.名.concat(目の絵), 添え = 集め.添え; 集め = null;
     枚を並べる(日, 名々, 添え);
     if (今まで.textContent.trim() || 今まで.querySelector('hr,table,pre')) 場.本.appendChild(今まで);
     塊.forEach(function (x) { x.枚 = 場.枚.filter(function (y) { return y.名 === x.名; })[0]; if (!x.枚) 場.本.appendChild(x.字); }); // 写真が無くなった字は1枚目に
-    塊.forEach(function (x) { if (x.枚) x.枚.字.appendChild(x.字); });
+    塊.forEach(function (x) { if (x.枚) { x.枚.字.appendChild(x.字); x.枚.塊 = x.字; x.枚.m.querySelector('.nk-追記').hidden = true; } });
     if (!場.本.firstChild && !場.枚[0].名) 部.空(場.本, 'この日は字がないよ');
   }
 
@@ -619,11 +621,13 @@
   function 空の塊を外す(行々) { // 字が無くなった塊は 印ごと外す
     字の塊たち(行々).reverse().forEach(function (b) { if (!行々.slice(b.始 + 1, b.終).join('').trim()) 行々.splice(b.始, b.終 - b.始 + 1); }); return 行々;
   }
-  // ＋ ここに書く: その写真の字の終わりへ。写真の無い日は 今までどおり いちばん下へ
+  // ✏️ 書く・＋ ここに書く: その写真の字を まるごと その場で。まだ無ければ 新しく。写真の無い日は いちばん下へ
   function ここに書く(y) {
+    if (場.全 == null) { 道具.知らせ.出す('いま日記を読んでいるよ。少しだけ待ってね'); return; }
     var 全 = そろえる(場.全), 行々 = 全.slice(頭の字(全).length).split('\n'), b = y.名 ? 字の塊たち(行々).filter(function (x) { return x.名 === y.名; }).pop() : null, n;
     if (y.名 && !b) return 直しを開く(null, 0, 0, { 枚: y, 新: y.名 });
-    if (b) { n = b.終; while (n > b.始 + 1 && !行々[n - 1].trim()) n--; } else n = 行々.join('\n').replace(/\s+$/, '').split('\n').length;
+    if (b) return 直しを開く(y.塊, b.始 + 1, b.終, { 枚: y });
+    n = 行々.join('\n').replace(/\s+$/, '').split('\n').length;
     直しを開く(null, n, n, { 枚: y });
   }
 
@@ -1238,25 +1242,29 @@
   // ---- 1日の画面の その場で直す（字の塊を押す → その塊の字だけ直す）
   function 直しの欄(親, 原) {
     var ta = 要('textarea', 'nk-編 nk-直しの欄', 親); ta.value = 原; ta.spellcheck = false;
-    ta.setAttribute('data-nk', '直す欄'); ta.setAttribute('aria-label', 'ここを直す');
-    function 伸ばす() { ta.style.height = 'auto'; ta.style.height = Math.min(420, Math.max(72, ta.scrollHeight + 4)) + 'px'; }
-    ta.addEventListener('input', 伸ばす); setTimeout(伸ばす, 0);
+    ta.setAttribute('data-nk', '直す欄'); ta.setAttribute('aria-label', 'ここを直す'); ta.placeholder = 'ここに書いてね';
+    ta.伸ばす = function () { var 巻 = ta.closest('.maki'), 上 = 巻 && 巻.scrollTop; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; if (巻) 巻.scrollTop = 上; }; // 字の分だけ伸びる（巻くのは紙だけ）
+    ta.addEventListener('input', ta.伸ばす);
     return ta;
   }
-  function 直しを開く(el, 始, 終, 所) { // 所 = { 枚: どの紙か, 新: まだ字の無い写真の名 }
+  function 直しを開く(el, 始, 終, 所) { // 所 = { 枚: どの紙か, 新: まだ字の無い写真の名, 点: 押した所の字 }
     if (!場.全 && 場.全 !== '') return;
     if (場.直し) { if (場.直し.ta.value !== 場.直し.原) { 道具.知らせ.出す('いま直しているところを先にしまってね'); 場.直し.ta.focus(); return; } 直しをとじる(); }
     var 全 = そろえる(場.全), 頭 = 頭の字(全), 行々 = 全.slice(頭.length).split('\n');
     var 原 = 行々.slice(始, 終).join('\n'), 日 = 今の日, 自分 = 世;
-    var 箱2 = 要('div', 'nk-直す', null), ta = 直しの欄(箱2, 原), 下 = 要('div', 'nk-問いの帯', 箱2);
+    var 箱2 = 要('div', 'nk-直す', null), ta = 直しの欄(箱2, 原), 下 = 要('div', 'nk-直しの帯', 箱2);
     マイクを置く(下, ta, null);
-    部.ボタン(下, { 字: '写真', 絵: '📷', 形: '小', 押す: function () { 写真を選ぶ(function (fs) { 欄へ写真を足す(fs, 日, ta, 場.注, false); }); } });
-    部.ボタン(下, { 字: 'しまう', 絵: '💾', 形: '送る', 押す: 直しをしまう }).setAttribute('data-nk', '直しをしまう');
     部.ボタン(下, { 字: 'やめる', 絵: '✖', 形: '小', 押す: function () { 直しをとじる(); } });
+    部.ボタン(下, { 字: 'しまう', 絵: '💾', 形: '送る', 押す: 直しをしまう }).setAttribute('data-nk', '直しをしまう');
     if (el) { el.parentNode.insertBefore(箱2, el); el.hidden = true; } else 所.枚.字.appendChild(箱2);
     追を出す(false);
-    場.直し = { 箱: 箱2, ta: ta, el: el, 原: 原, 始: 始, 終: 終, 頭: 頭, 行々: 行々 };
-    try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { }
+    // 終わりに書いている時は、キーボードが出て紙が低くなっても 欄の下まで見せる
+    function 見せる() { ta.伸ばす(); var 巻 = ta.closest('.maki'), d = 巻 && 箱2.getBoundingClientRect().bottom - 巻.getBoundingClientRect().bottom; if (d > 0 && ta.selectionEnd === ta.value.length) 巻.scrollTop += d + 4; }
+    場.直し = { 箱: 箱2, ta: ta, el: el, 原: 原, 始: 始, 終: 終, 頭: 頭, 行々: 行々, 見せる: 見せる };
+    場.面.setAttribute('data-直し', '');
+    var 点 = 所.点, 位 = 点 && 点.字.trim() ? 原.indexOf(点.字.trim()) : -1; 位 = 位 < 0 ? 原.length : Math.min(原.length, 位 + Math.max(0, 点.何字 - 点.字.search(/\S/)));
+    try { ta.focus({ preventScroll: true }); ta.setSelectionRange(位, 位); } catch (e) { }
+    if (場.測る) 場.測る(); else 見せる();
     function 直しをしまう() { 声を待って(直しをしまう今); }
     function 直しをしまう今() {
       var 直 = 場.直し; if (!直 || 世 !== 自分) return;
@@ -1266,20 +1274,21 @@
       if (直.el == null && 新 && 直.始 > 0 && 行2[直.始 - 1].trim() !== '' && !文の印.test(行2[直.始 - 1])) 行2.splice(直.始, 0, ''); // ＋ ここに書く: 前と1行あける
       var 新文 = 所.新 ? 字の塊を足す(直.頭 + 直.行々.join('\n'), 所.新, 新) : 直.頭 + 空の塊を外す(行2).join('\n');
       var 置いた = 裏でしまう(日, 新文, 場.全, 場.更新);
-      if (置いた != null) { 場.注.textContent = ''; 場.直し = null; 場.全 = 場.元文 = 置いた; 追を出す(true); 本文を描く(日, 置いた); しまいの字(日); return; }
+      if (置いた != null) { 場.注.textContent = ''; 場.直し = null; 直しの形を戻す(); 場.全 = 場.元文 = 置いた; 追を出す(true); 本文を描く(日, 置いた); しまいの字(日); return; }
       場.注.textContent = 'しまっているよ…';
       宿へしまう(日, 新文).then(function (r) {
         if (世 !== 自分) return; 場.注.textContent = '';
-        if (r.文 != null) { 場.直し = null; 場.全 = r.文; 追を出す(true); 本文を描く(日, r.文); } else 日を開く(日);
+        if (r.文 != null) { 場.直し = null; 直しの形を戻す(); 場.全 = r.文; 追を出す(true); 本文を描く(日, r.文); } else 日を開く(日);
       }, function (e) { if (世 === 自分) 場.注.textContent = 'しまえなかったよ（' + わけ(e) + '）。直した字はまだ欄にあるよ'; });
     }
   }
+  function 直しの形を戻す() { 場.面.removeAttribute('data-直し'); if (場.測る) 場.測る(); }
   function 直しをとじる() {
     if (声) { 声.捨てる(); 声 = null; }
     var 直 = 場.直し; 場.直し = null; if (!直) return;
     if (直.箱.parentNode) 直.箱.parentNode.removeChild(直.箱);
     if (直.el) 直.el.hidden = false;
-    if (場.面) 追を出す(true);
+    if (場.面) { 直しの形を戻す(); 追を出す(true); }
   }
   // 直しているところがあれば、出る前に聞く（今の宿と同じ）
   function 離れる(行く) { if (場.直し) 声を待って(function () { 離れる今(行く); }); else 行く(); }

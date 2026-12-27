@@ -1479,6 +1479,18 @@ button{-webkit-user-select:none;user-select:none}
 .nk-めくり .nk-性{gap:0 10px;margin:0;font-size:12px}
 .nk-めくり .nk-性 span{margin:3px 0;line-height:calc(var(--r) - 6px);background:#f3e4c0}
 .nk-めくり[data-追なし] .nk-追記{display:none}
+/* その場で書く（版18）: 写真は上に残り、字の所だけが そのまま書ける。罫線の上に じかに。釦は1列だけ、いつも紙の下に見えている */
+.nk:is([data-顔="日"],[data-顔="書く"])>.wk-中{padding-bottom:env(safe-area-inset-bottom)}
+.nk[data-顔="日"]:has(.nk-めくり[data-直し])>.wk-中{padding-bottom:0}
+.nk[data-顔="日"]:has(.nk-めくり[data-直し]) .部-帯{display:none} /* 書いている間は 上の帯をしまい、字の見える行を増やす（やめる・しまうで戻る） */
+.nk-めくり :is(.nk-文,.nk-追記)[hidden]{display:none}
+.nk-めくり[data-直し] .nk-枚の絵{position:sticky;top:0;z-index:2;margin-bottom:0;padding-bottom:4px;background:#fffdf6}
+.nk-めくり[data-直し] .maki{scroll-padding:calc(var(--r)*var(--絵の行,5) + 12px) 0 60px}
+.nk-めくり[data-直し] .kei{padding-bottom:0}
+.nk-めくり .nk-直す{margin:0;padding:0;border:0;border-radius:0;background:none}
+.nk-めくり .nk-直しの欄{min-height:calc(var(--r)*2);margin:0;padding:0;border:0;border-radius:0;outline:0;overflow:hidden;font-size:inherit;line-height:var(--r);color:inherit;caret-color:#b5651d;background:#ffe9a838;box-shadow:none}
+.nk-直しの帯{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:6px 0;background:#fffdf6}
+.nk-直しの帯>:first-child{margin-right:auto}
 /* めくる部品が まだ・読めない時: 紙を縦に並べる（写真も字も全部見える） */
 .nk-めくり[data-縦]{--r:30px}
 .nk-めくり[data-縦] .nk-上の絵{flex:1;min-height:0;overflow:hidden auto;background:#fffdf6}
