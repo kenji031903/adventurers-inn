@@ -4,7 +4,7 @@
 // ・入れる前に 必ず見はる: 見せない言葉・知らない行き先・開けない物・絵の中の覚え書き。1つでもあれば 入れない（画面からも道具からも、同じ この1枚を通る）
 // ・鍵は 作業場から貼る（1つの置き場だけに書ける物。GitHub に聞いて 通った時だけ、暗号にして倉へ）。画面・返事・記録には出さない
 // ・道具（sagyouba-no-dougu/サイトに入れる.js）も ここの 束にする を使う。だから 手で入れても 宿から入れても 同じ字になる
-//   POST { 様子:true } ｜ { 鍵:'…' }（空で外す） ｜ { 見る:{ 頁:[{道,文}] } } ｜ { 入れる:{ 頁, 絵:[{道,b64}] } }
+//   POST { つながり:true }（鍵が通るかと期限だけ。何も書かない。⚙ つながり の1行）｜ { 様子:true } ｜ { 鍵:'…' }（空で外す） ｜ { 見る:{ 頁:[{道,文}] } } ｜ { 入れる:{ 頁, 絵:[{道,b64}] } }
 import { 包む, ほどく } from './yado-hasshin.js';
 const 決めの紙 = '見張り.json', 頁の上 = 6, 頁の字 = 900000, 絵の上 = 16, 絵の字 = 1400000;
 
@@ -45,9 +45,11 @@ export function 束にする(頁々, 決, ある, 絵) {
 
 // ---------- GitHub
 class だめ extends Error { constructor(わけ, 番) { super(わけ); this.わけ = わけ; this.番 = 番; } }
+let 頭の期限 = null; // 鍵の期限は GitHub の返事の頭に付く（2027-01-02 03:04:05 UTC の形。期限なしの鍵には付かない）
+export function 期限を読む(s) { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d):(\d\d)\s*(?:UTC|GMT|Z|([+-])(\d\d):?(\d\d))$/.exec(String(s || '').trim()); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) - (m[7] ? (m[7] === '-' ? -1 : 1) * (m[8] * 60 + +m[9]) * 60000 : 0) : null; }
 async function 聞く(鍵, 道, 体, 方) {
   let r; try { r = await fetch('https://api.github.com' + 道, { method: 方 || (体 ? 'POST' : 'GET'), signal: AbortSignal.timeout(25000), headers: { authorization: 'Bearer ' + 鍵, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'yado-koukai', ...(体 ? { 'content-type': 'application/json' } : {}) }, body: 体 ? JSON.stringify(体) : undefined }); } catch (e) { throw new だめ('GitHub につながらなかったよ。少しおいて もう一度押してね'); }
-  if (r.ok) return r.json(); if (r.status === 401) throw new だめ('鍵が切れているか、消されているよ。新しい鍵を貼ってね', 401);
+  if (r.ok) { 頭の期限 = 期限を読む(r.headers && r.headers.get('github-authentication-token-expiration')); return r.json(); } if (r.status === 401) throw new だめ('鍵が切れているか、消されているよ。新しい鍵を貼ってね', 401);
   throw new だめ(r.status === 403 || r.status === 404 ? 'この鍵では 置き場に入れなかったよ（Contents が Read and write か、置き場を選んだかを見てね）' : r.status === 409 || r.status === 422 ? 'ほかの直しと重なったよ。もう一度押してね' : 'GitHub が ' + r.status + ' と答えたよ', r.status);
 }
 const 戻 = s => Uint8Array.from(atob(String(s).replace(/\s/g, '')), c => c.charCodeAt(0));
@@ -77,16 +79,17 @@ function 受けた絵(q) {
 }
 export async function 公開の口(d, env, 倉) {
   try {
-    const 覚 = await 倉.koukai({ する: '読む' });
+    const 覚 = await 倉.koukai({ する: '読む' }), 通った = async () => { const 通 = { 時: Date.now(), 期限: 頭の期限 }, 前 = 覚.通 || {}; if (前.期限 !== 通.期限 || !(通.時 - 前.時 < 6e5)) await 倉.koukai({ する: '書く', 値: { 通 } }); return 通; }; // 最後に鍵が通った時と 期限（10分に1回だけ書く）
     if (d.鍵 != null) {
-      const 鍵 = String(d.鍵).trim(); if (!鍵) { await 倉.koukai({ する: '書く', 値: { 鍵: null, 場: null } }); return { 済: true, 鍵: false }; }
+      const 鍵 = String(d.鍵).trim(); if (!鍵) { await 倉.koukai({ する: '書く', 値: { 鍵: null, 場: null, 通: null } }); return { 済: true, 鍵: false }; }
       if (!/^github_pat_[A-Za-z0-9_]{40,300}$/.test(鍵)) return { わけ: '鍵の形がちがうみたい。github_pat_ で始まる字を、そのまま貼ってね' };
       const 場 = await 置き場を見つける(鍵); await 棚を読む(鍵, 場); await 聞く(鍵, '/repos/' + 場.名 + '/git/blobs', { content: '', encoding: 'utf-8' }); // 空の中身を1つ置いてみて、書けるかを見る（どこにも つながらない）
-      await 倉.koukai({ する: '書く', 値: { 鍵: await 包む(env, 鍵), 場 } }); return { 済: true, 鍵: true };
+      await 倉.koukai({ する: '書く', 値: { 鍵: await 包む(env, 鍵), 場, 通: { 時: Date.now(), 期限: 頭の期限 } } }); return { 済: true, 鍵: true };
     }
     if (!覚.鍵 || !覚.場) return { 鍵: false }; if (d.様子) return { 鍵: true, 前: 覚.前 || null };
     let 鍵; try { 鍵 = await ほどく(env, 覚.鍵); } catch (e) { return { 鍵: false }; }
-    if (d.見る) { const 頁 = 受けた頁(d.見る), 棚 = await 棚を読む(鍵, 覚.場), r = 束にする(頁, 棚.決, new Set(棚.物.keys())), 変 = []; for (const k of Object.keys(r.出)) if (await 中の印(new TextEncoder().encode(r.出[k])) !== 棚.物.get(k)) 変.push(k); return { 鍵: true, 変, 困: r.困, 無い: r.無い, 出てる: await 出ているか(棚.決), 住所: 棚.決.住所, 前: 覚.前 || null }; }
+    if (d.つながり) { try { await 聞く(鍵, '/repos/' + 覚.場.名 + '/git/ref/heads/' + 覚.場.枝); return { 鍵: true, 通る: true, ...(await 通った()) }; } catch (e) { if (e instanceof だめ) return { 鍵: true, 通る: false, わけ: e.わけ, 鍵切れ: e.番 === 401 || undefined, 前に通った: (覚.通 || {}).時 || null }; throw e; } }
+    if (d.見る) { const 頁 = 受けた頁(d.見る), 棚 = await 棚を読む(鍵, 覚.場); await 通った(); const r = 束にする(頁, 棚.決, new Set(棚.物.keys())), 変 = []; for (const k of Object.keys(r.出)) if (await 中の印(new TextEncoder().encode(r.出[k])) !== 棚.物.get(k)) 変.push(k); return { 鍵: true, 変, 困: r.困, 無い: r.無い, 出てる: await 出ているか(棚.決), 住所: 棚.決.住所, 前: 覚.前 || null }; }
     if (d.入れる) {
       const 頁 = 受けた頁(d.入れる), 絵 = 受けた絵(d.入れる);
       for (let 回 = 0; ; 回++) try {
