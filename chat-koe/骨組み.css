@@ -1122,9 +1122,14 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .nk-仮[hidden]{display:none}
 /* 品（12-18 古い宿のメニューの品を戻した）: 古い塊の器（影の箱）・よそのアプリの窓・書く */
 .wk-中>.品-よその窓{flex:1 1 auto;display:block;width:100%;min-height:440px;border:0;border-radius:10px;background:#fff}
-/* めくる図: 頁の木の枠が 題の帯のすぐ下から 窓の底まで ぴったり。送るのは枠の中の紙だけ */
-.wk-中:has(>.mk-枠){padding-bottom:env(safe-area-inset-bottom);overflow:hidden}
-.wk-中>.mk-枠{min-height:0;border-radius:0;background:#6e4a2c}
+/* 書庫の めくる図（12-28）: 開いている間は 札と説明をしまい、頁の木の枠が もどる の帯のすぐ下から 窓の底まで ぴったり。送るのは枠の中の紙だけ */
+.sk[data-形="図"]>.wk-中{padding-bottom:env(safe-area-inset-bottom);overflow:hidden}
+.sk[data-形="図"] .部-札たち,.sk[data-形="図"] .wk-中>.部-様子{display:none}
+.sk[data-形="図"] .部-帯{flex:none;flex-wrap:nowrap}.sk[data-形="図"] .部-帯>.部-ボ{flex:none}
+.sk[data-形="図"] .部-帯>.部-様子{flex:1 1 0;min-width:0;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sk[data-形="図"] .部-中{flex:1 1 0;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.sk[data-形="図"] .sk-紙{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.mk-枠{flex:1 1 auto;display:block;width:100%;min-height:0;border:0;background:#6e4a2c}
 /* 過去問（12-27）: 紙の上で解く。字は大きめ、選ぶ所は指で押せる高さ。答えのボタンは いつも下に */
 .kq-中{max-width:640px;margin:0 auto;padding:10px 10px 0;color:var(--文字);display:flex;flex-direction:column;gap:10px}
 .kq-頭{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;align-items:baseline;font-size:13px;color:var(--壁の字,var(--薄い文字));text-shadow:var(--壁の光,none)}

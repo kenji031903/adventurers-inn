@@ -4,7 +4,7 @@
 // ・同じ名は いちばん新しい1枚だけ持つ。版 = 中身の印（同じ中身なら書かない）
 // ・箱を見るのは 画面が開いた時だけ・1分に1回まで（宿への呼び出しを増やさない）
 // ・12-27 同じ棚の形で もう1種「問い」（頼みに 棚: '問い' を付ける）。窓 過去問 が読む 試験の紙と 問いの束（字の JSON）。倉の部屋と 箱での名（問いの束_….json）が別なだけで、しまい方は同じ
-//   POST { 一覧: true } → { 図: [{ 名, 題, 版 }] }（新しい順） ｜ { 読む: 名, 版 } → { 同じ: true } か { 名, 題, 版, 中 } か { 無: true } ｜ { 箱: true, 続き? } → { 図: […], 新: 取りこんだ数, 残?: まだ箱にある数, わけ? }（残 がある時だけ 続き で すぐ もう1回聞いてよい）
+//   POST { 一覧: true } → { 図: [{ 名, 題, 版, 時 }] }（新しい順。時 = 中身が変わった時。12-28 知識の書庫 の新着に並べるため） ｜ { 読む: 名, 版 } → { 同じ: true } か { 名, 題, 版, 中 } か { 無: true } ｜ { 箱: true, 続き? } → { 図: […], 新: 取りこんだ数, 残?: まだ箱にある数, わけ? }（残 がある時だけ 続き で すぐ もう1回聞いてよい）
 export const 名の形 = /^[a-z0-9-]{1,40}$/, 中の上 = 1500000, 数の上 = 30, 見る間 = 60e3;
 export const 棚々 = {
   図: { 倉: 'めくる図の倉', 形: 'めくる図1', 箱の名: /^めくる図_[^/]*\.json$/, 中よし: 中 => /^<!doctype html>/i.test(中) },
@@ -16,7 +16,7 @@ export const 棚を見る = d => 棚々[d && d.棚 === '問い' ? '問い' : '�
 export function めくる図の帳(sql, d, 覚え) {
   const 今 = d.今 || Date.now();
   if (!覚え.表) { sql.exec('CREATE TABLE IF NOT EXISTS mekuru (k TEXT PRIMARY KEY, dai TEXT, han TEXT, body TEXT, t INTEGER)'); sql.exec('SELECT k FROM mekuru LIMIT 1').toArray(); 覚え.表 = true; }
-  if (d.する === '一覧') return sql.exec('SELECT k, dai, han FROM mekuru ORDER BY t DESC').toArray().map(r => ({ 名: r.k, 題: r.dai, 版: r.han }));
+  if (d.する === '一覧') return sql.exec('SELECT k, dai, han, t FROM mekuru ORDER BY t DESC').toArray().map(r => ({ 名: r.k, 題: r.dai, 版: r.han, 時: r.t }));
   if (d.する === '読む') { const r = sql.exec('SELECT k, dai, han, body FROM mekuru WHERE k = ?', d.名).toArray()[0]; return !r ? { 無: true } : d.版 && d.版 === r.han ? { 同じ: true } : { 名: r.k, 題: r.dai, 版: r.han, 中: r.body }; }
   if (d.する === '見てよい') { if (覚え.見た && 今 - 覚え.見た < 見る間) return false; 覚え.見た = 今; return true; }
   if (d.する === '下げる') { sql.exec('DELETE FROM mekuru WHERE k = ?', d.名); return true; }
