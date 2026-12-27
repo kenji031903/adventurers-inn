@@ -35,7 +35,7 @@ const 幅 = +process.argv[2] || 0, 置き場 = fs.mkdtempSync(path.join(os.tmpdi
     await 段('小さい絵が出る', () => p.waitForFunction(() => [...document.querySelectorAll('.nm-絵')].filter(e => !e.hidden && e.naturalWidth).length >= 12, null, { timeout: 60000 }).then(() => true, () => false));
     if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '_減らす_' + W + '.png' });
     await 段('後ろの分を まとめてはずして入れる → 50枚 全部置ける', async () => { await p.locator('[data-nm="まとめ"]').click(); if (!await 出た('50枚 入るよ', 3000)) return false; const t = Date.now(); await p.locator('[data-nm="入れる"]').click(); const r = await 出た('50枚 置いたよ', 110000); console.log('   50枚 ' + ((Date.now() - t) / 1000).toFixed(1) + '秒'); return r; });
-    await 段('同じ写真をもう一度選んでも 二重にならない', async () => { await もどる(); await 選ぶ(道.slice(1, 4)); return 出た('どれももう送ってあったよ', 30000); });
+    await 段('同じ写真をもう一度選んでも 二重にならない', async () => { await もどる(); await p.waitForTimeout(800); /* ‹ のすぐあと 0.7秒は 同じ所の押しを受けない（土台 v129） */ await 選ぶ(道.slice(1, 4)); return 出た('どれももう送ってあったよ', 30000); });
     await 段('選んで2秒で読めなくなっても 全部入る', async () => { await p.evaluate(() => { window.__寿命 = 2000; }); await もどる(); await 選ぶ(道.slice(51, 63)); return 出た('12枚 置いたよ', 60000); });
     await 段('「撮る」が無い・字つきのボタンが つぶれない', async () => {
       await 開く('絵日記'); await p.waitForTimeout(500); await p.waitForFunction(() => [...document.querySelectorAll('.nk .部-ボ')].some(e => e.offsetParent && /書く/.test(e.textContent)), null, { timeout: 8000 }).catch(() => { });

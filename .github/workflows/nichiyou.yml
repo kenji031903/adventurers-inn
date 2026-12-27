@@ -3,6 +3,7 @@ name: 日曜の全体の試し
 on:
   schedule: [{ cron: '7 18 * * 6' }]
   workflow_dispatch:
+    inputs: { dake: { description: '名の一部だけ流す（コンマで区切る）。空なら全部。だけの時は 結果を置かない', required: false, default: '' } }
 permissions: { contents: write }
 concurrency: { group: nichiyou, cancel-in-progress: false }
 jobs:
@@ -17,15 +18,15 @@ jobs:
       - run: bash mimawari/youi.sh 全部
         timeout-minutes: 15
         continue-on-error: true
-      - run: node mimawari/nichiyou.mjs --組 ${{ matrix.kumi }}/4 --出す "$RUNNER_TEMP/kekka/${{ matrix.kumi }}.json"
+      - run: node mimawari/nichiyou.mjs --だけ "$DAKE" --組 ${{ matrix.kumi }}/4 --出す "$RUNNER_TEMP/kekka/${{ matrix.kumi }}.json"
         continue-on-error: true
-        env: { ZENTAI_FUN: '90' }
+        env: { ZENTAI_FUN: '90', DAKE: '${{ inputs.dake }}' }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'kumi-${{ matrix.kumi }}', path: '${{ runner.temp }}/kekka/*.json', retention-days: 3, if-no-files-found: ignore }
   matomeru:
     needs: nagasu
-    if: always()
+    if: always() && !inputs.dake
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
