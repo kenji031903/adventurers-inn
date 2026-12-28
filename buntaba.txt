@@ -1,0 +1,14 @@
+✅ 束: はじめは1通だけ出る（1枚ずつ）
+✅ 束: 1枚目ができ、2枚目がだめでも、3枚目へ進む
+✅ 束: 宿を開き直しても、残りの1枚が続きからできる・できた分は残る
+✅ 束: もう一度 でその1枚だけ頼み直せる
+❌ 束: チャットで作った紙が、作業場の一覧に並ぶ ← "📄\n忘年会のお知らせ\n12/28 11:22\n📄\n送別会のあいさつ\n12/28 11:22\n📄\n旅のしおり\n12/28 11:22"
+❌ 試しが止まった locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for locator('[data-紙="作る"]')
+
+    at /home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:275:57 {
+  log: [ `  - waiting for locator('[data-紙="作る"]')` ],
+  name: 'TimeoutError'
+}
+（終わりの番号 1）
