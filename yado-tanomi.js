@@ -71,11 +71,15 @@ const 落ちた時 = '軽いモデルに落ちた答え。言いかえ・仕分�
 export const 枠の選び = ['待つ', '無料', 'Sonnet'];
 const 時の字 = (t, 今) => { const d = new Date(t + 日本), s = d.toISOString(); return (s.slice(0, 10) === new Date(今 + 日本).toISOString().slice(0, 10) ? '' : (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日 ') + d.getUTCHours() + ':' + s.slice(14, 16); };
 export function 枠の言葉(枠, 数, 今) { return 'ひなたの' + (枠.読めた ? (枠.週 ? '週の枠' : '5時間の枠') : '枠') + 'に当たったよ。' + (枠.読めた ? '戻るのは ' + 時の字(枠.まで, 今) : '戻る時刻は読めなかった（長くて5時間くらい。週の枠なら もっと先）') + '。待っている頼みは ' + 数 + 'つ。どうする？ 1 待つ ／ 2 無料の道で続ける（1日20回まで。切れると軽いモデル）／ 3 Sonnet で続ける'; }
-async function パソコンに頼む(パ, 名, p) { // → { 答え, 型, 落ちたわけ: '' } か { わけ, 枠（枠切れの時だけ） }
-  const q = 頼みを組む(p); let r; try { r = await パ(名, q.頭 + '\n\n' + q.文, 5 * 分); } catch (e) { return { わけ: 'パソコンへの道が切れた' }; }
+// パソコンの道具に1回だけ聞いて JSON を受けとる口。頼みの箱と 朝の集め役（yado-atsume.js）が 同じこれを使う
+export async function パソコンに聞く(パ, 名, 文, ms) { // → { 値, 型 } か { わけ, 枠（枠切れの時だけ） }
+  let r; try { r = await パ(名, 文, ms); } catch (e) { return { わけ: 'パソコンへの道が切れた' }; }
   if (!r || !r.字) return Object.assign({ わけ: (r && r.わけ) || 'パソコンの道具が答えなかった' }, r && r.枠 ? { 枠: r.枠 } : {});
-  let j = null; try { j = JSON.parse(/\{[\s\S]*\}/.exec(r.字)[0]); } catch (e) { return { わけ: 'パソコンの答えが読めない' }; }
-  const 違 = 答えを見る(p, j); return 違 ? { わけ: 'パソコンの答え: ' + 違 } : { 答え: j, 型: r.モデル || 'パソコンの道具', 落ちたわけ: '' };
+  try { return { 値: JSON.parse(/\{[\s\S]*\}/.exec(r.字)[0]), 型: r.モデル || 'パソコンの道具' }; } catch (e) { return { わけ: 'パソコンの答えが読めない' }; }
+}
+async function パソコンに頼む(パ, 名, p) { // → { 答え, 型, 落ちたわけ: '' } か { わけ, 枠 }
+  const q = 頼みを組む(p), r = await パソコンに聞く(パ, 名, q.頭 + '\n\n' + q.文, 5 * 分); if (!r.値) return r;
+  const 違 = 答えを見る(p, r.値); return 違 ? { わけ: 'パソコンの答え: ' + 違 } : { 答え: r.値, 型: r.型, 落ちたわけ: '' };
 }
 export async function 箱を見る(env, 倉, 置く, 先, 今, パ) {
   今 = 今 || Date.now; const 日 = () => new Date(今() + 日本).toISOString().slice(0, 10);
