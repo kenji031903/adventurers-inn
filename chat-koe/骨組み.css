@@ -800,6 +800,8 @@ html,body{overflow-x:clip}
 .nyu-荷の選び{display:flex;gap:6px;flex-wrap:wrap;padding:4px 2px}
 .nyu-荷の選びの札{min-height:44px;padding:0 12px;border:1px solid var(--濃い枠);border-radius:10px;background:var(--面);font-size:15px}
 .nyu-荷の並び{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.nyu-荷の並び:has(>.nyu-荷の行き){flex-wrap:wrap}
+.nyu-荷の行き{flex:1 1 auto;white-space:nowrap;align-self:center;min-height:44px;padding:0 12px;border:1px solid var(--濃い枠);border-radius:10px;background:var(--面);font-size:15px}
 .nyu-荷の品{flex:none;display:flex;align-items:center;gap:4px;max-width:200px;padding:3px 4px 3px 3px;border:1px solid var(--枠);border-radius:10px;background:var(--面);font-size:13px}
 .nyu-荷の品[data-日記]{border-color:var(--危ない)}
 .nyu-荷の絵{width:44px;height:44px;object-fit:cover;border-radius:7px}
