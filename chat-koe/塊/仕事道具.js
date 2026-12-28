@@ -27,7 +27,7 @@
 //            予定を長押し（パソコンはそのまま引っぱる）で動かす。下の端をつかむと長さを変える。押すと詳しく・直す・消す。
 //   📝 ボード: 前の宿と同じ、書いたらそのまま Google ドキュメントへ（1.5秒で保存・書きかけは端末に残す・ほかで書いたら5秒で入る）。
 //   ✅ やること: 完了の ✓ を押すと、やることへ戻す（同じ題と期日で入れ直す）。
-土台.塊を登録({ 名前: '仕事道具', 版: 'v24', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵', '掲示板'], 席: 'ページ', 聞く: ['メモに足す', '暦に入った'], 出す: ['前のメモを聞く'] }, function (道具) {
+土台.塊を登録({ 名前: '仕事道具', 版: 'v25', 道具: ['席', '画面', '口', '部品', '知らせ', 'しまう', '入力', 'マイク', '小窓', '鍵', '掲示板'], 席: 'ページ', 聞く: ['メモに足す', '暦に入った'], 出す: ['前のメモを聞く'] }, function (道具) {
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, し = 道具.しまう;
   // 版6（12-19 ケンジ「タスクは下に表示してくれたんだね。使い易いからそのまま。タブも消してカレンダーに統合」「ホワイトボードは出ないまま」）:
   //   札（タブ）はやめて、1枚に カレンダー → その下に やること。📝 ボードは カレンダーの頭の 📝 から開く（ボードの下の帯の 📅 で戻る）
@@ -793,6 +793,97 @@
       if (r.期限) 字 += '・' + (+r.期限.slice(5, 7)) + '/' + (+r.期限.slice(8)) + 'まで'; else if (r.回数) 字 += '・' + r.回数 + '回';
       return 字;
     }
+    // ---- ジャンル（= どのカレンダーに入っているか）。版25（12-28 頼まれた事: 入れたあとでも変えたい）: 予定を開いて札を押すだけ。Google の「移す」なので メモ・お知らせ・繰り返しはそのまま
+    //   札を出すのは 宿の口（日々の口 hibi-17 から）が「移せる」と言った予定だけ。口が古い間・人が作った予定・見るだけのカレンダーは、今までどおり名前だけ
+    //   すぐ出すために 移し先の一覧は端末に覚える。口が古いと分かったら10分は聞かない
+    var 移し先の鍵 = 見本で ? '予定の移し先/見本' : '予定の移し先', 移し先 = し.読む(移し先の鍵, null), 道なし = 0, 事情 = {}, 移し中 = null;
+    function 暦の(id) { return 暦.filter(function (c) { return c.id === id; })[0] || {}; }
+    function 先の(id) { return (Array.isArray(移し先) ? 移し先 : []).filter(function (c) { return c && c.id === id; })[0]; }
+    function 移し終えたら(f) { if (移し中) 移し中.then(f); else f(); }
+    // 札の並び（足す時・開いた時の両方がこれ）。押す(c, 塗る)
+    function ジャンルの札(親, 並, 今の, 押す) {
+      var 帯 = 要('div', 'sd-暦の先', 親); 帯.setAttribute('data-眺める', ''); 帯.setAttribute('role', 'group'); 帯.setAttribute('aria-label', 'ジャンル');
+      function 塗る(id) { [].forEach.call(帯.children, function (z, i) { z.setAttribute('aria-pressed', 並[i].id === id ? 'true' : 'false'); }); }
+      並.forEach(function (c) { var b = 要('button', 'sd-暦の先ボ', 帯, c.名 || 'カレンダー'); b.type = 'button'; b.style.setProperty('--色', 色(c.色)); b.onclick = function () { 押す(c, 塗る); }; });
+      塗る(今の); return 帯;
+    }
+    // 手元の月から月へ移す（繰り返しは同じ id の全部）。返すのは 元に戻す関数。もう移っている分は 元の方を捨てるだけ
+    function 手元で移す(id, 元, 先) {
+      var 動 = [];
+      Object.keys(月々).forEach(function (m) {
+        var y = 月々[m] && 月々[m].予定; if (!y || !y[元] || !y[先]) return;
+        Object.keys(y[元]).forEach(function (k) {
+          y[元][k] = (y[元][k] || []).filter(function (z) {
+            if (String(z.id || '') !== id) return true;
+            var 列 = y[先][k] = y[先][k] || [], 有 = 列.some(function (w) { return w.id === z.id && w.始ms === z.始ms; }); if (!有) 列.push(z);
+            動.push([y, k, z, 有]); return false;
+          });
+        });
+      });
+      return function () { 動.forEach(function (a) { var y = a[0], k = a[1]; if (!a[3]) y[先][k] = (y[先][k] || []).filter(function (w) { return w !== a[2]; }); (y[元][k] = y[元][k] || []).push(a[2]); }); };
+    }
+    function 予定を移す(x, 先) { // 画面はすぐ変える。だめなら元に戻して わけを返す（'' = 移った）
+      var 元 = x.暦, 元色 = x.色, 戻す = 手元で移す(x.id, 元, 先), 人も = !!((先の(元) || {}).人 || (先の(先) || {}).人);
+      x.暦 = 先; x.色 = 色(暦の(先).色); 描く(0); 事情[x.id] = null;
+      var p = 移し中 = 道具.口.呼ぶ(道.予定を移す, { 暦: 元, id: x.id, 先: 先, 全部: !!x.くり, 人も: 人も }, { ms: 45000 }).then(function (r) {
+        if (!r || r.無 || !r.済) throw r && r.道がない ? { わけ: '宿の受け口がまだ古いよ' } : r || {};
+        return '';
+      }).catch(function (e) { 戻す(); x.暦 = 元; x.色 = 元色; 描く(0); return わけを(e) || '分からない'; });
+      p.then(function (わけ) {
+        if (移し中 === p) 移し中 = null;
+        if (x.くり) Object.keys(月々).forEach(function (m) { 新しい[m] = 0; });
+        return 読み直す([x.日]).then(function () { if (!わけ) { 手元で移す(x.id, 元, 先); 控えを書く(); 描く(0); } }); // 読み直しが 移す前の中身で届くことがあるので、もう1回そろえる
+      }).catch(function () { });
+      return p;
+    }
+    function ジャンルの段(段, x) {
+      var 前の = '', 字 = '', 聞く = null, 済みの = false; // 前の = 元に戻す先・字 = 下の1行・聞く = 確かめている先
+      function 名(id) { return 暦の(id).名 || 'カレンダー'; }
+      function 並び() { return 暦.filter(function (c) { return c.id === x.暦 || 先の(c.id); }); }
+      function 描() {
+        段.textContent = ''; var 事 = 事情[x.id], 並 = 並び(), 出す = 先の(x.暦) && 並.length > 1 && !(事 && !事.移せる);
+        if (!出す) {
+          var 行 = 要('div', 'sd-暦の全文の行', 段), 丸 = 要('span', 'sd-暦の切りの丸', 行); 丸.style.setProperty('--色', 色(暦の(x.暦).色)); 行.appendChild(document.createTextNode(' ' + 名(x.暦)));
+          if (事 && 事.わけ) 要('div', 'sd-暦の薄い', 段, 'ジャンルは変えられないよ（' + 事.わけ + '）'); return;
+        }
+        要('div', 'sd-暦の欄の名', 段, '🏷 ジャンル（押すと変わる）');
+        var 帯 = ジャンルの札(段, 並, x.暦, function (c) { if (移し中 || c.id === x.暦) { 聞く = null; 描(); return; } if (わけたち(c.id).length) { 聞く = c.id; 描(); } else 移す(c.id); });
+        if (移し中) 帯.setAttribute('aria-busy', 'true');
+        if (聞く) {
+          わけたち(聞く).forEach(function (s) { 要('div', 'sd-暦の薄い', 段, s); });
+          var 聞帯 = 部.帯(段); 部.ボタン(聞帯, { 字: '「' + 名(聞く) + '」に移す', 絵: '✓', 形: '小', 押す: function () { 移す(聞く); } }); 部.ボタン(聞帯, { 字: 'やめる', 形: '小', 押す: function () { 聞く = null; 描(); } });
+        } else if (字) {
+          var 下 = 部.帯(段); 要('span', 'sd-暦の薄い', 下, 字);
+          if (前の && !移し中) 部.ボタン(下, { 字: '元に戻す', 絵: '↩', 形: '小', 押す: function () { 移す(前の, true); } });
+        }
+      }
+      function わけたち(先) { // 押す前に確かめる事（無ければ すぐ移す）
+        var 事 = 事情[x.id] || {}, 出 = [];
+        if (x.くり || 事.くり) 出.push('🔁 繰り返しの予定だから、前の分もこれからの分も 全部まとめて移るよ');
+        if ((先の(先) || {}).人) 出.push('👤「' + 名(先) + '」は ほかの人のカレンダー。移すと、その人の予定表にも出るよ');
+        if ((先の(x.暦) || {}).人) 出.push('👤「' + 名(x.暦) + '」は ほかの人のカレンダー。移すと、その人の予定表から消えるよ');
+        if (事.客) 出.push('✉️ 招いた人が ' + 事.客 + '人いるよ。お知らせのメールは送らないよ');
+        return 出;
+      }
+      function 移す(先, 戻しで) {
+        var 元 = x.暦; if ((事情[x.id] || {}).くり) x.くり = true;
+        聞く = null; 前の = ''; 字 = '「' + 名(先) + '」に変えているよ…'; var p = 予定を移す(x, 先); 描();
+        p.then(function (わけ) {
+          var 隠 = 隠す.indexOf(先) >= 0 ? '（今は隠しているから、カレンダーには出ないよ）' : '';
+          字 = わけ ? '変えられなかったよ（' + わけ + '）。元のままだよ' : 戻しで ? '「' + 名(先) + '」に戻したよ' + 隠 : '「' + 名(先) + '」に変えたよ' + 隠; 前の = わけ || 戻しで ? '' : 元;
+          if (!段.isConnected || わけ) 道具.知らせ.出す((x.題 || '').slice(0, 16) + ': ' + 字);
+          if (段.isConnected) setTimeout(描, 0);
+        });
+      }
+      描();
+      if (/@group\.v\.calendar\.google\.com$/.test(x.暦) || !x.id || 事情[x.id] || 移し中 || Date.now() - 道なし < 600000) return;
+      道具.口.呼ぶ(道.予定の移し先, { 暦: x.暦, id: x.id, 始ms: x.始ms }, { ms: 30000 }).then(function (r) {
+        if (r && r.道がない) { 道なし = Date.now(); return; }
+        if (!r || r.無 || !Array.isArray(r.先)) throw r || {};
+        移し先 = r.先.map(function (c) { return { id: String(c && c.id || ''), 人: !!(c && c.人) }; }); し.書く(移し先の鍵, 移し先); 事情[x.id] = r.予定 || null;
+        if (!移し中 && !字 && !聞く) 描(); // 押したあとに届いた分で、押した結果の字を消さない
+      }).catch(function (e) { if (!移し先 && 段.isConnected) 要('div', 'sd-暦の薄い', 段, 'ジャンルを変える用意が まだできていないよ（' + わけを(e) + '）'); }); // 一覧を覚えていれば そのまま（押した時に わけが出る）
+    }
     function 予定の紙(x, 日, 始分) {
       紙.textContent = ''; 紙.hidden = false; 選び.hidden = true;
       var 新 = !x, 書けない = !新 && (/@group\.v\.calendar\.google\.com$/.test(x.暦) || !x.id);
@@ -808,7 +899,7 @@
         要('div', 'sd-暦の全文の題', 全, x.題 || '（題なし）');
         var dd = 日に(x.日); 要('div', 'sd-暦の全文の行', 全, '🕒 ' + (dd.getMonth() + 1) + '/' + dd.getDate() + '（' + 曜[dd.getDay()] + '）' + (x.終日 ? ' 終日' : ' ' + x.時 + (x.終 ? '〜' + x.終 : '')));
         if (x.場) 要('div', 'sd-暦の全文の行', 全, '📍 ' + x.場);
-        if (暦の名) { var 暦行 = 要('div', 'sd-暦の全文の行', 全); var 丸 = 要('span', 'sd-暦の切りの丸', 暦行); 丸.style.setProperty('--色', 暦の色); 暦行.appendChild(document.createTextNode(' ' + 暦の名)); }
+        if (暦の名) ジャンルの段(要('div', '', 全), x);
       }
       var 題 = 欄(紙, '題', 'text', 新 ? '' : x.題, '例: 打ち合わせ');
       var 終日行 = 要('label', 'sd-暦の終日の印', 紙); var 終日箱 = 要('input', '', 終日行); 終日箱.type = 'checkbox'; 終日箱.checked = !!終日だった; 要('span', '', 終日行, '終日');
@@ -829,14 +920,7 @@
       if (新) 繰の値 = 行(行々, '🔁 繰り返し', 'なし', function () { 繰り返しを選ぶ(); });
       else if (x.くり) 要('div', 'sd-暦の薄い', 紙, '🔁 繰り返しの予定だよ。直す・消すは、この日の分か、これからの全部かを選べるよ');
       var 書 = 書ける暦(), 先 = 新 ? 入れ先() : x.暦;
-      if (新 && 書.length > 1) {
-        var 先帯 = 要('div', 'sd-暦の先', 紙);
-        書.forEach(function (c) {
-          var b = 要('button', 'sd-暦の先ボ', 先帯, c.名 || 'カレンダー'); b.type = 'button'; b.style.setProperty('--色', 色(c.色));
-          b.setAttribute('aria-pressed', c.id === 先 ? 'true' : 'false');
-          b.onclick = function () { 先 = c.id; し.書く('予定の入れ先', c.id); [].forEach.call(先帯.children, function (z) { z.setAttribute('aria-pressed', z === b ? 'true' : 'false'); }); };
-        });
-      }
+      if (新 && 書.length > 1) ジャンルの札(紙, 書, 先, function (c, 塗る) { 先 = c.id; し.書く('予定の入れ先', c.id); 塗る(c.id); });
       if (書けない) { 要('div', 'sd-暦の薄い', 紙, 'このカレンダー（祝日など）は見るだけだよ'); [題, 日欄, 始め, 終わり, 場].forEach(function (i) { i.readOnly = true; }); 終日箱.disabled = true; 行々.hidden = true; }
       var 選ぶ面 = 要('div', 'sd-暦の紙の中', 紙); 選ぶ面.hidden = true;
       var 帯 = 部.帯(紙); 帯.classList.add('sd-暦の紙の下');
@@ -947,7 +1031,8 @@
           if (v.題 !== x.題) { d.題 = v.題; 変 = true; }
           if (v.場所 !== x.場) { d.場所 = v.場所; 変 = true; }
           if (v.日 !== x.日 || v.始め !== (x.終日 ? '' : x.時) || v.終わり !== (x.終日 ? '' : x.終)) { d.時を直す = true; d.日 = v.日; d.始め = v.始め; d.終わり = v.始め ? v.終わり : ''; 変 = true; }
-          紙を閉じる();
+          紙を閉じる(); 移し終えたら(function () { // ジャンルを変えている間に押したら、終わってから（入っているカレンダーが変わるため）
+          d.暦 = x.暦;
           if (複数.length) 入れる(v, 複数, x.暦); // 複数日: ほかの日にも同じ予定を入れる
           if (!変) return;
           var q = 鍵(x), y = {}; Object.keys(x).forEach(function (k) { y[k] = x[k]; });
@@ -959,10 +1044,12 @@
             道具.知らせ.出す('直したよ: ' + y.題.slice(0, 20));
             return 読み直す([x.日, y.日]);
           }).catch(function (e) { 道具.知らせ.出す('直せなかったよ（' + わけを(e) + '）'); }).then(function () { delete 仮[q]; 描く(0); });
+          });
         } });
-        function 消す(全部) {
+        function 消す(全部) { 紙を閉じる(); 移し終えたら(function () { 消しに行く(全部); }); }
+        function 消しに行く(全部) {
           var q = 鍵(x), y = {}; Object.keys(x).forEach(function (k) { y[k] = x[k]; }); y.消す = true;
-          仮[q] = y; 紙を閉じる(); 描く(0);
+          仮[q] = y; 描く(0);
           var d = { 暦: x.暦, id: x.id, 始ms: x.始ms }; if (全部) d.これから全部 = true;
           道具.口.呼ぶ(道.予定を消す, d, { ms: 30000 }).then(function (r) {
             if (!r || r.無 || !r.済) throw r || {};

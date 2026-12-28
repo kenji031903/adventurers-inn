@@ -22,6 +22,8 @@
     予定を入れる: function (d) { 足(d.暦 || '家', d.日, d.題, d.始め, d.終わり, d.場所); return { 済: true, id: 'y' + 番 }; },
     予定を繰り返す: function (d) { 足(d.暦 || '家', d.日, d.題, d.始め, d.終わり, d.場所); return { 済: true }; },
     予定を直す: function (d) { 予.forEach(function (y) { if (y.x.id !== d.id) return; if (d.題) y.x.題 = d.題; if ('場所' in d) y.x.場 = d.場所; if (d.時を直す) { y.日 = d.日; y.x.時 = d.始め; y.x.終 = d.終わり; y.x.終日 = !d.始め; } }); return { 済: true }; },
+    予定の移し先: function () { return { 済: true, 先: [{ id: '家', 人: false }, { id: '習', 人: false }, { id: '祝', 人: false }], 予定: { 移せる: true, わけ: '', くり: false, 客: 0 } }; },
+    予定を移す: function (d) { 予.forEach(function (y) { if (y.x.id === d.id) y.暦 = d.先; }); return { 済: true, 暦: d.先, id: d.id }; },
     予定を消す: function (d) { 予 = 予.filter(function (y) { return y.x.id !== d.id; }); return { 済: true }; },
     やることの一覧: function () { return { 済: true, やること: や.slice() }; },
     やることを足す: function (d) { var id = 't' + (++番); や.push({ id: id, 題: d.題, リスト: 'l', 期日: d.期日 || '' }); return { 済: true, id: id }; },

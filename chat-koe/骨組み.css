@@ -1433,6 +1433,8 @@ button{-webkit-user-select:none;user-select:none}
 .sd-暦の丸[aria-pressed=false]{opacity:.45}.sd-暦の丸[aria-pressed=false]::before{background:transparent;border:2px solid var(--色)}
 .sd-暦の先ボ[aria-pressed=true]{font-weight:700;border-width:2px}
 .sd-暦の先{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sd-暦の先[aria-busy=true]{opacity:.6}
+@media (pointer:coarse){.sd-暦の紙 .部-帯 .部-ボ{min-height:40px}.sd-暦の先ボ{min-height:40px;padding:0 12px;border-radius:20px;font-size:13px}}
 /* 予定の紙 */
 .sd-暦の紙{position:absolute;left:4px;right:4px;top:42px;z-index:14;box-sizing:border-box;max-height:min(80vh,640px);overflow-y:auto;padding:10px 14px 0;border-radius:16px}
 .sd-暦の紙[hidden]{display:none}

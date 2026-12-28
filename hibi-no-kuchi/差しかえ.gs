@@ -333,6 +333,63 @@ function hibiYarukotoNaosu_(d) {
   } catch (e) { return { 無: true, わけ: String(e && e.message || e).slice(0, 80) }; }
 }
 
+/** 暦（予定のジャンル＝どのカレンダーか を、あとから変える・12-28）。Google の「移す」（Events.move）を使うので、写して消すのとちがい、メモ・お知らせ・招いた人・繰り返しがそのまま残る。招いた人へ知らせは送らない
+ *  移し先 { 暦?, id?, 始ms? } → { 済, 先: [{ id, 人 }], 予定?: { 移せる, わけ, くり, 客 } }（読むだけ。先 = 書きこめるカレンダー。人 = ほかの人のカレンダー）
+ *  移す { 暦, id, 先, 全部?, 人も? } → { 済, 暦, id }。くり返しは Google の決まりで全部まとめて移る（全部: true が無ければ止まる）。ほかの人のカレンダーが からむ時は 人も: true が要る
+ *  同じ頼みが2回届いてもよい（もう移し先にあれば 済）。id は CalendarApp の getId と同じ物（iCalUID）で、移しても変わらない */
+function hibiKoyomi_(すること) { return すること === '移す' ? hibiKoyomiUtsusu_ : hibiKoyomiSaki_; }
+function hibiKoyomiWake_(e) {
+  var s = String(e && e.message || e).replace(/\s+/g, ' ');
+  if (/accessNotConfigured|has not been used|SERVICE_DISABLED|Calendar is not defined/i.test(s)) return '宿の口で、カレンダーを移す道がまだ開いていない';
+  if (/cannotChangeOrganizer|organizer/i.test(s)) return 'ほかの人が作った予定なので、移せない';
+  if (/already exists|duplicate/i.test(s)) return '移し先に、もう同じ予定がある';
+  return s.slice(0, 80);
+}
+function hibiKoyomiList_() { // 書きこめるカレンダーだけ
+  return ((Calendar.CalendarList.list({ maxResults: 250, minAccessRole: 'writer' }) || {}).items || []).filter(function (c) { return c && c.id && !c.deleted; }).map(function (c) {
+    return { id: String(c.id), 人: c.accessRole !== 'owner' || (!c.primary && !/@group\.calendar\.google\.com$/.test(c.id)) }; // 名前が人のアドレスのままのカレンダー（自分の主な物のほか）は、預かっているだけの ほかの人の物
+  });
+}
+function hibiKoyomiEvent_(暦, uid) { // 元の予定（くり返しなら その元）。無ければ null
+  var 並 = ((Calendar.Events.list(暦, { iCalUID: uid, maxResults: 50 }) || {}).items || []).filter(function (x) { return x && x.status !== 'cancelled'; });
+  var 元 = 並.filter(function (x) { return !x.recurringEventId; });
+  if (元.length > 1) throw new Error('同じ予定が2つある');
+  if (元.length) return 元[0];
+  return 並.length ? Calendar.Events.get(暦, 並[0].recurringEventId) : null;
+}
+function hibiKoyomiDame_(暦, 予) { // 移せないわけ（移せるなら ''）
+  if (予.eventType && 予.eventType !== 'default') return 'Google が自動で作った予定（誕生日・メールからの予定など）なので、移せない';
+  var 主 = 予.organizer; if (主 && !主.self && String(主.email || '') !== 暦) return 'ほかの人が作った予定なので、移せない';
+  return 予.locked ? '動かせないように留めてある予定' : '';
+}
+function hibiKoyomiSaki_(d) {
+  try {
+    d = d && typeof d === 'object' ? d : {}; var 先 = hibiKoyomiList_(), 出 = { 済: true, 先: 先 }, 暦 = String(d.暦 || ''), id = String(d.id || '');
+    if (!暦 || !id || 暦.length > 300 || id.length > 300) return 出;
+    if (!先.some(function (c) { return c.id === 暦; })) { 出.予定 = { 移せる: false, わけ: 'このカレンダーは見るだけなので、移せない', くり: false, 客: 0 }; return 出; }
+    var 予 = hibiKoyomiEvent_(暦, id), わけ = 予 ? hibiKoyomiDame_(暦, 予) : '予定が見つからない';
+    出.予定 = { 移せる: !わけ, わけ: わけ, くり: !!(予 && 予.recurrence), 客: 予 ? (予.attendees || []).filter(function (a) { return a && !a.self && !a.resource; }).length : 0 };
+    return 出;
+  } catch (e) { return { 無: true, わけ: hibiKoyomiWake_(e) }; }
+}
+function hibiKoyomiUtsusu_(d) {
+  try {
+    d = d && typeof d === 'object' ? d : {}; var 暦 = String(d.暦 || ''), id = String(d.id || ''), 先 = String(d.先 || '');
+    if (!暦 || !id || !先 || 暦.length > 300 || id.length > 300 || 先.length > 300) return { 無: true, わけ: 'どの予定を どこへ移すかが分からない' };
+    if (暦 === 先) return { 無: true, わけ: 'もうそのカレンダーに入っている' };
+    var 並 = hibiKoyomiList_(), 探 = function (k) { return 並.filter(function (c) { return c.id === k; })[0]; }, a = 探(暦), b = 探(先);
+    if (!a || !b) return { 無: true, わけ: '書きこめないカレンダーなので、移せない' };
+    if ((a.人 || b.人) && d.人も !== true) return { 無: true, 人: true, わけ: 'ほかの人のカレンダーも変わるので、確かめてから' };
+    var 予 = hibiKoyomiEvent_(暦, id);
+    if (!予) return hibiKoyomiEvent_(先, id) ? { 済: true, 暦: 先, id: id, 変わらず: true } : { 無: true, わけ: '予定が見つからない（🔄 で読み直してね）' };
+    var だめ = hibiKoyomiDame_(暦, 予); if (だめ) return { 無: true, わけ: だめ };
+    if (予.recurrence && d.全部 !== true) return { 無: true, くり: true, わけ: '繰り返しの予定は 全部まとめて移るので、確かめてから' };
+    var r = Calendar.Events.move(暦, 予.id, 先, { sendUpdates: 'none' }), 後 = Calendar.Events.get(先, r.id); // 移ったかを 移し先で見てから 済 と言う
+    if (!後 || 後.status === 'cancelled') return { 無: true, わけ: '移したあとに、移し先で見つからなかった' };
+    return { 済: true, 暦: 先, id: String(後.iCalUID || id) };
+  } catch (e) { return { 無: true, わけ: hibiKoyomiWake_(e) }; }
+}
+
 /** 書庫の小絵 { 根, 道々: ['棚/…/名.webp|版', …（24まで）], 大きさ } → { 絵: { 同じ字: 'data:image/…;base64,…' } }（12-26 けんじ「サムネイルが一部しか表示されない」「初回の読み込みも早くしたい」）
  *  読むだけ。資料室と作品箱の絵だけ。前は 書庫の一覧の小さな枠にも 元の大きな絵（1枚300KBほど）を 1枚ずつ 宿に聞いていた（遅く、見えない所の絵が先に読まれて 見えている枠が空のまま）。
  *  ここは ドライブが作る小さな絵（thumbnailLink）を、棚ごとに1回の一覧と まとめての読み（fetchAll）で返す。| の後ろ（版）は 門の写しの鍵を分けるためだけで、読まない。

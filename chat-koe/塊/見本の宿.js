@@ -122,6 +122,8 @@
     月の予定: function (d) { return 見本の月(d.月); },
     予定を入れる: function (d) { 見本の予定.push({ 暦: d.暦 || '見本', 日: d.日, x: { 題: d.題, 時: d.始め || '', 終: d.終わり || '', 終日: !d.始め, 場: d.場所 || '', id: 'm' + (++番), 始ms: Date.now() } }); return { 済: true }; },
     予定を直す: function (d) { 見本の予定.forEach(function (y) { if (y.x.id === d.id) { if (d.題) y.x.題 = d.題; if ('場所' in d) y.x.場 = d.場所; if (d.時を直す) { y.日 = d.日; y.x.時 = d.始め; y.x.終 = d.終わり; y.x.終日 = !d.始め; } } }); return { 済: true }; },
+    予定の移し先: function () { return { 済: true, 先: [{ id: '見本', 人: false }, { id: '見本2', 人: false }], 予定: { 移せる: true, わけ: '', くり: false, 客: 0 } }; },
+    予定を移す: function (d) { 見本の予定.forEach(function (y) { if (y.x.id === d.id) y.暦 = d.先; }); return { 済: true, 暦: d.先, id: d.id }; },
     予定を消す: function (d) { 見本の予定 = 見本の予定.filter(function (y) { return y.x.id !== d.id; }); return { 済: true }; },
     ボードを書く: function (d) { 見本の板 = String(d.文 || ''); return { 更新の印: '見本' + (++番), 更新: 時(0) }; },
     ボードの印: function () { return { 有: true, 更新の印: '見本' + 番 }; },
