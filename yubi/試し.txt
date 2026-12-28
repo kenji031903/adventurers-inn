@@ -1,0 +1,28 @@
+画面 1080 x 2400 細かさ Physical density: 420
+指の口 /dev/input/event2 32767 32767
+== 今 versionName=3.7
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+about:blank → 1
+初め 0 1164 391 478
+引いた 347 840 391 478
+押した 
+http://localhost:8788/chat-koe/ → true
+広げた 406 838 274 480 
+つまんだ 406 838 274 480 
+落ちた数 0
+== 前 versionName=3.6
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+about:blank → 1
+初め 7 1164 273 478
+引いた 365 874 273 478
+押した 
+http://localhost:8788/chat-koe/ → true
+広げた 181 260 641 1092 KOMADO_PINCH 4.0 (0.7-4.0)
+つまんだ 445 1161 112 191 KOMADO_PINCH 0.7 (0.7-4.0)
+落ちた数 0
