@@ -74,8 +74,8 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
     const p = await ctx.newPage(); p.setDefaultTimeout(6000); p.誤 = []; p.読 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 300))); p.on('request', q => p.読.push(decodeURIComponent(q.url()))); p.on('dialog', d => d.accept());
     await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(2800); return p;
   }
-  // 12-26 版15: いっしょに作る は 作業場の窓の中（外枠は 塊/編集の枠.js）。メニュー → 「何を作る？」の札 →（続きの紙があれば それを開く。無ければ 札を出したまま）
-  const 窓へ = async (p, 名) => { await p.evaluate(n => { [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes(n)).click(); }, 名 || 'いっしょに作る'); if (名) return; await p.waitForTimeout(150); await p.evaluate(() => { const k = Object.keys(localStorage).find(k => /いっしょに書く\/今の紙$/.test(k)); let id = ''; try { id = JSON.parse(localStorage.getItem(k)) || ''; } catch (e) { } const e = [...document.querySelectorAll('.部-選びの品')].find(e => id && e.getAttribute('data-続き') === id); if (e) e.click(); }); };
+  // 12-26 版15: いっしょに作る は 作業場の窓の中（外枠は 塊/編集の枠.js）。メニュー → 作業場の「いっしょに作る」の組 →（続きの紙があれば それを開く。無ければ 作る品のタイルのまま）
+  const 窓へ = async (p, 名) => { await p.evaluate(n => { [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes(n)).click(); }, 名 || 'いっしょに作る'); if (名) return; await p.waitForTimeout(500); await p.evaluate(() => { const k = Object.keys(localStorage).find(k => /いっしょに書く\/今の紙$/.test(k)); let id = ''; try { id = JSON.parse(localStorage.getItem(k)) || ''; } catch (e) { } const e = [...document.querySelectorAll('.sg-品[data-紙]')].find(e => id && e.getAttribute('data-紙') === id); if (e) e.click(); }); };
   const 窓 = '.土台-ページ[data-ページ="作業場"]', 見えるか = p => p.evaluate(() => { const e = document.querySelector('.ik'); return !!e && !!e.offsetParent; }), 前へ = p => p.locator(窓 + ' .wk-戻る').click();
   const 押 = (p, t, 中) => p.evaluate(([t, 中]) => { const e = [...document.querySelectorAll(中 + ' button,.部-選び button')].filter(e => e.offsetParent && !e.disabled && (e.textContent.includes(t) || e.title === t)).pop(); if (e) e.click(); return !!e; }, [t, 中 || 窓]);
   const 段 = p => p.evaluate(() => [...document.querySelectorAll('.ik-段')].map(e => e.textContent));
@@ -90,7 +90,7 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
   for (const [幅, 高] of [[390, 800], [1280, 800]].filter(x => !組 || 組 === String(x[0]))) {
     const 門 = 門を作る(), p = await 開く(門, 幅, 高), N = 幅 + ': ', 中 = sel => p.evaluate(s => (document.querySelector(s) || {}).innerText || '', sel);
     見る(N + '起動では中身を読まない・⚠ 配線 なし・まちがいなし', !p.読.some(x => /いっしょに書く_中|文書の直し/.test(x)) && !(await p.evaluate(() => /⚠ 配線/.test(document.body.innerText))) && !p.誤.length, [p.誤, await p.evaluate(() => 土台.様子().まちがい)]);
-    await 窓へ(p); await p.waitForTimeout(500); await 写す(p, 幅 + '_0_札'); 見る(N + 'メニューからは「何を作る？」の札', await p.evaluate(() => { const t = [...document.querySelectorAll('.部-選びの品')].map(e => e.textContent).join(); return ['白い紙に書く', '表を作る', 'スライドを作る', '下書きをお願いする', 'noteの記事を書く', '書庫の本を直す', 'れんしゅうの紙'].every(x => t.includes(x)); }));
+    await 窓へ(p); await p.waitForTimeout(500); await 写す(p, 幅 + '_0_札'); 見る(N + 'メニューからは 作業場の作る品のタイル', await p.evaluate(() => { const t = [...document.querySelectorAll('.sg-品[data-作る]')].map(e => e.textContent).join(); return ['白い紙に書く', '表を作る', 'スライドを作る', '下書きをお願いする', 'noteの記事を書く', '書庫の本を直す', 'れんしゅうの紙'].every(x => t.includes(x)); }));
     // 書庫の本から
     await 押(p, '書庫の本を直す'); await p.waitForTimeout(900); await p.evaluate(() => [...document.querySelectorAll('.sk .部-札')].find(e => /資料室/.test(e.textContent)).click()); await p.waitForTimeout(900);
     await p.locator('.sk .部-行', { hasText: '試しの本' }).click(); await p.waitForTimeout(900); 見る(N + '書庫の本は今までどおり読める（見出し・箇条）', await p.evaluate(() => /会のお知らせ/.test(document.querySelector('.sk h4').textContent) && document.querySelectorAll('.sk li').length === 2)); await 写す(p, 幅 + '_1_書庫');
