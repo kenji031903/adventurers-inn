@@ -1,7 +1,7 @@
 name: 小窓の次の版の試し
-on: { push: { branches: [ukabu-tameshi] }, workflow_dispatch: {} }
+on: { push: { branches: [ukabu-tameshi2] }, workflow_dispatch: {} }
 permissions: { contents: write }
-concurrency: { group: ukabu, cancel-in-progress: true }
+concurrency: { group: ukabu2, cancel-in-progress: true }
 jobs:
   kumu:
     runs-on: ubuntu-latest
@@ -23,20 +23,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: out }
       - run: |
-          cd out && mv komado2-release-unsigned.apk komado2-release-unsigned.bin && rm -f *.apk && git init -q -b ukabu-kekka-kumu . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
-          echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > 元.txt; git add -A && git commit -qm 組み立て && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ukabu-kekka-kumu
+          cd out && mv komado2-release-unsigned.apk komado2-release-unsigned.bin && rm -f *.apk && git init -q -b ukabu-kekka-kumu2 . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > 元.txt; git add -A && git commit -qm 組み立て && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ukabu-kekka-kumu2
   sumaho:
     needs: kumu
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { n: uwagaki, api: 31 }
-          - { n: uwagaki, api: 34 }
-          - { n: uwagaki, api: 35 }
-          - { n: okiagari, api: 34 }
-          - { n: okiagari, api: 35 }
-          - { n: karu, api: 34 }
           - { n: mascot3, api: 34 }
     runs-on: ubuntu-latest
     timeout-minutes: 50
