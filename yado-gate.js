@@ -634,7 +634,8 @@ export class YadoKura extends DurableObject {
         if (d.ひなた === true) this.ひなたの時 = 今;
         const 頼 = d.ひなた === true ? [...(this.ひなたの並び || new Map())].filter(([, x]) => !x.渡).slice(0, 2).map(([id, x]) => { x.渡 = true; return { id, 文: x.文 }; }) : [];
         const 枠 = d.ひなたの枠; d.ひなたの枠 = null; if (枠 && +枠.時刻ms > 0) { d.枠受けた = +枠.時刻ms; this.tomo_oku('ひなたの枠', JSON.stringify(枠の形(枠)), +枠.時刻ms); this.種('手紙'); } // 12-28 外の係の枠の残り（測った時だけ付いてくる）。本館の口は知らない欄を落とすので、ここから入口をまたぐ値へ直に置く
-        return { ...(頼.length ? { ひなた: 頼 } : {}), ...(描.length ? { 描く: 描 } : {}), ...(d.枠受けた ? { 枠受けた: d.枠受けた } : {}), 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }).filter(x => d.絵 || !(x.荷札 && Array.isArray(x.荷札.絵) && x.荷札.絵.length)), 時: 今 }; // 絵を読めない見張りには 絵つきの手紙を渡さない（画面が90秒で下げて 前の道で出し直す）
+        const 大 = d.Maxの枠; d.Maxの枠 = null; if (大 && +大.時刻ms > 0) { d.Max受けた = +大.時刻ms; this.tomo_oku('Maxの枠', JSON.stringify(枠の形(大)), +大.時刻ms); this.種('手紙'); } // 12-28 Max の5時間と週も同じ形・同じ道で
+        return { ...(頼.length ? { ひなた: 頼 } : {}), ...(描.length ? { 描く: 描 } : {}), ...(d.枠受けた ? { 枠受けた: d.枠受けた } : {}), ...(d.Max受けた ? { Max受けた: d.Max受けた } : {}), 手紙: this.sql.exec("SELECT id, body, t FROM tegami WHERE jo = 'まだ' ORDER BY t ASC LIMIT 10").toArray().map(r => { let b = null; try { b = JSON.parse(r.body); } catch (e) { } return { id: r.id, 荷札: b, 出した時: r.t }; }).filter(x => d.絵 || !(x.荷札 && Array.isArray(x.荷札.絵) && x.荷札.絵.length)), 時: 今 }; // 絵を読めない見張りには 絵つきの手紙を渡さない（画面が90秒で下げて 前の道で出し直す）
       }
       if (d.受けた) { if (!形(d.受けた)) return { 受けた: false }; const c = this.sql.exec("UPDATE tegami SET jo = '受けた' WHERE id = ? AND jo = 'まだ'", d.受けた); this.手紙が動いた(); return { 受けた: !!c.rowsWritten }; }
       if (d.返事) {

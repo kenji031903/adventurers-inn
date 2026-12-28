@@ -210,11 +210,11 @@ html[data-軽く][data-壁="黒"] .土台-ページ[data-窓="枠"]{background-i
 .広-根[data-上映] .幕-面{box-shadow:0 0 0 6px #17140f,0 0 0 8px #8d8068,0 0 28px 10px rgba(150,195,255,.42)}
 .幕-閉{border-radius:11px;background:#e9dcc4;color:#3a2410;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .幕-外{border-radius:16px;background:rgba(255,248,232,.92);color:#5a1d12;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.4)}
-.ch-量{background:#f3e6c6;color:var(--木枠)}
-.ch-量の1つ>b{background:#c8ab6c55}
-.ch-量の1つ>b>i{background:#8a6a2e}
-.ch-量の1つ[data-警告]{color:#a8321e}
-.ch-量の1つ[data-警告]>b>i{background:#c0402a}
+.ch-量{background:#f3e6c6;color:#4f3516}
+.ch-量の行>b{background:#c8ab6c55}
+.ch-量の行>b>i{background:#8a6a2e}
+.ch-量の行[data-警告]{color:#a8321e}
+.ch-量の行[data-警告]>b>i{background:#c0402a}
 .部-見る{background:rgba(8,5,2,.94)}
 .部-見る-閉,.部-見る-帯 button{background:rgba(40,28,14,.85);color:#f6ecd2;border:1.5px solid #c8ab6c99;font-size:16px}
 .部-見る-字{color:#f6ecd2}
