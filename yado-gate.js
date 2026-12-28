@@ -34,7 +34,7 @@ import { 公開の口, 公開の帳, 置き場の鍵 } from './yado-koukai.js'; 
 import { めくる図の口, めくる図の帳, 棚を見る } from './yado-mekuru.js'; // 12-27 めくって読む図の頁の棚（/_mekuru）。中身は yado-mekuru.js だけが知っている
 import { 保存の口, 保存の帳, 保存の道か, 置く間 } from './yado-hozon.js'; // 12-23 絵と動画を端末に保存（今の小窓のための、2時間だけの預かり所。/_hozon）。中身は yado-hozon.js だけが知っている
 import { お土産の口, お土産の数 } from './yado-omiyage.js'; // 12-25 出かけた子のお土産（/_omiyage）
-import { 集めの時計, 集める時か } from './yado-atsume.js'; // 12-25 集め役: 定期の番の下調べ（案件・ニュース）を外の係に。中身は yado-atsume.js だけが知っている
+import { 集めの時計, 知らせを足す, 集める時か } from './yado-atsume.js'; // 12-25 集め役: 定期の番の下調べ（案件・ニュース）を外の係に。中身は yado-atsume.js だけが知っている
 import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示板の外の話（1日1回）。中身は yado-yosoita.js だけが知っている
 import { 頼みの回, 頼みの時計, 箱を見る } from './yado-tanomi.js'; // 12-27 外の係への頼みの箱（1分ごとの時計）。中身は yado-tanomi.js だけが知っている
 import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い話を消す } from './yado-hikae.js'; // 12-24 チャットの古い話を 消す前に 月ごとにドライブへ。中身は yado-hikae.js だけが知っている
@@ -527,6 +527,7 @@ export class YadoKura extends DurableObject {
   async hasshin_kuchi(d) { if (d && d.その場) return その場の口(d, this.env, this.hasshin_naka()); return 発信の口(d, this.env, this.hasshin_naka(), async () => []); }
   async hasshin_tokei() { const env = this.env; return 発信の時計(env, this.hasshin_naka(), から => 倉(env).hanashi_yomu(から), Date.now(), (名, 物) => 上げ口に置く(env, 名, 物)); }
   // 12-25 '集めの倉' だけで使う。頁を読んで分けるのは重いので 倉の中で（門の1回は計算が10ミリ秒まで）
+  async atsume_shirase() { return (await this.ctx.storage.get('集め') || {}).知らせ || []; }
   async atsume_tokei() { const env = this.env; return 集めの時計(env, { 読む: async () => await this.ctx.storage.get('集め') || {}, 書く: async v => { await this.ctx.storage.put('集め', v); } }, (名, 物) => 上げ口に置く(env, 名, 物), null, (id, 文, ms) => 倉(env).hinata_tanomu(id, 文, ms)); }
   // 12-27 '頼みの倉' だけで使う。外の係への頼みを1回に3つまで。待つ間が長いので 倉の中で（同じ時に2回は動かさない）
   async tanomi_tokei(先) { if (this.頼み中) return { 残り: true }; this.頼み中 = true; const env = this.env, 棚 = this.ctx.storage; try { return await 箱を見る(env, { 読む: k => 棚.get(k), 書く: (k, v) => 棚.put(k, v), 消す: k => 棚.delete(k), 置き場の鍵: () => 置き場の鍵(env, 倉を取る(env, '公開の倉')) }, (名, 物) => 上げ口に置く(env, 名, 物), 先, null, (id, 文, ms) => 倉(env).hinata_tanomu(id, 文, ms)); } finally { this.頼み中 = false; } }
@@ -760,7 +761,16 @@ function 手本の具(env, 中) {
     置く: (名, 物) => 上げ口に置く(env, 名, 物), 米の値: () => 外の値を聞く(env, 足した番号()), 為替: () => 株の口({ 為替: true }, env, 中), 開示: (番号々, 今) => 開示を取る(番号々, 今)
   };
 }
+// 12-28 お知らせの口の答えにだけ、門が持っている知らせ（集めの倉の 枠の札）を足す。倉に聞くのは 5分に1回まで
+let 門の知らせ = { t: 0, 列: [] };
 async function 宿を呼ぶ(env, 口, 塊, する, データ文, AI) {
+  const h = await 宿へ聞く(env, 口, 塊, する, データ文, AI); if (塊 !== '根幹' || する !== '引き出しの知らせ' || !h || h.番号 !== 200 || !env.KURA) return h;
+  try {
+    if (Date.now() - 門の知らせ.t > 3e5) { 門の知らせ.t = Date.now(); 門の知らせ.列 = await 倉を取る(env, '集めの倉').atsume_shirase(); } if (!門の知らせ.列.length) return h;
+    const j = 知らせを足す(JSON.parse(new TextDecoder().decode(h.中)), (JSON.parse(データ文 || '{}') || {}).から, 門の知らせ.列, Date.now()); return j ? Object.assign({}, h, { 中: new TextEncoder().encode(JSON.stringify(j)).buffer }) : h;
+  } catch (e) { return h; }
+}
+async function 宿へ聞く(env, 口, 塊, する, データ文, AI) {
   const 鍵 = JSON.stringify(String(env.YADO_KEY).trim()), d = 空か(データ文) ? (データ文 && データ文.trim() === '{}' ? '{}' : 'null') : データ文;
   const 体 = AI ? '{"鍵":' + 鍵 + ',"塊":"根幹","すること":"AIに話す","データ":{"塊":' + JSON.stringify(塊) + ',"すること":' + JSON.stringify(する) + ',"データ":' + d + '},"id":null}'
                : '{"鍵":' + 鍵 + ',"塊":' + JSON.stringify(塊) + ',"すること":' + JSON.stringify(する) + ',"データ":' + d + ',"id":null}';

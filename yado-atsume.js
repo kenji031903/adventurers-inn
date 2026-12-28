@@ -83,11 +83,11 @@ const 探し物 = '探している仕事: 1個作って納品したら終わり�
 async function 係に頼む(env, 数, 頭, 文, 温, 道) { // 道 = 'パソコン'・'無料の口' なら その道だけ（くらべる時）
   if (数.パ && !数.パを休む && 道 !== '無料の口') {
     数.係++; const r = await パソコンに聞く(数.パ, 'hinataatsume' + Date.now().toString(36) + 数.係, 頭 + '\n\n' + 文, 3 * 分); if (r.値) { 数.道々.push({ 道: 'パソコン', 型: r.型 }); return r.値; }
-    数.わけ = r.わけ; if (道) throw new Error('パソコン: ' + r.わけ); 数.パを休む = true; if (r.枠 && r.枠.知らせる) 数.枠の知らせ = '（朝の下調べは 無料の道で済ませた）' + 枠の言葉(r.枠, 0, Date.now());
+    数.わけ = r.わけ; if (道) throw new Error('パソコン: ' + r.わけ); 数.パを休む = true; if (r.枠 && r.枠.知らせる) 数.枠 = r.枠;
   }
   for (let i = 0; ; i++) { let 型 = ''; 数.係++; try { const j = await ジェミニ(env, 頭, 文, 温, { 型に: t => { 型 = t; } }); 数.道々.push({ 道: '無料の口', 型 }); return j; } catch (e) { if (i >= 2 || /40[013]|鍵がない/.test(e.message)) throw e; await new Promise(f => setTimeout(f, env.待たない ? 0 : 25000)); } } // 混んでいると断られることがある（503）。25秒あけて あと2回まで
 }
-const 調べた = 数 => { const L = [...new Set(数.道々.map(x => x.道))]; return { 道: L.length > 1 ? '半分ずつ' : L[0] || 'なし', モデル: [...new Set(数.道々.map(x => x.型))].join('・'), ...(数.わけ ? { パソコンを使わなかったわけ: 数.わけ } : {}), ...(数.枠の知らせ ? { 枠の知らせ: 数.枠の知らせ } : {}) }; };
+const 調べた = 数 => { const L = [...new Set(数.道々.map(x => x.道))]; return { 道: L.length > 1 ? '半分ずつ' : L[0] || 'なし', モデル: [...new Set(数.道々.map(x => x.型))].join('・'), ...(数.わけ ? { パソコンを使わなかったわけ: 数.わけ } : {}) }; };
 async function 案件を集める(env, 読, 数, 見本) {
   const 様子 = [], 候 = { 納品: [], 時給: [] }, 表 = [];
   const 一覧々 = await Promise.all(場所々.map(async 所 => { const 断 = await 読.決まり(new URL(所.頁[0]).origin).then(k => k.断, () => null), 物 = []; for (const u of 所.頁) { const v = { 所: 所.名 + '・' + 所.型, 頁: u.replace(/^https:\/\/[^/]+/, '').slice(0, 60) }; try { const h = await 読.読む(u), L = 所.読む(h); v.字 = h.length; v.件 = L.length; v.募集中 = L.filter(x => x.開).length; 物.push(...L); if (見本) { v.頭 = L.slice(0, 2); if (!L.length) v.生 = 荷の見本(h); } } catch (e) { v.わけ = 短(e && e.message || e, 120); } 様子.push(v); } return { 所, 断, 物: 物.filter((x, i, L) => x.開 && L.findIndex(y => y.id === x.id) === i) }; }));
@@ -152,6 +152,14 @@ const 終わり = 8 * 60 + 55;
 export const 試しの番 = { 名: 't7', くらべる: 4, から: Date.parse('2026-12-28T10:20:00+09:00'), まで: Date.parse('2026-12-28T14:00:00+09:00') }; // 作ったばかりの時に 本物の頁で1回だけ流す（紙の名の後ろに付く）。過ぎたら何もしない
 export const 集める時か = 今 => { const m = new Date(今 + 日本), n = m.getUTCHours() * 60 + m.getUTCMinutes(); return n >= 7 * 60 + 35 && n <= 終わり || 今 >= 試しの番.から && 今 < 試しの番.まで; }; // 倉を起こすのは この間だけ
 // 倉 = { 読む(), 書く(値) }、置く(名, 物)
+// 枠切れの知らせ: 宿のお知らせの口（引き出しの知らせ）の答えに、門が1枚足して返す。AIは呼ばない。同じ切れ目は1回だけ（パソコンの札＋戻る時刻）。23時から8時に当たった分は 8時の札にする
+export function 枠の札(前, 枠, 今) {
+  const 列 = (Array.isArray(前) ? 前 : []).filter(x => 今 - x.時刻ms < 7 * 864e5), まで = 枠.読めた ? Math.round(枠.まで / (30 * 分)) : 0; if (列.some(x => まで ? x.まで === まで : 今 - x.時刻ms < 5 * 36e5)) return 列;
+  const d = new Date(今 + 日本), 時 = d.getUTCHours(), 八 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (時 >= 23 ? 1 : 0), 8) - 日本, 出 = 時 >= 23 || 時 < 8 ? 八 : 今;
+  return 列.concat({ id: new Date(出 + 日本).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-') + '-waku', だれ: '愛莉', 文: '【セツナ】' + 枠の言葉(枠, 0, 出, true), 時刻ms: 出, まで }); // だれ は 口の約束の形。画面は 文 の頭で だれの行かを決める
+}
+// 画面は「から」より新しい物だけ聞くが、ほかの知らせが先に着いていても落ちないように 1時間ぶん重ねて返す（同じ id は 画面が1回しか出さない）
+export function 知らせを足す(j, から, 列, 今) { if (!j || !Array.isArray(j.知らせ)) return null; const 新 = (Array.isArray(列) ? 列 : []).filter(x => x.時刻ms <= 今 && 今 - x.時刻ms < 864e5 && x.時刻ms > (+から || 0) - 36e5 && !j.知らせ.some(y => y && y.id === x.id)); return 新.length ? Object.assign({}, j, { 知らせ: j.知らせ.concat(新.map(({ まで, ...x }) => x)) }) : null; }
 export async function 集めの時計(env, 倉, 置く, 今, パ) { // パ = 起きているパソコンへ頼む口（無ければ 無料の口だけ）
   今 = 今 || Date.now(); const j = new Date(今 + 日本), 日 = j.toISOString().slice(0, 10), 分々 = j.getUTCHours() * 60 + j.getUTCMinutes(), 朝 = 分々 >= 7 * 60 + 35 && 分々 <= 終わり, 試 = (今 >= 試しの番.から && 今 < 試しの番.まで); if (!env.GEMINI_KEY || (!朝 && !試)) return '休み';
   const v = Object.assign({ 日々: {}, 使った: [], 試し: {} }, await 倉.読む()), 出 = [];
@@ -161,6 +169,7 @@ export async function 集めの時計(env, 倉, 置く, 今, パ) { // パ = 起
     const 数 = { 読んだ: 0, 係: 0, 道々: [], パ }, 読 = 読み手(env, 数), 紙名 = 仕.紙 + 日.replace(/-/g, '') + (朝の番 ? '' : 試しの番.名), 始 = Date.now();
     try { const r = 名 === '案件' ? await 案件を集める(env, 読, 数, !朝の番) : await ニュースを集める(env, 読, 数, 朝の番 ? v.使った : [], 今, !朝の番); await 置く(紙名, Object.assign({ 形: 仕.形, 日, 時: 今, 使った回数: { ページ: 数.読んだ, 外の係: 数.係, 秒: Math.round((Date.now() - 始) / 1000) }, 調べた: 調べた(数), くらべ: 数.くらべ }, r)); w.済 = true; if (r.話 && 朝の番) v.使った = r.話.map(x => x.住所).concat(v.使った).slice(0, 60); 出.push(名 + ' 置いた'); }
     catch (e) { const わけ = 短(e && e.message || e, 160); if (w.回 >= 3 || !朝の番) await 置く(紙名 + 'x' + w.回, { 形: 仕.形, 日, 時: 今, だめ: わけ, 使った回数: { ページ: 数.読んだ, 外の係: 数.係 } }).catch(() => { }); 出.push(名 + ' だめ: ' + わけ); }
+    if (数.枠) v.知らせ = 枠の札(v.知らせ, 数.枠, 今);
     await 倉.書く(v); break; // 1回の時計で1つだけ
   }
   return 出.join('／') || '済';
