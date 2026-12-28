@@ -25,7 +25,7 @@
 //  ・ここは入口だけ（起動を重くしない）。画面 塊/作業場_中.js・芯 塊/作業場の芯.js・ページの中の係 塊/作業場の指.js は、初めて開いた時に読む
 //  ・元は 保管庫の 資料室/作業場/<計画>/ に1つだけ。品の中身も名前も、このリポには書かない（公開の間は）。品を足すのは 保管庫に 品_….md を置くだけで、宿の作りは変えない
 //  ・直す相手への道は いっしょに作る と同じ 合図 文書の手紙（行の頭 = 文書:sg-）。新しい口も AI のお金も増やさない
-土台.塊を登録({ 名前: '作業場', 版: 'v38', 道具: ['人柄', '席', '画面', '口', '部品', 'しまう', '知らせ', '掲示板', '小窓', '入力', '荷物', '絵', '声', '覚えた声', 'マイク'], 席: 'ページ', 聞く: ['文書の返事', '今の子', '作業場を開く', '裏の手紙の様子'], 出す: ['絵を開く', '書庫の絵を選ぶ', '文書の手紙', 'チャットへ渡す', '答えを送る', '声の会話'] }, function (道具) {
+土台.塊を登録({ 名前: '作業場', 版: 'v39', 道具: ['人柄', '席', '画面', '口', '部品', 'しまう', '知らせ', '掲示板', '小窓', '入力', '荷物', '絵', '声', '覚えた声', 'マイク'], 席: 'ページ', 聞く: ['文書の返事', '今の子', '作業場を開く', '裏の手紙の様子'], 出す: ['絵を開く', '書庫の絵を選ぶ', '文書の手紙', 'チャットへ渡す', '答えを送る', '声の会話'] }, function (道具) {
   var 面 = null, 読み = null, 見えている = false, 宿の子 = '愛莉', 漫面 = null, 漫読み = null, 部品々 = null;
   function 相手() {
     var n = ''; try { if (道具.画面.一つ窓か() && 道具.小窓.ある()) n = String(道具.小窓.設定を読む('mascot', '') || ''); } catch (e) { }
@@ -40,16 +40,18 @@
     var r = 部屋々[k]; if (!r) { 道具.知らせ.出す('その部屋は 今は開けないよ。宿を開き直してみてね'); return; } if (室 === k) return;
     var 出 = 見えている; if (室) 室を出る(); else if (出) { if (紙中) 紙.隠れた(); else if (面) 面.隠れた(); }
     if (!室台[k]) { var e = 室台[k] = document.createElement('div'); e.className = 'sg'; e.style.cssText = 'display:flex;flex-direction:column;flex:1 1 0;min-height:0'; e.setAttribute('data-部屋', k); 箱.appendChild(e); r.差しこむ(e, 名のり直す); }
-    室 = k; 中.hidden = 紙台.hidden = true; 室台[k].hidden = false; 室台[k].style.display = 'flex'; 足あと('部屋/' + k); 名のり直す(); if (出) r.見えた();
+    室 = k; 中.hidden = 紙台.hidden = true; 室台[k].hidden = false; 室台[k].style.display = 'flex'; 足あと('部屋/' + k); 名のり直す(); 渡し直す(); if (出) r.見えた();
   }
   var 名のり中 = false; function 名のり直す() { var 口 = 室 && 部屋々[室].名のり || null; if (!口 && !名のり中) return; 名のり中 = !!口; 道具.画面.名のる(口); }
-  function 室を出る() { if (!室) return; var k = 室; 室 = ''; 名のり直す(); 部屋々[k].隠れた(); 室台[k].hidden = true; 室台[k].style.display = 'none'; 中.hidden = 紙中; 紙台.hidden = !紙中; }
+  // 右上の「共有」: いま前に出ている所の渡す物（借りる部屋 → 紙）。無い所では 印を出さない
+  var 渡し中 = null; function 渡し直す() { var 口 = (室 ? 部屋々[室].渡す物 : 紙中 ? 紙.渡す物 : null) || null; if (口 === 渡し中 || !道具.画面.渡す物) return; 渡し中 = 口; 道具.画面.渡す物(口); }
+  function 室を出る() { if (!室) return; var k = 室; 室 = ''; 名のり直す(); 渡し直す(); 部屋々[k].隠れた(); 室台[k].hidden = true; 室台[k].style.display = 'none'; 中.hidden = 紙中; 紙台.hidden = !紙中; }
   // どこを いつ開いたか（続きから・サイトの「続きを直す」・並びに使う。この端末だけ）
   function 足あと(所) { var o = 覚.読む('足あと', null); o = o && typeof o === 'object' ? o : {}; if (所 === undefined) return o; o[所] = Date.now(); var ks = Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }); ks.slice(60).forEach(function (k) { delete o[k]; }); 覚.書く('足あと', o); return o; }
   // 場所 = 窓の中のどこか（一覧・品・表・プレビュー・紙）。木の枠の ‹・右へ払う・左へ払う は、これで1つずつ戻る（12-25 けんじ「1つ前に戻る手段がないんだ」）
   var 箱 = 道具.席.ページ({ 名前: '作業場', 絵: '❄️', 場所: { 今: function () { return 室 ? '部屋/' + 室 : 紙中 ? '紙' + 紙.今どこ() : 面 ? 面.今どこ() : ''; }, へ: function (k) { k = String(k || ''); if (/^部屋\//.test(k)) { 室へ(k.slice(3)); return; } if (室) { 室を出る(); if (紙中 ? /^紙/.test(k) : !/^紙/.test(k)) 部屋を出す(); } if (/^紙/.test(k)) { if (!紙) return; if (!紙中) { 替える(true); 紙.見えた(); } 紙.そこへ(k.slice(1)); return; } if (紙中) 家へ(); if (面) 面.そこへ(k); }, 親: function (k) { return !k ? null : /#/.test(k) ? k.split('#')[0] : (紙中 || 室) && 外から ? null : !面 ? '' : !紙中 && !室 && 入所 && k === 入所 ? null : 紙中 || 室 ? 面.元の所() : 面.親(k); } }, 見えた: function () { 見えている = true; if (Date.now() - 出した時 > 900) { 外から = false; 入所 = ''; } if (初) { 初 = false; var 前 = 覚.読む('部屋', null); if (紙 && !紙中 && 前 && 前.紙 && Date.now() - 前.時 < 12 * 36e5 && 紙.あるか()) 替える(true); } 部屋を出す(); }, 隠れた: function () { 見えている = false; if (室) { 部屋々[室].隠れた(); return; } if (面) 面.隠れた(); if (紙中) 紙.隠れた(); } });
   var 中 = document.createElement('div'), 紙台 = document.createElement('div'); 中.className = 'sg'; 紙台.className = 'sg ik'; 紙台.hidden = true; 箱.appendChild(中); 箱.appendChild(紙台);
-  function 替える(b) { 紙中 = !!(b && 紙); 中.hidden = 紙中; 紙台.hidden = !紙中; 覚.書く('部屋', { 紙: 紙中, 時: Date.now() }); }
+  function 替える(b) { 紙中 = !!(b && 紙); 中.hidden = 紙中; 紙台.hidden = !紙中; 覚.書く('部屋', { 紙: 紙中, 時: Date.now() }); 渡し直す(); }
   function 部屋を出す() { if (室) { 部屋々[室].見えた(); 用意().catch(function () { }); return; } if (紙中) { 紙.見えた(); return; } 用意().then(function (m) { if (見えている && !紙中) m.見えた(); }, function () { }); }
   function 家へ(紙の組) { // 紙 → 一覧。紙の組 = '作る'（メニュー・書庫の ＋ から。作る品の所を出す）か true（前の紙をぜんぶ）
     var 出 = 見えている; if (室) 室を出る(); if (紙中) { 替える(false); 紙.隠れた(); } 外から = false; if (紙の組) 覚.書く('今', null); if (!出) { 出した時 = Date.now(); 道具.画面.板から開く('作業場', 640); } else if (紙の組) 道具.画面.板から開く('作業場', 640); else 部屋を出す();
@@ -74,7 +76,7 @@
     return 読み;
   }
   道具.掲示板.聞く(道具.合図.作業場を開く, function (d) { var 部 = /^部屋\/(.+)$/.exec(String(d && d.所 || '')); if (部) { 外から = !見えている; 出した時 = Date.now(); if (!見えている) 初 = false; 室へ(部[1]); 道具.画面.板から開く('作業場', 640); return; }
-    if (室) 室を出る(); if (紙中) 替える(false); 外から = false; 出した時 = Date.now(); 道具.画面.板から開く('作業場', 640); 用意().then(function (m) { if (d && d.届き) m.届きを見る(d.届き); else if (d && d.絵) m.絵が付いた(); else m.そこへ(String(d && d.所 || '')); }, function () { }); });
+    if (室) 室を出る(); if (紙中) 替える(false); 外から = false; 出した時 = Date.now(); 道具.画面.板から開く('作業場', 640); 用意().then(function (m) { if (d && d.届き) m.届きを見る(d.届き); else if (d && d.貼) m.絵を持って来た(d.貼); else if (d && d.絵) m.絵が付いた(); else m.そこへ(String(d && d.所 || '')); }, function () { }); });
   // 返事は、窓を閉じていても・宿を開き直したあとでも受けとる
   道具.掲示板.聞く(道具.合図.裏の手紙の様子, function (d) { if (d && /^預かり\//.test(String(d.件))) 用意().then(function (m) { m.預かりの様子(d); }, function () { }); });
   道具.掲示板.聞く(道具.合図.文書の返事, function (d) { if (d && /^文書:sg-(?!漫-)/.test(String(d.行))) 用意().then(function (m) { m.返事(d); }, function () { }); });

@@ -170,6 +170,8 @@ window.お絵かきの棚 = {
     return {
       見えた: function () { if (選 && 選.目的) 選 = null; if (Date.now() - 読んだ時 > 60e3) { 読んだ時 = Date.now(); 読む(); } else 描く(true); },
       読み直す: function () { if (読んだ時) { 読んだ時 = Date.now(); 読む(); } }, 入れる: 入れる, 残す: 残す,
+      // 右上の「共有」が渡す物: 選んでいる絵 → 1枚の画面で見ている絵 の順
+      渡す: function () { var 列 = 選 && !選.目的 && 選.鍵.length ? 選んだ品() : 見る品 ? [見る品] : []; if (!列.length) return null; return (列.length === 1 ? 一枚の中身(列[0]).then(function (b) { return [b]; }) : 中身たち(列)).then(function (絵) { return { 題: 列[0].題 || '絵', 文: '', 絵: 絵, 印: 列.map(function (p) { return p.鍵; }).join() }; }); },
       売りたい絵を: function () { 見る品 = null; 下書き = null; 紙 = ''; 選 = null; 売待ち = true; 描く(); },
       選んで: function (目的, 最多, 受け) { 売待ち = false; 見る品 = null; 下書き = null; 紙 = ''; 選 = { 鍵: [], 目的: 目的, 最多: Math.max(1, 最多), 受け: 受け }; 描く(); }
     };

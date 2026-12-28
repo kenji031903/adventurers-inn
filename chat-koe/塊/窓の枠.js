@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「窓の枠」（版 fbebefd918）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「窓の枠」（版 aa4cb3e222）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -7,6 +7,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
 } };
 // ==== ここから 部品の中身（そのまま） ====
 // 窓の枠（棚）: 画面の中の窓（動かす・大きさ・最大）
+// 窓の枠 版21（12-29）: 帯の右に 共有（― □ ✕ の左・どの窓でも同じ所）。出すのは 渡す物を言った窓だけ: 着せる({ 共有: 押した時 }) と 窓.共有を見せる(true)
 // 窓の枠 版20（12-28 頼み「ウィンドウは最初は最大サイズで開くように、全部の画面」）: 開くたびに 最大（席いっぱい・隙間なし）から。□ か 帯を2回押した時だけ 小さい形（前に自分で決めた 場所と大きさ）になる。
 //   しまって（―）戻した時と、重ねた札で替えた時は、その時の大きさのまま。指の画面では、最大の窓は 画面のいちばん上まで届かせる（帯の上に 時計の分のすき間を取る。骨組み.css の --窓の上）
 // 窓の枠 版19（12-27）: 題の帯のすぐ下に 札の段（上の段）。1つに重ねたボタンの札を 土台 がここに描く。窓を替えても 同じ場所・同じ大きさで続くように、形を写す → 継ぐ
@@ -113,8 +114,12 @@ var 土台 = { 部品を置く: function (札, 作り) {
     function 覚える() { var f = { x: +形.x.toFixed(4), y: +形.y.toFixed(4), w: +形.w.toFixed(4), h: +形.h.toFixed(4) }; 道具.しまう.書く('形2-' + 名, f); 道具.しまう.書く('形2-前回', f); }
     function 前へ() { if (上の番 > 1800) 上の番 = 10; 箱.style.zIndex = String(++上の番); } // チャット（2000）より上へは行かない
     function 札を外す() { if (札) { 札.remove(); 札 = null; } }
-    var 継いだ = null;
+    var 継いだ = null, 共 = null;
     var 窓 = {
+      共有を見せる: function (b) {
+        if (!共 && b && typeof o.共有 === 'function') { 共 = document.createElement('button'); 共.type = 'button'; 共.className = 'wk-ボ wk-共有'; 共.textContent = '共有'; 共.setAttribute('aria-label', 名 + 'を共有'); 共.onclick = function (e) { e.stopPropagation(); o.共有(); }; 帯.insertBefore(共, 小); }
+        if (共) 共.hidden = !b;
+      },
       開く: function () { 札を外す(); var 戻す = 状態 === '小', 継 = 継いだ; 継いだ = null; 状態 = '開き'; 箱.hidden = false; if (継) { 形 = 継.形; 最大 = 継.最大; 並 = 継.並; } 形 = 整える(形, 親); if (!戻す && !継) { 並 = null; 最大 = true; var 空き = 席() ? 1 : 空きの幅(); 形.x = Math.max(0, (空き - 形.w) / 2); 形.y = (1 - 形.h) / 2; } よけ前 = 継 ? 継.よけ前 : null; 置く(); よける(); 前へ(); if (o.見えた) o.見えた(); },
       上の段: function () { return 段; },
       形を写す: function () { return { 形: { x: 形.x, y: 形.y, w: 形.w, h: 形.h }, 最大: 最大, 並: 並, よけ前: よけ前 }; },

@@ -4,7 +4,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), { Database
 const 根 = path.resolve(__dirname, '..', '..');
 let 落ち = 0, 数 = 0; function 見る(名, ok, 補) { 数++; if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 500))); }
 (async () => {
-  const 仮所 = fs.mkdtempSync(path.join(os.tmpdir(), 'h-')), 仮 = path.join(仮所, 'yado-hasshin.js'); fs.writeFileSync(path.join(仮所, 'package.json'), '{"type":"module"}'); for (const f of ['yado-hasshin.js', 'yado-soto.js']) fs.copyFileSync(path.join(根, f), path.join(仮所, f)); const m = await import(仮);
+  const 仮所 = fs.mkdtempSync(path.join(os.tmpdir(), 'h-')), 仮 = path.join(仮所, 'yado-hasshin.js'); fs.writeFileSync(path.join(仮所, 'package.json'), '{"type":"module"}'); for (const f of ['yado-hasshin.js', 'yado-soto.js']) fs.copyFileSync(path.join(根, f), path.join(仮所, f)); const m = await import(require('url').pathToFileURL(仮).href);
   let db, 覚え, 書 = 0, 倉止 = false; const まっさら0 = () => { db = new DatabaseSync(':memory:'); 覚え = {}; }, 新しい倉 = () => { まっさら0(); m.発信の帳(sql, { する: '決め', 入れる: { 使う: ['X', 'IG'], 自動: true, 揺: false, 予定: { X: [[2, '20:00'], [4, '20:00'], [6, '20:00']], IG: [[0, '20:00']] } } }, 覚え); 書 = 0; }; // 前からの試しは インスタも使う・火木土 のまま
   const sql = { exec(q, ...a) { const s = db.prepare(q); let 列 = []; if (/^\s*SELECT/i.test(q)) 列 = s.all(...a); else { if (倉止) throw new Error('Exceeded allowed rows written in Durable Objects free tier.'); 書 += Number(s.run(...a).changes); } return { toArray: () => 列, one: () => 列[0] }; } };
   const 倉 = { hasshin: async d => JSON.parse(JSON.stringify(m.発信の帳(sql, JSON.parse(JSON.stringify(d)), 覚え) ?? null)) };

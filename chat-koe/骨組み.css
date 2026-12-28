@@ -142,6 +142,7 @@ button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!imp
 .wk-帯{flex:none;display:flex;align-items:center;gap:4px;height:34px;padding:0 4px 0 10px;background:var(--差し色2);border-bottom:1px solid var(--枠);touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
 .wk-題{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wk-ボ{width:34px;height:28px;border:1px solid var(--枠);border-radius:6px;background:var(--面);padding:0;cursor:pointer}
+.wk-共有{width:auto;flex:none;padding:0 8px;font-size:12px;white-space:nowrap}
 .wk-角{position:absolute;right:0;bottom:0;width:36px;height:36px;z-index:2;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#888 55%,#888 62%,transparent 62%,transparent 72%,#888 72%,#888 79%,transparent 79%)}
 .土台-ページ[data-窓="枠"][data-最大="1"] .wk-角{display:none}
 .wk-中{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}

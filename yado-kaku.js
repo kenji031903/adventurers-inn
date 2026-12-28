@@ -32,6 +32,20 @@ export function その場の帳(sql, d, 覚え) {
     }
     return { 品: 見(id) };
   }
+  if (/^その場でため/.test(d.する)) return ためた物の帳(sql, d, 覚え, 今);
+  return { わけ: '何をするかがない' };
+}
+// 📥 ためた物（12-29 共有の板から）。インスタ・note の分は 並び・まとめてOK・時計 が見る h_shita に入れない（出し方がちがい、混ざると 出てしまう）。自分で写して出すための置き場。消さず しまう だけ
+function ためた物の帳(sql, d, 覚え, 今) {
+  if (!覚え.ため表) { sql.exec('CREATE TABLE IF NOT EXISTS h_tame (id INTEGER PRIMARY KEY AUTOINCREMENT, kagi TEXT, saki TEXT, dai TEXT, bun TEXT, ki TEXT, mai INTEGER, jo TEXT, t INTEGER)'); sql.exec('CREATE TABLE IF NOT EXISTS h_tame_e (id INTEGER, n INTEGER, e TEXT, PRIMARY KEY (id, n))'); 覚え.ため表 = true; }
+  if (d.する === 'その場でためる') return { ids: d.先.map(先 => {
+    const 有 = sql.exec('SELECT id FROM h_tame WHERE kagi = ? AND saki = ?', d.鍵, 先).toArray()[0]; if (有) return 有.id; // 押し直し・通信切れでも 2つにならない
+    sql.exec("INSERT INTO h_tame (kagi, saki, dai, bun, ki, mai, jo, t) VALUES (?, ?, ?, ?, ?, ?, 'ある', ?)", d.鍵, 先, d.題, d.文, JSON.stringify(d.気), d.絵.length, 今); const id = sql.exec('SELECT id FROM h_tame WHERE kagi = ? AND saki = ?', d.鍵, 先).toArray()[0].id;
+    d.絵.forEach((e, n) => sql.exec('INSERT INTO h_tame_e (id, n, e) VALUES (?, ?, ?)', id, n, e)); return id;
+  }) };
+  if (d.する === 'その場でためた物') { const 列 = jo => sql.exec('SELECT id, saki, dai, bun, ki, mai, t FROM h_tame WHERE jo = ? ORDER BY id DESC LIMIT 60', jo).toArray().map(r => ({ id: r.id, 先: r.saki, 題: r.dai, 文: r.bun, 気: JSON.parse(r.ki || '[]'), 枚: r.mai, 時: r.t })); return { ある: 列('ある'), しまった: 列('しまった') }; }
+  if (d.する === 'その場でためた絵') return { 絵: sql.exec('SELECT e FROM h_tame_e WHERE id = ? ORDER BY n', d.id).toArray().map(r => r.e) };
+  if (d.する === 'その場でためた状') { sql.exec('UPDATE h_tame SET jo = ?, t = ? WHERE id = ?', d.へ === 'しまった' ? 'しまった' : 'ある', 今, d.id); return { 済: true }; }
   return { わけ: '何をするかがない' };
 }
 
@@ -45,7 +59,26 @@ async function 形をそろえる(q) {
   const 中 = 形にする('X', { 文: q.文, 絵: 札 }); if (!中.文) return { わけ: '文がまだ空だよ' }; if (Xの重さ(中.文) > Xの上限) return { わけ: '長すぎて X に出せないよ。あと ' + Math.ceil((Xの重さ(中.文) - Xの上限) / 2) + '字 けずってね' };
   return { 中, 絵, 場面 };
 }
+// q = { する: 'ためる', 鍵, 先: ['X','IG','note'], 題, 文, 写: [{ e }] }。X は今までの下書きへ、ほかは ためた物へ。どれも 出すのは けんじが押した時だけ
+const ためる先 = ['X', 'IG', 'note'], ためる字数 = { IG: 2200, note: 20000 };
+async function ためる(q, 倉, 今) {
+  const 鍵 = String(q.鍵 || ''), 先々 = ためる先.filter(s => Array.isArray(q.先) && q.先.includes(s)); if (!/^[a-z0-9-]{8,40}$/.test(鍵)) return { わけ: '形がちがうよ。宿を開き直してね' }; if (!先々.length) return { わけ: 'どこの分にためるか、1つは選んでね' };
+  const 他 = 先々.filter(s => s !== 'X'), 文 = 字(q.文, 30000), 写 = (Array.isArray(q.写) ? q.写 : []).slice(0, 10), 絵 = [];
+  for (const w of 写) { if (!w || !絵の形.test(w.e || '') || w.e.length > 写の上限) return { わけ: '画像の形か大きさがちがうよ。もう一度 選んでね' }; 絵.push(w.e); }
+  for (const s of 他) if ([...文].length > ためる字数[s]) return { わけ: (s === 'IG' ? 'インスタ' : 'note') + ' には長すぎるよ。あと ' + ([...文].length - ためる字数[s]) + '字 けずってね' };
+  if (他.length && !文 && !絵.length) return { わけ: '文も絵も まだ空だよ' };
+  if (先々.includes('X') && 絵.length > 4) return { わけ: 'X は 1つの投稿に4枚までだよ' };
+  let a = null; if (先々.includes('X')) { a = await 形をそろえる({ 文, 写 }); if (a.わけ) return a; } // 先に全部を見てから入れる（片方だけ入った、を作らない）
+  const 気 = 文 ? 見はる('X', { 文 }, null, []).filter(w => !/X の長さ/.test(w)) : [], 出 = { 済: 先々, 気 };
+  if (a) { const r = await 倉.hasshin({ する: 'その場で入れる', 鍵, 中: a.中, 気: 見はる('X', a.中, null, []).concat(分かるか(a.中)), 絵: a.絵, 場面元: null, 目: '', へ: '下書き', 今 }); if (r.わけ) return r; 出.X = r.品.id; }
+  if (他.length) 出.ids = (await 倉.hasshin({ する: 'その場でためる', 鍵, 先: 他, 題: 字(q.題, 80), 文, 気, 絵, 今 })).ids;
+  return 出;
+}
 async function その場(q, env, 倉, 今) {
+  if (q.する === 'ためる') return ためる(q, 倉, 今);
+  if (q.する === 'ためた物') return 倉.hasshin({ する: 'その場でためた物', 今 });
+  if (q.する === 'ためた絵') return 倉.hasshin({ する: 'その場でためた絵', id: +q.id || 0, 今 });
+  if (q.する === 'ためた状') return 倉.hasshin({ する: 'その場でためた状', id: +q.id || 0, へ: q.へ, 今 });
   const 鍵 = String(q.鍵 || ''); if (!/^[a-z0-9-]{8,40}$/.test(鍵)) return { わけ: '形がちがうよ。宿を開き直してね' };
   const a = await 形をそろえる(q); if (a.わけ) return a; const k = await 倉.hasshin({ する: '決め' }), 口 = k.口 && !k.口の異常 ? k.口.X : null;
   if (q.する === '見る') {
