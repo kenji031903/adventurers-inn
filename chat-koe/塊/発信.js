@@ -1,27 +1,41 @@
 // 発信（版2: X だけ・毎日1本・1週間分をまとめてOK・束は発信の箱から自分で取りこむ）2026-12-23 セツナ（けんじ「自動で文章を作る仕組み」「タイマー形式にもしておいてほしい」）: 下書きがたまり、見て「出す」を押すと、決めた曜日と時間に X とインスタへ1本ずつ出る。
 //  ・ここは入口だけ（起動を重くしない）。画面の中身 塊/発信_中.js は、窓を初めて開いた時に読む
 //  ・作る・ためる・出すのは、門の /_hasshin（yado-hasshin.js）の1か所だけ
-土台.塊を登録({ 名前: '発信', 版: 'v12', 道具: ['席', '画面', '口', '部品', '小窓', 'しまう', '知らせ', '裏口', '掲示板', '入力'], 席: 'ページ', 聞く: ['文書の返事'], 出す: ['絵を開く'] }, function (道具) {
+土台.塊を登録({ 名前: '発信', 版: 'v14', 道具: ['席', '画面', '口', '部品', '小窓', 'しまう', '知らせ', '裏口', '掲示板', '入力'], 席: 'ページ', 聞く: ['文書の返事'], 出す: ['絵を開く', '作業場を開く'] }, function (道具) {
   var 面 = null, 読み中 = false;
-  // 窓の中は2枚: 一覧（今週の分・並び…）と、1本の編集（塊/作業場_中.js を差しこむ）。‹・右へ払う は いつも 編集 → 一覧 の1つ前（12-25 けんじ「発信の中身の編集を作業場でやるんじゃなくて、中身はいっそう 発信の中で完結させよう」）
-  var 編 = null, 編中 = false, 見えている = false, 覚 = 道具.しまう;
-  var 箱 = 道具.席.ページ({ 名前: '発信', 絵: '📣', 場所: { 今: function () { return 編中 ? (編 && 編.今どこ()) || '漫' : ''; }, へ: function (k) { if (!k) { if (編中) { if (編) 編.そこへ(''); else 一覧へ(); } } else if (編中) { if (編) 編.そこへ(k); } else if (最後) 直す(最後); }, 親: function (k) { return !k ? null : /#/.test(k) ? '漫' : ''; } }, 見えた: function () { 見えている = true; 開いた(); if (編中 && 編) 編.見えた(); }, 隠れた: function () { 見えている = false; if (編中 && 編) 編.隠れた(); } });
+  // 窓の中は2枚: 一覧（並び・伸び・サイト。作らない場所。書くのは 作業場の「Xに書く」）と、1本の編集（塊/作業場_中.js を差しこむ）。‹・右へ払う は いつも 編集 → 一覧 の1つ前（12-25 けんじ「発信の中身の編集を作業場でやるんじゃなくて、中身はいっそう 発信の中で完結させよう」）
+  var 編 = null, 編中 = false, 見えている = false, 帰り = null, 覚 = 道具.しまう;
+  var 箱 = 道具.席.ページ({ 名前: '発信', 絵: '📣', 場所: { 今: function () { return 編中 ? (編 && 編.今どこ()) || '漫' : ''; }, へ: function (k) { if (!k) { if (編中) { if (編) 編.そこへ(''); else 一覧へ(); } } else if (編中) { if (編) 編.そこへ(k); } else if (最後) 直す(最後); }, 親: function (k) { return !k ? null : /#/.test(k) ? '漫' : ''; } }, 見えた: function () { 見えている = true; 開いた(); if (編中 && 編) 編.見えた(); }, 隠れた: function () { 見えている = false; 帰り = null; if (編中 && 編) 編.隠れた(); } });
   var 中 = 道具.部品.中(箱), 編台 = document.createElement('div'), 最後 = 0; 巻 = null; 編台.hidden = true; 箱.appendChild(編台);
   function 編を用意() { return 編 ? Promise.resolve(編) : window.編集を差しこむ(編台, { 戻る: 一覧へ, 予定: function (id) { return 面 ? 面.予定(id) : ''; } }).then(function (m) { 編 = m; return m; }); }
   function 替える(編へ) { // 一覧 ⇔ 編集。一覧は見ていた所を覚えて、戻った時に同じ所へ
     if (編へ && !編中) 巻 = [箱.scrollTop, 中.scrollTop]; 編中 = 編へ; if (編へ) 編台.className = 'sg'; 中.hidden = 編へ; 編台.hidden = !編へ; if (!編へ && 巻) { 箱.scrollTop = 巻[0]; 中.scrollTop = 巻[1]; }
   }
   function 直す(id) { 最後 = +id; 替える(true); 覚.書く('直している', { id: 最後, 時: Date.now() }); return 編を用意().then(function (m) { if (編中) { m.見えた(); m.開け(最後); } }, function () { 一覧へ(); 道具.知らせ.出す('直す画面が読めなかったよ。電波を見て、もう一度押してね'); }); }
-  function 一覧へ() { 替える(false); 覚.書く('直している', null); if (編) 編.隠れた(); if (面) 面.見えた(); }
+  function 一覧へ() { var 先 = 帰り; 帰り = null; if (先) setTimeout(先, 0); /* 漫画の部屋から来た直しは、済んだら そこへ帰る */ 替える(false); 覚.書く('直している', null); if (編) 編.隠れた(); if (面) 面.見えた(); }
   // 頼んだ直しの返事は、窓を閉じていても・宿を開き直したあとでも受けとる
   道具.掲示板.聞く(道具.合図.文書の返事, function (d) { if (d && /^文書:sg-漫-/.test(String(d.行))) 編を用意().then(function (m) { m.返事(d); }, function () { }); });
+  var 待ち = null; function 用意() { // 画面の中身。📣 の窓と、作業場の「Xに書く」の どちらを先に開いても 1つだけ
+    if (面) return Promise.resolve(面);
+    return 待ち || (待ち = 後読み係.みな(['塊/ボタンの列.js', ['塊/発信_中.js', '発信の中']]).then(function () { 待ち = null; 中.textContent = ''; 面 = window.発信の中(道具, 中, { 直す: 直す, 開く: function (所) { 道具.掲示板.出す(道具.合図.作業場を開く, { 所: 所 }); }, 窓へ: function () { 道具.画面.ページを見せる('発信'); if (編中) 一覧へ(); } }); return 面; }, function (e) { 待ち = null; throw e; }));
+  }
   function 開いた() {
     if (面) return 面.見えた();
     if (読み中) return; 読み中 = true;
     中.textContent = ''; 道具.部品.空(中, '下書きを出しているよ…');
-    後読み係.読む('塊/発信_中.js', '発信の中').then(function () { 読み中 = false; 中.textContent = ''; 面 = window.発信の中(道具, 中, { 直す: 直す }); 面.見えた(); var 前 = 覚.読む('直している', null); if (!編中 && 前 && 前.id && Date.now() - 前.時 < 12 * 36e5) 直す(前.id); /* 直している途中で閉じた時は、その続きから */ }, function () { 読み中 = false; だめ(); });
+    用意().then(function () { 読み中 = false; 面.見えた(); var 前 = 覚.読む('直している', null); if (!編中 && 前 && 前.id && Date.now() - 前.時 < 12 * 36e5) 直す(前.id); /* 直している途中で閉じた時は、その続きから */ }, function () { 読み中 = false; だめ(); });
   }
   function だめ() { 中.textContent = ''; 道具.部品.空(中, '読みこめなかったよ'); 道具.部品.ボタン(中, { 字: 'もう一度', 絵: '🔄', 押す: 開いた }); }
+  // ---------- ✍ Xに書く: 場所は 作業場 が貸す（部屋/書く）。書きかけ・出す前の確かめは 塊/発信_書く.js のまま
+  var 書場 = null, 書いた = false; (window.作業場の部屋 = window.作業場の部屋 || {}).書く = {
+    名: 'Xに書く', 絵: '✍', 名のり: null, 渡す物: { 無い: '先に、文を書くか 絵を付けてね', 今: function () { return 面 ? 面.渡す() : null; } }, // 右上の「共有」
+    差しこむ: function (場) { 書場 = document.createElement('div'); 書場.style.cssText = 'flex:1 1 0;min-height:0;overflow:auto;padding:4px 12px 20px;box-sizing:border-box'; 場.appendChild(書場); },
+    見えた: 書く所, 隠れた: function () { }
+  };
+  function 書く所() {
+    if (書いた) return; 書いた = true; 書場.textContent = ''; 道具.部品.空(書場, '…');
+    用意().then(function (m) { 書場.textContent = ''; return m.書く所(書場); }).then(null, function () { 書いた = false; 書場.textContent = ''; 道具.部品.空(書場, '読みこめなかったよ'); 道具.部品.ボタン(書場, { 字: 'もう一度', 絵: '🔄', 押す: 書く所 }); });
+  }
   // ---------- 直す画面（塊/作業場の漫画.js）へ渡す、中身の出し入れ
   //  window.編集の品.漫画 = { 名, 絵, 一覧() → [{id, 名, 小, 絵か}], 開く(id) → 中身の文字, しまう(id, 編, 頼み[]) , 編(台, 外) → 塊/漫画の編集.js }
   // 元の場面 が 'null' = いまは絵が付いていない下書き（前に外した場面の控えが倉にあっても、付いていない方で見る）
@@ -43,6 +57,11 @@
     しまう: function (id, 編, 頼み, 写を読む) { var o = JSON.parse(編.見る()), 元 = 元々[id] || {}, 写形 = o.写 && o.写.length ? Object.assign({ 写: o.写.map(function (w) { return { 印: w.印 }; }) }, o.場面 && o.漫位 > 0 ? { 漫位: Math.min(o.漫位, o.写.length) } : {}) : {}, 写変 = JSON.stringify(写形) !== (元.写 || '{}'), 変 = o.場面 && (JSON.stringify(o.場面) !== 元.場面 || 写変 && !元.漫絵), 外 = !o.場面 && !!元.場面 && 元.場面 !== 'null'; /* 外 = 付いていた漫画を外した */ var 有 = {}; (元.絵 || []).forEach(function (q) { 有[q.印] = 1; }); return Promise.all([変 ? 編.絵にする() : null].concat(写変 ? (o.写 || []).map(function (w) { return 有[w.印] ? { 印: w.印 } : 写を読む(w.印).then(function (e) { if (!e) throw { わけ: '足した画像が この端末に見つからないよ。もう一度 選んでね' }; return { 印: w.印, e: e }; }); }) : [])).then(function (a) { var 絵 = a[0]; return 呼ぶ({ 直す: { id: +id, 写: 写変 ? a.slice(1) : undefined, 漫位: 写変 ? 写形.漫位 || 0 : undefined, 中: 元.絵 && !変 && !外 ? { 文: o.文, 絵: 元.絵 } : { 文: o.文 }, 場面: 変 ? o.場面 : undefined, 外: 外 || undefined, 絵: 絵 || undefined, 頼: 頼み || [] } }); }).then(function (r) { 元々[id] = 元に(r); if (変) 元々[id].場面 = JSON.stringify(o.場面); if (面) 面.見えた(); return r; }); },
     // 漫画のコマに絵を描く（塊/コマに描く.js）。描く・置く・読むは 門の /_e（yado-e.js）の1か所だけ。すぐ = その場で描く／仕上げ = 家のパソコンの絵の型で描く
     描く口: { 様子: function () { return 絵の口({ 様子: true }); }, 仕上げの様子: function () { return 絵の口({ 仕上げの様子: true }); }, すぐ: function (q) { return 絵の口({ 描く: Object.assign({ 漫画: true }, q) }); }, 仕上げ: function (q) { return 絵の口({ 仕上げ: q }); }, 仕上がり: function (id) { return 絵の口({ 仕上がり: id }); }, 仕上げの絵: function (id, 鍵) { return 絵の口({ 仕上がり: id, 絵: 鍵 }); }, 置く: function (e) { return 絵の口({ コマの絵: { 置く: e } }); }, 部: 道具.部品 },
+    // 💬 漫画を作る（12-29。塊/漫画の部屋_中.js）: 案3つ・ネタ帳は 門の yado-manga.js、できた絵は いつもの下書きの倉へ
+    作る口: function (q) { return 呼ぶ({ 漫画: q }); }, 下書きへ: function (q) { return 呼ぶ({ その場: q }).then(function (r) { if (r && r.id && 面 && 見えている) 面.見えた(); return r; }); },
+    棚: function () { return 呼ぶ({ 様子: true }).then(function (r) { return r.下書き.concat(r.並び).filter(function (x) { return x.先 === 'X' && 漫あり(x); }).map(function (x) { var b = x.場面元 || x.中.場面; return { id: x.id, 名: (b && b.題) || x.中.文.split('\n')[0].slice(0, 24), 文: x.中.文, 小: x.状 === '並び' ? 'OKずみ' : '下書き', コマあり: !!(b && b.形 === '四コマ'), 印: (x.中.絵 || []).map(function (q) { return q.印; }).join('/') }; }).sort(function (a, b) { return b.id - a.id; }); }); },
+    直す画面: function (id, 帰る) { 道具.画面.ページを見せる('発信'); 直す(id); 帰り = 帰る || null; },
+    棚の絵: function (id) { return 呼ぶ({ 絵を見る: +id }).then(function (r) { return r.絵 || []; }); },
     // 🧩 漫画の型（12-28）: 形だけをしまって使い回す。どの端末でも同じ棚（揃え の 発信/漫画の型）
     型の棚: function () { return 型棚 || (型棚 = 後読み係.みな(['塊/型の棚.js', '塊/漫画の型.js']).then(function () { var 棚 = window.型の棚.作る({ 読む: function () { return 覚.そろえて読む('漫画の型', null); }, 書く: function (x) { return 覚.そろえて書く('漫画の型', x); } }); 覚.そろったら(function (鍵々) { if (鍵々.indexOf('漫画の型') >= 0) 棚.読み直す(); }); return 棚; }).then(null, function (e) { 型棚 = null; throw e; })); },
     編: function (台, 外) { return Promise.all([window.四コマを用意(), 後読み係.読む('塊/漫画の編集.js', '漫画の編集'), 後読み係.読む('塊/コマに描く.js', 'コマに描く')]).then(function () { return window.漫画の編集(台, 外); }); }

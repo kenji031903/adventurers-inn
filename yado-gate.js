@@ -23,6 +23,7 @@ import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（
 import { 日々の口で, 日々の道 } from './yado-hibi.js'; // 12-22 毎日使う道具は 前の宿を通さず 新しい口へ（住所が入るまでは何も変わらない）
 import { リンクの絵 } from './yado-sankou.js'; // 12-28 参考の絵: リンクから取る所（検める所は yado-e.js が使う）
 import { 絵の口, 絵の帳, 仕上げの帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
+import { 漫画の口 } from './yado-manga.js'; // 12-29 💬 漫画の部屋（案3つ・ネタ帳）
 import { その場の口, その場の帳 } from './yado-kaku.js'; // 12-28 📣 発信 の ✍ その場で書いて出す。中身は yado-kaku.js だけが知っている
 import { 伸びの口, 伸びの帳 } from './yado-nobi.js'; // 12-28 📣 発信 の 📈 伸び（数をしまう・画面の写真から読む）
 import { 発信の口, 発信の帳, 発信の時計 } from './yado-hasshin.js'; // 12-23 X とインスタの発信（/_hasshin と 5分ごとの時計）。中身は yado-hasshin.js だけが知っている
@@ -1296,7 +1297,7 @@ export default {
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
       const 文 = await req.text(); if (文.length > 7500000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
-      try { if (d && (d.まとめて || d.出す || d.その場)) return 返す(await 発信の倉(env).hasshin_kuchi(d), 200); if (d && d.案) return 返す(await その場の口(d, env, 発信の倉(env)), 200); if (d && d.伸び) return 返す(await 伸びの口(d.伸び, env, 発信の倉(env)), 200); return 返す(await 発信の口(d, env, 発信の倉(env), から => 倉(env).hanashi_yomu(から), async (する, データ) => { const h = await 宿を呼ぶ(env, await 本館の口(env), '発信の箱', する, JSON.stringify(データ)); if (!h || !h.中) return null; const j = JSON.parse(new TextDecoder().decode(h.中)); return j && j.返事 && typeof j.返事 === 'object' ? j.返事 : j; }), 200); } catch (e) { return 止まった('発信', e, 100); }
+      try { if (d && (d.まとめて || d.出す || d.その場)) return 返す(await 発信の倉(env).hasshin_kuchi(d), 200); if (d && d.漫画 && typeof d.漫画 === 'object') return 返す(await 漫画の口(d.漫画, env, 発信の倉(env), から => 倉(env).hanashi_yomu(から)), 200); if (d && d.案) return 返す(await その場の口(d, env, 発信の倉(env)), 200); if (d && d.伸び) return 返す(await 伸びの口(d.伸び, env, 発信の倉(env)), 200); return 返す(await 発信の口(d, env, 発信の倉(env), から => 倉(env).hanashi_yomu(から), async (する, データ) => { const h = await 宿を呼ぶ(env, await 本館の口(env), '発信の箱', する, JSON.stringify(データ)); if (!h || !h.中) return null; const j = JSON.parse(new TextDecoder().decode(h.中)); return j && j.返事 && typeof j.返事 === 'object' ? j.返事 : j; }), 200); } catch (e) { return 止まった('発信', e, 100); }
     }
     if (u.pathname === '/_kabu') { // 12-23 株の「動いた理由」。人だけ（合鍵は上で止まる）
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);

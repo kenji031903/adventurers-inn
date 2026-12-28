@@ -130,7 +130,8 @@ async function 漫画の言葉を見る(文, 手本, env) {
   const 鍵 = 手本 + '|' + 文, 前 = 見た言葉.get(鍵); if (前 && Date.now() - 前.時 < 300e3) return 前.答;
   const 答 = await 言葉を見る(文, 手本 === 'ヒナタ' ? 'man' : !!手本, env, undefined, true); if (答.英) { 見た言葉.set(鍵, { 時: Date.now(), 答 }); if (見た言葉.size > 20) 見た言葉.delete(見た言葉.keys().next().value); } return 答;
 }
-export function 漫画の頼み文(英, 手本, 空) {
+export function 漫画の頼み文(英, 手本, 空, 劇画) {
+  if (劇画) return (手本 ? 'The same character as in the reference images: ' + 漫画の手本たち[手本] + '. Keep the face, hairstyle, outfit and ornaments clearly recognisable. ' : '') + 英 + ' Art style: serious black-and-white Japanese gekiga comic panel from the 1970s: heavy ink shadows, dense cross-hatching, dramatic lighting, intense realistic expression, speed lines, monochrome, no colour. ' + (手本 ? 'One person only, adult, fully dressed, modest framing, natural hands with five fingers, ' : 'No people. ') + 'family-friendly, no text, no speech bubbles, no panel borders.';
   const 柄 = 'Art style: a flat colour anime comic panel' + (手本 ? ' in exactly the same style as the reference images' : '') + ': bold clean black ink outlines, flat cel colours with a few hard-edged shadows, no gradients, no painterly texture. ', 余 = 空 ? 'The person is placed toward the ' + (空 === '右' ? 'left' : 'right') + ', leaving calm empty space on the ' + (空 === '右' ? 'right' : 'left') + ' side. ' : '';
   if (手本) return 'The same character as in the reference images: ' + 漫画の手本たち[手本] + '. Keep the face, hairstyle, hair colour, eye colour, outfit and ornaments exactly as in the reference images. ' + 英 + ' ' + 柄 + 余 + 'Plain white background unless a place is described. One person only, adult, fully dressed, modest framing, natural hands with five fingers, no text, no speech bubbles, no panel borders.';
   return 英 + ' ' + 柄 + 'No people. Family-friendly, no text, no speech bubbles, no panel borders, no watermark.';
@@ -208,7 +209,7 @@ export async function 絵の口(d, env, 倉, 奥 = {}) {
   const 返す = async () => { if (取) try { await 倉.e({ する: '返す', 値, 日: 取.日 }); } catch (e) { } else 仮の数.枚--; };
 
   const [w, h] = 大きさ(形, q.比), f = new FormData();
-  f.append('prompt', 風 ? 画風の頼み文(絵柄) : 参.length ? 参考の頼み文(見.英, 手本, 絵柄) : 漫 ? 漫画の頼み文(見.英, 手本, q.空 === '左' || q.空 === '右' ? q.空 : '') : 頼み文(見.英, 手本, 絵柄)); f.append('width', String(w)); f.append('height', String(h));
+  f.append('prompt', 風 ? 画風の頼み文(絵柄) : 参.length ? 参考の頼み文(見.英, 手本, 絵柄) : 漫 ? 漫画の頼み文(見.英, 手本, q.空 === '左' || q.空 === '右' ? q.空 : '', q.画風 === '劇画') : 頼み文(見.英, 手本, 絵柄)); f.append('width', String(w)); f.append('height', String(h));
   if (Number.isInteger(q.種) && q.種 >= 0 && q.種 < 2 ** 31) f.append('seed', String(q.種));
   絵々.forEach((b, i) => f.append('input_image_' + i, b, i + (b.type === 'image/jpeg' ? '.jpg' : b.type === 'image/webp' ? '.webp' : '.png')));
   const 荷 = new Response(f), 始 = Date.now(); let j;

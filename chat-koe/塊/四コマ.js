@@ -208,7 +208,8 @@
     return Promise.resolve(c);
   }
   function よこか(b) { return b.形 === '四コマ' && b.組 === 'よこ'; }
-  function 場面を描く(c, b) { return 画.用意(b).then(function (無) { return Promise.resolve(場面を描く中(c, b)).then(function (r) { c.画の無い = 無; return r; }); }); }
+  function 場面を描く(c, b) { return 画.用意(b).then(function (無) { return Promise.resolve(場面を描く中(c, b)).then(function (r) { if (b.色 === '白黒') 灰に(c); c.画の無い = 無; return r; }); }); }
+  function 灰に(c) { var g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), p = d.data, i, v; for (i = 0; i < p.length; i += 4) { v = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11; p[i] = p[i + 1] = p[i + 2] = v; } g.putImageData(d, 0, 0); } // 場面.色 '白黒'（12-29）
   function 場面を描く中(c, b) { return よこか(b) ? (g0.よこ漫画 || require('./よこ漫画.js')).描く(c, b, { 顔: 顔, 吹き出し: 吹き出し, 札: 札 }) : b.形 === 'グループ' ? グループ(c, b) : b.形 === '掲示板' ? 掲示板(c, b) : 描く(c, b); }
   // 一場面: 広間に、名を挙げた子たちがそろって並ぶ横長の絵（1200×675）。だれ は 名前か [名前, 表情]
   function 一場面(c, だれ) {

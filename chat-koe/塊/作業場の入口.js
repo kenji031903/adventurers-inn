@@ -18,7 +18,8 @@ window.作業場の入口 = function (道具, 借) {
     { 鍵: '紙', 絵: '📄', 名: '紙', 小: '文章・表・note' },
     { 鍵: 'スライド', 絵: '🪧', 名: 'スライドと\u200bチラシ', 小: '絵や字を置いて作る' },
     { 鍵: '絵', 絵: '🎨', 名: '絵', 小: '描く・絵の棚', 直に: function () { 借.絵('描く'); } },
-    { 鍵: '漫画', 絵: '💬', 名: '漫画', 小: '4コマを直す・出す', 直に: function () { 借.窓('発信'); } },
+    { 鍵: '漫画', 絵: '💬', 名: '漫画', 小: '作る・直す', 直に: function () { 借.行く('部屋/漫画'); } },
+    { 鍵: '書く', 絵: '✍', 名: 'Xに書く', 小: '文と絵・すぐ出す', 直に: function () { 借.行く('部屋/書く'); } },
     { 鍵: '動画', 絵: '🎬', 名: '動画', 小: '切る・つなぐ・字・音楽', 直に: function () { 借.行く('部屋/動画'); } },
     { 鍵: '切り抜き', 絵: '✂️', 名: '切り抜き', 小: '動画を服に・絵' },
     { 鍵: 'サイト', 絵: '🌐', 名: 'サイト一覧', 小: '直す・公開する' },
@@ -38,7 +39,7 @@ window.作業場の入口 = function (道具, 借) {
   function 続き々() {
     var 出 = 借.紙 ? 借.紙.一覧().map(function (x) { return { 絵: x.絵, 名: x.名, 時: x.時 || 0, 印: ['data-紙', x.id], 押す: function () { 借.紙.開く({ id: x.id, 内: true }); } }; }) : [];
     借.品々().concat(借.チラ々()).forEach(function (x) { var 所 = (x.チラ ? 'チラシ/' : '') + '品/' + x.id, t = 借.開いた(所); if (t) 出.push({ 絵: x.絵 || '📄', 名: x.名, 時: t, 印: ['data-続', 所], 押す: function () { 借.行く(所); } }); });
-    [['部屋/性格', '🎭', '性格を試す'], ['部屋/服', '✂️', '動画を服にする'], ['部屋/動画', '🎬', '動画を作る']].forEach(function (y) { var t = 借.開いた(y[0]); if (t && Date.now() - t < 7 * 日) 出.push({ 絵: y[1], 名: y[2], 時: t, 印: ['data-続', y[0]], 押す: function () { 借.行く(y[0]); } }); });
+    [['部屋/性格', '🎭', '性格を試す'], ['部屋/服', '✂️', '動画を服にする'], ['部屋/動画', '🎬', '動画を作る'], ['部屋/漫画', '💬', '漫画を作る'], ['部屋/書く', '✍', 'Xに書く']].forEach(function (y) { var t = 借.開いた(y[0]); if (t && Date.now() - t < 7 * 日) 出.push({ 絵: y[1], 名: y[2], 時: t, 印: ['data-続', y[0]], 押す: function () { 借.行く(y[0]); } }); });
     return 出.sort(function (a, b) { return b.時 - a.時; });
   }
   function 家(台) {
@@ -76,16 +77,24 @@ window.作業場の入口 = function (道具, 借) {
   }
 
   // ---------- サイト一覧: 1つのサイトに札1枚
-  function サイト々() {
-    var 出 = [], 表 = {}, 頁 = 借.品々().filter(function (x) { return x.本 && !x.しまう; }), 主 = (頁.filter(function (x) { return x.公開 && x.公開.置き場; })[0] || { 公開: {} }).公開.置き場 || '公開'; /* 置き場の名が無い公開ページは、いつもの置き場の仲間 */ 頁.forEach(function (x) { var 場 = x.公開 && x.公開.道 ? String(x.公開.置き場 || 主) : ''; if (!場) { 出.push({ 鍵: '頁/' + x.id, 頁々: [x] }); return; } if (!表[場]) 出.push(表[場] = { 鍵: '場/' + 場, 公: true, 頁々: [] }); 表[場].頁々.push(x); });
+  function サイト々(元) {
+    var 出 = [], 表 = {}, 頁 = (元 || 借.品々()).filter(function (x) { return x.本 && !x.しまう; }), 主 = (頁.filter(function (x) { return x.公開 && x.公開.置き場; })[0] || { 公開: {} }).公開.置き場 || '公開'; /* 置き場の名が無い公開ページは、いつもの置き場の仲間 */ 頁.forEach(function (x) { var 場 = x.公開 && x.公開.道 ? String(x.公開.置き場 || 主) : ''; if (!場) { 出.push({ 鍵: '頁/' + x.id, 頁々: [x] }); return; } if (!表[場]) 出.push(表[場] = { 鍵: '場/' + 場, 公: true, 頁々: [] }); 表[場].頁々.push(x); });
     出.forEach(function (s) { s.頁々.sort(function (a, b) { return s.公 ? (b.公開.道 === 'index.html') - (a.公開.道 === 'index.html') : 0; }); s.表 = s.頁々[0]; s.続 = s.頁々.slice().sort(function (a, b) { return 借.開いた('品/' + b.id) - 借.開いた('品/' + a.id); })[0]; });
     return 出.sort(function (a, b) { return !!b.公 - !!a.公; });
   }
   var 公開の様 = null, 公開を見た = 0;
-  function 公開を見る() { if (Date.now() - 公開を見た < 6e4) return; 公開を見た = Date.now(); 借.公開({ 様子: true }).then(function (r) { 公開の様 = r && !r.わけ ? r : null; 借.描き直す(); }, function () { }); }
+  function 公開を見る() { if (Date.now() - 公開を見た < 6e4) return; 公開を見た = Date.now(); 借.公開({ 様子: true }).then(function (r) { 公開の様 = r && !r.わけ ? r : null; 借.描き直す(); if (外の面 && 外の面[0].isConnected) 公開のサイト.apply(null, 外の面); }, function () { }); }
   function 様の字(s, 残) { // [太い1行, 小さい1行]
     if (!s.公) return ['📝 手元だけのページ', 'まだ 公開の組に入れていないよ']; var r = 公開の様, 外 = r && r.外, 小 = 残 ? '仕上げ あと' + 残 + 'つ' : '仕上げは ぜんぶ済んだよ';
     if (外 && 外.出てる === true) return ['🟢 公開中', 小 + (r.前 ? '。前に出した ' + 日時(r.前.時) : '')]; if (外 && 外.出てる === false) return ['🔒 まだ外に出ていない', 小]; return ['🌐 公開するサイト', 小];
+  }
+  // 📣 発信 の「サイト」: 公開の組だけ。直すボタンは置かない（作らない場所）。元 = サイトの棚を開いていない時に 端末の写しから読む口
+  var 外の面 = null; function 公開のサイト(台, 外, 元) {
+    if (!台.isConnected) return; 外の面 = [台, 外, 元]; 台.textContent = ''; var a = サイト々(元 && 元()).filter(function (s) { return s.公; }); if (a.length) 公開を見る(); else 部.空(台, 元 || 借.品々().length ? '公開しているサイトは まだ無いよ' : 借.空の字());
+    a.forEach(function (s) {
+      var c = 要('div', 'en-サイト', 台); c.setAttribute('data-サイト', s.鍵); var 見 = 要('button', 'en-見', c); 見.type = 'button'; 見.setAttribute('aria-label', '「' + s.表.名 + '」を作業場で開く'); 見.onclick = 外.開く; 見た目(s.表, 見);
+      要('div', 'en-名', c, (s.表.絵 || '📄') + ' ' + s.表.名); var 字 = 様の字(s, 元 ? 0 : 借.残り(s.頁々)), y = 要('div', 'en-様', c); 要('b', '', y, 字[0]); 要('span', '', y, s.頁々.length + 'ページ' + (元 ? '' : '。' + 字[1])); 部.ボタン(要('div', 'en-押', c), { 絵: '🌐', 字: '作業場で開く', 押す: 外.開く });
+    });
   }
   function サイトの面(台) {
     var a = サイト々(), ほか = 借.品々().filter(function (x) { return !x.本 && !x.しまう; }); if (a.some(function (s) { return s.公; })) 公開を見る();
@@ -119,5 +128,5 @@ window.作業場の入口 = function (道具, 借) {
 
   // 同じ形なら描き直さない（ページの見た目が ちらつかない・送った所が動かない）
   function 形(所) { return JSON.stringify([所, 紙全部, 公開の様, 借.紙 && [借.紙.一覧(), 借.紙.待ち(), 借.紙.品々().length], 借.品々().map(function (x) { return [x.id, x.名, x.絵, !!x.しまう, x.公開, 借.様(x), 借.開いた('品/' + x.id)]; }), 借.チラ々().length, 借.空の字(), 借.足の形()]); }
-  return { 家: 家, 組: 組, 並べ直す: 並べ直す, 形: 形, あるか: function (鍵) { return !!面々[鍵]; } };
+  return { 公開のサイト: 公開のサイト, 家: 家, 組: 組, 並べ直す: 並べ直す, 形: 形, あるか: function (鍵) { return !!面々[鍵]; } };
 };

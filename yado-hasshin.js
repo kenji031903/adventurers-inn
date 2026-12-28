@@ -44,7 +44,7 @@ export function 場面を整える(b) {
   const 数か = (v, 小, 大) => typeof v === 'number' && isFinite(v) ? Math.round(Math.min(大, Math.max(小, v)) * 1000) / 1000 : null, 所 = (a, 人) => { const l = (Array.isArray(a) ? a : []).slice(0, 2).map(q => { const x = 数か(q && q.x, -0.3, 1.3), y = 数か(q && q.y, -0.6, 1.8), 大 = 人 ? 数か(q && q.大, 60, 760) : 1; return x == null || y == null || 大 == null ? null : Object.assign({ x, y }, 人 ? { 大 } : {}, 人 && q.裏 ? { 裏: true } : {}, !人 && q.倍 > 0 && q.倍 !== 1 ? { 倍: 数か(q.倍, 0.5, 2.2) || 1 } : {}); }); return l.some(Boolean) ? l : null; };
   const コマに = k => { const o = { 絵: 字(k && k.絵, 60), 言: 言(k && k.言, 2) }, 置 = 所(k && k.置, true), 吹 = 所(k && k.吹, false); if (k && k.構図) o.構図 = 字(k.構図, 8); if (よ && 地々.includes(k.地)) o.地 = k.地; if (よ && k.光) o.光 = true; if (k && k.背景) o.背景 = 字(k.背景, 8); if (置) o.置 = 置; if (吹) o.吹 = 吹;
     const 足 = (Array.isArray(k && k.足し) ? k.足し : []).slice(0, 4).map(q => { const x = 数か(q && q.x, 0, 1), y = 数か(q && q.y, 0, 1), 言葉 = 字(q && q.言葉, 80); return !言葉 || x == null || y == null ? null : Object.assign({ 言葉, x, y, 吹形: 吹形々.includes(q.吹形) ? q.吹形 : 'ふつう' }, q.倍 > 0 && q.倍 !== 1 ? { 倍: 数か(q.倍, 0.5, 2.2) || 1 } : {}, q.先 === 0 || q.先 === 1 ? { 先: q.先 } : {}); }).filter(Boolean); const 札 = (Array.isArray(k && k.札) ? k.札 : []).slice(0, 2).map(t => 字(t, 16)).filter(Boolean); if (札.length) o.札 = 札; /* 札 = コマの左下の小さな説明（「10分後」） */ if (足.length) o.足し = 足; /* 足し = あとから足した吹き出し */ const 画 = (Array.isArray(k && k.画) ? k.画 : []).slice(0, 2).filter(q => q && ['全体', '左', '右'].includes(q.範囲) && /^[0-9a-f]{32}$/.test(q.印)).map(q => Object.assign({ 範囲: q.範囲, 印: q.印, だれ: 字(q.だれ, 8) }, 数か(q.x, 0, 1) != null ? { x: 数か(q.x, 0, 1) } : {}, 数か(q.y, 0, 1) != null ? { y: 数か(q.y, 0, 1) } : {}, q.倍 > 1 ? { 倍: 数か(q.倍, 1, 3) } : {})); if (画.length) o.画 = 画; /* 画 = 描いてもらった四角い絵（塊/コマの絵.js）。中身は 絵の倉の koma、頼んだ言葉は残さない */ return o; }; // 構図・背景・置（人の場所）・吹（吹き出しの場所）= 作業場で手で決めた分
-  const o = { 形: b.形, 題: 字(b.題, 40), 種: 字(b.種, 160) }; if (b.一言) o.一言 = true; if (b.作り話) o.作り話 = true; if (b.絵柄 && typeof b.絵柄 === 'object') { const 柄 = Object.fromEntries(['愛莉', '奈央', 'ミスト', 'ヒナタ', 'セツナ', 'うちの人間'].filter(n => 画風々.includes(b.絵柄[n])).map(n => [n, b.絵柄[n]])); if (Object.keys(柄).length) o.絵柄 = 柄; } /* 画風はキャラごと。書いていない子は いまの絵 */ if (Array.isArray(b.足りない)) { const 足 = b.足りない.slice(-5).map(t => 字(t, 80)).filter(Boolean); if (足.length) o.足りない = 足; } // 足りない絵 = 直したかったけれど 部品が無かった絵の覚え書き
+  const o = { 形: b.形, 題: 字(b.題, 40), 種: 字(b.種, 160) }; if (b.一言) o.一言 = true; if (b.作り話) o.作り話 = true; if (b.色 === '白黒') o.色 = '白黒'; /* 12-29 漫画の部屋の画風。塗る時に灰色へ変える */ if (b.絵柄 && typeof b.絵柄 === 'object') { const 柄 = Object.fromEntries(['愛莉', '奈央', 'ミスト', 'ヒナタ', 'セツナ', 'うちの人間'].filter(n => 画風々.includes(b.絵柄[n])).map(n => [n, b.絵柄[n]])); if (Object.keys(柄).length) o.絵柄 = 柄; } /* 画風はキャラごと。書いていない子は いまの絵 */ if (Array.isArray(b.足りない)) { const 足 = b.足りない.slice(-5).map(t => 字(t, 80)).filter(Boolean); if (足.length) o.足りない = 足; } // 足りない絵 = 直したかったけれど 部品が無かった絵の覚え書き
   if (よ) { o.組 = 'よこ'; if (b.添え) o.添え = 字(b.添え, 20); } // 横書き・色の地の4コマ（塊/よこ漫画.js）
   if (b.形 === '四コマ') { o.場 = 字(b.場, 30); o.コマ = (Array.isArray(b.コマ) ? b.コマ : []).slice(0, 4).map(コマに); return o.コマ.length === 4 && o.コマ.every(k => k.言.length) ? o : null; }
   o.言 = 言(b.言, 10); return o.言.length ? o : null;
@@ -55,9 +55,9 @@ export const 絵待ちか = x => x.先 === 'X' && !x.直した && !(x.中.絵 ||
 export function 全部の字(先, 中) { return 先 === 'X' ? 中.文 : [中.表紙].concat(中.枚.map(x => x.頭 + '\n' + x.文), 中.文).join('\n'); }
 
 // ---------- 機械の見はり（AI に任せない所）
-const 人のこと = /利用者|要介護|要支援|介護度|被保険|ケアマネ|ケアプラン|包括|担当者会議|サ担|ご本人|ご家族|家族さん|主治医|入院|退院|診断|認知症|病名|服薬|処方|生年月日|住所|丁目|番地|電話番号|\d{2,4}[-ー－]\d{2,4}[-ー－]\d{3,4}|〒|[\w.+-]+@[\w-]+\.\w/;
-const 勤め先のこと = /うちの(?:職場|会社|施設|センター|法人)|勤め先|勤務先|上司|同僚|職場の(?:人|先輩|後輩)|センター長|施設長/;
-const 私事 = /恋人|彼女|彼氏|婚約|結婚|添い寝|膝枕|耳かき|秘密の部屋|好感度|気持ちの段|ぎゅ[ーっ]|キス|抱き|ベッド|下着|給料|年収|貯金|借金|病院|LINE|ライン/;
+export const 人のこと = /利用者|要介護|要支援|介護度|被保険|ケアマネ|ケアプラン|包括|担当者会議|サ担|ご本人|ご家族|家族さん|主治医|入院|退院|診断|認知症|病名|服薬|処方|生年月日|住所|丁目|番地|電話番号|\d{2,4}[-ー－]\d{2,4}[-ー－]\d{3,4}|〒|[\w.+-]+@[\w-]+\.\w/;
+export const 勤め先のこと = /うちの(?:職場|会社|施設|センター|法人)|勤め先|勤務先|上司|同僚|職場の(?:人|先輩|後輩)|センター長|施設長/;
+export const 私事 = /恋人|彼女|彼氏|婚約|結婚|添い寝|膝枕|耳かき|秘密の部屋|好感度|気持ちの段|ぎゅ[ーっ]|キス|抱き|ベッド|下着|給料|年収|貯金|借金|病院|LINE|ライン/;
 const 家の中 = /恋人|彼氏|婚約|結婚|添い寝|膝枕|耳かき|秘密の部屋|好感度|キス|ベッド|下着|給料|年収|貯金|借金|病院|LINE|(?<![ァ-ヶ])ライン|家族|母|父|妻|(?<!大丈|工|丈)夫|息子|娘|サプライズ|プレゼント/; // 発信の文に出ていたら 気になる所 に出す
 const 盛りすぎ = /必ず(?:成功|稼|うまく)|絶対に?(?:成功|稼|失敗しない)|誰でも(?:簡単|稼)|だれでも(?:簡単|稼)|100\s*[%％]|No\.?\s*1|ナンバーワン|業界初|日本一|稼げ|月収|年商|満足度|実績\s*[0-9０-９]+/i;
 const 半角 = s => String(s || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
@@ -325,7 +325,7 @@ async function 絵を上げる(env, 組, e, 名) {
   const 生 = e.slice(e.indexOf(',') + 1), u = Uint8Array.fromBase64 ? Uint8Array.fromBase64(生) : Uint8Array.from(atob(生), c => c.charCodeAt(0)), b = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
   let r; try { r = await fetch(上げ口, { method: 'POST', signal: AbortSignal.timeout(30000), headers: { authorization: 'Bearer ' + String(env.BUFFER_KEY).trim(), 'Tus-Resumable': '1.0.0', 'content-type': 'application/offset+octet-stream', 'Upload-Length': String(u.length), 'Upload-Metadata': 'filename ' + b(名) + ',organizationId ' + b(組) }, body: u }); }
   catch (x) { throw new 渡せない('絵を送れない', { 確か: true }); } // まだ投稿は作っていないので、出ていないのは確か
-  if (r.status === 401 || r.status === 403) throw new 渡せない('Buffer の鍵に 絵を置く許し（assets:write）がない。Buffer で鍵を作り直して、⚙ に貼り直してね', { 確か: true, 鍵: true });
+  if (r.status === 401 || r.status === 403) throw new 渡せない('Buffer の鍵に 絵を置く許し（assets:write）がない。Buffer で鍵を作り直して、📣 発信 の ⋯ → ⚙ 決め に貼り直してね', { 確か: true, 鍵: true });
   let j = null; try { j = await r.json(); } catch (x) { }
   if (!r.ok || !j) throw new 渡せない('絵を送れない（' + r.status + '）', { 確か: true });
   const id = j.id || (j.asset && j.asset.id); if (j.status === 'failed') throw new 渡せない('Buffer が絵を受けとれなかった', { 確か: true }); if (!id) throw new 渡せない('絵の番号が返らない', { 確か: true }); return id;
@@ -588,7 +588,7 @@ export async function 発信の口(d, env, 倉, 話を読む, 箱) {
   }
   if (d.まとめて) { // 1週間分を1回で。画面で見えていた 文・絵・出す先 と、しまってある物が 全部同じ時だけ並べる
     const q = d.まとめて, k = await 倉.hasshin({ する: '決め' }), 口 = k.口 && k.口.X, 品 = Array.isArray(q.品) ? q.品 : []; if (!品.length || 品.length > 35) return { わけ: '並べるものがないよ' };
-    if (!口 || k.口の異常) return { わけ: 'まだつながっていないよ。⚙ から「つなぐ」を押してね' }; if (q.口 !== 口.id) return { わけ: '出す先が変わっているよ。開き直してね' };
+    if (!口 || k.口の異常) return { わけ: 'まだつながっていないよ。📣 発信 の ⋯ → ⚙ 決め から「つなぐ」を押してね' }; if (q.口 !== 口.id) return { わけ: '出す先が変わっているよ。開き直してね' };
     const 列 = []; for (const x of 品) { const r = await 倉.hasshin({ する: '見る', id: x.id }), a = r && r.先 === 'X' ? await 出す物(倉, r, x.中, null) : { わけ: '見ていた間に変わったものがあるよ。開き直してね' }; if (a.わけ) return a; 列.push(Object.assign({ id: r.id, 口: 口.id }, a)); }
     return 倉.hasshin({ する: 'まとめて並べる', 列, 今 });
   }
@@ -609,7 +609,7 @@ export async function 発信の口(d, env, 倉, 話を読む, 箱) {
   }
   if (d.出す) { // けんじの1押し。画面で見ていた 文・絵・出す先 をそのまま受けとって、印を付ける
     const q = d.出す, r = await 倉.hasshin({ する: '見る', id: q.id }), k = await 倉.hasshin({ する: '決め' }); if (!r) return { わけ: 'その下書きはもうないよ' };
-    const 口 = k.口 && k.口[r.先]; if (!口 || k.口の異常) return { わけ: 'まだつながっていないよ。⚙ から「つなぐ」を押してね' }; if (q.口 !== 口.id) return { わけ: '出す先が変わっているよ。開き直してね' };
+    const 口 = k.口 && k.口[r.先]; if (!口 || k.口の異常) return { わけ: 'まだつながっていないよ。📣 発信 の ⋯ → ⚙ 決め から「つなぐ」を押してね' }; if (q.口 !== 口.id) return { わけ: '出す先が変わっているよ。開き直してね' };
     const a = await 出す物(倉, r, q.中, q.絵); return a.わけ ? a : 倉.hasshin(Object.assign({ する: '並べる', id: r.id, 口: 口.id, 今 }, a));
   }
   if (d.やめる) return 倉.hasshin({ する: '状', id: d.やめる, から: ['並び'], へ: '下書き', わけ: '' });
