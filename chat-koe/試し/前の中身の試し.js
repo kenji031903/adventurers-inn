@@ -25,9 +25,10 @@ let 一度 = false;
   const 開く頁 = async () => { const c = await b.newContext({ viewport: { width: 幅, height: 760 } }); await c.addInitScript(([h, u]) => { localStorage.setItem(h + '鍵', JSON.stringify('k'.repeat(40))); localStorage.setItem(h + 'API', JSON.stringify(u)); }, [頭, u]); const p = await c.newPage(); p.on('pageerror', e => 見る('画面のまちがいが無い', false, String(e).slice(0, 160))); await p.route(/^https:/, r => r.abort()); await p.goto(宿); await p.waitForTimeout(1500); return p; };
   const 窓 = n => `.品-古い器[data-古い塊="${n}"]`;
   const 開 = (p, n) => p.evaluate(n => [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes(n)).click(), n);
-  const 閉 = (p, n) => p.evaluate(s => document.querySelector(s).closest('.土台-ページ').querySelector('.wk-閉').click(), 窓(n));
-  const 様子 = p => p.evaluate(s => { const x = document.querySelector(s).shadowRoot; return { 札: x.querySelectorAll('.dz-品').length, 絵: x.querySelectorAll('.dz-品 img').length, 空: !!x.querySelector('[data-dz="空"]'), 再: !!x.querySelector('[data-dz="もう一度"]'), 文: [...x.querySelectorAll('.dz-文,.dz-注')].map(e => e.textContent).join(' | ') }; }, 窓('デザイン帳'));
-  const もう = p => p.evaluate(s => document.querySelector(s).shadowRoot.querySelector('[data-dz="もう一度"]').click(), 窓('デザイン帳'));
+  const 棚 = '.ek'; // 12-28: デザイン帳の画面は「絵」の棚になった（影の箱ではない）
+  const 閉 = (p, n) => p.evaluate(s => document.querySelector(s).closest('.土台-ページ').querySelector('.wk-閉').click(), n === 'デザイン帳' ? 棚 : 窓(n));
+  const 様子 = p => p.evaluate(s => { const x = document.querySelector(s); return { 札: x.querySelectorAll('.dz-品').length, 絵: x.querySelectorAll('.dz-品 img').length, 空: !!x.querySelector('[data-dz="空"]'), 再: !!x.querySelector('[data-dz="もう一度"]'), 文: [...x.querySelectorAll('.dz-文,.dz-注')].map(e => e.textContent).join(' | ') }; }, 棚);
+  const もう = p => p.evaluate(s => document.querySelector(s).querySelector('[data-dz="もう一度"]').click(), 棚);
   let p, z;
   for (const k of Object.keys(だめな形)) {
     今 = k; p = await 開く頁(); await 開(p, 'デザイン帳'); await p.waitForTimeout(7800); z = await 様子(p);

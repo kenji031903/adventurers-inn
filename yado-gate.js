@@ -21,6 +21,7 @@ import { 性格の道, 頼みを組む as 性格の頼み, 返事を洗う as �
 import { 間柄の子, 間柄を組む } from './yado-aidagara.js'; // 12-26 二人の間柄（保管庫の 気持ちの帳・口調の目安の表・間柄の記録 から、愛莉の頭に足す字を組む）。組み方は yado-aidagara.js だけが知っている
 import { 調べる } from './yado-shirabe.js'; // 12-22 ヒナタの調べ物（/_shirabe）
 import { 日々の口で, 日々の道 } from './yado-hibi.js'; // 12-22 毎日使う道具は 前の宿を通さず 新しい口へ（住所が入るまでは何も変わらない）
+import { リンクの絵 } from './yado-sankou.js'; // 12-28 参考の絵: リンクから取る所（検める所は yado-e.js が使う）
 import { 絵の口, 絵の帳, 仕上げの帳 } from './yado-e.js'; // 12-22 絵を描く口（/_e）。中身は yado-e.js だけが知っている
 import { その場の口, その場の帳 } from './yado-kaku.js'; // 12-28 📣 発信 の ✍ その場で書いて出す。中身は yado-kaku.js だけが知っている
 import { 伸びの口, 伸びの帳 } from './yado-nobi.js'; // 12-28 📣 発信 の 📈 伸び（数をしまう・画面の写真から読む）
@@ -1253,8 +1254,11 @@ export default {
     }
     if (u.pathname === '/_e') { // 12-22 絵を描く口。人だけ（合鍵は上で止まる）
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
-      const 文 = await req.text(); if (文.length > 1600000) return 返す({ わけ: '大きすぎる' }, 413);
+      const 文 = await req.text(); if (文.length > 1700000) return 返す({ わけ: '大きすぎる' }, 413);
       let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
+      if (d && typeof d.リンク === 'string') try { // 12-28 参考の絵をリンクから。絵は そのまま流す（門で作り直さない）
+        const r = await リンクの絵(d.リンク, u.hostname); return r.流れ ? new Response(r.流れ, { headers: { 'content-type': r.型, 'x-tokoro': encodeURIComponent(r.所), 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" } }) : 返す(r, 200);
+      } catch (e) { return 止まった('リンクの絵', e, 80); }
       try { return 返す(await 絵の口(d, env, 絵の倉(env), { 仕上げ: x => 倉(env).shiage(x), 棚: x => チャットの絵の倉(env).chat_e(x) }), 200); } catch (e) { return 止まった('絵', e, 80); }
     }
     if (u.pathname === '/_chate') { // 12-26 チャットの絵の棚。人が置く・読む。12-27 合鍵は 元の絵を置く・けんじが2日のうちに送った絵を1枚ずつ読む だけ
