@@ -27,10 +27,11 @@ two() { set -- $(at) $1; local cx=$(($1+$3/2)) cy=$(($2+$4/2)); echo $cx $cy; }
 at() { set -- $(fit) ; echo "$1 $2 $3 $4"; }
 center() { set -- $(at); echo "$(( $1 + $3 / 2 )) $(( $2 + $4 * 3 / 4 ))"; }
 node --no-warnings .github/inn-server.mjs 8788 > /dev/null 2>&1 & adb reverse tcp:8788 tcp:8788; adb root; sleep 3; adb wait-for-device; adb reverse tcp:8788 tcp:8788
-for f in "今 out/komado2-debug-mihon.apk" "前 out/mae.apk"; do set -- $f; N=$1; adb uninstall $P; start $2; say "== $N $(adb shell dumpsys package $P | grep -m1 versionName | tr -d ' \r')"
-adb shell wm user-rotation lock 0; put mascotScale 1.75; kid セツナ セツナ_; put mascotScale 1.75; cdp '!chat-koe' "(window.重さ=function(m){return m==='立つ'||m==='座る'||m==='話す'?1:0},clearTimeout(時計),見せる('立つ',function(){時計=setTimeout(次,5000)}),1)" >> $T; sleep 16
+KON="今 out/komado2-debug-mihon.apk"; MAE="前 out/mae.apk"; K=0; if [ "$1" = a ]; then L=("$MAE" "$KON" "$MAE" "$KON"); else L=("$KON" "$MAE" "$KON" "$MAE"); fi; for f in "${L[@]}"; do set -- $f; K=$((K+1)); N=$K$1; adb uninstall $P; start $2; say "== $N $(adb shell dumpsys package $P | grep -m1 versionName | tr -d ' \r')"
+adb shell wm user-rotation lock 0; sleep 10; put mascotScale 1.75; kid セツナ セツナ_; put mascotScale 1.75; cdp '!chat-koe' "(window.重さ=function(m){return m==='立つ'?1:0},clearTimeout(時計),見せる('立つ',function(){時計=setTimeout(次,5000)}),1)" >> $T; sleep 16
 say "初め $(at)"; adb shell input swipe $(center) $((W/2)) $((H/2)) 600; sleep 2; say "引いた $(at)"; shot ${N}_1_引いた
-adb logcat -c; adb shell input tap $(center); sleep 3; say "押した $(adb logcat -d | grep -E 'KOMADO_(OPEN_MS|MENU|KIND)' | tail -2 | sed 's/.*KOMADO  : //' | tr '\n' ' ')"; shot ${N}_2_押した; adb shell input keyevent KEYCODE_BACK; sleep 3; put mascotScale 1.76; sleep 2
+adb logcat -c; put mascotScale 1.76; sleep 3
 read cx cy <<< $(two); pinch "$cx,$cy>$cx,$((cy-100))" "$((cx+60)),$((cy+60))>$((cx+260)),$((cy+360))"; say "広げた $(at) $(adb logcat -d | grep KOMADO_PINCH | tail -1 | sed 's/.*KOMADO  : //')"; shot ${N}_3_広げた
 read cx cy <<< $(two); pinch "$cx,$cy>$((cx+90)),$((cy+90))" "$((cx+260)),$((cy+260))>$((cx+110)),$((cy+110))"; say "つまんだ $(at) $(adb logcat -d | grep KOMADO_PINCH | tail -1 | sed 's/.*KOMADO  : //')"; shot ${N}_4_つまんだ
+put mascotScale 1.75; sleep 4; adb logcat -c; adb shell input tap $(center); for t in $(seq 1 24); do adb logcat -d | grep -qE 'KOMADO_OPEN_MS' && break; sleep 0.5; done; sleep 1; say "押した $((t*5/10))秒 $(at) $(adb logcat -d | grep 'KOMADO  :' | grep -vE 'FIT|MASCOT' | tail -3 | sed 's/.*KOMADO  : //' | tr '\n' ' ')"; shot ${N}_5_押した; adb shell input keyevent KEYCODE_BACK; sleep 3; shot ${N}_6_閉じた
 say "落ちた数 $(adb logcat -d | grep -c 'FATAL EXCEPTION')"; done; true
