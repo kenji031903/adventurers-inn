@@ -1,0 +1,12 @@
+--------- beginning of main
+12-28 12:53:02.696  2703  3050 E chromium: [ERROR:shared_image_manager.cc(169)] SharedImageManager::ProduceGLTexture: Trying to produce a representation from a non-existent mailbox. 4D:EE:0E:39:EC:8E:86:11:39:4F:CA:CC:09:E9:3F:D3
+12-28 12:53:02.697  2703  3050 E chromium: [ERROR:gles2_cmd_decoder.cc(18532)] [.WebGL-0x37960099e200]GL ERROR :GL_INVALID_OPERATION : DoCreateAndTexStorage2DSharedImageINTERNAL: invalid mailbox name
+12-28 12:53:02.697  2703  3050 E chromium: [ERROR:gles2_cmd_decoder.cc(18552)] [.WebGL-0x37960099e200]GL ERROR :GL_INVALID_OPERATION : DoBeginSharedImageAccessCHROMIUM: bound texture is not a shared image
+12-28 12:53:02.697  2703  3050 E chromium: [ERROR:gles2_cmd_decoder.cc(17737)] [.WebGL-0x37960099e200]GL ERROR :GL_INVALID_VALUE : glCopyTextureCHROMIUM: invalid source texture target binding
+12-28 12:53:02.697  2703  3050 E chromium: [ERROR:gles2_cmd_decoder.cc(18580)] [.WebGL-0x37960099e200]GL ERROR :GL_INVALID_OPERATION : DoEndSharedImageAccessCHROMIUM: bound texture is not a shared image
+12-28 12:53:02.736  2703  2703 D KOMADO  : KOMADO_FIT 525 1369 148 273 area 1080x2337 r=0.540625
+12-28 12:53:09.983  2703  2703 D KOMADO  : KOMADO_FIT 923 1369 150 273 area 1080x2337 r=0.5492064
+12-28 12:53:53.685  2703  2703 D KOMADO  : KOMADO_FIT 910 1369 148 273 area 1080x2337 r=0.540625
+12-28 12:54:01.601  2703  2703 D KOMADO  : KOMADO_FIT 349 1369 150 273 area 1080x2337 r=0.5492064
+12-28 12:54:34.450  2703  2703 D KOMADO  : KOMADO_FIT 330 1369 148 273 area 1080x2337 r=0.540625
+12-28 12:54:36.160  2703  2703 I KOMADO  : KOMADO_ECO false (off 20% / 100% true)

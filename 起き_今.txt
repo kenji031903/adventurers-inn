@@ -1,0 +1,30 @@
+== 今 versionName=3.7 / Android 14
+0 はじめ: "寝る 軽い道 動 だめ=false" / "進む"
+1 ふだん90秒: "立つ 軽い道 動 だめ=false" / "進む" / 出し直しの印 0
+2 画面を消してつけた 1: "進む"
+2 画面を消してつけた 2: "進む"
+2 画面を消してつけた 3: "進む"
+2 画面を消してつけた 4: "進む"
+2 画面を消してつけた 5: "進む"
+3 宿を開いて閉じた 1: "進む"
+3 宿を開いて閉じた 2: "進む"
+3 宿を開いて閉じた 3: "進む"
+3 宿を開いて閉じた 4: "進む"
+3 宿を開いて閉じた 5: "進む"
+4 流すのを断られて止まった: "戻った 14秒"
+KOMADO_KO dashinaosu tomari
+5 起きる時に断られた: "戻った 4秒"
+KOMADO_KO dashinaosu tomari
+KOMADO_KO play NotAllowedError 0
+KOMADO_KO play NotAllowedError 1
+6 失う前: "歩く 軽い道 動 だめ=false"
+"失った"
+6 失ったすぐあと: "話す 重い道 動 だめ=true" / "進む"
+6 軽い道に戻った（約188秒）: "歩く 軽い道 動 だめ=false" / "進む"
+KOMADO_KO dashinaosu tomari
+KOMADO_KO play NotAllowedError 0
+KOMADO_KO play NotAllowedError 1
+KOMADO_KO omoi gl-ushinai 1
+KOMADO_KO tamesu 1
+7 節電100秒: "歩く 軽い道 動 だめ=false" / 出し直しの印 0
+落ちた数 0
