@@ -46,7 +46,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
         if (道 === '/_shoutai' && 門.客) { const d = JSON.parse(体); if (d.様子) return r.fulfill({ json: { 子: {} } }); 門.客.push(d); await new Promise(f => setTimeout(f, 門.客待ち || 300)); return r.fulfill({ headers: u.searchParams.get('読') && !/入院/.test(体) ? { 'x-yonda': '1' } : {}, json: /入院/.test(体) ? { 止めた: true, わけ: '個人のことらしい言葉（「入院」）が会議にあるので、外のAIには何も渡していないよ' } : { 子: d.子, 文: d.子 + 'の意見だよ。' + 門.客.length, 残り: 300 } }); }
         return r.fulfill({ status: 404, json: { わけ: '試し' } });
       }
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (門.古い && 道.endsWith('/帽子の会議.js')) f = 門.古い; // 前の版で作った会議を 新しい版で開く試し
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (門.古い && 道.endsWith('/帽子の会議.js')) f = 門.古い; // 前の版で作った会議を 新しい版で開く試し
       if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { 門.無い絵.push(道); return r.fulfill({ status: 404, body: '' }); }
       const 覗 = 門.のぞく && /塊\/(秘密の部屋|宿の広間|小部屋|朝の作戦会議)\.js$/.exec(道); if (覗) return r.fulfill({ body: fs.readFileSync(f, 'utf8').replace(/(塊を登録\(\{[^\n]*function \(道具\) \{)/, '$1 (window.__覗 = window.__覗 || {})["' + 覗[1] + '"] = function (x) { return eval(x); };'), contentType: 型['.js'] });
       if (/塊\/チャット\.js$/.test(道)) return r.fulfill({ body: fs.readFileSync(f, 'utf8').replace(/(塊を登録\(\{ 名前: 'チャット'[\s\S]*?function \(道具\) \{)/, '$1 window.__話 = 道具.話;'), contentType: 型['.js'] });

@@ -31,7 +31,7 @@ const 今 = 頁.replace('<p>三</p>', '<p>三（けんじ）</p>'); 書('お店.
   const 元絵 = Buffer.from('貼った絵の中身'.repeat(40)), b = 元絵.toString('base64'), 半 = 200, 分 = [b.slice(0, 半), b.slice(半)]; const 分紙 = (i) => 書('絵_oki-abc-2_' + (i + 1) + '.md', '# 絵\n\n```\n' + 分[i].replace(/(.{76})/g, '$1\n') + '\n```\n');
   帳([{ 鍵: '預/mise/r2', 言: 'この写真みたいにして\n![貼った絵](資料室/作業場/試しの計画/img/oki-abc-2.webp)', 子: '愛莉', 時: Date.now() }]); 分紙(0); r = 打('始める', 'r2'); 見る('始める: 貼った絵が まだ全部届いていなければ、そう言う', /見つからない[^\n]*oki-abc-2/.test(r.字), r.字);
   分紙(1); r = 打('始める', 'r2'); const 出 = path.join(仮, 'yado-azukari', 'r2', 'oki-abc-2.webp'); 見る('始める: 貼った絵を 手もとに絵で戻して、場所を出す', r.字.includes('  ' + 出) && fs.existsSync(出) && fs.readFileSync(出).equals(元絵), r.字);
-  const 倉 = path.join(仮, '倉'), 箱 = path.join(仮, '箱'); fs.mkdirSync(path.join(倉, '土台'), { recursive: true }); fs.mkdirSync(箱); fs.writeFileSync(path.join(倉, '土台', '台帳.json'), JSON.stringify({ 'loc-本館の箱': { 道: '../箱' } }));
+  const 倉 = path.join(仮, '倉'), 箱 = path.join(仮, '箱'); fs.mkdirSync(path.join(倉, '土台'), { recursive: true }); fs.mkdirSync(箱); fs.writeFileSync(path.join(倉, '土台', '台帳.json'), JSON.stringify({ 場所: { 'loc-本館の箱': { 道: '../箱' } } }));
   r = 打('できた', 'r2', '--頁無し', 'はい', '--ひとこと', '写真の色に寄せたよ', '--コツ', '無し'); const 知 = fs.existsSync(path.join(箱, '知らせ')) ? fs.readdirSync(path.join(箱, '知らせ')) : [], j = 知.length ? JSON.parse(fs.readFileSync(path.join(箱, '知らせ', 知[0]), 'utf8')) : {};
   見る('できた: 宿のお知らせに1つ出て、どの直しかが付く', r.番 === 0 && 知.length === 1 && 知[0] === '知らせ_' + j.id + '.json' && j.形 === '知らせ1' && j.だれ === '愛莉' && j.文 === '【作業場 試しの計画｜mise｜r2】「試しのお店」の直しができたよ。写真の色に寄せたよ', [r.字, 知, j]); }
 fs.rmSync(仮, { recursive: true, force: true }); console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);

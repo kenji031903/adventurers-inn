@@ -33,7 +33,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
         return r.fulfill({ status: 502, json: { わけ: '試し' } });
       }
       if (u.pathname.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html';
+      let f = path.join(根, decodeURIComponent(u.pathname)); if (/[\\/]$/.test(f)) f += 'index.html';
       if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });

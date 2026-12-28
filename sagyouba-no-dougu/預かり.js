@@ -6,6 +6,7 @@
 //   node 預かり.js できた <id> --頁 <直したページ> --ひとこと "…" --コツ "題｜わけ → 避け方｜名札・名札"   （コツが無ければ --コツ 無し）
 //        … 直した所だけの紙を作って棚に置く。作業場の同じ所に「前を見る・戻す・これでいく」で届く。ページに入れるのは けんじの画面なので、元の .md は書きかえない
 //   node 預かり.js できた <id> --ひとこと "…" --コツ …     ページでない物（絵だけ・別の道で入れた物）
+//   node 預かり.js 始める|できた|相談 "<番｜部屋｜子｜頁>" --ひとこと "…"   作業場でない画面（チャット・雑談・確認モード…）からの預かり。札は手紙のまま写す。頼んだ画面に出る。相談 = 大きい開発だったので セツナへ回す
 //   node 預かり.js やめる <id>                順番待ちへ戻す
 //   node 預かり.js コツ <鍵> いらない｜戻した   作業場で拾ったコツを片づける
 //   node 預かり.js 要点                       骨組みの帳から 作業場が読む「骨組みの要点.md」を作り直す（始め・始める・できた でも 自動で）
@@ -64,10 +65,11 @@ function 置いた絵(場, y, d, 道) {
   const o = path.join(d, m[1] + '.webp'); fs.writeFileSync(o, Buffer.from(字, 'base64')); return o;
 }
 // できた事を 宿のお知らせに1つ出す（箱の場所は 保管庫の台帳から。宿の画面は頭の【作業場 計画｜品｜頼み】を見て、押すとその直しを開く）
-function 知らせる(場, y, id, ひと, だれ) {
-  const 倉 = path.join(場, '..', '..'), 今 = Date.now(), 所 = path.join(倉, JSON.parse(読(path.join(倉, '土台', '台帳.json')))['loc-本館の箱'].道); if (!fs.existsSync(所)) throw new Error('箱が無い');
+function 知らせる(場, y, id, ひと, だれ) { 知らせを置く(場, だれ, '【作業場 ' + y.計 + '｜' + y.品id + '｜' + id + '】「' + (y.品 ? y.品.名 : y.品id) + '」の直しができたよ。' + ひと); }
+function 知らせを置く(場, だれ, 文) {
+  const 倉 = path.join(場, '..', '..'), 今 = Date.now(), 帳 = JSON.parse(読(path.join(倉, '土台', '台帳.json'))), 所 = path.join(倉, (帳.場所 || 帳)['loc-本館の箱'].道); if (!fs.existsSync(所)) throw new Error('箱が無い');
   const 名 = new Date(今 + 9 * 3600e3).toISOString().slice(0, 19).replace(/-|:/g, '').replace('T', '-') + '-' + crypto.randomBytes(2).toString('hex'); fs.mkdirSync(path.join(所, '知らせ'), { recursive: true });
-  fs.writeFileSync(path.join(所, '知らせ', '知らせ_' + 名 + '.json'), JSON.stringify({ 形: '知らせ1', id: 名, だれ, 文: '【作業場 ' + y.計 + '｜' + y.品id + '｜' + id + '】「' + (y.品 ? y.品.名 : y.品id) + '」の直しができたよ。' + ひと, 時刻ms: 今 }), { flag: 'wx' });
+  fs.writeFileSync(path.join(所, '知らせ', '知らせ_' + 名 + '.json'), JSON.stringify({ 形: '知らせ1', id: 名, だれ, 文, 時刻ms: 今 }), { flag: 'wx' });
 }
 function 始める(場, id) {
   const y = 探す(場, id), 所 = 骨組みの所(); if (所) spawnSync('git', ['pull', '-q', '--ff-only'], { cwd: 所, timeout: 20000 }); 要点を置く(場); 進みを書く(場, y.計, id, { 状: '今' });
@@ -100,11 +102,18 @@ function できた(場, id, o) {
   要点を置く(場); console.log(済.join('\n'));
 }
 
+// 作業場でない画面からの預かり（id が 番｜部屋｜子｜頁 の札）。帳は無い: 札の返し先を付けて お知らせに置くだけ。宿が 頼んだ画面へ出す
+function 画面の預かり(場, 手, 札, o) {
+  const p = 預.札を読む(札) || 止('札の形がちがう。手紙の命令を そのまま写す'), ひと = String(o['--ひとこと'] || '').trim(), 状 = { 始める: '今', できた: '済', 相談: '相談' }[手] || 止('画面の預かりは 始める・できた・相談 だけ');
+  if (状 !== '今' && !ひと) 止('--ひとこと "…" を付ける（けんじの画面に出る）'); if (ひと.length > 1500) 止('--ひとこと は 1500字まで（今 ' + ひと.length + '字）');
+  知らせを置く(場, o['--だれ'] || '愛莉', 預.画面の知らせ(p, 状, ひと || '始めたよ'));
+  console.log(状 === '今' ? '🔨 頼んだ画面に「今やってるよ」と出した。帳面にも足す: node 塊/作業係/作業係.js 頼み 足す "<頼み>"（保管庫で）' : 状 === '済' ? '📬 頼んだ画面（' + (p.頁 || p.部屋) + '）へ返した' : '💬 「これはセツナと相談しよっか」と返した。宿が要点をセツナへ回す');
+}
 function 走る(av) {
   const [手, ...残] = av, o = {}, 他 = []; for (let i = 0; i < 残.length; i++) if (/^--/.test(残[i])) o[残[i]] = 残[++i] || ''; else 他.push(残[i]);
   if (手 === '棚') { const d = path.resolve(他[0] || ''); if (!他[0] || !fs.existsSync(path.join(d, 中))) 止('そこに 資料室/作業場 が無い: ' + d); 決('yado.hokanko', d); return console.log('覚えた: ' + d); }
   if (手 === '要点' && 他[0] === '出す') return process.stdout.write(要点を作る()); // 保管庫が無い箱（Duet）用: 字だけ出す
-  const 場 = 棚の所(); if (手 === '一覧') return 一覧(場); if (手 === '始める') return 始める(場, 他[0]); if (手 === 'できた') return できた(場, 他[0], o); if (手 === '要点') return console.log(要点を置く(場) ? '作り直した' : '変わっていない');
+  const 場 = 棚の所(); if (/｜/.test(他[0] || '')) return 画面の預かり(場, 手, 他[0], o); if (手 === '一覧') return 一覧(場); if (手 === '始める') return 始める(場, 他[0]); if (手 === 'できた') return できた(場, 他[0], o); if (手 === '要点') return console.log(要点を置く(場) ? '作り直した' : '変わっていない');
   if (手 === 'やめる') { const y = 探す(場, 他[0]); 進みを書く(場, y.計, y.id, { 状: '待' }); return console.log('順番待ちへ戻した'); }
   if (手 === 'コツ') { const y = 全部(場).find((k) => k.種 === 'コツ' && k.id === 他[0]) || 止('そのコツは無い'); if (!/^(戻した|いらない)$/.test(他[1])) 止('戻した か いらない'); 進みを書く(場, y.計, y.鍵, { 状: '済', 一行: 他[1] }); return console.log('片づけた'); }
   console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(1, 15).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));

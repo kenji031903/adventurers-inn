@@ -28,7 +28,7 @@ async function 声の組() {
   let 品 = null; const 道 = { 部品: { 要() { } }, 掲示板: { 聞く() { } }, 合図: {}, お願い: { 預ける: x => { 品 = x; } } }; new Function('土台', fs.readFileSync(path.join(根, 'chat-koe/塊/お願いの札.js'), 'utf8'))({ 塊を登録: (_, f) => f(道) });
   for (const [名, 聞く答え, 言葉, 期待] of [['頼み', { 文: 'これで入れますね？', 頼み: { 品: [{ 種: 'やること', 題: '卵' }], 状: '' } }, 'タスクに卵を入れて', '札'], ['頼みでない', null, 'タスクに卵を入れて', '道'], ['ふつうの話', null, 'おはよう', '道'], ['うん', null, 'うん', '押して']]) {
     const 帳 = 名 === 'うん' ? [{ だれ: '奈央', 部屋: 'みんな', 文: 'これで入れますね？', 時: Date.now(), 頼み: { 品: [1], 状: '' } }] : [], 呼 = [], 声 = [], 聞 = [], 状 = { 中: false };
-    const 道具 = { 道: { 声で話す: '話' }, 口: { 呼ぶ: (m, d) => { 呼.push(d); return Promise.resolve({ 文: 'ふつうの返事', だれ: '奈央' }); } }, 話: { 前: () => [], 全部: () => 帳, 足す: (だれ, 文, o) => { 帳.push(Object.assign({ だれ, 文, 時: Date.now() }, o)); } }, 声: { さえぎる() { }, 済んだら: f => f(), 読む() { } }, お願い: Object.assign({}, 品, { 聞く: o => { 聞.push(o); return Promise.resolve(聞く答え); } }) };
+    const 道具 = { 道: { 声で話す: '話' }, 部品: { 文を整える: t => t }, 口: { 呼ぶ: (m, d) => { 呼.push(d); return Promise.resolve({ 文: 'ふつうの返事', だれ: '奈央' }); } }, 話: { 前: () => [], 全部: () => 帳, 足す: (だれ, 文, o) => { 帳.push(Object.assign({ だれ, 文, 時: Date.now() }, o)); } }, 声: { さえぎる() { }, 済んだら: f => f(), 読む() { } }, お願い: Object.assign({}, 品, { 聞く: o => { 聞.push(o); return Promise.resolve(聞く答え); } }) };
     const 送る = new Function('道具', '状', '声', `var 中 = false, 待ち = [], 今 = { 部屋: 'みんな', 口調の頭: '頭' }, 番 = 0, みんな = false, 開いた = true, 前の秒 = '', 代わり = { checked: false }, 端末の声 = {}, 返事待ち = 0; function 名() { return '奈央'; } function 別の声() { return true; } function 声の人() { return '奈央'; } function 声idを作る() { return 'x'; } function 声を待つ() { } function 様子() { } function 言う(t) { 状.言 = t; } function 追う() { } function 鳴らす字() { } function 話し終えた() { 中 = false; } function 人の声で読む(t) { 声.push(t); return Promise.resolve(); }\n${体}\nreturn function (t) { 話を送る(t); return function () { return 中; }; };`)(道具, 状, 声);
     const 中か = 送る(言葉); await new Promise(f => setTimeout(f, 20)); const 末 = 帳[帳.length - 1];
     見る('声: ' + 名, !中か() && (期待 === '札' ? !呼.length && 聞.length === 1 && 末.頼み.品.length === 1 && 末.宛先[0] === '奈央' && 声[0] === 'これで入れますね？' : 期待 === '押して' ? !呼.length && !聞.length && /押すと入るよ/.test(声[0]) : 呼.length === 1 && 声[0] === 'ふつうの返事'), [中か(), 呼.length, 聞.length, 末, 声]);
@@ -62,7 +62,7 @@ async function 声の組() {
       }
       if (u.pathname === '/_tegami') { const d = JSON.parse(体 || '{}'); if (d.様子) return r.fulfill({ json: { 見張り: 1000 } }); if (d.出す) { 預.push(['門', d.出す]); return r.fulfill({ json: { 受けた: true } }); } return r.fulfill({ json: { 返事: 手紙の答え && 預.length ? [Object.assign({ id: 預[預.length - 1][1].id }, { 本文: 手紙の答え, 状態: '済み' })] : [], 答え: [] } }); }
       if (u.pathname.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      let f = path.join(根, decodeURIComponent(u.pathname)); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(2600);
