@@ -48,17 +48,19 @@ window.作業場の漫画 = function (借) {
       return ['【文書の窓】けんじが宿の「作業場」で、Xに出す下書きの漫画を見ながら、あなたと一緒に直しているよ。机や作業係に回さず、この場ですぐ返してね。ファイルは開かない・書きかえない（漫画に入れるのは宿がする）。', m.頭,
         '■ ひとことの話し手: ' + o.子 + '。《漫画》の前の1文だけ、この子になって、この口調で書いてね（漫画のせりふには口調をうつさない）\n' + (o.口調 || ''), '■ 今の形（材料）\n' + m.材料, '■ けんじが押した所（「ここ」「これ」はここのこと）: ' + (o.選名 || '選んでいない（下書き全体のこと）'), o.前の返事 ? '■ さっきのやりとり\n' + o.前の返事 : '', o.三 || '', '■ けんじの言葉\n' + o.言].filter(Boolean).join('\n\n');
     },
-    // ---- 道具の段: 編 が渡す 操作 を順に。選ぶ物は 上に札を並べて、選ぶたびに その場で替わる（札は閉じない）
-    道具: function (流, 上, 札, 開, 開け) {
-      札.操作.forEach(function (x) {
-        if (x.並べ) { // 数が少なくて 絵で分かる物（吹き出しの種類）は、段にそのまま並べて 1押しで
-          x.選ぶ.forEach(function (y) { var k = 要('button', 'sg-形', 流); k.type = 'button'; k.title = x.字 + ': ' + y.字; k.setAttribute('aria-label', k.title); k.setAttribute('aria-pressed', y.値 === x.今 ? 'true' : 'false'); if (y.描く) try { y.描く(要('canvas', '', k)); } catch (e) { } else k.textContent = '自動'; k.onclick = function () { x.替える(y.値); }; }); 要('i', 'sg-仕切', 流); return;
+    // ---- 道具: 編 が渡す 操作 を、部品「ボタンの列」の並びにして返す（12-28。横に流して隠さない）。選ぶ物は 上に札を並べて、選ぶたびに その場で替わる（札は閉じない）
+    道具: function (上, 札, 開, 開け) {
+      var 先 = ['だれ', '大きく', '小さく'], 位 = function (x) { var i = 札.種 === '人' ? 先.indexOf(x.字) : -1; return i < 0 ? 9 : i; };
+      function 箱を(x) { var 絵か = x.選ぶ.some(function (y) { return y.絵 || y.描く; }), 箱 = 要('div', 'sg-漫選', 上); 箱.setAttribute('role', 'radiogroup'); 箱.setAttribute('aria-label', x.字); if (絵か) 箱.setAttribute('data-絵', ''); return 箱; }
+      return 札.操作.map(function (x, n) { return { x: x, n: n }; }).sort(function (a, b) { return 位(a.x) - 位(b.x) || a.n - b.n; }).map(function (o) { var x = o.x;
+        if (x.並べ) { // 数が少なくて 絵で分かる物（吹き出しの種類）は、押さなくても 札が出ている
+          var 列 = 要('div', 'sg-列 sg-形列', 上); 列.setAttribute('role', 'radiogroup'); 列.setAttribute('aria-label', x.字); x.選ぶ.forEach(function (y) { var k = 要('button', 'sg-形', 列); k.type = 'button'; k.title = x.字 + ': ' + y.字; k.setAttribute('aria-label', k.title); k.setAttribute('aria-pressed', y.値 === x.今 ? 'true' : 'false'); if (y.描く) try { y.描く(要('canvas', '', k)); } catch (e) { } else k.textContent = '自動'; k.onclick = function () { x.替える(y.値); }; }); return null;
         }
-        var b = 借.部.ボタン(流, { 絵: x.絵, 字: x.字, 押す: function () { if (x.選ぶ) { 巻 = 0; 開け(開 === x.字 ? '' : x.字); } else x.押す(); } }); if (!x.選ぶ) return; b.setAttribute('aria-expanded', 開 === x.字 ? 'true' : 'false'); if (開 !== x.字) return; b.setAttribute('aria-pressed', 'true');
-        var 絵か = x.選ぶ.some(function (y) { return y.絵 || y.描く; }), 箱 = 要('div', 'sg-漫選', 上); 箱.setAttribute('role', 'group'); 箱.setAttribute('aria-label', x.字); if (絵か) 箱.setAttribute('data-絵', '');
+        var 品 = { 絵: x.絵, 字: x.字 === 'だれ' ? '人を替える' : x.字, 題: x.字, 危: x.絵 === '🗑' || x.絵 === '🔇', 押す: function () { if (x.選ぶ) { 巻 = 0; 開け(開 === x.字 ? '-' : x.字); } else x.押す(); } }; if (!x.選ぶ) return 品; 品.開 = 開 === x.字; if (札.種 === '人' && x.字 !== 'だれ') 品.奥 = true; if (!品.開) return 品;
+        var 箱 = 箱を(x);
         x.選ぶ.forEach(function (y) { var k = 要('button', '', 箱), g; k.type = 'button'; k.setAttribute('aria-pressed', y.値 === x.今 ? 'true' : 'false'); if (y.絵) { g = 要('img', '', k); g.alt = ''; g.loading = 'lazy'; g.src = y.絵; } else if (y.描く) { g = 要('canvas', '', k); try { y.描く(g); } catch (e) { } } 要('span', '', k, y.字); k.onclick = function () { x.替える(y.値); }; });
-        箱.scrollLeft = 巻; 箱.addEventListener('scroll', function () { 巻 = 箱.scrollLeft; }, { passive: true }); 箱.addEventListener('wheel', function (e) { if (!e.deltaX && e.deltaY && 箱.scrollWidth > 箱.clientWidth) { 箱.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
-      });
+        箱.scrollLeft = 巻; 箱.addEventListener('scroll', function () { 巻 = 箱.scrollLeft; }, { passive: true }); 箱.addEventListener('wheel', function (e) { if (!e.deltaX && e.deltaY && 箱.scrollWidth > 箱.clientWidth) { 箱.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); return 品;
+      }).filter(Boolean);
     }
   };
 };

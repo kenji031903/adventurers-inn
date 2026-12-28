@@ -108,7 +108,7 @@ function 月の箱(m) {
     見る(N + '　入れると 門へ1回届いて 紙が閉じる', t.入れた.length === 1 && t.入れた[0].題 === '作り物の予定' && !(await 形(p)).紙, t.入れた);
     // 📝 ボード → 📅 で戻っても 下のまま
     await p.locator(Q + '.sd-暦のボ').tap(); await p.waitForTimeout(600); 見る(N + '📝 でホワイトボードが開く', await p.evaluate(Q => !document.querySelector(Q + '.sd-ボードの紙').closest('.yb-面').hidden && document.querySelector(Q + '.sd-暦').hidden, Q));
-    await p.locator(Q + '.sd-ボードの戻').tap(); await p.waitForTimeout(500); k = await 形(p); 見る(N + '📅 で戻っても 下の形のまま', k.下 && k.道具の親 === '下一' && k.盤.下 <= k.下一.上 + 1 && 一列(k), [k.下, k.道具の親]);
+    await p.locator(Q + '.sd-ボードの下 [title="カレンダーにもどる"]').tap(); await p.waitForTimeout(500); k = await 形(p); 見る(N + '📅 で戻っても 下の形のまま', k.下 && k.道具の親 === '下一' && k.盤.下 <= k.下一.上 + 1 && 一列(k), [k.下, k.道具の親]);
     // 3日で左へ払うと 次の3日へ（前の動きのまま）
     const 前の日 = await p.evaluate(Q => [...document.querySelectorAll(Q + '.sd-暦の日字')].map(e => e.textContent).join(), Q), 盤 = (await 形(p)).盤, cdp = await t.ctx.newCDPSession(p), y = 盤.上 + 盤.高 * 0.6;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 盤.右 - 30, y }] }); for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 盤.右 - 30 - i * 28, y }] }); await p.waitForTimeout(16); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(700);

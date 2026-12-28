@@ -1,7 +1,7 @@
-// これは機械が写した物。ここを手で直さない（直しても次の写しで消え、出す前の確かめでも止まる）。本物は骨組みの置き場の shin/画面の見方.js。本物を直して node dasu.js 写す。印 17beb9be5c0b
+// これは機械が写した物。ここを手で直さない（直しても次の写しで消え、出す前の確かめでも止まる）。本物は骨組みの置き場の shin/画面の見方.js。本物を直して node dasu.js 写す。印 ef3095d805f4
 // 画面の見方（芯）: いま開いている画面のボタンを計って、画面の決め方（骨組みの shurui/web/画面の決め方.md）から外れた所を返す。AIは使わない
 //   頁の中で動く: 計る(document) → [{ だめ: '多い'|'大きさ'|'隠れ'|'主役', 所, 数, ボタン: [名…] }]。ブラウザの試しからは page.evaluate('(' + 見方.計る + ')(document)')
-//   見るのは「押すボタン」だけ。選ぶ物（絵のある物・タブ・項目・押したら印の付く物・縦の一覧の行・表の見出し・頁を送る nav の中）は、眺める物なので数えない
+//   見るのは「押すボタン」だけ。選ぶ物（絵のある物・タブ・項目・押したら印の付く物・縦の一覧の行・表の見出し・頁を送る nav の中・「⋯」を押して開いた中 data-開く中）は、眺める物なので数えない
 //   見られない事: 「やりたくなったその場所から呼べるか」は 機械には分からない。人が見る
 (function (世) {
   'use strict';
@@ -13,7 +13,7 @@
       if (b.querySelector('img,canvas,video,svg image')) return true;
       if (/^(tab|option|radio|menuitemradio|gridcell|switch|checkbox)$/.test(b.getAttribute('role') || '')) return true;
       if (b.hasAttribute('aria-pressed') || b.hasAttribute('aria-selected') || b.hasAttribute('aria-checked') || b.hasAttribute('aria-current')) return true;
-      return !!b.closest('nav,table,[role=tablist],[role=listbox],[role=grid],[role=radiogroup],[data-眺める]');
+      return !!b.closest('nav,table,.ボ列-中,[role=tablist],[role=listbox],[role=grid],[role=radiogroup],[data-眺める],[data-開く中]');
     }
     function 上にある(b, r) { // ほかの窓の下に隠れていない物だけ
       var x = Math.min(幅 - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(高 - 1, Math.max(0, r.top + r.height / 2)), t = 文書.elementFromPoint(x, y);

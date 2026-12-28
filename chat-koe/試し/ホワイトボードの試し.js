@@ -93,7 +93,7 @@ const 待 = ms => new Promise(f => setTimeout(f, ms));
     await 待(700); await 足す(p, '\nあ'); g.板.文 = 'いちばん上に来た行\n' + g.板.文; g.板.印++; for (let i = 0; i < 16; i++) { await p.keyboard.insertText('い'); await 待(i % 5 === 4 ? 1700 : 250); }
     見る(N + '打っている途中に変わっても 続けて打てて 両方残る', await まで(() => g.板.文.startsWith('いちばん上に来た行\n') && g.板.文.endsWith('\nあ' + 'い'.repeat(16))), g.板);
     // 🧹 → ↩ の間は送らない・向こうの字も入れない
-    const 前 = g.板.文; await p.locator('.sd-ボードの下 [title^="ぜんぶ消す"]').click(); await 待(2500); 見る(N + '🧹 のあと10秒は ドキュメントに送らない', g.板.文 === 前); await p.locator('.sd-ボードの下 [title="元に戻す"]').click(); await 待(300); 見る(N + '↩ で元の字', await 字(p) === 前);
+    const 前 = g.板.文; await p.locator('.sd-ボードの下 [data-他]').click(); await p.locator('.sd-ボードの下 [title^="ぜんぶ消す"]').click(); await 待(2500); 見る(N + '🧹 のあと10秒は ドキュメントに送らない', g.板.文 === 前); await p.locator('.sd-ボードの下 [title="元に戻す"]').click(); await 待(300); 見る(N + '↩ で元の字', await 字(p) === 前);
     // 初めての端末: まだ一度も読めていない時に書いた字も、向こうを消さない
     const 二 = await 端末(g, w, h); g.切 = '板'; const q = await 二.開く(); await 板を開く(q); await 紙(q).fill('新しい端末で書いた'); await 待(2500); const 前2 = g.板.文; g.切 = ''; await q.evaluate(() => window.dispatchEvent(new Event('online'))); 見る(N + '一度も読めていない端末で書いても、ドキュメントの字は消えない', await まで(() => g.板.文 === 前2 + '\n新しい端末で書いた'), g.板);
     見る(N + '最初の端末にも5秒ほどで届く', await まで(async () => await 字(p) === g.板.文, 15000), await 字(p));
@@ -108,7 +108,7 @@ const 待 = ms => new Promise(f => setTimeout(f, ms));
     await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await 待(600);
     見る(N + '左のメニューに メモは無く、ホワイトボードがある', await p.evaluate(() => { const a = [...document.querySelectorAll('.土台-左の品')].map(e => e.getAttribute('data-品')); return a.includes('仕事道具/ボード') && !a.includes('書く/書く'); }));
     見る(N + 'どこにも「メモ」のボタンや画面が残っていない', await p.evaluate(() => !document.querySelector('[data-品="書く/書く"],.土台-ページ[data-ページ="書く"]') && ![...document.querySelectorAll('button')].some(e => /^(🗒️?|📝)?\s*メモ$/.test(e.textContent.trim()))));
-    await 板を開く(p); await まで(async () => await 字(p) === 'ボードの字'); await 写す(p, '板_' + 名 + '_5ボード'); await p.locator('.sd-ボードのメ').click(); await 待(300); await 写す(p, '板_' + 名 + '_6前のメモ');
+    await 板を開く(p); await まで(async () => await 字(p) === 'ボードの字'); await 写す(p, '板_' + 名 + '_5ボード'); await p.locator('.sd-ボードの下 [title="前のメモ・長い録音"]').click(); await 待(300); await 写す(p, '板_' + 名 + '_6前のメモ');
     見る(N + '🗒 から 前のメモが全部読める', await p.locator('.sd-前のメモ .部-行').count() === 3 && !await 紙(p).isVisible()); await p.locator('.sd-前のメモ .部-行').first().click(); 見る(N + '押すと全文が出る', await p.locator('.sd-前のメモの字').first().innerText() === 前の紙[0].文); await 待(200); await 写す(p, '板_' + 名 + '_7開いた');
     await 待(2200); 見る(N + '読んだだけでは ドキュメントに何も入らない', !g.書.length && g.板.文 === 'ボードの字', g.書); await p.locator('.sd-前のメモの中 button').first().click(); 見る(N + '「足す」を押した1枚だけ 下に入る', await まで(() => g.板.文 === 'ボードの字\n歯医者の電話\n午後2時から'), g.板); 見る(N + '同じ紙を続けて2回は押せない', await p.locator('.sd-前のメモの中 button').first().isDisabled());
     見る(N + '前のメモは1枚も変わっていない', await しまい() === 元); 見る(N + 'はみ出さない', await p.evaluate(() => { const e = document.querySelector('.sd-前のメモ'); return e.scrollWidth <= e.clientWidth + 1; }));

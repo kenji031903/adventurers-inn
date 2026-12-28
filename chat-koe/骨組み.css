@@ -1946,10 +1946,9 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 .ch-既読{align-self:flex-end;margin:-4px 66px 6px 0;font-size:11px;line-height:1.2;color:var(--薄い字,#8a7a62);opacity:.85;letter-spacing:.05em}
 .sk-検索の欄{display:block;width:100%;box-sizing:border-box;height:44px;font-size:16px;padding:0 12px;margin:4px 0 8px;border:1px solid var(--枠);border-radius:10px;background:var(--面);color:inherit}
 /* 12-21 ケンジ「キーボードが出ていても下の帯を見えるように・なるべく一列・アイコンだけ」: ボードの下の帯は紙の下に貼りつく1列 */
-.sd-ボードの下{position:sticky;bottom:0;z-index:2;flex-wrap:nowrap;gap:4px;justify-content:flex-start;background:var(--面);padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));margin-top:6px}
-.sd-ボードの下 .部-ボ{flex:none}
-.sd-ボードの下 .部-ボ[data-戻す="1"]{outline:2px solid var(--差し色,#c9902f)}
-.sd-ボードの時{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;opacity:.8}
+.sd-ボードの下{position:sticky;bottom:0;z-index:2;flex-wrap:wrap;gap:4px;justify-content:flex-start;background:var(--面);padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));margin-top:6px}
+.sd-ボードの下>.ボ列{flex:1 1 100%}
+.sd-ボードの時{flex:1 1 100%;min-height:1.4em;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;opacity:.8}
 .sd-ボードの紙{min-height:min(40dvh,480px)}
 .土台-声のやり直し{display:block;margin:6px 0;width:auto}
 /* 版30: 🎩・↩・🔊 は同じ見た目（丸なし）・同じ大きさ */
@@ -2409,7 +2408,6 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .sd-板[data-待ち] .sd-ボードの時{opacity:1;font-weight:700}
 :root[data-板待ち] [data-品="仕事道具/ボード"]{position:relative}
 :root[data-板待ち] [data-品="仕事道具/ボード"]::after{content:"";position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#e08a2c;box-shadow:0 0 0 2px #fff8}
-@media (max-width:345px){.sd-ボードの下{flex-wrap:wrap}} /* 小さい小窓: 6つのボタンと「未送信」の字が切れないように2段に */
 /* グループ（部品 版22・メニュー 版15）: 重ね絵 = 中の先頭2つの絵を少しずらして重ねた印。大きさは字の大きさ（em）で決まる */
 .部-重ね{position:relative;display:inline-block;flex:0 0 auto;width:1.55em;height:1.4em;font-size:26px;line-height:1}
 .部-重ねの絵{position:absolute;width:1em;height:1em;display:flex;align-items:center;justify-content:center;line-height:1;white-space:nowrap;overflow:visible}
@@ -2639,3 +2637,13 @@ html[data-確認][data-メニュー] .土台-話す[hidden]:not([data-閉じ中]
 html[data-確認]:has(.土台-ページ:not([hidden]).sk[data-選び中]) .土台-話す[hidden]:not([data-閉じ中]){display:none}
 .sk-選び帯 button:disabled{opacity:.45}
 .nyu-絵の場所 .nyu-荷の品{border-color:var(--差し色)}
+/* ボタンの列（部品）を 宿の画面に置く所（12-28）: 直す道具の段では ↶ ↷ ‹ と同じ高さで上にそろえる。「⋯」を開いている間は 下の早い言葉をしまい、直している所を広く残す */
+.sg-流>.ボ列{flex:1 1 0;min-width:0}
+.sg-流[data-眺める]{flex-wrap:wrap}
+.sg-段:has(.ボ列),.sg-流:has(>.ボ列){align-items:flex-start}
+.sg-段:has(.ボ列)>.部-ボ,.sg-流:has(>.ボ列)>.部-ボ{height:var(--ボタンの高さ);flex:none}
+.sg-段々:has(.ボ列-中:not([hidden]))>.sg-案流{display:none}
+.sg-段々 .ボ列-中{margin-right:46px}
+.sg-形列{overflow-x:auto;padding-bottom:2px}
+.ボ列 .宿マ{width:auto;min-width:0;height:var(--ボタンの高さ);border-radius:var(--丸み);flex-direction:column;gap:1px}
+.ボ列 .宿マ svg{width:20px;height:20px}
