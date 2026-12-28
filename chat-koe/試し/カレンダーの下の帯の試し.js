@@ -54,7 +54,7 @@ function 月の箱(m) {
     const 灯の形 = r(灯), 重なる = 灯の形 ? 押す物.filter(o => o.右 > 灯の形.左 + 2 && o.左 < 灯の形.右 && o.下 > 灯の形.上 + 2 && o.上 < 灯の形.下 - 2).map(o => o.字) : [];
     return { 下: 面.hasAttribute('data-下'), 面: r(面), 頭: r(頭), 下一: r(下一), 切り: r(切り), 道具: r(道具), 盤: r(q('.sd-暦の盤')), や: r(q('.sd-やの頭')), 様: r(q('.sd-暦の様')), 選び: r(q('.sd-暦の選び')), 紙: r(q('.sd-暦の紙')),
       道具の親: 道具.parentNode === 下一 ? '下一' : 道具.parentNode === 頭 ? '頭' : '?', 押す物, 頭の列: [...頭.children].map(e => r(e)).filter(Boolean), 頭のはみ出し: 頭.scrollWidth - 頭.clientWidth, 切りの流れ: 切り.scrollWidth - 切り.clientWidth, 見出し: q('.sd-暦の見出し').textContent, 年が見える: !!q('.sd-暦の見出しの年').getClientRects().length,
-      灯: 灯の形, 重なる, 画面: { 幅: innerWidth, 高: innerHeight }, 型: (q('.sd-暦の型ボ[aria-pressed=true]') || {}).textContent, 横の巻き: document.documentElement.scrollWidth - innerWidth };
+      帯: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--確認')) || 0, /* 確認モードの帯が付くと 窓はその分だけ低い（12-28） */ 灯: 灯の形, 重なる, 画面: { 幅: innerWidth, 高: innerHeight }, 型: (q('.sd-暦の型ボ[aria-pressed=true]') || {}).textContent, 横の巻き: document.documentElement.scrollWidth - innerWidth };
   });
   const 写す = async (p, n) => { if (先) await p.screenshot({ path: path.join(先, n + '.png') }); };
   const Q = '[data-ページ="仕事道具"] ';
@@ -81,7 +81,7 @@ function 月の箱(m) {
     // 日・3日・週・月 のどれでも同じ形
     for (const v of ['日', '3日', '週', '月']) {
       await p.locator(Q + '.sd-暦の型ボ', { hasText: new RegExp('^' + v + '$') }).tap(); await p.waitForTimeout(450); const o = await 形(p);
-      見る(N + v + ': 盤が上から下の帯まで・2段目は1列', o.型 === v && o.盤.上 - o.面.上 <= (o.様 ? o.様.高 + 6 : 2) && o.下一.上 - o.盤.下 <= 8 && o.盤.高 >= Math.min(300, h * 0.4) && 一列(o) && o.や.下 <= o.画面.高, [o.型, o.盤, o.下一, o.頭の列]);
+      見る(N + v + ': 盤が上から下の帯まで・2段目は1列', o.型 === v && o.盤.上 - o.面.上 <= (o.様 ? o.様.高 + 6 : 2) && o.下一.上 - o.盤.下 <= 8 && o.盤.高 >= Math.min(300, (h - o.帯) * 0.42) && 一列(o) && o.や.下 <= o.画面.高, [o.型, o.盤, o.下一, o.頭の列]);
       await 写す(p, '下の帯_' + 名 + '_' + v);
     }
     // ‹ › 今日
