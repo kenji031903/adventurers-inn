@@ -626,6 +626,7 @@ export class YadoKura extends DurableObject {
       return { わけ: '何をするかがない' };
     }
     if (誰 === '合鍵') {
+      if (d.試験場) { const v = d.試験場.形 === '試験場1' && Array.isArray(d.試験場.行々) ? JSON.stringify(d.試験場) : ''; if (!v || v.length > 50000) return { 受けた: false }; this.tomo_oku('試験場', v, +d.試験場.時 || 今); return { 受けた: true }; } // 12-29 かかった量の表（仕事が1つ済むたびにパソコンから1回。数と題だけ。読むのは人の口 /_kotae の 共）
       if (!this.見張りの時 || 今 - this.見張りの時 > 60e3) this.知らせる('見張り'); // パソコンが起きた（画面は写しを すぐ見に行く）
       this.見張りの時 = 今; if (d.まだ) this.見張りの絵 = !!d.絵; for (const f of [...(this.見張り待ち || [])]) f();
       if (d.ひなた答え) { const a = d.ひなた答え, x = (this.ひなたの並び || new Map()).get(String(a && a.id)); if (!x) return { 受けた: false }; x.済む(typeof a.字 === 'string' && a.字.trim() ? { 字: a.字.slice(0, 60000), モデル: String(a.モデル || '').slice(0, 60) } : Object.assign({ わけ: String(a.わけ || 'パソコンの道具が答えなかった').slice(0, 80) }, a.枠 && +a.枠.まで ? { 枠: { まで: +a.枠.まで, 読めた: a.枠.読めた === true, 週: a.枠.週 === true, 知らせる: a.枠.知らせる === true, 選び: /^(待つ|無料|Sonnet)$/.test(a.枠.選び) ? a.枠.選び : '' } } : {})); return { 受けた: true }; }
