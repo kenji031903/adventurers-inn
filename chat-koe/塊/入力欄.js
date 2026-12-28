@@ -162,7 +162,8 @@
   var 盆の上限 = 12, 盆の描き手 = {}, 場所の頭 = /(?:^|\n+)🖼 書庫の絵 \d+枚（[^）\n]*）((?:\n!\[[^\]\n]*\]\((?:[^()\n]|\([^()\n]*\))+\))+)/;
   function 盆の品(名) { var a = 道具.しまう.読む('絵の場所-' + 名, []); return Array.isArray(a) ? a.filter(function (x) { return x && x.名 && Array.isArray(x.段); }) : []; }
   function 盆に(名, 並) { 道具.しまう.書く('絵の場所-' + 名, 並); (盆の描き手[名] || []).forEach(function (f) { try { f(); } catch (e) { } }); }
-  function 絵を指す(名, 並) { // → いま盆にある数
+  function 絵を指す(名, 並) { // → いま盆にある数。並 = null なら 盆を空に（ほかの所が受けとった時）
+    if (並 === null) { 盆に(名, []); return 0; }
     var 今 = 盆の品(名), 有 = {}; 今.forEach(function (x) { 有[道の字(x)] = 1; });
     (並 || []).forEach(function (x) { var y = { 名: String(x.名), 段: x.段.map(String) }; if (!有[道の字(y)]) { 有[道の字(y)] = 1; 今.push(y); } });
     if (今.length > 盆の上限) { 今 = 今.slice(0, 盆の上限); 道具.知らせ.出す('書庫の絵は1回に' + 盆の上限 + '枚までだよ'); }
