@@ -120,6 +120,8 @@ final class MascotView extends FrameLayout {
             @android.webkit.JavascriptInterface public int walk(int ms) { return host.walk(ms); }
             @android.webkit.JavascriptInterface public void aspect(String r) { try { float v = Float.parseFloat(r); post(() -> host.aspect(v)); } catch (Exception ignored) { } }
             @android.webkit.JavascriptInterface public void ready() { post(() -> { still.setVisibility(View.INVISIBLE); if (!readyOnce) { readyOnce = true; host.ready(); } }); }
+            /** v3.7: つまずいた印（重い道に落ちた・流すのを断られた・出し直した）。字だけ */
+            @android.webkit.JavascriptInterface public void note(String t) { android.util.Log.i("KOMADO", "KOMADO_KO " + (t == null ? "" : t.length() > 120 ? t.substring(0, 120) : t)); }
             @android.webkit.JavascriptInterface public void failed(String why) { final String w = why == null ? "" : why.length() > 40 ? why.substring(0, 40) : why; post(() -> { still.setVisibility(View.VISIBLE); host.failed(w); }); }
         }, "KomadoMascot");
         // 12-21 隠れている間に作った頁は、読み終わる前に止めない（止めると動画の読みこみも止まって、ずっと止まった絵のままになる）。読み終わってから止める
@@ -170,7 +172,7 @@ final class MascotView extends FrameLayout {
     void pauseBreath(boolean p) {
         if (paused == p && !(p && pageDone && motion != null && !stopped)) return;
         paused = p; stopped = p && pageDone;
-        if (motion != null) { if (!pageDone) return; motion.evaluateJavascript(p ? "window.__pause&&__pause()" : "window.__resume&&__resume()", null); if (p) motion.onPause(); else motion.onResume(); return; }
+        if (motion != null) { if (!pageDone) return; if (!p) motion.onResume(); /* v3.7: 先に頁を起こす。寝たままの頁に「流して」と言うと、断られて止まったままになる */ motion.evaluateJavascript(p ? "window.__pause&&__pause()" : "window.__resume&&__resume()", null); if (p) motion.onPause(); return; }
         if (breath == null) return; if (p || eco) breath.pause(); else breath.resume();
     }
 
