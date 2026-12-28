@@ -204,7 +204,8 @@
     var 印 = 元.印.filter(function (m) { return 旧.length || (m.種 !== '先' && m.種 !== '式') || (左 && 右 && 左.印.indexOf(m) >= 0 && 右.印.indexOf(m) >= 0); });
     if (予) Object.keys(予).forEach(function (種) { 印 = 印.filter(function (m) { return m.種 !== 種; }); if (予[種]) { var p = 0; while (p < 印.length && 格[印[p].種] < 格[種]) p++; 印 = 印.slice(0, p).concat([印を(種, 予[種] === true ? undefined : 予[種])], 印.slice(p)); } });
     var 入 = 後.slice(a, 後.length - z).split('').map(function (c, i) { if (c === '\uFFFC') return 旧.filter(function (x) { return x.原; })[0] || { c: '', 印: [] }; if (B.マス) c = c === '|' ? '｜' : c === '\n' ? '\n' : c; else if (B.種 !== '符' && c === '|' && (a + i === 0 || 後.charAt(a + i - 1) === '\n')) c = '｜'; var x = { c: c, 印: B.種 === '符' ? [] : 印 }; if (B.マス && c === '\n') x.原 = '<br>'; return x; }).filter(function (x) { return x.c; });
-    var 字 = B.字.slice(0, a).concat(入, B.字.slice(前.length - z)), 新B = Object.assign({}, B, { 字: 字 }); if (B.マス && !B.字.length) { 新B.頭 = B.頭 || ' '; 新B.尾 = B.尾 || ' '; } if (!B.マス && B.頭々.length > 1) { var 前改 = 改数(前.slice(0, a)); 新B.頭々 = B.頭々.slice(0, 前改 + 1).concat(入.filter(function (x) { return x.c === '\n'; }).map(function () { return B.種 === '引用' ? '> ' : B.種 === '箇条' ? '  ' : ''; }), B.頭々.slice(前改 + 1 + 改数(見える(旧)))); }
+    var 字 = B.字.slice(0, a).concat(入, B.字.slice(前.length - z)), 新B = Object.assign({}, B, { 字: 字 }); if (B.マス && !B.字.length) { 新B.頭 = ' '; 新B.尾 = ' '; } if (!B.マス && B.頭々.length > 1) { var 前改 = 改数(前.slice(0, a)); 新B.頭々 = B.頭々.slice(0, 前改 + 1).concat(入.filter(function (x) { return x.c === '\n'; }).map(function () { return B.種 === '引用' ? '> ' : B.種 === '箇条' ? '  ' : ''; }), B.頭々.slice(前改 + 1 + 改数(見える(旧)))); }
+    var 前頭 = !B.マス && /^(段落|空)$/.test(B.種) && /^(?:[-*+]|\d{1,3}[.)]|#{1,3}|>)\s/.exec(後); if (前頭 && a + 入.length === 前頭[0].length) 字.slice(0, 前頭[0].length).forEach(function (x) { x.印 = []; }); // 行の頭の - や 1. は 太字の続きでも 箇条になる
     if (B.種 !== '符') 掃除(字); return { B: 新B, 尻: a + 入.length, 字: 見える(入), 入った: 入.length };
   }
 
@@ -228,7 +229,7 @@
   function 平ら(s) { return 見える(読むマス(s).字).trim(); }
   function 表に(字, 元) { // [[マス…]…] → 表の字。元 = 前の表（題の行と 寄せ方を引きつぐ）
     var T = 元 ? 表を読む(元) : null, 幅 = Math.max.apply(null, 字.map(function (r) { return r.length; }).concat([1])), 区 = T && T.題 ? 元.slice(T.行[1].始, T.行[1].終).replace(/^\s*\||\|\s*$/g, '').split('|') : null;
-    function 線(r) { return '| ' + r.map(function (x) { return x || ' '; }).join(' | ') + ' |'; } var 出 = 字.map(function (r) { r = r.slice(); while (r.length < 幅) r.push(''); return 線(r); });
+    function 線(r) { return '|' + r.map(function (x) { return x ? ' ' + x + ' ' : '  '; }).join('|') + '|'; } var 出 = 字.map(function (r) { r = r.slice(); while (r.length < 幅) r.push(''); return 線(r); });
     if (!T || T.題) 出.splice(1, 0, '|' + 字[0].concat(繰('x', 幅).split('')).slice(0, 幅).map(function (x, i) { return 区 && 区[i] != null ? 区[i] : '---'; }).join('|') + '|'); return 出.join('\n');
   }
   function 数に(s) {
@@ -296,7 +297,7 @@
   // ================= 紙（画面）: 段の字を 打てる形に並べ、打った後を読み、押した・動いた を本物の字の操作に直す
   //  o = { 本: 紙の箱, 巻: 送る箱, 要(名, 組, 親, 字), 文(): 今の字, 段々(): 今の並び（並べる の答え）, 入れる(新しい字, わけ, まとめる印): 本物を替えて描く, 全部描く(), 歩(-1|1), 選んだ(所): 選びが変わった, 居る(b): 紙に居るか, 絵を(段, 字), 知(字), 貼る形(html) → Promise(md)?, 上限 }
   芯.紙 = function (o) {
-    var 本 = o.本, 要 = o.要, 変換 = false, 溜 = [], 予 = null, 打時 = 0, 所 = null, 可 = true, 静 = 0, 観 = new MutationObserver(function (r) { 溜 = 溜.concat(r); }), 色の字 = { red: '#c81e1e', blue: '#1d57c4', green: '#0f7a43' };
+    var 本 = o.本, 要 = o.要, 変換 = false, 溜 = [], 予 = null, 打時 = 0, 打組 = 0, 打数 = 0, 所 = null, 可 = true, 静 = 0, 打段 = null, 観 = new MutationObserver(function (r) { 溜 = 溜.concat(r); }), 色の字 = { red: '#c81e1e', blue: '#1d57c4', green: '#0f7a43' };
     本.setAttribute('role', 'textbox'); 本.setAttribute('aria-multiline', 'true'); 本.setAttribute('aria-label', '紙'); 本.setAttribute('spellcheck', 'false'); 観.observe(本, { childList: true, characterData: true, subtree: true });
     function 見逃す() { 溜 = []; 観.takeRecords(); }
     function 打てる(b) { 可 = !!b; 本.setAttribute('contenteditable', 可 ? 'TRUE' : 'false'); Array.prototype.forEach.call(本.querySelectorAll('td,th'), function (e) { e.setAttribute('contenteditable', 可 ? 'TRUE' : 'false'); }); } // 大文字は わざと: 働きは true と同じで、横に払って戻る係（[contenteditable="true"] を避ける）が 紙の上でも効く
@@ -377,6 +378,8 @@
     function 点の枠() { var s = getSelection(); if (!s || !s.rangeCount) return null; var r = document.createRange(); r.setStart(s.focusNode, s.focusOffset); r.collapse(true); var q = r.getClientRects()[0]; if (!q || !q.height) { var h = s.focusNode.nodeType === 1 ? s.focusNode : s.focusNode.parentNode; q = h.getBoundingClientRect(); q = { top: q.top, bottom: Math.min(q.bottom, q.top + 30), left: q.left }; } return q; }
     function 見せる() { if (!o.巻 || !居る()) return; var q = 点の枠(), v = o.巻.getBoundingClientRect(); if (!q) return; if (q.bottom > v.bottom - 14) o.巻.scrollTop += q.bottom - v.bottom + 44; else if (q.top < v.top + 6) o.巻.scrollTop -= v.top + 30 - q.top; }
 
+    // ↶ の1歩ぶん: 手が止まるか、30字か、段が変わるか、改行・消しをはさむと 次の1歩に
+    function 打印(続) { if (!続 || Date.now() - 打時 > 1200 || ++打数 > 30) { 打組++; 打数 = 0; } return '打' + 打組; }
     // ---- 打った後: 変わった段の 見えている字だけを読む
     function 打った訳(e) { var s = 見え(e).replace(/\s+/g, ' ').trim(); return '「' + (s.slice(0, 12) || '紙') + (s.length > 12 ? '…' : '') + '」の字'; }
     function 合わせる() {
@@ -389,7 +392,7 @@
         else if (e.__B) { var h = e.querySelector('[data-字]'), 中2 = s && h.contains(s.focusNode), k2 = 中2 ? 数える(h, s.focusNode, s.focusOffset) : null, r2 = 打った字(e.__B, 見え(h), k2, 中2 ? 予 : null); if (r2) { 新生 = 書く(r2.B); if (中2) 位 = [null, r2.B, k2]; } }
         if (新生 === 生) { if (!変換 && 整える(e) && 所 && 居る()) 所へ(所.始, 所.終, true); return; } 直した = true;
         if (位) { var 根 = b.始; if (位[0]) 根 += 表を読む(新生).見[位[0][0]].マス[位[0][1]].始; var m = 根 + 番から(位[1], Math.min(位[1].字.length, 位[2])); 所 = { 始: m, 終: m }; }
-        段を替える(e, b, 新生, 打った訳(e), '打', 変換); if (変換) return; if (!e.isConnected || 整える(e)) { if (居る() && 所) 所へ(所.始, 所.終, true); }
+        段を替える(e, b, 新生, 打った訳(e), 打印(e === 打段)); 打段 = e; if (変換) return; if (!e.isConnected || 整える(e)) { if (居る() && 所) 所へ(所.始, 所.終, true); }
       });
       if (直した) { 打時 = Date.now(); 見せる(); } return 直した;
     }
@@ -405,7 +408,7 @@
         var h = c.nodeType === 1 && c.querySelector('[data-字]'), 中 = s && s.focusNode && (c === s.focusNode || c.contains(s.focusNode)); if (c.__番 != null && 並[c.__番] && !(c.__B && !h)) { var 生 = c.__生, B = c.__B; if (B) { var k = 中 && h.contains(s.focusNode) ? 数える(h, s.focusNode, s.focusOffset) : null, r = 打った字(B, 見え(h), k, null); if (r) { B = r.B; 生 = 書く(B); } if (中) 位 = [品.length, 番から(B, Math.min(B.字.length, k || 0))]; } 品.push({ 種: 並[c.__番].種 === '空' && 生.trim() ? '段落' : 並[c.__番].種, 生: 生 }); return; }
         var t = c.nodeType === 3 ? c.data : c.nodeType === 1 ? 見え(c) : ''; if (c.nodeType !== 1 && !t.trim()) return; var B2 = 段落に(t.split('').filter(function (x) { return x !== '\uFFFC'; }).map(function (x) { return { c: x, 印: [] }; })); if (中) 位 = [品.length, 番から(B2, Math.min(B2.字.length, c.nodeType === 3 ? s.focusOffset : 数える(c, s.focusNode, s.focusOffset)))]; 品.push(品に(B2));
       });
-      var r3 = 組む('', [], 0, -1, 品, 位 ? [位] : []); if (/\n$/.test(前文) && !/\n$/.test(r3.文) && r3.文) r3.文 += '\n'; 静++; o.入れる(r3.文, '書き直した', '打'); o.全部描く(); 静--; 見逃す(); if (位) 所へ(r3.所々[0]); 打時 = Date.now(); return true;
+      var r3 = 組む('', [], 0, -1, 品, 位 ? [位] : []); if (/\n$/.test(前文) && !/\n$/.test(r3.文) && r3.文) r3.文 += '\n'; 静++; o.入れる(r3.文, '書き直した', 打印(false)); 打段 = null; o.全部描く(); 静--; 見逃す(); if (位) 所へ(r3.所々[0]); 打時 = Date.now(); return true;
     }
 
     // ---- 本物の字を先に替える操作。r = 芯の答え
@@ -423,7 +426,7 @@
       var r = s.始 === s.終 ? { 文: o.文(), 所々: [s.始] } : 消す字(s); return f(r.文, r.所々[0]);
     }
     function 消す字(s) { var マ = マスを探す(o.文(), s.始); return マ && s.終 <= マ.終 ? マスを直す(o.文(), マ, s.始, s.終, []) : 範囲を消す(o.文(), s.始, s.終); }
-    function マスを直す(文, マ, s, z, 入) { var 生 = 文.slice(マ.表.始, マ.表.終), M = 読むマス(文.slice(マ.始, マ.終)), i = 番へ(M, s - マ.始), j = 番へ(M, z - マ.始), 空 = !M.字.length; M.字 = 掃除(M.字.slice(0, i).concat(入, M.字.slice(j))); if (空 && M.字.length) { M.頭 = M.頭 || ' '; M.尾 = M.尾 || ' '; } var 新 = 合計を合わせる(生, マスへ(生, マ.r, マ.c, マスを書く(M))), x = 表を読む(新).見[マ.r].マス[マ.c]; return { 文: 文.slice(0, マ.表.始) + 新 + 文.slice(マ.表.終), 所々: [マ.表.始 + x.始 + 番から(M, i + 入.length)] }; }
+    function マスを直す(文, マ, s, z, 入) { var 生 = 文.slice(マ.表.始, マ.表.終), M = 読むマス(文.slice(マ.始, マ.終)), i = 番へ(M, s - マ.始), j = 番へ(M, z - マ.始), 空 = !M.字.length; M.字 = 掃除(M.字.slice(0, i).concat(入, M.字.slice(j))); if (空 && M.字.length) { M.頭 = ' '; M.尾 = ' '; } var 新 = 合計を合わせる(生, マスへ(生, マ.r, マ.c, マスを書く(M))), x = 表を読む(新).見[マ.r].マス[マ.c]; return { 文: 文.slice(0, マ.表.始) + 新 + 文.slice(マ.表.終), 所々: [マ.表.始 + x.始 + 番から(M, i + 入.length)] }; }
     function 差す(md, 訳) { // 字を差しこむ（貼る・足す・話した字）
       合わせる(); var s = 選び() || 所 || { 始: o.文().length, 終: o.文().length }; return 操る(消してから(s, function (文, m) { var マ = マスを探す(文, m); if (マ) return マスを直す(文, マ, m, m, 字々に(String(md).replace(/\s*\n\s*/g, ' ').replace(/\|/g, '｜'))); return 差しこむ(文, m, md); }), 訳 || '貼った');
     }
@@ -445,11 +448,11 @@
       合わせる(); var s = 選び(), d = 今のマス(), 文 = o.文(); if (!s) return;
       if (t === 'insertParagraph' || t === 'insertLineBreak') {
         e.preventDefault(); if (d && t === 'insertParagraph') { マスを進む(d, '決'); return; } if (d) { var マ = マスを探す(文, s.始); if (マ) 操る(マスを直す(文, マ, s.始, s.終, [{ c: '\n', 印: [], 原: '<br>' }]), '表のマスで改行した'); return; }
-        操る(消してから(s, t === 'insertParagraph' ? 改行 : 中の改行), '改行した', '打'); return;
+        操る(消してから(s, t === 'insertParagraph' ? 改行 : 中の改行), '改行した', 打印(false)); 打段 = null; 予 = null; return;
       }
       if (/^delete/.test(t)) {
         if (s.始 !== s.終) { e.preventDefault(); 操る(消す字(s), '選んだ所を消した'); return; } if (d) return; var 並 = o.段々(), b = 並[段の番(並, s.始)], B = 読める(文, b), i = B ? 番へ(B, s.始 - b.始) : 0, r = null;
-        if (/Backward$/.test(t) && !i) r = 頭で消す(文, s.始); else if (/Forward$/.test(t) && B && i === B.字.length) r = 尻で消す(文, s.始); else return; e.preventDefault(); if (r) 操る(r, '行をつないだ', '打'); return;
+        if (/Backward$/.test(t) && !i) r = 頭で消す(文, s.始); else if (/Forward$/.test(t) && B && i === B.字.length) r = 尻で消す(文, s.始); else return; e.preventDefault(); if (r) { 操る(r, '行をつないだ', 打印(false)); 打段 = null; } return;
       }
       if (s.始 !== s.終 && !d && またぐか() && e.data != null) { e.preventDefault(); 操る(消してから(s, function (文2, m) { return 差しこむ(文2, m, e.data) || { 文: 文2, 所々: [m] }; }), '書きかえた'); }
     });
@@ -464,7 +467,7 @@
     本.addEventListener('paste', function (e) { if (!可 || !e.clipboardData) return; e.preventDefault(); e.stopPropagation(); 貼る(e.clipboardData); });
     ['copy', 'cut'].forEach(function (n) { 本.addEventListener(n, function (e) { 合わせる(); var s = 選び(); if (!s || s.始 === s.終 || !e.clipboardData) return; var x = 写す字(o.文(), s.始, s.終); e.clipboardData.setData('text/plain', x.平); e.clipboardData.setData('text/x-yado-md', x.md); e.preventDefault(); if (n === 'cut' && 可) 操る(消す字(s), '切り取った'); }); });
     本.addEventListener('dragstart', function (e) { e.preventDefault(); });
-    本.addEventListener('focusin', function () { o.居る(true); }); 本.addEventListener('focusout', function (e) { if (e.relatedTarget && 本.contains(e.relatedTarget)) return; 変換 = false; 合わせる(); 予 = null; setTimeout(function () { if (!居る()) o.居る(false); }, 0); });
+    本.addEventListener('focusin', function () { o.居る(true); }); 本.addEventListener('focusout', function (e) { if (e.relatedTarget && 本.contains(e.relatedTarget)) return; if (!静) { 変換 = false; 合わせる(); 予 = null; } setTimeout(function () { if (!居る()) o.居る(false); }, 0); });
     本.addEventListener('click', function (e) {
       if (!可) return; var t = e.target, x = t.closest('.ik-四角'), k; if (x) { 合わせる(); var c = 段は(x), b = o.段々()[c.__番]; k = o.文().indexOf('[', b.始) + 1; var 済 = o.文().charAt(k) !== ' '; 静++; o.入れる(o.文().slice(0, k) + (済 ? ' ' : 'x') + o.文().slice(k + 1), 済 ? 'まだに戻した' : '済みにした'); 静--; 見逃す(); return; }
       if ((x = t.closest('.ik-片.ik-画')) && o.絵を) { var y = 段は(x); o.絵を(o.段々()[y.__番], x.getAttribute('data-原')); }
@@ -488,7 +491,7 @@
       var 文 = o.文(), 並 = o.段々(), z = { 形: '', 太: false, ペン: false, 消: false, 色: '', 表: null }; if (!所 || !並.length) return z; var b = 並[段の番(並, 所.始)], マ = b.種 === '表' ? マスを探す(文, 所.始) : null, B = マ ? 読むマス(文.slice(マ.始, マ.終)) : 読める(文, b), 根 = マ ? マ.始 : b.始, i, j; z.形 = 形は(文.slice(b.始, b.終), b.種); if (マ) z.表 = { r: マ.r, c: マ.c };
       if (B) { i = 番へ(B, 所.始 - 根); j = 所.終 > (マ ? マ.終 : b.終) ? B.字.length : 番へ(B, 所.終 - 根); var a = j > i ? B.字.slice(i, j) : i ? [B.字[i - 1]] : B.字.slice(0, 1); ['太', 'ペン', '消'].forEach(function (k) { z[k] = 付いているか(a, k); }); ['red', 'blue', 'green'].forEach(function (c) { if (付いているか(a, '色', c)) z.色 = c; }); } if (予 && 所.始 === 所.終) Object.keys(予).forEach(function (k) { z[k] = 予[k]; }); return z;
     }
-    return { 段を作る: 段を作る, 見逃す: 見逃す, 打てる: 打てる, 合わせる: 合わせる, 所へ: 所へ, 所: function () { return 所; }, 所を置く: function (x) { 所 = x; }, 居る: 居る, 終わりへ: 終わりへ, 飾りを: 飾りを, 形を: 形を, 足す: 足す, 差す: 差す, 表の事: 表の事, 様子: 様子, 操る: 操る, 離す: function () { 合わせる(); var a = document.activeElement; if (居る() && a.blur) a.blur(); }, 打ち中か: function () { return 変換 || (居る() && Date.now() - 打時 < 1500); }, 変換中か: function () { return 変換; } };
+    return { 段を作る: 段を作る, 見逃す: 見逃す, 静める: function (b) { 静 += b ? 1 : -1; }, 打てる: 打てる, 合わせる: 合わせる, 所へ: 所へ, 所: function () { return 所; }, 所を置く: function (x) { 所 = x; }, 居る: 居る, 終わりへ: 終わりへ, 飾りを: 飾りを, 形を: 形を, 足す: 足す, 差す: 差す, 表の事: 表の事, 様子: 様子, 操る: 操る, 離す: function () { 合わせる(); var a = document.activeElement; if (居る() && a.blur) a.blur(); }, 打ち中か: function () { return 変換 || (居る() && Date.now() - 打時 < 1500); }, 変換中か: function () { return 変換; } };
   };
   世.見たまま = 芯;
 })(typeof window === 'object' ? window : this);

@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「書き出し」（版 069b41792a）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「書き出し」（版 3eab80120f）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -11,15 +11,17 @@ var 土台 = { 部品を置く: function (札, 作り) {
 //   借り.書き出し.docx(段) ／ xlsx(段) ／ pptx(段) → ファイルの中身（Uint8Array）。借り.書き出し.落とす('報告書.docx', 中身) で 使う人の端末に保存
 //   xlsx は 段の中の表だけを、見出しを名にしたシートにする。頭の行は太字。= で始まる字も 式にはならない
 // ★ 外へ送らない（部品も通信も使わず その場で組む）。画像と、行をまたいだ結合は入らない
-//   段の形: {k:'h', 深, 字} {k:'p', 字} {k:'li', 番, 深, 始?, 字} {k:'q', 字} {k:'pre', 字} {k:'hr'} {k:'表', 行:[[字…]…]}　　字: [[文, 太(0|1), 先('' か https://…)]…]
+//   段の形: {k:'h', 深, 字} {k:'p', 字} {k:'li', 番, 深, 始?, 字} {k:'q', 字} {k:'pre', 字} {k:'hr'} {k:'表', 行:[[字…]…]}　　字: [[文, 太(0|1), 先('' か https://…), 飾り?: { 色: 'red'|'blue'|'green', ペン, 消 }]…]
 // 売り物に: 使ってよい（素材もライブラリも使わず うちで書いた物）。.docx などの形は だれでも使える公の決まり
 土台.部品を置く({ 名前: '書き出し', 役: '文書を Word・Excel・PowerPoint のファイルにする（外へ送らず、その場で作る）', 道具: [], 借りる: ['文書の直し'] }, function (道具) {
-  function 字に(s) { // 太字・リンク・` ` を読む。よその場所へのリンクは https だけ
-    var 出 = [], 位 = 0, m, re = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|!?\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\[\[([^\]\n]+)\]\]/g;
-    function 足(t, 太, 先) { if (t) 出.push([t, 太 ? 1 : 0, 先 || '']); }
-    while ((m = re.exec(s))) { 足(s.slice(位, m.index)); if (m[1]) 足(m[1], 1); else if (m[2]) 足(m[2]); else if (m[3]) 足(m[3], 0, m[4]); else 足('【' + m[5].split('|').pop() + '】'); 位 = m.index + m[0].length; }
-    足(s.slice(位)); return 出.length ? 出 : [['', 0, '']];
+  function 字に(s, 太, 飾, 出) { // 太字・字の色・ペン・消し線・リンク・` ` を読む（重なっていてもよい）。よその場所へのリンクは https だけ
+    var 位 = 0, m, 初 = !出, re = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|!?\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\[\[([^\]\n]+)\]\]|<font color="(red|blue|green)">([\s\S]*?)<\/font>|==([^=\n]+)==|~~([^~\n]+)~~/g; 出 = 出 || [];
+    function 足(t, 先) { if (t) 出.push([t, 太 ? 1 : 0, 先 || ''].concat(飾 ? [飾] : [])); }
+    function 重(k, v) { var y = {}, n; for (n in (飾 || {})) y[n] = 飾[n]; y[k] = v; return y; }
+    while ((m = re.exec(s))) { 足(s.slice(位, m.index)); if (m[1]) 字に(m[1], 1, 飾, 出); else if (m[2]) 足(m[2]); else if (m[3]) 足(m[3].replace(/\*\*|==|~~/g, ''), m[4]); else if (m[5]) 足('【' + m[5].split('|').pop() + '】'); else if (m[6]) 字に(m[7], 太, 重('色', m[6]), 出); else if (m[8]) 字に(m[8], 太, 重('ペン', 1), 出); else 字に(m[9], 太, 重('消', 1), 出); 位 = m.index + m[0].length; }
+    足(s.slice(位)); return 出.length || !初 ? 出 : [['', 0, '']];
   }
+  var 色の値 = { red: 'C81E1E', blue: '1D57C4', green: '0F7A43' };
   function 段々に(文, 直しの芯) {
     var 出 = [], 番の中 = false, 前終 = 0;
     (直しの芯 || 道具.借り.文書の直し).割る(文).forEach(function (b) {
@@ -49,7 +51,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
     var 先々 = [], 番数 = 1, 今の番 = 0, 始めの数 = {};
     function 走(字, 追) {
       return 字.map(function (x) {
-        var rp = (x[1] || 追 === '太' ? '<w:b/>' : '') + (追 === '等' ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/><w:sz w:val="19"/>' : '') + (x[2] ? '<w:color w:val="1155CC"/><w:u w:val="single"/>' : '');
+        var 飾 = x[3] || {}, rp = (x[1] || 追 === '太' ? '<w:b/>' : '') + (飾.消 ? '<w:strike/>' : '') + (追 === '等' ? '<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/><w:sz w:val="19"/>' : '') + (x[2] ? '<w:color w:val="1155CC"/>' : 飾.色 ? '<w:color w:val="' + 色の値[飾.色] + '"/>' : '') + (飾.ペン ? '<w:highlight w:val="yellow"/>' : '') + (x[2] ? '<w:u w:val="single"/>' : '');
         var r = '<w:r>' + (rp ? '<w:rPr>' + rp + '</w:rPr>' : '') + String(x[0]).split('\n').map(function (l) { return '<w:t xml:space="preserve">' + 逃(l) + '</w:t>'; }).join('<w:br/>') + '</w:r>';
         if (!x[2]) return r; 先々.push(x[2]); return '<w:hyperlink r:id="s' + 先々.length + '">' + r + '</w:hyperlink>';
       }).join('');
@@ -135,7 +137,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
     var 枚々 = 枚々に(段々), N = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + 関2 + '" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"', 色 = 'B9681C';
     var 木 = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
     function 所(x, y, w, h) { return '<a:xfrm><a:off x="' + x + '" y="' + y + '"/><a:ext cx="' + w + '" cy="' + h + '"/></a:xfrm>'; }
-    function 走(字, 大, 追) { return 字.map(function (x) { return String(x[0]).split('\n').map(function (l) { return '<a:r><a:rPr lang="ja-JP" sz="' + 大 + '"' + (x[1] || 追 ? ' b="1"' : '') + '/><a:t>' + 逃(l) + '</a:t></a:r>'; }).join('<a:br/>'); }).join(''); }
+    function 走(字, 大, 追) { return 字.map(function (x) { return String(x[0]).split('\n').map(function (l) { return '<a:r><a:rPr lang="ja-JP" sz="' + 大 + '"' + (x[1] || 追 ? ' b="1"' : '') + (x[3] && x[3].消 ? ' strike="sngStrike"' : '') + (x[3] && x[3].色 ? '><a:solidFill><a:srgbClr val="' + 色の値[x[3].色] + '"/></a:solidFill></a:rPr>' : '/>') + '<a:t>' + 逃(l) + '</a:t></a:r>'; }).join('<a:br/>'); }).join(''); }
     function 枠(id, 名, ph, 位, 中, 本文) { return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="' + 名 + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph ' + ph + '/></p:nvPr></p:nvSpPr><p:spPr>' + 位 + '</p:spPr><p:txBody><a:bodyPr' + (本文 || '') + '><a:normAutofit/></a:bodyPr><a:lstStyle/>' + 中 + '</p:txBody></p:sp>'; }
     function 帯(id, x, y, w, h) { return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="帯' + id + '"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>' + 所(x, y, w, h) + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="' + 色 + '"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>'; }
     var 題所 = 所(609600, 380000, 10972800, 860000), 体所 = 所(609600, 1420000, 10972800, 4900000), 表題所 = 所(914400, 2050000, 10363200, 1500000), 副所 = 所(914400, 3750000, 10363200, 1300000);

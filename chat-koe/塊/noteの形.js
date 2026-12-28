@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「noteの形」（版 bb6f9f766d）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「noteの形」（版 387768509a）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -22,6 +22,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
   function 字々(並, 平) { // [[文, 太, 先]…] → HTML。平 = 見出し（太字を付けない）
     return 並.map(function (x) {
       var h = String(x[0]).split(/(~~[^~\n]+~~|==[^=\n]+==)/).map(function (s) { var m = /^~~([^~]+)~~$/.exec(s); if (m) return 平 ? 逃(m[1]) : '<s>' + 逃(m[1]) + '</s>'; m = /^==([^=]+)==$/.exec(s); return 逃(m ? m[1] : s); }).join('').replace(/\n/g, '<br>');
+      if (x[3] && x[3].消 && !平) h = '<s>' + h + '</s>'; // 色とペンは note に無いので 字だけ
       if (x[1] && !平) h = '<strong>' + h + '</strong>'; return x[2] && /^https:\/\//.test(x[2]) ? '<a href="' + 逃(x[2]) + '">' + h + '</a>' : h;
     }).join('');
   }
