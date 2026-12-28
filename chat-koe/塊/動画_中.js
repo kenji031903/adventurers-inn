@@ -1,4 +1,4 @@
-// 「動画」の画面の中身（版4: 選び直しは 名前でなく中身で見分ける・ちがう動画にも置きかえられる・動画を開いて見ている間は 宿を読み直させない）2026-12-28。塊/動画.js が、部屋を初めて開いた時に読む
+// 「動画」の画面の中身（版5: 入れた字を「〇〇に変えて」で直せる。版4: 選び直しは 名前でなく中身で見分ける・ちがう動画にも置きかえられる・動画を開いて見ている間は 宿を読み直させない）2026-12-28。塊/動画.js が、部屋を初めて開いた時に読む
 //  ・上から: 見る所 → 動画のカードの列（つかんで入れかえ）→ 道具のボタン（ボタンの列。選んだ物で変わる）→ 字・音楽・声の帯
 //  ・切る・つなぐ・書き出すのは 塊/動画の芯.js。ここは画面と、1本の入力欄（道具.画面.名のる）で できる事だけ
 //  ・編集の途中（紙）は この端末にしまう。動画・音楽・録った声は しまえないので、開き直したら 選び直してもらう。どれも端末の外へ出さない
@@ -24,6 +24,32 @@ window.動画の言葉 = (function () {
     見る: ['見る', '見せて', '再生', '再生して', '流して', '動かして'],
     止める: ['止める', '止めて', 'ストップ', '一時停止', '一時停止して']
   };
+})();
+// 入れた字を 別の字に直す頼み（12-29）。文だけで決める（ひなたへは渡さない）。字々 = いま入っている字の文
+//  → { 新, 前 } 直す ｜ { 待つ } 何に直すかは次の1文 ｜ { 迷い: 新 } 字を直すのか 見た目の事か 決められない（2つのボタンで聞く） ｜ null
+window.動画の字の直し = (function () {
+  var 名 = '(?:字幕|文字|字|テロップ|タイトル)', 強 = '(?:書き直し|書き直す|書き換え|書きかえ|差し替え|差しかえ|入れ替え|修正|変更|直し|直す|なおし|変え|かえ|換え)', 弱 = 'し',
+    尾 = '(?:し)?(?:て|とい|おい|ね|よ|る|たい|ほしい|欲しい|ください|下さい|くれる|くれない|くんない|もらえる|みて|な|お願い|します|です|う)*[。、!！?？♪ー〜~\\s]*$',
+    前の語 = '(?:さっきの?|今の|いまの|ここの|この|その|前の|選んだ|入れた|やっぱり?|上の|下の|[、,\\s])*', 他 = /音楽|曲|BGM|動画の|声|の(?:色|場所|大きさ|位置|フォント|長さ|時間|タイミング)/i,
+    見た目 = /大き|小さ|太|細|目立|見やす|読みやす|フォント|書体|寄せ|色$|長め|短め|長く|短く|早く|遅く|^(?:もっと|もう少し|ちょっと)?(?:赤|青|黄|白|黒|緑|水|ピンク|紫|オレンジ|金|銀|茶|上|下|中|真ん中|まん中|右|左|横|縦|別の|違う|ちがう)(?:い|く|っぽい|め|色)*(?:の?(?:字|文字|やつ|の|所|ところ|方|ほう))?$/;
+  function 見る(文, 字々) {
+    var s = String(文 || '').trim(), m, q = [], 式 = /[「『"“”]([^「」『』"“”]+)[」』"“”]/g, 末 = 0, 始め = -1; if (!s || s.length > 300) return null;
+    while ((m = 式.exec(s))) { q.push(m[1].trim()); if (始め < 0) 始め = m.index; 末 = 式.lastIndex; }
+    if (q.length) {
+      if (!new RegExp('^\\s*(?:(?:って|という)(?:字|文字)?)?(?:に|へ|って|と)?\\s*(?:' + 強 + '|(?:に)?' + 弱 + ')' + 尾).test(s.slice(末)) || !/^\s*(?:に|へ|って|と)/.test(s.slice(末)) && !new RegExp('^\\s*' + 強).test(s.slice(末))) return null;
+      var 頭 = s.slice(0, 始め); if (他.test(頭)) return null;
+      if (q.length === 1 && 頭 && !new RegExp(名).test(頭) && !/^(?:これ|それ|ここ|さっき|前の|やっぱり?|じゃあ)[^「」]{0,6}$/.test(頭.trim())) { var 元 = 字々.filter(function (t) { return 頭.indexOf(t) >= 0; })[0]; return 元 ? { 新: q[0], 前: 元 } : null; }
+      return { 新: q[q.length - 1], 前: q.length > 1 ? q[0] : '' };
+    }
+    // 今ある字を そのまま言う形:「おはよう を こんにちは に変えて」
+    var 知 = 字々.slice().sort(function (a, b) { return b.length - a.length; }).filter(function (t) { return t && s.indexOf(t) === 0; })[0];
+    if (知) { m = new RegExp('^(?:って|という|と)?(?:書いてある|なってる|なっている|いう)?(?:の|字|文字)?(?:を|は|から|じゃなくて|、)+\\s*(.+?)(?:に|へ|って)' + 強 + 尾).exec(s.slice(知.length)); if (m) return { 新: m[1].trim(), 前: 知 }; }
+    if (new RegExp('^' + 前の語 + 名 + '(?:の中身|の文言|の内容)?(?:を|、|も)?\\s*' + 強 + 尾).test(s)) return /[?？]\s*$/.test(s) && !/くれ|もらえ/.test(s) ? null : { 待つ: true };
+    m = new RegExp('^' + 前の語 + 名 + '(?:の中身|の文言|の内容)?(?:を|は|、|,|\\s)+(.+?)(?:に|へ|って)(' + 強 + '|' + 弱 + ')' + 尾).exec(s); if (!m) return null;
+    var 新 = m[1].trim(), 前 = 字々.filter(function (t) { return t && 新.indexOf(t) === 0 && /^(?:を|から|じゃなくて)/.test(新.slice(t.length)); })[0]; if (前) 新 = 新.slice(前.length).replace(/^(?:を|から|じゃなくて)\s*/, '');
+    if (!新) return null; if (見た目.test(新)) return m[2] === 'し' ? null : { 迷い: 新 }; return m[2] === 'し' && !前 ? { 迷い: 新 } : { 新: 新, 前: 前 || '' };
+  }
+  return 見る;
 })();
 window.動画の中 = function (道具, 親) {
   'use strict';
@@ -440,9 +466,22 @@ window.動画の中 = function (道具, 親) {
     m = m ? null : new RegExp('^(?:ここに|今の所に|動画に)?[、,\\s]*([\\s\\S]+?)(?:って(?:いう|言う)?|という|と)[、,\\s]*' + 字の名 + 'を?\\s*' + 入れ言.source + 頼み尾).exec(s); if (m) return { 文: m[1] };
     if (!/[「『]/.test(s) && new RegExp(字の名 + 'を?.{0,4}' + 入れ言.source + 頼み尾).test(s) && !/[?？]\s*$/.test(s)) return { 待つ: true }; return null;
   }
+  function 直しを見る(s) { return window.動画の字の直し(s, 紙.字.map(function (x) { return x.文; })); }
+  // どの字を直すか: 名指し → 選んだ字か 今の所に出ている字（的の字） → 1つだけならそれ
+  function 直す的(名) {
+    if (名) return 紙.字.filter(function (x) { return x.文 === 名; })[0] || null; var q = 的の字(); return q ? q.物 : 紙.字.length === 1 ? 紙.字[0] : null;
+  }
+  function 的が無い() { return した(紙.字.length ? 'どの字を直すか 分からなかったの。直したい字を押してから、もう1回言ってね' : 'まだ字が入っていないよ。💬 字 のボタンで入れてね'); }
+  function 字を直す(新, 名) { var q = 直す的(名) || (名 && 紙.字.length === 1 ? 紙.字[0] : null); return q ? 待った字('直', q.id, 新) : 的が無い(); }
+  // 言葉の表にも ひなたにも 当たらなかった時（チャットが聞く）。→ { 字, 主, する } ｜ null なら いつもどおり話す相手へ
+  function 迷い(文) {
+    var s = String(文 || '').trim(), 直 = 直しを見る(s), q = 選んだ(), 新 = 直 && 直.迷い || (q && q.種 === '字' && s.length <= 60 && !/[\n?？]/.test(s) ? s : ''); if (!新 || !直す的('')) return null;
+    return { 字: '「' + (新.length > 16 ? 新.slice(0, 15) + '…' : 新) + '」は、入れる字のこと？', 主: 'この字に変える', 当: 当(function () { return 字を直す(新, ''); }) };
+  }
   function 先に(文) {
     var s = String(文 || '').trim(), 表 = window.打ち分け; if (!s) return null;
     if (待字) { var w = 待字; if (/^(やめる|やめて|やっぱりやめる|キャンセル)$/.test(s)) return 当(function () { 待字 = null; 待ちを塗る(); return した('字を入れるのをやめたよ'); }); return 当(function () { return 待った字(w.何, w.id, s); }); }
+    var 直 = 直しを見る(s); if (直 && 直.待つ) return 当(function () { var q = 直す的(''); if (!q) return 的が無い(); 字を待つ('直', q.id); return した('何という字に直す？ 次に打った言葉が、そのまま字になるよ'); }); if (直 && 直.新) return 当(function () { return 字を直す(直.新, 直.前); });
     var j = 字の頼み(s); if (j) return j.待つ ? { 事: 事々[4], 値: '' } : 当(function () { return 字を入れる(j.文); });
     var m = /^[「『"“]([\s\S]+?)[」』"”]([\s\S]+)$/.exec(s), 後, 出; if (m) { var 有字 = 紙.字.filter(function (x) { return x.文 === m[1]; })[0]; if (有字) { 後 = m[2].replace(/^(という|って)?(の)?(字|文字)?(は|を|の)?/, ''); 出 = 表.当てる('字を' + 後, 事々) || 表.当てる(後, 事々); if (出) return 選んでから(有字.id, 出); } return null; }
     m = /^(最初|1番目|一番目|最後|[0-9０-９一二三四五]+(?:本目|つ目|番目|枚目))の?(?:動画|カード)?(?:を|は|の)\s*([\s\S]+)$/.exec(s); if (m) { var n = m[1] === '最初' ? 1 : m[1] === '最後' ? 紙.本.length : +(m[1].normalize('NFKC').replace(/[一二三四五]/, function (c) { return '一二三四五'.indexOf(c) + 1; }).replace(/\D.*$/, '')), h = 紙.本[n - 1]; 出 = 秒の頼み(m[2]) || 表.当てる(m[2], 事々); if (出) return h ? 選んでから(h.id, 出) : 当(function () { return した(紙.本.length ? 'その番の動画は無いよ（いま' + 紙.本.length + '本）' : '先に動画をえらんでね'); }); }
@@ -452,13 +491,13 @@ window.動画の中 = function (道具, 親) {
   function 選んでから(id, 出) { return { 事: { 名: 出.事.名, する: function (v) { var b = 忙(); if (b) return b; 選 = id; var p = 枠(id); if (p && (秒 < p.始 || 秒 >= p.終)) 秒 = p.始; var r = 出.事.する(v); if (!r.前) { 塗る(); 描く(); } return r; }, 戻す: 出.事.戻す }, 値: 出.値 }; }
   function 秒の頼み(s) { var m = /^(?:あと)?(\d+(?:\.\d+)?|[一二三四五六七八九])秒(?:ほど|くらい|ぐらい|だけ)?(短く|縮め|けずっ|削っ|長く|伸ばし|のばし)(?:て|して)?(?:ください|ほしい|ね)?[。!！]*$/.exec(s.normalize('NFKC').replace(/\s/g, '')); if (!m) return null; var n = '一二三四五六七八九'.indexOf(m[1]) + 1 || +m[1], 事 = 事々[/長|伸|の/.test(m[2]) ? 1 : 0]; return { 事: 事, 値: n + '秒' }; }
   function 外へ(文) { // 入れた字・ファイルの名・かぎかっこの中は ひなたへ渡さない
-    var s = String(文 || ''); if (/[「」『』"“”]/.test(s)) return false; return !紙.字.some(function (j) { var t = String(j.文 || '').trim(); return t && (t === s.trim() || (t.length > 1 && s.indexOf(t) >= 0)); }) && !Object.keys(素々).some(function (k) { var n = String(素々[k].名 || '').replace(/\.[^.]*$/, ''); return n.length > 1 && s.indexOf(n) >= 0; });
+    var s = String(文 || ''); if (/[「」『』"“”]/.test(s)) return false; if (直しを見る(s)) return false; return !紙.字.some(function (j) { var t = String(j.文 || '').trim(); return t && (t === s.trim() || (t.length > 1 && s.indexOf(t) >= 0)); }) && !Object.keys(素々).some(function (k) { var n = String(素々[k].名 || '').replace(/\.[^.]*$/, ''); return n.length > 1 && s.indexOf(n) >= 0; });
   }
   function 選びの字() { var q = 選んだ(); return '動画' + 紙.本.length + '本・全部で' + 秒字(全()) + (q ? '・' + (q.種 === '本' ? (q.番 + 1) + '本目を選んでいる' : q.種 === '字' ? '入れた字を選んでいる' : (q.物.声 ? '声' : '音楽') + 'を選んでいる') : '') + (紙.字.length ? '・字' + 紙.字.length + 'つ' : '') + (紙.音楽.some(function (o) { return !o.声; }) ? '・音楽あり' : ''); }
 
   塗る();
   return {
     見えた: function () { 見えて = true; 塗る(); つかみ直す(); }, 隠れた: function () { if (録中) 録り終える(); 見えて = false; 止める(); 待字 = null; 手放す(); },
-    名のり: { 見ている: function () { return { 画面: '動画', 選び: 選びの字() }; }, できる事: function () { return 事々; }, 先に: 先に, 外へ: 外へ }
+    名のり: { 見ている: function () { return { 画面: '動画', 選び: 選びの字() }; }, できる事: function () { return 事々; }, 先に: 先に, 外へ: 外へ, 迷い: 迷い }
   };
 };
