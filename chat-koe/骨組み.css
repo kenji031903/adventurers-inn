@@ -2043,9 +2043,30 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .土台-左の中>.土台-左の品{display:flex}
 .土台-左の画像{width:24px;height:24px;object-fit:contain}
 .土台-左の品 .部-重ね{font-size:20px}
-.土台-左のメニュー{flex:0 0 auto;width:62px;min-height:52px;margin-top:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;border:1px solid #f3e2c255;border-radius:10px;background:#00000026;color:#f3e2c2;text-shadow:0 1px 2px #0008;font:inherit;font-size:10.5px;font-weight:700;line-height:1.2;cursor:pointer}
-.土台-左のメニュー .土台-札の絵{font-size:19px;margin:0;font-weight:400;line-height:1}
-.土台-左のメニュー:active{background:#ffffff26}
+.土台-左のメニュー,.土台-左の重さ{flex:0 0 auto;width:62px;min-height:52px;margin-top:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;border:1px solid #f3e2c255;border-radius:10px;background:#00000026;color:#f3e2c2;text-shadow:0 1px 2px #0008;font:inherit;font-size:10.5px;font-weight:700;line-height:1.2;cursor:pointer}
+.土台-左のメニュー .土台-札の絵,.土台-左の重さ .土台-札の絵{font-size:19px;margin:0;font-weight:400;line-height:1}
+.土台-左のメニュー:active,.土台-左の重さ:active{background:#ffffff26}
+.土台-左の重さ+.土台-左のメニュー{margin-top:0}
+/* 重さの切り分けの板（v155）。重い時に開く物なので、動き・ぼかし・影は使わない */
+.土台-重さ{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#fffdf8;color:#3a2f28;font:15px/1.6 system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box}
+.土台-重さ>*{max-width:560px;margin:0 auto}
+.土台-重さ button{font:inherit;color:inherit;background:#fff;border:1px solid #cdbfae;border-radius:10px;min-height:44px;padding:6px 14px;cursor:pointer}
+.土台-重さ button:active{background:#f3eadc}
+.土台-重さ button:disabled{opacity:.55}
+.om-頭{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.om-題{font-size:19px;font-weight:700;margin:0}.om-開{width:100%}.om-感{flex:1 1 120px}
+.om-節{margin:12px 0 6px;padding-top:12px;border-top:1px solid #eee3d3}
+.土台-重さ button.om-大{width:100%;min-height:52px;font-weight:700;background:#ffe9b8;border-color:#d9a93c}
+.om-結果{margin:8px 0}
+.om-行{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid #eee3d3}
+.om-名{flex:0 0 8.5em;color:#6d5d50}.om-値{flex:1;min-width:0;overflow-wrap:anywhere}
+.om-目 .om-値{font-weight:700;color:#a8341c}
+.om-切群{display:flex;flex-direction:column;gap:6px}
+.土台-重さ button.om-切{width:100%;text-align:left}
+.土台-重さ button[aria-pressed="true"]{background:#d9efdc;border-color:#4d9a5b;font-weight:700}
+.om-感群{display:flex;flex-wrap:wrap;gap:6px}.om-注{color:#6d5d50;font-size:14px;margin:4px 0}
+.om-下{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.om-下>button{flex:1 1 140px}
+html[data-重-動き] .土台-話す,html[data-重-動き] .土台-灯{animation:none!important;transition:none!important}
 .mn-編む[data-左] .mn-絵欄,.mn-編む[data-左] .mn-名欄{display:none}
 .mn-編む[data-左]{display:block}.mn-編む[data-左] .mn-戻す{width:100%;white-space:nowrap}
 /* チャット v48: 部屋の一覧 → 話（広い時は横に並べる） */

@@ -41,7 +41,7 @@
 //   ・ベッドと 📂 のメニューは宿の 部品.選ぶ札（色だけ夜）、吹き出しは広間と同じ形。札が出ている間は部屋の動きを休ませる
 //   ・耳かき・添い寝・膝枕は 画面いっぱいの動画の窓。映ったら部屋を丸ごと消す。10分さわらない・話さないと うとうと（動画を止めて暗く）、20分で寝息へ、そのあと おやすみ画面（動画も部屋もマイクも止め、音は6秒で消え、15秒で真っ暗）。イヤホンが外れたら全部止める。前の宿の 個室 の仕組みを、ここに作り直したもの
 //   ・きらきらは さわってから少しの間だけ動く。灯りは動かさない
-土台.塊を登録({ 名前: '秘密の部屋', 版: 'v24', 道具: ['覚えた声', '荷物', '立体', '小物', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話', 'BGM切替', 'BGM戻す'] }, function (道具) {
+土台.塊を登録({ 名前: '秘密の部屋', 版: 'v25', 道具: ['覚えた声', '荷物', '立体', '小物', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ', '重さ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話', 'BGM切替', 'BGM戻す'] }, function (道具) {
   'use strict';
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, 合 = 道具.合図, 蔵 = 道具.しまう;
@@ -452,11 +452,24 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) 刻みを起こす(); });
   function 飾りの絵(画, 幅, 高) { return 道具.立体.絵布('', null, 立の画 + 画 + '.webp', 幅, 高); }
   // けんじが選んだ部屋の絵は、暖炉の上の額に掛ける（無ければ 星図のまま）
-  function 額を掛ける() { if (場 && 立の壁.左) 立の壁.左.額(背景URL); }
+  function 額を掛ける() { if (場 && 立の壁.左) 立の壁.左.額(背景URL); else if (部屋 && 絵の部屋か()) 部屋.style.backgroundImage = 背景URL ? 'url("' + 背景URL + '")' : ''; }
+  // v25（12-29 重さの切り分け）: 板の⑥を入れて開くと、3Dを立てずに 1枚の絵の上へ家具を並べる。もう3Dが立っている頁では、読み直すまで3Dのまま（'あと' と返す）
+  var 絵の並び = { bed: [50, 12], stage: [79, 34], box: [79, 66], seat: [14, 62], desk: [17, 8], sweets: [31, 60], cocoa: [45, 62], chandelier: [80, 6] };
+  function 絵の部屋か() { return !場 && 道具.重さ.今() === '立体'; }
+  function 絵の部屋にする() {
+    部屋.setAttribute('data-絵の部屋', '');
+    [].forEach.call(部屋.querySelectorAll('.秘-具'), function (b) { var q = 絵の並び[b.getAttribute('data-秘具')]; b.hidden = !q; if (q) { b.style.left = q[0] + '%'; b.style.top = q[1] + '%'; } });
+    額を掛ける();
+  }
+  function 絵の部屋を片づける() {
+    if (!部屋.hasAttribute('data-絵の部屋')) return; 部屋.removeAttribute('data-絵の部屋'); 部屋.style.backgroundImage = '';
+    [].forEach.call(部屋.querySelectorAll('.秘-具'), function (b) { b.hidden = false; b.style.left = b.style.top = ''; });
+  }
+  道具.重さ.変わったら(function (鍵) { return 鍵 === '立体' && (開き || 場) ? 'あと' : undefined; });
   function 星の窓() { var b = 部屋.querySelector('.秘-具[data-秘具="stars"]'); if (b && !添) { var f = 具表.filter(function (x) { return x[0] === 'stars'; })[0]; if (f) f[4](); } }
   function 出せるか() { return !!(道具.立体 && 道具.立体.作る && window.CSS && CSS.supports && CSS.supports('transform-style', 'preserve-3d') && CSS.supports('translate', '1px 1px')); }
   function 開く(だれの) {
-    if (開き) return; if (!出せるか()) { 道具.知らせ.出す('この端末のブラウザでは、この部屋を立体で出せないみたい。ブラウザを新しくすると入れるよ'); return; }
+    if (開き) return; if (!絵の部屋か() && !出せるか()) { 道具.知らせ.出す('この端末のブラウザでは、この部屋を立体で出せないみたい。ブラウザを新しくすると入れるよ'); return; }
     主 = だれの === 'セツナ' ? 'セツナ' : '愛莉'; 蔵.書く('主', 主);
     if (!根) 組む();
     開き = true; キスの前 = Date.now() - 60000; 根.hidden = false; document.documentElement.setAttribute('data-秘密', ''); 蔵.書く('声を頼む/' + 主, '1'); 声を頼む();
@@ -465,7 +478,7 @@
     背景を読む(); 気持ちの札を読む();
     札たち.選ぶ('部屋');
     愛.大 = 愛の大きさを読む(); 姿('立つ'); 置き直す(0);
-    if (!場) 立てる(); else 刻みを持つ();
+    if (絵の部屋か()) 絵の部屋にする(); else if (!場) { 絵の部屋を片づける(); 立てる(); } else 刻みを持つ();
     起きる(); 暮らし(4000); きらり();
   }
   function 閉じる() {
@@ -480,7 +493,7 @@
   function 映を出す(k) {
     映を消す(); 止める();
     var 口 = 映の口(k); if (!口) return false;
-    映箱 = 要('div', '秘-映', 愛.板.立); 映箱.setAttribute('data-枠', k);
+    映箱 = 要('div', '秘-映', 愛.板 ? 愛.板.立 : 部屋); 映箱.setAttribute('data-枠', k);
     var 箱 = 映箱; 描き = 道具.動く絵.出す(箱, { 鍵: 口.鍵, 作る: 口.作る, 切らない: true });
     return true;
   }
@@ -850,9 +863,11 @@
     if (!地 || !地.見) return 0; var a = 地.見の箱; 地.見.getFloatTimeDomainData(a); var 和 = 0; for (var i = 0; i < a.length; i++) 和 += a[i] * a[i]; return Math.sqrt(和 / a.length) * 2.6;
   }
   function 音の加減() {
-    if (!地) return; var 話 = 話中か(), 聞 = 手ぶら.開いた && 手ぶら.状態 === '聞く', 出 = 音を出すか() || 聞く場 === 地 ? 1 : 0; 曲を替える(出 === 1);
+    if (!地) return; if (地.c.state === 'closed') { 寝室の音を始める(); return; }
+    var 話 = 話中か(), 聞 = 手ぶら.開いた && 手ぶら.状態 === '聞く', 出 = 音を出すか() || 聞く場 === 地 ? 1 : 0; 曲を替える(出 === 1);
     地.元の目 = 出; 地.耳の目 = 話 ? .2 : 聞 ? .45 : 1; 地.息の目 = 聞く場 === 地 ? 1 : 話 ? 0 : 地.段 === '寝息' || 聞 ? .6 : .9;
     [[地.元, 地.元の目], [地.耳, 地.耳の目], [地.息, 地.息の目]].forEach(function (x) { if (x[0].目 === x[1]) return; x[0].目 = x[1]; x[0].gain.setTargetAtTime(x[1], 地.c.currentTime, .18); });
+    if (地.c.state === 'closed') { 寝室の音を始める(); return; } // v25: 音の場が作り直された
     if (地.c.state === 'suspended') 道具.声.音の場();
   }
   // うしろの静かな曲（昔の宿のベッドの曲）は BGM の塊に頼む。終わったら部屋の曲に戻す
@@ -1063,7 +1078,7 @@
       var 秒 = Math.hypot(dx * 部屋の幅, dy * 部屋の奥) / 85;
       秒 = Math.max(.4, 秒 / (倍 || 1));
       // 向き: 画面の上で左へ行くなら 裏返す（3D は回した角度で画面の左右を出す）
-      var a = 場.見方().角 * Math.PI / 180, 画面dx = dx * 部屋の幅 * Math.cos(a) - dy * 部屋の奥 * Math.sin(a);
+      var a = (場 ? 場.見方().角 : 0) * Math.PI / 180, 画面dx = dx * 部屋の幅 * Math.cos(a) - dy * 部屋の奥 * Math.sin(a);
       if (画面dx < 0) 愛莉.setAttribute('data-向き', '逆'); else 愛莉.removeAttribute('data-向き');
       姿('歩く');
       愛.歩き = { x0: 今.x, y0: 今.y, x1: g.x, y1: g.y, t0: Date.now(), ms: 秒 * 1000 };

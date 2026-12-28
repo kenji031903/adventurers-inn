@@ -14,10 +14,11 @@ window.作業場の声 = function (道具, 台, 戻る) {
     j.見本.forEach(function (v) {
       要('div', 'sg-組', 中, v.名); if (v.ちがい) 要('div', 'sg-小', 中, v.ちがい); var 列 = 要('div', 'sg-列', 中); 列.style.flexWrap = 'wrap'; 列.style.overflow = 'visible'; // 4つ並ぶとスマホでは右にかくれるので、折り返す
       v.音.forEach(function (x) {
-        var 札 = 部.ボタン(列, { 字: x.字 || x.文, 絵: '▶', 押す: 切ってから(function () { 道具.声.聞いてから(押した); }) }), 押した = x.列 ? function () { // 音を止めている間は、1回だけ確かめてから（元栓.js）
-          道具.人柄.音を流す(x.列.map(function (f) { return /^\.\.\//.test(f) ? f.slice(3) : '見本/' + f; }), { 割りこむ: true }).then(function (r) {
-            if (r === 'ない') 道具.知らせ.出す('音を読めなかったよ。もう一度押してみてね'); else if (r === 'だまる' && 道具.声.鳴っているか() === false) 道具.知らせ.出す('いまは鳴らせないみたい（マイクを使っていたら止めてね）');
-          });
+        var 札 = 部.ボタン(列, { 字: x.字 || x.文, 絵: '▶', 押す: 切ってから(function () { 道具.声.聞いてから(押した, function () { 道具.知らせ.出す('音を止めているから鳴らさなかったよ'); }); }) }), 押した = x.列 ? function () { // 音を止めている間は、1回だけ確かめてから（元栓.js）
+          var o = { 割りこむ: true };
+          道具.人柄.音を流す(x.列.map(function (f) { return /^\.\.\//.test(f) ? f.slice(3) : '見本/' + f; }), o).then(function (r) {
+            if (r !== 'ok') 道具.知らせ.出す(o.わけ || 'いまは鳴らせないみたい。もう一度押してみてね'); // 12-29: 鳴らない時は、かならず わけを出す
+          }, function () { 道具.知らせ.出す('声の目録を読めなかったよ。電波を見て、もう一度押してみてね'); });
         } : function () {
           if (札.disabled) return; 札.disabled = true; var 字 = 札.querySelector('.部-ボの字'); 字.textContent = '作ってるよ…'; if (道具.声.鳴っているか()) 道具.声.さえぎる();
           道具.覚えた声.聞く(x.読み, false, x.子).then(function (r) { 札.disabled = false; 字.textContent = x.字; if (r !== 'ok') 道具.知らせ.出す('パソコンから声が来なかったよ。パソコンを起こして、もう一度押してみてね'); });
