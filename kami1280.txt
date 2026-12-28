@@ -1,0 +1,6 @@
+❌ 途中で止まった: page.goto: Timeout 5000ms exceeded.
+Call log:
+  - navigating to "https://yado.test/chat-koe/", waiting until "load"
+
+    at /home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/紙の試し.js:20:13
+    at async /home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/紙の試し.js:11:3

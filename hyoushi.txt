@@ -1,0 +1,28 @@
+✅ 390: 新着はカードで新しい順。棚の奥の紙が先頭・棚は入らない・同じ紙は1枚だけ
+✅ 390: カードに中身の頭が見える（# や ** は出ない）
+✅ 390: 絵のカードは小さい絵だけ読む
+✅ 390: 横にはみ出さない・カードは指で押せる大きさ
+✅ 390: もっと見る で残りも
+✅ 390: 書庫の一覧に 資料室・作品箱・指示書と、いちばん上の棚
+✅ 390: 棚を押すと、その棚が開く（上の札は資料室）
+✅ 390: カードを押すと本が開く・✏ いっしょに直す がある
+✅ 390: 「もどる」で表紙へ
+✅ 390: 2回目の表紙では、変わっていない本を読み直さない
+❌ 390: 新しく作る → 白い紙: 書ける欄が開く ← 
+❌ 止まった: locator.fill: Timeout 6000ms exceeded.
+Call log:
+  - waiting for locator('.ik .nyu-欄')
+    - locator resolved to <textarea rows="1" class="nyu-欄" aria-label="どうしたいか" placeholder="言えば書いてもらえるよ（〇〇のお知らせ など）"></textarea>
+    - fill("# 冬の旅
+
+手袋を忘れない。")
+  - attempting fill action
+    2 × waiting for element to be visible, enabled and editable
+      - element is not visible
+    - retrying fill action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and editable
+      - element is not visible
+    - retrying fill action
+      - waiting 100ms
+    12 × waiting for element to be visible

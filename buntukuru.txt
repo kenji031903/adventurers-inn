@@ -1,0 +1,9 @@
+❌ 試しが止まった locator.fill: Timeout 6000ms exceeded.
+Call log:
+  - waiting for locator('.ik .nyu-欄')
+
+    at 打つ (/home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:84:48)
+    at /home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:163:104 {
+  log: [ "  - waiting for locator('.ik .nyu-欄')" ],
+  name: 'TimeoutError'
+}

@@ -1,0 +1,11 @@
+❌ 試しが止まった locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for locator('.ik-段').filter({ hasText: '今年も冒険者' }).first()
+
+    at 段を押す (/home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:82:69)
+    at /home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:224:105 {
+  log: [
+    "  - waiting for locator('.ik-段').filter({ hasText: '今年も冒険者' }).first()"
+  ],
+  name: 'TimeoutError'
+}

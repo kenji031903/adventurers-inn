@@ -1,0 +1,7 @@
+❌ 試しが止まった page.evaluate: TypeError: Cannot read properties of null (reading 'innerText')
+    at eval (eval at evaluate (:311:30), <anonymous>:1:44)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:287:165 {
+  log: []
+}

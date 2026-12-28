@@ -1,0 +1,47 @@
+❌ 390: 起動では中身を読まない・⚠ 配線 なし・まちがいなし ← [[],[{"どこ":"帳面","わけ":"帳面の版と荷札の版がちがう","塊":"いっしょに書く"}]]
+❌ 390: メニューからは 作業場の作る品のタイル ← 
+✅ 390: 書庫の本は今までどおり読める（見出し・箇条）
+✅ 390: 本が 作業場の窓で開く（段ごと）・外枠は作業場と同じ部品
+✅ 390: 書庫へ書くのは まだ切（💾 が出ない）
+❌ 390: 押した段が「ここ」になる ← 
+❌ 試しが止まった locator.fill: Timeout 6000ms exceeded.
+Call log:
+  - waiting for locator('.ik .nyu-欄')
+    - locator resolved to <textarea rows="1" class="nyu-欄" aria-label="どうしたいか" placeholder="言って直してもらう（紙ぜんぶの話）"></textarea>
+    - fill("ここをもっと短くして")
+  - attempting fill action
+    2 × waiting for element to be visible, enabled and editable
+      - element is not visible
+    - retrying fill action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and editable
+      - element is not visible
+    - retrying fill action
+      - waiting 100ms
+    12 × waiting for element to be visible, enabled and editable
+       - element is not visible
+     - retrying fill action
+       - waiting 500ms
+
+    at 頼む (/home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:83:62)
+    at /home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:101:48 {
+  log: [
+    "  - waiting for locator('.ik .nyu-欄')",
+    '    - locator resolved to <textarea rows="1" class="nyu-欄" aria-label="どうしたいか" placeholder="言って直してもらう（紙ぜんぶの話）"></textarea>',
+    '    - fill("ここをもっと短くして")',
+    '  - attempting fill action',
+    '    2 × waiting for element to be visible, enabled and editable',
+    '      - element is not visible',
+    '    - retrying fill action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and editable',
+    '      - element is not visible',
+    '    - retrying fill action',
+    '      - waiting 100ms',
+    '    12 × waiting for element to be visible, enabled and editable',
+    '       - element is not visible',
+    '     - retrying fill action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}

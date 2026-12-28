@@ -1,0 +1,42 @@
+❌ 試しが止まった locator.fill: Timeout 6000ms exceeded.
+Call log:
+  - waiting for locator('.ik .nyu-欄')
+    - locator resolved to <textarea rows="1" class="nyu-欄" aria-label="どうしたいか" placeholder="言って直してもらう（紙ぜんぶの話）"></textarea>
+    - fill("けんじの段。")
+  - attempting fill action
+    2 × waiting for element to be visible, enabled and editable
+      - element is not visible
+    - retrying fill action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and editable
+      - element is not visible
+    - retrying fill action
+      - waiting 100ms
+    12 × waiting for element to be visible, enabled and editable
+       - element is not visible
+     - retrying fill action
+       - waiting 500ms
+
+    at 打つ (/home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:84:48)
+    at 書く (/home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:85:154)
+    at async /home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:173:5 {
+  log: [
+    "  - waiting for locator('.ik .nyu-欄')",
+    '    - locator resolved to <textarea rows="1" class="nyu-欄" aria-label="どうしたいか" placeholder="言って直してもらう（紙ぜんぶの話）"></textarea>',
+    '    - fill("けんじの段。")',
+    '  - attempting fill action',
+    '    2 × waiting for element to be visible, enabled and editable',
+    '      - element is not visible',
+    '    - retrying fill action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and editable',
+    '      - element is not visible',
+    '    - retrying fill action',
+    '      - waiting 100ms',
+    '    12 × waiting for element to be visible, enabled and editable',
+    '       - element is not visible',
+    '     - retrying fill action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
