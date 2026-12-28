@@ -781,6 +781,12 @@ const 札 = [{ id: 'mise', 名: '試しのお店', 絵: '🏪', 組: 'ページ'
     // 届いた紙は、押さずに何度開き直しても 1回しか入らない（12-25 本物で、足す直しが5回入っていた）
     { const 足 = '.kutta{color:#123456}'; await 押(p, 'これでいく'); await 押(p, '品の一覧へ'); 門.棚['作業場/試しの計画/直し_mise_003.md'] = { 版: 1, 体: '品: mise\nだれ: セツナ\nひとこと: 足したよ\n\n《直し》\n《元》\n.zenzen .w{color:red}\n《新》\n.zenzen .w{color:red}\n' + 足 + '\n《おわり》\n' }; await 押(p, '新しくする'); await p.waitForTimeout(1200); for (let i = 0; i < 3; i++) { await p.locator('.sg-家 [data-品="mise"]').click(); await p.waitForTimeout(3500); if (i < 2) await 押(p, '品の一覧へ'); await p.waitForTimeout(400); } 見る(N + '届いた紙は、開き直しても1回だけ入る', (await 今文(p)).split(足).length === 2, (await 今文(p)).split(足).length - 1); }
     見る(N + 'まちがいなし', !p.誤.filter(x => !/nai/.test(x)).length, p.誤); await p.ctx.close();
+    // 頼んだまま開いて待っている時: 「作る係の列に入れたよ」の札が出ていても、見回りで届いた紙が入る（12-28 本物で、札が残っている間は 届いた絵がずっと入らなかった）
+    { const 門 = 門を作る(), p = await 開く(門, 390, 800), N = '待つ: ', 足 = '<h2>ご相談</h2>', 紙 = (名, 元, 新) => { 門.棚['作業場/試しの計画/' + 名] = { 版: 1, 体: '品: mise\nだれ: セツナ\nひとこと: つないだよ\n\n《直し》\n《元》\n' + 元 + '\n《新》\n' + 新 + '\n《おわり》\n' }; }, 結字 = () => p.evaluate(() => (document.querySelector('.sg-返') || {}).innerText || '');
+      await p.evaluate(() => { const 前 = window.setTimeout; window.setTimeout = function (f, ms, ...a) { return 前.call(window, f, ms === 90e3 ? 2000 : ms, ...a); }; }); 門.答え = () => 'ここは大仕事ね\n《預かり》';
+      await 窓へ(p); await p.waitForTimeout(1500); await p.locator('.sg-家 [data-品="mise"]').click(); await p.waitForTimeout(2500); await 中で押す(p, 'h1'); await 頼む(p, '本物の予定表をつないで'); await p.waitForTimeout(4500); 見る(N + '預かりの札が出ている', /列に入れたよ/.test(await 結字(p)), await 結字(p));
+      紙('直し_mise_005.md', '<h2>相談する</h2>', 足); await p.waitForTimeout(7000); 見る(N + '札を閉じなくても、届いた紙が入る', (await 今文(p)).split(足).length === 2, await 結字(p));
+      紙('直し_mise_006.md', '<h2>どこにも無い字</h2>', '<h2>x</h2>'); await p.waitForTimeout(9000); const 小 = await 結字(p); 見る(N + '合わない紙は くり返し入れ直さない', !/あと[3-9]/.test(小) && (await 今文(p)).split(足).length === 2, 小); 見る(N + 'まちがいなし', !p.誤.length, p.誤); await p.ctx.close(); }
   }
   for (const [幅, 高] of [[390, 800], [330, 560], [1280, 800]].filter(x => !組 || 組 === String(x[0]) || 組 === x[0] + 'あと')) { // あと: 開き直し・品を足す・止まっている時
     const 門 = 門を作る(), p = await 開く(門, 幅, 高), N = 幅 + ': '; await 窓へ(p); await p.waitForTimeout(1500); let 返 = null; 門.答え = t => 返 && 返(t);
