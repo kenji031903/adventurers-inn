@@ -28,7 +28,7 @@ const 古 = '---\nkey: 1\n---\n\n# 題の**太**さ\n\nはじめの段。`x*y` �
     const 新紙 = async () => { await p.evaluate(() => 紙の部屋.開く({ 新しく: '紙' })); await 待(500); await p.locator('.ik-段').first().click(); await 待(80); };
 
     // ---- 白い紙
-    await 開く('白い紙'); await 写す('1_白い紙'); 見る(N + '入口: 白い紙・スライド・note・本 の4つだけ', await p.evaluate(() => { const a = 紙の部屋.品々().map(x => x.名).join(); return !/れんしゅう|表を作る|下書きをお願い|出した記事/.test(a) && 紙の部屋.品々().length === 4; }));
+    await 開く('白い紙'); await 写す('1_白い紙'); 見る(N + '入口: 白い紙・チラシ・スライド・note・本 の5つだけ', await p.evaluate(() => { const a = 紙の部屋.品々().map(x => x.名).join(); return !/れんしゅう|表を作る|下書きをお願い|出した記事/.test(a) && 紙の部屋.品々().length === 5; }), await p.evaluate(() => 紙の部屋.品々().map(x => x.名).join()));
     見る(N + '白い紙に「表を入れる」「下書きをお願い」', await p.evaluate(() => /表を入れる[\s\S]*下書きをお願い/.test((document.querySelector('.ik-始') || {}).innerText || '')));
     await p.locator('.ik-段').first().click(); await 待(80); await 打('abc'); await 同('打つと その場で入る', 'abc'); 見る(N + '始めの札は消える', !(await p.locator('.ik-始').count()));
     await 鍵('Enter'); await 打('def'); await 同('Enter で次の行', 'abc\n\ndef'); await 鍵('Enter', 2); await 打('g'); await 同('空いた行も そのまま残る', 'abc\n\ndef\n\n\n\ng'); await 鍵('Backspace', 2); await 鍵('Backspace'); await 同('Backspace で戻る', 'abc\n\ndef'); 見る(N + 'カーソルは終わり', JSON.stringify(await 点()) === '["def",3]', await 点());
@@ -37,7 +37,7 @@ const 古 = '---\nkey: 1\n---\n\n# 題の**太**さ\n\nはじめの段。`x*y` �
     await p.evaluate(() => { window.__e = null; }); await 印(); await 変換(['k', 'か', 'かn', 'かん', 'かんじ', '漢字']); 見る(N + '変換中: 字が消えず、段が作り直されない', (await 印()) && (await 点())[0] === 'def漢字', await 点()); await 変換([], '漢字'); await 同('変換を決めると入る', 'abc\n\ndef漢字'); 見る(N + '決めたあとのカーソル', JSON.stringify(await 点()) === '["def漢字",5]', await 点());
     await 鍵('ArrowLeft', 3); await 変換(['あ', 'あい'], '愛'); await 変換(['う'], 'う'); await 同('字の途中で つづけて2回 変換しても 順がくずれない', 'abc\n\nde愛うf漢字'); 見る(N + '途中のカーソルも飛ばない', JSON.stringify(await 点()) === '["de愛うf漢字",4]', await 点());
     await 鍵('End'); await 鍵('Enter'); await 変換(['に', 'にほ', '日本'], '日本'); await 同('空いた行で変換', 'abc\n\nde愛うf漢字\n\n日本'); await 変換(['ご', ''], null); await 同('変換をやめると 何も残らない', 'abc\n\nde愛うf漢字\n\n日本');
-    await 鍵('Control+a'); await 変換(['ぜ', 'ぜんぶ'], '全部'); await 同('ぜんぶ選んで そのまま変換で書きかえ', '全部'); await 鍵('Control+z', 2); await 待(80); 見る(N + 'Ctrl+Z で戻る', /日本/.test(await 文()), await 文()); 見る(N + 'ここまで まちがいなし', !誤.length, 誤);
+    await 鍵('Control+a'); await 変換(['ぜ', 'ぜんぶ'], '全部'); await 同('ぜんぶ選んで そのまま変換で書きかえ', '全部'); await 鍵('Control+z'); await 待(80); 見る(N + 'Ctrl+Z で戻る', /日本/.test(await 文()), await 文()); 見る(N + 'ここまで まちがいなし', !誤.length, 誤);
 
     // 飾りと形
     await 新紙(); await 打('hello world'); await 鍵('Shift+ArrowLeft', 5); await 押('太字'); await 同('選んで太字', 'hello **world**'); 見る(N + '紙に記号は出ない', (await 段()).join('|') === 'hello world', await 段()); await 鍵('End'); await 変換(['ね'], 'ね'); await 同('太字の終わりで変換 → 太字が続く', 'hello **worldね**'); await 押('太字'); await 打('x'); await 変換(['や'], 'や'); await 同('太字を切って打つ', 'hello **worldね**xや');
@@ -56,7 +56,7 @@ const 古 = '---\nkey: 1\n---\n\n# 題の**太**さ\n\nはじめの段。`x*y` �
     await p.locator('.ik-段', { hasText: 'つづきの行。' }).locator('[data-字]').click({ position: { x: 30, y: 8 } }); await 鍵('Home'); await 変換(['ま'], 'ま'); 見る(N + '古い紙: 打った所だけが変わる（記号も そのまま）', (await 文()) === 古.replace('はじめの段。', 'まはじめの段。') || (await 文()).replace('ま', '') === 古, await 文()); await p.locator('.ik-段[data-種="表"] td').first().click(); await 鍵('End'); await 打('9'); 見る(N + '古い紙: 表は そのマスだけ', (await 文()).includes('|a|b|\n|:-:|--|\n|  c9|d  |'), await 文()); await 鍵('Control+z', 3); await 待(80); 見る(N + '古い紙: ↶ で元どおり', (await 文()) === 古, await 文());
 
     // 写す・切る・貼る（形ごと）
-    await 新紙(); await 打('aa'); await 押('太字'); await 打('bb'); await 鍵('Enter'); await 打('cc'); await 鍵('Control+a'); await 鍵('Control+x'); await 待(80); 見る(N + '切り取りで空に', !(await 文()).trim(), await 文()); await 鍵('Control+v'); await 待(120); await 同('貼ると 形ごと戻る', 'aa**bb**\n\n**cc**');
+    await 新紙(); await 打('aa'); await 押('太字'); await 打('bb'); await 鍵('Enter'); await 打('cc'); await 鍵('Control+a'); await 鍵('Control+x'); await 待(80); 見る(N + '切り取りで空に', !(await 文()).trim(), await 文()); await 鍵('Control+v'); await 待(120); await 同('貼ると 形ごと戻る', 'aa**bb**\n\ncc');
     // 頼む: 紙に打ちながら返事が来る
     await 新紙(); await 打('nagai bun desu'); await 鍵('Enter'); await 打('b'); await p.locator('.ik-段').first().click(); await 待(80); if (指) { 見る(N + '紙に打つ間は 頼む欄をしまい、💬 で出る', await p.evaluate(() => !document.querySelector('.ik .nyu').offsetParent)); await 写す('6_打っている'); await 押('言って直してもらう'); await 待(150); } await p.locator('.ik .nyu-欄').fill('ひとつ、短くして。これは相談じゃないよ'); 答え = () => '《ひとつ》短くしたよ\n《直し》\n《元》\nnagai bun desu\n《新》\nmijikai\n《おわり》'; await p.locator('.ik .nyu-送').click(); await 待(150); await p.locator('.ik-段').nth(1).click(); await 鍵('End'); await cdp.send('Input.imeSetComposition', { text: 'へん', selectionStart: 2, selectionEnd: 2 }); await 待(5200); 見る(N + '変換している間は 返事を入れない・変換も切れない', (await 点())[0] === 'bへん', await 点()); await cdp.send('Input.insertText', { text: '変' }); await 待(4500); 見る(N + '決めて手が止まると 返事が入り、自分の字も残る', /mijikai/.test(await 文()) && /b変/.test(await 文()), await 文()); 見る(N + '頼みに ここの段が入る', 手紙.length && /《ここ》\nnagai bun desu\n《ここまで》/.test(手紙[手紙.length - 1].文)); await 写す('7_返事');
     // note

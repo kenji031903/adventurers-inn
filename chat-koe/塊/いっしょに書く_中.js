@@ -158,7 +158,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
     枠.戻る札を合わせる(); var P = 紙; if (!P) return; 枠.名字.textContent = (P.形 === 'note' ? '📰 ' : P.所 ? '📚 ' : '📄 ') + P.名.replace(/\.md$/i, ''); var 読 = P.所 && 芯.読むだけ(P.所.根, P.所.道);
     枠.様字.textContent = P.しまい中 ? 'しまい中…' : P.所 && 読 ? '🔒 読むだけの本の写し' : P.所 && P.同 !== P.文 ? 'まだしまってない' : P.所 ? '' : '端末だけ'; 枠.戻ボ.disabled = !P.歩; 枠.進ボ.disabled = P.歩 >= P.歩み.length; var 広 = (見.clientWidth || 台.clientWidth) > 480; 枠.戻ボ.hidden = 枠.戻ボ.disabled && !広; 枠.進ボ.hidden = 枠.進ボ.disabled && !広;
     var ノ出 = P.note && P.note.時, しま = しまえるか(P), 形 = (しま ? 's' + !!P.所 : '') + (P.形 === 'note' && P.文.trim() ? 'n' + (ノ出 ? P.note.文 !== P.文 : '-') : ''); if (帯押.__形 === 形) return; 帯押.__形 = 形; 帯押.textContent = ''; // しまう・note に出す は 上の帯に
-    if (/n/.test(形)) 部.ボタン(帯押, { 絵: '📤', 字: ノ出 ? P.note.文 !== P.文 ? 'note に直しを戻す' : 'note と同じ' : 'note に出す', 押す: function () { 外面('出す面'); } }); if (しま) 部.ボタン(帯押, { 絵: '💾', 字: 'しまう', 題: P.所 ? '書庫の本にしまう' : '書庫に新しい本としてしまう', 押す: function () { 書庫へしまう(紙); } });
+    if (/n/.test(形)) 部.ボタン(帯押, { 絵: '📤', 字: ノ出 ? P.note.文 !== P.文 ? 'note に直しを戻す' : 'note と同じ' : 'note に出す', 押す: function () { 外面('出す面'); } }); if (しま) 部.ボタン(帯押, { 絵: '💾', 字: 'しまう', 題: P.所 ? '書庫の本にしまう' : '書庫に新しい本としてしまう', 押す: function () { if (指) 面紙.離す(); 書庫へしまう(紙); } });
   }
   function 項々を描く() { // 見出しの札。押すと そこへ飛んで選ぶ
     var 列 = 枠.項列, a = 段々.filter(function (b) { return b.種 === '見出し'; }).slice(0, 40), 所 = 選 ? 選.始 : -1, 今 = -1; a.forEach(function (b, i) { if (所 >= b.始) 今 = i; }); var 形 = a.map(function (b) { return 出し文.slice(b.始, b.終); }).join('\n') + '|' + 今; if (列.__形 === 形) return; 列.__形 = 形; var 位 = 列.scrollLeft; 列.textContent = '';

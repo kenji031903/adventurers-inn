@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '24' }
-      - run: (bash mimawari/youi.sh & sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji > /dev/null 2>&1; wait)
+      - run: (bash mimawari/youi.sh & sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji pandoc > /dev/null 2>&1; wait)
         continue-on-error: true
       - run: bash .github/kami.sh ${{ matrix.kumi }}
         continue-on-error: true
