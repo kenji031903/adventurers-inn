@@ -2267,6 +2267,7 @@ html[data-据え] .土台-左棒{grid-column:1;grid-row:2;display:flex;flex-dire
 .ur-試しの中{margin:6px 0 2px;padding:10px;border-radius:10px;background:#0000000d}
 .ur-試しの字{margin:0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
 .ur-試しの列{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}
+.ur-新前{display:flex;gap:0;margin:8px 0 0}.ur-新前 button{min-height:44px;min-width:72px;border:1px solid var(--枠);background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}.ur-新前 button:first-child{border-radius:12px 0 0 12px}.ur-新前 button:last-child{border-radius:0 12px 12px 0;border-left:0}.ur-新前 button[aria-pressed="true"]{background:#5e3700;color:#fff;font-weight:700}
 .ur-丸{min-height:44px;min-width:118px;font-size:16px;font-weight:700}
 .ur-丸[aria-pressed="true"]{background:#2f7a43;border-color:#2f7a43;color:#fff}
 .ur-試しの列 .部-ボ[data-形="小"]{min-height:44px}
