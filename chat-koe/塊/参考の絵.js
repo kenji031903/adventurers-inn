@@ -111,7 +111,9 @@
     if (借.棚から) 列.push({ 絵: '🖼', 字: '棚', 押す: function () { if (入るか(1)) 借.棚から(); } }); 列.push({ 絵: '📸', 字: 'いま撮る', 奥: true, 押す: function () { if (入るか(1)) 取り.開く({ 型: 'image/*', 撮る: 'environment' }); } });
     if (借.書庫から) 列.push({ 絵: '📚', 字: '書庫の絵', 奥: true, 押す: function () { if (入るか(1)) 借.書庫から(); } }); 列.push({ 絵: '🧝', 字: '宿の子', 奥: true, 押す: function () { 子を選ぶ(); } });
     var ボ = g.ボタンの列.作る(列, { 名: '参考の絵を足す' }); 列箱.appendChild(ボ.箱); 塗る();
-    return { 箱: 箱, 足す: 足す, 入れる: 入れる, リンク: リンク, 貼る: 貼る, 空に: function () { 品々.slice().forEach(外す); }, 数: function () { return 品々.length; }, 空き: function () { return 上限 - 使った(); }, だめがある: function () { return 品々.some(function (x) { return x.状 === 'だめ'; }); },
+    // 並びを控える・戻す（1本の入力欄の「元に戻す」）。外した物の 見せ は消えているので 作り直す
+    function 戻す(控) { var 前 = 品々; 前.forEach(function (x) { if (控.indexOf(x) < 0 && /^blob:/.test(x.見せ || '')) URL.revokeObjectURL(x.見せ); }); 控.forEach(function (x) { if (前.indexOf(x) < 0 && x.元) x.見せ = URL.createObjectURL(x.元); }); 品々 = 控.slice(); 塗る(); }
+    return { 控える: function () { return 品々.slice(); }, 戻す: 戻す, 箱: 箱, 足す: 足す, 入れる: 入れる, リンク: リンク, 貼る: 貼る, 空に: function () { 品々.slice().forEach(外す); }, 数: function () { return 品々.length; }, 空き: function () { return 上限 - 使った(); }, だめがある: function () { return 品々.some(function (x) { return x.状 === 'だめ'; }); },
       渡す: function () { return Promise.all(品々.map(function (x) { return x.送 || x.子 ? null : x.約; })).then(function () { return { 参考: 品々.filter(function (x) { return x.送; }).map(function (x) { return x.送; }), 手本: (品々.filter(function (x) { return x.子; })[0] || {}).子 || '' }; }); },
       だめな番: function (i, わけ) { var x = 品々.filter(function (y) { return y.送; })[i]; if (x) { x.状 = 'だめ'; x.わけ = わけ; 塗る(); } } };
   }

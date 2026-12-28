@@ -42,6 +42,7 @@ import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い
 import { 見る時, 日曜の時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名, 日曜を判じる } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
 import { 家の印, 家の帳 } from './yado-ie.js'; // 12-27 声と音の安全策: 線をつないだ画面が 家のネットワークの中か。中身は yado-ie.js だけが知っている（番号は残さない）
 import { 外の係に, いつもの型 } from './yado-soto.js';
+import { 打ち分けの口 } from './yado-uchiwake.js'; // 12-28 1本の入力欄の打ち分け（/_uchiwake）
 const チーム = 'https://kenji031903.cloudflareaccess.com';
 let 公開鍵 = null, 公開鍵の時 = 0;
 
@@ -1211,7 +1212,7 @@ export default {
   })()); },
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
-    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_omiyage' && u.pathname !== '/_e' && u.pathname !== '/_chate' && u.pathname !== '/_mekuru' && u.pathname !== '/_koukai' && u.pathname !== '/_shoutai' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami' && u.pathname !== '/_himitsu' && u.pathname !== '/_kabu' && u.pathname !== '/_sen' && !保存の道か(u.pathname)) return env.ASSETS.fetch(req);
+    if (u.pathname !== '/_key' && u.pathname !== '/_listen' && u.pathname !== '/_saki' && u.pathname !== '/_kotae' && u.pathname !== '/_suzu' && u.pathname !== '/_line' && u.pathname !== '/_shirabe' && u.pathname !== '/_omiyage' && u.pathname !== '/_e' && u.pathname !== '/_chate' && u.pathname !== '/_mekuru' && u.pathname !== '/_uchiwake' && u.pathname !== '/_koukai' && u.pathname !== '/_shoutai' && u.pathname !== '/_hasshin' && u.pathname !== '/_tegami' && u.pathname !== '/_himitsu' && u.pathname !== '/_kabu' && u.pathname !== '/_sen' && !保存の道か(u.pathname)) return env.ASSETS.fetch(req);
     const 読む道 = u.pathname === '/_key' || u.pathname === '/_suzu' || u.pathname === '/_sen';
     if (u.pathname !== '/_himitsu' && !保存の道か(u.pathname) && req.method !== (読む道 ? 'GET' : 'POST')) return 返す({ わけ: 読む道 ? 'GET だけ' : 'POST だけ' }, 405);
     くじ('門', 保存の道か(u.pathname) ? '/_hozon' : u.pathname); 呼びを送る(env, ctx);
@@ -1278,6 +1279,11 @@ export default {
       const 文 = await req.text(); if (文.length > 24000000) return 返す({ わけ: '大きすぎる' }, 413);
       if (!/^\s*\{/.test(文)) return 返す({ わけ: '形がちがう' }, 400);
       try { return 返す(await 倉を取る(env, '公開の倉').koukai(文), 200); } catch (e) { return 止まった('公開', e, 80); }
+    }
+    if (u.pathname === '/_uchiwake') { // 12-28 1本の入力欄: 打った言葉が どの「できる事」かを ひなたが選ぶ。人だけ（合鍵は上で止まる）
+      const 文 = await req.text(); if (文.length > 6000) return 返す({ わけ: '大きすぎる' }, 413);
+      let d = null; try { d = JSON.parse(文); } catch (e) { return 返す({ わけ: '形がちがう' }, 400); }
+      try { const r = await 打ち分けの口(d, env.GEMINI_KEY, { よいか: ジェミニに送ってよいか, 数える: async () => { try { return await 倉(env).ai({ ジェミニ: true }); } catch (e) { return ジェミニの控えで数える(); } } }); return 返す(r.本体, r.番号); } catch (e) { return 止まった('打ち分け', e, 80); }
     }
     if (u.pathname === '/_mekuru') { // 12-27 めくって読む図の頁。人だけ（合鍵は上で止まる）
       if (!env.KURA) return 返す({ わけ: '倉がない' }, 404);
