@@ -1,0 +1,36 @@
+【前】 版 versionName=3.6
+   入れた日     firstInstallTime=2026-12-28 12:43:37
+   設定 "[\"mascot=愛莉\",\"mascotMotion=愛莉_星空ドレス_\",\"mascotScale=1.4\",\"eco=false\",\"ecoMode=off\",\"試しの印=のこる\"]"
+   宿の覚え "のこる / tameshi=nokoru"
+   LINE の選び "[]"
+   LINE の箱 ""
+   🔔 の選びと並び "{\"allowed\":true,\"apps\":[{\"pkg\":\"com.android.shell\",\"label\":\"Shell\"}]}" "前の知らせ"
+   通知へのアクセス 1 重ねて表示 SYSTEM_ALERT_WINDOW: allow; time=+9s545ms ago (running) マイク android.permission.RECORD_AUDIO:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED] 通知を出す 
+12-28 12:45:06.590  2134  2134 I KOMADO  : KOMADO_LANTERN 1038 1056
+12-28 12:45:06.879  2134  2134 I KOMADO  : KOMADO_MASCOT 114 1491
+上書き Success
+何も押さなくても浮かび直したか: 動いている 1
+【あと】 版 versionName=3.7
+   入れた日     firstInstallTime=2026-12-28 12:43:37
+   設定 "[\"mascot=愛莉\",\"mascotMotion=愛莉_星空ドレス_\",\"mascotScale=1.4\",\"eco=false\",\"ecoMode=off\",\"試しの印=のこる\"]"
+   宿の覚え "のこる / tameshi=nokoru"
+   LINE の選び "[]"
+   LINE の箱 ""
+   🔔 の選びと並び "{\"allowed\":true,\"apps\":[{\"pkg\":\"com.android.shell\",\"label\":\"Shell\"}]}" "前の知らせ"
+   通知へのアクセス 1 重ねて表示 SYSTEM_ALERT_WINDOW: allow; time=+18s472ms ago (running) マイク android.permission.RECORD_AUDIO:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED] 通知を出す 
+12-28 12:45:42.741  7057  7057 I KOMADO  : KOMADO_MASCOT 836 1491
+12-28 12:45:42.743  7057  7057 I KOMADO  : KOMADO_MASCOT 836 1491
+あとから来た LINE ""
+🔔 ははじめ空 "{\"allowed\":true,\"apps\":[{\"pkg\":\"com.android.shell\",\"label\":\"Shell\"}]}"
+指紋の様子 "none" / 節電 "{\"level\":100,\"charging\":true,\"on\":false}"
+落ちた数 0
+【もう1回開き直し】 版 versionName=3.7
+   入れた日     firstInstallTime=2026-12-28 12:43:37
+   設定 "[\"mascot=愛莉\",\"mascotMotion=愛莉_星空ドレス_\",\"mascotScale=1.4\",\"eco=false\",\"ecoMode=off\",\"試しの印=のこる\"]"
+   宿の覚え "のこる / tameshi=nokoru"
+   LINE の選び "[]"
+   LINE の箱 ""
+   🔔 の選びと並び "{\"allowed\":true,\"apps\":[{\"pkg\":\"com.android.shell\",\"label\":\"Shell\"}]}" "前の知らせ"
+   通知へのアクセス 1 重ねて表示 SYSTEM_ALERT_WINDOW: allow; time=+46s286ms ago (running) マイク android.permission.RECORD_AUDIO:granted=true,flags=[USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED] 通知を出す 
+前の版には戻せないか: INSTALL_FAILED_VERSION_DOWNGRADE
+落ちた数 0
