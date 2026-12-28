@@ -1,0 +1,22 @@
+# 紙の試し（枝 kami-tameshi だけ。main には入れない）。結果は 枝 kami-kekka に置く
+name: 紙の試し
+on: { push: { branches: [kami-tameshi] } }
+permissions: { contents: write }
+concurrency: { group: kami, cancel-in-progress: true }
+jobs:
+  kami:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: (bash mimawari/youi.sh & sudo apt-get install -y -q fonts-noto-cjk fonts-noto-color-emoji > /dev/null 2>&1; wait)
+        continue-on-error: true
+      - run: bash .github/kami.sh
+        continue-on-error: true
+      - if: always()
+        run: |
+          mkdir -p out && cd out && git init -q -b kami-kekka . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > moto.txt && git add -A && git commit -qm "紙の試しの結果" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" kami-kekka
