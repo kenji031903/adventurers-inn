@@ -11,7 +11,10 @@ function 素材を() {
   作る('縦.mp4', '360x640', 4, 440); 作る('横.mp4', '640x360', 4, 660); ff(['-f', 'lavfi', '-i', 'sine=frequency=220:duration=3', path.join(t, '曲.mp3')]); fs.writeFileSync(path.join(t, 'こわれ.mp4'), Buffer.alloc(4000, 7)); return t;
 }
 (async () => {
-  const 素 = 素材を(), 物 = n => path.join(素, n), b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--mute-audio'] });
+  const 素 = 素材を(), 替え = fs.mkdtempSync(path.join(os.tmpdir(), 'douga2-')), 物 = n => fs.existsSync(path.join(替え, n)) ? path.join(替え, n) : path.join(素, n);
+  fs.copyFileSync(path.join(素, '縦.mp4'), path.join(替え, 'PXL_縦.LS.mp4')); execFileSync(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(素, '横.mp4'), '-c', 'copy', '-metadata', 'title=betsu no iriguchi', path.join(替え, '1000横.mp4')]);
+  execFileSync(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(素, '縦.mp4'), '-t', '2.5', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', path.join(替え, '別.mp4')]);
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--mute-audio'] });
   for (const [名, w, h] of [['スマホ', 412, 915], ['細いスマホ', 360, 740], ['パソコン', 1440, 860]]) {
     if (幅だけ && 幅だけ !== 名) continue; const 指 = w < 900, ひなたへ = [], 外 = []; let ひなた = { 無: true };
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: 指, isMobile: 指, serviceWorkers: 'block', acceptDownloads: true, permissions: ['microphone'] });
@@ -21,7 +24,7 @@ function 素材を() {
       let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); let 体 = fs.readFileSync(f);
       if (/裏の掲示板\.js$/.test(f)) 体 = String(体).replace('}, function (道具) {', '}, function (道具) { window.__画 = 道具.画面;'); if (/話の帳\.js$/.test(f)) 体 = String(体).replace('道具.話.預ける(Object.freeze({', 'window.__話 = 道具.話; 道具.話.預ける(Object.freeze({');
       return r.fulfill({ body: 体, contentType: 型[path.extname(f)] || 'application/octet-stream' }); });
-    const p = await c.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 300))); p.setDefaultTimeout(10000);
+    const p = await c.newPage(), 誤 = [], 配 = []; p.on('console', m => { if (/^\[土台\]/.test(m.text())) 配.push(m.text().slice(0, 300)); }); p.on('pageerror', e => 誤.push(String(e).slice(0, 300))); p.setDefaultTimeout(10000);
     const 起こす = async () => { await p.waitForFunction(() => window.__画 && document.querySelector('.土台-灯'), null, { timeout: 40000 }); await 待(2200); }, 写す = async n => { if (写) await p.screenshot({ path: path.join(写, 名 + '_' + n + '.png') }); };
     await p.addInitScript(() => { window.__台々 = []; const 作 = document.createElement, 音 = window.Audio; document.createElement = function (n) { const e = 作.apply(document, arguments); if (String(n).toLowerCase() === 'video') __台々.push(e); return e; }; window.Audio = function (s) { const a = s === undefined ? new 音() : new 音(s); __台々.push(a); return a; };
       window.__隠す = 隠 => { Object.defineProperty(document, 'hidden', { value: 隠, configurable: true }); Object.defineProperty(document, 'visibilityState', { value: 隠 ? 'hidden' : 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }; });
@@ -52,7 +55,7 @@ function 素材を() {
     await 奥('声を消す'); v = await 様(); 見る(名 + ': 消した声は 元に戻せる', v.紙.音楽.length === 1, v); await ボ('元に戻す').click(); await 待(300); 見る(名 + ': 戻った', (await 様()).紙.音楽.length === 2); await 奥('声を消す');
     // 1本の欄から8つ
     const 欄 = p.locator('.ch-右 .nyu-欄:visible').first(), 打つ = async (文, ms) => { await 欄.fill(文); await p.locator('.ch-右 .nyu-送:visible').first().click(); await 待(ms || 600); v = await 様(); return v; }, 戻す = async () => { await p.locator('.ch-打ち button', { hasText: '元に戻す' }).click(); await 待(500); v = await 様(); return v; };
-    await p.locator('.dg-枚[data-id]').first().click(); await 待(300); const 元 = JSON.stringify((await 様()).紙), 試す = async (文, 合う, ms) => { await 打つ(文, ms); 見る(名 + ': 「' + 文 + '」', /機械/.test(v.行 || '') && 合う(v), [v.行, v.紙, v.だめ]); await 戻す(); 見る(名 + ':   → 元に戻る', JSON.stringify(v.紙) === 元, [v.行, v.紙]); };
+    await p.locator('.dg-枚[data-id]').first().click(); await 待(300); const 元 = JSON.stringify((await 様()).紙), 試す = async (文, 合う, ms) => { await 打つ(文, ms); 見る(名 + ': 「' + 文 + '」', /元に戻す/.test(v.行 || '') && 合う(v), [v.行, v.紙, v.だめ]); await 戻す(); 見る(名 + ':   → 元に戻る', JSON.stringify(v.紙) === 元, [v.行, v.紙]); };
     const 長 = (v, i) => v.紙.本[i].終 - v.紙.本[i].始, 初 = JSON.parse(元), 初長 = 初.本[0].終 - 初.本[0].始;
     await 試す('もう少し短くして', v => Math.abs(長(v, 0) - 初長 + 1) < 0.02); await 試す('2秒短くして', v => Math.abs(長(v, 0) - 初長 + 2) < 0.02); await 試す('後ろへ', v => v.紙.本[1].id === 初.本[0].id); await 試す('2本目を前へ', v => v.紙.本[0].id === 初.本[1].id); await p.locator('.dg-枚[data-id]').first().click(); await 待(200);
     await 試す('もっと速く', v => v.紙.本[0].速さ === 1.5); await 試す('BGMを下げて', v => v.紙.音楽[0].大 < 初.音楽[0].大); await 試す('「海の朝」と字を入れて', v => v.紙.字.length === 1 && v.紙.字[0].文 === '海の朝');
@@ -60,7 +63,7 @@ function 素材を() {
     await 打つ('「ひみつの字」と字を入れて'); const 大前 = v.紙.字[0].大; await 打つ('字を大きくして'); 見る(名 + ': 「字を大きくして」', v.紙.字[0].大 > 大前, v.紙); await 写す('4_字'); await 戻す(); 見る(名 + ':   → 元に戻る', v.紙.字[0].大 === 大前, v.紙);
     await 打つ('字を入れて'); 見る(名 + ': 字の中身が無い時は 次の1文を待つ', /下の欄に/.test(v.待), v); await 写す('5_字を待つ'); await 打つ('短くして？'); 見る(名 + ': 次の1文が そのまま字になる', v.紙.字.length === 2 && v.紙.字[1].文 === '短くして？', v.紙); await ボ('元に戻す').click(); await 待(300);
     await 打つ('「ひみつの字」の字を小さくして'); 見る(名 + ': 入れた字を名指しできる', v.紙.字[0].大 < 大前, v.紙); await 戻す(); const 本数 = v.枚.length; await 打つ('この動画を消して'); 見る(名 + ': 言葉では消さない・場所を教える', v.枚.length === 本数 && /🗑/.test(v.行 || ''), v);
-    見る(名 + ': ここまで ひなたへは何も行かない', !ひなたへ.length, ひなたへ); ひなた = { 名: '速く', 値: '' }; await p.locator('.dg-枚[data-id]').first().click(); await 打つ('移動の所だから さくっと流したい', 1000); 見る(名 + ': 表に無い言い方は ひなたが選ぶ・渡すのに 字も名前も入らない', /^ひなた/.test(v.行 || '') && v.紙.本[0].速さ === 1.5 && ひなたへ.length === 1 && !/ひみつの字|海の朝|縦\.mp4|曲/.test(JSON.stringify(ひなたへ).replace(/音楽[^"]*/g, '')), [v.行, ひなたへ]); await 戻す(); ひなた = { 無: true };
+    見る(名 + ': ここまで ひなたへは何も行かない', !ひなたへ.length, ひなたへ); ひなた = { 名: '速く', 値: '' }; await p.locator('.dg-枚[data-id]').first().click(); await 打つ('移動の所だから さくっと流したい', 1000); 見る(名 + ': 表に無い言い方は ひなたが選ぶ・渡すのに 字も名前も入らない', /元に戻す/.test(v.行 || '') && v.紙.本[0].速さ === 1.5 && ひなたへ.length === 1 && !/ひみつの字|海の朝|縦\.mp4|曲/.test(JSON.stringify(ひなたへ).replace(/音楽[^"]*/g, '')), [v.行, ひなたへ]); await 戻す(); ひなた = { 無: true };
     // 長さの面・帯を引く
     await p.locator('.dg-枚[data-id]').first().click(); await ボ('長さ').click(); await 待(300); await 写す('6_長さ'); await p.evaluate(() => { const r = document.querySelector('.dg input[aria-label="おわり"]'); r.value = 2; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); }); await 待(500); v = await 様(); 見る(名 + ': 長さの面で おわりを決める', Math.abs(長(v, 0) - 2) < 0.03, v.紙);
     const 棒 = p.locator('.dg-棒', { hasText: 'ひみつ' }); await 棒.scrollIntoViewIfNeeded(); const 箱 = await 棒.boundingBox(), 字前 = JSON.stringify(v.紙.字[0]); await p.mouse.move(箱.x + 箱.width / 2, 箱.y + 20); await p.mouse.down(); await p.mouse.move(箱.x + 箱.width / 2 + w * 0.25, 箱.y + 20, { steps: 6 }); await p.mouse.up(); await 待(400); v = await 様(); 見る(名 + ': 帯を引くと 字の時が動く', JSON.stringify(v.紙.字[0]) !== 字前 && v.紙.字.length === 1, [字前, v.紙.字]);
@@ -82,9 +85,17 @@ function 素材を() {
     await 選ぶ(() => ボ('＋ 動画').click(), 物('こわれ.mp4')); v = await 様(); const わけ = await p.evaluate(async () => (await 動画の芯.調べる(new File([new Uint8Array(4000).fill(7)], 'こわれ.mp4', { type: 'video/mp4' }))).わけ); 見る(名 + ': 読めない動画は 芯のわけを そのまま見せる', わけ && v.だめ.includes(わけ) && v.枚.length === 2, [わけ, v.だめ]);
     // 開き直し
     const 残 = JSON.stringify(v.紙); await p.reload(); await 起こす(); if (!await p.locator('.dg:visible').count()) { await p.evaluate(() => { __画.話すを開く(false); if (!document.querySelector('[data-ページ="作業場"]').getClientRects().length) __画.ページを見せる('作業場'); }); await 待(900); if (!await p.locator('.dg:visible').count()) await 札.first().click(); } await p.waitForSelector('.dg-枚[data-無]'); await 待(500); v = await 様(); 見る(名 + ': 開き直すと 続きが残っていて 選び直しを頼む', JSON.stringify(v.紙) === 残 && /もう一回えらんでね/.test(v.待) && /縦\.mp4/.test(v.待), v); await 写す('9_開き直し');
-    await 選ぶ(() => ボ('えらび直す').click(), 物('こわれ.mp4')); 見る(名 + ': ちがう動画は 断る', /ちがう動画/.test((await 様()).だめ)); await 選ぶ(() => ボ('えらび直す').click(), [物('縦.mp4'), 物('横.mp4'), 物('曲.mp3')], 2000); v = await 様(); 見る(名 + ': 選び直すと 続きができる', !v.待 && v.布[2] && JSON.stringify(v.紙) === 残, v);
+    見る(名 + ': 動画が無い間は 宿を読み直してよい', !(await p.evaluate(() => window.宿の手が離せない())));
+    await 選ぶ(() => ボ('えらび直す').click(), 物('こわれ.mp4')); v = await 様(); 見る(名 + ': 読めない動画は わけを言う', v.だめ.includes(わけ) && /もう一回えらんでね/.test(v.待), v);
+    // 名も大きさもちがう 別の動画（短い）→ 置きかえ → 元に戻す
+    await 選ぶ(() => ボ('えらび直す').click(), 物('別.mp4'), 2000); v = await 様(); 見る(名 + ': ちがう動画なら 置きかえるか聞く', /置きかえる？/.test(v.待) && JSON.stringify(v.紙) === 残, v); await 写す('9b_ちがう動画'); await ボ('これに置きかえる').click(); await 待(700); v = await 様();
+    見る(名 + ': 置きかえると 並びはそのまま・新しい動画の長さに収まる', v.枚.length === 2 && v.紙.本[0].終 <= 2.6 && v.紙.本[0].素 !== JSON.parse(残).本[0].素, v); await ボ('元に戻す').click(); await 待(300); 見る(名 + ': 置きかえも戻る', JSON.stringify((await 様()).紙) === 残);
+    await ボ('無い動画を外す').click(); await 待(300); v = await 様(); 見る(名 + ': 無い動画を外せる', v.枚.length === 0, v); await ボ('元に戻す').click(); await 待(300); 見る(名 + ': 外したのも戻る', JSON.stringify((await 様()).紙) === 残);
+    // 同じ動画を ちがう入口から選んだ形: 縦は 名だけちがう・横は 名も大きさもちがう
+    await 選ぶ(() => ボ('えらび直す').click(), [物('PXL_縦.LS.mp4'), 物('1000横.mp4'), 物('曲.mp3')], 2500); v = await 様(); 見る(名 + ': 選び直すと 続きができる', !v.待 && v.布[2] && JSON.stringify(v.紙) === 残, v);
+    見る(名 + ': 動画を開いている間は 宿を読み直さない', await p.evaluate(() => window.宿の手が離せない())); await ボ('▶').click(); await 待(500); const 聞 = p.locator('.ot-板 button:visible', { hasText: 'これだけ鳴らす' }).first(); if (await 聞.count()) await 聞.click(); await 待(1200); const 流れ = await p.evaluate(() => __台々.some(x => x.tagName === 'VIDEO' && !x.paused && x.currentTime > 0.1 && x.videoWidth > 0)); 見る(名 + ': 選び直した動画が 再生できる', 流れ, v); await ボ('⏸').click().catch(() => { }); await 待(300);
     await 奥('この動画を消す'); v = await 様(); 見る(名 + ': 動画を消す', v.枚.length === 1, v); await ボ('元に戻す').click(); await 待(300); 見る(名 + ': 消した動画も戻る', JSON.stringify((await 様()).紙) === 残);
-    見る(名 + ': 動画は外へ出ていない', !外.some(x => / \d+$/.test(x)), 外); 見る(名 + ': まちがい・配線の⚠ なし', !誤.length && !(await p.evaluate(() => { const e = document.querySelector('.土台-警告'); return e && !e.hidden; })), [誤, await p.evaluate(() => (document.querySelector('.土台-警告') || {}).title)]); await c.close();
+    見る(名 + ': 動画は外へ出ていない', !外.some(x => / \d+$/.test(x)), 外); 見る(名 + ': まちがい・配線の⚠ なし', !誤.length && !(await p.evaluate(() => { const e = document.querySelector('.土台-警告'); return e && !e.hidden; })), [誤, 配]); await c.close();
   }
   await b.close(); console.log(落ち ? '❌ ' + 落ち + 'こ 落ちた' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
 })().catch(e => { console.error('❌ ' + e.stack); process.exit(1); });

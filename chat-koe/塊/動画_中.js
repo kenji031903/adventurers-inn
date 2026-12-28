@@ -1,4 +1,4 @@
-// 「動画」の画面の中身（版3: 隠れている間は 動画と音を手放す・書き出している間は 宿を読み直させない）2026-12-28。塊/動画.js が、部屋を初めて開いた時に読む
+// 「動画」の画面の中身（版4: 選び直しは 名前でなく中身で見分ける・ちがう動画にも置きかえられる・動画を開いて見ている間は 宿を読み直させない）2026-12-28。塊/動画.js が、部屋を初めて開いた時に読む
 //  ・上から: 見る所 → 動画のカードの列（つかんで入れかえ）→ 道具のボタン（ボタンの列。選んだ物で変わる）→ 字・音楽・声の帯
 //  ・切る・つなぐ・書き出すのは 塊/動画の芯.js。ここは画面と、1本の入力欄（道具.画面.名のる）で できる事だけ
 //  ・編集の途中（紙）は この端末にしまう。動画・音楽・録った声は しまえないので、開き直したら 選び直してもらう。どれも端末の外へ出さない
@@ -54,7 +54,7 @@ window.動画の中 = function (道具, 親) {
 
   // ================ 覚え（紙 = 編集の途中。素々 = 選んだファイルの名札。素材 = ファイルそのもの。しまえるのは 紙と名札だけ） ================
   var 覚 = し.読む('途中', null), 紙 = 覚 && 覚.紙 && Array.isArray(覚.紙.本) ? 覚.紙 : 芯.新しい紙(), 素々 = 覚 && 覚.素々 || {}, 素材 = {}, 住所 = {}, 選 = '', 秒 = 0, 過去 = [], 先々 = [];
-  var 待字 = null, 長さ中 = false, 見えて = false, 書中 = null, 録中 = null, 読み = '';
+  var 待字 = null, 合わず = [], 長さ中 = false, 見えて = false, 書中 = null, 録中 = null, 読み = '';
   function しまう() { var 使 = {}; 紙.本.concat(紙.音楽).forEach(function (x) { if (素々[x.素]) 使[x.素] = 素々[x.素]; }); し.書く('途中', { 紙: 紙, 素々: 使 }); }
   function 全() { return 芯.長さ(紙); }
   function 有(名) { return !!素材[名]; }
@@ -171,7 +171,7 @@ window.動画の中 = function (道具, 親) {
   function 流ボを塗る() { 流ボ.textContent = 流 ? '⏸' : '▶'; 流ボ.setAttribute('aria-label', 流 ? '止める' : '見る'); }
   function 時を塗る() { var T = 全(); 針道.max = Math.max(0.01, T); 針道.value = 秒; 時.textContent = 分秒(秒) + ' / ' + 分秒(T); var 針 = 帯々.querySelector('.dg-針'); if (針) 針.style.left = (T ? 秒 / T * 100 : 0) + '%'; }
   document.addEventListener('visibilitychange', function () { if (document.hidden) { 止める(); if (録中) 録り終える(); 手放す(); } else if (見えて) つかみ直す(); });
-  道具.小窓.用事(function () { return !!書中 && !書中.見用; }); // 書き出している間は、小窓を閉じても 宿を休ませない・新しい版が出ても読み直さない（読み直すと 書き出しが消える）
+  道具.小窓.用事(function () { return !!書中 && !書中.見用 || 見えて && !document.hidden && !書中 && 紙.本.some(function (h) { return 有(h.素); }); }); // 書き出している間は、小窓を閉じても 宿を休ませない・新しい版が出ても読み直さない（読み直すと 書き出しが消える）
 
   // ================ ファイルを選ぶ ================
   function えらぶ(何) {
@@ -179,21 +179,43 @@ window.動画の中 = function (道具, 親) {
     i.onchange = function () { var fs = [].slice.call(i.files || []); i.remove(); if (fs.length) 受けとる(fs, 何); }; i.oncancel = function () { i.remove(); }; i.click();
   }
   function えらび直す() { えらぶ('直し'); }
+  // 無い物（選び直しを待つ動画・音楽）。名前は 選ぶ入口で変わる（写真から選ぶと番号・ファイルから選ぶと元の名）ので、名前だけでは断らない
+  function 無い物() { var 見た = {}; return 無い本().concat(無い音().filter(function (o) { return !o.声; })).map(function (x) { return x.素; }).filter(function (k) { return !見た[k] && (見た[k] = true); }); }
+  function 本の素か(k) { return 紙.本.some(function (h) { return h.素 === k; }); }
+  function 同じ物(f) { var 並 = Object.keys(素々).filter(function (k) { return !素材[k] && 素々[k].大きさ === f.size; }); return 並.filter(function (k) { return 素々[k].名 === f.name; })[0] || 並[0] || ''; } // 大きさ（バイト）が同じなら 同じファイル
+  function 中身の同じ物(r) { // 大きさまで変わっていても（場所の情報を抜く・軽くして渡す入口）、長さと形が同じなら 同じ動画
+    function 差(k) { return Math.abs((素々[k] || {}).長さ - r.長さ); }
+    return 無い物().filter(function (k) { var m = 素々[k]; return m && m.種 === r.種 && 差(k) <= 0.15 && (r.種 !== '動画' || Math.abs(m.幅 / m.高 - r.幅 / r.高) < 0.03); }).sort(function (a, b) { return 差(a) - 差(b); })[0] || '';
+  }
+  function 名札(f, r) { return { 名: f.name, 大きさ: f.size, 長さ: r.長さ, 幅: r.幅, 高: r.高, 音: r.音, 種: r.種 }; }
+  // ちがう動画に置きかえる。並び・字・音楽は そのまま。使う所が 新しい動画からはみ出す時だけ 中へ収める（元に戻す で戻る）
+  function 置きかえる() {
+    var 新 = 紙, 替 = 0, 残 = 合わず; 合わず = [];
+    無い物().forEach(function (k) {
+      var 本か = 本の素か(k), i = 残.findIndex(function (x) { return 本か ? x.r.種 === '動画' : x.r.種 !== '動画' || x.r.音; }); if (i < 0) return;
+      var x = 残.splice(i, 1)[0], 名 = 新しい名(), L = x.r.長さ; 素材[名] = x.f; 素々[名] = 名札(x.f, x.r); 替++;
+      紙.本.forEach(function (h) { if (h.素 !== k) return; var 長 = Math.min(L, h.終 - h.始), 始 = Math.min(h.始, L - 長); 新 = 本を変える(新, h.id, { 素: 名, 始: 始, 終: 始 + 長 }); });
+      紙.音楽.forEach(function (o) { if (o.素 === k) 新 = 芯.替える(新, o.id, { 素: 名, 頭: (o.頭 || 0) < L ? o.頭 || 0 : 0 }); });
+    });
+    if (替) { 置く(新); 言う(無い物().length ? '置きかえたよ。まだ足りない動画があるから、選んでね' : '置きかえたよ。↩ で戻せるよ'); }
+  }
+  function 無いのを外す() { var k = 紙; 合わず = []; 無い本().concat(無い音().filter(function (o) { return !o.声; })).forEach(function (x) { k = 芯.消す(k, x.id); }); 置く(k.本.length ? k : 芯.新しい紙(), ''); 言う('外したよ。↩ で戻せるよ'); }
   function 新しい名() { var n = 1; while (素々['素' + n] || 素材['素' + n]) n++; return '素' + n; }
   async function 受けとる(fs, 何) {
-    止める(); 言う(''); var だめ々 = [], 新 = 紙, 足した = '', 直した = 0, 初め = !紙.本.length;
+    止める(); 言う(''); 合わず = []; var だめ々 = [], 新 = 紙, 済み = {}, 足した = '', 直した = 0, 初め = !紙.本.length;
+    fs.forEach(function (f, j) { var k = 同じ物(f); if (k) { 素材[k] = f; 済み[j] = true; 直した++; } }); // 先に ぴったり同じ物を全部つなぐ（似た長さの別の動画に 席を取られない）
     for (var i = 0; i < fs.length; i++) {
-      読み = '読んでいるよ…（' + (i + 1) + ' / ' + fs.length + '）'; 見札を(読み); var f = fs[i], 前 = Object.keys(素々).filter(function (k) { return !素材[k] && 素々[k].名 === f.name && 素々[k].大きさ === f.size; })[0];
-      if (前) { 素材[前] = f; 直した++; continue; }
-      if (何 === '直し') { だめ々.push('「' + f.name + '」は、さっきとちがう動画みたい。同じのをえらび直してね'); continue; }
+      if (済み[i]) continue; 読み = '読んでいるよ…（' + (i + 1) + ' / ' + fs.length + '）'; 見札を(読み); var f = fs[i];
       var r = await 芯.調べる(f); if (!r.読める) { だめ々.push('「' + f.name + '」: ' + r.わけ); continue; }
+      if (何 === '直し') { var 前 = 中身の同じ物(r); if (前) { 素材[前] = f; 素々[前] = Object.assign(名札(f, r), { 長さ: 素々[前].長さ }); 直した++; } else 合わず.push({ f: f, r: r }); continue; }
       if (何 === '動画' && r.種 !== '動画') { だめ々.push('「' + f.name + '」は音だけのファイルだよ。🎵 音楽 のボタンから入れてね'); continue; }
       if (何 === '音楽' && r.種 === '動画' && !r.音) { だめ々.push('「' + f.name + '」には音が入っていないよ'); continue; }
       if (r.音わけ) だめ々.push('「' + f.name + '」: ' + r.音わけ);
-      var 名 = 新しい名(); 素材[名] = f; 素々[名] = { 名: f.name, 大きさ: f.size, 長さ: r.長さ, 幅: r.幅, 高: r.高, 音: r.音, 種: r.種 };
+      var 名 = 新しい名(); 素材[名] = f; 素々[名] = 名札(f, r);
       if (何 === '音楽') { var 曲始 = 新.本.length && 秒 < 全() - 0.5 && 新.音楽.some(function (o) { return !o.声; }) ? 秒 : 0; 新 = 芯.音楽を足す(新, { 素: 名, 始: 丸(曲始) }); 足した = 新.音楽[新.音楽.length - 1].id; }
       else { if (初め && !新.本.length) 新 = Object.assign({}, 新, r.向き === '横' ? { 幅: 1280, 高: 720 } : r.向き === '四角' ? { 幅: 720, 高: 720 } : { 幅: 720, 高: 1280 }); 新 = 芯.本を足す(新, { 素: 名, 始: 0, 終: r.長さ }); 足した = 足した || 新.本[新.本.length - 1].id; }
     }
+    if (!無い物().length) 合わず = []; if (直した) しまう();
     読み = ''; 見札を(''); if (足した) { 置く(新, 足した); if (何 !== '音楽') { 秒 = 初め ? 0 : 枠(足した).始; 塗る(); 描く(); } } else { 塗る(); 描く(); } 言う(だめ々.join('\n') || (直した && !無い本().length && !無い音().length ? 'そろったよ。続きからできるよ' : ''));
   }
 
@@ -340,7 +362,11 @@ window.動画の中 = function (道具, 親) {
     if (録中) { 要('div', '', 待所, 'いま声を録ってるよ。動画に合わせて話しかけてね').setAttribute('role', 'status'); 要('button', 'dg-ボ dg-主', 待所, '⏹ 録り終える').onclick = 録り終える; return; }
     if (待字) { 要('div', '', 待所, 待字.何 === '直' ? '下の欄に、新しい字を打って送ってね' : '下の欄に、入れる字を打って送ってね').setAttribute('role', 'status'); 要('button', 'dg-ボ', 待所, 'やめる').onclick = function () { 待字 = null; 待ちを塗る(); }; return; }
     var 名々 = {}; 無本.concat(無音.filter(function (o) { return !o.声; })).forEach(function (x) { 名々[(素々[x.素] || {}).名 || '？'] = 1; }); 名々 = Object.keys(名々);
-    if (名々.length) { 要('div', '', 待所, 無い字() + '（' + 名々.join('・') + '）'); 要('button', 'dg-ボ dg-主', 待所, '📂 えらび直す').onclick = えらび直す; }
+    if (名々.length) {
+      var 替 = 合わず.length > 0; 要('div', '', 待所, 替 ? '選んだ動画は、前のと長さか形がちがうみたい。これに置きかえる？（' + 合わず.map(function (x) { return x.f.name + ' ' + 秒字(x.r.長さ); }).join('・') + '）' : 無い字() + '（' + 名々.join('・') + '）').setAttribute('role', 'status');
+      if (替) 要('button', 'dg-ボ dg-主', 待所, '🔁 これに置きかえる').onclick = 置きかえる;
+      要('button', 'dg-ボ' + (替 ? '' : ' dg-主'), 待所, '📂 えらび直す').onclick = えらび直す; 要('button', 'dg-ボ', 待所, '🗑 無い動画を外す').onclick = 無いのを外す;
+    }
     if (無音.some(function (o) { return o.声; })) { 要('div', '', 待所, '録った声は残しておけないの。録り直してね'); 要('button', 'dg-ボ', 待所, '古い声の帯をかたづける').onclick = function () { var k = 紙; 無い音().filter(function (o) { return o.声; }).forEach(function (o) { k = 芯.消す(k, o.id); }); 置く(k); }; }
   }
 
