@@ -57,7 +57,7 @@ window.作業場の中 = function (道具, 台, 設) {
 
   function 読み直す() { // この端末にまだ何も無い時は、門の写しで先に出してから 新しい形を聞く
     if (読み中) return Promise.resolve(); 読み中 = true; 読み計 = 計画; 読めない = 読めない細 = ''; if (!今品) 家を描く();
-    var 済 = function (e) { if (e) { 読めない = わけ(e); 読めない細 = わけの細(e); } 読み中 = false; if (読み計 !== 計画 && (読み計 === チラ名 || 計画 === チラ名)) { 読み直す(); return; } if (今品) { 今品 = 品を探す(今品.id) || 今品; 項々を描く(); 下を描く(); if (表面) 表を描く(); } else { 家を描く(); setTimeout(先に読む, 400); } };
+    var 済 = function (e) { if (e) { 読めない = わけ(e); 読めない細 = わけの細(e); } 読み中 = false; if (読み計 !== 計画 && (読み計 === チラ名 || 計画 === チラ名)) { 読み直す(); return; } if (今品) { 今品 = 品を探す(今品.id) || 今品; 項々を描く(); 下を描く(); if (表面) 表を描く(); } else { var 待 = 開待 && 計画 === チラ名 ? チラを探す(開待) : null; if (待) { 開待 = ''; 品を開く(待); return; } 家を描く(); setTimeout(先に読む, 400); } };
     return (品々.length ? 読む(true) : 読む(false).then(function () { if (!今品) 家を描く(); return 読む(true); }, function () { return 読む(true); })).then(function () { 済(); }, function (e) { 済(e || {}); });
   }
   function 読む(新) {
@@ -294,9 +294,10 @@ window.作業場の中 = function (道具, 台, 設) {
     var 元 = String(k).split('#')[0].split('/'), 端 = String(k).split('#')[1] || ''; return 欄決().then(function () {
       if (元[0] !== チラ名) { if (今品) 閉じる(true); 声中 = ''; 計画へ(前計画 || String(蔵.読む('計画', '') || '')); 家を描く(); 読み直す(); if (k) そこへ(k); return; }
       if (声中 !== チラ名) { if (今品) 閉じる(true); 前計画 = 計画; 声中 = チラ名; 計画へ(チラ名); 読み直す(); } if (覗 && 端 !== '覗') 覗く(false); if (表面 && !表面.__置 && 端 !== '表') 表を閉じる();
-      var x = 元[1] === '品' ? 品を探す(元[2]) : null; if (x) { if (今品 !== x) 品を開く(x); return; } if (今品) 閉じる(true); else { 家を描く(); if (端 !== '型' && チラ().型か()) チラ().面(null, ''); }
+      var x = 元[1] === '品' ? チラを探す(元[2]) : null; if (元[1] === '品' && !x) 開待 = 元[2]; if (x) { if (今品 !== x) 品を開く(x); return; } if (今品) 閉じる(true); else { 家を描く(); if (端 !== '型' && チラ().型か()) チラ().面(null, ''); }
     });
   }
+  var 開待 = ''; function チラを探す(k) { return 品を探す(k) || 品々.filter(function (x) { return x.id.slice(-4) === k; })[0]; } // 書庫の棚からは 終わりの4字で来る。まだ一覧が届いていなければ、届いてから開く
   function チラを足した(x, 文) { // 端末に置いて すぐ開く。保管庫へは 裏で（届くまで何度でも）
     var 生 = 芯.包む(文), p = { id: x.id, 文: 文, 同: 文, 生: 生, 版: '', 歩み: [], 歩: 0, 始め: Date.now(), 位: 0, 作中: true }; 品々.push(x); 手元[チラ名 + '/' + x.id] = p; 紙を覚える(p); 写しを書く(); 品を開く(x);
     チラ().書く('品_' + x.名 + '_' + x.id.slice(-4), '# 品の札\n\n```json\n' + JSON.stringify([x], null, 1) + '\n```\n', x.id + 'f', {}); チラ().書く(x.本.replace(/\.md$/, ''), 生, x.id + 'p', {}).then(function (r) { p.作中 = false; if (r.名) x.本 = r.名; p.版 = r.版 || ''; 紙を覚える(p); if (p.文 !== p.同) あとでしまう(p); });
