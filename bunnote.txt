@@ -1,0 +1,3 @@
+❌ 試しが止まった TypeError: Cannot read properties of null (reading '形')
+    at /home/runner/work/adventurers-inn/adventurers-inn/chat-koe/試し/文書の試し.js:338:62
+（終わりの番号 1）
