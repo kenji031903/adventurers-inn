@@ -95,6 +95,10 @@ html[data-軽く] .nyu-まとめ{background:#5a3a20}
 .土台-メニューの品 { background:linear-gradient(#fff8e6,#f0dcae);color:var(--茶板);box-shadow:inset 0 -2px 0 #8a6a3c33,0 2px 4px #8a6a3c33 }
 .部-ボ,.部-札,.部-タイル { border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700;box-shadow:inset 0 -2px 0 #0000001f }
 .部-ボ[data-形=丸] { border-radius:50% }
+.ボ列 .ボ列-ボ { border:1.5px solid var(--金枠);border-radius:10px;background:#f3e4c0;color:var(--茶板);font-weight:700;box-shadow:inset 0 -2px 0 #0000001f }
+.ボ列 .ボ列-ボ[data-主="1"] { background:var(--木の面);color:var(--生成り);border-color:var(--濃茶);text-shadow:0 1px 2px #000 }
+.ボ列 .ボ列-ボ[data-危="1"] { color:var(--赤);border-color:var(--赤) }
+.ボ列 .ボ列-中 { background:#fbf3dd;border-color:var(--金枠) }
 .部-ボ[data-形=送る],.部-札[aria-current=page] { background:var(--木の面);color:var(--生成り);border-color:var(--濃茶);text-shadow:0 1px 2px #000 }
 .部-札[aria-current=page] { box-shadow:inset 0 0 0 2px var(--光金),0 0 8px #e0b04088 }
 .部-ボ[data-形=危] { color:var(--赤);border-color:var(--赤) }

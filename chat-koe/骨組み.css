@@ -2,6 +2,8 @@
    宿を作ったときと同じで、まずこの骨組みで動きを確かめ、見た目は 飾り.css（飾りの塊が掛ける）で上から足す。
    ☰ → 🪵 飾りを外す で、いつでもこの姿に戻せる */
 :root{--床:#fff;--面:#fff;--文字:#222;--薄い文字:#666;--枠:#aaa;--濃い枠:#555;--差し色:#333;--差し色2:#eee;--差し色の上の字:#fff;--星:#333;--危ない:#c33;--注意:#b60;--良い:#393;--光:none;--見出しの光:none;--地の絵:none;--地の大きさ:auto;--字体:system-ui,sans-serif;--角:8px}
+/* 見た目の表のつなぎ（12-28）: 骨組みの棚の部品が使う名 → 宿の色。着せ替えで上の色が替われば 部品も一緒に替わる。部品の大きさ（字小・すき間・ボタンの高さ）も ここで替える */
+:root{--地:var(--床);--字:var(--文字);--うすい字:var(--薄い文字);--線:var(--枠);--差し色の字:var(--差し色の上の字);--だめ:var(--危ない);--よい:var(--良い);--丸み:var(--角);--字小:12px;--すき間:6px;--ボタンの高さ:56px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{display:flex;flex-direction:column;height:100dvh;font-family:var(--字体);font-size:16px;color:var(--文字);background:var(--床);background-image:var(--地の絵);background-size:var(--地の大きさ)}
@@ -997,7 +999,7 @@ html[data-小窓][data-メニュー]:not([data-話す]) .土台-灯,html[data-�
 .ya-空,.ya-様子{font-size:13px;color:var(--薄い文字);text-align:center;padding:12px 4px}
 .ya-下{display:flex;gap:14px;justify-content:center;margin-top:auto;padding-top:10px}
 .ya-リンク{border:0;background:none;font:inherit;font-size:13px;text-decoration:underline dotted;color:inherit;min-height:36px}
-.ya-棚{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--地,#fff)}
+.ya-棚{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:#fff}
 .ya-棚[hidden]{display:none}
 .ya-棚の帯{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--枠)}
 .ya-棚の題{flex:1;font-weight:700}
@@ -1374,7 +1376,7 @@ button{-webkit-user-select:none;user-select:none}
 .sd-暦の終日の他{text-align:center;border-left:0;background:#ffffff80}
 .sd-暦の目盛{position:sticky;left:0;z-index:4}
 .sd-暦の時{position:absolute;right:4px;transform:translateY(-50%);font-size:10px}
-.sd-暦の列{position:relative;background-image:repeating-linear-gradient(to bottom,var(--線,#0000001a) 0,var(--線,#0000001a) 1px,transparent 1px,transparent var(--H,44px));cursor:cell}
+.sd-暦の列{position:relative;background-image:repeating-linear-gradient(to bottom,#0000001a 0,#0000001a 1px,transparent 1px,transparent var(--H,44px));cursor:cell}
 .sd-暦の今{position:absolute;left:0;right:0;height:2px;background:#e0604a;z-index:3;pointer-events:none}
 .sd-暦の今::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#e0604a}
 .sd-暦の今[hidden]{display:none}
