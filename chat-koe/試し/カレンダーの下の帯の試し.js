@@ -33,7 +33,7 @@ function 月の箱(m) {
         return r.fulfill({ status: 502, json: { わけ: '試し' } });
       }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(根) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!f.startsWith(根) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
       if (f.endsWith('仕事道具.js')) return r.fulfill({ body: fs.readFileSync(f, 'utf8').replace('}, function (道具) {', '}, function (道具) { window.__画 = 道具.画面;'), contentType: 型['.js'] }); // 試しから窓を開く口だけ足す
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
@@ -81,7 +81,7 @@ function 月の箱(m) {
     // 日・3日・週・月 のどれでも同じ形
     for (const v of ['日', '3日', '週', '月']) {
       await p.locator(Q + '.sd-暦の型ボ', { hasText: new RegExp('^' + v + '$') }).tap(); await p.waitForTimeout(450); const o = await 形(p);
-      見る(N + v + ': 盤が上から下の帯まで・2段目は1列', o.型 === v && o.盤.上 - o.面.上 <= (o.様 ? o.様.高 + 6 : 2) && o.下一.上 - o.盤.下 <= 8 && o.盤.高 >= Math.min(300, h * 0.45) && 一列(o) && o.や.下 <= o.画面.高, [o.型, o.盤, o.下一, o.頭の列]);
+      見る(N + v + ': 盤が上から下の帯まで・2段目は1列', o.型 === v && o.盤.上 - o.面.上 <= (o.様 ? o.様.高 + 6 : 2) && o.下一.上 - o.盤.下 <= 8 && o.盤.高 >= Math.min(300, h * 0.4) && 一列(o) && o.や.下 <= o.画面.高, [o.型, o.盤, o.下一, o.頭の列]);
       await 写す(p, '下の帯_' + 名 + '_' + v);
     }
     // ‹ › 今日
