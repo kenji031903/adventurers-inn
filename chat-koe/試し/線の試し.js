@@ -23,7 +23,7 @@ const 満 = '宿の倉が 今日の無料の分を使い切ったので、お休
     const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
     await ctx.route(/.*/, async r => { const u = new URL(r.request().url()), 道 = decodeURIComponent(u.pathname); if (u.hostname !== 'yado.test') return r.abort();
       if (道.startsWith('/_')) { 門.回[道] = (門.回[道] || 0) + 1; if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } }); if (道 === '/_kotae' || 道 === '/_tegami') { const a = 答える(門, 道 === '/_tegami' ? '手紙' : '帳', JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: a.s, json: a.答 }); } return r.fulfill({ status: 502, json: { わけ: '試し' } }); }
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' }); });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' }); });
     const p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200)));
     await p.routeWebSocket(/\/_sen$/, w => { 門.線の数++; if (門.線を断つ) return w.close(); 門.線々.add(w); w.onClose(() => 門.線々.delete(w)); w.onMessage(m => { if (m === '?') return w.send('!'); const j = JSON.parse(m), a = 答える(門, j.道, j.体); w.send(JSON.stringify({ n: j.n, s: a.s, 答: a.答 })); }); });
     await p.goto('https://yado.test/chat-koe/'); await 待(5000); return p;

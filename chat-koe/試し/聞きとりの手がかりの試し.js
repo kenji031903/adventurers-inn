@@ -48,7 +48,7 @@ const 語 = 選ぶ(会話, 今, {}, 130);
       if (道 === '/_kotae') return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
       if (道 === '/_listen') { const h = r.request().headers(), 仮 = !!h['x-kari'], j = JSON.parse(decodeURIComponent(h['x-tegakari'] || '%7B%7D')); 来た.push(Object.assign({ 仮 }, j)); return r.fulfill({ json: { 文: 仮 ? '途中' : 'これは' + 来た.filter(x => !x.仮).length + '番目の話。', 道: 'Groq' } }); }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const p = await c.newPage(); p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(16000); // 12秒後に数える
     await p.evaluate(() => [...document.querySelectorAll('.土台-メニューの品')].find(e => /ボイスメモ/.test(e.textContent)).click()); await p.waitForTimeout(800);

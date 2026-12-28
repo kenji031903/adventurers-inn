@@ -6,7 +6,7 @@ let 落ち = 0; const 見る = (名, ok, 詳) => { if (!ok) 落ち++; console.lo
 (async () => {
   const s = http.createServer((q, r) => {
     const p = decodeURIComponent(q.url.split('?')[0]); if (p.startsWith('/_')) { r.statusCode = 404; return r.end('{}'); }
-    let f = path.join(R, p); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
+    let f = path.join(R, p); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
     r.setHeader('Content-Type', 型[path.extname(f)] || 'application/octet-stream'); let b = fs.readFileSync(f);
     if (/宿の広間\.js$/.test(f)) b = b.toString().replace("'use strict';", "'use strict'; window.__広 = function (x) { return eval(x); };"); if (/秘密の部屋\.js$/.test(f)) b = b.toString().replace("'use strict';", "'use strict'; window.__秘 = function (x) { return eval(x); };"); r.end(b);
   });

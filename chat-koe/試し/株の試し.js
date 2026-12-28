@@ -47,7 +47,7 @@ async function 宿(b, 幅, 高, 時, 答え, t知) {
       if (a && a.枠切れ) return r.fulfill({ status: 502, json: { わけ: '門で止まった（株の知らせ: Exceeded allowed rows read or written in Durable Objects free tier）', 門: true } });
       return a ? r.fulfill({ json: a }) : r.fulfill({ status: 502, json: { わけ: 'まねものは答えない' } }); }
     if (道.startsWith('/_')) return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
-    let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html';
+    let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html';
     if (!f.startsWith(根) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
   });

@@ -42,7 +42,7 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
         }
         return r.fulfill({ status: 道 === '/_saki' ? 502 : 404, json: { わけ: '試し' } }); // _saki の 404 は「倉がない」の合図なので使わない
       }
-      let f = path.join(宿の根, 道); if (f.endsWith('/')) f += 'index.html';
+      let f = path.join(宿の根, 道); if (/[\\/]$/.test(f)) f += 'index.html';
       if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });

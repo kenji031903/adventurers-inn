@@ -45,7 +45,7 @@ const 文 = '【4コマ1本ができたよ】\n\n![あとで読む](' + 道 + ')
         return r.fulfill({ status: 502, json: { わけ: '試し' } });
       }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const p = await ctx.newPage(); p.setDefaultTimeout(6000); const 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 300)));
     await p.goto('https://yado.test/chat-koe/'); await p.waitForTimeout(2600);

@@ -21,7 +21,7 @@ async function 宿(b, 始めの倉) {
       const x = 倉[n] ? 倉[n].b : /\.mp3$/.test(n) ? 音(/^耳かき_/.test(n) ? 3 : 1) : /^my_secret_(bed|stage)/.test(n) ? fs.readFileSync(path.join(根, 'chat-koe/絵/広間/f17_sofa.webp')) : null;
       if (!x) { r.statusCode = 404; return j({}); } r.setHeader('content-type', /mp3/.test(n) ? 'audio/mpeg' : /webp/.test(n) ? 'image/webp' : 'video/webm'); r.setHeader('x-ookisa', String(x.length)); return r.end(x);
     }
-    let f = path.join(根, p); if (f.endsWith('/')) f += 'index.html';
+    let f = path.join(根, p); if (/[\\/]$/.test(f)) f += 'index.html';
     if (p.startsWith('/_') || !f.startsWith(根) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
     let d = fs.readFileSync(f); r.setHeader('Content-Type', 型[path.extname(f)] || 'application/octet-stream');
     if (/秘密の部屋\.js$/.test(f)) d = d.toString().replace("'use strict';", "'use strict'; window.__秘 = function (x) { return eval(x); };").split('道具.鍵.見本か()').join('false');

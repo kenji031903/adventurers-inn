@@ -68,7 +68,7 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
       }
       if (道 === '/_listen') { const 仮 = !!r.request().headers()['x-kari']; if (!仮) 門.聞 = (門.聞 || 0) + 1; const 何 = 門.聞; if (!仮 && 門.字秒) await new Promise(f => setTimeout(f, 門.字秒)); return r.fulfill({ json: { 文: 仮 ? 'ここを' : (門.聞の文 || [])[何 - 1] || '' } }); }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (門.壊す && 門.壊す.test(道)) return r.fulfill({ status: 200, contentType: 型['.js'], body: 'これは(こわれた' });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (門.壊す && 門.壊す.test(道)) return r.fulfill({ status: 200, contentType: 型['.js'], body: 'これは(こわれた' });
       if (!fs.existsSync(f)) { 門.無い.push(道); return r.fulfill({ status: 404, body: '' }); } return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const p = await ctx.newPage(); p.setDefaultTimeout(6000); p.setDefaultNavigationTimeout(40000); p.誤 = []; p.読 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 300))); p.on('request', q => p.読.push(decodeURIComponent(q.url()))); p.on('dialog', d => d.accept());

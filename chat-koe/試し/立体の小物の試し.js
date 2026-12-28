@@ -5,7 +5,7 @@ const R = path.resolve(__dirname, '..', '..'), 型 = { '.html': 'text/html;chars
 let 落ち = 0; const 見る = (名, ok, 詳) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(詳))); };
 (async () => {
   const s = http.createServer((q, r) => {
-    const p = decodeURIComponent(q.url.split('?')[0]); let f = path.join(R, p); if (f.endsWith('/')) f += 'index.html'; if (p.startsWith('/_') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end('{}'); }
+    const p = decodeURIComponent(q.url.split('?')[0]); let f = path.join(R, p); if (/[\\/]$/.test(f)) f += 'index.html'; if (p.startsWith('/_') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end('{}'); }
     r.setHeader('Content-Type', 型[path.extname(f)] || 'application/octet-stream'); let b = fs.readFileSync(f); if (/塊[\\/]立体の小物\.js$/.test(f)) b = b.toString().replace("'use strict';", "'use strict'; window.__小 = function (x) { return eval(x); };"); r.end(b);
   });
   await new Promise(r => s.listen(0, r));

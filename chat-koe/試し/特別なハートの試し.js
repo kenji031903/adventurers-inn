@@ -39,7 +39,7 @@ async function 画面の試し() {
     if (u.pathname === '/_saki') { const 道 = u.searchParams.get('塊') + '/' + u.searchParams.get('する'); if (道 === 'チャット/話す') return r.fulfill({ json: { 文: 'えへへ、うれしいな♡', だれ: '愛莉' } }).catch(() => { }); return r.fulfill({ status: 502, json: { わけ: '試し' } }); }
     if (u.pathname.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
     const 名 = decodeURIComponent(u.pathname); if (/声\/目録\.json$/.test(名)) return r.fulfill({ json: { 声: {}, クレジット: [] } });
-    let f = path.join(根, 名); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+    let f = path.join(根, 名); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
   });
   await p.addInitScript(() => { if (window !== top) return; Object.defineProperty(window, 'speechSynthesis', { value: { speak: u => { setTimeout(() => u.onend && u.onend(), 30); }, cancel() { }, getVoices: () => [], addEventListener() { }, pause() { }, resume() { } }, configurable: true }); });

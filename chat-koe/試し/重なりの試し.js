@@ -6,7 +6,7 @@ const 根 = path.resolve(__dirname, '..', '..'), 型 = { '.html': 'text/html;cha
 let 遅れ = 0, 落ち = 0;
 (async () => {
   const s = http.createServer((q, r) => {
-    let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html';
+    let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (/[\\/]$/.test(f)) f += 'index.html';
     if (!f.startsWith(根) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
     setTimeout(() => { r.setHeader('Content-Type', 型[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); }, /\.webm$/.test(f) && 遅れ ? 遅れ + Math.random() * 4000 : 0);
   });

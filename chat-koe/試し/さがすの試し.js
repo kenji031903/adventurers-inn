@@ -26,7 +26,7 @@ let 落ち = 0, 幅名 = ''; const 見る = (名, ok, 補) => { if (!ok) 落ち+
           return r.fulfill({ status: 502, json: { わけ: '試し' } }); }
         if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
         if (/さがす芯\.js$/.test(道)) { 読.push(r.request().resourceType()); if (芯止) return r.abort(); }
-        let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+        let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
         if (f.endsWith('裏の掲示板.js')) return r.fulfill({ body: fs.readFileSync(f, 'utf8').replace('}, function (道具) {', '}, function (道具) { window.__画 = 道具.画面;'), contentType: 型['.js'] });
         return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
       });

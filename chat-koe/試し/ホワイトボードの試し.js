@@ -38,7 +38,7 @@ const 待 = ms => new Promise(f => setTimeout(f, ms));
         return 返({});
       }
       if (道.startsWith('/_')) return 返({});
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(根) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!f.startsWith(根) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
       r.setHeader('content-type', 型[path.extname(f)] || 'application/octet-stream'); if (/\.(js|css)$/.test(f)) r.setHeader('cache-control', 'public, max-age=60'); else if (/\.(json|html)$/.test(f)) r.setHeader('cache-control', 'no-store'); g.列.push(道); fs.createReadStream(f).pipe(r);
     };
     g.立てる = async () => { s = https.createServer({ key: fs.readFileSync(仮 + '/k.pem'), cert: fs.readFileSync(仮 + '/c.pem') }, (q, r) => { let 体 = ''; q.on('data', x => { 体 += x; }); q.on('end', () => { try { 答(q, r, 体); } catch (e) { r.statusCode = 500; r.end(); } }); }); await new Promise(f => s.listen(口.n, f)); 口.n = s.address().port; };

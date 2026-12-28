@@ -5,7 +5,7 @@ const 根 = path.resolve(__dirname, '..', '..'), 型 = { '.html': 'text/html;cha
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補))); };
 (async () => {
   const s = http.createServer((q, r) => {
-    let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html';
+    let f = path.join(根, decodeURIComponent(q.url.split('?')[0])); if (/[\\/]$/.test(f)) f += 'index.html';
     if (!f.startsWith(根) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
     let b = fs.readFileSync(f); r.setHeader('Content-Type', 型[path.extname(f)] || 'application/octet-stream');
     if (/秘密の部屋\.js$/.test(f)) b = b.toString().replace("'use strict';", "'use strict'; window.__秘 = { 開く: function (d) { 開く(d); }, get 場() { return 場; }, get 愛() { return 愛; }, する: function (印, ポ) { clearTimeout(愛.時計); 止める(); if (印) 家具へ行って(印, ポ, 1e6); else { 姿(ポ); 暮らし(1e6); } } };");

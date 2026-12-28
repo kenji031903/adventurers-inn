@@ -96,6 +96,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
   await p.evaluate(() => [...document.querySelectorAll('.土台-メニューの品')].find(e => /円卓の会議/.test(e.textContent)).click()); await p.waitForTimeout(700);
   見る('メニューの窓からも 同じ会議が開く', await p.evaluate(() => document.querySelectorAll('.bk-箱').length === 1 && !!document.querySelector('.bk-頁>.bk-箱') && /土曜に行く/.test(document.querySelector('.bk-頁').innerText))); await 写す(p, '9_窓の円卓');
   await p.evaluate(() => { const x = document.querySelector('.bk-頁').closest('[data-窓]') || document; const c = x.querySelector('.wk-閉') || document.querySelector('.bk-頁 .wk-閉'); if (c) c.click(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { if (!document.documentElement.hasAttribute('data-話す')) document.querySelector('.土台-灯').click(); }); await p.waitForTimeout(700); // ✕ で閉じると宿に戻る（12-28 から）。チャットを開き直す
   await 部屋へ(p, '円卓'); 見る('一覧から円卓を開く', (await 字(p, '.et-面 .bk-箱')).length === 1); 見る('スマホ 終わりまでまちがいなし', !p.誤.length, p.誤);
 
   }

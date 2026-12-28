@@ -27,7 +27,7 @@ const 本々 = {
         return r.fulfill({ status: 502, json: { わけ: '試し' } });
       }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); if (f.endsWith('塊/知識の書庫.js')) return r.fulfill({ contentType: 型['.js'], body: fs.readFileSync(f, 'utf8').replace(/(土台\.塊を登録\([^\n]*function \(道具\) \{)/, '$1 window.__書 = 道具;') }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); if (f.endsWith('塊/知識の書庫.js')) return r.fulfill({ contentType: 型['.js'], body: fs.readFileSync(f, 'utf8').replace(/(土台\.塊を登録\([^\n]*function \(道具\) \{)/, '$1 window.__書 = 道具;') }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const p = await ctx.newPage(); p.setDefaultTimeout(6000); const 誤 = []; p.on('pageerror', e => 誤.push(String(e && e.stack || e).slice(0, 400)));
     const 庫 = '.土台-ページ[data-ページ="知識の書庫"]', 写す = async n => { if (先) await p.screenshot({ path: path.join(先, '本_' + 幅 + '_' + n + '.png') }); };

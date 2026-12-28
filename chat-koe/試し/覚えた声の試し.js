@@ -23,7 +23,7 @@ const 本物 = {}; ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].f
     }
     if (u.pathname.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
     if (/声\/見本\/一覧\.json$/.test(decodeURIComponent(u.pathname))) return r.fulfill({ json: { 見本: !門.見本 ? [] : [['ヒナタ', 'ほな、行こか', 'ほな、行こかぁ'], ['ヒナタ', 'よかな', 'よかなぁ'], ['愛莉', 'いいよね', 'いいよねぇ？'], ['奈央', 'いれましょうか', 'いれましょうか？'], ['奈央', 'いませんか', 'いませんか？']].map(x => ({ 名: x[0], ちがい: '試し', 音: [{ 字: '新しい声', 子: x[0], 文: x[1], 読み: x[2] }] })) } }); // 本物の一覧は、聞きくらべの中身が時々で変わるので 作り物で見る
-    let f = path.join(根, decodeURIComponent(u.pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+    let f = path.join(根, decodeURIComponent(u.pathname)); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
   });
   await ctx.addInitScript(([A, B, C, 秘]) => {

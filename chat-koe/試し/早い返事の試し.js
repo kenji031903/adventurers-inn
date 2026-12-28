@@ -50,7 +50,7 @@ async function 画面の試し() {
       }
       if (u.pathname.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
       const 名 = decodeURIComponent(u.pathname); if (/声\/目録\.json$/.test(名)) return r.fulfill({ json: 目 }); if (/声\/試し\//.test(名)) return r.fulfill({ body: 音, contentType: 'audio/wav' });
-      let f = path.join(根, 名); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      let f = path.join(根, 名); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     await p.addInitScript(覚え => {

@@ -27,7 +27,7 @@ const 英 = /Exceeded|Durable|Failed to fetch|TypeError|NetworkError|門で止�
         if (道 === '/_kotae') return r.fulfill({ json: 体 && 体.話 ? { 行々: [], 今: Date.now() } : { 値: {}, 答え: [], 帳: [], 今: Date.now() } });
         return r.fulfill({ status: 404, json: { わけ: '試し' } });
       }
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
       let 中 = fs.readFileSync(f); if (f.endsWith('裏の掲示板.js')) 中 = 中.toString().replace('}, function (道具) {', '}, function (道具) { window.__画 = 道具.画面;');
       return r.fulfill({ body: 中, contentType: 型[path.extname(f)] || 'application/octet-stream' }).catch(() => { });
     });

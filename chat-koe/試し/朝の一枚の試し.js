@@ -37,7 +37,7 @@ const 絵 = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w
         return r.fulfill({ status: 502, json: { わけ: '試し' } });
       }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
       return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 300))); await p.goto('https://yado.test/chat-koe/'); await 待(2600); return p;

@@ -62,7 +62,7 @@ async function 画面() {
         if (する === '直す') { const 行 = d.性格.split('\n'), x = 行.find(t => /冗談/.test(t)) || 行[0]; return r.fulfill({ json: { 文: '冗談への返しを、少しいじわるにしたよ\n《元》\n' + x + '\n《新》\n' + x + '\nときどき、いじわるを1つ言ってから助ける。\n《おわり》', 頭: 'Sonnet' } }); }
         return r.fulfill({ json: { 文: '宿のメイド。敬語で短く、ときどきいじわる。抹茶が好き。例: 寝ぐせ、直しましょうか／けんじは朝だけ素直ですからね', 頭: 'Haiku' } }); }
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-      let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
+      let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const p = await ctx.newPage(); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 300))); await p.goto('https://yado.test/chat-koe/'); for (let i = 0; i < 60; i++) { await p.waitForTimeout(500); if (await p.evaluate(() => !!(window.土台 && window.土台.様子().開いた)).catch(() => false)) break; } await p.waitForTimeout(1800); return { ctx, p };
   }

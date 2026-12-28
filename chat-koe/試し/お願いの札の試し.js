@@ -115,7 +115,7 @@ async function 声の組() {
       見る(名 + 'の1対1でも札・手紙も鈴も出さない・呼び方', /料理する/.test(s.join()) && すぐ.length === 1 && !預.length && すぐ[0].本文.includes(口調) && !すぐ[0].子 && a === 名 + ':' + (名 === 'セツナ' ? 'ケンジ' : 'けんじ') + '、これで入れる？', [s, すぐ.length, 預.length, a]); await p.locator('.zd-やめる:visible').last().click(); await p.waitForTimeout(200);
     }
     await 部屋へ(p, '愛莉'); 空に(); await 話す(p, '221 歯医者 1.9 15:00', 1800); 見る('愛莉の 221 は 今までどおり パソコンの愛莉へ', 預.length === 1 && !すぐ.some(x => x.会議), [預.length, すぐ.length]);
-    空に(); await 話す(p, 'おはよう', 900); 見る('ふつうの話は 変わらない', !すぐ.some(x => x.会議) && !預.length, [すぐ.length, 預.length]);
+    空に(); await 話す(p, 'おはよう', 900); 見る('ふつうの話は 札にならず 本人へ1通だけ（チャット 版113 から 軽い話も本人へ）', !すぐ.some(x => x.会議) && 預.length === 1, [すぐ.length, 預.length]);
     await 部屋へ(p, '三人'); 返し = 料理; 空に(); await 話す(p, '@愛莉 @セツナ ' + 本人の言葉, 1500); 見る('3人の部屋: 2人にあてても 札は1枚', (await 札(p)).length === 1 && すぐ.length === 1 && !預.length, [await 札(p), すぐ.length, 預.length]); await 写す(p, '4_3人の部屋');
     for (const n of ['Qwen', 'Gemma']) { await 部屋へ(p, n); const 呼 = n === 'Qwen' ? 'ゴウ' : 'スイ'; 空に(); 返し = () => '〔予定｜料理する｜' + 今日 + '｜18:00｜｜〕\nこれで入れとくか？'; await 話す(p, 本人の言葉); 見る(呼 + 'の部屋でも札・その子のAIには渡さない', /料理する/.test((await 札(p)).join()) && !客.length && すぐ.length === 1 && すぐ[0].本文.includes(呼), [await 札(p), 客.length, すぐ.length]); }
     await 写す(p, '5_招待した子'); await p.locator('.zd-入れる:visible').click(); await p.waitForTimeout(900); 見る('招待した子の札も 押したら1回だけ入る', 書いた().join() === '始め,予定を入れる', 宿); 空に(); await 話す(p, 'やあ、調子どう'); 見る('ふつうの話は その子が返す', 客.length === 1 && !すぐ.length, [客.length, すぐ.length]);

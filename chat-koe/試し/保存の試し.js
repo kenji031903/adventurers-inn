@@ -49,7 +49,7 @@ async function 門を作る() {
       return 出(502, { わけ: '試し' });
     }
     if (道 === '/_kotae') return 出(200, { 値: {}, 答え: [], 行々: [], 本: [], 今: Date.now() }); if (道.startsWith('/_')) return 出(502, { わけ: '試し' });
-    let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return 出(404, {}); let b = fs.readFileSync(f);
+    let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return 出(404, {}); let b = fs.readFileSync(f);
     if (f.endsWith('/泡.js')) b = b.toString().replace('道具.泡.預ける(', 'window.__泡 = 足す; 道具.泡.預ける('); if (f.endsWith('/部品.js')) b = b.toString().replace('道具.部品.預ける(', 'window.__大 = 大きく見る; 道具.部品.預ける(');
     r.writeHead(200, { 'content-type': 型[path.extname(f)] || 'application/octet-stream' }); r.end(b);
   }); await new Promise(ok => s.listen(0, '127.0.0.1', ok)); const 口 = s.address().port;

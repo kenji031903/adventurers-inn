@@ -18,7 +18,7 @@ async function 宿(b, 声ある) {
       return r.fulfill({ status: 502, json: { わけ: '試し' } });
     }
     if (p.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-    let f = path.join(根, p); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+    let f = path.join(根, p); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     let d = fs.readFileSync(f); if (/塊\/秘密の部屋\.js$/.test(f)) d = d.toString().replace("'use strict';", "'use strict'; window.__秘 = function (x) { return eval(x); };");
     if (/塊\/覚えた声\.js$/.test(f)) d = d.toString().replace('setTimeout(回す, 1200)', 'setTimeout(回す, 1)').replace("var DB = null,", "window.__覚 = function (x) { return eval(x); }; var DB = null,");
     return r.fulfill({ body: d, contentType: 型[path.extname(f)] || 'application/octet-stream' });

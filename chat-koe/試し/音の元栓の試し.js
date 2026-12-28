@@ -78,7 +78,7 @@ async function 開く(家, 幅, o) { // 家 = { 家々, 所, 断つ, 黙, 共 }
     if (道 === '/_saki' && 家.今日 && u.searchParams.get('塊') + '/' + u.searchParams.get('する') === '朝の作戦会議/今日') { 家.読まれた = (家.読まれた || 0) + 1; const 時 = await p.evaluate(() => Date.now()); return 家.読めない ? r.fulfill({ status: 502, json: { わけ: '試し' } }) : r.fulfill({ json: Object.assign({ date: new Date(時 + 3 * 36e5).toISOString().slice(0, 10), at: 時 }, 家.今日) }); }
     if (道.startsWith('/_')) { if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } }); if (道 === '/_kotae') return r.fulfill({ json: 帳(家, JSON.parse(r.request().postData() || '{}')) }); return r.fulfill({ status: 502, json: { わけ: '試し' } }); }
     if (/\.mp3$/.test(道) && /BGM/.test(道)) { 家.曲 = (家.曲 || 0) + 1; return r.fulfill({ body: 波(8), contentType: 'audio/wav' }); }
-    let f = path.join(根, 道); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
+    let f = path.join(根, 道); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     if (道.endsWith('/土台.js')) return r.fulfill({ contentType: 型['.js'], body: fs.readFileSync(f, 'utf8').replace('  window.土台 = Object.freeze(', "  window.__足す = 声の口.足す; window.__読む = 声の口.読む;\n$&") }); // 試しの手: 声の口 に外から渡す
     return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' }); });
   const p = await ctx.newPage(); if (o.時) await p.clock.install({ time: new Date(o.時) }); p.誤 = []; p.on('pageerror', e => p.誤.push(String(e).slice(0, 200)));
