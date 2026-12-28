@@ -38,6 +38,11 @@ def 形(x, n=40):
     m = np.median(f[ok]); s = 12 * np.log2(f / m); s[np.abs(s) > 14] = np.nan; ok = ~np.isnan(s); t = np.arange(len(s)) * .01; tt, v = t[ok], s[ok]
     a, b = v[tt > tt[-1] - .12], v[(tt > tt[-1] - .35) & (tt < tt[-1] - .2)]
     return dict(形=np.interp(np.linspace(tt[0], tt[-1], n), tt, v), 高さ=round(float(m)), 幅=round(float(np.percentile(v, 95) - np.percentile(v, 5)), 1), 尻=round(float(a.mean() - b.mean()), 1) if len(b) else None, 声の割合=round(割, 2), 秒=round(len(x) / SR, 2))
+def 語尾(x):  # 語尾の向き（12-29）: 最後の声が出ている所の、終わり0.06秒 と その0.1〜0.2秒前 の高さの差（半音）。0より下なら下げて終わる。声が短すぎて測れない時は None
+    f = 高さ(x); on = np.where(~np.isnan(f))[0]; 塊 = np.split(on, np.where(np.diff(on) > 3)[0] + 1) if len(on) else []; 塊 = [k for k in 塊 if k[-1] - k[0] >= 12]
+    if not 塊: return None
+    k = 塊[-1]; 終 = k[-1]; h = 12 * np.log2(f[k]); a, b = h[k > 終 - 6], h[(k >= 終 - 20) & (k <= 終 - 10)]
+    return round(float(np.median(a) - np.median(b)), 1) if len(a) >= 3 and len(b) >= 3 else None
 _m = None
 def 色(x):  # 24本のメル → 対数 → 13個のケプストラム（大きさは外す）。声の強い枠だけ
     global _m
