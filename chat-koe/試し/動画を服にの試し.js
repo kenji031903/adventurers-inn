@@ -18,7 +18,7 @@ for (const x of 帳.服) for (const p of x.ポーズ) 見る('帳の ' + x.頭 +
       if (道 === '/_saki' && u.searchParams.get('塊') === '受け渡し箱') { const d = JSON.parse(送); if (/2of2$/.test(d.名前) && !箱だめ++) return q.fulfill({ status: 502, json: { わけ: '試しの止まり' } }); 箱.push([d.名前, d.b64.length]); return q.fulfill({ json: { 名前: d.名前 + '（済）', ms: 1 } }); }
       if (道 === '/_key') return q.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } }); if (道 === '/_kotae') return q.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } }); if (道.startsWith('/_')) return q.fulfill({ json: {} });
       if (道.endsWith('服の帳.json')) return q.fulfill({ json: { 版: 1, 服: 帳.服.map(x => Object.assign({}, x, { もう: '着る' })).concat(仮の服) } });
-      let f = path.join(根, 道.replace('愛莉_試しの服_', '愛莉_スタークウェーサー_')); if (/動き5_愛莉_試し/.test(道)) f = path.join(根, 'chat-koe/絵', 道.split('/').pop().replace('動き5_愛莉_試しの服_', '動き2_愛莉_スタークウェーサー_')); if (f.endsWith('/')) f += 'index.html';
+      let f = path.join(根, 道.replace('愛莉_試しの服_', '愛莉_スタークウェーサー_')); if (/動き5_愛莉_試し/.test(道)) f = path.join(根, 'chat-koe/絵', 道.split('/').pop().replace('動き5_愛莉_試しの服_', '動き2_愛莉_スタークウェーサー_')); if (/[\\/]$/.test(f)) f += 'index.html';
       if (!fs.existsSync(f)) return q.fulfill({ status: 404, body: '' }); return q.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
     const 写す = async n => { if (先) await p.screenshot({ path: path.join(先, 幅 + '_' + n + '.png') }); }, 名 = s => 幅 + ': ' + s;
