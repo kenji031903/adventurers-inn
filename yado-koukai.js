@@ -92,11 +92,12 @@ export async function 公開の口(d, env, 倉) {
       await 倉.koukai({ する: '書く', 値: { 鍵: await 包む(env, 鍵), 場, 通: { 時: Date.now(), 期限: 頭の期限 } } }); return { 済: true, 鍵: true };
     }
     if (d.見本) { if (d.見本.道) { const 載 = 載せるを替える(覚, d.見本); if (!載) return { わけ: '形がちがう' }; await 倉.koukai({ する: '書く', 値: { 載せる: 載 } }); 覚.載せる = 載; } return { 見本: await 見本の様子(env, 覚) }; }
-    if (!覚.鍵 || !覚.場) return { 鍵: false }; if (d.様子) return { 鍵: true, 前: 覚.前 || null };
+    if (!覚.鍵 || !覚.場) return { 鍵: false }; if (d.様子) return { 鍵: true, 前: 覚.前 || null, 外: 覚.外 || null }; // 外 = 前に見た時の { 出てる, 時 }（ここでは 外へ聞きに行かない）
+    const 外を = async 出てる => { if (typeof 出てる === 'boolean' && (!覚.外 || 覚.外.出てる !== 出てる)) await 倉.koukai({ する: '書く', 値: { 外: { 出てる, 時: Date.now() } } }); return 出てる; };
     let 鍵; try { 鍵 = await ほどく(env, 覚.鍵); } catch (e) { return { 鍵: false }; }
     if (d.つながり) { try { await 聞く(鍵, '/repos/' + 覚.場.名 + '/git/ref/heads/' + 覚.場.枝); return { 鍵: true, 通る: true, ...(await 通った()) }; } catch (e) { if (e instanceof だめ) return { 鍵: true, 通る: false, わけ: e.わけ, 鍵切れ: e.番 === 401 || undefined, 前に通った: (覚.通 || {}).時 || null }; throw e; } }
     const 見本を = (棚, 頁) => 見本の荷(env, 覚, 棚, 鍵, 頁.some(p => /["'(\/]kinou\//.test(p.文))), 荷の札 = m => ({ 変: m.変, 困: m.困, 待ち: m.待ち });
-    if (d.見る) { const 頁 = 受けた頁(d.見る), 棚 = await 棚を読む(鍵, 覚.場); await 通った(); const 荷 = await 見本を(棚, 頁), r = 束にする(頁, 棚.決, new Set([...棚.物.keys(), ...荷.要る.keys()])), 変 = []; for (const k of Object.keys(r.出)) if (await 中の印(new TextEncoder().encode(r.出[k])) !== 棚.物.get(k)) 変.push(k); return { 鍵: true, 変, 困: r.困, 無い: r.無い, 見本: 荷の札(荷), 出てる: await 出ているか(棚.決), 住所: 棚.決.住所, 前: 覚.前 || null }; }
+    if (d.見る) { const 頁 = 受けた頁(d.見る), 棚 = await 棚を読む(鍵, 覚.場); await 通った(); const 荷 = await 見本を(棚, 頁), r = 束にする(頁, 棚.決, new Set([...棚.物.keys(), ...荷.要る.keys()])), 変 = []; for (const k of Object.keys(r.出)) if (await 中の印(new TextEncoder().encode(r.出[k])) !== 棚.物.get(k)) 変.push(k); return { 鍵: true, 変, 困: r.困, 無い: r.無い, 見本: 荷の札(荷), 出てる: await 外を(await 出ているか(棚.決)), 住所: 棚.決.住所, 前: 覚.前 || null }; }
     if (d.入れる) {
       const 頁 = 受けた頁(d.入れる), 絵 = 受けた絵(d.入れる);
       for (let 回 = 0; ; 回++) try {
@@ -104,7 +105,7 @@ export async function 公開の口(d, env, 倉) {
         const 札 = [], 使 = new Set(Object.keys(r.出).flatMap(k => 使う物(r.出[k], k))); for (const k of Object.keys(r.出)) if (await 中の印(new TextEncoder().encode(r.出[k])) !== 棚.物.get(k)) 札.push({ path: 棚.決.棚 + '/' + k, mode: '100644', type: 'blob', content: r.出[k] });
         const 頁数 = 札.length; for (const x of 絵) if (使.has(x.道) && await 中の印(x.u8) !== 棚.物.get(x.道)) { if (棚.物.has(x.道)) continue; /* もうある絵は 上書きしない（ほかの頁も使っている） */ 札.push({ path: 棚.決.棚 + '/' + x.道, mode: '100644', type: 'blob', sha: (await 聞く(鍵, '/repos/' + 覚.場.名 + '/git/blobs', { content: x.b64, encoding: 'base64' })).sha }); }
         const 頁と絵 = 札.length, 絵数 = 頁と絵 - 頁数; for (const [k, x] of 荷.要る) 札.push({ path: 棚.決.棚 + '/' + k, mode: '100644', type: 'blob', ...(x.文 != null ? { content: x.文 } : { sha: (await 聞く(鍵, '/repos/' + 覚.場.名 + '/git/blobs', { content: 字64(x.u8), encoding: 'base64' })).sha }) }); for (const k of 荷.消す) 札.push({ path: 棚.決.棚 + '/' + k, mode: '100644', type: 'blob', sha: null });
-        const 時 = Date.now(), 出てる = await 出ているか(棚.決); if (!札.length) return { 鍵: true, 入れた: 0, 出てる, 住所: 棚.決.住所 };
+        const 時 = Date.now(), 出てる = await 外を(await 出ているか(棚.決)); if (!札.length) return { 鍵: true, 入れた: 0, 出てる, 住所: 棚.決.住所 };
         const 道 = '/repos/' + 覚.場.名 + '/git/', 木 = await 聞く(鍵, 道 + 'trees', { base_tree: 棚.先, tree: 札 }), 新 = await 聞く(鍵, 道 + 'commits', { message: '作業場から: ' + 札.slice(0, 頁数).map(x => 棚.決.頁[x.path.slice(棚.決.棚.length + 1)].名).concat(荷.変.length ? '見本（' + 荷.変.join('・') + '）' : []).join('・') + (絵数 ? '（絵 ' + 絵数 + '枚）' : ''), tree: 木.sha, parents: [棚.先] });
         await 聞く(鍵, 道 + 'refs/heads/' + 覚.場.枝, { sha: 新.sha, force: false }, 'PATCH'); await 倉.koukai({ する: '書く', 値: { 前: { 時, 数: 札.length }, 見本の前: 荷.前 } }); return { 鍵: true, 入れた: 札.length, 見本: 荷の札(荷), 時, 出てる, 住所: 棚.決.住所 };
       } catch (e) { if (!(e instanceof だめ) || !(e.番 === 409 || e.番 === 422) || 回) throw e; }

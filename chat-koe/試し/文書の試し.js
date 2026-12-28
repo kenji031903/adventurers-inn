@@ -92,7 +92,7 @@ const 本文 = '# （試し）会のお知らせ\n\nはじめの段です。\n\n
   for (const [幅, 高] of [[390, 800], [1280, 800]].filter(x => !組 || 組 === String(x[0]))) {
     const 門 = 門を作る(), p = await 開く(門, 幅, 高), N = 幅 + ': ', 中 = sel => p.evaluate(s => (document.querySelector(s) || {}).innerText || '', sel);
     見る(N + '起動では中身を読まない・⚠ 配線 なし・まちがいなし', !p.読.some(x => /いっしょに書く_中|文書の直し/.test(x)) && !(await p.evaluate(() => /⚠ 配線/.test(document.body.innerText))) && !p.誤.length, [p.誤, await p.evaluate(() => 土台.様子().まちがい)]);
-    await 窓へ(p); await p.waitForTimeout(500); await 写す(p, 幅 + '_0_札'); 見る(N + 'メニューからは 作業場の作る品のタイル', await p.evaluate(() => { const t = [...document.querySelectorAll('.sg-品[data-作る]')].map(e => e.textContent).join(); return ['白い紙', 'スライドを作る', 'noteの記事', '書庫の本を直す'].every(x => t.includes(x)) && !/れんしゅう/.test(t); }));
+    await 窓へ(p); await p.waitForTimeout(500); await 写す(p, 幅 + '_0_札'); 見る(N + 'メニューからは 作業場の作る品のタイル', await p.evaluate(() => { const t = [...document.querySelectorAll('.sg-品[data-作る]')].map(e => e.textContent).join(); return ['白い紙', 'noteの記事', '書庫の本を直す'].every(x => t.includes(x)) && !/れんしゅう/.test(t); }));
     // 書庫の本から
     await 押(p, '書庫の本を直す'); await p.waitForTimeout(900); await p.evaluate(() => [...document.querySelectorAll('.sk .部-札')].find(e => /資料室/.test(e.textContent)).click()); await p.waitForTimeout(900);
     await p.locator('.sk .部-行', { hasText: '試しの本' }).click(); await p.waitForTimeout(900); 見る(N + '書庫の本は今までどおり読める（見出し・箇条）', await p.evaluate(() => /会のお知らせ/.test(document.querySelector('.sk h4').textContent) && document.querySelectorAll('.sk li').length === 2)); await 写す(p, 幅 + '_1_書庫');
