@@ -80,4 +80,4 @@ r = 呼('移す', { 暦: 主, id: U(1), 先: 主 });
 
 止める = 'Access Not Configured. accessNotConfigured'; r = 呼('移し先', {}); 止める = '';
 見る('Google の側が まだ開いていない時は わけを返す', r.無 === true && /まだ開いていない/.test(r.わけ), r);
-if (!失 && 組) console.log('通した道: 暦/移し先・暦/移す'); console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った' + (組 ? '（組んだ物で）' : '')); process.exit(失 ? 1 : 0);
+if (!失 && 組) console.log('通した道: 暦/移し先・暦/移す\n空でよい道: 暦/移し先'); console.log(失 ? '❌ ' + 失 + ' 件' : '✅ 全部通った' + (組 ? '（組んだ物で）' : '')); process.exit(失 ? 1 : 0);
