@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「紙の頁」（版 269d4165f0）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「紙の頁」（版 bb1bade416）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -25,7 +25,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
   function 書体の口(名々) { var a = []; 名々.forEach(function (n) { var k = 表で(n)[2]; if (a.indexOf(k) < 0) a.push(k); }); return a.length ? 'https://fonts.googleapis.com/css2?' + a.map(function (k) { return 'family=' + k; }).join('&') + '&display=swap' : ''; }
   function 使う書体(h) { var 出 = [], m, re = /font-family:\s*([^;"]+)/g; while ((m = re.exec(h))) { var a = m[1].replace(/&#39;/g, "'").split(',').map(function (s) { return s.replace(/['"]/g, '').trim(); }); a.forEach(function (n) { 書体表.forEach(function (x) { if (x[1] === n && 出.indexOf(n) < 0) 出.push(n); }); }); } return 出; }
   var 形 = '@page{size:A4 portrait;margin:0}*{box-sizing:border-box}html{background:#cfcac0;-webkit-text-size-adjust:none;text-size-adjust:none}body{margin:0 auto;width:794px;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}.kami{position:relative;width:794px;height:1123px;overflow:hidden;background:#fff;margin:0 0 16px;break-after:page}.kami:last-child{margin-bottom:0;break-after:auto}' +
-    '.oki{position:absolute;margin:0}img.oki{display:block}.ji{display:flex;flex-direction:column;justify-content:flex-start;overflow-wrap:anywhere}.ji p{margin:0;white-space:pre-wrap;line-height:1.2;width:100%}.hyo{border-collapse:collapse;table-layout:fixed}.hyo td{border:1px solid #888;padding:3px 6px;vertical-align:middle;overflow-wrap:anywhere}.hyo p{margin:0;white-space:pre-wrap;line-height:1.25}@media print{html{background:none}.kami{margin:0}}';
+    '.oki{position:absolute;margin:0}img.oki{display:block}.ji{display:flex;flex-direction:column;justify-content:flex-start;overflow-wrap:anywhere}.ji p{margin:0;white-space:pre-wrap;line-height:1.2;width:100%}.ji[style*="nowrap"] p{white-space:pre}.hyo{border-collapse:collapse;table-layout:fixed}.hyo td{border:1px solid #888;padding:3px 6px;vertical-align:middle;overflow-wrap:anywhere}.hyo p{margin:0;white-space:pre-wrap;line-height:1.25}@media print{html{background:none}.kami{margin:0}}';
   function 頭(題, 横, 書体) { var u = 書体の口(書体); return '<!DOCTYPE html>\n<html lang="ja">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=' + (横 ? 1123 : 794) + '">\n<title>' + 逃(題 || 'チラシ') + '</title>\n' + (u ? '<link rel="stylesheet" href="' + 逃(u) + '">\n' : '') + '<style>\n' + (横 ? 形.replace('A4 portrait', 'A4 landscape').replace(/794px/g, '一px').replace(/1123px/g, '794px').replace(/一px/g, '1123px') : 形) + '\n</style>\n</head>\n<body data-kami="A4">\n<main>\n'; }
   var 尾 = '</main>\n</body>\n</html>\n';
   function 数(n) { return String(+(+n || 0).toFixed(1)); }
@@ -45,6 +45,14 @@ var 土台 = { 部品を置く: function (札, 作り) {
   function 書体々は(紙) { var 出 = []; 紙.頁.forEach(function (p) { (function 回(列) { 列.forEach(function (x) { (x.段 || []).forEach(function (d) { (d.走 || []).forEach(function (r) { if (r.書体 && 出.indexOf(r.書体) < 0) 出.push(r.書体); }); }); (x.行 || []).forEach(function (r) { 回(r.升); }); }); })(p.物); }); return 出; }
   function 頁にする(紙, o) { return 頭(o.題, 紙.幅 > 紙.高, 書体々は(紙)) + 紙.頁.map(function (p, i) { return '<section class="kami" id="kami' + (i + 1) + '"' + (p.色 && p.色 !== '#ffffff' ? ' style="background:' + p.色 + '"' : '') + '>\n' + p.物.map(function (x) { return 物の字(x, o); }).join('') + '</section>\n'; }).join('') + 尾; }
   function 白い紙(o) { o = o || {}; var W = o.横 ? 1123 : 794; return 頁にする({ 幅: W, 高: o.横 ? 794 : 1123, 絵: [], 頁: [{ 色: '#ffffff', 物: [{ 種: '字', x: 40, y: 60, w: W - 80, h: 110, 余: [6, 10, 6, 10], 縦: '中', 段: [{ 揃: 'center', 行: 1, 走: [{ 字: o.題 || 'ここに題', 大: 64, 色: '#c2571a', 太: true, 書体: 'Kosugi Maru' }] }] }, { 種: '字', x: 60, y: 760, w: W - 120, h: 240, 余: [6, 10, 6, 10], 縦: '上', 段: ['日時：', '場所：', '内容：'].map(function (t) { return { 揃: 'left', 行: 1.4, 走: [{ 字: t, 大: 30, 色: '#333333', 書体: 'Kosugi Maru' }] }; }) }] }] }, { 題: o.題, 絵の名: function () { return ''; } }); }
+
+  // 段の列を 幅の中に置いた時の高さ（画面の外で測る）。画面の無い所では null
+  var 測り台 = null; function 高さ(段々, 幅) {
+    if (typeof DOMParser !== 'function' || typeof document !== 'object' || !document.body) return null;
+    if (!測り台) { 測り台 = document.createElement('div'); 測り台.setAttribute('aria-hidden', 'true'); 測り台.style.cssText = 'position:absolute;left:-4000px;top:0;visibility:hidden;font-family:sans-serif'; document.body.appendChild(測り台); }
+    var e = document.importNode(new DOMParser().parseFromString(物の字({ 種: '字', x: 0, y: 0, w: 幅, h: 0, 段: 段々 }), 'text/html').body.firstElementChild, true); e.style.position = 'static'; e.style.height = 'auto'; e.style.boxSizing = 'border-box'; e.style.display = 'flex'; e.style.flexDirection = 'column';
+    Array.prototype.forEach.call(e.querySelectorAll('p'), function (p) { p.style.marginTop = p.style.marginTop || '0'; p.style.marginBottom = p.style.marginBottom || '0'; p.style.whiteSpace = 'pre-wrap'; }); 測り台.appendChild(e); var h = e.getBoundingClientRect().height; e.remove(); return h;
+  }
 
   // ---------- 頁 → 置いた物の一覧（パワポに書き出す元）。見えているままの場所と大きさを測る
   function 色字(c) { var m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(c || ''); if (!m || m[4] === '0') return ''; var h = function (n) { n = Math.round(+n); return (n < 16 ? '0' : '') + n.toString(16); }; return '#' + h(m[1]) + h(m[2]) + h(m[3]) + (m[4] != null && +m[4] < 1 ? h(+m[4] * 255) : ''); }
@@ -94,7 +102,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
       }); }, Promise.resolve()).then(function () { 出.欠けた絵 = 欠; 出.書体が欠けた = a[0].欠; return 出; });
     });
   }
-  return { 頁にする: 頁にする, 白い紙: 白い紙, 頁から: 頁から, 絵にする: 絵にする, 書体の列: 書体の列, 書体の口: 書体の口, 使う書体: 使う書体, 書体々: 書体表.filter(function (x) { return x[3]; }).map(function (x) { return { 名: x[3], 書体: x[1] }; }), 物の字: 物の字 };
+  return { 高さ: 高さ, 頁にする: 頁にする, 白い紙: 白い紙, 頁から: 頁から, 絵にする: 絵にする, 書体の列: 書体の列, 書体の口: 書体の口, 使う書体: 使う書体, 書体々: 書体表.filter(function (x) { return x[3]; }).map(function (x) { return { 名: x[3], 書体: x[1] }; }), 物の字: 物の字 };
 });
 // ==== ここまで ====
 })(typeof window === 'object' ? window : this);
