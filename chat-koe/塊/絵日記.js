@@ -32,7 +32,7 @@
 // 写真は 絵の倉（道具.絵.取る）に頼む: 1回目は宿から切れ切れに読み、2回目からは端末の中からすぐ出す。
 // 見本（🧪）のときは、しまう も 絵の倉 も別の棚（見本/）を使い、本物の写しとまぜない。
 // 絵日記は人に見せないもの。中身は鍵つきの宿の口からだけ読む（GitHub の中には何も置かない）。
-土台.塊を登録({ 名前: '絵日記', 版: 'v21', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', '荷物'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '絵日記', 版: 'v22', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '入力', '荷物'], 席: 'ページ', 聞く: [], 出す: [] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 曜 = ['日', '月', '火', '水', '木', '金', '土'];
   var 一枚の上 = 24 * 1048576;          // 写真1枚の上限（切れ切れに読むとき）
@@ -802,6 +802,10 @@
     if (x) { 蔵.書く(棚() + '下書き/' + 日, x); 札[日] = Date.now(); } else { 蔵.書く(棚() + '下書き/' + 日, null); delete 札[日]; }
     蔵.書く(棚() + '下書きの札', 札);
   }
+  // 版22（12-29 頼まれた事: 下の1本の入力欄の言葉は、日記の書きかけへ）: 書く欄がまだ読めていない間の字は この端末に預かり、読めたら後ろに足す
+  function 預かり字(日, 字) { var 鍵 = 棚() + '書き足し/' + 日; if (字 === undefined) return String(蔵.読む(鍵, '') || ''); 蔵.書く(鍵, 字 || null); return String(蔵.読む(鍵, '') || '') === (字 || ''); }
+  function 後ろへ(今, 字) { 今 = String(今).replace(/\s+$/, ''); return (今 ? 今 + '\n' : '') + 字 + '\n'; }
+  function 後ろを抜く(今, 字) { var t = String(今).replace(/\s+$/, ''); return t.slice(-字.length) === 字 ? t.slice(0, -字.length).replace(/\s+$/, '') + '\n' : null; } // 後ろがその字でなければ null（書き変えた後は さわらない）
   function 写しを捨てる(日) { 蔵.奥へ(棚() + '日/' + 日, null); var 札 = 日の札(); delete 札[日]; 蔵.書く(棚() + '日/' + 日, null); 蔵.書く(棚() + '日の札', 札); }
 
   // ---- 文の頭（--- の間）を直す: 今の宿の 頭を直す・並びに足す と同じ
@@ -1309,7 +1313,7 @@
   }
 
   // ---- ✏️ 書く（その日の日記を書く・直す）
-  function 書く(日) {
+  function 書く(日, 静か) { // 静か = 下の入力欄から来た（カーソルを取らない）
     var 紙 = 顔替え('書く'); 今の日 = 日; 今の月 = 日.slice(0, 7);
     var 自分 = 世, 書 = { 元: null, 前のひな形: null };
     var 戻 = 部.ボタン(上, { 字: 'もどる', 絵: '✖', 形: '戻る', 押す: もどる板 }); 戻.setAttribute('data-nk', '書くをもどる');
@@ -1331,11 +1335,15 @@
     function 下書きを残す() { clearTimeout(針); 針 = 0; if (書.元 == null || ed.disabled) return; if (ed.value === 書.元) 下書きを置く(日, null); else 下書きを置く(日, { 文: ed.value, 元: 書.元, 更新: 場.更新 == null ? '' : 場.更新, 時: Date.now() }); }
     ed.addEventListener('input', function () { clearTimeout(針); 針 = setTimeout(下書きを残す, 800); });
     場.去る = 下書きを残す;
+    function 字を替える(新) { ed.value = 新; ed.dispatchEvent(new Event('input')); 下書きを残す(); ed.scrollTop = ed.scrollHeight; }
+    場.足す = function (字) { if (書.元 == null || ed.disabled) return false; 字を替える(後ろへ(ed.value, 字)); return true; };
+    場.抜く = function (字) { var 新 = 書.元 == null || ed.disabled ? null : 後ろを抜く(ed.value, 字); if (新 == null) return false; 字を替える(新.trim() === 書.元.trim() ? 書.元 : 新); return true; };
     function 始める(文, 元, 更新) {
       if (世 !== 自分) return;
       書.元 = 場.元文 = 元 == null ? 文 : 元; 場.更新 = 更新 == null ? '' : 更新;
       ed.value = 文; ed.disabled = false;
-      try { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); } catch (e) { }
+      if (!静か) try { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); } catch (e) { }
+      var 預 = 預かり字(日); if (預 && 場.足す(預)) 預かり字(日, '');
     }
     // 読み方: 下書き → 端末の写し → 宿の1日。日記がない日は ひな形
     var 下書き = 下書きを読む(日), 写し = 日の写し(日);
@@ -1486,4 +1494,21 @@
     ぶつかりを見せる(); 残りを送る();
     if (!読む中 && Date.now() - 読んだ時 > 聞き直す間) 目録を読む().catch(function () { });
   }
+
+  // ---- 1本の入力欄（土台の 名のる）。打った言葉は どれも この端末の書きかけの後ろへ足すだけ。端末だけ: true = 読み分けの係にも 話す係にも渡さない（話す時は 頭に @名前）
+  function 入力欄から(文) {
+    var 字 = String(文).replace(/^\s+|\s+$/g, ''), 直 = 場.直し; if (!字) return { 字: '', だめ: true };
+    if (直) { 直.ta.value = 後ろへ(直.ta.value, 字).replace(/\n$/, ''); 直.見せる(); return { 字: '直している所の後ろに足したよ（まだ しまっていないよ）', 前: { 日: 今の日, 字: 字, 直: 直 } }; }
+    var 日 = 顔 === '日' || 顔 === '書く' ? 今の日 : 今日(); if (顔 !== '書く') 書く(日, true);
+    if (場.足す(字)) return { 字: 日.slice(5).replace('-', '/') + ' の日記の後ろに足したよ（まだ しまっていないよ）', 前: { 日: 日, 字: 字 } };
+    var 前の = 預かり字(日); if (!預かり字(日, 前の ? 前の + '\n' + 字 : 字)) return { 字: '足せなかったよ。字は下の欄に残してあるよ', だめ: true };
+    return { 字: 日.slice(5).replace('-', '/') + ' の日記を読んでいるよ。読めたら後ろに足すね', 前: { 日: 日, 字: 字 } };
+  }
+  function 足しを戻す(前) {
+    if (前.直) { var 新 = 場.直し === 前.直 ? 後ろを抜く(前.直.ta.value, 前.字) : null; if (新 == null) throw new Error('もう変わっている'); 前.直.ta.value = 新.trim() === 前.直.原.trim() ? 前.直.原 : 新.replace(/\n$/, ''); 前.直.見せる(); return; }
+    var 預 = 預かり字(前.日), 残 = 預 && 後ろを抜く(預, 前.字); if (typeof 残 === 'string' && 預) { 預かり字(前.日, 残.trim()); return; }
+    if (顔 !== '書く' || 今の日 !== 前.日 || !場.抜く(前.字)) throw new Error('もう変わっている');
+  }
+  var 足す事 = { 名: '日記に足す', 言葉: [], 値: '字', する: 入力欄から, 戻す: 足しを戻す };
+  if (道具.画面.名のる) 道具.画面.名のる({ 端末だけ: true, 外へ: false, 見ている: function () { return { 画面: '絵日記', 選び: '' }; }, できる事: function () { return [足す事]; }, 先に: function (文) { return { 事: 足す事, 値: 文 }; } });
 });
