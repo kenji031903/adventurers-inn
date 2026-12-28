@@ -31,6 +31,8 @@ const 今の版 = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(5,
 // 跡は 骨組みの置き場の「引く --宿」が、この箱の git config --global yado.honegumi に「時|始まり」で残す（置き場には入らない。写しが いくつあっても効く）。前に出したあとの跡だけを、新しい直しの分と見る
 const 一日 = 24 * 3600e3, 跡の時 = (k) => { const t = Number(決め読む(k).split('|')[0]) || 0; return Date.now() - t < 一日 ? t : 0; };
 function 骨組みの所() { const 決 = git(['config', '--global', '--get', 'honegumi.basho'], { 許す: true }).出; return [決, path.join(根, '..', 'honegumi')].find((p) => p && fs.existsSync(path.join(p, 'dasu.js'))) || ''; }
+// 外の係に頼んだか・わけの1語（12-29）。見る物は 骨組みの shin/下仕事.js 1か所。となりに無い箱（クラウド・相手）では何もしない
+function 下仕事を() { const 所 = 骨組みの所(), 道 = 所 && path.join(所, 'shin', '下仕事.js'); return 道 && fs.existsSync(道) ? require(道) : null; }
 function 骨組みを見る(場, わけ, 文) { // 引いていれば ''。引かない わけがあれば その わけ。どちらも無ければ ここで止まる
   if (わけ) { わけ = 文を見る(わけ, 100, '骨組みを引かない わけ'); 決め書く('yado.honegumi-nashi', Date.now() + '|' + わけ); return わけ; }
   if (場 === '始め') 決め消す('yado.honegumi-nashi');
@@ -148,7 +150,8 @@ if (手 === '始め') {
     const r = 最新を取る(); if (r.進んだ) 言う('・相手の直しを ' + r.進んだ + ' つ取りこんだ');
     作る物を元へ('HEAD');
     let 変 = 変わった物(); if (!変.length && !実機.length) 止まる('出す物が無い（何も変わっていない）');
-    git(['add', '-A']); const 先だめ = 混ざり物(), 作り直し = 借りないわけ ? [] : 自作を見る(require('./honegumi-no-buhin/部品のしるし.js'), 部品か試し); git(['reset', '-q']); if (先だめ.length) 止まる('公開の置き場に入れない字や物が まざっている。出していない（直しは手元に残っている）:\n  ' + 先だめ.join('\n  '), 2); // 試しで待たせる前に止める
+    git(['add', '-A']); const 下仕 = 回 === 1 && 下仕事を(), 下止 = 下仕 ? 下仕.出す前(下仕.足した行(git(['-c', 'core.quotepath=false', 'diff', '--cached', '--numstat']).出)) : ''; if (下止) { git(['reset', '-q']); 止まる(下止, 2); }
+    const 先だめ = 混ざり物(), 作り直し = 借りないわけ ? [] : 自作を見る(require('./honegumi-no-buhin/部品のしるし.js'), 部品か試し); git(['reset', '-q']); if (先だめ.length) 止まる('公開の置き場に入れない字や物が まざっている。出していない（直しは手元に残っている）:\n  ' + 先だめ.join('\n  '), 2); // 試しで待たせる前に止める
     if (作り直し.length) 止まる('同じ働きの部品が もう骨組みの棚にある。出していない（直しは手元に残っている）:\n  ' + 作り直し.map((x) => x.道 + ':' + x.番 + ' → 部品「' + x.部品 + '」（' + x.何 + '）').join('\n  ') + '\n  1. 骨組みの置き場で node dasu.js 部品 <名>（使い方）→ まだ宿に無ければ node dasu.js 取りこむ 宿 <名>\n  2. 借りる形に替えて、もう1回 出す\n中身がちがって借りられない時・部品の方を広げるのが大きすぎる時は、わけを書けば進める: --借りない "わけ"', 2);
     if (並べる || 実機.length) { // 最新に合わせたあとに並べる
       const 並 = 新と前.並べて置く({ git, 変わった物, 文を見る, 版: 今の版(), 並べる, 実機, 同じ }); if (並.だめ.length) 止まる('並べられない。出していない（直しは手元に残っている）:\n  ' + 並.だめ.join('\n  ') + '\n共通の物・データの形が変わる直しは、並べずに 今までどおり全部試してから出す', 2);
@@ -173,7 +176,7 @@ if (手 === '始め') {
     git(['commit', '-q', '-m', 題 + '\n\n' + 体]); sha = 札('HEAD');
     if (押す(回)) break;
   }
-  決め書く('yado.dashita', String(Date.now()));
+  決め書く('yado.dashita', String(Date.now())); { const 下 = 下仕事を(); if (下) 下.区切る(); }
   言う('✅ main に入れた（' + sha.slice(0, 7) + '）' + (版 ? ' 宿の版 ' + 版 : ' 画面の版は変わらない'));
   const 下 = 今を下げる(); 決め消す('yado.tanomi');
   const 結 = 見ない ? '見ていない（--見ない）' : (言う('組み立てを見ている…（Cloudflare。1〜2分）'), 組み立てを見る(sha));
