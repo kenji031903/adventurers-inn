@@ -24,7 +24,7 @@ window.お絵かきの中 = function (道具, 親) {
   // 欄の外で貼った時・窓へ落とした時も 参考に入る
   document.addEventListener('paste', function (ev) { if (描く面.hidden || !描く面.offsetParent || ev.defaultPrevented) return; var t = ev.target, 窓 = 台.closest('.土台-ページ'); if (t && t !== document.body && !(窓 && 窓.contains(t))) return; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && t !== 欄 && !参.貼り物(ev.clipboardData).length) return; 欄箱.貼る(ev); });
   台.addEventListener('dragover', function (ev) { ev.preventDefault(); }); 台.addEventListener('drop', function (ev) { var d = ev.dataTransfer, fs = d ? [].slice.call(d.files || []) : [], u = d && !fs.length ? 参.住所か(d.getData('text/uri-list') || d.getData('text')) : ''; if (!fs.length && !u) return; ev.preventDefault(); if (今の面 === '棚' && fs.length) return 棚.入れる(fs); if (fs.length) 欄箱.足す(fs); else 欄箱.リンク(u); });
-  var 選 = 要('div', 'ek-選', 描く面), 形ボ = 要('button', '', 選), 柄ボ = 要('button', '', 選), 形々 = [['しかく', '□ しかく'], ['たて', '▯ たて'], ['よこ', '▭ よこ'], ['もと', '🖼 1枚目と同じ']], 柄々 = [['おまかせ', 'おまかせ']].concat(参.画風々, [['小物', '🫙 小物だけ（白い地）']]);
+  var 選 = 要('div', 'ek-選', 描く面), 形ボ = 要('button', '', 選), 柄ボ = 要('button', '', 選), 形々 = [['しかく', '□ しかく'], ['たて', '▯ たて'], ['よこ', '▭ よこ'], ['もと', '🖼 1枚目と同じ'], ['大しかく', '🛒 □ 大きい しかく（売り物の大きさ・3枚分）'], ['大たて', '🛒 ▯ 大きい たて（売り物の大きさ・3枚分）'], ['大よこ', '🛒 ▭ 大きい よこ（売り物の大きさ・3枚分）']], 柄々 = [['おまかせ', 'おまかせ']].concat(参.画風々, [['小物', '🫙 小物だけ（白い地）']]);
   形ボ.onclick = function () { 部.選ぶ札(形ボ, { 題: '形', 候補: 形々.filter(function (x) { return x[0] !== 'もと' || 欄箱.数(); }).map(function (x) { return { 名: x[1], 鍵: x[0], 今: x[0] === 今.形 }; }), 選んだ: function (n, x) { 今.形 = x.鍵; し.書く('形', x.鍵); 塗る(); } }); };
   柄ボ.onclick = function () { 部.選ぶ札(柄ボ, { 題: '画風', 候補: 柄々.map(function (x) { return { 名: x[0] === 'おまかせ' ? 参考のまま() : x[1], 鍵: x[0], 今: x[0] === 今.絵柄 }; }), 選んだ: function (n, x) { 今.絵柄 = x.鍵; し.書く('絵柄', x.鍵); 塗る(); } }); };
   var 描くボ = 部.ボタン(描く面, { 絵: '🖌', 字: '描く', 形: '大', 押す: function () { 描く(); } }), 残り字 = 要('div', 'ek-残り', 描く面), 出 = 要('div', 'ek-出', 描く面); 描くボ.classList.add('ek-描く');
@@ -32,7 +32,7 @@ window.お絵かきの中 = function (道具, 親) {
   function 名は(並び, 鍵) { return (並び.filter(function (x) { return x[0] === 鍵; })[0] || 並び[0])[1]; }
   function 選字(b, 題, 字) { b.textContent = ''; var s = 要('span', '', b); 要('small', '', s, 題); s.appendChild(document.createTextNode(字)); }
   function 塗る() {
-    var 数 = 欄箱.数(); if (今.形 === 'もと' && !数) 今.形 = 'しかく'; 選字(形ボ, '形', 名は(形々, 今.形)); 選字(柄ボ, '画風', 今.絵柄 === 'おまかせ' ? 参考のまま() : 名は(柄々, 今.絵柄));
+    var 数 = 欄箱.数(); if (今.形 === 'もと' && !数) 今.形 = 'しかく'; 選字(形ボ, '形', 名は(形々, 今.形).replace(/（.*）/, '')); 選字(柄ボ, '画風', 今.絵柄 === 'おまかせ' ? 参考のまま() : 名は(柄々, 今.絵柄));
     欄.placeholder = 数 > 1 ? '例: 1枚目の猫を、2枚目の色合いで' : 数 ? '例: この絵の場所を、雪の夜にして' : '例: 夜の宿、窓に明かり'; 描くボ.disabled = 描き中 || !門あり || !欄.value.trim() || 欄箱.だめがある();
   }
   function 残りを出す(n) { if (n == null) return; 残り字.textContent = n > 0 ? 'きょうはあと ' + n + '枚くらい描けるよ（朝9時に戻る・お金はかからない）' : 'きょうの分は描き切ったよ。朝9時に戻るね'; }
@@ -52,18 +52,19 @@ window.お絵かきの中 = function (道具, 親) {
   function 見せる(u, 文, 字, する, 印) {
     出.textContent = ''; var i = 要('img', 'ek-絵', 出), 塊 = 参.出を(fetchなしで(u), { 種: '描いた絵', 印: 印 }), 残した = false; i.alt = 文; i.onload = function () { try { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }; i.src = u; i.onclick = function () { 部.大きく見る({ 数: 1, 取る: function () { return u; }, 保存: function () { return { 名: 絵の名() }; } }); };
     var 列 = 列の.作る([{ id: '残', 絵: '📌', 字: '棚に残す', 主: true, 押す: function () { if (残した) return; 残した = true; 列.直す('残', { 字: '残しているよ…', 使えない: true }); 棚.残す(塊, 文, 印).then(function (r) { 列.直す('残', { 字: '残したよ' }); 注.remove(); 道具.知らせ.出す(r.預かった ? 'つながらなかったから 宿が預かったよ。つながったら 棚に入るね' : '🖼 棚に入れたよ'); }, function (e) { 残した = false; 列.直す('残', { 字: '棚に残す', 使えない: false }); 道具.知らせ.出す('残せなかったよ（' + わけ字(e).slice(0, 60) + '）'); }); } },
-      { 絵: '✏', 字: '続きを直す', 押す: function () { 欄箱.空に(); 欄箱.入れる(塊); 今.形 = 'もと'; 欄.value = ''; し.書く('下書き', ''); 塗る(); 欄.placeholder = '例: 帽子を赤くして。ほかは そのまま'; try { 描く面.scrollIntoView({ block: 'start' }); } catch (e) { } 欄.focus(); } },
+      { 絵: '✏', 字: '続きを直す', 押す: function () { 欄箱.空に(); 欄箱.入れる(塊); if (!/^大/.test(今.形)) 今.形 = 'もと'; 欄.value = ''; し.書く('下書き', ''); 塗る(); 欄.placeholder = '例: 帽子を赤くして。ほかは そのまま'; try { 描く面.scrollIntoView({ block: 'start' }); } catch (e) { } 欄.focus(); } },
       { 絵: '🎲', 字: 'もう1枚', 押す: function () { 仕事(字, する, 文); } }, { 絵: '🎨', 字: '画風', 押す: function () { 画風(塊, 文, i); } }, { 絵: '💾', 字: '端末に保存', 奥: true, 押す: function () { 保存する(u); } }, { 絵: '🗑', 字: '捨てる', 危: true, 押す: function () { 出.textContent = ''; } }], { 名: 'この絵にする事' });
     出.appendChild(列.箱); var 注 = 要('div', 'ek-残り', 出, '「棚に残す」を押すまでは、どこにもしまっていないよ');
   }
   function fetchなしで(u) { var m = /^data:([^;,]+);base64,/.exec(u); return 道具.荷物.b64から(u.slice(m[0].length), m[1]); }
 
-  var 棚 = window.お絵かきの棚.作る(道具, 棚面, { 描く: function (絵々) { 札.選ぶ('描く'); 欄箱.空に(); 絵々.forEach(function (b) { 欄箱.入れる(b); }); 欄.focus(); }, 画風: function (絵, 文, 元) { 画風(絵, 文, 元); }, 保存: 保存する, 描けるか: function () { return 門あり; } });
+  function 大きく(絵, 比) { 札.選ぶ('描く'); 欄箱.空に(); 欄箱.入れる(絵); 今.形 = 比 > 1.15 ? '大よこ' : 比 < 0.87 ? '大たて' : '大しかく'; 欄.value = 'この絵のまま、細かい所まで ていねいに'; し.書く('下書き', 欄.value); 塗る(); 道具.知らせ.出す('🛒 売り物の大きさで描き直すよ。よかったら「描く」を押してね'); try { 描く面.scrollIntoView({ block: 'start' }); } catch (e) { } }
+  var 棚 = window.お絵かきの棚.作る(道具, 棚面, { 描く: function (絵々) { 札.選ぶ('描く'); 欄箱.空に(); 絵々.forEach(function (b) { 欄箱.入れる(b); }); 欄.focus(); }, 画風: function (絵, 文, 元) { 画風(絵, 文, 元); }, 大きく: 大きく, 保存: 保存する, 描けるか: function () { return 門あり; } });
   札.選ぶ('描く'); 塗る();
   return {
     見えた: function (d) {
       様子(); if (!d) { if (今の面 === '棚') 棚.見えた(); return; } if (d.文) { 欄.value = String(d.文).slice(0, 300); し.書く('下書き', 欄.value); }
-      if (d.所 === '棚') { 札.選ぶ('棚'); return; } 札.選ぶ('描く'); (d.参考 || []).forEach(function (x, k) { var 出 = d.出どころ && d.出どころ[k] ? { 種: '書庫', 元: d.出どころ[k] } : null; if (x instanceof Blob) 欄箱.入れる(参.出を(x, 出)); else fetch(String(x)).then(function (r) { return r.blob(); }).then(function (b) { 欄箱.入れる(参.出を(b, 出)); }, function () { 道具.知らせ.出す('絵を読めなかったよ'); }); }); 塗る();
+      if (d.所 === '棚') { 札.選ぶ('棚'); if (d.売り物) 棚.売りたい絵を(); return; } 札.選ぶ('描く'); if (d.形 && 形々.some(function (x) { return x[0] === d.形; })) 今.形 = d.形; (d.参考 || []).forEach(function (x, k) { var 出 = d.出どころ && d.出どころ[k] ? { 種: '書庫', 元: d.出どころ[k] } : null; if (x instanceof Blob) 欄箱.入れる(参.出を(x, 出)); else fetch(String(x)).then(function (r) { return r.blob(); }).then(function (b) { 欄箱.入れる(参.出を(b, 出)); }, function () { 道具.知らせ.出す('絵を読めなかったよ'); }); }); 塗る();
     },
     棚が変わった: function () { 棚.読み直す(); }
   };

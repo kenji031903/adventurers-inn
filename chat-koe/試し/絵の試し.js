@@ -4,7 +4,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), { Database
 const 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] || '';
 let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 400))); }
 (async () => {
-  const 仮 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'e-')), 'yado-e.mjs'); fs.copyFileSync(path.join(根, 'yado-e.js'), 仮); fs.copyFileSync(path.join(根, 'yado-sankou.js'), path.join(path.dirname(仮), 'yado-sankou.js')); fs.writeFileSync(path.join(path.dirname(仮), 'package.json'), '{"type":"module"}');
+  const 仮 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'e-')), 'yado-e.mjs'); fs.copyFileSync(path.join(根, 'yado-e.js'), 仮); for (const f of ['yado-sankou.js', 'yado-urimono.js']) fs.copyFileSync(path.join(根, f), path.join(path.dirname(仮), f)); fs.writeFileSync(path.join(path.dirname(仮), 'package.json'), '{"type":"module"}');
   const m = await import(仮), db = new DatabaseSync(':memory:'), 覚え = {}; let 倉止 = false, 書 = 0;
   const sql = { exec(q, ...a) { const s = db.prepare(q); let 列 = []; if (/^\s*SELECT/i.test(q)) 列 = s.all(...a); else 書 += Number(s.run(...a).changes); return { toArray: () => 列, one: () => 列[0] }; } };
   const 倉 = { e: async d => { if (倉止) throw new Error('Exceeded allowed rows written in Durable Objects free tier.'); return JSON.parse(JSON.stringify(m.絵の帳(sql, d, 覚え))); } };

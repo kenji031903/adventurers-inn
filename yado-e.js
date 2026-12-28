@@ -8,9 +8,10 @@
 // ・描く前に2つ見る: ①言葉の表 ②Groq（いまある鍵・無料の枠）が 言葉を英語の描き方に直しながら、だめな頼み（性的・本物の人・有名なキャラ・子ども・残酷など）を断る。②が止まっている時は描かない
 // ・残した絵は 門の倉の別の部屋（'絵の倉'）に置く。1枚1行（書く行を増やさない）・200枚まで。いっぱいの時は勝手に消さず、断る
 import { よい絵か, 塊にする, 参考を見る, 参考の帳, 参考の上限 } from './yado-sankou.js';
+import { 売り物の口, 売り物の帳 } from './yado-urimono.js'; // 12-28 売りに出す時の紙（題・キーワード・どこへ出したか）
 const 型名 = '@cf/black-forest-labs/flux-2-klein-4b';
 export const 絵の上限 = 6000, 枚の上限 = 200, 量の上限 = 120e6, コマの上限 = 400;
-const 形たち = { たて: [768, 1024], よこ: [1024, 768], しかく: [1024, 1024], コマ: [1024, 512] }; // コマ = 漫画の横に長いコマ
+const 形たち = { たて: [768, 1024], よこ: [1024, 768], しかく: [1024, 1024], コマ: [1024, 512], 大たて: [1440, 1920], 大よこ: [1920, 1440], 大しかく: [1680, 1680] }; // コマ = 漫画の横に長いコマ。大… = 売り物の大きさ（12-28。1辺は1920まで描ける。値段は ふつうの約2.7枚分。売り場の400万画素へは、受け取る時に少しだけ広げる）
 // 手本にできる子（大人の子だけ）。ヒナタは絵が少年に見えるので入れない
 export const 手本たち = {
   セツナ: 'an adult woman in her late twenties with shoulder-length dark brown-black hair, reddish-brown eyes, a green leaf and twig hair ornament on one side, a silver choker, an elegant white and pale blue fantasy dancer dress with gold trim and a long ornate blue front panel, long flowing teal-blue sleeves and train, white sandals',
@@ -72,6 +73,7 @@ export function 絵の帳(sql, d, 覚え) {
     if (d.する === '覚えを置く') { sql.exec('INSERT INTO raireki (shirushi, t, naka) VALUES (?, ?, ?)', d.印, Date.now(), d.中); return { 印: d.印 }; }
     const 出 = {}; d.印々.forEach(k => { const r = sql.exec('SELECT naka FROM raireki WHERE shirushi = ?', k).toArray()[0]; if (r) 出[k] = JSON.parse(r.naka); }); return { 覚え: 出 };
   }
+  if (/^売り物/.test(d.する)) return 売り物の帳(sql, d, 覚え);
   if (d.する === '参考を引く' || d.する === '参考を覚える') return 参考の帳(sql, d, 覚え);
   if (d.する === '足す') { sql.exec('INSERT INTO waku (hi, tsukatta, mai) VALUES (?, ?, 0) ON CONFLICT(hi) DO UPDATE SET tsukatta = tsukatta + excluded.tsukatta', 今日(), Math.max(0, Math.min(200, d.値 | 0))); return {}; } // 参考の絵を見た分（枚数には数えない）
   if (d.する === '返す') { sql.exec('UPDATE waku SET tsukatta = MAX(0, tsukatta - ?), mai = MAX(0, mai - 1) WHERE hi = ?', d.値, d.日); return {}; }
@@ -171,6 +173,7 @@ export async function 絵の口(d, env, 倉, 奥 = {}) {
     return 倉.e({ する: '残す', 絵, 小, 文: String(x.文 || '').slice(0, 200), 手本: 有(手本たち, x.手本) ? x.手本 : '', 形: 有(形たち, x.形) ? x.形 : 'たて' });
   }
   if (d.覚えを読む) { const 印々 = [].concat(d.覚えを読む).filter(k => 印の形.test(k)).slice(0, 50); return 印々.length ? 倉.e({ する: '覚えを読む', 印々 }) : { わけ: '印の形がちがう' }; } // → { 覚え: { 印: { 模型, 時, 言葉, 英, 画風, 形, 手本, 参考: [{ 種, 元, メモ, 印 }] } } }
+  if (d.売り物) return 売り物の口(d.売り物, env, 倉);
   if (d.棚) return 倉.e({ する: '棚', 前: d.前 });
   if (d.見る) return 倉.e({ する: '見る', id: d.見る });
   if (d.消す) return 倉.e({ する: '消す', id: d.消す });

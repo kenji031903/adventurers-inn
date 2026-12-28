@@ -64,7 +64,7 @@
       ['pointerup', 'pointercancel'].forEach(function (t) { 枠.addEventListener(t, function (e) { if (引 && e.pointerId === 引.id) 引 = null; }); });
       var 下 = 要('div', 'sk2-下', 幕), 列 = g.ボタンの列.作る([{ 絵: '✂', 字: '切り抜く', 主: true, 押す: function () {
         try {
-          var W = i.naturalWidth, H = i.naturalHeight, sx = Math.round(枠値.x * W), sy = Math.round(枠値.y * H), sw = Math.max(1, Math.min(W - sx, Math.round(枠値.w * W))), sh = Math.max(1, Math.min(H - sy, Math.round(枠値.h * H))), s = Math.min(1, 1600 / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * s)); c.height = Math.max(1, Math.round(sh * s));
+          var W = i.naturalWidth, H = i.naturalHeight, sx = Math.round(枠値.x * W), sy = Math.round(枠値.y * H), sw = Math.max(1, Math.min(W - sx, Math.round(枠値.w * W))), sh = Math.max(1, Math.min(H - sy, Math.round(枠値.h * H))), s = Math.min(1, 1920 / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * s)); c.height = Math.max(1, Math.round(sh * s));
           var q = c.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, c.width, c.height); q.drawImage(i, sx, sy, sw, sh, 0, 0, c.width, c.height); c.toBlob(function (b) { if (!b) 道具.知らせ.出す('切り抜けなかったよ'); 終(b || null); }, 'image/jpeg', 0.92);
         } catch (e) { 道具.知らせ.出す('切り抜けなかったよ'); 終(null); }
       } }, { 字: 'やめる', 押す: function () { 終(null); } }], { 名: '切り抜き' }); 下.appendChild(列.箱);
