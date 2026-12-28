@@ -479,7 +479,7 @@
     本.addEventListener('paste', function (e) { if (!可 || !e.clipboardData) return; e.preventDefault(); e.stopPropagation(); 貼る(e.clipboardData); });
     ['copy', 'cut'].forEach(function (n) { 本.addEventListener(n, function (e) { 合わせる(); var s = 選び(); if (!s || s.始 === s.終 || !e.clipboardData) return; var x = 写す字(o.文(), s.始, s.終); e.clipboardData.setData('text/plain', x.平); e.clipboardData.setData('text/x-yado-md', x.md); e.preventDefault(); if (n === 'cut' && 可) 操る(消す字(s), '切り取った'); }); });
     本.addEventListener('dragstart', function (e) { e.preventDefault(); });
-    本.addEventListener('focusin', function () { o.居る(true); }); 本.addEventListener('focusout', function (e) { if (e.relatedTarget && 本.contains(e.relatedTarget)) return; if (!静) { 変換 = false; 合わせる(); 予 = null; } setTimeout(function () { if (!居る()) o.居る(false); }, 0); });
+    本.addEventListener('focusin', function () { o.居る(true); }); 本.addEventListener('focusout', function (e) { if (e.relatedTarget && 本.contains(e.relatedTarget)) return; if (!静) { 変換 = false; 合わせる(); 選びを見る(); 予 = null; } setTimeout(function () { if (!居る()) o.居る(false); }, 0); });
     本.addEventListener('click', function (e) {
       if (!可) return; var t = e.target, x = t.closest('.ik-四角'), k; if (x) { 合わせる(); var c = 段は(x), b = o.段々()[c.__番]; k = o.文().indexOf('[', b.始) + 1; var 済 = o.文().charAt(k) !== ' '; 静++; o.入れる(o.文().slice(0, k) + (済 ? ' ' : 'x') + o.文().slice(k + 1), 済 ? 'まだに戻した' : '済みにした'); 静--; 見逃す(); return; }
       if ((x = t.closest('.ik-片.ik-画')) && o.絵を) { var y = 段は(x); o.絵を(o.段々()[y.__番], x.getAttribute('data-原')); }
@@ -488,7 +488,7 @@
     (o.巻 || 本).addEventListener('click', function (e) { if (!可 || (e.target !== 本 && e.target !== o.巻)) return; var 並 = o.段々(), 末 = 並[並.length - 1], x = 末 && 段の物(並.length - 1); if (!x || e.clientY < x.getBoundingClientRect().bottom) return; 合わせる(); 終わりへ(); });
     function 終わりへ() { var 並 = o.段々(), k = 並.length - 1, b = 並[k]; if (b && 書ける種(b.種) && b.種 !== '符') { var B = 読める(o.文(), b); 所へ(b.始 + 番から(B, B.字.length)); } else if (b) 操る(組む(o.文(), 並, k, k, [{ 種: b.種, 生: o.文().slice(b.始, b.終) }, { 種: '空', 生: '' }], [[1, 0]]), '空いた行を足した'); }
     function 選びを見る() { if (静 || 変換 || !可) return; var s = 選び(); if (!s) return; if (所 && (s.始 !== 所.始 || s.終 !== 所.終) && Date.now() - 打時 > 60) 予 = null; 所 = { 始: s.始, 終: s.終 }; o.選んだ(所); }
-    document.addEventListener('selectionchange', function () { if (溜.length || 観.takeRecords().some(function (r) { 溜.push(r); return true; })) return; 選びを見る(); });
+    document.addEventListener('selectionchange', function () { if (溜.length || 観.takeRecords().some(function (r) { 溜.push(r); return true; })) { setTimeout(function () { if (!変換) { 合わせる(); 選びを見る(); } }, 0); return; } 選びを見る(); });
     if (o.巻 && window.ResizeObserver) new ResizeObserver(function () { if (居る()) 見せる(); }).observe(o.巻); // キーボードが出た時
 
     // ---- 道具（ボタンから）
