@@ -7,7 +7,7 @@ jobs:
   kami:
     strategy: { fail-fast: false, matrix: { kumi: [0, 1, 2, 3] } }
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -20,4 +20,4 @@ jobs:
       - if: always()
         run: |
           mkdir -p out && cd out && git init -q -b kami-kekka-${{ matrix.kumi }} . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
-          echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > moto.txt && git add -A && git commit -qm "紙の試しの結果" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" kami-kekka
+          echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > moto.txt && git add -A && git commit -qm "紙の試しの結果" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" kami-kekka-${{ matrix.kumi }}
