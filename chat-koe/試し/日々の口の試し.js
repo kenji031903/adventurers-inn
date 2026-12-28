@@ -55,6 +55,8 @@ const 根 = path.resolve(__dirname, '..', '..'); let 失 = 0; const 見る = (�
   const 直塊 = require(path.join(根, 'hibi-no-kuchi', '直の塊.js')).直の塊(頭), 窓 = new Set((/function hibiMado_\(塊\) \{[\s\S]*?\n\}/.exec(頭)[0].match(/'([^']+)':\s*塊_/g) || []).map(x => x.slice(1, x.indexOf("'", 1))));
   const 受けない = Object.keys(口の表).filter(k => !直塊.has(k) && !窓.has(k)); 見る('口の表の塊は どれも 本館の窓口か この口だけの道で受ける', !受けない.length && 窓.size >= 10, 受けない);
   見る('この口だけの道（書庫の小絵・返事の絵・書庫の動画…）は 組む.js が本館の窓口を探さない', ['書庫の小絵', '返事の絵', '書庫の動画', '書庫に書く', '外の株', 'いっしょに書く', '根幹', 'セツナの頼み'].every(k => 直塊.has(k)), [...直塊]);
+  const 使う名 = (/const 知 = new Set\('([^']+)'/.exec(fs.readFileSync(path.join(根, 'hibi-no-kuchi', '組む.js'), 'utf8')) || ['', ''])[1].split(' '), 足した名 = JSON.parse(fs.readFileSync(path.join(根, 'hibi-no-kuchi', 'appsscript.json'), 'utf8')).dependencies.enabledAdvancedServices.map(x => x.userSymbol); // 12-28: Calendar を足して 組む.js に足し忘れ、出す係の所で止まった
+  見る('appsscript.json に足した Google の道具は、組む.js も知っている', 足した名.length >= 2 && 足した名.every(n => 使う名.includes(n)), 足した名);
   見る('組む.js は 手の並びを持たず 直の塊.js を使う', /直の塊\(頭文\)/.test(fs.readFileSync(path.join(根, 'hibi-no-kuchi', '組む.js'), 'utf8')) && !/塊 !== '返事の絵'/.test(fs.readFileSync(path.join(根, 'hibi-no-kuchi', '組む.js'), 'utf8')));
   fs.rmSync(仮, { recursive: true, force: true }); 前鯖.close(); 新鯖.close(); process.exit(失 ? 1 : 0);
 })().catch(e => { console.log('❌ 止まった', e.stack); process.exit(1); });
