@@ -132,7 +132,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
 
   // ================= 手で直す道具（上の段）。並べ方は 骨組みの部品 ボタンの列（出すのは5つまで・残りは ⋯）
   function 今の段々() { return 選 ? 段々.filter(function (b) { return b.始 <= 選.終 && b.終 >= 選.始; }) : []; }
-  var 道列 = window.ボタンの列.作る([{ 字: '本文' }], { 名: '字と段の道具', 多くて: 5 }), 道形 = ''; 流.appendChild(道列.箱); var 頼ボ = 部.ボタン(流.parentNode, { 絵: '💬', 題: '言って直してもらう', 押す: function () { 下.removeAttribute('data-紙打ち'); 欄.focus(); } }); 頼ボ.classList.add('ik-頼ボ'); 頼ボ.setAttribute('aria-label', 頼ボ.title);
+  var 道列 = window.ボタンの列.作る([{ 字: '本文' }], { 名: '字と段の道具', 多くて: 4 }), 道形 = ''; 流.appendChild(道列.箱); var 頼ボ = 部.ボタン(流.parentNode, { 絵: '💬', 題: '言って直してもらう', 押す: function () { 下.removeAttribute('data-紙打ち'); 欄.focus(); } }); 頼ボ.classList.add('ik-頼ボ'); 頼ボ.setAttribute('aria-label', 頼ボ.title);
   function 紙で(f) { return function () { if (!面紙.所()) { if (選) 面紙.所を置く({ 始: 選.始, 終: 選.始 }); else 面紙.終わりへ(); } f(); }; }
   function 札から(ボ, 題, 候補, f) { 部.選ぶ札(ボ || 道列.箱, { 題: 題, 候補: 候補, 選んだ: f }); }
   function 道具を塗る() {
