@@ -16,32 +16,42 @@ var 動き = ['立つ', '歩く', '座る', '話す', '寝る'], 今 = '', 止�
 //   箱 = { v: 今つかう動画, 見: 見せる物（webm は video そのもの、詰めは canvas）, 筆 }
 function 箱を作る(vid, cid) { var w = document.getElementById(vid), c = document.getElementById(cid), p = document.createElement('video'); p.muted = true; p.playsInline = true; p.loop = true; p.preload = 'auto'; return { w: w, p: p, c: c, 筆: c.getContext('2d'), v: w, 見: w, 刻: 0 }; }
 var 機 = null, 機だめ = false;
+// v3.7（12-28 頼まれた事: 重くなったあと、自分で軽い道に戻る）: 詰めを合わせられなかった時、前は頁を作り直すまで ずっと webm（計算でほどく＝重い）のままだった。
+//   3分後（こけるたびに倍・長くて30分）に、次の動きから また詰めを試す。絵の回路が無い端末（ずっと = true）は 試さない
+var 機ずっと = false, こけた数 = 0, 試す時 = 0;
+function 印(t) { try { KomadoMascot.note(String(t).slice(0, 120)); } catch (e) { } }
+function 機をだめに(わけ, ずっと) {
+  var 前 = 機; 機だめ = true; 機 = null; if (ずっと) 機ずっと = true;
+  if (前 && 前.捨てる) 前.捨てる();
+  if (Date.now() - 試す時 > 3600e3) こけた数 = 0; こけた数++; 試す時 = Date.now() + Math.min(30, 3 * Math.pow(2, こけた数 - 1)) * 60e3;
+  印('omoi ' + わけ + ' ' + こけた数 + (機ずっと ? ' zutto' : ''));
+}
 function 合わせ機() {
-  if (機 || 機だめ) return 機;
+  if (機) return 機; if (機だめ) { if (機ずっと || Date.now() < 試す時) return null; 機だめ = false; 印('tamesu ' + こけた数); }
   try {
     var c = document.createElement('canvas'), g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
-    if (!g) { 機だめ = true; return null; }
+    if (!g) { 機をだめに('gl-nashi'); return null; }
     var x = g.getExtension('WEBGL_debug_renderer_info'), 名 = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER));
-    if (q.get('g') !== '1' && /swiftshader|llvmpipe|software/i.test(名)) { 機だめ = true; return null; }
+    if (q.get('g') !== '1' && /swiftshader|llvmpipe|software/i.test(名)) { 機をだめに('gl-keisan', true); return null; }
     var 段 = function (t, 文) { var o = g.createShader(t); g.shaderSource(o, 文); g.compileShader(o); return o; }, p = g.createProgram();
     g.attachShader(p, 段(g.VERTEX_SHADER, 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'));
     g.attachShader(p, 段(g.FRAGMENT_SHADER, 'precision highp float;varying vec2 v;uniform sampler2D t;uniform float h;void main(){float y=clamp(v.y,h,1.-h)*.5;vec3 c=texture2D(t,vec2(v.x,y)).rgb;float a=clamp((texture2D(t,vec2(v.x,y+.5)).g-.012)/.98,0.,1.);gl_FragColor=vec4(min(c,vec3(a)),a);}'));
-    g.bindAttribLocation(p, 0, 'a'); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) { 機だめ = true; return null; } g.useProgram(p);
+    g.bindAttribLocation(p, 0, 'a'); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) { 機をだめに('gl-link'); return null; } g.useProgram(p);
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
     g.bindTexture(g.TEXTURE_2D, g.createTexture()); [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER].forEach(function (k) { g.texParameteri(g.TEXTURE_2D, k, g.LINEAR); }); [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T].forEach(function (k) { g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE); });
-    var 縁 = g.getUniformLocation(p, 'h'), 確か = false, 我 = { 描く: function (b) {
+    var 縁 = g.getUniformLocation(p, 'h'), 確か = false, 我 = { 捨てる: function () { try { var l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } catch (e) { } }, 描く: function (b) {
       var v = b.v, w = v.videoWidth, h = v.videoHeight / 2; if (!w || v.readyState < 2) return false;
       if (b.c.width !== w || b.c.height !== h) { b.c.width = w; b.c.height = h; } if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
       g.viewport(0, 0, w, h); g.uniform1f(縁, 1 / v.videoHeight); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, v); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
       if (!確か) { var a = new Uint8Array(w * h * 4), 濃 = 0, 透 = 0; g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, a); for (var i = 3; i < a.length; i += 148) { if (a[i] > 230) 濃++; else if (a[i] < 12) 透++; } if (濃 < a.length / 148 * .02 || 透 < a.length / 148 * .05 || g.getError()) return false; 確か = true; }
       b.筆.clearRect(0, 0, w, h); b.筆.drawImage(c, 0, c.height - h, w, h, 0, 0, w, h); return true;
     } };
-    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (機 === 我) webmへ(); });
+    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (機 === 我) webmへ('gl-ushinai'); });
     return (機 = 我);
-  } catch (e) { 機だめ = true; return null; }
+  } catch (e) { 機をだめに('gl-' + e); return null; }
 }
 // 合わせられなくなった: 今の動きを webm で出し直す（出ている絵は、出るまで残る）
-function webmへ() { if (機だめ) return; 機だめ = true; 機 = null; if (今 || 読み中) 見せる(今 || '立つ', function (ok) { if (!ok) { 時計 = setTimeout(次, 3000); } }); }
+function webmへ(わけ) { if (機だめ) return; 機をだめに(わけ || 'kaku'); if (今 || 読み中) 見せる(今 || '立つ', function (ok) { if (!ok) { 時計 = setTimeout(次, 3000); } }); }
 // 新しいこまが来た時だけ描く
 function 描き続ける(b) { var 番 = ++b.刻; (function 一(初) { if (b.刻 !== 番 || b.見 !== b.c) return; if (!初) { try { if (!合わせ機() || !機.描く(b)) { if (b.v.readyState >= 2) { webmへ(); return; } } } catch (e) { webmへ(); return; } } if (b.v.requestVideoFrameCallback) b.v.requestVideoFrameCallback(function () { 一(false); }); else setTimeout(function () { requestAnimationFrame(function () { 一(false); }); }, 40); })(true); }
 var 箱 = [箱を作る('a', 'ca'), 箱を作る('b', 'cb')], 表 = 0, 使える = {}, 出た = false, わけ = '';
@@ -81,14 +91,16 @@ function 選ぶ() {
   return 候補[0] || '立つ';
 }
 var 頼み番 = 0;
+// v3.7: 読めなかったのは その時だけの事（回路の空き待ち）かもしれないので、10分たったら また試す。無い物（404）は そのまま
+function あとで戻す(表紙, m, 値) { 表紙[m] = 値; setTimeout(function () { delete 表紙[m]; }, 600e3); }
 function 見せる(m, 次へ) {
   var 番 = ++頼み番; 読み中 = true;
   取る(m).then(function (品) {
     if (番 !== 頼み番) return;
     var 裏 = 箱[1 - 表], v = 品.詰 ? 裏.p : 裏.w; if (裏.v !== v) try { 裏.v.pause(); } catch (e) { } 裏.v = v; 裏.見.classList.remove('今'); 裏.見 = 品.詰 ? 裏.c : 裏.w; 裏.刻++;
     v.onloadeddata = function () {
-      v.onloadeddata = null; if (品.詰) { try { if (!機 || !機.描く(裏)) { 機だめ = true; 機 = null; 見せる(m, 次へ); return; } } catch (e) { 機だめ = true; 機 = null; 見せる(m, 次へ); return; } 描き続ける(裏); }
-      if (!止め) v.play().catch(function () { });
+      v.onloadeddata = null; if (品.詰) { try { if (!機 || !機.描く(裏)) { 機をだめに('hajime'); 見せる(m, 次へ); return; } } catch (e) { 機をだめに('hajime-' + e); 見せる(m, 次へ); return; } 描き続ける(裏); }
+      if (!止め) 流す(v);
       // v3.0: 広がる時は 枠が先・絵が後。せばまる時は 絵が先・枠が後。どの瞬間も、出ている絵は枠の中に全部入る
       var 新比 = v.videoWidth / Math.max(1, 品.詰 ? v.videoHeight / 2 : v.videoHeight), 広がる = 新比 > 比 + 0.01; 比 = 新比;
       if (広がる || !出た) { 枠を伝える(); setTimeout(絵が出たら, 出た ? 80 : 0); } else 絵が出たら(function () { setTimeout(枠を伝える, 280); });
@@ -98,18 +110,39 @@ function 見せる(m, 次へ) {
         if (番 !== 頼み番) return; // もう次の動きを頼まれている
         読み中 = false;
         箱[表].見.classList.remove('今'); 裏.見.classList.add('今'); var 古 = 箱[表]; 表 = 1 - 表;
-        setTimeout(function () { if (箱[表] !== 古) 古.v.pause(); }, 300);
+        var 古v = 古.v, 古刻 = 古.刻; setTimeout(function () { if (箱[表] !== 古 && 古.v === 古v && 古.刻 === 古刻) 手放す(古); }, 300);
         出た = true; try { KomadoMascot.ready(); } catch (e) { }
         今 = m; 次へ && 次へ(true);
       }
     };
-    v.onerror = function () { v.onerror = null; if (番 !== 頼み番) return; if (品.詰) { 詰め無し[m] = true; 見せる(m, 次へ); return; } 読み中 = false; わけ = 誤り[v.error && v.error.code] || '動画のまちがい'; 使える[m] = false; 次へ && 次へ(false); };
+    v.onerror = function () { v.onerror = null; if (番 !== 頼み番) return; if (品.詰) { 印('tsume ' + (v.error && v.error.code)); あとで戻す(詰め無し, m, true); 見せる(m, 次へ); return; } 読み中 = false; わけ = 誤り[v.error && v.error.code] || '動画のまちがい'; 印('webm ' + (v.error && v.error.code)); あとで戻す(使える, m, false); 次へ && 次へ(false); };
     v.src = 品.住所; v.load();
   }).catch(function (e) {
     if (番 !== 頼み番) return; 読み中 = false;
     わけ = e && e.わけ || String(e); if (e && e.無い) 使える[m] = false; 次へ && 次へ(false, !(e && e.無い));
   });
 }
+// v3.7: 使い終わった動画は 端末の動画の回路ごと手放す（同時に動かせる数は限られている。次に使う時は 見せる が入れ直す）
+function 手放す(b) { b.刻++; var v = b.v; v.onerror = v.onloadeddata = null; v.pause(); if (v.getAttribute('src')) { v.removeAttribute('src'); v.load(); } }
+// v3.7: 流すのを断られたら、少しおいて2回まで流し直し、それでもだめなら 今の動きを読み直す（前は 断られたのを捨てていて、止まったままになった）
+function 流す(v, 回) {
+  回 = 回 || 0; var p = v.play(); if (!p) return;
+  p.catch(function (e) {
+    if (止め || 休み中 || v !== 箱[表].v || e && e.name === 'AbortError' && !v.paused) return; 印('play ' + (e && e.name) + ' ' + 回);
+    setTimeout(function () { if (止め || 休み中 || v !== 箱[表].v || !v.paused) return; if (回 < 2) 流す(v, 回 + 1); else 出し直す('play'); }, 1000 * (回 + 1));
+  });
+}
+function 出し直す(わけ) { 印('dashinaosu ' + わけ); clearTimeout(時計); 見せる(今 || '立つ', function (ok) { 時計 = setTimeout(次, ok ? 6000 : 15000); }); }
+// v3.7 見張り: 動いているはずなのに 絵が10秒 進まない・読みこみが20秒 返らない時は、出し直す（つづけて こけたら 間をのばす。長くて10分）
+var 見張り針 = 0, 前の所 = -1, 止まり = 0, 読み長 = 0, 直し数 = 0, 次に直す = 0;
+function 見張る() {
+  if (止め) return; var v = 箱[表].v, 所 = v.currentTime;
+  if (読み中) { 読み長++; 止まり = 0; } else { 読み長 = 0; if (出た && !休み中 && 所 === 前の所) 止まり++; else { if (止まり === 0 && 所 !== 前の所 && Date.now() - 次に直す > 60e3) 直し数 = 0; 止まり = 0; } }
+  前の所 = 所;
+  if ((止まり >= 2 || 読み長 >= 4) && 出た && Date.now() >= 次に直す) { var w = 止まり >= 2 ? 'tomari' : 'yomi'; 直し数++; 次に直す = Date.now() + Math.min(600, 15 * Math.pow(2, 直し数)) * 1000; 止まり = 読み長 = 0; 出し直す(w); }
+}
+function 見張りを(b) { clearInterval(見張り針); 見張り針 = 0; 前の所 = -1; 止まり = 読み長 = 0; if (b) 見張り針 = setInterval(見張る, 5000); }
+見張りを(true);
 function 枠を伝える() { if (比) try { KomadoMascot.aspect(String(比)); } catch (e) { } }
 function 次() {
   clearTimeout(時計); if (止め && 出た) return;
@@ -136,10 +169,10 @@ function ひと休み(m) {
   var v = 箱[表].v, 残り = v.duration > 0 ? (v.duration - v.currentTime) * 1000 - 60 : 0;
   時計 = setTimeout(function () { if (止め) return; if (!節電) { 次(); return; } 休み中 = true; v.pause(); 時計 = setTimeout(function () { 休み中 = false; 次(); }, 25000 + Math.random() * 20000); }, Math.max(0, Math.min(残り, 12000)));
 }
-window.__eco = function (b) { b = !!b; if (b === 節電) return; 節電 = b; if (!b && 休み中 && !止め) { 休み中 = false; clearTimeout(時計); 箱[表].v.play().catch(function () { }); 時計 = setTimeout(次, 3000); } };
+window.__eco = function (b) { b = !!b; if (b === 節電) return; 節電 = b; if (!b && 休み中 && !止め) { 休み中 = false; clearTimeout(時計); 流す(箱[表].v); 時計 = setTimeout(次, 3000); } };
 window.__face = function (d) { document.body.setAttribute('data-向き', d < 0 ? '-1' : '1'); };
-window.__pause = function () { 止め = true; clearTimeout(時計); 休み中 = false; 箱.forEach(function (b) { b.v.pause(); }); };
-window.__resume = function () { if (!止め) return; 止め = false; 枠を伝える(); 箱[表].v.play().catch(function () { }); 時計 = setTimeout(次, 2000); };
+window.__pause = function () { 止め = true; 見張りを(false); clearTimeout(時計); 休み中 = false; 箱.forEach(function (b) { b.v.pause(); }); };
+window.__resume = function () { if (!止め) return; 止め = false; 見張りを(true); 枠を伝える(); if (箱[表].v.getAttribute('src')) 流す(箱[表].v); 時計 = setTimeout(次, 2000); };
 window.__wake = function () { if (今 === '寝る') { clearTimeout(時計); 見せる('立つ', function () { 時計 = setTimeout(次, 6000); }); } };
 function 始める() { 見せる('立つ', function (ok, また) { if (!ok) { clearTimeout(時計); if (また) 時計 = setTimeout(始める, 15000); else 次(); return; } 時計 = setTimeout(次, 4000 + Math.random() * 4000); }); }
 // メニューの間（b）は歩かない。歩いている途中なら、その場で立つ
