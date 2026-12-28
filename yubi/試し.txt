@@ -1,0 +1,58 @@
+画面 1080 x 2400 細かさ Physical density: 420
+指の口 /dev/input/event2 32767 32767
+== 1前 versionName=3.6
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+about:blank → 1
+初め 7 1164 273 478
+引いた 389 854 273 478
+http://localhost:8788/chat-koe/ → true
+広げた 213 240 625 1092 KOMADO_PINCH 4.0 (0.7-4.0)
+つまんだ 471 1141 109 191 KOMADO_PINCH 0.7 (0.7-4.0)
+http://localhost:8788/chat-koe/ → true
+押した 1秒 所 525 1212 KOMADO_MENU rect 706-1633 mascot y=854 h=478 KOMADO_OPEN_MS 274 what=メニュー js="ok" 
+落ちた数 0
+== 2今 versionName=3.7
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+about:blank → 1
+初め 7 1164 273 478
+引いた 407 840 273 478
+http://localhost:8788/chat-koe/ → true
+広げた 231 226 625 1092 KOMADO_PINCH 4.0 (0.7-4.0)
+つまんだ 489 1127 109 191 KOMADO_PINCH 0.7 (0.7-4.0)
+http://localhost:8788/chat-koe/ → true
+押した 1秒 所 543 1198 KOMADO_MENU rect 706-1633 mascot y=223 h=478 KOMADO_MENU rect 706-1633 mascot y=223 h=478 KOMADO_MENU rect 706-1633 mascot y=223 h=478 
+落ちた数 0
+== 3前 versionName=3.6
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+about:blank → 1
+初め 7 1164 273 478
+引いた 404 842 273 478
+http://localhost:8788/chat-koe/ → true
+広げた 228 228 625 1092 KOMADO_PINCH 4.0 (0.7-4.0)
+つまんだ 486 1129 109 191 KOMADO_PINCH 0.7 (0.7-4.0)
+http://localhost:8788/chat-koe/ → true
+押した 1秒 所 540 1200 KOMADO_MENU rect 706-1633 mascot y=223 h=478 KOMADO_MENU rect 706-1633 mascot y=223 h=478 KOMADO_MENU rect 706-1633 mascot y=223 h=478 
+落ちた数 0
+== 4今 versionName=3.7
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+http://localhost:8788/chat-koe/ → true
+about:blank → 1
+初め 7 1164 273 478
+引いた 383 859 273 478
+http://localhost:8788/chat-koe/ → true
+広げた 207 245 625 1092 KOMADO_PINCH 4.0 (0.7-4.0)
+つまんだ 465 1146 109 191 KOMADO_PINCH 0.7 (0.7-4.0)
+http://localhost:8788/chat-koe/ → true
+押した 1秒 所 519 1217 KOMADO_MENU rect 706-1633 mascot y=223 h=478 KOMADO_MENU rect 706-1633 mascot y=223 h=478 KOMADO_MENU rect 706-1633 mascot y=223 h=478 
+落ちた数 0
