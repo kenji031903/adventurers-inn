@@ -74,8 +74,8 @@ const 口 = http.createServer((q, r) => { const a = []; q.on('data', c => a.push
   })();
   if (!組 || 組 === 'デザイン帳') await (async () => {
     帳 = 始めの帳(); 様 = 'よい'; const c = await 部屋(); let p = await 開く頁(c); await 開(p, 'デザイン帳'); await p.waitForTimeout(1500);
-    const 札 = () => p.evaluate(() => document.querySelector('.品-古い器[data-古い塊="デザイン帳"]').shadowRoot.querySelectorAll('.dz-品').length);
-    const しまう = async (品々, 待) => { const w = p.waitForEvent('filechooser', { timeout: 6000 }); w.catch(() => { }); await p.locator('[data-dz="選ぶ"]').first().click({ timeout: 5000 }); await (await w).setFiles(品々); await p.locator('[data-dz="しまう"]').waitFor({ timeout: 8000 }); if (待) await p.waitForTimeout(待); await p.locator('[data-dz="しまう"]').click({ timeout: 5000 }); };
+    const 札 = () => p.evaluate(() => document.querySelectorAll('.ek .dz-棚 button.dz-品').length);
+    const しまう = async (品々, 待) => { const w = p.waitForEvent('filechooser', { timeout: 6000 }); w.catch(() => { }); await p.locator('.ek .ボ列-ボ:visible', { hasText: '写真' }).first().click({ timeout: 5000 }); await (await w).setFiles(品々); await p.locator('.ek .ボ列-ボ[data-主="1"]:visible', { hasText: 'しまう' }).waitFor({ timeout: 8000 }); if (待) await p.waitForTimeout(待); await p.locator('.ek .ボ列-ボ[data-主="1"]:visible', { hasText: 'しまう' }).click({ timeout: 5000 }); };
     見る('デザイン帳: 前の4枚が出る', await 札() === 4, await 札());
     await しまう([await 品(p, 1), await 品(p, 2)], 2200); 見る('デザイン帳: 選んで2秒おいてから しまう でも、2枚とも入る', await 出た(p, '2枚しまったよ') && 帳.length === 6 && 帳.slice(0, 2).every(x => x.b64.length > 1000 && x.小.length > 200), 帳.length);
     await p.waitForTimeout(800); 見る('デザイン帳: 前の4枚と合わせて6枚が並ぶ', await 札() === 6, await 札());
