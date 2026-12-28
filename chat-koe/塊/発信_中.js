@@ -74,7 +74,7 @@ window.発信の中 = function (道具, 親, 外) {
   function 奥か(n) { return n === '書く' || n === '伸び'; }
   function 奥の面() {
     var 名 = 今, 箱 = 要('div', '', 場); if (奥の[名]) return 奥の[名].描く(箱); 部.様子(箱, '出しているよ…');
-    後読み係.読む(名 === '書く' ? '塊/発信_書く.js' : '塊/発信_伸び.js', '発信の' + 名).then(function (作る) { 奥の[名] = 奥の[名] || 作る({ 道具: 道具, 要: 要, 部: 部, 頼む: 頼む, わけ字: わけ字, 重さ: 重さ, 日: 日, 読む: 読む, 移る: function (n) { 札.選ぶ(n); try { 台.scrollIntoView({ block: 'start' }); } catch (e) { } } }); if (今 === 名 && 箱.isConnected) 奥の[名].描く(箱); }, function () { if (今 !== 名) return; 箱.textContent = ''; 部.空(箱, '読みこめなかったよ'); 部.ボタン(箱, { 絵: '🔄', 字: 'もう一度', 押す: function () { 描き直す(true); } }); });
+    (名 === '書く' ? 後読み係.読む('塊/発信_書く.js', '発信の書く') : 後読み係.みな(['塊/数の形.js', '塊/線の絵.js', ['塊/発信_伸び.js', '発信の伸び']]).then(function (l) { return l[2]; })).then(function (作る) { 奥の[名] = 奥の[名] || 作る({ 道具: 道具, 要: 要, 部: 部, 頼む: 頼む, わけ字: わけ字, 重さ: 重さ, 日: 日, 読む: 読む, 移る: function (n) { 札.選ぶ(n); try { 台.scrollIntoView({ block: 'start' }); } catch (e) { } } }); if (今 === 名 && 箱.isConnected) 奥の[名].描く(箱); }, function () { if (今 !== 名) return; 箱.textContent = ''; 部.空(箱, '読みこめなかったよ'); 部.ボタン(箱, { 絵: '🔄', 字: 'もう一度', 押す: function () { 描き直す(true); } }); });
   }
   function たたみ(親, 字, 開く) { var d = 要('details', '', 親); 要('summary', '', d, 字); d.open = !!開く; return d; }
   function 使う(先) { return (物.決め.使う || ['X']).indexOf(先) >= 0; }
