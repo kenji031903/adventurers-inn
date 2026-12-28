@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「紙の道具」（版 ac29f03cc6）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「紙の道具」（版 f186e30154）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -197,7 +197,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
     頁々.forEach(function (p, i) { var 横 = p.w > p.h, W = ((横 ? o.高mm || 297 : o.幅mm || 210) * 72 / 25.4).toFixed(2), H = ((横 ? o.幅mm || 210 : o.高mm || 297) * 72 / 25.4).toFixed(2), k = 3 + i * 3, 絵文 = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /E Do Q'; 物(k, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + W + ' ' + H + ']/Resources<</XObject<</E ' + (k + 1) + ' 0 R>>>>/Contents ' + (k + 2) + ' 0 R>>'); 物(k + 1, '<</Type/XObject/Subtype/Image/Width ' + p.w + '/Height ' + p.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + p.中身.length + '>>', p.中身); 物(k + 2, '<</Length ' + 絵文.length + '>>', 符号.encode(絵文)); });
     var 始 = 量, 計 = 3 + n * 3; 足す('xref\n0 ' + 計 + '\n0000000000 65535 f \n' + Array.from({ length: 計 - 1 }, function (_, i) { return ('000000000' + 所[i + 1]).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer\n<</Size ' + 計 + '/Root 1 0 R>>\nstartxref\n' + 始 + '\n%%EOF\n'); return つなぐ(列);
   }
-  return { 解く: 解く, 束ねる: 束ねる, 木に: 木に, 子: 子, 子々: 子々, 奥: 奥, パワポを読む: パワポを読む, パワポにする: パワポにする, PDFにする: PDFにする, 形々: 形々 };
+  return { 道を: 道を, 解く: 解く, 束ねる: 束ねる, 木に: 木に, 子: 子, 子々: 子々, 奥: 奥, パワポを読む: パワポを読む, パワポにする: パワポにする, PDFにする: PDFにする, 形々: 形々 };
 });
 // ==== ここまで ====
 })(typeof window === 'object' ? window : this);
