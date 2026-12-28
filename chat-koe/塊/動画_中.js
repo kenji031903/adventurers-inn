@@ -20,7 +20,7 @@ window.動画の言葉 = (function () {
     ゆっくり: ['ゆっくり', 'ゆっくりにして', 'もっとゆっくり', 'もっとゆっくりにして', 'スロー', 'スローにして', 'スローモーションにして', 'スピードを下げて', '遅くして'],
     ここで切る: ['ここで切る', 'ここで切って', 'ここで分けて', 'ここで2つに分けて', '今の所で切って'],
     元に戻す: ['元に戻す', '元に戻して', '1つ戻して', '戻して', 'やっぱりやめて', '取り消して', '今のなし', 'さっきのを取り消して'],
-    やり直す: ['やり直す', '戻したのをやめて', '戻すのを取り消して', 'もう1回して'],
+    やり直す: ['やり直す', '進める', '進めて', '1つ進めて', '戻したのをやめて', '戻すのを取り消して', 'もう1回して'],
     見る: ['見る', '見せて', '再生', '再生して', '流して', '動かして'],
     止める: ['止める', '止めて', 'ストップ', '一時停止', '一時停止して']
   };
@@ -36,10 +36,11 @@ window.動画の中 = function (道具, 親) {
   if (!document.getElementById('dg-形')) {
     var st = document.createElement('style'); st.id = 'dg-形';
     st.textContent = '.dg{display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:8px;padding:8px 10px;box-sizing:border-box;width:100%;max-width:900px;margin:0 auto;overflow-y:auto}.dg [hidden]{display:none!important}.dg>*{flex:none}' +
-      '.dg-見{display:flex;justify-content:center;align-items:center;background:#000;border-radius:var(--角);overflow:hidden;height:36vh;min-height:150px;position:relative}.dg-見 canvas{display:block;max-width:100%;max-height:100%;object-fit:contain}@media(min-height:800px){.dg-見{position:sticky;top:0;z-index:3;flex:none}}' +
-      '.dg-札{position:absolute;left:8px;right:8px;bottom:8px;padding:6px 10px;border-radius:var(--角);background:var(--面);color:var(--文字);font-size:14px;text-align:center}' +
+      '.dg-見{display:flex;justify-content:center;align-items:center;background:#000;border-radius:var(--角);overflow:hidden;height:36vh;min-height:150px;position:relative}.dg-見 canvas{position:relative;z-index:1;display:block;max-width:100%;max-height:100%;object-fit:contain}@media(min-height:800px){.dg-見{position:sticky;top:0;z-index:3;flex:none}}' +
+      '.dg-見 video{position:absolute;pointer-events:none;visibility:hidden}.dg-見 video[data-見せる]{visibility:visible}' +
+      '.dg-札{z-index:2;position:absolute;left:8px;right:8px;bottom:8px;padding:6px 10px;border-radius:var(--角);background:var(--面);color:var(--文字);font-size:14px;text-align:center}' +
       '.dg-段{display:flex;align-items:center;gap:6px}.dg-段 .dg-時{flex:1;font-size:14px;color:var(--薄い文字);font-variant-numeric:tabular-nums;text-align:center}.dg button{min-height:44px;font:inherit;font-size:15px}' +
-      '.dg-ボ{min-width:48px;padding:0 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);white-space:nowrap}.dg-ボ:disabled{opacity:.45}.dg-ボ.dg-主{background:var(--差し色);color:var(--差し色の上の字)}' +
+      '.dg-ボ{min-width:48px;padding:0 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);white-space:nowrap}.dg-ボ:disabled{opacity:.45}.dg .dg-ボ.dg-積{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 4px;font-size:12px;line-height:1.15}.dg-積 span{font-size:17px;line-height:1}.dg-ボ.dg-主{background:var(--差し色);color:var(--差し色の上の字)}' +
       '.dg input[type=range]{width:100%;height:32px;margin:0;touch-action:none;accent-color:var(--差し色)}' +
       '.dg-列{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;user-select:none;-webkit-user-select:none}.dg-枚{position:relative;flex:0 0 92px;height:78px;padding:0;border:2px solid var(--枠);border-radius:var(--角);overflow:hidden;background:var(--面);color:var(--文字);-webkit-touch-callout:none}' +
       '.dg-枚 img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}.dg-枚[data-選]{border-color:var(--差し色);box-shadow:0 0 0 2px var(--差し色)}.dg-枚[data-持]{z-index:3;opacity:.9;box-shadow:0 4px 12px rgba(0,0,0,.4)}' +
@@ -92,15 +93,16 @@ window.動画の中 = function (道具, 親) {
   var 台 = 要('div', 'dg', 親);
   var 見所 = 要('div', 'dg-見', 台), 布 = 要('canvas', '', 見所), 見札 = 要('div', 'dg-札', 見所); 見札.hidden = true; 布.setAttribute('role', 'img'); 布.setAttribute('aria-label', '出来上がりの絵');
   var 針道 = 要('input', '', 台); 針道.type = 'range'; 針道.min = 0; 針道.step = 0.01; 針道.setAttribute('aria-label', '見ている所'); 針道.setAttribute('data-払いなし', '');
-  var 段 = 要('div', 'dg-段', 台), 流ボ = 要('button', 'dg-ボ', 段, '▶'), 時 = 要('div', 'dg-時', 段), 戻ボ = 要('button', 'dg-ボ', 段, '↩ 元に戻す'), 書ボ = 要('button', 'dg-ボ dg-主', 段, '書き出す');
+  var 段 = 要('div', 'dg-段', 台), 流ボ = 要('button', 'dg-ボ', 段, '▶'), 時 = 要('div', 'dg-時', 段), 戻ボ = 積ボ('↩', '元に戻す'), 進ボ = 積ボ('↪', '進める'), 書ボ = 要('button', 'dg-ボ dg-主', 段, '書き出す');
+  function 積ボ(絵, 字) { var b = 要('button', 'dg-ボ dg-積', 段); 要('span', '', b, 絵).setAttribute('aria-hidden', 'true'); b.appendChild(document.createTextNode(字)); return b; }
   var だめ字 = 要('p', 'dg-だめ', 台); だめ字.setAttribute('role', 'status'); だめ字.hidden = true;
   var 空所 = 要('div', 'dg-空', 台), 列 = 要('div', 'dg-列', 台); 列.setAttribute('data-眺める', ''); 列.setAttribute('data-払いなし', ''); 列.setAttribute('role', 'group'); 列.setAttribute('aria-label', '動画の並び');
   var 待所 = 要('div', 'dg-面', 台), 道 = 列の.作る([{ 字: '字を入れる', 押す: function () { } }], { 名: '選んだ物にする事' }), 長所 = 要('div', 'dg-面', 台); 待所.hidden = 長所.hidden = true; 台.insertBefore(道.箱, 長所);
   var 帯々 = 要('div', 'dg-帯々', 台), 書所 = 要('div', 'dg-書', 台); 帯々.setAttribute('data-払いなし', ''); 書所.hidden = true;
   要('p', '', 空所, '動画をえらぶと始まるよ。動画は この端末の外に出ないから安心してね'); var 始ボ = 要('button', 'dg-ボ dg-主', 空所, '🎬 動画をえらぶ'); 始ボ.onclick = function () { えらぶ('動画'); };
-  流ボ.onclick = function () { if (流) 止める(); else 見始める(); }; 流ボ.setAttribute('aria-label', '見る'); 戻ボ.onclick = function () { 戻す1つ(); }; 書ボ.onclick = function () { 書き出す(); };
+  流ボ.onclick = function () { if (流) 止める(); else 見始める(); }; 流ボ.setAttribute('aria-label', '見る'); 戻ボ.onclick = function () { 戻す1つ(); }; 進ボ.onclick = function () { 進む1つ(); }; 書ボ.onclick = function () { 書き出す(); };
   針道.oninput = function () { 止める(); 秒 = +針道.value; 時を塗る(); 描く(); };
-  布.onclick = function () { if (選 || 長さ中) { 選 = ''; 長さ中 = false; 塗る(); } };
+  見所.onclick = function () { if (選 || 長さ中) { 選 = ''; 長さ中 = false; 塗る(); } };
   function 言う(字) { だめ字.textContent = 字 || ''; だめ字.hidden = !字; }
 
   // ================ 見る（止まっている時は 芯の1枚。流す時は 動画の台2つを 交代で） ================
@@ -116,7 +118,7 @@ window.動画の中 = function (道具, 親) {
   function 台へ(v, h, 頭) {
     var u = 住(h.素); if (v.__名 !== h.素) { v.__名 = h.素; v.src = u; } v.playbackRate = v.defaultPlaybackRate = h.速さ || 1; v.preservesPitch = false; v.volume = Math.min(1, h.音); v.__許 = 流.許; v.muted = 流.静か || !(h.音 > 0); if (Math.abs(v.currentTime - 頭) > 0.02 || !v.readyState) v.currentTime = 頭;
   }
-  function 新しい台() { var v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; return v; }
+  function 新しい台() { var v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.setAttribute('aria-hidden', 'true'); 見所.insertBefore(v, 布); return v; }
   function 次を用意() { var n = 流 && 流.並[流.番 + 1], 今 = 流 && 流.並[流.番]; if (!n || 続きか(今, n)) return; 台へ(台車[1 - 流.台], n.本, n.本.始); }
   function 続きか(a, b) { return a.本.素 === b.本.素 && Math.abs(b.本.始 - a.本.終) < 0.03; }
   function 始動(v) { var 私 = 流, r = v.play(); if (r && r.catch) r.catch(function () { if (流 === 私 && 台車[流.台] === v && v.paused) { 止める(); 言う('流せなかったよ。もう一度 ▶ を押してみてね'); } }); }
@@ -127,13 +129,13 @@ window.動画の中 = function (道具, 親) {
   function 流す(許, 静か) {
     止める(); var T = 全(); if (!(T > 0)) return; if (秒 >= T - 0.05) 秒 = 0; while (台車.length < 2) 台車.push(新しい台());
     var 並 = 芯.並び(紙), p = 今の枠(); 流 = { 許: 許, 静か: 静か, 並: 並, 番: p.番, 台: 0, 字: 紙.字.map(function (j) { var t = 芯.字の時(紙, j); return { j: j, 始: t.始, 終: t.終 }; }), 音: 静か ? [] : 紙.音楽.filter(function (o) { return 有(o.素) && o.大 > 0; }).map(function (o) { return { o: o, t: 音の時(o) }; }) };
-    布.width = 紙.幅; 布.height = 紙.高; 布.hidden = false; 見札を(''); 台へ(台車[0], p.本, p.本.始 + (秒 - p.始) * p.本.速さ); 始動(台車[0]); 次を用意(); 流ボを塗る(); requestAnimationFrame(回す);
+    if (見番) { 見番.閉じる(); 見番 = null; } /* 1枚ずつ見る係が 絵をほどく器をつかんだままだと、流す動画と取り合って止まる */ 布.hidden = false; 見札を(''); 台へ(台車[0], p.本, p.本.始 + (秒 - p.始) * p.本.速さ); 始動(台車[0]); 次を用意(); 流ボを塗る(); requestAnimationFrame(回す);
   }
   function 回す() {
     if (!流) return; var p = 流.並[流.番], h = p.本, v = 台車[流.台];
     if (v.error) { 止める(); return 言う('この動画は ここでは流せないみたい。つまみでは見られるよ'); }
     if (v.readyState >= 2 && !v.seeking) {
-      秒 = はさむ(p.始 + (v.currentTime - h.始) / h.速さ, p.始, p.終); 一枚(v, h); 音を合わせる(true); 時を塗る();
+      秒 = はさむ(p.始 + (v.currentTime - h.始) / h.速さ, p.始, p.終); 見せる(v, h); 音を合わせる(true); var 今 = performance.now(); if (!(今 - 流.塗 < 90)) { 流.塗 = 今; 時を塗る(); }
       if (v.currentTime >= h.終 - 0.02 || v.ended) {
         var n = 流.並[流.番 + 1]; if (!n) { 秒 = 全(); var 録 = 録中; 止める(); 時を塗る(); if (録) 録り終える(); return; }
         流.番++; if (続きか(p, n) && !v.ended) { v.playbackRate = n.本.速さ; v.volume = Math.min(1, n.本.音); v.muted = 流.静か || !(n.本.音 > 0); } else { v.pause(); if (続きか(p, n)) 台へ(台車[1 - 流.台], n.本, n.本.始); 流.台 = 1 - 流.台; 始動(台車[流.台]); }
@@ -141,6 +143,16 @@ window.動画の中 = function (道具, 親) {
       }
     } else 音を合わせる(false);
     requestAnimationFrame(回す);
+  }
+  // 流している間は 動画そのものを見せ、布は 字だけを重ねる（毎回 布へ写すと、大きい動画の時に端末が追いつかず 何度も止まる）。字は 出入りの時だけ描く
+  function 見せる(v, h) {
+    var 字々 = 流.字.filter(function (q) { return 秒 >= q.始 - 1e-6 && 秒 < q.終 - 1e-6 && String(q.j.文 || '').trim(); }), 印 = 字々.map(function (q) { return q.j.id; }).join();
+    var 形 = [布.offsetLeft, 布.offsetTop, 布.offsetWidth, 布.offsetHeight, h.合わせ].join(); if (v.__形 !== 形) { v.__形 = 形; v.style.cssText = 'left:' + 布.offsetLeft + 'px;top:' + 布.offsetTop + 'px;width:' + 布.offsetWidth + 'px;height:' + 布.offsetHeight + 'px;object-fit:' + (h.合わせ === 'うめる' ? 'cover' : 'contain'); }
+    if (流.見 !== v) { 流.見 = v; 台車.forEach(function (k) { k.toggleAttribute('data-見せる', k === v); }); }
+    if (流.字印 !== 印) { 流.字印 = 印; var x = 布.getContext('2d'); if (布.width !== 紙.幅) 布.width = 紙.幅; if (布.height !== 紙.高) 布.height = 紙.高; x.clearRect(0, 0, 紙.幅, 紙.高); 字々.forEach(function (q) { 芯.字を描く(x, 紙.幅, 紙.高, q.j); }); 布.style.visibility = 字々.length ? '' : 'hidden'; }
+  }
+  function 見せ終える() { // 止めた所の絵を 布に1枚だけ写してから、動画を引っこめる
+    var v = 流.見; if (!v) return; var p = 流.並[流.番], 後 = 秒; 秒 = Math.min(秒, 全() - 0.01); if (v.readyState >= 2 && v.videoWidth) 一枚(v, p.本); 秒 = 後; 布.style.visibility = ''; 台車.forEach(function (k) { k.removeAttribute('data-見せる'); });
   }
   function 一枚(v, h) { // 芯の 動画を描く と同じ置き方
     var x = 布.getContext('2d'), W = 紙.幅, H = 紙.高, w = v.videoWidth, k = v.videoHeight; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
@@ -157,7 +169,7 @@ window.動画の中 = function (道具, 親) {
       if (a.paused) { if (!a.readyState) { try { a.currentTime = 所; } catch (e) { } } var r = a.play(); if (r && r.catch) r.catch(function () { }); }
     });
   }
-  function 止める() { if (!流) return; 流 = null; 台車.forEach(function (v) { v.pause(); }); Object.keys(音々).forEach(function (k) { 音々[k].pause(); }); 流ボを塗る(); }
+  function 止める() { if (!流) return; 台車.forEach(function (v) { v.pause(); }); 見せ終える(); 流 = null; 時を塗る(); Object.keys(音々).forEach(function (k) { 音々[k].pause(); }); 流ボを塗る(); }
   // 隠れている間は、動画と音を手放す（端末が同時に動かせる動画の数は限られていて、つかんだままだと ほかの動く絵が重い道に落ちる）。編集の中身・秒・元のファイルは そのまま。見えたら 使う時に 台へ が開き直す
   function 手放す() {
     var 見用 = 書中 && 書中.見用; if (書中 && !見用) return; // 書き出しの最中は さわらない（終わった時に まだ隠れていれば 手放す）
@@ -201,8 +213,12 @@ window.動画の中 = function (道具, 親) {
   }
   function 無いのを外す() { var k = 紙; 合わず = []; 無い本().concat(無い音().filter(function (o) { return !o.声; })).forEach(function (x) { k = 芯.消す(k, x.id); }); 置く(k.本.length ? k : 芯.新しい紙(), ''); 言う('外したよ。↩ で戻せるよ'); }
   function 新しい名() { var n = 1; while (素々['素' + n] || 素材['素' + n]) n++; return '素' + n; }
+  // 選んだ動画は 先に手元へ写す（スマホの選ぶ入口から来た物は 読むたびに入口を通って遅く、流している途中で止まる）。大きすぎる物・写せない物は そのまま使う
+  async function 手元へ(fs) {
+    var 残 = 400e6, 出 = []; for (var i = 0; i < fs.length; i++) { var f = fs[i]; if (f.size <= 200e6 && f.size <= 残) { try { var b = await new Response(f.stream()).blob(); if (b.size === f.size) { 残 -= f.size; f = new File([b], f.name, { type: f.type, lastModified: f.lastModified }); } } catch (e) { } } 出.push(f); } return 出;
+  }
   async function 受けとる(fs, 何) {
-    止める(); 言う(''); 合わず = []; var だめ々 = [], 新 = 紙, 済み = {}, 足した = '', 直した = 0, 初め = !紙.本.length;
+    止める(); 言う(''); 合わず = []; 読み = '読んでいるよ…'; 見所.hidden = false; 見札を(読み); fs = await 手元へ(Array.from(fs)); var だめ々 = [], 新 = 紙, 済み = {}, 足した = '', 直した = 0, 初め = !紙.本.length;
     fs.forEach(function (f, j) { var k = 同じ物(f); if (k) { 素材[k] = f; 済み[j] = true; 直した++; } }); // 先に ぴったり同じ物を全部つなぐ（似た長さの別の動画に 席を取られない）
     for (var i = 0; i < fs.length; i++) {
       if (済み[i]) continue; 読み = '読んでいるよ…（' + (i + 1) + ' / ' + fs.length + '）'; 見札を(読み); var f = fs[i];
@@ -272,7 +288,7 @@ window.動画の中 = function (道具, 親) {
       { 絵: '🔊', 字: '動画の音', 奥: true, 押す: function () { 選ばせる('この動画の音', [['出さない', 0], ['小さく', 0.3], ['半分', 0.6], ['そのまま', 1]].map(function (x) { return { 名: x[0], 鍵: x[1], 今: h.物.音 === x[1] }; }), function (n) { 替(h.物.id, { 音: n }); }); } },
       { 絵: '🔲', 字: h && h.物.合わせ === 'うめる' ? '全部見せる' : 'すき間をうめる', 奥: true, 押す: function () { 替(h.物.id, { 合わせ: h.物.合わせ === 'うめる' ? '全部' : 'うめる' }); } },
       { 絵: '📐', 字: '画面の形', 奥: true, 押す: function () { 選ばせる('出来上がりの形', [['縦', 720, 1280], ['横', 1280, 720], ['四角', 720, 720]].map(function (x) { return { 名: x[0], 鍵: x, 今: 紙.幅 === x[1] && 紙.高 === x[2] }; }), function (x) { 置く(Object.assign({}, 紙, { 幅: x[1], 高: x[2] })); }); } },
-      { 絵: '↪️', 字: 'やり直す', 奥: true, 使えない: !先々.length, 押す: function () { 進む1つ(); } }, { 絵: '📄', 字: '新しく始める', 奥: true, 押す: function () { 置く(芯.新しい紙(), ''); 言う('まっさらにしたよ。↩ で戻せるよ'); } },
+      { 絵: '📄', 字: '新しく始める', 奥: true, 押す: function () { 置く(芯.新しい紙(), ''); 言う('まっさらにしたよ。↩ で戻せるよ'); } },
       { 絵: '🗑', 字: 'この動画を消す', 危: true, 使えない: 無, 押す: 選びを消す }]; }
     道.塗る(並);
   }
@@ -401,8 +417,8 @@ window.動画の中 = function (道具, 親) {
 
   // ================ ぜんぶ塗る ================
   function 塗る() {
-    var 有る = 紙.本.length > 0, 書 = !!書中; 台.setAttribute('data-書', 書 ? '1' : ''); 空所.hidden = 有る || 書; [見所, 針道, 列, 道.箱, 帯々].forEach(function (e) { e.hidden = !有る || 書; }); 段.hidden = 書 || (!有る && !過去.length); 書所.hidden = !書; if (書) { 長所.hidden = 待所.hidden = true; return; }
-    if (読み) 見所.hidden = false; 流ボ.hidden = 書ボ.hidden = 時.hidden = !有る; 戻ボ.disabled = !過去.length || !!録中; 書ボ.disabled = !!録中; 列を塗る(); 道を塗る(); 長さを塗る(); 帯を塗る(); 待ちを塗る(); if (録中) 道.箱.hidden = 長所.hidden = true; 時を塗る(); 流ボを塗る();
+    var 有る = 紙.本.length > 0, 書 = !!書中; 台.setAttribute('data-書', 書 ? '1' : ''); 空所.hidden = 有る || 書; [見所, 針道, 列, 道.箱, 帯々].forEach(function (e) { e.hidden = !有る || 書; }); 段.hidden = 書 || (!有る && !過去.length && !先々.length); 書所.hidden = !書; if (書) { 長所.hidden = 待所.hidden = true; return; }
+    if (読み) 見所.hidden = false; 流ボ.hidden = 書ボ.hidden = 時.hidden = !有る; 戻ボ.disabled = !過去.length || !!録中; 進ボ.disabled = !先々.length || !!録中; 書ボ.disabled = !!録中; 列を塗る(); 道を塗る(); 長さを塗る(); 帯を塗る(); 待ちを塗る(); if (録中) 道.箱.hidden = 長所.hidden = true; 時を塗る(); 流ボを塗る();
   }
 
   // ================ 1本の入力欄（名のり） ================
