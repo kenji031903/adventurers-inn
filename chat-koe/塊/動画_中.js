@@ -1,4 +1,4 @@
-// 「動画」の画面の中身（版1）2026-12-28。塊/動画.js が、部屋を初めて開いた時に読む
+// 「動画」の画面の中身（版2: 隠れている間は 動画と音を手放す）2026-12-28。塊/動画.js が、部屋を初めて開いた時に読む
 //  ・上から: 見る所 → 動画のカードの列（つかんで入れかえ）→ 道具のボタン（ボタンの列。選んだ物で変わる）→ 字・音楽・声の帯
 //  ・切る・つなぐ・書き出すのは 塊/動画の芯.js。ここは画面と、1本の入力欄（道具.画面.名のる）で できる事だけ
 //  ・編集の途中（紙）は この端末にしまう。動画・音楽・録った声は しまえないので、開き直したら 選び直してもらう。どれも端末の外へ出さない
@@ -158,9 +158,19 @@ window.動画の中 = function (道具, 親) {
     });
   }
   function 止める() { if (!流) return; 流 = null; 台車.forEach(function (v) { v.pause(); }); Object.keys(音々).forEach(function (k) { 音々[k].pause(); }); 流ボを塗る(); }
+  // 隠れている間は、動画と音を手放す（端末が同時に動かせる動画の数は限られていて、つかんだままだと ほかの動く絵が重い道に落ちる）。編集の中身・秒・元のファイルは そのまま。見えたら 使う時に 台へ が開き直す
+  function 手放す() {
+    var 見用 = 書中 && 書中.見用; if (書中 && !見用) return; // 書き出しの最中は さわらない（終わった時に まだ隠れていれば 手放す）
+    if (見番) { 見番.閉じる(); 見番 = null; }
+    台車.concat(Object.keys(音々).map(function (k) { return 音々[k]; })).forEach(function (v) { if (!v.__名) return; v.__名 = ''; v.pause(); v.removeAttribute('src'); v.load(); });
+    Object.keys(住所).forEach(function (k) { URL.revokeObjectURL(住所[k]); }); 住所 = {};
+    if (見用 && 見用.v.getAttribute('src')) { 見用.秒 = 見用.v.currentTime; 見用.v.pause(); 見用.v.removeAttribute('src'); 見用.v.load(); }
+  }
+  function 見えない() { return !見えて || document.hidden; }
+  function つかみ直す() { var 見用 = 書中 && 書中.見用; if (見用 && !見用.v.getAttribute('src')) { 見用.v.src = 見用.u; 見用.v.currentTime = 見用.秒 || 0; } 描く(); }
   function 流ボを塗る() { 流ボ.textContent = 流 ? '⏸' : '▶'; 流ボ.setAttribute('aria-label', 流 ? '止める' : '見る'); }
   function 時を塗る() { var T = 全(); 針道.max = Math.max(0.01, T); 針道.value = 秒; 時.textContent = 分秒(秒) + ' / ' + 分秒(T); var 針 = 帯々.querySelector('.dg-針'); if (針) 針.style.left = (T ? 秒 / T * 100 : 0) + '%'; }
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { 止める(); if (録中) 録り終える(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { 止める(); if (録中) 録り終える(); 手放す(); } else if (見えて) つかみ直す(); });
 
   // ================ ファイルを選ぶ ================
   function えらぶ(何) {
@@ -355,11 +365,11 @@ window.動画の中 = function (道具, 親) {
     var 合 = new AbortController(), 私 = 書中 = { 合: 合 }; 選 = ''; 長さ中 = false; 待字 = null; 塗る(); 書所.textContent = ''; var 言 = 要('div', '', 書所, '書き出し中だよ。終わるまで画面を閉じないでね'), 棒 = 要('progress', '', 書所), 割 = 要('div', '', 書所, '0%'); 言.setAttribute('role', 'status'); 棒.max = 1; 棒.value = 0; 棒.setAttribute('aria-label', '書き出しの進み');
     var 止 = 要('button', 'dg-ボ', 書所, 'やめる'); 止.onclick = function () { 止.disabled = true; 止.textContent = 'やめているよ…'; 合.abort(); };
     芯.書き出す(紙, 素材, { 合図: 合.signal, 知らせる: function (r) { 棒.value = r; 割.textContent = Math.round(r * 100) + '%'; } }).then(function (出) {
-      if (書中 !== 私) { 出.片づける(); return; } 書所.textContent = ''; 要('div', '', 書所, '動画ができたよ、見てみよう！（' + 分秒(出.長さ) + '・' + (出.大きさ / 1e6).toFixed(1) + 'MB）').setAttribute('role', 'status'); var v = 要('video', '', 書所), u = URL.createObjectURL(出.動画); v.controls = true; v.playsInline = true; v.src = u;
+      if (書中 !== 私) { 出.片づける(); return; } 書所.textContent = ''; 要('div', '', 書所, '動画ができたよ、見てみよう！（' + 分秒(出.長さ) + '・' + (出.大きさ / 1e6).toFixed(1) + 'MB）').setAttribute('role', 'status'); var v = 要('video', '', 書所), u = URL.createObjectURL(出.動画); v.controls = true; v.playsInline = true; v.src = u; 私.見用 = { v: v, u: u, 秒: 0 }; if (見えない()) 手放す();
       var 保 = 要('button', 'dg-ボ dg-主', 書所, '📥 端末に保存'), 結 = 要('div', '', 書所); 結.setAttribute('role', 'status'); 保.onclick = function () { 保.disabled = true; 結.textContent = '保存しているよ…'; Promise.resolve(道具.小窓.端末に保存({ 名: 出.名, 中: 出.動画 })).then(function (r) { 保.disabled = false; 結.textContent = r && r.字 || '保存したよ'; }, function (e) { 保.disabled = false; 結.textContent = e && e.message || '保存できなかったよ。もう一度押してみてね'; }); };
       要('button', 'dg-ボ', 書所, '‹ 編集へ戻る').onclick = function () { v.pause(); v.removeAttribute('src'); v.load(); 終わる(); setTimeout(function () { URL.revokeObjectURL(u); 出.片づける(); }, 60000); }; // 保存の途中かもしれないので 少し待ってから 置き場を空ける
     }, function (e) { if (書中 !== 私) return; 終わる(); 言う(e && e.やめた ? '書き出しをやめたよ。またいつでもやり直せるよ' : e && e.わけ || '書き出せなかったよ。もう一度ためしてね'); });
-    function 終わる() { 書中 = null; 塗る(); 描く(); }
+    function 終わる() { 書中 = null; 塗る(); if (見えない()) 手放す(); else 描く(); }
   }
 
   // ================ ぜんぶ塗る ================
@@ -405,7 +415,7 @@ window.動画の中 = function (道具, 親) {
 
   塗る();
   return {
-    見えた: function () { 見えて = true; 塗る(); 描く(); }, 隠れた: function () { if (録中) 録り終える(); 見えて = false; 止める(); 待字 = null; if (見番) { 見番.閉じる(); 見番 = null; } },
+    見えた: function () { 見えて = true; 塗る(); つかみ直す(); }, 隠れた: function () { if (録中) 録り終える(); 見えて = false; 止める(); 待字 = null; 手放す(); },
     名のり: { 見ている: function () { return { 画面: '動画', 選び: 選びの字() }; }, できる事: function () { return 事々; }, 先に: 先に, 外へ: 外へ }
   };
 };
