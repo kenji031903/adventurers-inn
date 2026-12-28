@@ -48,10 +48,10 @@ def 物差し(xs): C = [色(x) for x in xs]; M = np.concatenate(C); return M.mea
 def 遠さ(x, 物): return float(np.sqrt((((色(x).mean(0) - 物[0]) / 物[1]) ** 2).mean()))
 def 似(a, b): return float(np.corrcoef(a, b)[0, 1])
 def 組の似かた(ys): ys = [y for y in ys if y is not None]; return float(np.mean([似(a, b) for a, b in itertools.combinations(ys, 2)])) if len(ys) > 1 else 0.0
-def 選ぶ(候, 目当て=.2, 癖=None):  # 候 = [セリフごとの [{形,遠さ,…}]] → 選んだ番号。似かたが 目当て まで下がれば十分（下げすぎると 変ななまりを選ぶ）、同じなら 声の色が近い方
+def 選ぶ(候, 目当て=.2, 癖=None, 色の重さ=.5):  # 候 = [セリフごとの [{形,遠さ,…}]] → 選んだ番号。似かたが 目当て まで下がれば十分（下げすぎると 変ななまりを選ぶ）、同じなら 声の色が近い方
     def 点(い):
         ys = [候[i][k]['形'] for i, k in enumerate(い)]; s = 組の似かた(ys); h = np.mean([似(y, 癖) for y in ys if y is not None]) if 癖 is not None else 0
-        return max(0, s - 目当て) * 3 + max(0, h - .35) + .5 * np.mean([候[i][k]['遠さ'] for i, k in enumerate(い)])
+        return max(0, s - 目当て) * 3 + max(0, h - .35) + 色の重さ * np.mean([候[i][k]['遠さ'] for i, k in enumerate(い)]) + np.mean([候[i][k].get('罰', 0) for i, k in enumerate(い)])
     良 = None; rng = np.random.default_rng(1)
     for 回 in range(24):
         い = [int(rng.integers(len(c))) for c in 候]; p = 点(い)
@@ -64,3 +64,46 @@ def 選ぶ(候, 目当て=.2, 癖=None):  # 候 = [セリフごとの [{形,遠�
             if not 動: break
         if 良 is None or p < 良[0]: 良 = (p, い)
     return 良[1]
+# ---- 版2（12-28）: 仕上げ。音は 48000 で受けとり、間（溜め）を そろえ、音色を 愛莉のふだんの声の明るさへ寄せる。声そのもの（高さ・節）は変えない
+HI = 48000
+def 読む48(f, ff='ffmpeg'): return np.frombuffer(subprocess.run([ff, '-loglevel', 'error', '-i', str(f), '-ac', '1', '-ar', str(HI), '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).astype(np.float64)
+def 書く48(f, x):
+    import wave
+    w = wave.open(str(f), 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(HI); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes()); w.close()
+def 下げる(x): X = np.fft.rfft(x); n = len(x) // 3; return np.fft.irfft(X[:n // 2 + 1], n) / 3  # 48000 → 16000
+def 音量(x, 歩=480): n = len(x) // 歩; r = np.sqrt((x[:n * 歩].reshape(n, 歩) ** 2).mean(1)); return 20 * np.log10(r / (r.max() + 1e-12) + 1e-6)
+def 端(x, 前=.03, 後=.12):  # 前後の無音を切る（息と余韻は少し残す）
+    on = np.where(音量(x) > -36)[0]; a, b = max(0, int(on[0] * 480 - 前 * HI)), min(len(x), int((on[-1] + 1) * 480 + 後 * HI)); y = x[a:b].copy(); n = int(.01 * HI); m = int(後 * HI * .8); y[:n] *= np.linspace(0, 1, n); y[-m:] *= np.linspace(1, 0, m) ** .7; return y
+def 途切れ(x):  # 中の静かな所 [(始まり, 終わり) 枠]、それぞれの前までに話した割合
+    d = 音量(x); on = np.where(d > -30)[0]; g, s = [], None
+    for k in range(on[0], on[-1] + 1):
+        if d[k] <= -30: s = k if s is None else s
+        elif s is not None:
+            if k - s >= 6: g.append((s, k))
+            s = None
+    長 = [b - a for a, b in g if b - a >= 15]; 話 = on[-1] - on[0] - sum(長); return g, [(a - on[0] - sum(q - p for p, q in g if q - p >= 15 and q <= a)) / max(1, 話) for a, b in g]
+def 静けさ(n, x): return np.random.default_rng(3).normal(0, max(1e-5, min(4e-4, float(np.sqrt(np.sort(x[:len(x) // 480 * 480].reshape(-1, 480).std(1))[:5].mean() ** 2)))), n)
+def 間を(x, 予定):  # 予定 = [[話のどこか 0〜1, 秒]…] 近い静かな所を その秒に のばす・縮める → (音, 見つからなかった数, できた間)
+    g, p = 途切れ(x); 組 = []; 前 = -1; 無 = 0
+    for 所, 秒 in 予定:
+        c = [(abs(p[k] - 所) - .4 * min(.5, (g[k][1] - g[k][0]) * .01), k) for k in range(len(g)) if k > 前 and abs(p[k] - 所) <= .17 and (g[k][1] - g[k][0] >= 15 or 秒 <= .15)]  # 短い静けさは「っ」や「き」の つまりで、言葉の中。のばさない
+        if not c:
+            無 += 秒 > .15; continue
+        k = min(c)[1]; 前 = k; 組.append((g[k], 秒))
+    y = x; d = 音量(x); f = int(.008 * HI)
+    for (a, b), 秒 in reversed(組):
+        差 = int(秒 * HI) - (b - a) * 480
+        if 差 > 0:
+            m = (a + int(np.argmin(d[a:b]))) * 480 + 240; l, r = y[:m].copy(), y[m:].copy(); l[-f:] *= np.linspace(1, 0, f); r[:f] *= np.linspace(0, 1, f); y = np.concatenate([l, 静けさ(差, x), r])
+        elif 差 < -480:
+            m = (a + b) * 240; h = -差 // 2; l, r = y[:m - h].copy(), y[m + h:].copy(); q = min(f, len(l), len(r)); l[-q:] = l[-q:] * np.linspace(1, 0, q) + r[:q] * np.linspace(0, 1, q); y = np.concatenate([l, r[q:]])
+    return y, 無, [秒 for _, 秒 in 組]
+def 明るさ(xs):  # 話している所の平均の音色（dB、16000 の512点）
+    P, n = 0, 0
+    for x in xs:
+        F = 枠(x, 512, 160); e = (F ** 2).mean(1); ok = e > e.max() * 1e-2; F = F[ok]; P = P + (np.abs(np.fft.rfft(F * np.hanning(512), 512)) ** 2).sum(0) / e[ok].mean(); n += len(F)
+    return 10 * np.log10(P / n + 1e-9)
+def 寄せ方(もと, 目当て, 強=.75, 限=6):  # 音色の差を なだらかにして、限りの中で足す曲線
+    w = np.hanning(41); w /= w.sum(); g = np.clip(np.convolve(np.pad(明るさ(目当て) - 明るさ(もと), 20, 'edge'), w, 'valid') * 強, -限, 限); fr = np.fft.rfftfreq(512, 1 / SR); g[fr < 150] = g[fr >= 150][0]; return np.append(fr, [12000, 24000]), np.append(g, [0, 0])
+def 寄せる(x, 曲): n = len(x) + 4096; X = np.fft.rfft(x, n); return np.fft.irfft(X * 10 ** (np.interp(np.fft.rfftfreq(n, 1 / HI), *曲) / 20), n)[:len(x)]
+def そろえる(x, dB=-17.0): on = 音量(x) > -30; r = np.sqrt((x[:len(on) * 480].reshape(-1, 480)[on] ** 2).mean()); y = x * 10 ** ((dB + 3 - 20 * np.log10(r)) / 20); m = np.abs(y).max(); return y * (.95 / m) if m > .95 else y
