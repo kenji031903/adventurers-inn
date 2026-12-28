@@ -1,0 +1,19 @@
+12-28 13:11:58.154  9844  9844 I KOMADO  : KOMADO_KIND 他
+12-28 13:11:58.173  9844  9844 I KOMADO  : KOMADO_OPEN_MS 39 what=話す js="ok"
+12-28 13:12:01.972  9844  9844 I KOMADO  : KOMADO_PICK start panel=true 他
+12-28 13:12:06.459  9844  9844 I KOMADO  : KOMADO_PICK files -
+12-28 13:12:06.459  9844  9844 I KOMADO  : KOMADO_PICK end やめた panel=true
+12-28 13:12:09.856  9844  9844 I KOMADO  : KOMADO_PICK start panel=true 他
+12-28 13:12:13.960 10170 10170 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 13:12:13.963 10170 10170 I AndroidRuntime: Using default boot image
+12-28 13:12:13.963 10170 10170 I AndroidRuntime: Leaving lock profiling enabled
+12-28 13:12:14.110 10170 10170 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 13:12:15.144 10170 10170 D AndroidRuntime: Shutting down VM
+12-28 13:12:18.417 10199 10199 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-28 13:12:18.420 10199 10199 I AndroidRuntime: Using default boot image
+12-28 13:12:18.420 10199 10199 I AndroidRuntime: Leaving lock profiling enabled
+12-28 13:12:18.488 10199 10199 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-28 13:12:19.508 10199 10199 D AndroidRuntime: Shutting down VM
+12-28 13:13:16.216  9844  9844 I KOMADO  : KOMADO_PICK files -
+12-28 13:13:16.216  9844  9844 I KOMADO  : KOMADO_PICK end やめた panel=true
+12-28 13:13:16.218  9844  9844 I KOMADO  : KOMADO_PICK start panel=true 他
