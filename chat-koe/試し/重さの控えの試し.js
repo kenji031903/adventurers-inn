@@ -15,8 +15,9 @@ async function 走る(秘) {
     return r.fulfill({ body: 体, contentType: 型[path.extname(f)] || 'application/octet-stream' }); });
   const p = await c.newPage(); p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); await p.goto('https://yado.test/chat-koe/'); await p.waitForFunction(() => window.__画 && document.querySelector('.土台-灯'), null, { timeout: 40000 }); await p.evaluate(() => __画.ページを見せる('作業場')); await 待(1500);
   if (秘) await p.evaluate(() => document.documentElement.setAttribute('data-秘密', ''));
-  await p.evaluate(() => { window.重い針 = setInterval(function 重い見本() { const t = performance.now(); while (performance.now() - t < 160); }, 200); }); await 待(40000);
+  await p.evaluate(() => { window.重い針 = setInterval(function 重い見本() { const t = performance.now(); while (performance.now() - t < 160); }, 200); setInterval((() => () => { const t = performance.now(); while (performance.now() - t < 60); })(), 200); }); await 待(40000);
   if (秘) 見る(N + '重くても 何も残さない', !届.length, 届); else { 見る(N + '続けて重い時に 1つだけ届く', 届.length === 1, 届); 見る(N + '窓の名・マイク・音が分かる', /窓 作業場/.test(届[0]) && /マイク なし/.test(届[0]) && /止まり\d+%/.test(届[0]), 届); }
+  if (!秘) 見る(N + '名の無い働きも、何が呼んだか分かる', /TimerHandler:setInterval@/.test(届[0]), 届);
   見る(N + 'まちがいなし', !誤.length, 誤); await b.close();
 }
 (async () => { await Promise.all([走る(false), 走る(true)]); console.log(落ち ? '❌ ' + 落ち + ' 件' : '✅ 全部通った'); process.exit(落ち ? 1 : 0); })();

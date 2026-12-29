@@ -93,7 +93,7 @@
   var 重さの控え = function () { return null; }; // 重さの控え(いつ) → その前10秒の {割, 多}（長い処理を数えられない端末は null）
   (function () {
     var 手列 = [], 種 = typeof PerformanceObserver === 'function' && PerformanceObserver.supportedEntryTypes || [], 型 = 種.indexOf('long-animation-frame') >= 0 ? 'long-animation-frame' : 種.indexOf('longtask') >= 0 ? 'longtask' : '', 詰 = 0, 働 = {}, 続 = 0, 出 = 0, 次 = 90e3; if (!型) return;
-    try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { 詰 += e.duration; var 片 = []; 手列.push({ t: e.startTime + e.duration, d: e.duration, s: 片 }); while (手列.length > 400 || (手列.length && 手列[0].t < e.startTime - 15000)) 手列.shift(); (e.scripts || []).forEach(function (s) { var f = String(s.sourceURL || '').replace(/\?.*$/, '').split('/').pop(); try { f = decodeURIComponent(f); } catch (x) { } var k = (s.sourceFunctionName || s.invokerType || '') + '@' + f; 働[k] = (働[k] || 0) + s.duration; 片.push([k, s.duration]); }); }); }).observe({ type: 型 }); } catch (e) { return; }
+    try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { 詰 += e.duration; var 片 = []; 手列.push({ t: e.startTime + e.duration, d: e.duration, s: 片 }); while (手列.length > 400 || (手列.length && 手列[0].t < e.startTime - 15000)) 手列.shift(); (e.scripts || []).forEach(function (s) { var f = String(s.sourceURL || '').replace(/\?.*$/, '').split('/').pop(); try { f = decodeURIComponent(f); } catch (x) { } var k = (s.sourceFunctionName || (/^https?:/.test(s.invoker || '') ? '' : String(s.invoker || '').slice(0, 40)) || s.invokerType || '') + '@' + f + (s.sourceFunctionName || !(s.sourceCharPosition >= 0) ? '' : '#' + s.sourceCharPosition); 働[k] = (働[k] || 0) + s.duration; 片.push([k, s.duration]); }); }); }).observe({ type: 型 }); } catch (e) { return; }
     重さの控え = function (いつ) {
       var 和 = 0, 組 = {}; 手列.forEach(function (x) { if (x.t > いつ || x.t < いつ - 10000) return; 和 += x.d; x.s.forEach(function (p) { 組[p[0]] = (組[p[0]] || 0) + p[1]; }); });
       return { 割: Math.min(1, 和 / 10000), 多: Object.keys(組).sort(function (a, b) { return 組[b] - 組[a]; }).slice(0, 4).map(function (k) { return k + ' ' + Math.round(組[k]) + 'ms'; }) };
@@ -1465,25 +1465,32 @@
   // ---------------- ランタンのよけ（v108 12-24 けんじ「宿全体を見てみて」）: 窓のボタンや字の上に ランタンが乗っていたら、空いている高さへ よける
   //   ・よけるのは、まだ1度も引いて動かしていない時だけ（置いた所・小窓のアプリが持つ所は変えない）。チャットの板・メニューが開いている間も動かさない
   //   ・今の所が空いていれば動かない（ちょこちょこ動かない）。窓を開けた時と閉じた時は、いつもの高さから考え直す
-  var 灯よけ = { 針: 0, はじめから: false };
+  //   ・v158 12-29 軽く: 見る点は 13px おきの段で使い回し・いつもの高さに近い所から順に見て 空きが見つかったら終わり・6ms ごとに手を離す（番が変わったら途中でやめる）。よりよい所が無かった時は 15秒 探し直さない
+  var 灯よけ = { 針: 0, はじめから: false, 番: 0, 無: null };
   灯よけ.重さ = function (x, y) { // この点の下に 押す物があれば 10、字があれば 4
-    var L = document.elementsFromPoint(x, y), e = null; for (var i = 0; i < L.length && !e; i++) if (!画面.灯.contains(L[i])) e = L[i];
+    var e = document.elementFromPoint(x, y); if (e && 画面.灯.contains(e)) { var L = document.elementsFromPoint(x, y); e = null; for (var i = 0; i < L.length && !e; i++) if (!画面.灯.contains(L[i])) e = L[i]; }
     while (e && e.shadowRoot) { var 奥 = e.shadowRoot.elementFromPoint(x, y); if (!奥 || 奥 === e) break; e = 奥; }
     if (!e || !e.closest) return 0; if (e.closest('button,a,input,textarea,select,label,summary,[role="button"],.wk-角')) return 10;
     for (var c = e.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.nodeValue.trim()) { var g = document.createRange(); g.selectNodeContents(c); var 箱々 = g.getClientRects(); for (var j = 0; j < 箱々.length; j++) if (x >= 箱々[j].left - 3 && x <= 箱々[j].right + 3 && y >= 箱々[j].top - 6 && y <= 箱々[j].bottom + 6) return 4; }
     return 0;
   };
-  灯よけ.点 = function (中) { var s = 0; [-26, -13, 0, 13, 26].forEach(function (d) { [6, 18, 30].forEach(function (x) { s += 灯よけ.重さ(innerWidth - x, 中 + d); }); }); return s; };
+  灯よけ.点 = function (中, 段々) { var s = 0; [-26, -13, 0, 13, 26].forEach(function (d) { var y = 中 + d, v = 段々 && 段々[y]; if (v == null) { v = 0; [6, 18, 30].forEach(function (x) { v += 灯よけ.重さ(innerWidth - x, y); }); if (段々) 段々[y] = v; } s += v; }); return s; };
   灯よけ.見る = function () {
     if (重さの口.入('灯')) return;
     var b = 画面.灯, 新 = 灯よけ.はじめから; 灯よけ.はじめから = false; if (!b || !b.isConnected || document.hidden || !画面.話す.hidden || (画面.メニュー && !画面.メニュー.hidden)) return;
     if (木札.見える下() < 木札.全高さ() - 120 || !b.よける(新 ? null : +b.getAttribute('data-y'))) return; // キーボードが出ている間は そのまま
     var 全 = 木札.全高さ(), r = b.getBoundingClientRect(), 今 = r.top + r.height / 2, 良 = 今, 点 = 灯よけ.点(今); if (!点) return;
-    for (var y = Math.ceil(全 * 0.08); y <= 全 * 0.92; y += 20) { // 木札.挟む が置ける所だけを見る（外を選ぶと、挟まれて ✕ の上に戻る）
-      var t = 灯よけ.点(y); if (t < 点 || (t === 点 && 良 !== 今 && Math.abs(y - 全 * 0.44) < Math.abs(良 - 全 * 0.44))) { 点 = t; 良 = y; } }
-    if (良 !== 今) { b.setAttribute('data-よけ', '1'); b.よける(良 / 全); clearTimeout(灯よけ.印); 灯よけ.印 = setTimeout(function () { b.removeAttribute('data-よけ'); }, 400); }
+    var w = 上の窓(), 印 = [w ? w.名 : '', innerWidth, 全, Math.round(今), 点].join(), 時 = performance.now(), 番 = ++灯よけ.番; if (!新 && 灯よけ.無 && 灯よけ.無.印 === 印 && 時 - 灯よけ.無.時 < 15000) return;
+    var 列 = [], 段々 = {}, i = 0; for (var y = Math.ceil(全 * 0.08); y <= 全 * 0.92; y += 13) 列.push(y); // 木札.挟む が置ける所だけを見る（外を選ぶと、挟まれて ✕ の上に戻る）
+    列.sort(function (a, b) { return Math.abs(a - 全 * 0.44) - Math.abs(b - 全 * 0.44); });
+    (function 続き() {
+      if (番 !== 灯よけ.番 || !b.isConnected || document.hidden || !画面.話す.hidden) return;
+      for (var 始 = performance.now(); i < 列.length && 点; i++) { if (performance.now() - 始 > 6) return void setTimeout(続き, 16); var t = 灯よけ.点(列[i], 段々); if (t < 点) { 点 = t; 良 = 列[i]; } }
+      灯よけ.無 = 良 === 今 ? { 印: 印, 時: performance.now() } : null; if (良 === 今) return;
+      b.setAttribute('data-よけ', '1'); b.よける(良 / 全); clearTimeout(灯よけ.印); 灯よけ.印 = setTimeout(function () { b.removeAttribute('data-よけ'); }, 400);
+    })();
   };
-  灯よけ.予約 = function (ms, 新) { if (重さの口.入('灯')) return; if (新) 灯よけ.はじめから = true; clearTimeout(灯よけ.針); 灯よけ.針 = setTimeout(function () { try { 灯よけ.見る(); } catch (e) { } }, ms); };
+  灯よけ.予約 = function (ms, 新) { if (重さの口.入('灯')) return; if (新) 灯よけ.はじめから = true; 灯よけ.番++; clearTimeout(灯よけ.針); 灯よけ.針 = setTimeout(function () { try { 灯よけ.見る(); } catch (e) { } }, ms); };
   灯よけ.窓が変わった = function () { 灯よけ.予約(600, true); setTimeout(function () { 灯よけ.予約(0); }, 2200); }; // 2回目は 中身が後から届いた分
   document.addEventListener('scroll', function () { 灯よけ.予約(500); }, { capture: true, passive: true });
   document.addEventListener('click', function () { 灯よけ.予約(700); }, true);
