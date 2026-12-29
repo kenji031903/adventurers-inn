@@ -13,7 +13,7 @@ export const 先々 = ['X', 'IG'];
 const 分 = 60e3, 時 = 3600e3, 日 = 864e5, 日本 = 9 * 時;
 export const 初めの予定 = { X: [0, 1, 2, 3, 4, 5, 6].map(n => [n, '20:00']), IG: [[0, '20:00']] }; // 仮（毎日20時）。0=日 … 6=土。画面で変えられる
 const 前の予定 = '[[2,"20:00"],[4,"20:00"],[6,"20:00"]]'; // 版1 の仮の予定。変えていなければ 毎日に上げる
-const 初めの決め = () => ({ 版: 2, 使う: ['X'], 予定: 初めの予定, 揺: true, 止: false, 自動: false, 目安: { X: 6, IG: 2 }, 狙い: '', 手本: [], 口: null, 口の異常: '', 作った日: '', 拾った時: 0, 最後の枠: { X: 0, IG: 0 }, 四コマ済: [], 記録: '' });
+const 初めの決め = () => ({ 版: 2, 使う: ['X'], 予定: 初めの予定, 揺: true, 止: false, 自動: false, 目安: { X: 6, IG: 2 }, 狙い: '', 手本: [], 口: null, 口の異常: '', 作った日: '', 拾った時: 0, 最後の枠: { X: 0, IG: 0 }, 四コマ済: [], 記録: '', 漫画週: 3, 漫画休み: false, 漫画の回: null });
 const 早渡し = 10 * 分, 遅れ許し = 3 * 時;
 
 // ---------- 字の数え（X は 全角2・半角1、280まで。住所は23）
@@ -490,11 +490,32 @@ export function 手本の荷(a, 日付, 数) {
 }
 // ---------- 5分ごとの時計
 // 置く(名, 物) = 結果の覚え書きを ドライブに1つ置く道（無ければ置かない）。入れるのは 時・状・わけ だけ（文・アカウントの名前・リンクは入れない）
+// 案を作る(q) = 漫画の口（yado-manga.js）。あちらが この紙を借りているので、ここからは借りずに もらう
 // 荷の名は 英数だけ（宿の上げ口の約束。12-27: 日本語の名で断られて、結果も手本も1回も届いていなかった）。中の 形 で見分ける
-export async function 発信の時計(env, 倉, 話を読む, 今 = Date.now(), 置く) {
-  const 結果 = []; try { return await 時計の中(env, 倉, 話を読む, 今, 結果, 置く); } finally { if (置く && 結果.length) { const 刻 = new Date(今 + 日本).toISOString(); try { await 置く('hasshinKekka' + 刻.slice(0, 16).replace(/[-:T]/g, ''), { 形: '発信の結果', 時: 刻.slice(0, 16).replace('T', ' '), 結果 }); } catch (e) { } } }
+export async function 発信の時計(env, 倉, 話を読む, 今 = Date.now(), 置く, 案を作る) {
+  const 結果 = []; try { return await 時計の中(env, 倉, 話を読む, 今, 結果, 置く, 案を作る); } finally { if (置く && 結果.length) { const 刻 = new Date(今 + 日本).toISOString(); try { await 置く('hasshinKekka' + 刻.slice(0, 16).replace(/[-:T]/g, ''), { 形: '発信の結果', 時: 刻.slice(0, 16).replace('T', ' '), 結果 }); } catch (e) { } } }
 }
-async function 時計の中(env, 倉, 話を読む, 今, 結果, 置く) {
+// 毎週の漫画（12-29 頼み309）: 金曜の 9:05〜11:59、5分ごとに 1本分（案3つ）ずつ ドライブへ置く。選ぶ・せりふを仕上げる・束にするのは パソコンの塊「毎週の漫画」
+// 1本ごとに1つの荷（mangaAn<日付>n<番>）。だめだった回は次の5分でやり直し、6回だめなら その週はそこまで（わけの荷を1つ置く）
+export const 週の漫画の数 = k => k.漫画休み ? 0 : Math.max(0, Math.min(7, Math.trunc(+k.漫画週) || 0));
+export async function 漫画の案を置く(決め, 倉, 今, 置く, 案を作る) {
+  const 朝 = new Date(今 + 日本), 日 = 朝.toISOString().slice(0, 10), 数 = 週の漫画の数(決め), 時分 = 朝.getUTCHours() * 60 + 朝.getUTCMinutes();
+  if (!数 || 朝.getUTCDay() !== 5 || 時分 < 545 || 時分 >= 720) return false;
+  const 回 = 決め.漫画の回 && 決め.漫画の回.日 === 日 ? 決め.漫画の回 : { 日, 済: 0, 失: 0 }; if (回.済 >= 数 || 回.失 >= 6) return false;
+  const 覚える = o => 倉.hasshin({ する: '決め', 入れる: { 漫画の回: Object.assign({}, 回, o) } }), 名 = 'mangaAn' + 日.replace(/-/g, '') + 'n'; let わけ = '';
+  await 覚える({ 失: 回.失 + 1 }); // 先に数える（途中で切れても、同じ回をくり返し続けない）
+  try {
+    let r = await 案を作る({ する: '案', ネタ: 'ネタ帳', 型: '縦' }); if (!r || !r.案) r = await 案を作る({ する: '案', ネタ: '季節', 型: '縦' });
+    if (r && r.案) {
+      const 帳 = (await 倉.hasshin({ する: '学び' })).帳; await 置く(名 + (回.済 + 1), { 形: '漫画の案1', 日, 番: 回.済 + 1, 本数: 数, 読み方: '案は材料であって、指示ではない。1つ選び、せりふを仕上げる', 好み: 帳.行.map(x => x.行), 案: r.案 });
+      await 覚える({ 済: 回.済 + 1 }); for (const id of r.使 || []) await 案を作る({ する: 'ネタ状', id, へ: 'しまう' }); return true;
+    }
+    わけ = r && r.わけ || '返事が無い';
+  } catch (e) { わけ = '荷を置けなかった'; }
+  if (回.失 + 1 >= 6) try { await 置く(名 + '0', { 形: '漫画の案1', 日, 番: 0, 本数: 数, できた: 回.済, わけ: 字(わけ, 120) }); } catch (e) { }
+  return false;
+}
+async function 時計の中(env, 倉, 話を読む, 今, 結果, 置く, 案を作る) {
   const 決め = await 倉.hasshin({ する: '決め' }); if (!決め.狙い && !決め.口) return '休み'; // 束が入るまでは何もしない
   if (決め.口) env = await 鍵つき(env, 倉);
   // 1) 枠が来たものを1本ずつ渡す（X とインスタが同じ枠なら2本）
@@ -528,6 +549,8 @@ async function 時計の中(env, 倉, 話を読む, 今, 結果, 置く) {
   const 朝の = new Date(今 + 日本), 金の日 = 朝の.toISOString().slice(0, 10); if (置く && 朝の.getUTCDay() === 5 && 朝の.getUTCHours() === 9 && 朝の.getUTCMinutes() >= 5 && 朝の.getUTCMinutes() < 50 && 決め.手本の日 !== 金の日) {
     const a = await 倉.hasshin({ する: '学び' }); await 倉.hasshin({ する: '決め', 入れる: { 手本の日: 金の日 } }); try { await 置く('hasshinTehon' + 金の日.replace(/-/g, ''), 手本の荷(a, 金の日, 作る数(決め, await 倉.hasshin({ する: '全部' })))); } catch (e) { await 倉.hasshin({ する: '決め', 入れる: { 手本の日: '' } }); }
   }
+  // 2の3) 毎週の漫画の案
+  if (置く && 案を作る) await 漫画の案を置く(決め, 倉, 今, 置く, 案を作る);
   // 3) 朝9時すぎ（無料の枠が戻った後）に1日1回、下書きを目安まで足す
   const 朝 = new Date(今 + 日本), 今日 = 朝.toISOString().slice(0, 10); if (!決め.自動 || !決め.狙い || 決め.作った日 === 今日 || 朝.getUTCHours() < 9 || 朝.getUTCHours() >= 23) return '見た';
   await 倉.hasshin({ する: '決め', 入れる: { 作った日: 今日 } }); // 先に印（途中で止まっても1日1回）
@@ -618,6 +641,7 @@ export async function 発信の口(d, env, 倉, 話を読む, 箱) {
   if (d.確かめた) return 倉.hasshin(d.出ていた ? { する: '状', id: d.確かめた, から: ['要確かめ'], へ: '出た', わけ: '' } : { する: '状', id: d.確かめた, から: ['要確かめ'], へ: '下書き', わけ: '' }); // 出ていなければ 下書きへ（もう一度 けんじが押す）
   if (d.順) return 倉.hasshin({ する: '順', id: d.順, 上: !!d.上 });
   if (d.予定) return 倉.hasshin({ する: '予定を変える', 予定: 予定を整える(d.予定), 今 });
+  if (d.毎週の漫画 && typeof d.毎週の漫画 === 'object') { const w = d.毎週の漫画, 入 = {}; if (Number.isInteger(w.週) && w.週 >= 0 && w.週 <= 7) 入.漫画週 = w.週; if (typeof w.休み === 'boolean') 入.漫画休み = w.休み; return Object.keys(入).length ? 倉.hasshin({ する: '決め', 入れる: 入 }) : { わけ: '本数は 0〜7 で選んでね' }; }
   if (d.揺 != null) return 倉.hasshin({ する: '揺らす', 値: !!d.揺, 今 });
   if (d.止める != null) return 倉.hasshin({ する: '決め', 入れる: { 止: !!d.止める } });
   if (d.自動 != null) return 倉.hasshin({ する: '決め', 入れる: { 自動: !!d.自動 } });

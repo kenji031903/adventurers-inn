@@ -48,7 +48,7 @@ window.発信の中 = function (道具, 親, 外) {
       '.hs-文{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.75;margin:0}.hs-数{font-size:12px;text-align:right;opacity:.75;margin-top:4px}.hs-気{font-size:13px;margin:8px 0 0;padding:6px 10px;border-left:4px solid var(--差し色)}' +
       '.hs-絵列{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 0 10px;padding-bottom:6px}.hs-絵列 canvas{flex:0 0 auto;width:min(68vw,250px);aspect-ratio:4/5;border-radius:8px;scroll-snap-align:start;border:1px solid var(--枠)}' +
       '.hs-押す{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.hs textarea,.hs input[type=text],.hs input[type=time],.hs select{width:100%;box-sizing:border-box;font-size:16px}.hs input[type=time],.hs select{width:auto;min-height:40px;padding:4px 8px;border:1px solid var(--枠);border-radius:8px;background:var(--面);color:var(--文字)}' +
-      '.hs-本{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px}.hs-本>.部-ボ{min-width:0;min-height:44px;justify-content:center}.hs>.ボ列 .ボ列-ボ[aria-pressed=true],.hs-本>.部-ボ[aria-pressed=true]{background:var(--差し色);color:var(--面);border-color:var(--差し色);font-weight:700}.hs-小{margin:4px 0 0;font-size:13px;line-height:1.6}.hs-段{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.hs-帯:empty{display:none}.hs-帯{padding:10px 12px;border-radius:var(--角);border:2px solid var(--差し色);background:var(--面);color:var(--文字);margin:0 0 12px;font-size:14px;line-height:1.6}.hs .部-見出し{margin:16px 0 8px}' +
+      '.hs-本,.hs-週本{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 12px}.hs-週本{grid-template-columns:repeat(4,1fr)}.hs-本>.部-ボ,.hs-週本>.部-ボ{min-width:0;min-height:44px;justify-content:center}.hs>.ボ列 .ボ列-ボ[aria-pressed=true],.hs-本>.部-ボ[aria-pressed=true],.hs-週本>.部-ボ[aria-pressed=true]{background:var(--差し色);color:var(--面);border-color:var(--差し色);font-weight:700}.hs-小{margin:4px 0 0;font-size:13px;line-height:1.6}.hs-段{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.hs-帯:empty{display:none}.hs-帯{padding:10px 12px;border-radius:var(--角);border:2px solid var(--差し色);background:var(--面);color:var(--文字);margin:0 0 12px;font-size:14px;line-height:1.6}.hs .部-見出し{margin:16px 0 8px}' +
       '.hs-日{font-weight:700;font-size:15px}.hs-写{display:block;max-width:100%;max-height:70vh;margin:10px auto 0;border-radius:8px;border:1px solid var(--枠)}.hs-決{padding:10px 0}.hs-決 button{width:100%;min-height:52px;font-size:16px}.hs details{margin:16px 0}.hs summary{cursor:pointer;padding:10px 0;font-weight:700;min-height:28px}.hs a{color:inherit;text-decoration:underline}.hs-順{margin:0 0 8px;padding-left:1.4em;line-height:1.9;font-size:15px}.hs-量{display:grid;grid-template-columns:5.5em 1fr 3em 3em;gap:8px;align-items:center;margin-top:8px;font-size:14px}.hs-棒{height:12px;border-radius:99px;background:var(--差し色2);overflow:hidden}.hs-棒>i{display:block;height:100%;background:var(--差し色)}.hs-好{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--枠)}.hs-好>span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.5}.hs-好>small{flex:none;opacity:.75}.hs-前{opacity:.7}';
     document.head.appendChild(st);
   }
@@ -227,6 +227,7 @@ window.発信の中 = function (道具, 親, 外) {
     var 鍵欄 = 部.欄(箱, { 字: 'Buffer の鍵', 型: 'password', 印: 'ここに貼る' }); 部.ボタン(要('div', 'hs-押す', 箱), { 絵: '🔌', 字: 'つなぐ', 形: '送る', 押す: function (ev) { var v = 鍵欄.value.trim(); if (!v) return 道具.知らせ.出す('鍵を貼ってから押してね'); つなぐ({ 鍵: v }, 多, ev && ev.currentTarget, function () { 鍵欄.value = ''; }); } });
     部.様子(箱, '鍵は暗号にして宿の倉だけに置くよ。画面には二度と出さないの');
     if (物.本数) 本数の札(k);
+    if (k.漫画週 != null) 漫画の札(k);
     部.スイッチ(要('div', 'hs-札', 場), { 字: '⏸ 出すのを全部止める', 値: !!k.止, 変わる: function (v) { する({ 止める: v }, v ? '全部止めたよ' : '動かしたよ'); } });
     var 本 = 場; 場 = たたみ(本, 'くわしい決め（ふだんは触らなくていいよ）', くわしい); 場.addEventListener('toggle', function () { くわしい = this.open; }); くわしい面(k); 場 = 本;
   }
@@ -245,6 +246,13 @@ window.発信の中 = function (道具, 親, 外) {
     }
     function 決を() { 決.disabled = 刻.slice().sort().join() === 今の.slice().sort().join(); }
     描(); 揺らぎ(c, k, 今の.length === 1 ? 今の[0] : '');
+  }
+  // 毎週の漫画（12-29）: 週に何本（0〜7）と お休み。押したら すぐ決まる。作るのは下書きまで
+  function 漫画の札(k) {
+    部.見出し(場, '毎週の漫画'); var c = 要('div', 'hs-札', 場), 数 = 要('div', 'hs-週本', c); 数.setAttribute('role', 'group'); 数.setAttribute('aria-label', '漫画を週に何本');
+    [0, 1, 2, 3, 4, 5, 6, 7].forEach(function (n) { 部.ボタン(数, { 字: n + '本', 形: '小', 押す: function (ev) { if (n !== k.漫画週) する({ 毎週の漫画: { 週: n } }, n ? '漫画は週に' + n + '本にしたよ' : '漫画は作らないようにしたよ', ev && ev.currentTarget); } }).setAttribute('aria-pressed', n === k.漫画週 ? 'true' : 'false'); });
+    部.スイッチ(c, { 字: '😴 お休み', 値: !!k.漫画休み, 変わる: function (v) { する({ 毎週の漫画: { 休み: v } }, v ? 'お休みにしたよ。戻すまで作らないよ' : '次の金曜から、また作るよ'); } });
+    要('p', 'hs-小', c, k.漫画休み ? 'お休み中だよ。本数は覚えているよ' : k.漫画週 ? '金曜の朝に' + k.漫画週 + '本作って、下書きに入れるよ。出るのは まとめてOK を押した分だけ' : '0本なので、漫画は作らないよ');
   }
   function Xだけ(列) { return 列.filter(function (x) { return x.先 === 'X'; }); }
   // 揺らぎ: 決めた時間の 30分前〜1時間後 のどこか。その日の本当の時刻は ⏰ 並び と 今週の分 に出る
@@ -267,7 +275,7 @@ window.発信の中 = function (道具, 親, 外) {
   }
   function 見本の絵() { var c = document.createElement('canvas'); c.width = 640; c.height = 400; var g = c.getContext('2d'); g.fillStyle = '#3a2f2a'; g.fillRect(0, 0, 640, 400); g.fillStyle = '#f2c66d'; g.font = '700 40px sans-serif'; g.fillText('見本の絵', 230, 215); return c.toDataURL('image/jpeg', 0.9); }
   function 見本の物() { var 今 = Date.now(), 始 = Math.floor((今 + 9 * 36e5) / 864e5) * 864e5 + 11 * 36e5, 枠 = [], 下 = [], 角 = ['うちの子たち', '作って直す', 'AIへの頼み方', '宿の一場面']; if (始 < 今) 始 += 864e5; for (var i = 0; i < 30; i++) 枠.push(始 + i * 864e5); for (i = 0; i < 10; i++) 下.push({ id: 100 - i, 先: 'X', 状: '下書き', 角: 角[i % 4], 中: { 文: '見本の' + (i + 1) + '本目だよ。\nここに、出す文の全部が並ぶの。\n\n読んで、いらないものは外してね。' }, 気: [], 題: 0 }); 下[3].中.絵 = [{ 印: 'mihon', 替: '見本の絵' }];
-    return { 今: 今, 鍵あり: true, 本数: 1, 本数の案: [['20:00'], ['12:10', '20:00'], ['07:40', '12:10', '20:00'], ['07:40', '12:10', '17:20', '20:00'], ['07:40', '12:10', '17:20', '20:00', '22:10']], 決め: { 使う: ['X'], 予定: { X: [0, 1, 2, 3, 4, 5, 6].map(function (n) { return [n, '20:00']; }), IG: [[0, '20:00']] }, 口: { X: { id: 'mihon', 名: 'mihon' } }, 狙い: '見本', 自動: false, 止: false }, 次: { X: 枠, IG: [] }, 並び: [], 途中: [], 出た: [], 捨てた: [], 題材: [{ id: 1, 題: '見本の題材', 事実: 'ボタンの形をそろえた。', 角: '作って直す' }], 下書き: 下 }; }
+    return { 今: 今, 鍵あり: true, 本数: 1, 本数の案: [['20:00'], ['12:10', '20:00'], ['07:40', '12:10', '20:00'], ['07:40', '12:10', '17:20', '20:00'], ['07:40', '12:10', '17:20', '20:00', '22:10']], 決め: { 使う: ['X'], 予定: { X: [0, 1, 2, 3, 4, 5, 6].map(function (n) { return [n, '20:00']; }), IG: [[0, '20:00']] }, 口: { X: { id: 'mihon', 名: 'mihon' } }, 狙い: '見本', 自動: false, 止: false, 漫画週: 3, 漫画休み: false }, 次: { X: 枠, IG: [] }, 並び: [], 途中: [], 出た: [], 捨てた: [], 題材: [{ id: 1, 題: '見本の題材', 事実: 'ボタンの形をそろえた。', 角: '作って直す' }], 下書き: 下 }; }
   // 毎週の束が ドライブに届いていれば取りこむ（開いた時に見る。2分に1回まで）
   function 箱を見る() { // 発信の箱（ドライブ）から。1回に1切れ（漫画なら2〜4本）ずつ、残りのある間 続けて取りこむ。閉じても入れた分は残り、次に開いた時に続きから
     if (見本 || !物 || Date.now() - 箱見た < 120e3) return; 箱見た = Date.now(); var 数 = 0, 替 = 0, 言った = false;

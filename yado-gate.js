@@ -528,7 +528,7 @@ export class YadoKura extends DurableObject {
   // 12-23 絵つきを扱う所（出す・まとめてOK・時計）は 倉の中で動かす。門の1回は計算が10ミリ秒まで、倉は30秒まで（無料の枠）。絵の印と送る用意は 門の1回には重い
   hasshin_naka() { return { hasshin: async d => this.hasshin(d) }; }
   async hasshin_kuchi(d) { if (d && d.その場) return その場の口(d, this.env, this.hasshin_naka()); return 発信の口(d, this.env, this.hasshin_naka(), async () => []); }
-  async hasshin_tokei() { const env = this.env; return 発信の時計(env, this.hasshin_naka(), から => 倉(env).hanashi_yomu(から), Date.now(), (名, 物) => 上げ口に置く(env, 名, 物)); }
+  async hasshin_tokei() { const env = this.env; const 中 = this.hasshin_naka(), 話 = から => 倉(env).hanashi_yomu(から); return 発信の時計(env, 中, 話, Date.now(), (名, 物) => 上げ口に置く(env, 名, 物), q => 漫画の口(q, env, 中, 話)); }
   // 12-25 '集めの倉' だけで使う。頁を読んで分けるのは重いので 倉の中で（門の1回は計算が10ミリ秒まで）
   async atsume_shirase() { return (await this.ctx.storage.get('集め') || {}).知らせ || []; }
   async atsume_tokei() { const env = this.env; return 集めの時計(env, { 読む: async () => await this.ctx.storage.get('集め') || {}, 書く: async v => { await this.ctx.storage.put('集め', v); } }, (名, 物) => 上げ口に置く(env, 名, 物), null, (id, 文, ms) => 倉(env).hinata_tanomu(id, 文, ms)); }
