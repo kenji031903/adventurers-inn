@@ -2,7 +2,7 @@
 //   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/会話の試し.js [組: 途|漏|端|巻|閉|窓|版|止]
 //   にせの門・作り物の声（__口 = けんじの声の大きさ、__漏 = 鳴っている宿の声がマイクへ回りこむ割合）。本物の宿・鍵・AI には触らない
 require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
-const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv[2] || '', { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv.slice(2).find(a => a !== '-') || '', { chromium } = require('playwright');
 let 落ち = 0; const 見る = (名, ok, 補) => { 補 = JSON.parse(JSON.stringify(補 === undefined ? '' : 補, (k, v) => k === '文' ? '…' + String(v).slice(-14) : v));  if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 600))); };
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/json' };
 const 音 = 秒 => { const Hz = 16000, N = Hz * 秒, w = Buffer.alloc(44 + N * 2); w.write('RIFF', 0); w.writeUInt32LE(36 + N * 2, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(Hz, 24); w.writeUInt32LE(Hz * 2, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(N * 2, 40); for (let i = 0; i < N; i++) w.writeInt16LE(Math.round(6000 * Math.sin(i * 2 * Math.PI * 220 / Hz) * (.6 + .4 * Math.sin(i * 2 * Math.PI * 4 / Hz))), 44 + i * 2); return w.toString('base64'); };

@@ -168,6 +168,7 @@
     道具.話.足す('けんじ', 文, { 部屋: 部屋, 宛先: 呼.concat(客を呼んだか(文)).length ? 呼.concat(客を呼んだか(文)) : null });
     話しかける();
   }
+  function 今の行(id) { var L = 道具.話.全部(); for (var i = L.length - 1; i >= 0; i--) if (L[i].id === id) return L[i]; return {}; } // 12-25 に お願いの札 を分けた時に 一緒に出てしまい、既読が返事まで付かなかった（12-29 直し）
   function 読んだ印(新, 名) { return function () { 新.forEach(function (x) { var y = 今の行(x.id); if (y.id && !y.読) { var 読 = {}; 読[名] = Date.now(); 道具.話.直す(y.id, { 読: 読 }); } }); }; }
   function 頼む(組, 読まれた) { return 道具.口.呼ぶ(道具.道.みんなと雑談, 組, { ms: 45000, 読まれた: 読まれた }).then(function (r) { if (!r || r.無 || (!r.文 && !(r.台本 || []).length)) throw new Error((r && r.わけ) || '返事がからっぽ'); return r; }); }
   function 話しかける() {

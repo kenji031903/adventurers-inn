@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「作業場の公開」（版 f838bb82fd）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「作業場の公開」（版 0786352051）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -59,7 +59,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
     if (残) { var 残ボ = 部.ボタン(列, { 字: '仕上げ あと' + 残 + 'つ', 形: '送る', 押す: function () { 借.残りを見せる(残ボ, function () { 見る(); }); } }); 残ボ.setAttribute('data-残り', 残); 要('div', 'sg-小', 中, '全部の項目に ✓ が付くと、ここが 出すボタンに変わるよ'); }
     var ボ = 残 ? null : 部.ボタン(列, { 絵: '🌐', 字: q.出てる !== false ? 'この形をサイトに出す' : '公開の束に入れる', 形: '送る', 押す: 入れる }); if (ボ) { ボ.setAttribute('data-入れる', ''); ボ.disabled = !!困.length || !変.length; }
     if (ボ) 要('div', 'sg-小', 中, 困.length ? '直してから、もう一度開いてね' : !変.length ? '' : q.出てる !== false ? '押すと、1〜2分で だれでも見られるサイトが この形になるよ' : 'サイトは まだ外に出ていないよ。押しても、入るのは公開用の束だけ');
-    if (q.前) 要('div', 'sg-小', 中, '前に入れた: ' + 時刻(q.前.時)); var 下 = 要('div', 'sg-列', 中); 下.style.marginTop = '18px'; if (q.出てる && q.住所) 部.ボタン(下, { 絵: '🔗', 字: 'サイトを開く', 形: '小', 押す: function () { 道具.小窓.外で開く(q.住所); } }); 鍵替えボ(下); 部.ボタン(下, { 字: '鍵を外す', 形: '小', 押す: function () { 道具.画面.確かめる('ここにしまった鍵を外す？\nサイトの中身は そのままだよ', function () { 口.公開({ 鍵: '' }).then(function () { 見る(); }, function () { 見る(); }); }); } });
+    if (q.前) 要('div', 'sg-小', 中, '前に入れた: ' + 時刻(q.前.時)); var 下 = 要('div', 'sg-列', 中); 下.style.marginTop = '18px'; 下.style.flexWrap = 'wrap'; if (q.出てる && q.住所) 部.ボタン(下, { 絵: '🔗', 字: 'サイトを開く', 形: '小', 押す: function () { 道具.小窓.外で開く(q.住所); } }); 鍵替えボ(下); 部.ボタン(下, { 字: '鍵を外す', 形: '小', 押す: function () { 道具.画面.確かめる('ここにしまった鍵を外す？\nサイトの中身は そのままだよ', function () { 口.公開({ 鍵: '' }).then(function () { 見る(); }, function () { 見る(); }); }); } });
     function 入れる() {
       if (忙 || !ボ) return; 忙 = true; ボ.disabled = true; var 字 = ボ.querySelector('.部-ボの字'); if (字) 字.textContent = '入れているよ…'; var この = 番;
       口.公開({ 入れる: { 頁: 頁, 絵: w.絵 } }).then(function (r) { if (この !== 番) return; 忙 = false; if (r.わけ) throw r; if (r.止めた || !r.鍵) { 見る(); return; }

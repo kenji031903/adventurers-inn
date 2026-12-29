@@ -36,7 +36,7 @@ const 英 = /Exceeded|Durable|Failed to fetch|TypeError|NetworkError|門で止�
   }
   const 頁 = async (p, n, 待) => { await p.evaluate(n => { [...document.querySelectorAll('.wk-閉')].filter(e => e.offsetParent).forEach(e => e.click()); __画.ページを見せる(n); }, n); await p.waitForTimeout(待 || 1500); return p.evaluate(n => { const e = document.querySelector('.土台-ページ[data-ページ="' + n + '"]'); return e.innerText + [...e.querySelectorAll('*')].filter(x => x.shadowRoot).map(x => [...x.shadowRoot.children].filter(k => !/^(STYLE|LINK)$/.test(k.tagName)).map(k => k.innerText).join('\n')).join('\n'); }, n); };
   const 言葉 = { 切: /つながらないみたい|電波が届いていない/, 枠: /今日の無料の分を使い切った/, 壊: /宿のサーバーが、今うまく動いていない/ };
-  const 組 = process.argv[2] || '', する = n => !組 || 組 === n;
+  const 組 = process.argv.slice(2).find(a => a !== '-') || '', する = n => !組 || 組 === n;
   if (する('言葉')) for (const 止 of ['切', '枠', '壊']) {
     const y = await 宿(止), p = await y.開く(), 質 = await 頁(p, '質問箱', 8000), で = await 頁(p, 'できたもの', 8000), 話 = await 頁(p, 'チャット', 1000);
     見る(止 + ': 質問箱は わけを言い、「ないよ」と言わない', 言葉[止].test(質) && /消えたわけじゃない/.test(質) && !/今やることは、ないよ/.test(質), 質);

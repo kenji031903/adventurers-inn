@@ -4,7 +4,7 @@
 require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), vm = require('vm'), 根 = path.resolve(__dirname, '..', '..'), 塊 = n => fs.readFileSync(path.join(根, 'chat-koe', '塊', n + '.js'), 'utf8');
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補))); };
-const 組 = process.argv[2] || '';
+const 組 = process.argv.slice(2).find(a => a !== '-') || '';
 function 文の試し() {
   let 人, 早; const 土台 = { 塊を登録: (荷, f) => f({ 人柄: { 預ける: x => { 人 = x; }, 早い: (...a) => 人.早い(...a) }, 早い返事: { 預ける: x => { 早 = x; } }, 声: {}, マイク: {}, しまう: {}, 小窓: {} }) };
   ['人柄', '早い返事'].forEach(n => vm.runInNewContext(塊(n), { 土台, Object, Array, String, Promise, Date, RegExp, Math }));

@@ -117,7 +117,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   var 下針 = 0; function あとで下() { clearTimeout(下針); 下針 = setTimeout(function () { if (紙 && !覗) 下を描く(); }, 300); }
   // 白い紙の はじめの札: 書きはじめたら消える
   var 始札 = {}; function 始めの札(P) {
-    var 種 = P.形 === 'note' ? 'note' : '紙'; if (始札[種]) return 始札[種]; var x = 始札[種] = 要('div', 'ik-始'); x.setAttribute('data-外', ''); x.setAttribute('contenteditable', 'false'); function 品(絵, 字, f) { 部.ボタン(x, { 絵: 絵, 字: 字, 押す: f }); }
+    var 種 = P.形 === 'note' ? 'note' : '紙'; if (始札[種]) return 始札[種]; var x = 始札[種] = 要('div', 'ik-始'); x.setAttribute('data-外', ''); x.setAttribute('contenteditable', 'false'); x.addEventListener('mousedown', function (e) { e.preventDefault(); }); /* 押した時に紙へ手が移ると 下の帯が畳まれて札が動き、押したことにならない（低い小窓） */ function 品(絵, 字, f) { 部.ボタン(x, { 絵: 絵, 字: 字, 押す: f }); }
     if (種 === 'note') 品('📥', 'もう出した記事を直す', function () { 紙を出して({ 新しく: 'note取' }); }); else { 品('📊', '表を入れる', function () { 面紙.所を置く({ 始: 0, 終: 0 }); 面紙.足す('表', 具.白い表(4, 3)); }); 品('✨', 'まとめて下書きをお願いする', 願を出す); } return x;
   }
   // カーソルや選びが動いた: 「ここ」と ボタンの印を合わせる

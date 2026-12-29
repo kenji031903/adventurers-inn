@@ -3,7 +3,7 @@
 //   形 = ブラウザなし（塊 会話の写し の ためる・1通にする・戻す・外す と、声で話す が渡す・ベッドは渡さない）
 //   一・三・前 = にせの門で ● を動かし、門に着いた手紙を見る。本物の宿・鍵・AI・パソコンには触らない
 require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
-const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv[2] || '';
+const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv.slice(2).find(a => a !== '-') || '';
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + String(JSON.stringify(補 === undefined ? '' : 補)).slice(0, 900))); };
 const 頭の印 = '⚙【会話モードの写し】', 終わりの印 = '⚙【写しここまで】';
 
@@ -60,9 +60,10 @@ function 形の組() {
 // 声で話す の 話を送る を 本物の字のまま取り出して動かす（お願いの札の試し と同じやり方）: ● は渡す・ベッドは渡さない
 async function 声の組() {
   const 元 = fs.readFileSync(path.join(根, 'chat-koe/塊/声で話す.js'), 'utf8'), i = 元.indexOf('  function 話を送る('), 体 = 元.slice(i, 元.indexOf('\n  }\n', i) + 5);
+  const 部 = fs.readFileSync(path.join(根, 'chat-koe/塊/部品.js'), 'utf8'), 部i = 部.indexOf('  function 文を整える('), 文を整える = new Function(部.slice(部i, 部.indexOf('\n  }\n', 部i) + 5) + '\nreturn 文を整える;')(); // 本物の字のまま（にせの道具に無いと 話を送る が途中で投げる）
   for (const [名, 今, 開いた, 期待] of [['● の会話', "{ 部屋: 'みんな', 口調の頭: '頭' }", true, '渡す'], ['3人の部屋の ●', "{ 部屋: 'みんな', 口調の頭: '頭', 間: '三人' }", true, '渡す'], ['■ のあとに着いた返事', "{ 部屋: 'みんな', 口調の頭: '頭' }", false, '渡す'], ['秘密の部屋のベッド', "{ 部屋: '愛莉の部屋', 口調の頭: '頭', から: '秘密の部屋', 音をそのまま: true }", true, '渡さない']]) {
     const 出 = [], 帳 = [];
-    const 道具 = { 道: { 声で話す: '話' }, 合図: { 会話の写し: '会話の写し' }, 掲示板: { 出す: (k, d) => 出.push([k, d]) }, 口: { 呼ぶ: () => new Promise(f => setTimeout(() => f({ 文: '返事の全文だよ。', だれ: '愛莉' }), 5)) }, 話: { 前: () => [], 全部: () => 帳, 足す: (だれ, 文, o) => { 帳.push(Object.assign({ だれ, 文 }, o)); } }, 声: { さえぎる() { }, 止める() { }, 済んだら: f => f(), 読む() { } }, お願い: { 開いた札: () => null, 続きか: () => '', 頼みか: () => false } };
+    const 道具 = { 部品: { 文を整える }, 道: { 声で話す: '話' }, 合図: { 会話の写し: '会話の写し' }, 掲示板: { 出す: (k, d) => 出.push([k, d]) }, 口: { 呼ぶ: () => new Promise(f => setTimeout(() => f({ 文: '返事の全文だよ。', だれ: '愛莉' }), 5)) }, 話: { 前: () => [], 全部: () => 帳, 足す: (だれ, 文, o) => { 帳.push(Object.assign({ だれ, 文 }, o)); } }, 声: { さえぎる() { }, 止める() { }, 済んだら: f => f(), 読む() { } }, お願い: { 開いた札: () => null, 続きか: () => '', 頼みか: () => false } };
     new Function('道具', `var 中 = false, 待ち = [], 今 = ${今}, 番 = 0, みんな = false, 開いた = ${開いた}, 前の秒 = '', 代わり = { checked: false }, 端末の声 = {}, 返事待ち = 0; function 名() { return '愛莉'; } function 別の声() { return true; } function 声の人() { return '愛莉'; } function 声idを作る() { return 'x'; } function 声を待つ() { } function 様子() { } function 言う() { } function 追う() { } function 鳴らす字() { } function 話し終えた() { 中 = false; } function 人の声で読む() { return Promise.resolve(); }\n${体}\n話を送る('けんじの言葉の全文。');`)(道具);
     await new Promise(f => setTimeout(f, 40)); const w = 出.filter(x => x[0] === '会話の写し').map(x => x[1]);
     if (期待 === '渡す') 見る('声で話す: ' + 名 + ' → 言葉と返事の組を渡す', w.length === 1 && w[0].往復 && w[0].往復.言葉 === 'けんじの言葉の全文。' && w[0].往復.返事 === '返事の全文だよ。' && w[0].往復.相手 === '愛莉' && w[0].続く === 開いた && w[0].往復.時 > 0 && (名 !== '3人の部屋の ●' || w[0].往復.間 === '三人'), w);

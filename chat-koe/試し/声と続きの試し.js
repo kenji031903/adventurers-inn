@@ -2,7 +2,7 @@
 //   使い方: NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/声と続きの試し.js [組: 追|耳|橋|所]
 //   にせの門・にせの聞きとり・作り物の話だけ。本物の宿・鍵・AI には触らない
 require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
-const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv[2] || '', { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), 根 = process.env.ROOT || path.resolve(__dirname, '..', '..'), 組 = process.argv.slice(2).find(a => a !== '-') || '', { chromium } = require('playwright');
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + String(JSON.stringify(補)).slice(0, 500))); };
 const 型 = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const にせの耳 = () => { window.SpeechRecognition = undefined; window.__耳々 = []; window.webkitSpeechRecognition = function () { const r = this; window.__耳々.push(r); window.__耳 = r; r.start = () => { r.動 = true; r.onstart && r.onstart(); }; r.stop = r.abort = () => { if (r.固) { r.動 = false; return; } if (r.動) { r.動 = false; r.onend && r.onend(); } }; r.言う = (t, 決) => { if (!r.動 || r.固) return; const x = [{ transcript: t }]; x.isFinal = !!決; r.onresult({ resultIndex: 0, results: [x] }); }; }; };
@@ -25,8 +25,8 @@ const 長文 = n => Array.from({ length: n }, (_, i) => '作り物の返事の' 
     p.終 = async 名 => { 見る(名 + 'まちがい・配線の⚠ なし', !p.誤.length && !(await p.evaluate(() => { const e = document.querySelector('.土台-警告'); return e && !e.hidden; })), p.誤); await ctx.close(); };
     return p;
   }
-  // 欄のカーソルの行が見えているか（写しの箱で測る。塊の計算とは別に、その場で作る）
-  const 行が見える = T => T.evaluate(e => { const c = getComputedStyle(e), d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;width:' + e.clientWidth + 'px;font:' + c.font + ';letter-spacing:' + c.letterSpacing + ';line-height:' + c.lineHeight + ';padding:' + c.padding; d.append(e.value.slice(0, e.selectionEnd)); const s = document.createElement('span'); s.textContent = '|'; d.append(s); document.body.append(d); const y = s.offsetTop, h = s.offsetHeight; d.remove(); return { ok: y + 2 >= e.scrollTop && y + h - 4 <= e.scrollTop + e.clientHeight, y, h, 上: e.scrollTop, 見: e.clientHeight, 長: e.value.length }; });
+  // 欄のカーソルの行が見えているか（写しの箱で測る。塊の計算とは別に、その場で作る。印は幅の無い字: 「|」だと 行がちょうど埋まった時に 印だけ次の行へ落ちて、見えているのに見えないと出た 12-29）
+  const 行が見える = T => T.evaluate(e => { const c = getComputedStyle(e), d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;width:' + e.clientWidth + 'px;font:' + c.font + ';letter-spacing:' + c.letterSpacing + ';line-height:' + c.lineHeight + ';padding:' + c.padding; d.append(e.value.slice(0, e.selectionEnd)); const s = document.createElement('span'); s.textContent = '\u200b'; d.append(s); document.body.append(d); const y = s.offsetTop, h = s.offsetHeight; d.remove(); return { ok: y + 2 >= e.scrollTop && y + h - 4 <= e.scrollTop + e.clientHeight, y, h, 上: e.scrollTop, 見: e.clientHeight, 長: e.value.length }; });
 
   // ---------- 追: 声の字が見える・カーソルの所に入る
   if (!組 || 組 === '追') for (const [w, h, 名] of [[390, 780, 'スマホ'], [280, 480, '小窓'], [1280, 800, 'パソコン']]) {
