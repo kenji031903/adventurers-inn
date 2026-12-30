@@ -178,10 +178,10 @@ async function 見まわり(env, 材, 倉のわけ) {
   await 上げ口に置く(env, 紙の名('mimawari', 今, 材 && 材.時 === '昼' ? 'b' : ''), 出.紙); // 置けなければ ここで止まる（印が付かないので 次の5分でもう一度）
   if (材) await 倉(env).見まわった(出.札);
 }
-// 日曜に GitHub の機械が流した 全部の試しの結果を、番が読める所（ドライブ）へ。その日の分が届いていなければ、それも書く
+// 全部の試しの結果（日曜.json）を、番が読める所（ドライブ）へ。時刻で流すのは 12-30 にやめたので、その日の分が無ければ 何も置かない
 async function 日曜の紙を置く(env) {
   const 今 = Date.now(); let j = null; try { j = JSON.parse(await 置き場を読む(env, '/chat-koe/見まわり/日曜.json')); } catch (e) { }
-  const 紙 = j && j.日 === 日の名(今) ? j : { 形: '日曜の試し', 日: 日の名(今), 届いていない: true, 前の日: j && j.日 || '' };
+  const 紙 = j && j.日 === 日の名(今) ? j : null; if (!紙) return;
   await 上げ口に置く(env, 紙の名('nichiyou', 今), Object.assign({ 形: '日曜の試し', 日: 日の名(今), 知らせ: 日曜を判じる(紙) }, 紙));
 }
 async function 本館を起こす(env) {

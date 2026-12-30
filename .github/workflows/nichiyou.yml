@@ -1,9 +1,8 @@
-# 日曜の全体の試し（12-24）。土曜の深夜3:07（日本）に 宿の試しを4つに分けて全部流し、結果を chat-koe/見まわり/日曜.json に置く。門が 8:20 にドライブへ写し、番が読んで直す。AI なし
-name: 日曜の全体の試し
+# 名ざしの試し。手で動かした時だけ、名を挙げた試しを GitHub の機械で流す（結果は置かない）。前は日曜の夜に全部流していたが、時刻で動かすのも 全部流すのも 12-30 にやめた（決めの帳.md）
+name: 名ざしの試し
 on:
-  schedule: [{ cron: '7 18 * * 6' }]
   workflow_dispatch:
-    inputs: { dake: { description: '名の一部だけ流す（コンマで区切る）。空なら全部。だけの時は 結果を置かない', required: false, default: '' } }
+    inputs: { dake: { description: '流す試しの名（コンマで区切る）', required: true } }
 permissions: { contents: write }
 concurrency: { group: nichiyou, cancel-in-progress: false }
 jobs:
