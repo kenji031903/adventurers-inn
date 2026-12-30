@@ -47,7 +47,7 @@
 //   宿が小さな絵をくれるなら（木の絵 {小さく:true} → {小さく:true}）先に小さく出して、見えている間に大きい絵へ替える。くれない宿なら1回で終わる。
 //   絵は 絵の倉（道具.絵）に置くので、2回目からは宿を呼ばない。本の字と棚の一覧は しまう に写して、先に出してから裏で新しくする。
 // 見本（🧪）のときは しまう も 絵の倉 も 見本/ の棚を使う（本物の写しとまぜない）。
-土台.塊を登録({ 名前: '知識の書庫', 版: 'v34', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '掲示板', '小窓', '設定', '入力'], 席: 'ページ', 聞く: ['書庫で開く', '書庫を先に', '本をしまった', '書庫の絵を選ぶ'], 出す: ['絵を開く', '作業場を開く', '個別へ渡す', '一緒に直す', '紙を出して', '書きかけを聞く', '作る札を出して'] }, function (道具) {
+土台.塊を登録({ 名前: '知識の書庫', 版: 'v35', 道具: ['席', '画面', '口', '部品', '知らせ', '絵', 'しまう', '鍵', '掲示板', '小窓', '設定', '入力'], 席: 'ページ', 聞く: ['書庫で開く', '書庫を先に', '本をしまった', '書庫の絵を選ぶ'], 出す: ['絵を開く', '作業場を開く', '個別へ渡す', '一緒に直す', '紙を出して', '書きかけを聞く', '作る札を出して'] }, function (道具) {
   var 部 = 道具.部品, 道 = 道具.道, 要 = 部.要, 蔵 = 道具.しまう;
   var 根 = 'v:資料室', 作品箱の印 = '@作品箱';
   // 版5: 段の頭が '@作品箱' なら 作品箱（宿の道の根 'w:now'）。それ以外は資料室
@@ -69,9 +69,9 @@
   function 生チラか(段) { return 段.length >= 2 && 段[0] === チラ元[0] && 段[1] === チラ元[1]; }
   function チラを覚える(生, 帳) { if (見本か()) return; if (生) チラ生 = 生.map(function (x) { return { 名: String(x.名), 更新: x.更新 || '' }; }).filter(function (x) { return /_\w{4}\.md$/.test(x.名); }); if (帳) チラ帳 = 帳; 蔵.書く('チラシの棚', { 生: チラ生, 帳: チラ帳 }); }
   (function () { var c = 蔵.読む('チラシの棚', null); if (c && Array.isArray(c.生)) { チラ生 = c.生; チラ帳 = c.帳 || {}; } })();
-  function チラたち() {
+  function チラたち(片も) { // 片も = 片づけた物も（作業場の棚の「アーカイブ」に出す）
     if (見本か()) return []; var 頁 = {}; チラ生.forEach(function (x) { if (!/^(品|型|絵|直し)_/.test(x.名)) 頁[x.名.slice(-7, -3)] = x; });
-    return チラ生.map(function (x) { var m = /^品_(.+)_(\w{4})\.md$/.exec(x.名), p = m && 頁[m[2]], 帳 = m && チラ帳[m[2]] || {}; if (!p || 帳.片) return null; return { x: { 名: 帳.名 || m[1], 種: 'チラシ', 図: m[2], 本: p.名, 更新: p.更新 || x.更新 }, 段: チラ段.slice() }; }).filter(Boolean).sort(新しい順);
+    return チラ生.map(function (x) { var m = /^品_(.+)_(\w{4})\.md$/.exec(x.名), p = m && 頁[m[2]], 帳 = m && チラ帳[m[2]] || {}; if (!p || (帳.片 && !片も)) return null; return { x: { 片: !!帳.片 || undefined, 名: 帳.名 || m[1], 種: 'チラシ', 図: m[2], 本: p.名, 更新: p.更新 || x.更新 }, 段: チラ段.slice() }; }).filter(Boolean).sort(新しい順);
   }
   function チラを開く(印) { 道具.掲示板.出す(道具.合図.作業場を開く, { 所: 'チラシ' + (印 ? '/品/' + 印 : '') }); }
   function チラの絵を(窓, y) {
@@ -88,12 +88,15 @@
     部.ボタン(台, { 絵: '＋', 字: 'チラシを作る', 形: '小', 押す: function () { チラを開く(''); } }).style.margin = '4px 0 10px';
     if (並.length) { var 盤 = 要('div', 'sk-札たち', 台); 並.forEach(function (y) { 新着の札(盤, y, true); }); } else 部.空(台, わけの字 || (見本か() ? '見本の宿には、チラシは入っていないよ' : '読みこみ中…'));
   }
-  function チラの棚を読む(新) {
-    if (見本か()) return; var 自分 = 世, 前 = JSON.stringify(チラたち());
-    呼ぶ(道.書庫の棚, 宛(チラ元), 新 ? { 新しく: true } : undefined).then(function (r) {
+  function チラを読む(新) {
+    return 呼ぶ(道.書庫の棚, 宛(チラ元), 新 ? { 新しく: true } : undefined).then(function (r) {
       var 中身 = Array.isArray(r.中) ? r.中 : []; チラを覚える(中身.filter(function (x) { return x.種 === '本'; })); if (!中身.some(function (x) { return x.名 === '帳.md'; })) return チラを覚える(null, {});
       return 呼ぶ(道.書庫の本, 宛(チラ元.concat(['帳.md'])), 新 ? { 新しく: true } : undefined).then(function (b) { var 帳 = {}; String(b.文 || '').split('\n').forEach(function (l) { if (l.charAt(0) !== '{') return; try { var o = JSON.parse(l), m = /^(名|片)\/(.+)$/.exec(o.鍵 || ''); if (m && !o.消) { var k = m[2].slice(-4); 帳[k] = 帳[k] || {}; if (m[1] === '名') 帳[k].名 = o.名; else 帳[k].片 = !!o.片; } } catch (e) { } }); チラを覚える(null, 帳); });
-    }).then(function () { return ''; }, function (e) { return e && e.無 ? '' : '棚を読めなかったよ。🔄 でもう一度ね'; }).then(function (字) { 索引に図を入れる(); if (世 === 自分 && (JSON.stringify(チラたち()) !== 前 || !チラたち().length)) チラの棚を描く(字 || 'まだ無いよ。作業場で作ると、ここに並ぶよ'); });
+    });
+  }
+  function チラの棚を読む(新) {
+    if (見本か()) return; var 自分 = 世, 前 = JSON.stringify(チラたち());
+    チラを読む(新).then(function () { return ''; }, function (e) { return e && e.無 ? '' : '棚を読めなかったよ。🔄 でもう一度ね'; }).then(function (字) { 索引に図を入れる(); if (世 === 自分 && (JSON.stringify(チラたち()) !== 前 || !チラたち().length)) チラの棚を描く(字 || 'まだ無いよ。作業場で作ると、ここに並ぶよ'); });
   }
   function 題で図(名) { var k = 形(名); return 図たち().filter(function (y) { return 形(y.x.名) === k; })[0] || null; }
   function 新しい順(p, q) { return String(q.x.更新 || '').localeCompare(String(p.x.更新 || '')); }
@@ -1109,4 +1112,24 @@
     if (その図) { 図を開く(その図.x.図); return; }
     探して開く(名);
   });
+  // 版35: 作業場の棚（塊/作業場の棚.js）に貸す口。集める・小さい絵・開く だけ。棚の紙は どこも動かさない
+  var 小絵待ち = [], 小絵針 = 0;
+  function 小絵の束() {
+    小絵針 = 0; var 頭 = 小絵待ち[0]; if (!頭) return; var 根1 = 宛(頭.道).根, 組 = [], 残 = [];
+    小絵待ち.forEach(function (e) { if (組.length < 束の数 && 宛(e.道).根 === 根1) 組.push(e); else 残.push(e); }); 小絵待ち = 残; if (残.length) 小絵針 = setTimeout(小絵の束, 30);
+    var 字々 = 組.map(function (e) { return 宛(e.道).道.join('/') + (e.版 ? '|' + e.版 : ''); });
+    呼ぶ(道.書庫の小絵, { 根: 根1, 道々: 字々, 大きさ: 小絵の大きさ }, { ms: 45000 }).then(function (r) { 組.forEach(function (e, i) { var b = 字を塊に(r && r.絵 && r.絵[字々[i]]); if (b) e.ok(b); else e.ng({ わけ: '小さい絵が無い' }); }); }, function (r) { 組.forEach(function (e) { e.ng(r); }); });
+  }
+  window.書庫の作品 = {
+    さがす: function () { 道具.画面.板から開く('知識の書庫', 640); 検索の顔(''); },
+    図たち: 図たち, チラたち: チラたち, チラを読む: function (新) { return 見本か() ? Promise.resolve() : チラを読む(新); }, チラの絵を: チラの絵を, 作ったもの: 作ったもの, 絵か: 絵か, 動画か: 動画か, 音か: 音か,
+    図を新しく: function () { return 見本か() ? Promise.resolve() : 図.新しく(false); },
+    集める: function (新) { return 作品を集める(形の棚.map(function (f) { return [作品箱の印, f[0]]; }), 新); },
+    小絵: function (段, 名, 更新) { var 道1 = 段.concat([名]); return 道具.絵.取る(絵の鍵(道1) + '#小', function () { return new Promise(function (ok, ng) { 小絵待ち.push({ 道: 道1, 版: String(更新 || ''), ok: ok, ng: ng }); if (!小絵針) 小絵針 = setTimeout(小絵の束, 30); }); }); },
+    動画の絵: function (段, 名) { return Promise.resolve(動画の一枚(段, 名)); },
+    本: function (段, 新) { return 呼ぶ(道.書庫の本, 宛(段), 新 ? { 新しく: true } : undefined); },
+    開く: function (y) { if (y.x.種 !== 'チラシ') 道具.画面.板から開く('知識の書庫', 640); 紙を開く(y.段, y.x); },
+    並べて見る: 並べて見る,
+    棚を開く: function (段) { 道具.画面.板から開く('知識の書庫', 640); if (段) 棚を開く(段); }
+  };
 });

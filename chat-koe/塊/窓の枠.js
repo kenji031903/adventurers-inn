@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「窓の枠」（版 aa4cb3e222）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「窓の枠」（版 f580f212c8）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -28,7 +28,9 @@ var 土台 = { 部品を置く: function (札, 作り) {
 // 使い方: 借り.窓の枠.作る(道具)。道具 … しまう{ 読む・書く }、画面{ 木札にする・話すの幅・窓の席・窓の枠を預ける }
 // 売り物に: 使ってよい（素材なし・うちで書いた物）
 土台.部品を置く({ 名前: '窓の枠', 役: '画面の中の窓（動かす・大きさ・最大）', 道具: [] }, function () {
-  function 作る(道具) {
+  // 決め（無くてよい） = { 移る: [窓の名…] 題に ▴ と data-移る を付ける窓（押した後は 使う側）, 共有の字: 帯の共有の印（無ければ「共有」） }
+  function 作る(道具, 決め) {
+    決め = 決め || {};
   var 狭い幅 = 700, 最小幅 = 220, 最小高 = 140, 二度押しms = 320, 上の番 = 10;
   //   上下に引いて動かす・場所の覚え・キーボードをよけるのも、ランタンと同じ1つの仕組み。ここが持つのは、窓の印と、窓ごとの場所の鍵（しまう '札-窓の名'・横は '札横-窓の名'）だけ
   var 札置き = document.createElement('div'); 札置き.className = 'wk-札置き'; document.body.appendChild(札置き);
@@ -64,7 +66,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
     var 名 = String(o.名前 || '窓'), 親 = 箱.parentNode, 形 = 整える(道具.しまう.読む('形2-' + 名, null) || 道具.しまう.読む('形2-前回', null), 親), 最大 = false, 状態 = '閉じ', 札 = null;
     箱.setAttribute('data-窓', '枠');
     var 帯 = document.createElement('div'); 帯.className = 'wk-帯';
-    var 題 = document.createElement('span'); 題.className = 'wk-題'; 題.textContent = (o.絵 ? o.絵 + ' ' : '') + 名;
+    var 題 = document.createElement('span'); 題.className = 'wk-題'; 題.textContent = (o.絵 ? o.絵 + ' ' : '') + 名; if ((決め.移る || []).indexOf(名) >= 0) { 題.setAttribute('data-移る', 名); 題.textContent += ' ▴'; }
     var 小 = document.createElement('button'); 小.className = 'wk-ボ'; 小.textContent = '―'; 小.setAttribute('aria-label', '最小化');
     var 大 = document.createElement('button'); 大.className = 'wk-ボ'; 大.textContent = '□'; 大.setAttribute('aria-label', '最大化');
     var 閉 = document.createElement('button'); 閉.className = 'wk-ボ wk-閉'; 閉.textContent = '✕'; 閉.setAttribute('aria-label', '閉じる');
@@ -117,7 +119,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
     var 継いだ = null, 共 = null;
     var 窓 = {
       共有を見せる: function (b) {
-        if (!共 && b && typeof o.共有 === 'function') { 共 = document.createElement('button'); 共.type = 'button'; 共.className = 'wk-ボ wk-共有'; 共.textContent = '共有'; 共.setAttribute('aria-label', 名 + 'を共有'); 共.onclick = function (e) { e.stopPropagation(); o.共有(); }; 帯.insertBefore(共, 小); }
+        if (!共 && b && typeof o.共有 === 'function') { 共 = document.createElement('button'); 共.type = 'button'; 共.className = 'wk-ボ wk-共有'; 共.textContent = 決め.共有の字 || '共有'; 共.setAttribute('aria-label', 名 + 'を共有'); 共.onclick = function (e) { e.stopPropagation(); o.共有(); }; 帯.insertBefore(共, 小); }
         if (共) 共.hidden = !b;
       },
       開く: function () { 札を外す(); var 戻す = 状態 === '小', 継 = 継いだ; 継いだ = null; 状態 = '開き'; 箱.hidden = false; if (継) { 形 = 継.形; 最大 = 継.最大; 並 = 継.並; } 形 = 整える(形, 親); if (!戻す && !継) { 並 = null; 最大 = true; var 空き = 席() ? 1 : 空きの幅(); 形.x = Math.max(0, (空き - 形.w) / 2); 形.y = (1 - 形.h) / 2; } よけ前 = 継 ? 継.よけ前 : null; 置く(); よける(); 前へ(); if (o.見えた) o.見えた(); },
@@ -199,5 +201,5 @@ var 土台 = { 部品を置く: function (札, 作り) {
 })(typeof window === 'object' ? window : this);
 // つなぎ（部品表.json に書いてある、この作品だけの分。物 = 上の部品）
 (function (物) {
-土台.塊を登録({ 名前: '窓の枠', 版: 'v21', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) { 物.作る(道具); });
+土台.塊を登録({ 名前: '窓の枠', 版: 'v22', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) { 物.作る(道具, { 移る: ['作業場', '発信', '仕事道具', '知識の書庫', 'できたもの', '絵日記'], 共有の字: '📤' }); });
 })(typeof module === 'object' && module.exports ? module.exports : window.窓の枠);
