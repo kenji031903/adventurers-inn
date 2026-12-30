@@ -285,8 +285,8 @@ window.発信の中 = function (道具, 親, 外) {
   // 文だけで届いた場面（グループチャット風・掲示板風・縦4コマ）を、この画面で絵にして付ける。描けたら門が場面を絵に替えるので、1度だけ
   var 場面中 = false;
   function 場面を絵に() {
-    var 列 = 物.下書き.filter(function (x) { return x.先 === 'X' && x.中.場面; }).slice(0, 12); if (!列.length || 場面中) return; 場面中 = true;
-    return 四コマの部品(JSON.stringify(列.map(function (x) { return x.中.場面; }))).then(function (四) { return 列.reduce(function (p, x) { return p.then(function () { var b = x.中.場面, c = document.createElement('canvas'), 気 = window.場面の形.見る(b); return 四.場面を描く(c, b).then(function () { return 頼む({ 場面の絵: { id: x.id, 絵: c.toDataURL('image/jpeg', 0.88), 替: 四.替わりの字(b), 気: 気, 構図: c.構図, 版: 四.版 } }); }); }); }, Promise.resolve()); }).then(function () { 場面中 = false; return 読む(); }, function (e) { 場面中 = false; try { console.warn('[発信] 場面', e); } catch (x) { } 帯.textContent = '絵を描けなかったものがあるよ。もう一度開いてみてね'; 帯.hidden = false; });
+    var 列 = 物.下書き.filter(function (x) { return x.先 === 'X' && x.中.場面; }).slice(0, 12); if (!列.length || 場面中) return; 場面中 = true; var だめ = []; // 1本が描けなくても 残りは描く
+    return 四コマの部品(JSON.stringify(列.map(function (x) { return x.中.場面; }))).then(function (四) { return 列.reduce(function (p, x) { return p.then(function () { var b = x.中.場面, c = document.createElement('canvas'), 気 = window.場面の形.見る(b); return 四.場面を描く(c, b).then(function () { if ((c.画の無い || []).length) throw { わけ: 'コマの絵が' + c.画の無い.length + '枚 読めないよ' }; return 頼む({ 場面の絵: { id: x.id, 絵: c.toDataURL('image/jpeg', 0.88), 替: 四.替わりの字(b), 気: 気, 構図: c.構図, 版: 四.版 } }); }).then(null, function (e) { だめ.push(e); }); }); }, Promise.resolve()); }).then(function () { if (!だめ.length) { 場面中 = false; return 読む(); } if (だめ.length < 列.length) Promise.resolve(読む()).then(null, function () { }); throw だめ[0]; }).then(null, function (e) { 場面中 = false; try { console.warn('[発信] 場面', e); } catch (x) { } 帯.textContent = '絵を描けなかったものがあるよ。' + (e && e.わけ || 'もう一度開いてみてね'); 帯.hidden = false; });
   }
   // 裏口の 🪟 お外様（外に見せるつもりの4コマ）のうち、まだ来ていない分を絵にして、下書きに足す。1回に2本まで
   // 型は2つを1本ずつ交代で: 縦4コマ → 掲示板風 → …（塊/四コマ.js）
@@ -301,7 +301,7 @@ window.発信の中 = function (道具, 親, 外) {
       function 絵に(y, 板) { var c = document.createElement('canvas'); return (板 ? 四.掲示板(c, y) : 四.描く(c, y)).then(function () { return { 文: '「' + y.題 + '」\n' + (四.作り話か(y) ? 'うちのAIたちの、ゆるい作り話。' : '宿で本当にあった小さな話から。'), 絵: c.toDataURL('image/jpeg', 0.88), 替: 四.替わりの字(y, 板), 版: 四.版 }; }); }
       var 直 = 0; return 古.reduce(function (p, o) { return p.then(function () { return 絵に(o.y, /^掲示板/.test((o.x.中.絵[0] || {}).替 || '')).then(function (e) { e.id = o.x.id; return 頼む({ 四コマの絵: e }); }).then(function (r) { 直 += r.付いた || 0; }); }); }, Promise.resolve())
         .then(function () { return 列.reduce(function (p, y) { return p.then(function (n) { return 絵に(y, (済.length + n) % 2 === 1).then(function (e) { e.id = y.id; return 頼む({ 四コマ: e }); }).then(function (r) { return n + (r.下書き || 0); }); }); }, Promise.resolve(0)); }).then(function (n) { return [n, 直]; });
-    }).then(function (a) { 描き中 = false; if (a[0]) 道具.知らせ.出す('4コマが' + a[0] + '本届いたよ'); if (a[0] || a[1]) return 読む(); }, function (e) { 描き中 = false; try { console.warn('[発信] 四コマ', e); } catch (x) { } });
+    }).then(function (a) { 描き中 = false; if (a[0]) 道具.知らせ.出す('4コマが' + a[0] + '本届いたよ'); if (a[0] || a[1]) return 読む(); }, function (e) { 描き中 = false; if (e && e.わけ) { 帯.textContent = '4コマを描けなかったよ。' + e.わけ; 帯.hidden = false; } try { console.warn('[発信] 四コマ', e); } catch (x) { } });
   }
   function 四コマの部品(足す字) { var 全 = 足す字 || ''; try { 全 += JSON.stringify(道具.裏口.お外様()); } catch (e) { } return window.四コマを用意(全); } // 読みこみは 塊/発信.js の1か所
   function 帯に(t) { 帯.textContent = '新しい分を取りに行けなかったよ（' + t + '）。もう一度開いてみてね'; 帯.hidden = false; }

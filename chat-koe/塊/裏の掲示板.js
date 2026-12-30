@@ -458,7 +458,7 @@
   function 様を描く(s) {
     var y = 様を組む(s), 札 = 要('p', 'ur-様の札', 巻き, y.わけ.length ? '🚫 このスレは外に出さないよ。' + y.わけ.join('、') : '🪟 外の人も読むスレ。外に出るのは、📣 発信 でOKを押した分だけ'), n = 0; 札.toggleAttribute('data-だめ', !!y.わけ.length);
     if (y.場) 要('p', 'ur-種 ur-場', 巻き, '📍 ' + y.場);
-    y.コマ.forEach(function (k) { var 箱 = 要('section', 'ur-コマ', 巻き), 頭 = 要('p', 'ur-コマの頭', 箱); 要('b', '', 頭, k.名); if (k.絵) 要('span', '', 頭, k.絵); k.言.forEach(function (r) { var レ = s.レ[n++]; レスを描く(箱, { だ: レ.だ, 文: レ.文, 時: レ.時, 鍵: レ.鍵, s: s, 顔: r.表情 }); }); });
+    y.コマ.forEach(function (k) { var 箱 = 要('section', 'ur-コマ', 巻き); if (k.絵) 要('span', '', 要('p', 'ur-コマの頭', 箱), k.絵); k.言.forEach(function (r) { var レ = s.レ[n++]; レスを描く(箱, { だ: レ.だ, 文: レ.文, 時: レ.時, 鍵: レ.鍵, s: s, 顔: r.表情 }); }); });
   }
   function スレを描く(s) {
     if (s.様) 様を描く(s); else {

@@ -109,7 +109,7 @@
     うちの人間: 表に({ぎくっ: [353, 72, 402], たらり: [372, 74, 410], ぐさっ: [365, 80, 405], ひええ: [372, 66, 432]}) } }, 絵柄 = 'カラー', 主 = 'うちの人間';
   // うちの人間が 人の顔の絵で出る画風か（前からの画風では「人」の字の頭。塊/うちの人間.js）
   function 人の絵か(柄) { return !!表の(主, 柄); }
-  function 描ける(n) { return !!人[n] || n === 主 && 人の絵か(); }
+  function 描ける(n, 柄) { return !!人[n] || n === 主 && 人の絵か(柄); }
   function 人の柄(だれ, 柄) { var m = 柄 || 絵柄, n = typeof m === 'string' ? m : m[だれ]; return n && 出.絵柄々[n] ? n : 'カラー'; }
   function 表の(だれ, 柄) { var n = 人の柄(だれ, 柄); return (n === 'カラー' ? 出.一枚 : 出.絵柄々[n])[だれ]; }
   function 絵柄にする(柄, 一) { 絵柄 = 柄 || 'カラー'; if (一 != null) 一枚で = 一; return 絵柄; }
@@ -118,10 +118,13 @@
   // 出ている子が 全員 白黒漫画の時だけ、紙ごと白黒にする（1人でも いまの絵なら、背景と題は いつもの色）
   function 全員白黒(列, 柄) { var 子 = (列 || []).filter(function (q) { return 人[q[0]]; }); return 子.length > 0 && 子.every(function (q) { return 人の柄(q[0], 柄 || 'カラー') === '白黒漫画'; }); }
   function 一枚の名(だれ, 表情, 柄) { var a = 表の(だれ, 柄); if (!a) return ''; var 素 = 素の(表情), 候 = [素].concat(代わり[素] || [], だれ === 主 ? [/ひええ|なく/.test(素) ? 'ひええ' : /ぐさっ|こまる|しょんぼり|ためいき|むっ|おこる/.test(素) ? 'ぐさっ' : /たらり|あわて|照れ|てれる/.test(素) ? 'たらり' : 'ぎくっ'] : []), 有 = function (頭) { return 候.slice(0, 頭 ? 3 : 99).map(function (h) { return 頭 + h; }).filter(function (h) { return a[h]; })[0] || ''; }; return 素 !== 表情 ? 有('ギザ') || 有('') : 有('') || 有('ギザ'); }
-  // 列 = [[だれ, 表情], …]。全員の一枚絵がそろって読めた時だけ、一枚絵で描く
-  function 絵を選ぶ(列, 柄々) {
-    絵柄にする(柄々); 一枚で = false; var 組 = (列 || []).map(function (q) { return [q[0] === 'けんじ' ? 主 : q[0], q[1]]; }).filter(function (q) { return 描ける(q[0]); }).map(function (q) { return [q[0], 一枚の名(q[0], q[1] || 'ふつう')]; }); if (!組.length || 組.some(function (q) { return !q[1]; })) return Promise.resolve(false);
-    return Promise.all(組.map(function (q) { var 鍵 = 絵の道(q[0], q[1]); if (一枚の絵[鍵]) return null; return 出.読む(鍵, 表の(q[0])[q[1]].版 || 1).then(function (i) { 一枚の絵[鍵] = i; }); })).then(function () { return 一枚で = true; }, function (e) { try { console.warn('[一枚絵]', e && e.message); } catch (x) { } return false; });
+  // 列 = [[だれ, 表情], …] の一枚絵を先に読む → { そろった, 無: ['愛莉の「にこ」（カラー漫画）', …] }。待つ間に ほかの絵が描かれてもよいように、共通の状態（絵柄・一枚で）は さわらない（決めるのは 描く直前の 絵柄にする）
+  function 絵の呼び名(だれ, 表情, 柄) { var n = 人の柄(だれ, 柄); return だれ + 'の「' + (表情 || 'ふつう') + '」（' + (n === 'カラー' ? 'いまの絵' : n) + '）'; }
+  function 足りないよ(無) { var e = new Error('足りない絵があるよ: ' + 無.join('・')); e.わけ = e.message; return e; }
+  function 絵を選ぶ(列, 柄) {
+    var 無 = [], 記す = function (q) { var t = 絵の呼び名(q[0], q[1], 柄); if (無.indexOf(t) < 0) 無.push(t); }, 組 = (列 || []).map(function (q) { return [q[0] === 'けんじ' ? 主 : q[0], q[1]]; }).filter(function (q) { return 描ける(q[0], 柄); }); 組.forEach(function (q) { q[2] = 一枚の名(q[0], q[1] || 'ふつう', 柄); if (!q[2]) 記す(q); });
+    if (!組.length || 無.length) return Promise.resolve({ そろった: false, 無: 無 });
+    return Promise.all(組.map(function (q) { var 鍵 = 絵の道(q[0], q[2], 柄), 版 = 表の(q[0], 柄)[q[2]].版 || 1; if (一枚の絵[鍵]) return null; return 出.読む(鍵, 版).then(null, function () { return 出.読む(鍵, 版); }).then(function (i) { 一枚の絵[鍵] = i; }, function (e) { 記す(q); try { console.warn('[一枚絵]', e && e.message); } catch (x) { } }); })).then(function () { return { そろった: !無.length, 無: 無 }; });
   }
   // 白いふち: 絵の形を白1色にして、少しずつずらして下に敷く。うしろの背景が 毛先にくっつかない（漫画の白フチ）
   function 白い形(i, 名) { if (白い絵[名] && 白い絵[名].元 === i) return 白い絵[名]; try { var 紙 = g0.構図.紙(i.width, i.height), h = 紙.getContext('2d'); h.drawImage(i, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = '#fff'; h.fillRect(0, 0, i.width, i.height); 紙.元 = i; return 白い絵[名] = 紙; } catch (e) { return null; } }
@@ -138,7 +141,7 @@
   function 用意(名々) { return Promise.all((名々 || Object.keys(人)).filter(function (n, i, a) { return 人[n] && a.indexOf(n) === i; }).map(function (n) { if (絵[n]) return null; 待[n] = 待[n] || 出.読む(n).then(null, function () { return 出.読む(n); }).then(function (i) { 絵[n] = i; }, function (e) { try { console.warn('[正装の顔]', e && e.message); } catch (x) { } }).then(function () { delete 待[n]; }); return 待[n]; })); }
   function 有る(n) { return !!絵[n]; }
   function 描く(g, だれ, 表情, x, 上, 高, 向, 静, 底) { // 静=true で 体を傾けない
-    var c = 人[だれ], i = 絵[だれ], t = 表情々[素の(表情) === 'おこる' ? 'むっ' : 素の(表情)] || 表情々.ふつう, k = 高 / 340, 返 = c && c.裏 && c.裏 === 向, 元気 = 性分[だれ] == null ? 0.5 : 性分[だれ], 強 = 元気 >= 0.6 ? 1 : 0; if (一枚で && 一枚を描く(g, だれ, 表情々[素の(表情)] || 素の(表情) === 'おこる' ? 表情 : 'ふつう', x, 上, 高, 向, 底)) return true; if (!c || !i) return false;
+    var c = 人[だれ], i = 絵[だれ], t = 表情々[素の(表情) === 'おこる' ? 'むっ' : 素の(表情)] || 表情々.ふつう, k = 高 / 340, 返 = c && c.裏 && c.裏 === 向, 元気 = 性分[だれ] == null ? 0.5 : 性分[だれ], 強 = 元気 >= 0.6 ? 1 : 0; if (一枚で && 一枚を描く(g, だれ, 表情々[素の(表情)] || 素の(表情) === 'おこる' ? 表情 : 'ふつう', x, 上, 高, 向, 底)) return true; if (一枚で && c) throw 足りないよ([絵の呼び名(だれ, 表情)]); if (!c || !i) return false; // 一枚絵の回に、だまって前の立ち絵へ逃げない
     var 目 = 間(t.目[0], t.目[1], 元気), 眉 = 間(t.眉[0], t.眉[1], 元気);
     g.save(); g.translate(x, 上); if (t.傾 && !静) { var py = 高 * 1.15; g.translate(0, py); g.rotate(t.傾 * (0.6 + 元気 * 0.6) * (返 || (!c.裏 && 向 < 0) ? -1 : 1) * Math.PI / 180); g.translate(0, -py); }
     g.scale(返 ? -k : k, k); g.translate(-c.頭[0], -c.頭[1]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.lineJoin = g.lineCap = 'round'; g.drawImage(i, 0, 0);
@@ -150,5 +153,5 @@
     c.眉.forEach(function (p, j) { var 右 = j ? 1 : -1, 片 = 右 > 0 ? 眉.片 || 0 : 0; 所([p[0], p[1]], e, function () { g.scale(右, 1); var a = (眉.内 - 片) * 2, b = (眉.外 - 片) * 2, m = (a + b) / 2 - 20 - (眉.反 || 0) * 2; 筆(g, 'M -72 ' + (a + 4) + ' C -34 ' + (m - 4) + ' 30 ' + (m - 8) + ' 92 ' + (b + 4) + ' C 34 ' + (m + 3) + ' -30 ' + (m + 9) + ' -70 ' + (a + 12) + ' Z', 眉の色[だれ] || 線, 眉の色[だれ] || 線, 3); }); });
     所(c.口, e * 1.18, function () { 口を描く(g, t.口[強]); }); g.restore(); return true;
   }
-  var 出 = g0.正装の顔 = { 描く: 描く, 用意: 用意, 有る: 有る, 人: 人, 表情: 表情々, 読む: 読む, 一枚: 一枚, 絵柄々: 絵柄々, 絵柄は: function () { return 絵柄; }, 絵柄にする: 絵柄にする, 足りない: 足りない, 人の柄: 人の柄, 全員白黒: 全員白黒, 絵の道: 絵の道, 代わり: 代わり, 絵を選ぶ: 絵を選ぶ, 一枚を置く: 一枚を置く, 顔の所: 顔の所, 人の絵か: function () { return 一枚で && 人の絵か(); }, 一枚の名: 一枚の名, 一枚か: function () { return 一枚で; } }; if (typeof module === 'object' && module && module.exports) module.exports = 出;
+  var 出 = g0.正装の顔 = { 描く: 描く, 用意: 用意, 有る: 有る, 人: 人, 表情: 表情々, 読む: 読む, 一枚: 一枚, 絵柄々: 絵柄々, 絵柄は: function () { return 絵柄; }, 絵柄にする: 絵柄にする, 足りない: 足りない, 人の柄: 人の柄, 全員白黒: 全員白黒, 絵の道: 絵の道, 代わり: 代わり, 絵を選ぶ: 絵を選ぶ, 絵の呼び名: 絵の呼び名, 足りないよ: 足りないよ, 一枚を置く: 一枚を置く, 顔の所: 顔の所, 人の絵か: function () { return 一枚で && 人の絵か(); }, 一枚の名: 一枚の名, 一枚か: function () { return 一枚で; } }; if (typeof module === 'object' && module && module.exports) module.exports = 出;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

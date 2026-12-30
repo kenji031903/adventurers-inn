@@ -32,7 +32,7 @@ window.発信の書く = function (借) {
       var 元 = 起こす元(今.漫); window.四コマを用意(JSON.stringify(元)).then(function (四) {
         if (番 !== 描番) return; var b; try { b = window.よこ漫画.起こす(元); } catch (e) { 所.漫様.textContent = String(e.message || e).replace(/（だまって.*$/, '。だれか1人、AIを入れてね'); return; }
         var c = document.createElement('canvas'); return 四.場面を描く(c, b).then(function () { if (番 !== 描番) return; 所.漫板.width = c.width; 所.漫板.height = c.height; 所.漫板.getContext('2d').drawImage(c, 0, 0); 漫絵 = { 場面: b, 絵: { e: c.toDataURL('image/jpeg', 0.88), 替: 四.替わりの字(b), 版: 四.版 } }; var 気 = window.場面の形.見る(b); 所.漫様.textContent = 気.length ? '気になる所: ' + 気.join('・') : ''; });
-      }).then(null, function (e) { if (番 === 描番) 所.漫様.textContent = '絵を描けなかったよ。電波を見て、もう一度さわってね'; try { console.warn('[発信] ✍ 4コマ', e); } catch (x) { } });
+      }).then(null, function (e) { if (番 === 描番) 所.漫様.textContent = e && e.わけ || '絵を描けなかったよ。電波を見て、もう一度さわってね'; try { console.warn('[発信] ✍ 4コマ', e); } catch (x) { } });
     }, 待 || 0);
   }
   function 漫の段() {

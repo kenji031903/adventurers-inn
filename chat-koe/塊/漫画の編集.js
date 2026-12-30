@@ -44,13 +44,13 @@
       if (済) return Promise.resolve(); 文を塗る(); 柄を塗る(); 型を塗る(); 一枚を塗る(); 板.hidden = !物.場面; 足を塗る(); 写を塗る(); if (!物.場面) { 記 = []; 囲む(); return Promise.resolve(); }
       return new Promise(function (ok, ng) { 待つ人.push([ok, ng]); if (描中) { 描待 = true; return; } 回す(); });
     }
-    var 画無 = []; function 足を塗る() { var 無 = 物.場面 && 物.場面.足りない || []; 足.hidden = !無.length && !画無.length; if (!足.hidden) 足.textContent = [無.length ? '足りない絵: ' + 無.join('・') : '', 画無.length ? '描いた絵が' + 画無.length + '枚 読めないので、元の絵で見せているよ。電波を見て、開き直してね' : ''].filter(Boolean).join('\n'); }
+    var 画無 = [], 困 = ''; function 足を塗る() { var 無 = 物.場面 && 物.場面.足りない || []; 足.hidden = !無.length && !画無.length && !困; if (!足.hidden) 足.textContent = [困, 無.length ? '足りない絵: ' + 無.join('・') : '', 画無.length ? '描いた絵が' + 画無.length + '枚 読めないので、元の絵で見せているよ。電波を見て、開き直してね' : ''].filter(Boolean).join('\n'); }
     function 回す() {
       描中 = true; 描待 = false; var 今 = 写す(物.場面);
       g.四コマを用意(JSON.stringify(今)).then(function (四) { return 四.場面を描く(作, 今); }).then(function () {
-        if (済) return; if (見.width !== 作.width || 見.height !== 作.height) { 見.width = 作.width; 見.height = 作.height; } 見.getContext('2d').drawImage(作, 0, 0); 記 = 作.記 || []; 画無 = 作.画の無い || []; 足を塗る(); 見.setAttribute('aria-label', g.四コマの絵.替わりの字(今)); 囲む(); if ((物.写 || []).length) 写を塗る();
+        if (済) return; if (見.width !== 作.width || 見.height !== 作.height) { 見.width = 作.width; 見.height = 作.height; } 見.getContext('2d').drawImage(作, 0, 0); 記 = 作.記 || []; 画無 = 作.画の無い || []; 困 = ''; 足を塗る(); 見.setAttribute('aria-label', g.四コマの絵.替わりの字(今)); 囲む(); if ((物.写 || []).length) 写を塗る();
         描中 = false; if (描待) return 回す(); 待つ人.splice(0).forEach(function (p) { p[0](); });
-      }).catch(function (e) { 描中 = false; if (描待) return 回す(); 待つ人.splice(0).forEach(function (p) { p[1](e); }); 知('絵が描けなかったよ（' + String(e && e.message || e).slice(0, 60) + '）'); });
+      }).catch(function (e) { 描中 = false; if (描待) return 回す(); 待つ人.splice(0).forEach(function (p) { p[1](e); }); 困 = '絵が描けなかったよ（' + String(e && e.message || e).slice(0, 120) + '）'; if (!済) 足を塗る(); 知(困); });
     }
     function 重さ(t) { var n = 0; Array.from(t).forEach(function (c) { n += c.codePointAt(0) <= 0x10FF ? 1 : 2; }); return n; }
     function 文を塗る() { 文.textContent = 物.文 || '（文がまだないよ）'; 文.setAttribute('aria-pressed', String(!!選 && 選.種 === '文')); var あ = Math.floor((280 - 重さ(物.文)) / 2); 数.textContent = あ < 0 ? 'X の長さを ' + -あ + '字 こえているよ' : 'あと ' + あ + '字'; }
