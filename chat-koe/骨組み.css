@@ -2651,24 +2651,38 @@ html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-確認{displa
 .ch-確認の名{flex:none}
 /* 1本の入力欄（12-28）: 名のった窓を見ている間に打った言葉を だれが受けて 何をしたかの1行（.ch-確認 と入れ替わる）と、置き場を変える つまみ ⠿ */
 .ch-打ち{display:none}
-html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右[data-打ち]>.ch-打ち{display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;padding:2px 6px 2px 46px;font-size:14px}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右[data-打ち]>.ch-打ち{display:flex;align-items:center;gap:6px;min-height:34px;box-sizing:border-box;padding:1px 9px 1px 46px;font-size:13px}
 html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右[data-打ち]>.ch-確認{display:none}
-html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-確認{padding-left:46px;padding-right:94px;min-height:44px}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-確認{position:relative;padding:0 98px 0 46px;height:22px;min-height:0;font-size:13px;line-height:22px}
 .ch-打ちの字{flex:1;min-width:0;line-height:1.3;max-height:2.6em;overflow:hidden;overflow-wrap:anywhere}
 .ch-打ち button{flex:none;min-height:40px;min-width:40px;padding:4px 8px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
 .ch-打ち[data-選ぶ]{flex-wrap:wrap}
 .ch-打ち[data-選ぶ] .ch-打ちの字{flex-basis:55%}
 .土台-欄つまみ{display:none}
-html[data-確認] .土台-話す[hidden]:not([data-閉じ中])>.土台-欄つまみ{display:flex!important;align-items:center;justify-content:center;position:absolute;left:0;top:var(--欄の上,0px);z-index:2;width:44px;height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:17px;letter-spacing:-2px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中])>.土台-欄つまみ{display:flex!important;align-items:center;justify-content:center;position:absolute;left:0;top:var(--欄の上,0px);z-index:2;width:44px;height:22px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:15px;line-height:1;letter-spacing:-2px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html[data-確認] .土台-話す[data-動かし中][hidden]{opacity:.85;animation:none!important}
 /* 途中に置いた時（12-28）: 窓に重ねて浮かせる。場所と幅は 土台 が --置x --置y --浮く幅 に入れる */
 html[data-確認][data-欄の所="途"]:not([data-鍵盤]) .土台-話す[hidden]:not([data-閉じ中]){left:var(--置x,8px);right:auto;top:max(var(--置y,40vh),var(--小窓-上,env(safe-area-inset-top,0px)));bottom:auto;width:var(--浮く幅,calc(100% - 16px));border:2px solid var(--濃茶,var(--濃い枠));border-radius:12px;box-shadow:0 6px 20px #2e1a0b77;animation:none}
 /* 横の小さいボタン: 💬 全部開く・– 丸にたたむ。やった事の1行が出ている間は そちらのボタンに場所をゆずる */
 .土台-欄の横,.土台-欄丸{display:none}
-html[data-確認] .土台-話す[hidden]:not([data-閉じ中])>.土台-欄の横{display:flex!important;position:absolute;right:4px;top:var(--欄の上,0px);z-index:2;gap:2px;height:44px;align-items:center}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中])>.土台-欄の横{display:flex!important;position:absolute;right:4px;top:var(--欄の上,0px);z-index:2;gap:2px;height:22px;align-items:center}
 html[data-確認] .土台-話す[hidden]:not([data-閉じ中]):has(.ch-右[data-打ち])>.土台-欄の横{display:none!important}
-.土台-欄の横>button{width:40px;height:40px;padding:0;border:1px solid var(--枠);border-radius:50%;background:var(--面);color:inherit;font:inherit;font-size:17px;line-height:1;cursor:pointer}
+.土台-欄の横>button{position:relative;width:44px;height:22px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:15px;line-height:1;cursor:pointer}
 html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .nyu-横のボ[aria-label^="確認モード"]{display:none}
+/* 薄い欄（12-30）: 窓を見ている間の欄は 1列（＋・打つ所・🎤・➤）と 細い返事1行で 81px。📥・●・📋 は ＋ を押した時に 札の仲間として並ぶ（ボタンは同じ物。並べ方だけ CSS で替える）。チャットを全部開いた時の欄は 前のまま */
+/* 見た目は細くても 指で押せるように、返事の1行・⠿・💬・– の当たる所だけ 上下へ広げる */
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) :is(.土台-欄つまみ,.土台-欄の横>button,.ch-確認)::before{content:"";position:absolute;inset:-7px 0 -4px}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-打ち:not([data-選ぶ]) button{position:relative;min-height:32px}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 6px;padding:4px 9px calc(env(safe-area-inset-bottom) + 9px);border-top:0;box-shadow:none;background:none}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu>*{flex:1 1 100%;min-width:0}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu :is(.nyu-帯,.nyu-右,.nyu-左,.nyu-横,.nyu-荷の選び:not([hidden])){display:contents}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu>.nyu-欄{order:3;flex:1 1 0;min-height:44px;line-height:22px;padding:9px 10px}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu :is(.nyu-荷,.nyu-マ,.nyu-送){flex:none;width:44px;height:44px}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu .nyu-荷{order:2}html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu .nyu-マ{order:4}html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu .nyu-送{order:5}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu .nyu-状{flex:1 1 100%}html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu .nyu-状:empty,html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu :is(.nyu-会,.nyu-貯,.nyu-写,.nyu-会場[hidden]){display:none}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu:has(>.nyu-荷の選び:not([hidden])) :is(.nyu-会,.nyu-貯,.nyu-写){order:1;flex:none;display:inline-flex;align-items:center;gap:6px;width:auto;height:44px;padding:0 12px;border:1px solid var(--濃い枠);border-radius:10px;background:var(--面);box-shadow:none;text-shadow:none;font-size:15px}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu :is(.nyu-会,.nyu-貯,.nyu-写)::after{content:attr(aria-label);color:var(--文字)}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu .nyu-荷の選びの札{order:1}html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu:has(>.nyu-荷の選び:not([hidden]))::after{content:"";order:1;flex:0 0 100%;height:0}
 /* v159: 直す画面の道具が 欄のすぐ上に並ぶ間（data-確認-名札）は、帯の行・⠿・横のボタンを しまって 欄だけにする */
 html[data-確認][data-確認-名札] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.ch-確認,html[data-確認][data-確認-名札] .土台-話す[hidden]:not([data-閉じ中])>.土台-欄つまみ,html[data-確認][data-確認-名札] .土台-話す[hidden]:not([data-閉じ中])>.土台-欄の横{display:none!important}
 /* 丸（12-28）: 帯は見えなくするだけ。書きかけは残る */

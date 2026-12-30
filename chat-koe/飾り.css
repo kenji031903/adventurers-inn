@@ -163,6 +163,7 @@ html[data-軽く] .mn-頭 .部-札[aria-current=page],html[data-軽く] .mn-頭 
 
 .nyu-会{color:#ff7a5a}
 .nyu-荷の選びの札,.nyu-荷の品{border:1px solid #d8c08c;background:#fff6e0;color:var(--茶字)}
+html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.nyu:has(>.nyu-荷の選び:not([hidden])) :is(.nyu-会,.nyu-貯,.nyu-写){border:1px solid #d8c08c;background:#fff6e0}
 .nyu-荷の品[data-日記]{border-color:#c0392b}
 .awa-荷の札{background:#ffffff40}
 /* 12-18 ケンジ: 窓の中は本館のページと同じ岩の壁（プロフィールの 壁.jpg を 420px で並べ、床の色を7割かける） */

@@ -51,7 +51,7 @@
 //   チャットの欄もここから借りる（前はチャットだけ別の作りで、スマホの文字起こしはチャットだけ・声のやり直しはほかの欄だけ だった）。ボタンの形は 部品.マイク。
 //   待つ(ms) … 字になり終わるまで待つ口（しまう・送る の前に）。欄が閉じたあとに来た字は ホワイトボード に足して なくさない
 // 版27（12-23）: 作る の口に 横に置く（送るの左に 同じ丸のボタンを足す。円卓の 新しい会議・まとめて）と 返信を外す
-土台.塊を登録({ 名前: '入力欄', 版: 'v38', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す', '書庫を先に', '書庫の絵を選ぶ'] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v39', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す', '書庫を先に', '書庫の絵を選ぶ'] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -115,6 +115,7 @@
     function 写を見せる() { 写.hidden = !!o.写さない || !欄.value.trim(); }
     欄.addEventListener('input', function () { 高さ(); 下書き(欄.value); 写を見せる(); });
     写を見せる();
+    var 前の幅 = 0; if (typeof ResizeObserver === 'function') new ResizeObserver(function () { var w = 欄.clientWidth; if (w && w !== 前の幅) { 前の幅 = w; 高さ(); } }).observe(欄); // 版39: 薄い欄と いつもの欄で 幅が替わるので、折り返しに合わせて背を測り直す
     写.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // 押してもキーボードを閉じない
     写.onclick = function () {
       var v = 欄.value.trim(); if (!v) return;
@@ -237,7 +238,8 @@
       借札 = (typeof 借.足す札 === 'function' ? 借.足す札() : 借.足す札).map(function (x) { var b = document.createElement('button'); b.className = 'nyu-荷の選びの札'; b.textContent = x.字; b.onclick = function () { 選び.hidden = true; x.押す(); }; 選び.appendChild(b); return b; });
     };
     // 版7: ほかの所を触ったら棚をしまう（＋を押すまでは出ない。12-18 ケンジ）
-    document.addEventListener('pointerdown', function (ev) { if (!選び.hidden && !選び.contains(ev.target) && ev.target !== 足) 選び.hidden = true; }, true);
+    document.addEventListener('pointerdown', function (ev) { if (!選び.hidden && !選び.contains(ev.target) && ev.target !== 足 && !(枠.contains(ev.target) && ev.target.closest('.nyu-貯,.nyu-会,.nyu-写'))) 選び.hidden = true; }, true);
+    枠.addEventListener('click', function (ev) { if (ev.target.closest('.nyu-貯,.nyu-会,.nyu-写')) 選び.hidden = true; }); // 版39: 薄い欄では この3つも ＋ の中に並ぶ（骨組み.css）。先に しまうと 押す物が動くので、押し終わってから しまう
     欄.addEventListener('paste', function (ev) {
       var fs = 貼った品(ev && ev.clipboardData);
       if (!fs.length) { var 字 = ev && ev.clipboardData ? ev.clipboardData.getData('text') : ''; if (!字 && 道具.小窓.画像を貼れる && 道具.小窓.画像を貼れる()) { ev.preventDefault(); 小窓の画像を貼る(); } return; }
