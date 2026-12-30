@@ -11,12 +11,18 @@ window.出し入れの中 = function (道具, 借) {
     st.textContent = '.di-幕{position:fixed;inset:0;z-index:2400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}.di-板{box-sizing:border-box;width:min(560px,100%);max-height:86%;display:flex;flex-direction:column;background:var(--面);color:var(--文字);border:1px solid var(--濃い枠,var(--枠));border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.4)}@media(min-width:700px){.di-幕{align-items:center}.di-板{border-bottom:1px solid var(--枠);border-radius:18px}}'
       + '.di-頭{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}.di-頭>div{display:flex;flex:1;min-width:0;border:1px solid var(--枠);border-radius:12px;overflow:hidden}.di-頭>div>button{flex:1;min-height:44px;border:0;background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer}.di-頭>div>button[aria-pressed=true]{background:#c2185b;color:#fff;font-weight:700}.di-頭>div>b{flex:1;line-height:44px;text-align:center;font-size:16px}.di-閉{width:44px;height:44px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}'
       + '.di-中{overflow-y:auto;overscroll-behavior:contain;padding:0 12px calc(14px + env(safe-area-inset-bottom))}.di-見出し{margin:10px 2px 6px;font-size:14px;color:var(--薄い文字)}.di-札々{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.di-札{box-sizing:border-box;min-height:76px;padding:8px 2px;border:1px solid var(--枠);border-radius:12px;background:none;color:inherit;font:inherit;font-size:13px;line-height:1.3;cursor:pointer;overflow:hidden}.di-札>i{display:block;font-style:normal;font-size:24px;line-height:32px}.di-札[data-印]{border-color:#e0457b}'
-      + '.di-材々{display:flex;gap:8px;overflow-x:auto;padding:2px}.di-材{flex:0 0 76px}.di-材,.di-品{position:relative;box-sizing:border-box;padding:0;border:2px solid var(--枠);border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;overflow:hidden}.di-材[aria-pressed=true]{border-color:#e0457b}.di-材[aria-pressed=false]{opacity:.5}.di-窓{height:76px;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden}.di-窓 img{width:100%;height:100%;object-fit:cover}.di-名{display:block;padding:2px 4px 4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.di-様{min-height:22px;margin:8px 2px 0;font-size:14px}';
+      + '.di-材々{display:flex;gap:8px;overflow-x:auto;padding:2px}.di-材{flex:0 0 76px}.di-材,.di-品{position:relative;box-sizing:border-box;padding:0;border:2px solid var(--枠);border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;overflow:hidden}.di-材[aria-pressed=true]{border-color:#e0457b}.di-材[aria-pressed=false]{opacity:.5}.di-窓{height:76px;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden}.di-窓 img{width:100%;height:100%;object-fit:cover}.di-名{display:block;padding:2px 4px 4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.di-様{min-height:22px;margin:8px 2px 0;font-size:14px}.di-下{position:sticky;bottom:0;margin-top:10px;padding:8px 0;background:var(--面);border-top:1px solid var(--枠)}.di-幕[data-帯の上]>.di-板{max-height:94%}.di-幕[data-帯の上] .di-中,.di-中:has(>.di-下){padding-bottom:0}';
   }
   function 知(t) { 道具.知らせ.出す(t); }
   function わけ字(e, 無) { return e && e.わけ || 無; }
   function 棚を() { return window.作業場の棚を出す ? window.作業場の棚を出す() : Promise.reject({ わけ: '棚が まだ読めないよ' }); }
-  function 閉じる() { 番++; if (!幕) return; var b = 幕; 幕 = null; b.remove(); document.removeEventListener('keydown', 逃げる, true); }
+  function 閉じる() { 番++; if (!幕) return; var b = 幕; 幕 = null; b.remove(); document.removeEventListener('keydown', 逃げる, true); document.removeEventListener('click', 外を押した, true); window.removeEventListener('resize', 合わせる); }
+  // せまい窓で道具の2段が出ている時は、板を 窓の帯のすぐ上で止める（帯と道具は隠さない。📤 をもう一度押すと閉じる）
+  function 合わせる() {
+    if (!幕) return; var 帯 = [].filter.call(document.querySelectorAll('.土台-ページ[data-二段="狭"]>.wk-帯'), function (e) { return e.offsetParent && e.getBoundingClientRect().height; }).sort(function (a, b) { return (+b.parentNode.style.zIndex || 0) - (+a.parentNode.style.zIndex || 0); })[0];
+    var 上 = 帯 ? 帯.getBoundingClientRect().top : 0, 乗 = 上 > 260; 幕.style.bottom = 乗 ? Math.max(0, window.innerHeight - 上) + 'px' : ''; 幕.toggleAttribute('data-帯の上', 乗);
+  }
+  function 外を押した(e) { if (!幕 || !e.isTrusted || 幕.contains(e.target)) return; if (e.target.closest && e.target.closest('.wk-共有')) { e.preventDefault(); e.stopPropagation(); } 閉じる(); }
   function 逃げる(e) { if (e.key === 'Escape') { e.stopPropagation(); 閉じる(); } }
   function 保存(列) { return 列.reduce(function (p, f) { return p.then(function () { return 道具.小窓.端末に保存({ 名: f.name, 中: f }); }); }, Promise.resolve()); }
 
@@ -44,7 +50,8 @@ window.出し入れの中 = function (道具, 借) {
   function 組む(材, 入, 頁) {
     if (幕) 幕.remove(); document.removeEventListener('keydown', 逃げる, true); document.addEventListener('keydown', 逃げる, true);
     var この = 番, 忙 = false, 棚 = null, 今 = 材.length ? '出す' : '入れる', 共 = null, 出した = 一度に, 様 = null;
-    幕 = 要('div', 'di-幕', document.body); var 板 = 要('div', 'di-板', 幕), 頭 = 要('div', 'di-頭', 板), 切 = 要('div', '', 頭), 中 = 要('div', 'di-中', 板);
+    document.addEventListener('click', 外を押した, true); window.addEventListener('resize', 合わせる);
+    幕 = 要('div', 'di-幕', document.body); 合わせる(); var 板 = 要('div', 'di-板', 幕), 頭 = 要('div', 'di-頭', 板), 切 = 要('div', '', 頭), 中 = 要('div', 'di-中', 板);
     板.setAttribute('role', 'dialog'); 板.setAttribute('aria-label', '出す・入れる'); 幕.onclick = function (e) { if (e.target === 幕) 閉じる(); };
     var 閉 = 要('button', 'di-閉', 頭, '✕'); 閉.type = 'button'; 閉.setAttribute('aria-label', '閉じる'); 閉.onclick = 閉じる;
     if (材.length && 入) ['出す', '入れる'].forEach(function (n) { var b = 要('button', '', 切, (n === '出す' ? '📤 ' : '📥 ') + n); b.type = 'button'; b.setAttribute('data-切', n); b.onclick = function () { 今 = n; 様 = null; 描く(); }; }); else 要('b', '', 切, 材.length ? '📤 出す' : '📥 入れる');
@@ -121,7 +128,7 @@ window.出し入れの中 = function (道具, 借) {
     }
     function 手元の(f) { var a = [].slice.call(f || []); if (a.length) 入れて(function () { return Promise.resolve({ 題: a[0].name.replace(/\.[^.]+$/, ''), 文: '', 絵: a.filter(function (x) { return /^image/.test(x.type); }), 品: a.filter(function (x) { return !/^image/.test(x.type); }), 鍵: '' }); }, a[0].name); }
     function 入れる面() {
-      var 絵か = 入.種.indexOf('絵') >= 0; 要('div', 'di-見出し', 中, '押すと、この作品に入るよ'); 様 = 要('div', 'di-様', 中); 様.setAttribute('role', 'status'); var g = 要('div', 'di-札々', 中), 下 = 要('div', 'di-札々', 中); 下.style.marginTop = '10px';
+      var 絵か = 入.種.indexOf('絵') >= 0; 要('div', 'di-見出し', 中, '押すと、この作品に入るよ'); 様 = 要('div', 'di-様', 中); 様.setAttribute('role', 'status'); var g = 要('div', 'di-札々', 中), 下 = 要('div', 'di-札々 di-下', 中);
       札(下, '📱', 'スマホの' + (絵か ? '写真' : 'ファイル'), function () { var f = 要('input', '', 幕); f.type = 'file'; f.multiple = true; f.hidden = true; f.accept = 絵か ? 'image/*' : 'video/*,audio/*'; f.onchange = function () { 手元の(f.files); f.remove(); }; f.click(); });
       if (絵か) 札(下, '🎨', '新しく描く', function () { 閉じる(); 道具.掲示板.出す(道具.合図.絵を開く, { 所: '描く' }); });
       言う('棚を出しているよ…'); 棚を().then(function (m) { 棚 = m; 並べる(0); }, function (e) { 言う(わけ字(e, '棚が読めなかったよ')); });
