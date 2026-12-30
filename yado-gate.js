@@ -739,7 +739,7 @@ function 呼びを送る(env, ctx) {
 // 日本の株の練習の注文を取り消す（前からある 株の見張り/取消 の道。時計だけが使う）
 async function 日本の注文を取り消す(env, 番号) { const h = await 日々の口で(env, '株の見張り', '取消', JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊: '株の見張り', すること: '取消', データ: { 番号 } })); const j = h ? JSON.parse(new TextDecoder().decode(h.中)) : null; return j && (j.帳 || j.できない) ? j : null; }
 // 見張りから来た 外の係の枠の残りを、決まった欄の数だけにする（12-28）
-function 枠の形(x) { const o = { 時刻ms: +x.時刻ms }; for (const k of ['五時間', '週']) { const y = x[k]; if (y && typeof y.残 === 'number' && isFinite(y.残)) o[k] = { 残: Math.max(0, Math.min(100, y.残)), 戻ms: +y.戻ms || 0 }; } if (x.読めない === true || (!o.五時間 && !o.週)) o.読めない = true; return o; }
+function 枠の形(x) { const o = { 時刻ms: +x.時刻ms }; for (const k of ['五時間', '週']) { const y = x[k]; if (y && typeof y.残 === 'number' && isFinite(y.残)) o[k] = { 残: Math.max(0, Math.min(100, y.残)), 戻ms: +y.戻ms || 0 }; } if (typeof x.線 === 'number' && x.線 > 0 && x.線 < 1e5) o.線 = x.線; if (x.読めない === true || (!o.五時間 && !o.週)) o.読めない = true; return o; }
 // アメリカの株のドルの値。日々の口（hibi-3 から）にだけある道。まだ無い間は null → 画面は「準備中」
 async function 外の値を聞く(env, 足し) { const h = await 日々の口で(env, '外の株', '値', JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊: '外の株', すること: '値', データ: Array.isArray(足し) && 足し.length ? { 足し: 足し.slice(0, 16) } : {} })); // 足し = けんじが画面から足した会社の記号（12-26。日々の口 hibi-12 から読む。前の口は だまって7社だけ返す）
   const j = h ? JSON.parse(new TextDecoder().decode(h.中)) : null; return j && !j.道がない ? j : null; }

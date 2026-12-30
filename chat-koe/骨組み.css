@@ -2427,6 +2427,10 @@ html[data-重-動き] .土台-話す,html[data-重-動き] .土台-灯{animation
 .awa-届下[data-種=仕] span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .awa-届下 button{min-height:32px;padding:0 10px;border:1px solid currentColor;border-radius:9px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
 .awa-届下 button:disabled{opacity:.5}
+/* 📋 セツナへ（12-30）: 話す係の返事の下。相手の側なので左にそろえる。写せない時は 選んだ文の欄が下に開く */
+.awa-行[data-だれ=相手][data-届下] .awa-体{max-width:min(calc(100% - 52px),640px)}
+.awa-届下[data-種=写]{padding:4px 12px 0 48px;justify-content:flex-start;text-align:left}
+.awa-届下[data-種=写] textarea{flex:1 0 100%;box-sizing:border-box;width:100%;height:160px;padding:8px;border:1px solid var(--枠);border-radius:9px;background:var(--面);color:inherit;font:inherit;font-size:16px;line-height:1.5;resize:vertical}
 /* 12-23 けんじ「ホワイトボードとメモ、2ついらない」: ホワイトボードの中の 🗒 前のメモ・まだ送っていない印（ボードの帯の字と、左のメニュー／マスコットメニューの小さい点） */
 .sd-板[data-前のメモ]>:not(.sd-前のメモ){display:none!important}
 .sd-前のメモの中{margin:0 2px 8px;padding:8px 10px;border:1px solid var(--枠);border-radius:10px;background:var(--面)}

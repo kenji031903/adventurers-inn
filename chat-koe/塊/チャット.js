@@ -118,7 +118,7 @@
 //   まだ返していない数を 一覧のいちばん上と その部屋の上に出し、押すと その質問へ。答えの手紙は 行.渡す に覚え、もう一度送る も同じ中身で
 // 版100（12-25 けんじが 奈央の1対1で予定を頼んだら「開発のチャットで」と断られた）: 予定・やること・メモの頼みは、だれとの話でも お願いの札 が受ける（速い頭が1回で中身を札にする → 押したら入る）。
 //   パソコンの部屋へは回さない。入れる頼みでなかった時だけ 今までの道へ。写真つきなどで 奈央・ミストの部屋へ回った時も、返事の印を札にする
-土台.塊を登録({ 名前: 'チャット', 版: 'v138', 道具: ['預かり', '好感度', 'お願い', '早い返事', '質問', '招待', '設定', '三人', '雑談', '円卓', '裏口', 'LINE', '人柄', '席', '画面', '口', '荷物', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', 'マイク', '鍵', '小窓', '部品', '重さ'], 席: 'ページ', 聞く: ['話が増えた', '返事を読む', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る', '個別へ渡す', '文書の手紙', '文書のひとこと'], 出す: ['共有を開く', '下書きの頼み', '下書きを開く', '下書きの札を押した', 'セツナと話した', '声の会話', '裏の手紙の様子', '裏の書きこみ', 'お土産が届いた', '書庫で開く', 'チャットの絵を置く', 'チャットの絵が着いたら', '会話の写し', '作業場を開く'] }, function (道具) {
+土台.塊を登録({ 名前: 'チャット', 版: 'v139', 道具: ['預かり', '好感度', 'お願い', '早い返事', '質問', '招待', '設定', '三人', '雑談', '円卓', '裏口', 'LINE', '人柄', '席', '画面', '口', '荷物', '入力', '泡', '話', 'しまう', '知らせ', '掲示板', '声', 'マイク', '鍵', '小窓', '部品', '重さ'], 席: 'ページ', 聞く: ['話が増えた', '返事を読む', 'やることを話す', 'チャットへ渡す', 'みんなと話す', '答えを送る', '個別へ渡す', '文書の手紙', '文書のひとこと'], 出す: ['共有を開く', '下書きの頼み', '下書きを開く', '下書きの札を押した', 'セツナと話した', '声の会話', '裏の手紙の様子', '裏の書きこみ', 'お土産が届いた', '書庫で開く', 'チャットの絵を置く', 'チャットの絵が着いたら', '会話の写し', '作業場を開く'] }, function (道具) {
   // 版15（12-18 ケンジ「タブ2段は場所だけ取る」）: 💬MAX/🔑API/✨セツナ は、上のタブの「チャット」の席にそのまま入る（1段）。質問箱は右のタブのまま
   var 先の席 = document.createElement('div');
   var デュエット = !!(道具.画面.並び && 道具.画面.並び() === 'duet');
@@ -133,7 +133,7 @@
   // 送り先の札（版7・ケンジ 12-18「基本はもう2段でいい。パソコンだけ・すぐだけ・クリアはいらない」）:
   //  💬 MAX = Claude Code の Max の愛莉。いつも二段（⚡ すぐの短い返事を先に、🖥 パソコンの愛莉がじっくり続ける。Claude Duet と同じ作り）
   //     もう一度押すと 相談の窓（開発・株・副業・日常）。開発はメイン、ほかは宿の つなぎ先（送り先）へ
-  //  🔑 API = 宿の引き出しの API の窓と同じ（荷札に API: true。宿の側の API キーで返事。残り $5 未満なら宿が断る）
+  //  🔑 API = 宿の引き出しの API の窓と同じ（荷札に API: true。宿の側の API キーで返事。残りが パソコンの見張りの止める線を切ったら宿が断る）
   //  ✨ セツナ = Claude Duet を宿の上に開く（小窓の橋に頼む）
   //  🧹 クリアのボタンはなし: 会話の自動クリア（ひきつぎつき）は パソコンの見張りがする
   // 版30: 窓 = みんな と 子ごとの個別の窓。相談 はいま開いている窓の名（前の 開発・株・副業・日常 は子の名に読み替え）
@@ -275,7 +275,7 @@
     if (q && +q.時刻ms) 書く.量 = { 値: q, 時: +q.時刻ms };
     量の前の問い = Date.now(); 量の出した時 = +(q && q.時刻ms) || 0;
     道具.口.門の帳({ 共: { 書く: 書く, 読む: ['量', 'ひなたの枠', 'Maxの枠'] } }).then(function (r) {
-      ['ひなたの枠', 'Maxの枠'].forEach(function (名) { var 枠 = r && r.値 && r.値[名]; if (枠 && 枠.値 && +枠.値.時刻ms > (+(道具.しまう.読む(名, null) || {}).時刻ms || 0)) { 道具.しまう.書く(名, 枠.値); 量を描く(); } }); // 版124: 枠の残りは パソコンが門へ直に置く（本館の口は知らない欄を落とす）
+      ['ひなたの枠', 'Maxの枠'].forEach(function (名) { var 枠 = r && r.値 && r.値[名]; if (枠 && 枠.値 && +枠.値.時刻ms > (+(道具.しまう.読む(名, null) || {}).時刻ms || 0)) { 道具.しまう.書く(名, 枠.値); 量を描く(); if (名 === 'Maxの枠') APIの札(); } }); // 版124: 枠の残りは パソコンが門へ直に置く（本館の口は知らない欄を落とす）
       var x = r && r.値 && r.値.量, 今 = 道具.しまう.読む('量', null);
       if (x && x.値 && typeof x.値 === 'object' && (+x.時 || 0) > (+(今 && 今.時刻ms) || 0)) { 道具.しまう.書く('量', x.値); 量を描く(); }
     }).catch(function () { });
@@ -537,7 +537,49 @@
     var 名々 = []; 落.forEach(function (x) { var n = あての名(x); if (子たち.indexOf(n) < 0) n = '愛莉'; if (名々.indexOf(n) < 0) 名々.push(n); });
     名々.forEach(function (n) { 一人へ(n, 言葉, [], 自動, Array.isArray(行.宛先) && 行.宛先.length ? 行.宛先 : [n], 行.間 === '三人' ? { 番: '', 前: 三('前の話', [道具.話.全部()], []).slice(0, -1) } : null, id, true); });
   }
-  function 描く行(行, 仮) { // 仮 = 上へ足す時の仮の列
+  // 版139（12-30 頼まれた事）: 📋 セツナへ。1つの頼みへの返事（泡がいくつでも）を1つの文にして写す。出すのは 🔑 の返事と 仕事の報告（版・使ったドル・けんじの番）だけ、いちばん下の泡に1つ
+  var 報告の印 = /けんじの番|使った[^\n]{0,12}(?:ドル|[$＄])|(?:^|[^出])版[\s:：はがの]*v?\d|宿\s?\d{4}-\d{4}/, 写す針 = false;
+  function 話す行か(x) { return 子たち.indexOf(x.だれ) >= 0 && x.状態 !== '待ち' && !x.重なり && !x.問 && !!String(x.文 || '').trim() && 知らせに見る(x.だれ, x.文) === null; }
+  // 頼みの id → その返事の行たち。元 の無い行（分かれた泡・写し）は、同じ部屋の すぐ前の行と同じ頼みの分
+  function 返事の組() {
+    var 今の = {}, 組 = {}, 頼み = {}, 全 = 道具.話.全部(); 全.forEach(function (x) { if (x.だれ === 'けんじ') 頼み[x.id] = x; });
+    全.forEach(function (x) {
+      var k = 行の部屋(x) + (x.間 || '') + (x.道 === 'API' ? 'A' : '');
+      if (x.だれ === 'けんじ') { 今の[k] = x; return; }
+      if (!話す行か(x)) return; var 頼 = (x.元 && 頼み[x.元]) || 今の[k]; if (!頼) return;
+      今の[k] = 頼; (組[頼.id] = 組[頼.id] || { 頼: 頼, 行々: [] }).行々.push(x);
+    });
+    return Object.keys(組).map(function (k) { return 組[k]; });
+  }
+  function 写す文(g) {
+    var 末 = g.行々[g.行々.length - 1], 日 = new Date(末.時 || Date.now()), 二 = function (n) { return ('0' + n).slice(-2); }, 前の = '', 混 = g.行々.some(function (x) { return x.だれ !== g.行々[0].だれ; });
+    var 頭 = String(g.頼.文 || '').split('\n').map(function (t) { return t.trim(); }).filter(Boolean)[0] || '（写真・ファイル）';
+    return '【愛理からの返事】' + 頭 + '\n' + (g.行々.some(function (x) { return x.道 === 'API' || 行の部屋(x) === 'API'; }) ? '🔑' : 'Max') + ' ' + (日.getMonth() + 1) + '/' + 日.getDate() + ' ' + 二(日.getHours()) + ':' + 二(日.getMinutes()) + '\n' + g.行々.map(function (x) {
+      var 名 = 混 && x.だれ !== 前の ? '【' + x.だれ + '】\n' : ''; 前の = x.だれ;
+      return 名 + String(x.文).trim().replace(/[!！]?\[([^\]\n]+)\]\(((?:[^()\n]|\([^()\n]*\))+)\)/g, '$1（$2）').replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g, function (_, 道, 名) { return (名 || 道.split('/').pop()) + '（' + 道 + '）'; }).replace(/\*\*([^*\n]+)\*\*/g, '$1');
+    }).join('\n');
+  }
+  function 写す札(行id) {
+    var 帯 = document.createElement('div'), b = document.createElement('button'); 帯.className = 'awa-届下'; 帯.setAttribute('data-種', '写'); b.type = 'button'; b.textContent = '📋 セツナへ'; 帯.appendChild(b);
+    b.addEventListener('click', function (e) {
+      e.stopPropagation(); var g = 返事の組().filter(function (g) { return g.行々.some(function (x) { return x.id === 行id; }); })[0]; if (!g) return; var 文 = 写す文(g), 古 = 帯.querySelector('textarea'); if (古) 古.remove();
+      道具.小窓.写す(文).then(function (ok) {
+        if (ok) { 道具.知らせ.出す('写したよ'); return; }
+        var 窓 = document.createElement('textarea'); 窓.readOnly = true; 窓.value = 文; 窓.setAttribute('aria-label', 'セツナへ渡す文'); 帯.appendChild(窓); 窓.focus(); 窓.select(); 窓.scrollIntoView({ block: 'nearest' }); 道具.知らせ.出す('写せなかったので、文を選んでおいたよ。コピーを押してね');
+      });
+    });
+    return 帯;
+  }
+  function 写す札を合わせる() {
+    var 要る = {}; 返事の組().forEach(function (g) { if (!g.行々.some(function (x) { return x.道 === 'API' || 行の部屋(x) === 'API' || 報告の印.test(x.文); })) return; for (var i = g.行々.length - 1; i >= 0; i--) if (泡々[g.行々[i].id]) { 要る[g.行々[i].id] = 1; break; } });
+    var 変 = Object.keys(泡々).filter(function (id) { var el = 泡々[id].el; return el && el.querySelector && !!el.querySelector('.awa-届下[data-種=写]') !== !!要る[id]; }); if (!変.length) return;
+    var 下 = 列.scrollHeight - 列.scrollTop - 列.clientHeight < 120, 縁 = 列.getBoundingClientRect().top, 目 = 下 ? null : [].filter.call(列.children, function (e) { return e.getBoundingClientRect().bottom > 縁; })[0], 前の上 = 目 ? 目.getBoundingClientRect().top : 0;
+    変.forEach(function (id) { var el = 泡々[id].el, 帯 = el.querySelector('.awa-届下[data-種=写]'); if (帯) 帯.remove(); else el.appendChild(写す札(id)); el.toggleAttribute('data-届下', !帯); });
+    if (下) 列.scrollTop = 列.scrollHeight; else if (目) 列.scrollTop += 目.getBoundingClientRect().top - 前の上;
+  }
+  function 写す札をあとで() { if (写す針) return; 写す針 = true; Promise.resolve().then(function () { 写す針 = false; 写す札を合わせる(); }); } // 続けて描く分は1回にまとめる
+  function 描く行(行, 仮) { 写す札をあとで(); 描く行の中(行, 仮); }
+  function 描く行の中(行, 仮) { // 仮 = 上へ足す時の仮の列
     var 前 = 泡々[行.id];
     var 元 = 行.だれ === 'けんじ' ? null : 元は(行);
     // 版62: ほかの泡にまとまった待ち。泡は出さない。版85: 届かなかった分も泡にせず、けんじの言葉の下に出す
@@ -607,7 +649,7 @@
     L.forEach(function (行) { 描く行(行); });
     if (古.length) 道具.泡.上へ足す(列, 古, function (仮, 行) { 描く行(行, 仮); }, function () { return 泡々 === 今の泡々; });
     if (i >= 0 && 泡々[目当て]) { 目当てへ(目当て); return; }
-    戻す(); if (typeof 一覧を描く === 'function') 一覧を描く();
+    写す札を合わせる(); 戻す(); if (typeof 一覧を描く === 'function') 一覧を描く();
   }
   描き直す();
   // 版45（12-21 ケンジ「宿で音が出ない（声）」）: 返事が届いたら声で読む（⚙ 小窓の段の 🔊 返事を声で読む ＝ 共/音:読む。決めていなければ読む）。
@@ -1318,7 +1360,31 @@
     return 経 < Math.min(初, 12000) ? '早い' : 経 < 75000 ? '今' : '';
   }
   function 文書の速さを覚える(w) { var a = 道具.しまう.読む('文書の速さ', []), t = Date.now() - w.始め; if (w.門 || t > 90000) return; a = (Array.isArray(a) ? a : []).concat([t]).slice(-8); 道具.しまう.書く('文書の速さ', a); }
-  function 切れ(w, 今) { return 今 - w.始め > (w.鈴 ? 16 * 3600e3 : 30 * 60e3); }
+  // 版139（12-30 頼まれた事: API の長い仕事を画面も待つ）: 待つ長さは ここ1か所。セツナの鈴 16時間・🔑 125分（見張りが止める120分より少し長く）・ほか 30分
+  function 待つ分(w) { return w.鈴 ? 16 * 60 : w.API ? 125 : 30; }
+  function 切れ(w, 今) { return 今 - w.始め > 待つ分(w) * 60e3; }
+  // 🔑 は 待つのをやめた後も7日のあいだ1分おきに見て、着いた返事を同じ所に出す（Max の分は 会話の写しで出る）
+  var 遅れ待ち = 道具.しまう.読む('遅れ待ち', []), 遅れ中 = false; if (!Array.isArray(遅れ待ち)) 遅れ待ち = [];
+  function 遅れへ(w) { if (!w.API) return; 遅れ待ち = 遅れ待ち.concat([{ id: w.id, 行: w.行, 名: w.名, 始め: w.始め, 門: w.門 }]).slice(-30); 道具.しまう.書く('遅れ待ち', 遅れ待ち); }
+  function 遅れを見る() {
+    if (遅れ中 || !遅れ待ち.length || document.hidden) return;
+    var 今 = Date.now(), 門の = 遅れ待ち.filter(function (w) { return w.門; }), 本館の = 遅れ待ち.filter(function (w) { return !w.門; }), 番 = function (w) { return w.id; }; 遅れ中 = true;
+    Promise.all([
+      本館の.length ? 道具.口.呼ぶ(道具.道.引き出しを見る, { ids: 本館の.map(番) }, { ms: 20000 }).catch(function () { return {}; }) : {},
+      門の.length ? 道具.口.手紙({ 見る: 門の.map(番), 待つ: 0 }).catch(function () { return {}; }) : {}
+    ]).then(function (二つ) {
+      var 本 = (二つ[0] && 二つ[0].返事) || {}, 門 = (二つ[1] && 二つ[1].返事) || {};
+      遅れ待ち = 遅れ待ち.filter(function (w) {
+        var x = w.門 ? 門[w.id] : 本[w.id]; if (x && x.無い) { w.門 = false; x = null; }
+        if (!本文の来た(x) || x.門の状 === 'まだ') return 今 - w.始め < 7 * 864e5;
+        var 行 = 行を引く(w.行), 子 = 返し手(w.名, x.差出人), 変 = { 状態: '', 時: Date.now(), 声id: String(w.id) };
+        if (行 && !行.重なり) 道具.話.直す(w.行, Object.assign(変, { だれ: 子, 文: 返事の文(x), 落ち: 0, 未読: 0, 訳: '' }));
+        else 足す(子, 返事の文(x), Object.assign(変, { 部屋: 'API', 道: 'API', 元: 行 ? 行.元 : undefined })); // もう一度送った後に 前の分が着いた: 新しい行で出す
+        return false;
+      });
+      道具.しまう.書く('遅れ待ち', 遅れ待ち); 遅れ中 = false;
+    }).catch(function () { 遅れ中 = false; });
+  }
   function 見回り() {
     if (見回り中) { 見回り.また = true; return; }
     if (すぐ待ち || !待ち.length || document.hidden) return; // すぐの返事を待つ間は見回らない（錠を取り合わない）
@@ -1327,7 +1393,7 @@
     var 今 = Date.now();
     待ち.forEach(function (w) { if (/\.セツナ$/.test(w.id)) w.id = セツナのid(w.id); }); // 前の形で待っていた分も、新しい id に直す
     var 古い = 待ち.filter(function (w) { return 切れ(w, 今) && (w.尽きた || w.鈴 || 今 - w.始め > 7 * 864e5); }); // 版74: 閉じている間に30分たっていても、1回見てから言う（着いていた返事を捨てない。門は7日とっておく）
-    古い.forEach(function (w) { var 変 = { だれ: '知らせ', 文: w.鈴 ? 'セツナの返事が届かなかったよ。もう一度送ってね' : '30分たっても返事が来なかったよ。パソコン' + (w.名 === 'セツナ' ? '' : 'の愛莉') + 'が寝てるかも', 状態: '' }; if (!w.読 && !文書か(w)) Object.assign(変, { 落ち: 1, 未読: 1, 訳: w.鈴 ? '' : 'パソコンが寝てるかも' }); 道具.話.直す(w.行, 変); });
+    古い.forEach(function (w) { var 変 = { だれ: '知らせ', 文: w.鈴 ? 'セツナの返事が届かなかったよ。もう一度送ってね' : 待つ分(w) + '分たっても返事が来なかったよ。パソコン' + (w.名 === 'セツナ' ? '' : 'の愛莉') + 'が寝てるかも', 状態: '' }; if (!w.読 && !文書か(w)) Object.assign(変, { 落ち: 1, 未読: 1, 訳: w.鈴 ? '' : 'パソコンが寝てるかも' }); 道具.話.直す(w.行, 変); 遅れへ(w); });
     // 版54: 待ち始めは2秒ごと、30秒で5秒、2分で10秒、10分で30秒ごとに間引く（本館を呼ぶ数を減らす。Google の UrlFetch は1日2万回まで）
     var 若い = 待ち.length ? Math.min.apply(null, 待ち.map(function (w) { return 今 - w.始め; })) : 0;
     var 間 = 待ち.every(function (w) { return !!w.鈴; }) && 若い > 180e3 ? 60e3 : 若い < 30e3 ? 0 : 若い < 120e3 ? 5e3 : 若い < 600e3 ? 10e3 : 30e3;
@@ -1431,7 +1497,8 @@
     var m = 量 && 量.API && /残\$\s*([0-9]+(?:\.[0-9]+)?)/.exec(String(量.API.文 || ''));
     if (!m) return; 道具.しまう.書く('APIの残り', +m[1]); APIの札();
   }
-  function APIの札() { var v = 道具.しまう.読む('APIの残り', null); 札たち.API.textContent = '🔑 API' + (typeof v === 'number' ? ' $' + v.toFixed(0) : ''); 札たち.API.setAttribute('data-少ない', typeof v === 'number' && v < 5 ? '1' : '0'); }
+  function APIの線() { var x = 道具.しまう.読む('Maxの枠', null); return x && +x.線 > 0 ? +x.線 : 20; } // 版139: パソコンの見張りの本物の止める線。読めない時は 20
+  function APIの札() { var v = 道具.しまう.読む('APIの残り', null); 札たち.API.textContent = '🔑 API' + (typeof v === 'number' ? ' $' + v.toFixed(0) : ''); 札たち.API.setAttribute('data-少ない', typeof v === 'number' && v < APIの線() ? '1' : '0'); }
   APIの札();
   // ボイスメモなどから「これを愛莉に」と渡されたら、このページで送る
   // 版16: 質問箱の行を長押し → その名前を欄の上の札にして、ここで話す
@@ -1675,6 +1742,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { 写し.中 = false; 写しを見る(); } });
   道具.口.知らせを聞く('手紙', function () { if (!待ち.length) return; 見回り.前 = 0; 見回り(); });
   道具.画面.毎(2000, function () { if (!見回り中) 見回り(); }); // 版55: 土台の1つの時計で
+  道具.画面.毎(60000, 遅れを見る); setTimeout(遅れを見る, 4000);
   // 版43（12-21 ケンジ「セツナの返事が宿に出ないときがある」）: 待ちと話の帳は 入口ごと（小窓・Chrome の宿・パソコン）に別々にしまわれていた。
   //   ほかの入口から出したセツナへの手紙は、この入口では待っておらず、返事も出なかった。門の「セツナの帳」（手紙と返事）を読み、
   //   この入口にまだない手紙と返事を 司令室 に差し込む。この入口で出した手紙・見せた返事は 鈴の印 で覚えて、2回出さない
@@ -1777,7 +1845,7 @@
   setTimeout(セツナの帳を見る, 2500);
   setInterval(セツナの帳を見る, 5000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && 道具.口.動いたか('鈴', 帳の時)) { 帳の時 = 0; セツナの帳を見る(); } });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { 見回り.前 = 0; 見回り(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { 見回り.前 = 0; 見回り(); 遅れを見る(); } });
   window.addEventListener('focus', 見回り);
 
   // ================= 版48: Duet の形（部屋の一覧・未読・読んでいた所） =================
