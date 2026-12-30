@@ -497,7 +497,7 @@ window.動画の中 = function (道具, 親) {
 
   塗る();
   return {
-    見えた: function () { 見えて = true; 塗る(); つかみ直す(); }, 隠れた: function () { if (録中) 録り終える(); 見えて = false; 止める(); 待字 = null; 手放す(); },
+    受けとる: 受けとる, 見えた: function () { 見えて = true; 塗る(); つかみ直す(); }, 隠れた: function () { if (録中) 録り終える(); 見えて = false; 止める(); 待字 = null; 手放す(); },
     名のり: { 見ている: function () { return { 画面: '動画', 選び: 選びの字() }; }, できる事: function () { return 事々; }, 先に: 先に, 外へ: 外へ, 迷い: 迷い }
   };
 };

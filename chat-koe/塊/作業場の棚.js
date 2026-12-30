@@ -65,12 +65,12 @@ window.作業場の棚 = function (道具, 借) {
   function 大きく(列, i, 取る) { 部.大きく見る({ 数: 列.length, 始め: i, 取る: function (k) { return 取る(列[k]); }, 保存: function (k) { return { 名: 列[k].名 }; } }); }
   function みな() { // 棚の品ぜんぶ（しまった物・捨てた物も）。新しい順
     var 出 = [], b = 書(), チラ見 = {};
-    if (借.紙) 借.紙.一覧().forEach(function (x) { 出.push({ 元: '紙', 鍵: '紙/' + x.id, 種: x.形 === 'slide' || x.形 === 'スライド' ? 'チラシ' : '紙', 絵: x.絵, 名: x.名, 時: +x.時 || 0, 字: function () { return 借.紙.頭 ? 借.紙.頭(x.id) : ''; }, 開く: function () { 借.紙.開く({ id: x.id, 内: true }); } }); });
-    (b ? b.チラたち(true) : []).forEach(function (y) { チラ見[y.x.図] = 1; 出.push({ 元: 'チラシ', 鍵: 'チラシ/' + y.x.図, 種: 'チラシ', 名: y.x.名, しまう: !!y.x.片, 時: 時へ(y.x.更新), 見: function (箱) { b.チラの絵を(箱, y); }, 開く: function () { b.開く(y); } }); });
+    if (借.紙) 借.紙.一覧().forEach(function (x) { 出.push({ 元: '紙', 鍵: '紙/' + x.id, id: x.id, 種: x.形 === 'slide' || x.形 === 'スライド' ? 'チラシ' : '紙', 絵: x.絵, 名: x.名, 時: +x.時 || 0, 字: function () { return 借.紙.頭 ? 借.紙.頭(x.id) : ''; }, 開く: function () { 借.紙.開く({ id: x.id, 内: true }); } }); });
+    (b ? b.チラたち(true) : []).forEach(function (y) { チラ見[y.x.図] = 1; 出.push({ 元: 'チラシ', 鍵: 'チラシ/' + y.x.図, 種: 'チラシ', 名: y.x.名, チラ: y, しまう: !!y.x.片, 時: 時へ(y.x.更新), 見: function (箱) { b.チラの絵を(箱, y); }, 開く: function () { b.開く(y); } }); });
     借.チラ々().forEach(function (x) { var k = String(x.id).slice(-4); if (チラ見[k]) return; チラ見[k] = 1; 出.push({ 元: 'チラシ', 鍵: 'チラシ/' + k, 種: 'チラシ', 絵: x.絵, 名: x.名, しまう: !!x.しまう, 時: 借.開いた('チラシ/品/' + x.id), 開く: function () { 借.行く('チラシ/品/' + x.id); } }); });
     var 載 = {}; 借.サイト々().forEach(function (s) { s.頁々.forEach(function (x) { 載[x.id] = 1; }); 出.push({ 元: 'サイト', 数: s.頁々.length, 鍵: 'サイト/' + s.鍵, 種: 'サイト', 名: s.表.名 + (s.頁々.length > 1 ? '（' + s.頁々.length + 'ページ）' : ''), 時: Math.max.apply(null, [1].concat(s.頁々.map(function (x) { return 借.開いた('品/' + x.id); }))), 見: function (箱) { 借.見た目(s.表, 箱); }, 印: ['data-品', s.続.id], 開く: function () { 借.開く(s.続); } }); });
     借.品々().forEach(function (x) { if (載[x.id]) return; 出.push({ 元: 'サイト', 数: 1, 鍵: 'サイト/品/' + x.id, 種: 'サイト', 絵: x.絵 || '🗂', 名: x.名, 時: 借.開いた('品/' + x.id), しまう: !!x.しまう, 見: x.本 ? function (箱) { 借.見た目(x, 箱); } : null, 印: ['data-品', x.id], 開く: function () { 借.開く(x); } }); });
-    (元々.漫画 || []).forEach(function (x) { 出.push({ 元: '漫画', 鍵: '漫画/' + x.id, 種: '漫画', 名: x.名, 時: +x.id > 1e12 ? +x.id : 0, 絵道: function () { return 漫の絵(x); }, 開く: function () { 借.漫画を開く(x.id); } }); });
+    (元々.漫画 || []).forEach(function (x) { 出.push({ 元: '漫画', 鍵: '漫画/' + x.id, id: x.id, 種: '漫画', 名: x.名, 時: +x.id > 1e12 ? +x.id : 0, 絵道: function () { return 漫の絵(x); }, 開く: function () { 借.漫画を開く(x.id); } }); });
     if (b) {
       var 箱々 = (元々.箱 || []).map(function (y) { var 形 = 拡(y.名), 段字 = y.段.slice(1).join('/'); return { 元: '箱', 鍵: '箱/' + 段字 + '/' + y.名, 種: 形 === '音' ? 音の種(段字 + '/' + y.名) : 形 || (y.段[1] === '動画' ? '動画' : y.段[1] === '音' ? 音の種(段字 + y.名) : '絵'), 形: 形, 名: 裸(y.名), 段: y.段, 本名: y.名, 時: 時へ(y.更), 絵道: 形 === '絵' ? function () { return b.小絵(y.段, y.名, y.更); } : 形 === '動画' ? function () { return 動画の絵(y); } : null, 開く: function () { 箱を開く(this, y); } }; });
       出 = 出.concat(箱々);
@@ -157,7 +157,25 @@ window.作業場の棚 = function (道具, 借) {
   var 奥 = [['📚', '深い棚', '書庫の深い棚（資料と、ほかの物も）', function () { if (書()) 書().棚を開く(null); else 借.窓('知識の書庫'); }], ['🔎', 'さがす', '書庫をさがす', function () { if (書() && 書().さがす) 書().さがす(); else 借.窓('知識の書庫'); }], ['📦', '届いた物', '届いた物（できたもの）', function () { 借.窓('できたもの'); }], ['🔄', '新しくする', '棚を新しくする', function () { 集める(true); 借.読み直す(); }]];
   function しぼへ(k) { if (!しぼり々.some(function (y) { return y[0] === k; })) return; しぼ = k; 選 = {}; 蔵.書く('棚のしぼり', k); 出した数 = 0; 前の形 = ''; 出し直す(true); var 家 = 台 && 台.closest('.sg-家'); if (家) 家.scrollTop = 0; }
 
+  // ---------- 📤 出し入れの板（塊/出し入れ.js）へ渡す中身。元の置き場は読むだけ
+  function 塊へ(u) { if (!u) throw { わけ: '中身が読めなかったよ' }; if (typeof u !== 'string') return Promise.resolve(u); var b = window.字の絵を物に(u); return b ? Promise.resolve(b) : fetch(u).then(function (r) { if (!r.ok) throw { わけ: '中身が読めなかったよ' }; return r.blob(); }); }
+  function 出せる(x) { return /^(帳|門|漫画)$/.test(x.元) || x.元 === '紙' && !!借.紙.全文 || x.元 === '箱' && !!x.形 || !!x.チラ; }
+  function 物に(x) {
+    var b = 書(), 名 = function (c) { return new File([c], x.本名, { type: c.type || (x.形 === '動画' ? 'video/mp4' : 'audio/mpeg') }); };
+    function 出(文, 絵, 品) { return { 題: x.名, 文: 文 || '', 絵: 絵 || [], 品: 品 || [], 鍵: x.鍵, 種: x.種 }; }
+    return Promise.resolve().then(function () {
+      if (!出せる(x)) throw { わけ: 'ここからは出せないよ。開いて使ってね' };
+      if (x.元 === '紙') return 出(借.紙.全文(x.id));
+      if (x.元 === '漫画') return 漫口().棚の絵(x.id).then(function (a) { if (!a.length) throw { わけ: 'まだ絵が無いよ' }; return Promise.all(a.map(塊へ)); }).then(function (a) { return 出('', a); });
+      if (x.チラ) return b.チラの文(x.チラ).then(function (t) { return 借.チラの絵たち(t, b.チラの貼り絵); }).then(function (a) { return 出('', a); });
+      if (x.元 === '箱' && x.形 !== '絵') return Promise.resolve(x.形 === '動画' ? b.動画(x.段, x.本名) : b.音(x.段, x.本名)).then(塊へ).then(function (c) { return 出('', [], [名(c)]); });
+      return Promise.resolve(x.元 === '箱' ? b.絵(x.段, x.本名) : 大の絵(x)).then(塊へ).then(function (c) { return 出('', [c]); });
+    });
+  }
+  function 小さく(箱, x) { if (x.見) { x.見(箱); 縮める(箱); return; } if (!x.絵道) return; Promise.resolve().then(x.絵道).then(function (u) { if (!u) return; var im = new Image(); im.alt = ''; im.onload = function () { 箱.textContent = ''; 箱.appendChild(im); }; im.src = u; }, function () { }); }
+
   return window.__棚 = { // __棚 = 試しと、前と後の数を数える時の口（画面からは使わない）
+    捨てた: 捨てた, 蔵か: 蔵か, 出せる: 出せる, 物に: 物に, 小さく: 小さく,
     描く: 描く, 塗り: 塗り, 外す: 外す, 選んだ: 選んだ, 数え: 数え, みな: みな, しぼへ: しぼへ, 集める: 集める, 今のしぼり: function () { return しぼ; }, 印を付ける: function (種, 鍵々, 付) { 印を付ける(種, 鍵々, 付); }, 印: function () { return 印; },
     見えた: function () { if (Date.now() - 集めた > 6e4) 集める('静か'); else 出し直す(); }, 戻せる: function () { return [歩 > 0, 歩 < 歩み.length - 1]; }, 歩く: function (向) { var n = 歩 + 向; if (n < 0 || n >= 歩み.length) return; 歩 = n; 印を書く(歩み[n], false); 道具.知らせ.出す(向 < 0 ? '1つ戻したよ' : 'やり直したよ'); }
   };

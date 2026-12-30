@@ -143,7 +143,7 @@ let 落ち = 0; function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((
     // デザイン帳の入口・チャットへ
     await p.evaluate(() => document.querySelector('.ek').closest('.土台-ページ').querySelector('.wk-閉').click()); await 待(300); 見る(幅 + ': 前の入口「デザイン帳」も 同じ棚へ着く', await 品('デザイン帳')); await 待(900); 見る(幅 + ': 棚が開いている', await p.locator('.dz-棚').isVisible() && !(await 描く.isVisible()));
     await 開ける('青い布'); await 押す('チャットへ'); await 待(1500); 見る(幅 + ': チャットの欄に 絵そのものと言葉が付く（送らない）', await p.evaluate(() => { const a = [...document.querySelectorAll('.nyu-荷の品')].filter(e => e.offsetParent && /青い布/.test(e.textContent)); return a.length === 1 && [...document.querySelectorAll('.nyu-欄')].some(e => /この絵をもとに/.test(e.value)); }), await p.evaluate(() => [...document.querySelectorAll('.nyu-荷の品')].map(e => e.textContent))); await 写す('13_チャット');
-    await 品('作業場'); await 待(2200); { const t = p.locator('[data-まとまり="絵"]'); 見る(幅 + ': 作業場の家に 絵', await t.count() === 1); await 写す('14_作業場'); if (await t.count()) await t.click(); await 待(700); 見る(幅 + ': 作業場から 描く所が開く', await 描く.isVisible()); }
+    await 品('作業場'); await 待(2200); await p.locator('.d2 button:visible', { hasText: '新しく' }).first().click(); await 待(500); { const t = p.locator('[data-まとまり="絵"]'); 見る(幅 + ': 作業場の家に 絵', await t.count() === 1); await 写す('14_作業場'); if (await t.count()) await t.click(); await 待(700); 見る(幅 + ': 作業場から 描く所が開く', await 描く.isVisible()); }
     見る(幅 + ': 横にはみ出さない・まちがいなし', await p.evaluate(() => document.querySelector('.ek').scrollWidth <= document.querySelector('.ek').clientWidth + 1) && !誤.length, 誤); await ctx.close();
   }
   // 門のない所（見本）

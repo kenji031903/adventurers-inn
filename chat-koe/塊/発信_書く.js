@@ -49,11 +49,18 @@ window.発信の書く = function (借) {
     部.ボタン(要('div', 'hs-押す', c), { 絵: '🗑', 字: '4コマを外す', 形: '小', 押す: function () { 今.漫 = null; しまう(); 漫の段(); 数える(); } }); 漫を描く();
   }
   // ---------- 絵
-  function 写の段() { 所.写.textContent = ''; 写.forEach(function (w, i) { var b = 要('div', 'hw-写', 所.写), m = 要('img', '', b), x = 要('button', '', b, '✕'); m.src = w.e; m.alt = (i + 1) + '枚目'; x.type = 'button'; x.setAttribute('aria-label', (i + 1) + '枚目を外す'); x.onclick = function () { 写.splice(i, 1); 写の段(); 数える(); }; }); }
+  function 写の段() { 所.写.textContent = ''; 写.forEach(function (w, i) { var b = 要('div', 'hw-写', 所.写), m = 要('img', '', b), x = 要('button', '', b, '✕'); m.src = w.e; m.alt = (i + 1) + '枚目'; if (w.元) { m.title = '押すと開いて直せるよ'; m.style.cursor = 'pointer'; m.onclick = function () { 元を開く(w); }; } x.type = 'button'; x.setAttribute('aria-label', (i + 1) + '枚目を外す'); x.onclick = function () { 写.splice(i, 1); 写の段(); 数える(); }; }); }
   function 空き() { return 4 - 写.length - (今.漫 ? 1 : 0); }
-  function 絵を足す(列) { // 縮め方は 作業場の絵 の 写に（Xの投稿の画像はどこからでも同じ形）
+  // 📥 棚から付けた絵は 元の鍵を覚える。押すと開き、直して戻ると 直した形に差しかえる（門にためた後の下書きは そのまま）
+  function 元の品(w) { return window.作業場の棚を出す().then(function (棚) { var x = 棚.みな().filter(function (y) { return y.鍵 === w.元; })[0]; if (!x) throw { わけ: '元の作品が見つからないよ' }; return { 棚: 棚, 品: x }; }); }
+  function 元を開く(w) { 元の品(w).then(function (q) { 道具.掲示板.出す(道具.合図.作業場を開く, { 品: q.品.鍵 }); 知('直して戻ると、ここの絵も替わるよ'); }).then(null, function (e) { 知(e && e.わけ || '開けなかったよ'); }); }
+  function 見直す() {
+    var 見 = 写.filter(function (w) { return w.元; }); if (!見.length) return Promise.resolve(0); var 覚え = {}, 替 = 0;
+    return 後読み係.読む('塊/作業場の絵.js', '作業場の絵').then(function (絵) { return 見.reduce(function (p, w) { return p.then(function () { return 覚え[w.元] || (覚え[w.元] = 元の品(w).then(function (q) { return q.棚.物に(q.品); })); }).then(function (物) { var b = 物.絵[w.番]; return b && 絵.写に(b); }).then(function (n) { var i = 写.indexOf(w); if (!n || i < 0 || n.印 === w.印) return; n.元 = w.元; n.番 = w.番; 写[i] = n; 替++; }).then(null, function () { }); }, Promise.resolve()); }).then(function () { if (替) { 写の段(); 数える(); 知('直した形に替えたよ'); } return 替; });
+  }
+  function 絵を足す(列, 鍵々) { // 縮め方は 作業場の絵 の 写に（Xの投稿の画像はどこからでも同じ形）
     列 = [].slice.call(列 || []).filter(function (f) { return !/^video|^audio/.test(f.type || ''); }); if (!列.length) return; if (空き() <= 0) return 知('X は 1つの投稿に4枚までだよ（4コマも1枚）'); if (列.length > 空き()) 知('4枚までだから、先の' + 空き() + '枚だけ付けたよ'); 列 = 列.slice(0, 空き());
-    return 後読み係.読む('塊/作業場の絵.js', '作業場の絵').then(function (絵) { return 列.reduce(function (p, f) { return p.then(function () { return 絵.写に(f).then(function (w) { if (!写.some(function (q) { return q.印 === w.印; }) && 空き() > 0) 写.push(w); 写の段(); 数える(); }); }); }, Promise.resolve()); }).then(null, function (e) { 知(借.わけ字(e) || '画像を読めなかったよ'); });
+    return 後読み係.読む('塊/作業場の絵.js', '作業場の絵').then(function (絵) { return 列.reduce(function (p, f, i) { return p.then(function () { return 絵.写に(f).then(function (w) { if (鍵々 && 鍵々[i]) { w.元 = 鍵々[i]; w.番 = 鍵々.slice(0, i).filter(function (k) { return k === 鍵々[i]; }).length; } if (!写.some(function (q) { return q.印 === w.印; }) && 空き() > 0) 写.push(w); 写の段(); 数える(); }); }); }, Promise.resolve()); }).then(null, function (e) { 知(借.わけ字(e) || '画像を読めなかったよ'); });
   }
   // ---------- 字の数
   function 数える() { if (!所.数) return; var 残 = Math.floor((上限 - 借.重さ(欄.value.trim())) / 2), 過 = 残 < 0; 所.数.textContent = 過 ? -残 + '字 多い' : 'あと ' + 残 + '字'; if (過) 所.数.setAttribute('data-過', ''); else 所.数.removeAttribute('data-過'); var 無 = !欄.value.trim() || 過; 所.押々.forEach(function (b) { b.disabled = 無 || 忙; }); 所.案々.forEach(function (b) { b.disabled = 欄.value.trim().length < 4 || 忙; }); 所.戻.hidden = 今.前 == null; }
@@ -103,5 +110,5 @@ window.発信の書く = function (借) {
     部.見出し(書, '案がほしい時だけ'); var a = 要('div', 'hs-押す', 書); a.style.marginTop = '0'; 所.案々.push(部.ボタン(a, { 絵: '🎲', 字: 'この文から案を3つ', 押す: function () { 案を頼む(''); } }), 部.ボタン(a, { 絵: '🎞', 字: '4コマのせりふを書いてもらう', 押す: function () { if (空き() <= 0 && !今.漫) return 知('X は 1つの投稿に4枚までだよ（4コマも1枚）'); 案を頼む('4コマ'); } })); 所.戻 = 部.ボタン(a, { 絵: '↶', 字: '自分の文に戻す', 押す: function () { var t = 今.前; 今.前 = null; 今.目 = ''; 文を(t || ''); } });
     要('p', 'hs-小', 書, '無料のAIに渡るのは、上の文だけ。仕事や人の話は渡さないよ'); 所.案 = 要('div', '', 書); 所.案.style.marginTop = '10px'; 写の段(); 漫の段(); 案の段(); 数える();
   }
-  return { 描く: 描く, 渡す: function () { var 文 = 欄 ? 欄.value : 今.文 || '', 絵 = 写.map(function (w) { return w.e; }).concat(今.漫 && 漫絵 ? [漫絵.絵.e] : []); return 文.trim() || 絵.length ? { 題: '書いた文', 文: 文, 絵: 絵, 印: 今.鍵 } : null; }, 書きかけ: function () { return !!(今.文 || 今.漫 || 写.length); } };
+  return { 絵を足す: 絵を足す, 見直す: 見直す, 描く: 描く, 渡す: function () { var 文 = 欄 ? 欄.value : 今.文 || '', 絵 = 写.map(function (w) { return w.e; }).concat(今.漫 && 漫絵 ? [漫絵.絵.e] : []); return 文.trim() || 絵.length ? { 題: '書いた文', 文: 文, 絵: 絵, 印: 今.鍵 } : null; }, 書きかけ: function () { return !!(今.文 || 今.漫 || 写.length); } };
 };

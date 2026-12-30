@@ -49,6 +49,7 @@ window.共有の中 = function (道具) {
   });
   document.body.appendChild(板.箱);
   return {
+    塊に: 塊に, 紙たち: 紙たち, // 塊/出し入れ.js が使う
     開く: function (d) {
       var q = d.物 ? null : 道具.画面.今の渡す物(), 番 = ++用意中, 無い = q && q.口.無い || 'まだ渡す物が無いよ';
       if (!d.物 && !q) return 道具.知らせ.出す('この画面には、渡す物がまだ無いよ');
