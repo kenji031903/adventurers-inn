@@ -38,7 +38,7 @@ async function 門を見る() {
         const ok = await p.evaluate(() => [...document.querySelectorAll('.ch-列')].some(e => /ためしの字/.test(e.innerText))); if (!ok) 注意++; console.log((ok ? '✅ ' : '⚠ ') + 名 + ': チャットに字を書いて送れる');
       } catch (e) { 注意++; console.log('⚠ ' + 名 + ': チャットで字を送れない ← ' + String(e).slice(0, 200)); }
       // 話の入った宿を 開き直す（12-30: 空の宿だけ見ていて、始めの描画で落ちて 泡が1つしか出ない版を通した）
-      話々 = [0, 1, 2, 3].map(i => ({ id: 'aku-tameshi-' + i, だれ: i % 2 ? '愛莉' : 'けんじ', 文: 'ひかえの字' + i, 時: Date.now() - 6e5 + i * 1000, 更: Date.now() - 6e5 + i * 1000, 状態: '', 部屋: '開発' }));
+      話々 = [0, 1, 2, 3].map(i => ({ id: 'aku-tameshi-' + i, だれ: i % 2 ? '愛莉' : 'けんじ', 文: 'ひかえの字' + i, 時: Date.now() - 6e5 + i * 1000, 更: Date.now() - 6e5 + i * 1000, 状態: '', 部屋: '開発', 元: i % 2 ? 'aku-tameshi-' + (i - 1) : undefined }));
       await p.reload(); await 待(4000); await p.reload(); for (let i = 0; i < 40; i++) { await 待(500); if (await p.evaluate(() => !!(window.土台 && window.土台.様子().開いた)).catch(() => false)) break; } await 待(1500);
       const z = await p.evaluate(() => ({ ま: window.土台.様子().まちがい.slice(0, 4), 泡: [0, 1, 2, 3].filter(i => [...document.querySelectorAll('.ch-列')].some(e => e.textContent.includes('ひかえの字' + i))).length }));
       見る(名 + ': 話の入った宿を開き直しても ⚠ 配線なし・泡が全部ある', !z.ま.length && z.泡 === 4 && !誤.length, [z, 誤.slice(0, 3)]);
