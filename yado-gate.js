@@ -642,7 +642,7 @@ export class YadoKura extends DurableObject {
         const 体 = JSON.stringify({ 本文: String(x.本文 || '').slice(0, 20000), 状態: String(x.状態 || (x.本文 ? '済み' : '途中')).slice(0, 10), 差出人: String(x.差出人 || '').slice(0, 20), 進み: (Array.isArray(x.進み) ? x.進み : []).slice(-5).map(v => String(v).slice(0, 300)), 確かめ: x.確かめ && typeof x.確かめ === 'object' ? { 文: String(x.確かめ.文 || '').slice(0, 2000) } : undefined, 画: 返事の画(x.画), 済み: !!(x.済み || x.状態 === '済み' || (x.本文 && x.状態 !== '途中' && x.状態 !== '確かめ')) });
         const r = this.sql.exec('SELECT henji, n FROM tegami WHERE id = ?', id).toArray()[0]; if (!r) return { 書いた: false, わけ: 'その手紙はない' };
         if (r.henji === 体) return { 書いた: true, 同じ: true };
-        if ((r.n || 0) >= 30 && !/"済み":true/.test(体)) return { 書いた: false, わけ: '途中の書き直しが多すぎる（済みだけ受ける）' };
+        if ((r.n || 0) >= 900 && !/"済み":true/.test(体)) return { 書いた: false, わけ: '途中の書き直しが多すぎる（済みだけ受ける）' };
         this.sql.exec('UPDATE tegami SET henji = ?, ht = ?, jo = ?, n = n + 1 WHERE id = ?', 体, 今, /"済み":true/.test(体) ? '済み' : '受けた', id);
         this.手紙が動いた();
         return { 書いた: true };
