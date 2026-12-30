@@ -14,6 +14,7 @@ node_modules
 /functions
 wrangler.jsonc
 *.md
+!決めの帳.md
 yado-gate.js
 yado-line.js
 yado-mimi.js
