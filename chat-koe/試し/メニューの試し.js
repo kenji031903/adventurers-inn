@@ -1,4 +1,4 @@
-// マスコットメニューを スマホ（小窓）とパソコンで同じにする試し（12-22 夜）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/メニューの試し.js [写す先|-] [初|直|外|絵|組]（組を書くとその組だけ。5つは別々に同時に回せる）
+// マスコットメニューを スマホ（小窓）とパソコンで同じにする試し（12-22 夜）。使い方:  NODE_PATH=$(npm root -g) CHROMIUM=<ブラウザ> node chat-koe/試し/メニューの試し.js [写す先|-] [初|直|外|絵|組|音]（組を書くとその組だけ。5つは別々に同時に回せる）
 // ・にせの門（共の棚だけ。時が古い書きこみは受けない = 本物の tomo_oku と同じ）と、にせの小窓の橋。本物の宿・鍵・AI には触らない
 // ・MOTO=<別の宿の根> で、前の版でも同じ試しを回せる（前は ❌ になる所が、直した所）
 // ・前の版にだけあった品（進捗 など）が足されるのは まちがいではない（けんじのボタンが1つずつ全部あるかを見る）
@@ -196,6 +196,13 @@ const パソコンの前 = { 揃え: { 'メニュー/タブ': { 時: 1000, 値: 
   見る('まちがいなし（グループ）', !s.誤.length && !c.誤.length, [s.誤, c.誤]); for (const p of [s, c]) { const 警 = await p.evaluate(() => { const e = document.querySelector('.土台-警告'); return e && !e.hidden ? e.textContent : ''; }); 見る('配線の警告なし（グループ）', !警, 警); }
   // 小さい小窓でも収まる・多い時も中で送れる
   { const 多 = 全品.slice(0, 18), g2 = 門を作る(), 小 = await 端末(g2, true, { 揃え: { 'メニュー/タブ': { 時: 1000, 値: [{ 種: 'よく使う', 印: 多.concat(['土台/ホーム']) }] }, 'メニュー/グループ': { 時: 1000, 値: { 版: 1, 組: [{ id: 'gx', 札: 'よく使う', 名前: 'たくさん', 中: 多.filter(k => k !== '土台/ホーム') }] } } }, 見た品: 全品, 自分のボタン: [] }, { 大きさ: { width: 320, height: 430 } }), p = await 小.開く(); await 出す(p); await 開け(p, 'たくさん'); await 写す(p, '組_小さい小窓'); k = await 札は(p); 見る('小さい小窓で、18このグループも板の中に収まる', k && k.中に && k.品.length >= 17, k); await p.tap(メ + ' .部-組の閉'); await 待(200); 見る('大きいグループも ✕ で閉じられる', !(await 札は(p)) && !(await p.evaluate(m => document.querySelector(m).hidden, メ))); await 小.ctx.close(); }
+  }
+  if (!組 || 組 === '音') {
+  console.log('--- 音の札から戻る');
+  const p = await (await 端末(門を作る(), true, スマホの前)).開く(), 音か = () => p.evaluate(m => !!document.querySelector(m + ' .mn-盤[data-音]'), メ), 音へ = async () => { await 出す(p); if (!await 音か()) await p.click(メ + ' .mn-下 [title="宿の音"]'); await 待(200); return 音か(); };
+  await 出す(p); const 種々 = await p.evaluate(m => [...document.querySelectorAll(m + ' .mn-頭 [data-タブ]')].filter(e => e.offsetWidth).map(e => e.getAttribute('data-タブ')), メ); 見る('札が3つ', 種々.length === 3, 種々);
+  for (const 種 of 種々) { const 前 = await 音へ(); await p.click(メ + ' .mn-頭 [data-タブ="' + 種 + '"]'); await 待(200); 見る('音の札 → ' + 種 + ' で中身が替わる', 前 && !await 音か(), 前); }
+  { const 前 = await 音へ(); await 閉じ(p); await 出す(p); 見る('音の札 → 閉じて開くと よく使う に戻る', 前 && !await 音か() && !p.誤.length, [前, p.誤]); }
   }
   await b.close(); console.log(落ち ? '❌ ' + 落ち + ' 件落ちた' : '✅ 全部通った'); process.exit(落ち ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
