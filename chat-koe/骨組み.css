@@ -2669,6 +2669,8 @@ html[data-確認] .土台-話す[hidden]:not([data-閉じ中])>.土台-欄の横
 html[data-確認] .土台-話す[hidden]:not([data-閉じ中]):has(.ch-右[data-打ち])>.土台-欄の横{display:none!important}
 .土台-欄の横>button{width:40px;height:40px;padding:0;border:1px solid var(--枠);border-radius:50%;background:var(--面);color:inherit;font:inherit;font-size:17px;line-height:1;cursor:pointer}
 html[data-確認] .土台-話す[hidden]:not([data-閉じ中]) .nyu-横のボ[aria-label^="確認モード"]{display:none}
+/* v159: 直す画面の道具が 欄のすぐ上に並ぶ間（data-確認-名札）は、帯の行・⠿・横のボタンを しまって 欄だけにする */
+html[data-確認][data-確認-名札] .土台-話す[hidden]:not([data-閉じ中]) .ch-右>.ch-確認,html[data-確認][data-確認-名札] .土台-話す[hidden]:not([data-閉じ中])>.土台-欄つまみ,html[data-確認][data-確認-名札] .土台-話す[hidden]:not([data-閉じ中])>.土台-欄の横{display:none!important}
 /* 丸（12-28）: 帯は見えなくするだけ。書きかけは残る */
 html[data-確認][data-欄の丸]:not([data-秘密]) .土台-話す[hidden]:not([data-閉じ中]){display:none}
 html[data-確認][data-欄の丸]:not([data-メニュー]) .土台-欄丸{display:block;position:fixed;left:var(--置x,0px);top:var(--置y,60vh);z-index:2001;width:52px;height:52px;padding:0;border:2px solid var(--濃茶,var(--濃い枠));border-radius:50%;background:var(--面);color:inherit;font-size:24px;line-height:1;box-shadow:0 3px 10px #2e1a0b66;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

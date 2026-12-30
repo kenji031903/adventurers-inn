@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), 根 = __dirname, 宿 = path.join(根, 'chat-koe'), 頁の道 = path.join(宿, 'index.html');
 const 行の形 = /(\n  var 新前 = )(\[[^\n]*\])(;\r?\n)/, 荷札の形 = /塊を登録\(\s*(\{[\s\S]*?\})\s*,\s*function/g, 上限 = 5;
 // 何枚もの塊が頼っている物。片方だけ前にすると 合わなくなるので 並べない（今までどおり全部試してから出す）
-const 共通の名 = new Set(['入力欄', '編集の枠', '部品', '小窓の橋', '話の帳', '裏の掲示板', '節電', 'しまう', '後読み', '人柄', '設定', '鍵']);
+const 共通の名 = new Set(['入力欄', '編集の枠', '道具の2段', '部品', '小窓の橋', '話の帳', '裏の掲示板', '節電', 'しまう', '後読み', '人柄', '設定', '鍵']);
 const 書きこみ = /しまう\.書く|localStorage(?:\.(?:setItem|removeItem|clear)|\[)|indexedDB|\.createObjectStore|objectStore\(|\.put\(|method: *['"](?:POST|PUT|DELETE|PATCH)['"]/;
 const 級 = (字) => new Set(字.match(/\.[^\s.,:>+~(){}\[\]#"'*;]+/g) || []);
 const 読む = (p) => fs.readFileSync(p, 'utf8');

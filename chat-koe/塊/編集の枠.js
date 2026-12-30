@@ -52,6 +52,9 @@ window.編集の枠 = function (道具, 品面, o) {
   function 顔の絵(親, 名) { var im = 要('img', '', 親); im.alt = ''; im.src = '絵/' + 名 + '/顔.webp?v=3'; return im; }
   function 送り先(書, 子) { 下.setAttribute('data-書', 書 ? '1' : ''); 送ボ.textContent = 書 ? '✓' : ''; if (!書) { 顔の絵(送ボ, 子); 要('i', '', 送ボ, '➤'); } 送ボ.title = 書 ? 'これに決める' : 子 + 'に頼む'; 送ボ.setAttribute('aria-label', 送ボ.title); }
   // 直す人: 5人の顔。押した子が、送るボタンの顔になる（端末に覚える）
+  // 直す人の名と、小さい顔（塊/道具の2段.js の候補に使う）
+  function 子々() { return ['愛莉', '奈央', 'ミスト', 'ヒナタ', 'セツナ'].filter(function (n) { return 道具.人柄.雑談(n); }); }
+  function 顔を写す(c, n) { var i = document.createElement('span'); i.className = 'sg-顔'; i.style.cssText = 'width:36px;height:36px;flex:none;border-radius:50%;overflow:hidden;margin-left:-5px'; 顔の絵(i, n); c.replaceWith(i); }
   function 顔々(列) { ['愛莉', '奈央', 'ミスト', 'ヒナタ', 'セツナ'].forEach(function (n) { if (!道具.人柄.雑談(n)) return; var b = 要('button', 'sg-顔', 列); b.type = 'button'; b.title = n + 'に頼む'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', o.相手() === n ? 'true' : 'false'); 顔の絵(b, n); b.onclick = function () { o.選んだ子(n); 札を見せる(n + 'に頼むよ'); }; }); }
   // たたむ
   var 畳 = o.畳.読む(); function 畳を替える(b) { 畳 = b; 下.toggleAttribute('data-出', !b); setTimeout(function () { 下.removeAttribute('data-出'); }, 200); o.畳.書く(b); o.畳んだ(); }
@@ -70,6 +73,6 @@ window.編集の枠 = function (道具, 品面, o) {
     if (回 && 押中) { var 親枠 = 押中.parentNode === 列 ? 押中 : 押中.parentNode; 列.scrollLeft = Math.max(0, (親枠 === 押中 ? 0 : 押中.getBoundingClientRect().left - 列.getBoundingClientRect().left - 90)); }
     var 押 = 要('div', 'sg-列', 箱); x.直の(押); 要('span', 'sg-小', 押, 待数 ? 'あと' + 待数 + 'つ考え中だよ' : x.注); 部.ボタン(押, { 絵: '✓', 字: 今.案 < 0 ? '元のままでいく' : (今.段 ? (今.段 + 1) + '回目の' : '') + (押中 ? 押中.firstChild.textContent : '案1') + 'でいく', 形: '送る', 押す: x.決める });
   }
-  return { 帯: 帯, 戻る札: 戻る札, 名字: 名字, 項列: 項列, 様字: 様字, 見: 見, 見札: 見札, 見幕: 見幕, 下: 下, 上段: 上段, 流: 流, 案流: 案流, 戻ボ: 戻ボ, 進ボ: 進ボ, 入: 入, 欄: 欄, 足ボ: 足ボ, 覗ボ: 覗ボ, 幅ボ: 幅ボ, 他ボ: 他ボ, ふボ: ふボ, 送ボ: 送ボ,
+  return { 子々: 子々, 顔を写す: 顔を写す, 帯: 帯, 戻る札: 戻る札, 名字: 名字, 項列: 項列, 様字: 様字, 見: 見, 見札: 見札, 見幕: 見幕, 下: 下, 上段: 上段, 流: 流, 案流: 案流, 戻ボ: 戻ボ, 進ボ: 進ボ, 入: 入, 欄: 欄, 足ボ: 足ボ, 覗ボ: 覗ボ, 幅ボ: 幅ボ, 他ボ: 他ボ, ふボ: ふボ, 送ボ: 送ボ,
     顔の絵: 顔の絵, 送り先: 送り先, 顔々: 顔々, 畳を塗る: 畳を塗る, 札を見せる: 札を見せる, 幕: 幕, 戻る札を合わせる: 戻る札を合わせる, 案の札: 案の札, 流の位: function (n) { 位 = n; }, 流を戻す: function () { 流.scrollLeft = 位; }, 案流を戻す: function () { 案流.scrollLeft = 案位; } };
 };
