@@ -1,0 +1,20 @@
+name: tameshi-hanashi
+on:
+  push:
+    branches: [tameshi-hanashi-1230]
+permissions: { contents: read }
+jobs:
+  miru:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - run: bash mimawari/youi.sh
+      - run: |
+          git worktree add -q /tmp/mae f3aec10
+          T=chat-koe/試し/開くかの試し.js
+          node $T /tmp/mae > /tmp/a.txt 2>/dev/null & node $T > /tmp/b.txt 2>/dev/null & wait
+          echo "== 直す前"; cat /tmp/a.txt; echo "== 直した後"; cat /tmp/b.txt

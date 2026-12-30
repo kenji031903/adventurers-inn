@@ -23,10 +23,11 @@ async function 門を見る() {
   for (const [名, w, h] of [['スマホ', 390, 800], ['パソコン', 1280, 800]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', timezoneId: 'Asia/Tokyo', hasTouch: w < 700 }); await ctx.route(/.*/, async r => {
       const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort(); const 道 = decodeURIComponent(u.pathname);
-      if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } }); if (道 === '/_kotae') return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: 1 } });
+      if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } }); if (道 === '/_kotae') return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: 話々, 今: 1 } });
       if (道.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
       let f = path.join(根, 道); if (道.endsWith('/')) f = path.join(f, 'index.html'); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
     });
+    let 話々 = [];
     const p = await ctx.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 300)));
     try {
       await p.goto('https://yado.test/chat-koe/'); for (let i = 0; i < 60; i++) { await 待(500); if (await p.evaluate(() => !!(window.土台 && window.土台.様子().開いた)).catch(() => false)) break; } await 待(1500);
@@ -36,6 +37,11 @@ async function 門を見る() {
         if (await 見え('.ch-部屋の行[data-部屋="愛莉"]').count()) await 見え('.ch-部屋の行[data-部屋="愛莉"]').click(); await 待(1000); await 見え('.nyu-欄').fill('ためしの字', { timeout: 6000 }); await 見え('.nyu-送').click({ timeout: 6000 }); await 待(900);
         const ok = await p.evaluate(() => [...document.querySelectorAll('.ch-列')].some(e => /ためしの字/.test(e.innerText))); if (!ok) 注意++; console.log((ok ? '✅ ' : '⚠ ') + 名 + ': チャットに字を書いて送れる');
       } catch (e) { 注意++; console.log('⚠ ' + 名 + ': チャットで字を送れない ← ' + String(e).slice(0, 200)); }
+      // 話の入った宿を 開き直す（12-30: 空の宿だけ見ていて、始めの描画で落ちて 泡が1つしか出ない版を通した）
+      話々 = [0, 1, 2, 3].map(i => ({ id: 'aku-tameshi-' + i, だれ: i % 2 ? '愛莉' : 'けんじ', 文: 'ひかえの字' + i, 時: Date.now() - 6e5 + i * 1000, 更: Date.now() - 6e5 + i * 1000, 状態: '', 部屋: '開発' }));
+      await p.reload(); await 待(4000); await p.reload(); for (let i = 0; i < 40; i++) { await 待(500); if (await p.evaluate(() => !!(window.土台 && window.土台.様子().開いた)).catch(() => false)) break; } await 待(1500);
+      const z = await p.evaluate(() => ({ ま: window.土台.様子().まちがい.slice(0, 4), 泡: [0, 1, 2, 3].filter(i => [...document.querySelectorAll('.ch-列')].some(e => e.textContent.includes('ひかえの字' + i))).length }));
+      見る(名 + ': 話の入った宿を開き直しても ⚠ 配線なし・泡が全部ある', !z.ま.length && z.泡 === 4 && !誤.length, [z, 誤.slice(0, 3)]);
     } catch (e) { 見る(名 + ': 開いて動く', false, String(e).slice(0, 300)); }
     await ctx.close();
   }
