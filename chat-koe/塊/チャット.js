@@ -782,9 +782,10 @@
 
   // そのまま = true: 紙の頼みかを見ない（ほかの塊からの言葉・「ふつうに聞く」）。入力欄からの2つ目までしか受けない
   // 窓の口: いちばん上の窓が「欄だけ」を名のっている時の口（塊/作業場_中.js の 名のり口）。欄の字は あちらから この4つで さわる
+  var 窓の変 = null; // 窓が頼んだ「1字打つたびに」（作品に その場で出すため）
   function 窓の口を(口) {
-    var 前 = 窓の口; 窓の口 = 口 || null; if (前 && 前 !== 口 && 前.欄を渡す) 前.欄を渡す(null); if (!欄) return; うすい字を('');
-    if (口 && 口.欄を渡す) 口.欄を渡す({ 値: function () { return 欄.欄.value; }, 入れる: function (t) { 欄.入れる(t); }, 焦点: function () { var e = 欄.欄; e.focus(); try { e.setSelectionRange(e.value.length, e.value.length); } catch (x) { } }, 荷を戻す: function (l) { 欄.荷を戻す(l); }, うすい字: うすい字を });
+    var 前 = 窓の口; 窓の口 = 口 || null; 窓の変 = null; if (前 && 前 !== 口 && 前.欄を渡す) 前.欄を渡す(null); if (!欄) return; if (欄.荷の手) 欄.荷の手(null); うすい字を('');
+    if (口 && 口.欄を渡す) 口.欄を渡す({ 値: function () { return 欄.欄.value; }, 入れる: function (t) { 欄.入れる(t); }, 焦点: function () { var e = 欄.欄; e.focus(); try { e.setSelectionRange(e.value.length, e.value.length); } catch (x) { } }, 荷を戻す: function (l) { 欄.荷を戻す(l); }, 荷の手: function (f) { if (欄.荷の手) 欄.荷の手(f); }, うすい字: うすい字を, 変わった時: function (f) { 窓の変 = f || null; if (!欄.欄.__窓の変) { 欄.欄.__窓の変 = true; 欄.欄.addEventListener('input', function () { if (窓の変) 窓の変(欄.欄.value); }); } } });
   }
   function うすい字を(t) { 欄.欄.placeholder = t || 'なんでも話してね'; }
   function 送る(文, 荷, そのまま) {

@@ -165,7 +165,7 @@
     function 状を描く() { if (!送り待ち && !声.忙しいか()) 仮の最後 = ''; if (!送り待ち) 状.textContent = 声.録ってるか() ? '🔴 録ってるよ' : 声.忙しいか() ? '字にしてるよ…' : ''; }
     var 声 = 声を付ける(欄, マ, { 仮: 仮, 仮を見せる: 仮を見せる, 変わった: function () { if (声) 状を描く(); } });
     高さ();
-    return { 欄: 欄, 枠: 枠, 送ボ: 送, 高さ: 高さ, 忙しいか: function () { return 声.忙しいか(); }, 送る: function (宛) { 送る(false, 宛); }, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { 声.捨てる(); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); }, 返信を外す: function () { if (話題の種 === '返信') 話題を付ける(''); }, 横に置く: 横に置く, 荷を足す: function (fs) { if (荷) 荷.足す(fs); }, 荷を戻す: function (a) { if (荷) 荷.戻す(a); } };
+    return { 欄: 欄, 枠: 枠, 送ボ: 送, 高さ: 高さ, 忙しいか: function () { return 声.忙しいか(); }, 送る: function (宛) { 送る(false, 宛); }, 貯め: 貯 ? 貯.外の口 : null, 入れる: function (t) { 欄.value = t; 高さ(); }, マを止める: function () { 声.捨てる(); }, 会話を始める: 会話を始める, 話題を付ける: function (t) { 話題を付ける(t); 欄.focus(); }, 返信を付ける: function (t) { 話題を付ける(t, '返信'); 欄.focus(); }, 返信を外す: function () { if (話題の種 === '返信') 話題を付ける(''); }, 横に置く: 横に置く, 荷を足す: function (fs) { if (荷) 荷.足す(fs); }, 荷の手: function (f) { if (荷 && 荷.手を替える) 荷.手を替える(f); }, 荷を戻す: function (a) { if (荷) 荷.戻す(a); } };
   }
   // ---- 絵の場所（版33）
   var 盆の上限 = 12, 盆の描き手 = {}, 場所の頭 = /(?:^|\n+)🖼 書庫の絵 \d+枚（[^）\n]*）((?:\n!\[[^\]\n]*\]\((?:[^()\n]|\([^()\n]*\))+\))+)/;
@@ -292,10 +292,10 @@
         c.appendChild(k); 並び.appendChild(c);
       });
       if (読み) { var w = document.createElement('div'); w.className = 'nyu-荷の品'; w.textContent = '⏳ 用意してるよ…'; 並び.appendChild(w); }
-      else if (品々.length && 借.手) 借.手.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.className = 'nyu-荷の行き'; b.textContent = x.字; b.onclick = function () { x.押す(品々.slice(), function () { 品々 = []; 描く(); }); }; 並び.appendChild(b); });
+      else if (品々.length && 借.手) (typeof 借.手 === 'function' ? 借.手() : 借.手).forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.className = 'nyu-荷の行き'; b.textContent = x.字; b.onclick = function () { x.押す(品々.slice(), function () { 品々 = []; 描く(); }); }; 並び.appendChild(b); });
     }
     function 戻す(a) { a.forEach(function (x) { if (品々.length < 荷の最多) 品々.push(x); else 道具.知らせ.出す(x.名前 + ' は入りきらなかったよ'); }); 描く(); }
-    return { 選び: 選び, 並び: 並び, 品: function () { return 品々.slice(); }, 足す: function (fs) { 足す(fs, 'いつもどおり'); }, 読み中: function () { return 読み > 0; }, 空に: function () { 品々 = []; 描く(); }, 戻す: 戻す };
+    return { 選び: 選び, 並び: 並び, 品: function () { return 品々.slice(); }, 足す: function (fs) { 足す(fs, 'いつもどおり'); }, 読み中: function () { return 読み > 0; }, 空に: function () { 品々 = []; 描く(); }, 戻す: 戻す, 手を替える: function (f) { 借.手 = f || null; 描く(); } };
   }
   // ---- ✏ 手直し（元の宿と同じ: 上に ✏️線・⭕丸・→矢印、下に ↩戻す・✕やめる・✓できた）。描くのは指を動かしたときだけ（常に回るループなし）
   function 手直し(x) {

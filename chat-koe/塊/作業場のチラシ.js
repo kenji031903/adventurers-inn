@@ -98,7 +98,7 @@ window.作業場のチラシ = (function () {
         出来た: function (h, v) { var id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), 名 = 題に(k, 日, v), 文 = 仕上げ(h).replace(/<title>[^<]*<\/title>/, '<title>' + 名.replace(/[&<]/g, '') + '</title>'), x = { id: id, 名: 名, 絵: k.絵 || '🪧', 種: 'ページ', 形: 'チラシ', 型: k.id, 本: 名 + '_' + id.slice(-4) + '.md' }; try { 蔵.奥へ('チラシの図/' + id, 小図(c)); } catch (e) { } 今型 = ''; 面(); setTimeout(function () { 借.足した(x, 文); }, 130); /* 歩み（‹ で戻る道）に「型の面」を残さない */ } }); 見本();
     }
     function 飾りも(k, x) { var o = {}; k.欄.forEach(function (q) { if (x.合う && q.形 === '絵' && x.合う[q.所]) o[q.名] = x.合う[q.所]; }); return o; }
-    function 小図(c) { var d = document.createElement('canvas'); d.width = 210; d.height = 297; d.getContext('2d').drawImage(c, 0, 0, 210, 297); return d.toDataURL('image/jpeg', .8); }
+    function 小図(c) { var d = document.createElement('canvas'); d.width = 210; d.height = 297; var g = d.getContext('2d'), 倍 = Math.min(210 / c.width, 297 / c.height), w = c.width * 倍, v = c.height * 倍; g.fillStyle = '#ece6da'; g.fillRect(0, 0, 210, 297); g.drawImage(c, (210 - w) / 2, (297 - v) / 2, w, v); /* 横の紙も つぶさない */ return d.toDataURL('image/jpeg', .8); }
     function 絵を(名) { return 借.絵を読む(名); } function 書体を(u) { return fetch(u); }
 
     // ---------- 素材: 一覧の絵1枚（縮図）から切り出して並べる
@@ -115,7 +115,7 @@ window.作業場のチラシ = (function () {
 
     // ---------- 直している時: 足す・型にする・出す
     function 末に(物) { var 今 = 借.今(), n = 今.文.split('</section>').length - 1, k = Math.min(今.頁, n - 1), i = -1; for (var j = 0; j <= k; j++) i = 今.文.indexOf('</section>', i + 1); return i < 0 ? 今.文 : 今.文.slice(0, i) + 紙().物の字(物, { 絵の名: function () { return 物.住; } }) + 今.文.slice(i); }
-    function 文字を足す() { 用意().then(function () { var 今 = 借.今(); 借.入れる(末に({ 種: '字', x: 197, y: 今.中 - 35, w: 400, h: 70, 余: [4, 8, 4, 8], 縦: '中', 段: [{ 揃: 'center', 行: 1.1, 走: [{ 字: 'ここに文字', 大: 44, 色: '#222222', 太: true, 書体: 'Kosugi Maru' }] }] }), '文字を足した', true); }); }
+    function 文字を足す(字) { 用意().then(function () { var 今 = 借.今(), 横 = /size:\s*A4 landscape/.test(今.文), 手 = window.チラシの手; 借.入れる(末に({ 種: '字', x: ((横 ? 1123 : 794) - 400) / 2, y: 今.中 - 35, w: 400, h: 70, 余: [4, 8, 4, 8], 縦: '中', 段: [{ 揃: 'center', 行: 1.1, 走: [{ 字: typeof 字 === 'string' && 字 || 'ここに文字', 大: 44, 色: 手 && 手.字の色 ? 手.字の色(今.文, 今.頁) : '#222222', 太: true, 書体: 'Kosugi Maru' }] }] }), '文字を足した', true); }); }
     function 絵を足す(x, 所) { return 用意().then(function () { var 今 = 借.今(), 高 = /size:\s*A4 landscape/.test(今.文) ? 794 : 1123, 幅 = 1917 - 高, 倍 = Math.min(1, (x.所 === '背景' || x.所 === '飾り線' ? 794 : 280) / x.w, (x.所 === '背景縦' ? 1123 : 700) / x.h), w = x.w * 倍, h = x.h * 倍; 借.入れる(末に({ 種: '絵', x: /左/.test(所) ? 24 : /右/.test(所) ? 幅 - w - 24 : (幅 - w) / 2, y: /上/.test(所) ? 24 : /下/.test(所) ? 高 - h - 24 : Math.max(0, 今.中 - h / 2), w: w, h: h, 住: x.絵 || x.名, 名: '' }), '絵を足した', true); }); }
     // 絵を描く・画風を変える（塊/チラシに描く.js。描く道は「絵」の窓と同じ1つ）
     var 描面 = null; function 描く係() { return 後読み係.みな(['塊/参考の絵.js', '塊/チラシに描く.js']).then(function () { return window.チラシに描く; }); }

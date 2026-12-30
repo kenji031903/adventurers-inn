@@ -42,7 +42,7 @@
     if (!室台[k]) { var e = 室台[k] = document.createElement('div'); e.className = 'sg'; e.style.cssText = 'display:flex;flex-direction:column;flex:1 1 0;min-height:0'; e.setAttribute('data-部屋', k); 箱.appendChild(e); r.差しこむ(e, 名のり直す); }
     室 = k; 中.hidden = 紙台.hidden = true; 室台[k].hidden = false; 室台[k].style.display = 'flex'; 足あと('部屋/' + k); 名のり直す(); 渡し直す(); if (出) r.見えた();
   }
-  var 名のり中 = false, 面の口 = null; function 名のり直す() { var 口 = 室 ? 部屋々[室] && 部屋々[室].名のり || null : 面の口; if (!口 && !名のり中) return; 名のり中 = !!口; 道具.画面.名のる(口); }
+  var 名のり中 = false, 面の口 = null, 紙の口 = null; function 名のり直す() { var 口 = 室 ? 部屋々[室] && 部屋々[室].名のり || null : 紙中 ? 紙の口 : 面の口; if (!口 && !名のり中) return; 名のり中 = !!口; 道具.画面.名のる(口); }
   // 右上の「共有」: いま前に出ている所の渡す物（借りる部屋 → 紙）。無い所では 印を出さない
   var 渡し中 = null, 面渡 = null; function 渡し直す() { var 口 = (室 ? 部屋々[室].渡す物 : 紙中 ? 紙.渡す物 : 面渡) || null; if (口 === 渡し中 || !道具.画面.渡す物) return; 渡し中 = 口; 道具.画面.渡す物(口); }
   function 室を出る() { if (!室) return; var k = 室; 室 = ''; 名のり直す(); 渡し直す(); 部屋々[k].隠れた(); 室台[k].hidden = true; 室台[k].style.display = 'none'; 中.hidden = 紙中; 紙台.hidden = !紙中; }
@@ -51,17 +51,18 @@
   // 場所 = 窓の中のどこか（一覧・品・表・プレビュー・紙）。木の枠の ‹・右へ払う・左へ払う は、これで1つずつ戻る（12-25 けんじ「1つ前に戻る手段がないんだ」）
   var 所々 = null, 箱 = 道具.席.ページ({ 名前: '作業場', 絵: '❄️', 場所: 所々 = { 今: function () { return 室 ? '部屋/' + 室 : 紙中 ? '紙' + 紙.今どこ() : 面 ? 面.今どこ() : ''; }, へ: function (k) { k = String(k || ''); if (/^部屋\//.test(k)) { 室へ(k.slice(3)); return; } if (室) { 室を出る(); if (紙中 ? /^紙/.test(k) : !/^紙/.test(k)) 部屋を出す(); } if (/^紙/.test(k)) { if (!紙) return; if (!紙中) { 替える(true); 紙.見えた(); } 紙.そこへ(k.slice(1)); return; } if (紙中) 家へ(); if (面) 面.そこへ(k); }, 親: function (k) { return !k ? null : /#/.test(k) ? k.split('#')[0] : (紙中 || 室) && 外から ? null : !面 ? '' : !紙中 && !室 && 入所 && k === 入所 ? null : 紙中 || 室 ? 面.元の所() : 面.親(k); } }, 見えた: function () { 見えている = true; if (Date.now() - 出した時 > 900) { 外から = false; 入所 = ''; } if (初) { 初 = false; var 前 = 覚.読む('部屋', null); if (紙 && !紙中 && 前 && 前.紙 && Date.now() - 前.時 < 12 * 36e5 && 紙.あるか()) 替える(true); } 部屋を出す(); }, 隠れた: function () { 見えている = false; if (室) { 部屋々[室].隠れた(); return; } if (面) 面.隠れた(); if (紙中) 紙.隠れた(); } });
   var 中 = document.createElement('div'), 紙台 = document.createElement('div'); 中.className = 'sg'; 紙台.className = 'sg ik'; 紙台.hidden = true; 箱.appendChild(中); 箱.appendChild(紙台);
-  function 替える(b) { 紙中 = !!(b && 紙); 中.hidden = 紙中; 紙台.hidden = !紙中; 覚.書く('部屋', { 紙: 紙中, 時: Date.now() }); 渡し直す(); }
+  function 替える(b) { 紙中 = !!(b && 紙); 中.hidden = 紙中; 紙台.hidden = !紙中; 覚.書く('部屋', { 紙: 紙中, 時: Date.now() }); 名のり直す(); 渡し直す(); }
   function 部屋を出す() { if (室) { 部屋々[室].見えた(); 用意().catch(function () { }); return; } if (紙中) { 紙.見えた(); return; } 用意().then(function (m) { if (見えている && !紙中) m.見えた(); }, function () { }); }
   function 家へ(紙の組) { // 紙 → 一覧。紙の組 = '作る'（メニュー・書庫の ＋ から。作る品の所を出す）か true（前の紙をぜんぶ）
     var 出 = 見えている; if (室) 室を出る(); if (紙中) { 替える(false); 紙.隠れた(); } 外から = false; if (紙の組) 覚.書く('今', null); if (!出) { 出した時 = Date.now(); 道具.画面.板から開く('作業場', 640); } else if (紙の組) 道具.画面.板から開く('作業場', 640); else 部屋を出す();
     用意().then(function (m) { if (!紙中) m.家を見せる(紙の組 || false); if (紙の組 && !出) 入所 = '組/紙'; }, function () { });
   }
   if (紙) 紙.差しこむ(紙台, {
+    名のり: function (口) { 紙の口 = 口 || null; 名のり直す(); return !!(道具.画面.欄を借りられる && 道具.画面.欄を借りられる()); },
     出す: function (内, 札から) { if (室) 室を出る(); if (札から) 外から = false; else if (!見えている) 外から = true; else if (!紙中 || 内) 外から = false; 出した時 = Date.now(); 替える(true); if (内 && 見えている) { 紙.見えた(); return; } var 前 = 見えている; 道具.画面.板から開く('作業場', 640); if (前) 紙.見えた(); }, 家へ: 家へ, 変わった: function () { if (面 && !紙中 && 見えている) 面.家を見せる(null); },
     子: { 今: function () { var n = 覚.読む('直す子', ''); return n && 道具.人柄.雑談(n) ? n : 相手(); }, 替える: function (n) { 覚.書く('直す子', n); if (面) 面.相手が替わった(); } }
   });
-  function 部品を読む() { return 部品々 || (部品々 = 後読み係.みな(['塊/文書の直し.js', '塊/作業場の芯.js', '塊/作業場の当て方.js', '塊/作業場の案.js', '塊/指の払い.js', '塊/編集の枠.js', '塊/道具の2段.js', '塊/作業場の納め.js', '塊/作業場の漫画.js', '塊/作業場の絵.js', '塊/作業場のお試し.js', '塊/作業場の指.js', '塊/作業場の声.js', '塊/作業場の公開.js', '塊/作業場の預かり.js', '塊/作業場のチラシ.js', '塊/作業場の入口.js', '塊/作業場の棚.js', '塊/作業場_中.js']).catch(function (e) { 部品々 = null; throw e; })); }
+  function 部品を読む() { return 部品々 || (部品々 = 後読み係.みな(['塊/文書の直し.js', '塊/作業場の芯.js', '塊/作業場の当て方.js', '塊/作業場の案.js', '塊/指の払い.js', '塊/編集の枠.js', '塊/道具の2段.js', '塊/作業場の納め.js', '塊/作業場の漫画.js', '塊/作業場の絵.js', '塊/作業場のお試し.js', '塊/作業場の指.js', '塊/作業場の声.js', '塊/作業場の公開.js', '塊/作業場の預かり.js', '塊/作業場のチラシ.js', '塊/作業場の入口.js', '塊/作業場の棚.js', '塊/下の板.js', '塊/チラシの手.js', '塊/サイトの手.js', '塊/作業場_中.js']).catch(function (e) { 部品々 = null; throw e; })); }
   // ふせんと仕上がりの帳は、作業場と 📣 の2つの画面で同じ1つ。片方で変えたら もう片方へも渡す
   function 帳を渡す(だれ) { return function (鍵, 値) { var m = だれ === '漫' ? 面 : 漫面; if (m) m.帳を受ける(鍵, 値); }; }
   // 📣 発信 が、Xの1本を直す画面を 自分の窓の中に差しこむ口（12-25 けんじ「ページを行き来させるから戻るボタンとかも 変な感じになるんだ」）。覚え（書きかけ・ふせん・案・直した順）は 作業場 のしまう所のまま
