@@ -13,7 +13,7 @@ let 落ち = 0; const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log(
   const 本 = Date; let 刻 = 0; class にせ extends 本 { constructor(...a) { if (a.length) super(...a); else super(刻); } static now() { return 刻; } } const 時計を = s => { 刻 = 本.parse(s + '+09:00'); }; globalThis.Date = にせ;
   const 頁 = v => "var 印の表 = {\"配線.js\":\"abc\"};\n var この版 = '" + v + "';"; let 世 = null;
   function 新しい世() {
-    世 = { 棚: {}, 倉々: {}, 満: false, 置: [], 断: [], 呼: [], 口: 'ok', 日々: 'ok', 鍵: 200, 型: ['claude-haiku-5-5', 'claude-sonnet-5-6'], 版: '1225-0100', 頁版: '1225-0100', 日曜: null, 置けない: false, 文: [] };
+    世 = { 棚: {}, 倉々: {}, 満: false, 置: [], 断: [], 呼: [], 口: 'ok', 日々: 'ok', 鍵: 200, 型: ['claude-haiku-5-5', 'claude-sonnet-5-6'], 版: '1225-0100', 頁版: '1225-0100', 置けない: false, 文: [] };
     世.env = { YADO_KEY: 'kagi-himitsu-9999', ANTHROPIC_KEY: 'ank', HIBI_URL: 'https://script.google.com/macros/s/hibi/exec', HONKAN_URL: 'https://script.google.com/macros/s/x/exec', MIMAWARI_待つ: 1,
       ASSETS: { fetch: async r => { const 道 = decodeURIComponent(new URL(r.url).pathname); return 道 === '/chat-koe/版.json' ? new Response(JSON.stringify({ 版: 世.版 })) : 道 === '/chat-koe/' ? new Response(頁(世.頁版)) : 道 === '/chat-koe/見まわり/決め.json' ? new Response(JSON.stringify(世.決め || { 日: new Date().toISOString().slice(0, 10), 忘れ: [] })) : 道 === '/chat-koe/見まわり/日曜.json' && 世.日曜 ? new Response(JSON.stringify(世.日曜)) : new Response('', { status: 404 }); } },
       KURA: { idFromName: n => ({ n, equals: o => o && o.n === n }), get: id => 世.倉々[id.n] || (世.倉々[id.n] = 起こす(世, id.n)) } };
@@ -79,12 +79,5 @@ let 落ち = 0; const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log(
   // 5) 置けない時
   新しい世(); 時計を('2026-12-25T05:40:00'); 昨夜(); 世.置けない = true; for (let i = 0; i < 9; i++) { 時計を('2026-12-25T06:' + String(i * 5).padStart(2, '0') + ':10'); await 回す(); 眠る(); } 見る('ドライブに置けない時は 4回でやめる（元気の札も出さない）', 世.断.filter(x => /^mimawari/.test(x)).length === 4 && !(await 札()), [世.断, await 札()]);
 
-  // 6) 日曜
-  新しい世(); 時計を('2026-12-27T05:40:00'); 昨夜(); 世.日曜 = { 形: '日曜の試し', 日: '2026-12-27', 通った: 80, 落ち: [] }; for (const t of ['08:15', '08:20', '08:25']) { 時計を('2026-12-27T' + t + ':05'); await 回す(); } let 曜 = 世.置.filter(x => /^nichiyou/.test(x[0])); 見る('日曜 8:20 に 全部の試しの結果を1回だけ置く', 曜.length === 1 && 曜[0][0] === 'nichiyou20261227' && 曜[0][1].通った === 80, 曜);
-  世.置.length = 0; 世.日曜.日 = '2026-12-20'; 時計を('2026-12-27T08:20:05'); await 回す(); 曜 = 世.置.filter(x => /^nichiyou/.test(x[0])); 見る('　今日の分が無い時は 何も置かない（時刻で流すのは やめた）', 曜.length === 0, 曜); 世.置.length = 0; 時計を('2026-12-28T08:20:05'); await 回す(); 見る('　月曜は置かない', !世.置.some(x => /^nichiyou/.test(x[0])));
-  { const 判 = m.日曜を判じる, 元気 = { 形: '日曜の試し', 日: 'x', 外から見た門: '閉まっている', 落ち: [{ 名: 'い', だめ: ['❌ a'], 前から: true }], たまに落ちる: [{ 名: 'ろ' }], 見ていない: [], 重さKB: 2700, 前の重さKB: 2638, 使っていない部品: ['x.js'], 遅くなった: ['a 5→11秒'] };
-    見る('日曜の見分け（AIなし）: 前からの落ち・たまに落ちる・使っていない部品だけなら 知らせない', !判(元気).length, 判(元気));
-    const 悪 = 判(Object.assign({}, 元気, { 外から見た門: '開いている', 落ち: [...元気.落ち, { 名: 'は', だめ: ['❌ 線が出ない'], 前から: false }], 重さKB: 3000, 遅くなった: ['a', 'b', 'c'], 見ていない: ['に'] })); 見る('　新しい落ち・囲い・重さ・遅さ・見ていない は出す', 悪.length === 6 && /いちばん急ぐ/.test(悪[0]) && /落ちた は: ❌ 線が出ない/.test(悪[1]) && /前から落ちている 1/.test(悪[5]), 悪);
-    見る('　届いていない時も出す・紙の頭に入る', 判({ 届いていない: true }).length === 1 && Object.keys(曜[0] ? 曜[0][1] : { 形: 1, 日: 1, 知らせ: 1 }).slice(0, 3).join() === '形,日,知らせ', 曜); }
   globalThis.Date = 本; fs.rmSync(仮, { recursive: true, force: true }); console.log(落ち ? '❌ 落ちた ' + 落ち + ' 件' : '✅ ぜんぶ通った'); process.exit(落ち ? 1 : 0);
 })().catch(e => { console.log('❌ 途中で止まった ' + (e && e.stack || e)); process.exit(1); });

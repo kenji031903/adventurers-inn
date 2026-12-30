@@ -40,7 +40,7 @@ import { 集めの時計, 知らせを足す, 集める時か } from './yado-ats
 import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示板の外の話（1日1回）。中身は yado-yosoita.js だけが知っている
 import { 頼みの回, 頼みの時計, 箱を見る } from './yado-tanomi.js'; // 12-27 外の係への頼みの箱（1分ごとの時計）。中身は yado-tanomi.js だけが知っている
 import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い話を消す } from './yado-hikae.js'; // 12-24 チャットの古い話を 消す前に 月ごとにドライブへ。中身は yado-hikae.js だけが知っている
-import { 見る時, 日曜の時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名, 日曜を判じる } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
+import { 見る時, 日の名, つまずきを足す, 門で見る, 紙にする, 紙の名 } from './yado-mimawari.js'; // 12-24 毎朝の見まわり（AI なし）。見る物と決まりは yado-mimawari.js だけが知っている
 import { 家の印, 家の帳 } from './yado-ie.js'; // 12-27 声と音の安全策: 線をつないだ画面が 家のネットワークの中か。中身は yado-ie.js だけが知っている（番号は残さない）
 import { 外の係に, いつもの型 } from './yado-soto.js';
 import { 打ち分けの口 } from './yado-uchiwake.js'; // 12-28 1本の入力欄の打ち分け（/_uchiwake）
@@ -177,12 +177,6 @@ async function 見まわり(env, 材, 倉のわけ) {
   }, 倉のわけ), 出 = 紙にする(今, 材 ? 材.時 : '門だけ', 材, 門, 枠の上);
   await 上げ口に置く(env, 紙の名('mimawari', 今, 材 && 材.時 === '昼' ? 'b' : ''), 出.紙); // 置けなければ ここで止まる（印が付かないので 次の5分でもう一度）
   if (材) await 倉(env).見まわった(出.札);
-}
-// 全部の試しの結果（日曜.json）を、番が読める所（ドライブ）へ。時刻で流すのは 12-30 にやめたので、その日の分が無ければ 何も置かない
-async function 日曜の紙を置く(env) {
-  const 今 = Date.now(); let j = null; try { j = JSON.parse(await 置き場を読む(env, '/chat-koe/見まわり/日曜.json')); } catch (e) { }
-  const 紙 = j && j.日 === 日の名(今) ? j : null; if (!紙) return;
-  await 上げ口に置く(env, 紙の名('nichiyou', 今), Object.assign({ 形: '日曜の試し', 日: 日の名(今), 知らせ: 日曜を判じる(紙) }, 紙));
 }
 async function 本館を起こす(env) {
   if (!env.YADO_KEY) return;
@@ -1207,7 +1201,6 @@ export default {
     if (前 && 前.報) await 上げ口に置く(env, 'kazu' + 前.報.きのう.日.replace(/-/g, '') + (前.報.途中 ? 'b' : ''), 前.報).then(() => 倉(env).報せた(''), e => 倉(env).報せた(String(e && e.message || e).slice(0, 200))).catch(() => { }); // ほかの仕事より先に（置けたら印。だめなら次の5分でもう一度、6回まで）
     if (前 && 前.控報 && !前.控) await 上げ口に置く(env, 'hikae' + 前.控報.日.replace(/-/g, ''), 前.控報).catch(() => { });
     // 12-24 毎朝の見まわり（この回は 温め・索引・控え を休む。1回に外を呼べる数の上限のため）。倉が答えない朝は 5:50 の回だけ、門だけで見て ドライブへ
-    if (日曜の時(Date.now())) await 日曜の紙を置く(env).catch(() => { });
     if ((前 && 前.見) || (倉のわけ && 見る時(Date.now()) === '朝' && ev.scheduledTime && 見る時(ev.scheduledTime - 300e3) !== '朝')) { await 見まわり(env, 前 && 前.見, 倉のわけ).catch(() => { }); return 呼びを送る(env, ctx); }
     if (前) await Promise.all([温める(env, 前.線 > 0).catch(() => { }), (前.控 ? 控えを残す(前.控, (塊, する, データ) => 控えの口(env, 塊, する, データ), 倉(env)).catch(e => 倉(env).hikae_dame(String(e && e.message || e).slice(0, 160))) : 索引を進める(env, 前)).catch(() => { }), /* 控えのある回は 索引を休む（1回に外を呼べる数の上限） */ (前.鈴.length ? 鈴を確かめる(env, false, 前.鈴) : Promise.resolve()).catch(() => { })]);
     呼びを送る(env, ctx);

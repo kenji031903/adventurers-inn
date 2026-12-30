@@ -2,18 +2,21 @@
 //   node 流す.js 名前 名前…   題にその字が入る試し（「動画」で 動画の画面の試し・動画の芯の試し…）
 //   node 流す.js 作業場の試し:板 作業場の試し:払   「:」の後は その試しの組（長い試しを 組ごとに分けて流す）
 //   node 流す.js --直した      今 直しているファイル（置き場の main との差）の名を 使っている試し
+//   さわった所と関わらない試しは3本まで、合わせて8本まで。それより多ければ 1本も走らせずに止まる。持ち主が「全部」と言った時だけ --全部と言われた（名を書かなければ全部）
 //   幅（スマホ・小窓・パソコン）は 試しの中で もう回している。2本ずつ流し、落ちた物だけ 1本でもう1回（混んで落ちただけの物を × にしない）
 //   node 流す.js --出す 名:組 …  宿の 出す が使う形（名は ちょうど同じ物だけ。画面の決め方も計る）。まったく同じ中身で もう通っている試しは、走らせ直さない（版の番号のちがいは 同じと見る）
 //   前から落ちていると分かっている行（傷み.json）は 数えない。新しく落ちた行だけで × にする
 //   全部の記録は 最後に出る置き場に残る。終わりの番は 落ちが1つでもあれば 1
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { spawn, execFileSync, execSync } = require('child_process');
-const 全 = fs.readdirSync(__dirname).filter(f => /試し\.js$/.test(f)), 引 = process.argv.slice(2), 直した = 引.includes('--直した'), 出す用 = 引.includes('--出す'), 計る = 出す用 && !引.includes('--計らない'), 傷 = require('./傷み.js'), 名 = 引.filter(a => !a.startsWith('--'));
+const 全 = fs.readdirSync(__dirname).filter(f => /試し\.js$/.test(f)), 引 = process.argv.slice(2), 直した = 引.includes('--直した'), 出す用 = 引.includes('--出す'), 計る = 出す用 && !引.includes('--計らない'), 傷 = require('./傷み.js'), 名 = 引.filter(a => !a.startsWith('--')), 全部 = 引.includes('--全部と言われた');
 let 本 = 名.flatMap(n => { const [題, 組] = n.split(':'); return 全.filter(f => 出す用 ? f === 題 + 'の試し.js' || f === 題 + '試し.js' : f.includes(題)).map(f => 組 ? f + ':' + 組 : f); }); 本 = [...new Set(本)];
-if (直した) {
+if (全部 && !本.length) 本 = 全; else {
   const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=false', ...a], { cwd: __dirname, encoding: 'utf8' }).split('\n').filter(Boolean);
   const 変 = [...new Set([...git('diff', '--name-only', 'origin/main'), ...git('ls-files', '--others', '--exclude-standard', '--full-name')])], 語 = 変.filter(f => !f.includes('/試し/') && /\.(js|css|html)$/.test(f)).map(f => path.basename(f).replace(/\.\w+$/, '')).filter(n => n !== 'index');
-  本 = [...new Set([...本, ...変.filter(f => f.includes('chat-koe/試し/')).map(f => path.basename(f)).filter(f => 全.includes(f)), ...全.filter(f => { const 字 = fs.readFileSync(path.join(__dirname, f), 'utf8'); return 語.some(n => f.includes(n) || 字.includes(n)); })])];
+  const さわった = [...new Set([...変.filter(f => f.includes('chat-koe/試し/')).map(f => path.basename(f)).filter(f => 全.includes(f)), ...全.filter(f => { const 字 = fs.readFileSync(path.join(__dirname, f), 'utf8'); return 語.some(n => f.includes(n) || 字.includes(n)); })])]; if (直した) 本 = [...new Set([...本, ...さわった])];
+  const 紙 = [...new Set(本.map(f => f.split(':')[0]))], 外 = 紙.filter(f => !さわった.includes(f)).length;
+  if (!全部 && (紙.length > 8 || 外 > 3)) { console.log('止めた: ' + 紙.length + '本は多すぎる（さわった所と関わらない物 ' + 外 + '本）。1本も走らせていない。さわった所の試しの名を8本までで挙げる'); process.exit(1); }
 }
 if (!本.length) { console.log('流す試しが無い。使い方: node 流す.js 名前… ／ --直した'); process.exit(1); }
 // playwright は npm の みんなの置き場にある（Windows は NODE_PATH が空のことがある）
