@@ -128,11 +128,13 @@ window.出し入れの中 = function (道具, 借) {
       取る().then(function (物) { 忙 = false; if (!生き()) return; 閉じる(); return 入.する(物); }).catch(function (e) { 忙 = false; var t = わけ字(e, '入れられなかったよ。もう一度押してね'); if (生き()) 言う(t); else 知(t); });
     }
     function 手元の(f) { var a = [].slice.call(f || []); if (a.length) 入れて(function () { return Promise.resolve({ 題: a[0].name.replace(/\.[^.]+$/, ''), 文: '', 絵: a.filter(function (x) { return /^image/.test(x.type); }), 品: a.filter(function (x) { return !/^image/.test(x.type); }), 鍵: '' }); }, a[0].name); }
+    // お絵かきで描けた絵の「✓ これを使う」から。元の窓へ戻って、そのまま入れる（入れる先が無くなっていたら、入れる係がわけを言う）
+    function 描いて戻る(b) { if (頁) 道具.画面.板から開く(頁, 640); return Promise.resolve(入.する({ 題: '描いた絵', 文: '', 絵: [b], 品: [], 鍵: '' })).catch(function (e) { 知(わけ字(e, '入れられなかったよ。絵は お絵かきに残っているよ')); }); }
     var 入所 = '棚';
     function 入れる面() {
       var 絵か = 入.種.indexOf('絵') >= 0; 要('div', 'di-見出し', 中, '押すと、この作品に入るよ'); var 切 = 要('div', 'di-所', 中); ['★', '棚', 'アーカイブ'].forEach(function (k) { var b = 要('button', '', 切, k); b.type = 'button'; b.setAttribute('aria-pressed', 入所 === k ? 'true' : 'false'); b.onclick = function () { if (入所 === k) return; 入所 = k; 出した = 一度に; [].forEach.call(切.children, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); }); if (棚) 並べる(99); }; }); 様 = 要('div', 'di-様', 中); 様.setAttribute('role', 'status'); var g = 要('div', 'di-札々', 中), 下 = 要('div', 'di-札々 di-下', 中);
       札(下, '📱', 'スマホの' + (絵か ? '写真' : 'ファイル'), function () { var f = 要('input', '', 幕); f.type = 'file'; f.multiple = true; f.hidden = true; f.accept = 絵か ? 'image/*' : 'video/*,audio/*'; f.onchange = function () { 手元の(f.files); f.remove(); }; f.click(); });
-      if (絵か) 札(下, '🎨', '新しく描く', function () { 閉じる(); 道具.掲示板.出す(道具.合図.絵を開く, { 所: '描く' }); });
+      if (絵か) 札(下, '🎨', '新しく描く', function () { 閉じる(); 道具.掲示板.出す(道具.合図.絵を開く, { 所: '描く', 使う: 描いて戻る }); });
       言う('棚を出しているよ…'); 棚を().then(function (m) { 棚 = m; 並べる(0); }, function (e) { 言う(わけ字(e, '棚が読めなかったよ')); });
       function 並べる(回) {
         if (!g.isConnected) return; var 印 = 棚.印(), a = 棚.選べる(入所, 入.種);

@@ -60,5 +60,13 @@
     口.様子().then(function (r) { if (r && r.残り != null) { 残 = Math.floor(r.残り); 塗る(); } }, function (e) { K.言 = わけ字(e); 塗る(); }); 口.仕上げの様子().then(function (r) { 家 = r && r.様子 || '今は使えない'; 塗る(); }, function () { 家 = '今は つながらないよ'; 塗る(); });
     return 開;
   }
-  g.コマに描く = 開く; g.コマに描く.閉じる = function () { if (開) 開.閉じる(); };
+  // 窓を開かずに 1案だけ（漫画の編集から）。q = { 口, 文, 手本, 形, 空 } → { 印, e }。仕上げ一案 は パソコンで1枚（できるまで待つ）
+  function 一案に(絵, 口) { return 縮める(絵).then(function (e) { return 口.置く(e).then(function (p) { if (!p || !p.印) throw p || {}; return { 印: p.印, e: e }; }); }); }
+  function 断り(r) { return { わけ: r && r.だめ ? 'それは描けないの（' + r.だめ + '）。言い方を変えてみてね' : r && r.わけ || '返事が読めない' }; }
+  function 一案(q) { return q.口.すぐ({ 種: Math.floor(Math.random() * 1e9), 文: q.文, 手本: q.手本, 形: q.形, 空: q.空 }).then(function (r) { if (!r || !r.絵) throw 断り(r); return 一案に(r.絵, q.口); }).then(null, function (e) { throw { わけ: わけ字(e) }; }); }
+  function 仕上げ一案(q) {
+    var 始 = Date.now(), 失 = 0; function 待つ(id) { return new Promise(function (ok) { setTimeout(ok, 4000); }).then(function () { return q.口.仕上がり(id); }).then(function (r) { 失 = 0; var x = (r.絵 || [])[0]; if (x) return q.口.仕上げの絵(id, x.鍵).then(function (a) { if (!a || !a.絵) throw { 止: 1, わけ: 'できた絵が読めない' }; return a.絵; }); if (r.済) throw { 止: 1, わけ: r.わけ || 'わけは分からない' }; return null; }).then(null, function (e) { if (e && e.止 || ++失 > 8) throw e; return null; }).then(function (e) { if (e) return e; if (Date.now() - 始 > 20 * 60e3) throw { わけ: '時間がかかりすぎたので、待つのをやめたよ' }; return 待つ(id); }); }
+    return q.口.仕上げ({ 文: q.文, 手本: q.手本, 形: q.形, 枚: 1 }).then(function (r) { if (!r || !r.id) throw 断り(r); return 待つ(r.id); }).then(function (e) { return 一案に(e, q.口); }).then(null, function (e) { throw { わけ: わけ字(e) }; });
+  }
+  g.コマに描く = 開く; g.コマに描く.一案 = 一案; g.コマに描く.仕上げ一案 = 仕上げ一案; g.コマに描く.閉じる = function () { if (開) 開.閉じる(); };
 })(window);

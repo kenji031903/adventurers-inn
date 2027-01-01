@@ -1,4 +1,4 @@
-// 話の控えの試し（12-24）。node chat-koe/試し/話の控えの試し.js
+// 書いた物が消えないかの試し（12-24 話の控え・01-01 漫画と動画の下書き）。node chat-koe/試し/話の控えの試し.js
 // ・門の古い話は、ドライブに残して 読み直して 同じと分かった分だけ消える ・残せない間は 60日たっても 3000行をこえても 消えない ・紙が二重にならない ・仕組みの知らせは写さない
 // にせの倉（手元の SQLite）と にせの宿の口だけ。話は作りもの
 const fs = require('fs'), os = require('os'), path = require('path'), { pathToFileURL } = require('url');
@@ -53,5 +53,25 @@ let 落ち = 0; const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log(
   主.今日.片 = 0; 主.片づける(); 見る('　次の片づけで 60日をすぎた 残した話だけ消える', 件() === 0, 件());
   // 6) 裏の行の見分けは 画面と同じ
   const 画 = fs.readFileSync(path.join(根, 'chat-koe', '塊', '話の帳.js'), 'utf8'), 門の = fs.readFileSync(path.join(根, 'yado-hikae.js'), 'utf8'), 抜 = (t, n) => (new RegExp(n + ' = (\\/.*?\\/i?)[,;]').exec(t) || [])[1]; for (const n of ['裏の知らせ', '裏の頼み', '裏の英語']) 見る('裏の行の見分けが 画面とそろっている: ' + n, !!抜(画, n) && 抜(画, n) === 抜(門の, n), [抜(画, n), 抜(門の, n)]);
+  {
+  // 7) 漫画の下書き: 前の形も 今の形も、読んで・片づけの番が何度来ても 1字も減らない
+  const 発 = await import(pathToFileURL(path.join(仮, 'yado-hasshin.js')).href), 帳々 = () => { const d = new DB(':memory:'), 覚 = {}, sql = { exec: (q, ...a) => { const st = d.prepare(q); let 行 = []; if (/^\s*SELECT/i.test(q)) 行 = st.all(...a); else st.run(...a); return { toArray: () => 行, one: () => 行[0] }; } }; return q => JSON.parse(JSON.stringify(発.発信の帳(sql, JSON.parse(JSON.stringify(q)), 覚) ?? null)); };
+  const 印は = c => c.repeat(32), 言 = (だれ, 表情, 言葉, 足) => Object.assign({ だれ, 言葉, 表情 }, 足), コマは = (言々, 足) => Object.assign({ 絵: '', 言: 言々 }, 足);
+  const 前の漫画 = { 形: '四コマ', 題: 'まえの題', 種: 'たね', 作り話: true, 絵柄: { ミスト: 'カラー漫画' }, 場: '', コマ: [コマは([言('ミスト', 'わらう', 'いぬの\nせりふ'), 言('奈央', 'ふつう', '')], { 構図: '引き', 背景: '絵:広間', 置: [{ x: 0.3, y: 0.55, 大: 300 }, null], 吹: [null, { x: 0.7, y: 0.4, 倍: 1.1 }], 足し: [{ 言葉: 'わん', x: 0.5, y: 0.3, 吹形: 'もくもく', 先: 1 }] }), コマは([言('奈央', '照れ', 'さる')], { 札: ['10分後'] }), コマは([言('うちの人間', 'ふつう', 'うま')]), コマは([言('ヒナタ', 'わらう', 'ひつじ', { 吹形: '四角' })], { 画: [{ 範囲: '左', 印: 印は('a'), だれ: 'ヒナタ' }] })] };
+  const 今の漫画 = JSON.parse(JSON.stringify(前の漫画)); 今の漫画.題 = 'いまの題'; Object.assign(今の漫画.コマ[0].言[0], { 頭: '下', 柄: 'カラー漫画', 写: 印は('b') + '/ミスト/わらう/カラー漫画' }); 今の漫画.コマ[0].吹 = [{ x: 0.2, y: 0.2, 尾: '口' }, { x: 0.7, y: 0.4, 倍: 1.1, 尾: { x: 0.5, y: 0.6 } }]; 今の漫画.コマ[0].足し[0].頭 = '中'; 今の漫画.コマ[1].背景 = '絵:' + 印は('c');
+  const 欠け = (元, 後, 道) => 元 && typeof 元 === 'object' ? Object.keys(元).flatMap(x => 欠け(元[x], 後 == null ? undefined : 後[x], 道 + '.' + x)) : 元 === 後 ? [] : [道], 口 = 帳々(), 倉々 = {}, 発口 = q => 発.発信の口(q, {}, { hasshin: async q => 口(q) }, async () => []);
+  for (const [名, 漫] of [['前の形', 前の漫画], ['今の形', 今の漫画]]) { const 前数 = new Set(口({ する: '全部' }).下書き.map(x => x.id)), 返 = await 発口({ 束: { 形: '発信の束', 下書き: [{ 先: 'X', 文: 名 === '前の形' ? 'いぬとねこが昼寝をしたよ。' : '海と山と川を見に行きたいな。', 場面: 漫 }] } }); 倉々[名] = (口({ する: '全部' }).下書き.find(x => !前数.has(x.id)) || {}).id; const 出 = 倉々[名] && 口({ する: '見る', id: 倉々[名] }), 欠 = 出 ? 欠け(漫, 出.場面元 || 出.中.場面, '') : ['下書きが入らない', 返]; 見る('漫画の下書き（' + 名 + '）: 入れた印が 1つも落ちない', !欠.length, 欠); }
+  const 全漫 = () => JSON.stringify(Object.values(倉々).map(id => { const x = 口({ する: '見る', id }); return x && [x.中, x.場面元]; })), 漫初 = 全漫(); for (const n of [1, 31, 400]) 口({ する: '片づけ', 今: Date.now() + n * 日 }); 見る('漫画の下書き: 400日たって片づけの番が来ても 1字も減らない', 全漫() === 漫初 && 口({ する: '全部' }).下書き.length === 2, 全漫());
+  // 8) 動画の下書き: 大きくなっても落とすのは古い歩みだけ・動画は 紙か歩みが使っている間は片づけない・空きが足りなければ残さず そう言う
+  const 動 = fs.readFileSync(path.join(根, 'chat-koe', '塊', '動画_中.js'), 'utf8').replace(/\r/g, ''), 抜く関 = n => { const a = 動.indexOf('\n  function ' + n + '('); if (a < 0) throw new Error('動画_中.js に ' + n + ' が無い'); const b = 動.slice(a + 1), 行 = b.split('\n')[0]; return /\}\s*(\/\/.*)?$/.test(行) ? 行 : b.slice(0, b.indexOf('\n  }') + 4); };
+  const 品々 = {}, 空き = { quota: 10e9, usage: 0 }, 札々 = { 他: false }, 部屋 = { getFileHandle: async (k, o) => { if (!品々[k]) { if (!o) throw new Error('無い'); 品々[k] = new Blob([]); } return { getFile: async () => 品々[k], createWritable: async () => { const 片 = []; return new WritableStream({ write(c) { 片.push(c); }, close() { 品々[k] = new Blob(片); } }); } }; }, removeEntry: async k => { delete 品々[k]; }, keys: async function* () { yield* Object.keys(品々); } };
+  const にせ道具 = { storage: { getDirectory: async () => ({ getDirectoryHandle: async () => 部屋 }), estimate: async () => 空き }, locks: { request: async (名, o, f) => o.ifAvailable ? f(札々.他 ? null : {}) : new Promise(() => { f({}); }) } }, 置き場を = () => { const w = {}; new Function('window', 'navigator', fs.readFileSync(path.join(根, 'chat-koe', '塊', '動画の置き場.js'), 'utf8'))(w, にせ道具); return w.動画の置き場; };
+  let しまった = ''; const 開く動 = () => new Function('し', '倉', 'File', '塗る', '描く', '読', "var 覚 = 読, 紙 = 覚.紙, 素々 = 覚.素々, 素材 = {}, 選 = 覚.選 || '', 戻し中 = false, 過去, 先々;" + ['歩みを', '使う素', 'しまう', '素材を戻す'].map(抜く関).join('\n') + '; 過去 = 歩みを(覚.過去); 先々 = 歩みを(覚.先々); return { しまう: しまう, 戻す: 素材を戻す, 素材: 素材 };')({ 書く: (k, v) => { しまった = JSON.stringify(v); } }, 置き場を(), File, () => { }, () => { }, JSON.parse(しまった));
+  const 倉動 = 置き場を(), 鍵1 = (await 倉動.残す(new Blob(['いまの動画']))).鍵, 鍵2 = (await 倉動.残す(new Blob(['↩ の先で使う動画']))).鍵, 鍵3 = (await 倉動.残す(new Blob(['もう使っていない']))).鍵, 紙は = (素, 字) => ({ 本: [{ id: 'a', 素 }], 字: [{ 文: 字 }], 音楽: [] });
+  しまった = JSON.stringify({ 紙: 紙は('甲', 'いまの字'), 素々: { 甲: { 名: '甲.mp4', 鍵: 鍵1 }, 乙: { 名: '乙.mp4', 鍵: 鍵2 } }, 選: 'a', 過去: Array.from({ length: 20 }, (_, i) => ({ 字: '歩み' + i, 紙: 紙は(i === 19 ? '乙' : '甲', '長い字'.repeat(6000)) })), 先々: [] }); const 動初 = JSON.parse(しまった);
+  let 画 = 開く動(); 画.しまう(); const 後動 = JSON.parse(しまった); 見る('動画の下書き: 大きすぎる時に落ちるのは古い歩みだけ・紙は そのまま', JSON.stringify(後動.紙) === JSON.stringify(動初.紙) && 後動.過去.length > 0 && 後動.過去.length < 20 && 後動.過去[後動.過去.length - 1].字 === '歩み19' && !!後動.素々.乙, [しまった.length, 後動.過去.length]);
+  札々.他 = true; await 開く動().戻す(); 見る('動画の下書き: ほかの窓が開いている間は 何も片づけない', !!品々[鍵3]); 札々.他 = false; 画 = 開く動(); await 画.戻す(); 見る('動画の下書き: 開き直すと中身が戻る・歩みだけが使う動画も残る・片づくのは使っていない物だけ', 画.素材.甲 && await 画.素材.甲.text() === 'いまの動画' && !!品々[鍵1] && !!品々[鍵2] && !品々[鍵3], Object.keys(品々));
+  空き.usage = 空き.quota - 1e6; const 無理 = await 置き場を().残す(new Blob(['入らない'])); 見る('動画の下書き: 端末の空きが足りない時は 残さず わけを言う', !無理.鍵 && /空きが足りない/.test(無理.わけ) && Object.keys(品々).length === 2, 無理);
+  }
   fs.rmSync(仮, { recursive: true, force: true }); console.log(落ち ? '❌ 落ちた ' + 落ち + ' 件' : '✅ ぜんぶ通った'); process.exit(落ち ? 1 : 0);
 })();

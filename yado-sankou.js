@@ -29,7 +29,7 @@ export function 参考の帳(sql, d, 覚え) {
 
 // ---------- 1枚を見る → { 何 } か { だめ, 種 } か { わけ }
 const 遅い = (p, ms) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error('時間切れ')), ms))]);
-function 答えを読む(j) {
+export function 答えを読む(j) {
   const c = j && Array.isArray(j.choices) && j.choices[0]; let t = c && c.message ? c.message.content : j && j.response; if (t && typeof t === 'object') return t;
   const m = /\{[\s\S]*\}/.exec(String(t || '')); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; }
 }

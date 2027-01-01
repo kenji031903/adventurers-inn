@@ -1,6 +1,7 @@
 // 動画の芯（版1）2026-12-28: 動画を この端末の中だけで 切る・つなぐ・字を入れる・音を重ねる・書き出す。画面は無い（画面を作る塊が 後読み係.読む('塊/動画の芯.js', '動画の芯') で借りる）
 //   ・編集の中身は「紙」= ただのデータ（JSON にできる）。直す関数は どれも もとの紙を変えず 新しい紙を返す。だから「元に戻す」は 前の紙を取っておくだけ
-//     紙 = { 版, 幅, 高, 枚秒, 次, 本:[{id, 素, 始, 終, 速さ, 音, 合わせ:'全部'|'うめる'}], 字:[{id, 文, 始, 終, 本?, 所:'上'|'中'|'下'|{x,y}, 大, 色, 縁, 地}], 音楽:[{id, 素, 始, 終?, 頭, 大, くり返す, 入り, 消え}] }
+//     紙 = { 版, 幅, 高, 枚秒, 次, 本:[{id, 素, 始, 終, 速さ, 音, 合わせ:'全部'|'うめる'}], 字:[{id, 文, 始, 終, 本?, 所:'上'|'中'|'下'|{x,y}, 大, 色, 縁, 地}], 音楽:[{id, 素, 始, 終?, 頭, 大, くり返す, 入り, 消え, 本?, ここだけ?, 連?}] }
+//     曲（音楽）に 本 が付いた物 = その札から、次に曲が替わる札まで鳴る（''=いちばん初めから）。ここだけ = その札（と切った片割れの 連）だけ鳴り、後ろは前の曲へ戻る。本 の付かない物（前からの紙・声）は 始/終 の秒のまま。何秒から何秒に鳴るかは 曲の時 の1か所
 //     本 = 動画の1枚ずつ（並んだ順につながる）。素 = 素材の名。素材 = { 名: File } は 紙の外に持つ（動画そのものは 紙に入れない）
 //   ・調べる(File) → { 読める, わけ, 種, 長さ, 幅, 高, 向き, 音, … }（読めなくても投げない）　・小絵(File, 秒, 幅) → Blob　・見る(紙, 素材) → { 描く(canvas, 秒), 閉じる }
 //   ・書き出す(紙, 素材, { 知らせる, 合図, 画質 })・切るだけ(File, 始, 終, 同じ) → { 動画: File, 名, 長さ, 大きさ, 型, 片づける }。だめなら { わけ, やめた?, 本?, 音楽? } を投げる
@@ -31,13 +32,50 @@
   var 本を足す = 足す('本', 'h'), 字を足す = 足す('字', 'j'), 音楽を足す = 足す('音楽', 'o');
   function 探す(紙, id) { var 出 = null; ['本', '字', '音楽'].forEach(function (種) { 紙[種].forEach(function (x, i) { if (x.id === id) 出 = { 種: 種, 番: i, 物: x }; }); }); return 出; }
   function 替える(紙, id, 変え) { var k = 写し(紙), p = 探す(k, id); if (p) Object.assign(p.物, 変え, { id: id }); return k; }
-  function 消す(紙, id) { var k = 写し(紙), p = 探す(k, id); if (p) { k[p.種].splice(p.番, 1); if (p.種 === '本') k.字 = k.字.filter(function (j) { return j.本 !== id; }); } return k; }
-  function 動かす(紙, id, 番) { var k = 写し(紙), p = 探す(k, id); if (p) { k[p.種].splice(p.番, 1); k[p.種].splice(はさむ(番, 0, k[p.種].length), 0, p.物); } return k; }
+  function 消す(紙, id) { var k = 写し(紙), p = 探す(k, id); if (p) { if (p.種 === '本') 曲を外す(k, id, k.本[p.番 + 1]); k[p.種].splice(p.番, 1); if (p.種 === '本') k.字 = k.字.filter(function (j) { return j.本 !== id; }); } return k; }
+  function 動かす(紙, id, 番) { var k = 写し(紙), p = 探す(k, id), 席 = p && p.種 === '本' ? 続く曲(k).map(function (o) { return { o: o, 番: 始め番(k, o) }; }) : []; if (p) { k[p.種].splice(p.番, 1); k[p.種].splice(はさむ(番, 0, k[p.種].length), 0, p.物); 席.forEach(function (x) { if (x.番 > 0) x.o.本 = k.本[x.番].id; else if (x.番 === 0) x.o.本 = ''; }); } return k; } // 続く曲は 何番目から鳴るか を守る。ここだけの曲と字は その札に付いていく
   function 切り分ける(紙, 秒) { // 出来上がりの その秒で 1枚を2枚に。端すぎる時は そのまま
     var k = 写し(紙), p = 並び(k).filter(function (x) { return 秒 > x.始 + 0.05 && 秒 < x.終 - 0.05; })[0]; if (!p) return k;
     var 前 = p.本, 後 = Object.assign({}, 前, { id: 'h' + k.次++, 始: 前.始 + (秒 - p.始) * (前.速さ || 1) }), 境 = 秒 - p.始; 前.終 = 後.始; k.本.splice(p.番 + 1, 0, 後);
+    k.音楽.forEach(function (o) { if (o.ここだけ && 曲の札(o).indexOf(前.id) >= 0) (o.連 = o.連 || []).push(後.id); });
     k.字.forEach(function (j) { if (j.本 !== 前.id) return; if ((j.始 || 0) >= 境) { j.本 = 後.id; j.始 = (j.始 || 0) - 境; if (j.終 != null) j.終 -= 境; } }); // 後ろの半分に付いていた字は 後ろへ
     return k;
+  }
+
+  // 切った所を 元に戻す: 隣どうしで、同じ動画の続きの時だけ（前の終わり = 後ろの始まり・速さも同じ）。つないだら 前の札に まとまる
+  function つなげる(紙, 番) { var a = 紙.本[番], b = 紙.本[番 + 1]; return !!(a && b && a.素 === b.素 && Math.abs(b.始 - a.終) < 0.03 && (a.速さ || 1) === (b.速さ || 1)); }
+  function つなぐ(紙, 番) {
+    var k = 写し(紙); if (!つなげる(k, 番)) return k; var a = k.本[番], b = k.本[番 + 1], 長 = 本の長さ(a); k.字.forEach(function (j) { if (j.本 !== b.id) return; j.本 = a.id; j.始 = (j.始 || 0) + 長; if (j.終 != null) j.終 += 長; });
+    曲を外す(k, b.id, k.本[番 + 2]); a.終 = b.終; k.本.splice(番 + 1, 1); return k;
+  }
+
+  // ================ 曲（札から札まで） ================
+  function 札の曲か(o) { return o.本 != null && !o.声; }
+  function 曲の札(o) { return [o.本].concat(o.連 || []); }
+  function 続く曲(紙) { return 紙.音楽.filter(function (o) { return 札の曲か(o) && !o.ここだけ; }); }
+  function 始め番(紙, o) { return o.本 === '' ? 0 : 紙.本.findIndex(function (h) { return h.id === o.本; }); }
+  function 曲を外す(k, id, 次) { // 札が1枚なくなる時（k を じかに直す）。続く曲は 次の札から。次の札に 自分の曲があれば なくなる
+    var 頭 = k.本.length && k.本[0].id === id; k.音楽 = k.音楽.filter(function (o) {
+      if (!札の曲か(o)) return true; if (o.ここだけ) { var 残 = 曲の札(o).filter(function (x) { return x !== id; }); if (!残.length) return false; o.本 = 残[0]; if (残.length > 1) o.連 = 残.slice(1); else delete o.連; return true; }
+      if (o.本 !== id && !(o.本 === '' && 頭)) return true; if (!次) return 頭 ? (o.本 = '', true) : false; if (続く曲(k).some(function (x) { return x !== o && x.本 === 次.id; })) return false; if (o.本 !== '') o.本 = 次.id; return true;
+    });
+  }
+  function 札ごとの曲(紙) { // 札の並びに、その札で鳴る曲（無ければ null）
+    var 続 = 続く曲(紙), 今 = null; return 紙.本.map(function (h, i) { 続.forEach(function (o) { if (始め番(紙, o) === i) 今 = o; }); return 紙.音楽.filter(function (o) { return o.ここだけ && 札の曲か(o) && 曲の札(o).indexOf(h.id) >= 0; }).pop() || 今; });
+  }
+  // 何秒から何秒に 何が鳴るか（見る・帯・書き出す が みな これを使う）。素長(素) = 素材の長さ（分からなければ Infinity）。→ [{ 物, 始, 終, 番, 尻番 }]（番 は 札の曲だけ）
+  function 曲の時(紙, 素長) {
+    var 全 = 長さ(紙), 列 = 並び(紙), 出 = []; function 終り(o, 始, 終) { return o.くり返す ? 終 : Math.min(終, 始 + Math.max(0, (素長 ? 素長(o.素) : Infinity) - (o.頭 || 0))); }
+    札ごとの曲(紙).forEach(function (o, i) { var 前 = 出[出.length - 1]; if (!o) return; if (前 && 前.物 === o && 前.尻番 === i - 1) { 前.尻番 = i; 前.終 = 列[i].終; } else 出.push({ 物: o, 始: 列[i].始, 終: 列[i].終, 番: i, 尻番: i }); });
+    出.forEach(function (x) { x.終 = 終り(x.物, x.始, x.終); });
+    紙.音楽.forEach(function (o) { if (札の曲か(o)) return; var 始 = o.始 || 0; 出.push({ 物: o, 始: 始, 終: Math.max(始, 終り(o, 始, Math.min(全, o.終 == null ? 全 : o.終))) }); }); return 出;
+  }
+  // 札に曲を置く。だけ = この札だけ。前からの形の曲（本 の無い物）は、ここで初めて 札の曲に直す・重なる所の手前で止める
+  function 曲を置く(紙, 曲, id, だけ) {
+    var k = 写し(紙), 番 = k.本.findIndex(function (h) { return h.id === id; }), 列 = 並び(k); if (番 < 0) return k;
+    k.音楽.forEach(function (o) { if (o.声 || o.本 != null) return; var 始 = o.始 || 0, p = 列.filter(function (x) { return 始 < x.終 - 0.05; })[0]; if (o.終 == null && p && !続く曲(k).some(function (x) { return 始め番(k, x) === p.番; })) { o.本 = p.番 ? p.id : ''; o.始 = 0; } else if (!だけ && 始 < 列[番].始 - 0.05) o.終 = Math.min(o.終 == null ? Infinity : o.終, 列[番].始); });
+    k.音楽 = k.音楽.filter(function (o) { if (!札の曲か(o)) return true; if (o.ここだけ) { var 残 = 曲の札(o).filter(function (x) { return x !== id; }); if (!残.length) return false; o.本 = 残[0]; o.連 = 残.slice(1); if (!o.連.length) delete o.連; return true; } return だけ || 始め番(k, o) !== 番; });
+    var 新 = Object.assign({}, 曲, { 始: 0, 本: !だけ && 番 === 0 ? '' : id }); delete 新.終; delete 新.連; delete 新.ここだけ; if (だけ) 新.ここだけ = true; return 音楽を足す(k, 新);
   }
 
   // ================ 道具を読む・この端末で できるか ================
@@ -219,7 +257,7 @@
       係.出.addVideoTrack(絵口, { frameRate: 枚秒 }); 係.出.addAudioTrack(音口); await 係.出.start();
       var 列 = 並び(紙), 流れ = [], 字係 = 字の係(紙), 総枚 = Math.max(1, Math.round(全 * 枚秒)), 総こ = Math.round(総枚 / 枚秒 * 率), 音済 = 0, k = 0;
       列.forEach(function (p) { var h = p.本, s = 開[h.素]; if (s.音可 && h.音 > 0) 流れ.push({ 始: p.始, 終: p.終, 係: 音の流れ(M, s.音, { 頭: s.頭 + h.始, 尻: s.頭 + h.終, 始: p.始, 終: p.終, 大: h.音, 速さ: h.速さ || 1, 入り: 0, 消え: 0 }) }); });
-      紙.音楽.forEach(function (m) { var s = 開[m.素], 終 = Math.min(全, m.終 == null ? 全 : m.終), 曲頭 = s.頭 + (m.頭 || 0), 始 = m.始 || 0; if (!m.くり返す) 終 = Math.min(終, 始 + Math.max(0, s.長さ - (m.頭 || 0))); if (終 > 始 && m.大 > 0) 流れ.push({ 始: 始, 終: 終, 係: 音の流れ(M, s.音, { 頭: 曲頭, 尻: Infinity, 始: 始, 終: 終, 大: m.大, 速さ: 1, くり返す: m.くり返す, 入り: m.入り || 0, 消え: m.消え || 0 }) }); });
+      曲の時(紙, function (名) { return 開[名].長さ; }).forEach(function (t) { var m = t.物, s = 開[m.素], 終 = t.終, 曲頭 = s.頭 + (m.頭 || 0), 始 = t.始; if (終 > 始 && m.大 > 0) 流れ.push({ 始: 始, 終: 終, 係: 音の流れ(M, s.音, { 頭: 曲頭, 尻: Infinity, 始: 始, 終: 終, 大: m.大, 速さ: 1, くり返す: m.くり返す, 入り: m.入り || 0, 消え: m.消え || 0 }) }); });
       係.片.push(async function () { for (var i = 0; i < 流れ.length; i++) await 流れ[i].係.閉じる(); });
       async function 音を(まで) { // 絵より少しだけ先に、0.25秒ずつ
         while (音済 < まで) {
@@ -262,7 +300,7 @@
   }
 
   世.動画の芯 = Object.freeze({
-    新しい紙: 新しい紙, 本を足す: 本を足す, 字を足す: 字を足す, 音楽を足す: 音楽を足す, 替える: 替える, 消す: 消す, 動かす: 動かす, 切り分ける: 切り分ける, 探す: 探す, 長さ: 長さ, 並び: 並び, 字の時: 字の時,
+    新しい紙: 新しい紙, 本を足す: 本を足す, 字を足す: 字を足す, 音楽を足す: 音楽を足す, 替える: 替える, 消す: 消す, 動かす: 動かす, 切り分ける: 切り分ける, つなげる: つなげる, つなぐ: つなぐ, 曲の時: 曲の時, 札ごとの曲: 札ごとの曲, 曲を置く: 曲を置く, 探す: 探す, 長さ: 長さ, 並び: 並び, 字の時: 字の時,
     調べる: 調べる, 小絵: 小絵, 見る: 見る, 字を描く: 字を描く, 書き出す: 書き出す, 切るだけ: 切るだけ, 掃除: 掃除
   });
   if (typeof module === 'object' && module.exports) module.exports = 世.動画の芯;

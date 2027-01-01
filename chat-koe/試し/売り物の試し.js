@@ -3,7 +3,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { DatabaseSync } = require('node:sqlite'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] || '', 検 = require('../塊/売り物の検め.js');
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 600))); };
 (async () => {
-  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'um-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); for (const f of ['yado-e.js', 'yado-sankou.js', 'yado-urimono.js', 'yado-hasshin.js', 'yado-soto.js']) fs.copyFileSync(path.join(根, f), path.join(仮, f));
+  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 'um-')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}'); for (const f of ['yado-e.js', 'yado-sankou.js', 'yado-naoshi.js', 'yado-urimono.js', 'yado-hasshin.js', 'yado-soto.js']) fs.copyFileSync(path.join(根, f), path.join(仮, f));
   const m = await import(require('url').pathToFileURL(path.join(仮, 'yado-e.js')).href), h = await import(require('url').pathToFileURL(path.join(仮, 'yado-hasshin.js')).href); let db = new DatabaseSync(':memory:'), 覚え = {}, 発覚 = {};
   const sql = { exec(q, ...a) { const s = db.prepare(q); let 列 = []; if (/^\s*SELECT/i.test(q)) 列 = s.all(...a); else s.run(...a); return { toArray: () => 列, one: () => 列[0] }; } }, 写 = x => JSON.parse(JSON.stringify(x ?? null));
   const 倉 = { e: async d => 写(m.絵の帳(sql, 写(d), 覚え)), hasshin: async d => 写(h.発信の帳(sql, 写(d), 発覚)) };

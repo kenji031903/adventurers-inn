@@ -2255,9 +2255,9 @@
           if (!倉を使う(鍵の口._読む())) return Promise.reject(new Error('門がない'));
           return Promise.race([門の帳を呼ぶ(データ || {}, '調べ物', '/_shirabe'), new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('時間がかかりすぎた')); }, 70000); })]);
         },
-        // v152: 1本の入力欄の読み分け（門の /_uchiwake）。{文, 画面, 選び, 事:[{名, 値}]} → {名, 値}｜{無:true}。呼べるのは チャット だけ
+        // v152: 1本の入力欄の読み分け（門の /_uchiwake）。{文, 画面, 選び, 事:[{名, 値}]} → {名, 値}｜{無:true}。呼べるのは チャット と 動画 だけ
         打ち分け: function (データ) {
-          if (名 !== 'チャット') { var e = new Error('打ち分けの口を呼べるのは チャット だけ'); 記録('配線', e, 名); return Promise.reject(e); }
+          if (名 !== 'チャット' && 名 !== '動画') { var e = new Error('打ち分けの口を呼べるのは チャット と 動画 だけ'); 記録('配線', e, 名); return Promise.reject(e); }
           if (!倉を使う(鍵の口._読む())) return Promise.reject(new Error('門がない'));
           return Promise.race([門の帳を呼ぶ(データ || {}, '打ち分け', '/_uchiwake'), new Promise(function (ok, ng) { setTimeout(function () { ng(new Error('時間がかかりすぎた')); }, 9000); })]);
         },

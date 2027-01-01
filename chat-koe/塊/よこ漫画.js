@@ -59,10 +59,10 @@
       var 品 = 言.map(function (r, j) { return r.言葉 ? { 種: '吹', 何: j, 言葉: r.言葉, 人: j, 吹形: r.吹形, 所: k.吹 && k.吹[j] } : null; }).filter(Boolean), 無 = 品.filter(function (q) { return !q.所; }); if (無.length) { var 自 = 吹の場所(品, 言, i); 品.forEach(function (q, n) { if (!q.所) q.所 = 自[n]; }); }
       (k.足し || []).forEach(function (r, j) { 品.push({ 種: '足', 何: j, 言葉: r.言葉 || '…', 人: r.先 == null ? null : r.先, 吹形: r.吹形, 所: r }); });
       品.forEach(function (q) { // しっぽの先は 顔のまん中へ向ける
-        var b = 測る(q.言葉, Math.round(字の元 * (q.所.倍 || 1))), x = Math.max(x0 + 8, Math.min(x0 + W - b.w - 8, x0 + W * q.所.x - b.w / 2)), y = Math.max(y0 + 8, Math.min(y0 + コマ高 - b.h - 8, y0 + コマ高 * q.所.y - b.h / 2)), 人 = q.人 != null && 人々[q.人], f = q.吹形 || 'ふつう'; 記.push({ 種: q.種, コマ: i, 何: q.何, x: x, y: y, w: b.w, h: b.h, 倍: q.所.倍 || 1 });
+        var b = 測る(q.言葉, Math.round(字の元 * (q.所.倍 || 1))), x = Math.max(x0 + 8, Math.min(x0 + W - b.w - 8, x0 + W * q.所.x - b.w / 2)), y = Math.max(y0 + 8, Math.min(y0 + コマ高 - b.h - 8, y0 + コマ高 * q.所.y - b.h / 2)), 人 = q.人 != null && 人々[q.人], f = q.吹形 || 'ふつう', 決 = 具.尾の無い形(f) ? null : 具.尾の先(q.所.尾, b, x, y, 人, { x: x0, y: y0, w: W, h: コマ高 }), 手 = 決 !== undefined, 先 = 手 ? 決 : 人 && !具.尾の無い形(f) && f !== '四角' ? 先は(b, x, y, 人) : null; 記.push({ 種: q.種, コマ: i, 何: q.何, x: x, y: y, w: b.w, h: b.h, 倍: q.所.倍 || 1, 尾先: 先 ? { x: 先[0], y: 先[1] } : null });
         if (f === '外の声') { var 右 = x + b.w / 2 > x0 + W / 2; return 箱を(g, b, x, y, [右 ? x0 + W - 13 : x0 + 13, y + b.h / 2 + 6], '#FFF6D6', 10); } // 声は、近い方のコマのふちから
-        var 先 = 人 ? 先は(b, x, y, 人) : null; if (f === 'ふつう') return 箱を(g, b, x, y, 先, '#fff', 34); if (f === '四角') return 箱を(g, b, x, y, null, '#fff', 6);
-        b.書く = function (g2, x2, y2) { 字を(g2, b, x2, y2); }; 具.吹き出し(g, b, x, y, 先 && 先[0], 先 ? 先[1] : 0, '', f);
+        if (f === 'ふつう') return 箱を(g, b, x, y, 先, '#fff', 34); if (f === '四角') return 箱を(g, b, x, y, 先, '#fff', 6);
+        b.書く = function (g2, x2, y2) { 字を(g2, b, x2, y2); }; 具.吹き出し(g, b, x, y, 先 && 先[0], 先 ? 先[1] : 0, '', f, 手);
       });
       if (k.札) 具.札(g, x0 + 13, y0 + コマ高 - 13, k.札); g.restore(); g.lineWidth = 6; g.lineJoin = 'miter'; g.strokeStyle = '#000'; g.strokeRect(x0, y0, W, コマ高); g.lineJoin = 'round';
     });

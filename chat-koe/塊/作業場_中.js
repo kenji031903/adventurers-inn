@@ -220,7 +220,7 @@ window.作業場の中 = function (道具, 台, 設) {
   var 表面 = null, 枠 = window.編集の枠(道具, 品面, { 名前: '作業場', 棚の絵: function () { 棚の絵を付ける(); }, 閉じる: function () { 閉じる(); }, 歩: function (向) { 歩を動かす(向); }, 書いてる: function () { return !!欄書; }, 荷物: { 絵だけ: true, 足す札: function () { return チラか() ? [{ 字: '🔤 文字・素材・描いた絵', 押す: 絵を足す }] : []; }, 手: [{ 字: '📄 紙に貼る', 押す: 紙に貼る }, { 字: '👀 これを見て直して', 押す: function () { 入.送る(); } }] }, 送る: 欄から, 覗く: function (b) { 覗く(b); }, 幅を替える: 幅を替える, ほか: ほか, ふせん: function () { 表を出す(); }, 畳んだ: function () { 面替え = ''; 下を描く(); }, 相手: 誰, 選んだ子: function (n) { 蔵.書く('直す子', n); 下を描く(); }, 畳: { 読む: function () { return !!蔵.読む('畳', 0); }, 書く: function (b) { 蔵.書く('畳', b ? 1 : 0); } } });
   var 帯 = 枠.帯, 戻る札 = 枠.戻る札, 名字 = 枠.名字, 項列 = 枠.項列, 様字 = 枠.様字, 見 = 枠.見, 見札 = 枠.見札, 見幕 = 枠.見幕, 下 = 枠.下, 上段 = 枠.上段, 流 = 枠.流, 案流 = 枠.案流, 戻ボ = 枠.戻ボ, 進ボ = 枠.進ボ, 入 = 枠.入, 欄 = 枠.欄, 足ボ = 枠.足ボ, 覗ボ = 枠.覗ボ, 幅ボ = 枠.幅ボ, 他ボ = 枠.他ボ, ふボ = 枠.ふボ, 送ボ = 枠.送ボ, 札を見せる = 枠.札を見せる, 顔の絵 = 枠.顔の絵, 幕 = 枠.幕;
   送ボ.onclick = function () { if (欄書 && !入.忙しいか()) 書きを決める(); else 入.送る(); };
-  欄.addEventListener('input', function () { if (欄書) { 欄書.変 = 欄.value !== 欄書.元; if (今窓) 今窓.送る({ 打つ: 欄.value }); } else if (今品) 書きかけを(今品.id, 欄.value); });
+  欄.addEventListener('input', function () { if (欄書) { 欄書.変 = 欄.value !== 欄書.元; if (漫か()) 漫.試し書き(欄.value); else if (今窓) 今窓.送る({ 打つ: 欄.value }); } else if (今品) 書きかけを(今品.id, 欄.value); });
   欄.addEventListener('keydown', function (e) { if (e.key === 'Escape' && 欄書 && !e.isComposing) { e.preventDefault(); 書くのをやめる(); } });
   function 絵つきか(t) { return 道具.入力.絵の場所(t).length > 0; }
   // 付けた絵を見せて頼む: 絵はページの絵と同じ棚にしまい、頼みには置き場を書く（作る係は そこから絵に戻して見る。預かり.js）。漫画や項目だけの品はチャットへ、絵ごと渡す
@@ -278,17 +278,18 @@ window.作業場の中 = function (道具, 台, 設) {
   // 宿の欄に絵を付けた時に 絵の横へ出る手（紙に貼る・見て直して）。字を書いている間と漫画では出さない
   function 付けた絵の手() { return !頁か() || 欄書 || !P ? [] : [{ 字: '📄 紙に貼る', 押す: 紙に貼る }, { 字: '👀 これを見て直して', 押す: function (l, 空に) { if (!選 && !丸ごと) 頁ぜんぶ(); if (名のり口.受ける(宿欄.値(), l) === true) { 空に(); 宿欄.入れる(''); } } }]; }
   function 変を見る() { if (欄書 && 宿か() && !欄書.済) 欄書.変 = 宿欄.値() !== 欄書.元; return !!欄書 && 欄書.変; }
-  function うすい字を渡す() { if (宿欄) 宿欄.うすい字(!二の間() ? '' : 欄書 ? 'ここに字を書いてね' : 選 || 丸ごと ? 'どうする？' : ''); }
+  function うすい字を渡す() { if (宿欄) 宿欄.うすい字(!二の間() ? '' : 欄書 ? 'ここに字を書いてね' : 漫か() && 選 && 選.漫 && 選.漫.うすい字 || (選 || 丸ごと ? 'どうする？' : '')); }
   var 名のり口 = { 欄だけ: true, 外へ: false, できる事: function () { return []; }, 見ている: function () { return { 画面: 漫か() ? '作業場の漫画' : チラか() ? '作業場のチラシ' : '作業場のサイト', 選び: 選 ? 選.字 : '' }; },
-    欄を渡す: function (q) { if (q && 持ち) { q.荷を足す(持ち); 持ち = null; } if (!q && 宿欄 && 欄書) { 変を見る(); var t = 宿欄.値(); 宿欄.入れる(宿の控え || ''); 宿の控え = null; 入.入れる(t); } 宿欄 = q || null; if (q && q.荷の手) q.荷の手(付けた絵の手); if (q && q.変わった時) q.変わった時(function (t) { if (!欄書 || 漫か() || 欄書.済 || !今窓) return; 欄.value = t; 欄書.変 = t !== 欄書.元; 今窓.送る({ 打つ: t }); }); if (q && 欄書) { 宿の控え = q.値(); q.入れる(欄.value); } else if (q && 頁か() && 書きかけ[今品.id] && !q.値()) { q.入れる(書きかけ[今品.id]); 書きかけを(今品.id, ''); } うすい字を渡す(); },
+    欄を渡す: function (q) { if (q && 持ち) { q.荷を足す(持ち); 持ち = null; } if (!q && 宿欄 && 欄書) { 変を見る(); var t = 宿欄.値(); 宿欄.入れる(宿の控え || ''); 宿の控え = null; 入.入れる(t); } 宿欄 = q || null; if (q && q.荷の手) q.荷の手(付けた絵の手); if (q && q.変わった時) q.変わった時(function (t) { if (!欄書 || 欄書.済 || !漫か() && !今窓) return; 欄.value = t; 欄書.変 = t !== 欄書.元; if (漫か()) 漫.試し書き(t); else 今窓.送る({ 打つ: t }); }); if (q && 欄書) { 宿の控え = q.値(); q.入れる(欄.value); } else if (q && 頁か() && 書きかけ[今品.id] && !q.値()) { q.入れる(書きかけ[今品.id]); 書きかけを(今品.id, ''); } うすい字を渡す(); },
     // 宿の欄で送った言葉。true = 受けた／'待って' = 欄に残す／false = ふだんの話へ
     受ける: function (t, 荷) {
       t = String(t || ''); 荷 = 荷 || []; if (!二の間() || !P || !(選 || 欄書 || 丸ごと)) return false;
       if (欄書) { if (荷.length) { 知('字を書いている間は、絵は付けられないよ'); return '待って'; } 欄.value = t; if (漫か()) { 書き終える(t); return true; } 欄書.変 = t !== 欄書.元; 今窓.送る({ 打つ: t }); 欄書.済 = true; /* 送ったあと欄は空になる。その空を ページへ写さない */ 書きを決める(); return true; }
+      if (!荷.length && 漫か() && 漫.欄を受ける(t)) return true;
       if (荷.some(function (x) { return !/^image\//.test(x.型 || ''); })) { 知('ここで渡せるのは 絵だけだよ。ほかの物は、✕ で外してから送ってね'); return '待って'; }
       return 欄から(t, 荷) ? true : '待って';
     } };
-  function 書き終える(t) { var q = 欄書, 控 = 宿の控え; 欄書 = null; 宿の控え = null; setTimeout(function () { if (控 && 宿欄 && !宿欄.値()) 宿欄.入れる(控); }, 0); if (t === q.元) { 下を描く(); return; } Promise.resolve(q.替える(t)).then(function (ok) { if (ok === false) { if (宿欄 && !宿欄.値()) 宿欄.入れる(t); 知('入らなかった字は、下の欄に残したよ'); } else 札を見せる('✏ 書きかえたよ'); 下を描く(); }); }
+  function 書き終える(t) { var q = 欄書, 控 = 宿の控え; 欄書 = null; 宿の控え = null; setTimeout(function () { if (控 && 宿欄 && !宿欄.値()) 宿欄.入れる(控); }, 0); if (t === q.元) { 漫.書き終わり(); 下を描く(); return; } Promise.resolve(q.替える(t)).then(function (ok) { if (ok === false) { if (宿欄 && !宿欄.値()) 宿欄.入れる(t); 知('入らなかった字は、下の欄に残したよ'); } else 札を見せる('✏ 書きかえたよ'); 下を描く(); }); }
   function 漫を渡す() { return !漫か() || !P ? null : 漫.絵にする().then(function (q) { return fetch(q && q.e || 'data:,').then(function (r) { return r.blob(); }).then(function (b) { var 物 = P.文; try { 物 = JSON.parse(物); } catch (e) { 物 = {}; } return { 題: 今品.名, 文: 物.文 || '', 絵: q ? [b] : [], 印: 今品.id }; }); }); } // 帯の 📤
   function 漫外す() { if (選 && 選.漫 && 選.漫.種 === '全') 漫選んだ(null); else 漫.外す(); }
   // 右上の 📤 に、いま開いている物を言う（出す = 今()／入れる = する(物)）。中身が替わった時だけ言い直す
@@ -314,7 +315,7 @@ window.作業場の中 = function (道具, 台, 設) {
     if (列替え === '言') { 二.塗る({ 鍵: 鍵, 名: 選 && 選.漫.名, 並び: [戻る].concat(漫の言葉.map(function (t) { return { 字: t, 押す: function () { var 前 = 欄の値().trim(); 欄入れる(前 ? 前 + '。' + t : t); if (!選) 漫ぜんぶ(); 列替え = ''; 下を描く(); 欄へ(); } }; })) }); return; }
     if (列替え === '子') { 二.塗る({ 鍵: 鍵, 印を見せる: true, 名: 選 && 選.漫.名, 並び: [戻る].concat(枠.子々().map(function (n) { return { 字: n, 題: n + 'に頼む', 描く: function (c) { 枠.顔を写す(c, n); }, 印: 誰() === n, 押す: function () { 蔵.書く('直す子', n); 列替え = ''; 下を描く(); 札を見せる(n + 'に頼むよ'); } }; })) }); return; }
     var 共 = [{ 絵: '💡', 字: '早い言葉', 押す: function () { 列替え = '言'; 下を描く(); } }, { 絵: '🙋', 字: '直す人', 題: '直す人（いまは ' + 誰() + '）', 押す: function () { 列替え = '子'; 下を描く(); } }, 前の案の品()], 尾 = [{ 絵: '▶', 題: 'プレビュー（完成した形だけ見る）', 押す: function () { 欄決().then(function () { 覗く(true); }); } }, { 絵: '📌', 題: 'ふせん（何も書かずに押すと、ふせんと仕上がりの表）', 押す: function () { var t = 欄書 ? '' : 欄の値().trim(); if (t) { ふせんを貼る(t); 欄入れる(''); } else 表を出す(); } }, { 絵: '➕', 字: '画像', 題: '画像を投稿に付ける', 押す: 絵を足す }, { 絵: '⋯', 題: 'ほか', 押す: ほか }];
-    if (欄書) { var 書 = 漫.二段の(選.漫, '', function () { }); 二.塗る({ 鍵: 鍵, 名: 選.漫.名, 小: 書.小, 大: 書.大, 並び: [{ 絵: '✓', 字: '決める', 題: '書いた字に決める', 主: true, 押す: function () { 欄決().then(下を描く); } }, { 絵: '✕', 字: 'やめる', 題: '書くのをやめて、元に戻す', 押す: 書くのをやめる }] }); return; }
+    if (欄書) { var 書 = 漫.二段の(選.漫, '', function () { }); 二.塗る({ 鍵: 鍵, 名: 選.漫.名, 小: 書.小, 大: 書.大, 並び: [{ 絵: '✓', 字: '閉じる', 題: '直した字で閉じる', 主: true, 押す: function () { 欄決().then(下を描く); } }] }); return; }
     if (!選) { 二.塗る({ 鍵: 鍵, 案内: '絵・せりふ・コマを押してね', 並び: 尾.concat([漫.足せるか() && { 絵: '💬', 字: '吹き出しを足す', 押す: function () { if (漫.まん中を選ぶ()) { 面替え = '吹き出しを足す'; 下を描く(); } } }, { 絵: '🎞', 字: 'ぜんぶを選ぶ', 題: '漫画ぜんぶのことを頼む', 押す: 漫ぜんぶ }], 共) }); return; }
     var v = 漫.二段の(選.漫, 面替え, function (k) { 面替え = k; 下を描く(); }); v.鍵 = 鍵; v.名 = 選.漫.名;
     if (!v.印を見せる) { if (選.漫.直書き) v.並び.splice(v.書く所 || 0, 0, { 絵: '✏', 字: 選.漫.種 === '文' || 選.漫.種 === '題' ? '直に書く' : 'せりふ', 題: '直に書く', 押す: 直に書く }); v.並び = v.並び.concat(共, 尾); } 二.塗る(v);
@@ -382,7 +383,7 @@ window.作業場の中 = function (道具, 台, 設) {
     if (選.書型 && 今窓) 今窓.送る({ 欄書き: true }); else if (字があるか()) { 面替え = '字'; 下を描く(); } else 知('ここは直に書けない所だよ。下に書いて頼んでね');
   }
   function 欄の字(t, 型) { if (typeof t !== 'string') return; if (続) { if (続.数) return; 続 = null; 欄書 = { 元: t, 変: false, 型: 型 || '' }; if (欄の値() !== t) { 欄書.変 = true; 今窓.送る({ 打つ: 欄の値() }); } 下を描く(); return; } 欄書 = { 元: t, 変: false, 型: 型 || '' }; if (宿か()) { 宿の控え = 宿欄.値(); 宿欄.入れる(t); 下を描く(); 宿欄.焦点(); return; } 入.入れる(t); 下を描く(); 欄.focus(); try { 欄.setSelectionRange(t.length, t.length); } catch (e) { } }
-  function 欄決(やめ) { if (欄書 && 漫か()) { 変を見る(); var q = 欄書, t = 欄の値(); 欄を替える(); return やめ || !q.変 ? Promise.resolve() : Promise.resolve(q.替える(t)).then(function (ok) { if (ok === false && 今品 && !欄の値()) { if (!宿か()) 書きかけを(今品.id, t); 欄入れる(t); 知('入らなかった字は、下の欄に残したよ'); } }); } if (!欄書 || !今窓) return Promise.resolve(); return new Promise(function (ok) { 決待.push(ok); 今窓.送る({ 書き終える: やめ ? 'やめる' : true }); setTimeout(ok, 1500); }); }
+  function 欄決(やめ) { if (欄書 && 漫か()) { 変を見る(); var q = 欄書, t = 欄の値(); 欄を替える(); if (やめ || !q.変) 漫.書き終わり(); return やめ || !q.変 ? Promise.resolve() : Promise.resolve(q.替える(t)).then(function (ok) { if (ok === false && 今品 && !欄の値()) { if (!宿か()) 書きかけを(今品.id, t); 欄入れる(t); 知('入らなかった字は、下の欄に残したよ'); } }); } if (!欄書 || !今窓) return Promise.resolve(); return new Promise(function (ok) { 決待.push(ok); 今窓.送る({ 書き終える: やめ ? 'やめる' : true }); setTimeout(ok, 1500); }); }
   function 欄決済(遅) { var a = 決待; 決待 = []; if (a.length) setTimeout(function () { a.forEach(function (f) { f(); }); }, 遅 ? 50 : 0); }
   function 外す() { if (!漫か() && 丸ごと) { 丸ごと = false; 今項 = ''; 項々を描く(); 下を描く(); } if (漫か()) 漫外す(); else if (今窓) 今窓.送る({ 外す: true }); }
   function 書くのをやめる() { var 漫 = 漫か(); 欄決(true).then(function () { if (漫) 下を描く(); }); }
@@ -616,7 +617,7 @@ window.作業場の中 = function (道具, 台, 設) {
   // 窓に合わせる = 窓が広ければサイトも広がる。スマホの幅 = 広い窓では 1.35倍まで大きく見せる。パソコンの幅 = 1280 か、それより広い窓ならその幅
   function 寸を(f) { if (チラか()) { チラの寸を(f); return; } var w = 見.clientWidth || 360, h = 見.clientHeight || 480, k = 今の幅(), 広 = 広いか(), W = k === 'パ' ? Math.max(1280, w) : k === '合' ? w : 広 ? 400 : Math.max(w, 360), s = k === 'ス' && 広 ? Math.min(1.35, w / W, Math.max(1, h / 700)) : Math.min(1, w / W); f.style.width = W + 'px'; f.style.height = Math.ceil(h / s) + 'px'; f.style.transform = s === 1 ? 'none' : 'scale(' + s + ')'; f.style.left = Math.max(0, Math.round((w - W * s) / 2)) + 'px'; }
   function 寸を合わせる() { 漫.幅が変わった(); Array.prototype.forEach.call(見.querySelectorAll('iframe'), 寸を); }
-  漫 = window.作業場の漫画({ 蔵: 蔵, 見: 見, 知: 知, 要: 要, 部: 部, 選んだ: 漫選んだ, 変わった: 漫変わった, 書いて: function () { 面替え = ''; setTimeout(function () { if (漫か() && 選 && 選.漫.直書き && !欄書) 直に書く(); }, 30); }, 予定: 設.予定, 一覧へ: function () { 閉じる(); }, 覗: function () { return 覗; } });
+  漫 = window.作業場の漫画({ 蔵: 蔵, 見: 見, 知: 知, 要: 要, 部: 部, 選んだ: 漫選んだ, 変わった: 漫変わった, 書いて: function () { 面替え = ''; setTimeout(function () { if (漫か() && 選 && 選.漫.直書き && !欄書) 直に書く(); }, 30); }, 予定: 設.予定, 一覧へ: function () { 閉じる(); }, 覗: function () { return 覗; }, 板: function () { return 下板 || (下板 = window.下の板(道具, 品面)); } });
   var 前広 = null; function 広さが変わった() { 寸を合わせる(); var b = 広いか(); if (b !== 前広) { 前広 = b; if (今品) { 帯を描く(); if (覗) 覗の幅を描く(); 下を描く(); } } }
   if (window.ResizeObserver) new ResizeObserver(広さが変わった).observe(見); else window.addEventListener('resize', 寸を合わせる);
   var 絵係 = 絵具.作る({ 蔵: 蔵, 呼ぶ: 呼ぶ, 根: 根, 棚の道: 棚の道, 計画: function () { return 計画; }, 知: 知 });

@@ -94,7 +94,8 @@
   // カラー漫画の表情の名と、前からの名の 行き来（12-27）。前からの画風に無い名は 近い絵で、カラー漫画に無い名も 近い絵で出る
   [['ふつう', 'きょとん'], ['きらきら', '高笑い'], ['どや', '鼻で笑う'], ['照れ', 'てれる'], ['むっ', 'ジト目'], ['ためいき', 'ジト目'], ['てへぺろ', 'あっかんべー'], ['うっとり', 'てれる']].forEach(function (q) { 代わり[q[0]] = [q[1]].concat(代わり[q[0]]); });
   Object.assign(代わり, { てれる: ['照れ', 'うっとり', 'にこ', 'ふつう'], 高笑い: ['わらう', 'きらきら', 'にこ'], いーっ: ['おこる', 'むっ', 'こまる'], ジト目: ['ためいき', 'むっ', 'おこる', 'こまる', 'ふつう'], あっかんべー: ['てへぺろ', 'ウインク', 'にやり'], 鼻で笑う: ['にやり', 'どや', 'てへぺろ', 'ふつう'], 悪だくみ: ['にやり', 'どや', 'てへぺろ', 'ふつう'] });
-  function 素の(表情) { return String(表情 || 'ふつう').replace(/^ギザ/, ''); }
+  // 「わらう＠カラー漫画」= この人だけの画風（＠の後ろ）。無ければ 前と同じ（場面の画風）。「｜印」= 一部だけ直した絵（塊/コマの絵.js の 言.写）。元の絵と同じ大きさ・同じ所に描く
+  function 印の柄(表情, 柄) { var m = /＠([^｜]+)/.exec(表情 || ''); return m ? m[1] : 柄; } function 写の印(表情) { var m = /｜([0-9a-f]{32})$/.exec(表情 || ''); return m && g0.コマの絵 && g0.コマの絵.絵(m[1]) ? m[1] : ''; } function 印なし(表情) { return String(表情 || 'ふつう').replace(/＠.*$/, ''); } function 素の(表情) { return 印なし(表情).replace(/^ギザ/, ''); }
   // ---- 画風（12-25 夜 けんじ「その二つにしよう。で、それはもう別にキャラで好きな方選べる感じでさ」）。カラー＝いまの絵、白黒漫画＝線の太い白黒。キャラごとに選ぶ
   //  柄 = 'カラー' のような名（全員それ）か { 愛莉: '白黒漫画' } のような表（書いていない子は カラー）。絵の場所は カラー＝絵/漫画/表情/だれ_表情.webp、白黒漫画＝絵/漫画/表情/白黒漫画/だれ_表情.webp
   //  絵柄々 に1行足せば その絵が出る。まだ絵の無い子は その画風を選べない（足りない(列, 柄) が 無い分の名前を返す）
@@ -114,34 +115,34 @@
   function 表の(だれ, 柄) { var n = 人の柄(だれ, 柄); return (n === 'カラー' ? 出.一枚 : 出.絵柄々[n])[だれ]; }
   function 絵柄にする(柄, 一) { 絵柄 = 柄 || 'カラー'; if (一 != null) 一枚で = 一; return 絵柄; }
   function 絵の道(だれ, h, 柄) { var n = 人の柄(だれ, 柄); return '表情/' + (n === 'カラー' ? '' : n + '/') + だれ + '_' + h; }
-  function 足りない(列, 柄) { var 無 = []; (列 || []).forEach(function (q) { if (!人[q[0]] || 一枚の名(q[0], q[1] || 'ふつう', 柄)) return; var 名 = q[0] + (表の(q[0], 柄) ? 'の「' + (q[1] || 'ふつう') + '」' : ''); if (無.indexOf(名) < 0) 無.push(名); }); return 無; }
+  function 足りない(列, 柄) { var 無 = []; (列 || []).forEach(function (q) { if (!人[q[0]] || 一枚の名(q[0], q[1] || 'ふつう', 柄)) return; var 名 = q[0] + (表の(q[0], 印の柄(q[1], 柄)) ? 'の「' + 印なし(q[1]) + '」' : ''); if (無.indexOf(名) < 0) 無.push(名); }); return 無; }
   // 出ている子が 全員 白黒漫画の時だけ、紙ごと白黒にする（1人でも いまの絵なら、背景と題は いつもの色）
-  function 全員白黒(列, 柄) { var 子 = (列 || []).filter(function (q) { return 人[q[0]]; }); return 子.length > 0 && 子.every(function (q) { return 人の柄(q[0], 柄 || 'カラー') === '白黒漫画'; }); }
-  function 一枚の名(だれ, 表情, 柄) { var a = 表の(だれ, 柄); if (!a) return ''; var 素 = 素の(表情), 候 = [素].concat(代わり[素] || [], だれ === 主 ? [/ひええ|なく/.test(素) ? 'ひええ' : /ぐさっ|こまる|しょんぼり|ためいき|むっ|おこる/.test(素) ? 'ぐさっ' : /たらり|あわて|照れ|てれる/.test(素) ? 'たらり' : 'ぎくっ'] : []), 有 = function (頭) { return 候.slice(0, 頭 ? 3 : 99).map(function (h) { return 頭 + h; }).filter(function (h) { return a[h]; })[0] || ''; }; return 素 !== 表情 ? 有('ギザ') || 有('') : 有('') || 有('ギザ'); }
+  function 全員白黒(列, 柄) { var 子 = (列 || []).filter(function (q) { return 人[q[0]]; }); return 子.length > 0 && 子.every(function (q) { return 人の柄(q[0], 印の柄(q[1], 柄 || 'カラー')) === '白黒漫画'; }); }
+  function 一枚の名(だれ, 表情, 柄) { 柄 = 印の柄(表情, 柄); 表情 = 印なし(表情); var a = 表の(だれ, 柄); if (!a) return ''; var 素 = 素の(表情), 候 = [素].concat(代わり[素] || [], だれ === 主 ? [/ひええ|なく/.test(素) ? 'ひええ' : /ぐさっ|こまる|しょんぼり|ためいき|むっ|おこる/.test(素) ? 'ぐさっ' : /たらり|あわて|照れ|てれる/.test(素) ? 'たらり' : 'ぎくっ'] : []), 有 = function (頭) { return 候.slice(0, 頭 ? 3 : 99).map(function (h) { return 頭 + h; }).filter(function (h) { return a[h]; })[0] || ''; }; return 素 !== 表情 ? 有('ギザ') || 有('') : 有('') || 有('ギザ'); }
   // 列 = [[だれ, 表情], …] の一枚絵を先に読む → { そろった, 無: ['愛莉の「にこ」（カラー漫画）', …] }。待つ間に ほかの絵が描かれてもよいように、共通の状態（絵柄・一枚で）は さわらない（決めるのは 描く直前の 絵柄にする）
-  function 絵の呼び名(だれ, 表情, 柄) { var n = 人の柄(だれ, 柄); return だれ + 'の「' + (表情 || 'ふつう') + '」（' + (n === 'カラー' ? 'いまの絵' : n) + '）'; }
+  function 絵の呼び名(だれ, 表情, 柄) { var n = 人の柄(だれ, 印の柄(表情, 柄)); return だれ + 'の「' + 印なし(表情) + '」（' + (n === 'カラー' ? 'いまの絵' : n) + '）'; }
   function 足りないよ(無) { var e = new Error('足りない絵があるよ: ' + 無.join('・')); e.わけ = e.message; return e; }
   function 絵を選ぶ(列, 柄) {
     var 無 = [], 記す = function (q) { var t = 絵の呼び名(q[0], q[1], 柄); if (無.indexOf(t) < 0) 無.push(t); }, 組 = (列 || []).map(function (q) { return [q[0] === 'けんじ' ? 主 : q[0], q[1]]; }).filter(function (q) { return 描ける(q[0], 柄); }); 組.forEach(function (q) { q[2] = 一枚の名(q[0], q[1] || 'ふつう', 柄); if (!q[2]) 記す(q); });
     if (!組.length || 無.length) return Promise.resolve({ そろった: false, 無: 無 });
-    return Promise.all(組.map(function (q) { var 鍵 = 絵の道(q[0], q[2], 柄), 版 = 表の(q[0], 柄)[q[2]].版 || 1; if (一枚の絵[鍵]) return null; return 出.読む(鍵, 版).then(null, function () { return 出.読む(鍵, 版); }).then(function (i) { 一枚の絵[鍵] = i; }, function (e) { 記す(q); try { console.warn('[一枚絵]', e && e.message); } catch (x) { } }); })).then(function () { return { そろった: !無.length, 無: 無 }; });
+    return Promise.all(組.map(function (q) { var 柄1 = 印の柄(q[1], 柄), 鍵 = 絵の道(q[0], q[2], 柄1), 版 = 表の(q[0], 柄1)[q[2]].版 || 1; if (一枚の絵[鍵]) return null; return 出.読む(鍵, 版).then(null, function () { return 出.読む(鍵, 版); }).then(function (i) { 一枚の絵[鍵] = i; }, function (e) { 記す(q); try { console.warn('[一枚絵]', e && e.message); } catch (x) { } }); })).then(function () { return { そろった: !無.length, 無: 無 }; });
   }
   // 白いふち: 絵の形を白1色にして、少しずつずらして下に敷く。うしろの背景が 毛先にくっつかない（漫画の白フチ）
   function 白い形(i, 名) { if (白い絵[名] && 白い絵[名].元 === i) return 白い絵[名]; try { var 紙 = g0.構図.紙(i.width, i.height), h = 紙.getContext('2d'); h.drawImage(i, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = '#fff'; h.fillRect(0, 0, i.width, i.height); 紙.元 = i; return 白い絵[名] = 紙; } catch (e) { return null; } }
   function 一枚を描く(g, だれ, 表情, x, 上, 高, 向, 底) { // 底 = コマの下のふち。絵の体がそこまで届かない時は、少しだけ大きくして、残りは下へずらす（体の切れ目を見せない）
-    var h = 一枚の名(だれ, 表情), a = 表の(だれ)[h], 鍵 = 絵の道(だれ, h), i = 一枚の絵[鍵], k = 高 / a.丈, 返 = a.裏 && a.裏 === 向, 体 = i && i.height - a.頭[1] - 3; if (!i) return false; if (底 && 上 + 体 * k < 底) { k = Math.min(k * 1.14, (底 - 上) / 体); 上 = Math.max(上, 底 - 体 * k); }
-    g.save(); g.translate(x, 上); g.scale(返 ? -k : k, k); g.translate(-a.頭[0], -a.頭[1]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; var 白 = 白い形(i, 鍵), 幅 = Math.min(5, 高 * 0.022) / k; if (白) for (var n = 0; n < 16; n++) g.drawImage(白, Math.cos(n * Math.PI / 8) * 幅, Math.sin(n * Math.PI / 8) * 幅); g.drawImage(i, 0, 0); g.restore(); return true;
+    var 柄 = 印の柄(表情), h = 一枚の名(だれ, 表情), a = 表の(だれ, 柄)[h], 鍵 = 絵の道(だれ, h, 柄), i = 一枚の絵[鍵], k = 高 / a.丈, 返 = a.裏 && a.裏 === 向, 体 = i && i.height - a.頭[1] - 3; if (!i) return false; if (底 && 上 + 体 * k < 底) { k = Math.min(k * 1.14, (底 - 上) / 体); 上 = Math.max(上, 底 - 体 * k); }
+    g.save(); g.translate(x, 上); g.scale(返 ? -k : k, k); g.translate(-a.頭[0], -a.頭[1]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; var 写 = 写の印(表情), 絵1 = 写 ? g0.コマの絵.絵(写) : i, 白 = 白い形(絵1, 写 || 鍵), 幅 = Math.min(5, 高 * 0.022) / k; if (白) for (var n = 0; n < 16; n++) g.drawImage(白, Math.cos(n * Math.PI / 8) * 幅, Math.sin(n * Math.PI / 8) * 幅, i.width, i.height); g.drawImage(絵1, 0, 0, i.width, i.height); g.restore(); return true;
   }
   // 顔のまん中（コマの 置 と同じ所。てっぺんから 0.755）と大きさを決めて、そのまま置く（体の足りない分を伸ばさない）。塊/よこ漫画.js が使う
   function 一枚を置く(g, だれ, 表情, x, y, 大, 裏, ふち) {
-    var h = 一枚の名(だれ, 表情 || 'ふつう'), a = h && 表の(だれ)[h], 鍵 = h && 絵の道(だれ, h), i = 鍵 && 一枚の絵[鍵]; if (!i) return false; var k = 大 / a.丈, 白 = 白い形(i, 鍵), w = (ふち || 5) / k;
-    g.save(); g.translate(x, y - 大 * 0.755); g.scale(裏 ? -k : k, k); g.translate(-a.頭[0], -a.頭[1]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if (白) for (var n = 0; n < 20; n++) g.drawImage(白, Math.cos(n * Math.PI / 10) * w, Math.sin(n * Math.PI / 10) * w); g.drawImage(i, 0, 0); g.restore(); return true;
+    var 柄 = 印の柄(表情), h = 一枚の名(だれ, 表情 || 'ふつう'), a = h && 表の(だれ, 柄)[h], 鍵 = h && 絵の道(だれ, h, 柄), i = 鍵 && 一枚の絵[鍵]; if (!i) return false; var k = 大 / a.丈, 写 = 写の印(表情), 絵1 = 写 ? g0.コマの絵.絵(写) : i, 白 = 白い形(絵1, 写 || 鍵), w = (ふち || 5) / k;
+    g.save(); g.translate(x, y - 大 * 0.755); g.scale(裏 ? -k : k, k); g.translate(-a.頭[0], -a.頭[1]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if (白) for (var n = 0; n < 20; n++) g.drawImage(白, Math.cos(n * Math.PI / 10) * w, Math.sin(n * Math.PI / 10) * w, i.width, i.height); g.drawImage(絵1, 0, 0, i.width, i.height); g.restore(); return true;
   }
-  function 顔の所(だれ, 表情, 柄) { var h = 一枚の名(だれ, 表情 || 'ふつう', 柄), a = h && 表の(だれ, 柄)[h]; return a ? { 頭: a.頭, 丈: a.丈, 辺: だれ === 主 ? 720 : 880 } : null; }
+  function 顔の所(だれ, 表情, 柄) { var h = 一枚の名(だれ, 表情 || 'ふつう', 柄), a = h && 表の(だれ, 印の柄(表情, 柄))[h]; return a ? { 頭: a.頭, 丈: a.丈, 版: a.版 || 1, 名: h, 辺: だれ === 主 ? 720 : 880 } : null; }
   function 用意(名々) { return Promise.all((名々 || Object.keys(人)).filter(function (n, i, a) { return 人[n] && a.indexOf(n) === i; }).map(function (n) { if (絵[n]) return null; 待[n] = 待[n] || 出.読む(n).then(null, function () { return 出.読む(n); }).then(function (i) { 絵[n] = i; }, function (e) { try { console.warn('[正装の顔]', e && e.message); } catch (x) { } }).then(function () { delete 待[n]; }); return 待[n]; })); }
   function 有る(n) { return !!絵[n]; }
   function 描く(g, だれ, 表情, x, 上, 高, 向, 静, 底) { // 静=true で 体を傾けない
-    var c = 人[だれ], i = 絵[だれ], t = 表情々[素の(表情) === 'おこる' ? 'むっ' : 素の(表情)] || 表情々.ふつう, k = 高 / 340, 返 = c && c.裏 && c.裏 === 向, 元気 = 性分[だれ] == null ? 0.5 : 性分[だれ], 強 = 元気 >= 0.6 ? 1 : 0; if (一枚で && 一枚を描く(g, だれ, 表情々[素の(表情)] || 素の(表情) === 'おこる' ? 表情 : 'ふつう', x, 上, 高, 向, 底)) return true; if (一枚で && c) throw 足りないよ([絵の呼び名(だれ, 表情)]); if (!c || !i) return false; // 一枚絵の回に、だまって前の立ち絵へ逃げない
+    var c = 人[だれ], i = 絵[だれ], t = 表情々[素の(表情) === 'おこる' ? 'むっ' : 素の(表情)] || 表情々.ふつう, k = 高 / 340, 返 = c && c.裏 && c.裏 === 向, 元気 = 性分[だれ] == null ? 0.5 : 性分[だれ], 強 = 元気 >= 0.6 ? 1 : 0; if (一枚で && 一枚を描く(g, だれ, 表情々[素の(表情)] || 素の(表情) === 'おこる' ? 表情 : 'ふつう' + (/＠.*$/.exec(表情 || '') || [''])[0], x, 上, 高, 向, 底)) return true; if (一枚で && c) throw 足りないよ([絵の呼び名(だれ, 表情)]); if (!c || !i) return false; // 一枚絵の回に、だまって前の立ち絵へ逃げない
     var 目 = 間(t.目[0], t.目[1], 元気), 眉 = 間(t.眉[0], t.眉[1], 元気);
     g.save(); g.translate(x, 上); if (t.傾 && !静) { var py = 高 * 1.15; g.translate(0, py); g.rotate(t.傾 * (0.6 + 元気 * 0.6) * (返 || (!c.裏 && 向 < 0) ? -1 : 1) * Math.PI / 180); g.translate(0, -py); }
     g.scale(返 ? -k : k, k); g.translate(-c.頭[0], -c.頭[1]); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.lineJoin = g.lineCap = 'round'; g.drawImage(i, 0, 0);

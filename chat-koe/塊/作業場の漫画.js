@@ -29,11 +29,12 @@ window.作業場の漫画 = function (借) {
     // 台を作って 編 を読む。先に別の品へ行ったら false
     開く: function (品) {
       閉じる(); var この = 番, t = 台 = 要('div', 'sg-漫台', 借.見), 変え = function (前, 後, 名) { if (この === 番) 借.変わった(前, 後, 名); }, 選び = function (札) { if (この === 番 && !黙 && !比) 借.選んだ(札); };
-      return 口().編(t, { 選んだ: 選び, 変わった: 変え, 知らせ: 借.知, 写を読む: 写を読む, 書いて: 借.書いて }).then(function (e) { if (この !== 番) { e.閉じる(); return false; } 編 = e; 今 = 品.id; 予定を描く(品); return true; });
+      return 口().編(t, { 選んだ: 選び, 変わった: 変え, 知らせ: 借.知, 写を読む: 写を読む, 書いて: 借.書いて, 板: 借.板 }).then(function (e) { if (この !== 番) { e.閉じる(); return false; } 編 = e; 今 = 品.id; 予定を描く(品); return true; });
     },
     元を: function (品) { return 口().開く(品.漫); },
     入れる: function (中身) { 比 = false; if (!編) return Promise.resolve(); 編.プレビュー(!!借.覗()); return 編.入れる(中身); },
     しまう: function (品番, 頼み) { var e = 編; if (!e) return Promise.reject({ わけ: '' }); var p = 口().しまう(品番, e, 頼み, 写を読む); しまい = p.then(function () { 聞時 = 0; }, function () { }); return p; },
+    試し書き: function (t) { if (編) 編.試し書き(t); }, 書き終わり: function () { if (編) 編.書き終わり(); }, 欄を受ける: function (t) { return !!編 && !!編.欄を受ける && 編.欄を受ける(t); },
     選: function () { return 編 ? 編.選() : null; }, 外す: function () { if (編) 編.選ぶ(null); }, 選ぶ: function (a) { if (編) 編.選ぶ(a); },
     幅が変わった: function () { if (編) 編.幅が変わった(); }, プレビュー: function (b) { if (編) 編.プレビュー(b); },
     絵にする: function () { return 編 ? 編.絵にする() : Promise.resolve(null); }, 足せるか: function () { return !!編 && 編.足せるか(); }, まん中を選ぶ: function () { return !!編 && 編.まん中を選ぶ(); },
@@ -51,15 +52,18 @@ window.作業場の漫画 = function (借) {
     // ---- 道具: 編 が渡す 操作 を、部品「ボタンの列」の並びにして返す（12-28。横に流して隠さない）。選ぶ物は 上に札を並べて、選ぶたびに その場で替わる（札は閉じない）
     // 選んだ物の道具を 塊/道具の2段.js に渡す形にする。大小と消すは 下の段の決まった場所へ、選ぶ物は 押すと 上の段がその候補に入れかわる
     二段の: function (札, 開, 開け) {
-      var o = { 並び: [] }, 操 = 札.操作.slice(), 人 = 札.種 === '人', 吹 = 操.some(function (x) { return x.並べ; });
-      function 候(x) { return function (y) { return { 絵道: y.絵, 描く: y.描く, 字: x.並べ ? (y.描く ? '' : '自動') : y.字, 題: x.字 + ': ' + y.字, 形: !!x.並べ, 印: y.値 === x.今, 押す: function () { x.替える(y.値); } }; }; }
+      if (札.直し) return { 印を見せる: true, 案内: 札.うすい字 ? '' : 札.案内, 並び: 札.操作.map(function (x) { return { 絵: x.絵, 字: x.字, 題: x.題, 押す: x.押す }; }) }; var o = { 並び: [], 案内: 札.案内 || '' }, 操 = 札.操作.slice(), 人 = 札.種 === '人', 吹 = 操.some(function (x) { return x.並べ; });
+      function 候(x) { return function (y) { return x.感情 ? { 字: y.字, 題: '表情: ' + y.字, 印: y.値 === x.今, 押す: function () { x.替える(y.値); } } : { 絵道: y.絵, 描く: y.描く, 字: x.並べ ? (y.描く ? '' : '自動') : y.字, 題: x.字 + ': ' + y.字, 形: !!x.並べ, 印: y.値 === x.今, 押す: function () { x.替える(y.値); } }; }; }
       function 品(x, 字, 絵) { return { 絵: 絵 || x.絵, 字: 字 || x.字, 題: x.字, 押す: function () { if (x.選ぶ) 開け(x.字); else x.押す(); } }; }
       function 抜く(字) { var i = 操.map(function (x) { return x.字; }).indexOf(字); return i < 0 ? null : 操.splice(i, 1)[0]; }
       function 端(x) { return x && { 題: x.字, 押す: function () { x.押す(); } }; }
       o.大 = 端(抜く('大きく') || 抜く('寄る')); o.小 = 端(抜く('小さく') || 抜く('引く')); 操.some(function (x, i) { if (札.種 === '文' || x.絵 !== '🗑' && x.絵 !== '🔇') return false; o.消す = 端(x); 操.splice(i, 1); return true; });
       var 出 = 開 && 操.filter(function (x) { return x.選ぶ && x.字 === 開; })[0];
       if (出) { o.並び = [{ 絵: '🧰', 字: '道具へ', 題: '道具に戻る', 押す: function () { 開け(''); } }].concat(出.選ぶ.map(候(出))); o.印を見せる = true; return o; }
-      if (人) { // だれ → よく使う表情（押すとすぐ替わる）→ ほかの表情
+      if (人 && 操.some(function (x) { return x.感情; })) { // だれ → 感情の列（押すと その感情の絵が下の板に）→ 人を足す → 場所
+        var だ2 = 抜く('だれ'), 情 = 抜く('表情'), 足人 = 抜く('人を足す'), 元所 = 抜く('もとの場所'), 所々 = ['大きさ', '裏返す'].map(抜く).concat(元所).filter(Boolean); if (開 === '場所') { o.並び = [{ 絵: '🧰', 字: '道具へ', 題: '道具に戻る', 押す: function () { 開け(''); } }].concat(所々.reduce(function (l, x) { return l.concat(x.選ぶ ? x.選ぶ.map(候(x)) : [品(x)]); }, [])); o.印を見せる = true; return o; }
+        if (だ2) o.並び.push(Object.assign(品(だ2, だ2.今, '👤'), { 題: '人を替える' })); o.並び = o.並び.concat(情.選ぶ.map(候(情))); if (足人) o.並び.push(品(足人)); if (所々.length) o.並び.push({ 絵: '📍', 字: '場所', 題: '場所', 押す: function () { 開け('場所'); } });
+      } else if (人) { // だれ → よく使う表情（押すとすぐ替わる）→ ほかの表情
         var だ = 抜く('だれ'), 顔 = 抜く('絵を替える'), 先 = ['わらう', 'おどろく', 'こまる', 'てれる', 'にこ']; if (だ) o.並び.push(品(だ, だ.今, '👤'));
         if (顔) { var 列 = 先.map(function (n) { return 顔.選ぶ.filter(function (y) { return y.値 === n || y.字 === n; })[0]; }).filter(Boolean), 今 = 顔.選ぶ.filter(function (y) { return y.値 === 顔.今; })[0]; 顔.選ぶ.forEach(function (y) { if (列.length < 5 && 列.indexOf(y) < 0) 列.push(y); }); if (今 && 列.indexOf(今) < 0) 列.unshift(今); o.並び = o.並び.concat(列.map(候(顔)), [品(顔, 'ほかの表情', '😊')]); }
       }

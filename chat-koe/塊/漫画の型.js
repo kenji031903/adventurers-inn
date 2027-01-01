@@ -1,6 +1,6 @@
 // 漫画の型（版1）2026-12-28 セツナ（頼まれた事: 出来た漫画の形をしまって、次の漫画でも使い回す）
 //  4コマの「形」だけを取り出す・別の漫画に当てる・小さい図にする。しまう・選ぶ・名前を変える・外す は 骨組みの部品 型の棚 が持つ
-//  ・形 = { 組: 'よこ'|'たて', コマ: [{ 数（人の数）, 構図, 割, 地, 光, 置, 吹, 吹形, 足し }] }。せりふ・だれ・表情・背景・描いた絵は 入れない（漫画ごとの中身だから）
+//  ・形 = { 組: 'よこ'|'たて', コマ: [{ 数（人の数）, 構図, 割, 地, 光, 置, 吹, 吹形, 足し, 頭（2人ぶんの字の頭。上は ''） }] }。せりふ・だれ・表情・背景・描いた絵は 入れない（漫画ごとの中身だから）
 //  ・取る(場面, 記) → { 中身, 図 }。場面 = 見えている場所を書きとめた写し（漫画の編集の 固める のあと）、記 = 描いた時の場所の控え
 //  ・当てる(場面, 形) → とばしたコマの番号。人の数がちがうコマは さわらない。せりふが長い時は、字を その分だけ小さくして はみ出さない
 (function (g) {
@@ -13,6 +13,7 @@
     var コ = b.コマ.map(function (k) {
       var o = { 数: 数は(k), 長: k.言.slice(0, 2).map(function (r) { return 長さ(r.言葉); }) }; ['構図', '割', '地', '光', '置', '吹'].forEach(function (n) { if (k[n] != null) o[n] = 写す(k[n]); });
       if (k.言.some(function (r) { return r.吹形; })) o.吹形 = k.言.slice(0, 2).map(function (r) { return r.吹形 || ''; });
+      o.頭 = k.言.slice(0, 2).map(function (r) { return r.頭 || ''; }); // せりふの字の頭（上・中・下）。この印が無い前の型は、当てても 字の頭に触らない
       if ((k.足し || []).length) o.足し = k.足し.map(function (q) { var p = 写す(q); p.長 = 長さ(p.言葉); delete p.言葉; return p; }); return o;
     });
     var 図 = b.コマ.map(function (k, i) {
@@ -28,9 +29,9 @@
       var t = 形.コマ[i], 数 = 数は(k); if (!t || t.数 !== 数) { とば.push(i + 1); return; }
       ['構図', '割', '地', '光', '置', '吹'].forEach(function (n) { if (t[n] != null) k[n] = 写す(t[n]); else delete k[n]; });
       if (k.吹) k.吹 = k.吹.map(function (q, j) { return q && k.言[j] ? 倍に(q, (t.長 || [])[j], k.言[j].言葉, よこ) : q; });
-      k.言.slice(0, 2).forEach(function (r, j) { var f = (t.吹形 || [])[j]; if (f) r.吹形 = f; else delete r.吹形; });
+      k.言.slice(0, 2).forEach(function (r, j) { var f = (t.吹形 || [])[j]; if (f) r.吹形 = f; else delete r.吹形; if (t.頭) { if (t.頭[j]) r.頭 = t.頭[j]; else delete r.頭; } });
       (k.足し || []).forEach(function (q, j) {
-        var s = (t.足し || [])[j]; if (!s) return; var 外か = function (z) { return z.吹形 === '外の声'; }, p = 倍に(s, s.長, q.言葉, よこ); q.x = p.x; q.y = p.y; if (p.倍) q.倍 = p.倍; else delete q.倍;
+        var s = (t.足し || [])[j]; if (!s) return; var 外か = function (z) { return z.吹形 === '外の声'; }, p = 倍に(s, s.長, q.言葉, よこ); q.x = p.x; q.y = p.y; if (p.倍) q.倍 = p.倍; else delete q.倍; if (t.頭) { if (s.頭) q.頭 = s.頭; else delete q.頭; }
         if (外か(q) || 外か(s)) return; /* だれの声かは 変えない */ if (s.吹形) q.吹形 = s.吹形; if (s.先 != null && s.先 < 数) q.先 = s.先; else delete q.先;
       });
     }); return とば;

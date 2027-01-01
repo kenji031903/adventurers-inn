@@ -3,6 +3,7 @@
 //  使い方: var 板 = window.下の板(道具, 窓の頁か その中の要素)
 //    板.開く({ 鍵, 題, 切替:[{名, 値}], 今, 替えた(値), 列: 4|1, 品:[{ 絵|絵道|描く(canvas)|色, 字, 小, 題, 印:true|false, 押す(錨) }], 中(箱), 空: '何も無い時の字', 消す:{題,押す}, 閉じた() })
 //      … 同じ 鍵 で もう一度 開く と、送った位置のまま描き直す。中 = 札のかわりに 自分で描く所（日にち など）
+//      足す:[{字,題,押す}] = 頭の右に並ぶボタン（漫画の「✎ 直す」など）
 //    板.閉じる() ／ 板.開か() → 開いている 鍵（無ければ ''）
 window.下の板 = function (道具, 所) {
   var 要 = 道具.部品.要, 今 = null, 頁 = 所.closest('[data-板の台],.土台-ページ') || 所; // data-板の台 = 窓に重ねた面（縦に並ぶ箱）。その中の下に出す
@@ -24,6 +25,7 @@ window.下の板 = function (道具, 所) {
   function 開く(o) {
     var 位 = 今 && 今.鍵 === o.鍵 ? 中.scrollTop : 0; if (今 && 今.鍵 !== o.鍵 && 今.閉じた) { var 前 = 今; 今 = null; 前.閉じた(); }
     今 = o; 差す(); 箱.hidden = false; 箱.setAttribute('aria-label', o.題); 題.textContent = o.題; 消.hidden = !o.消す; if (o.消す) { 消.title = o.消す.題 || '消す'; 消.setAttribute('aria-label', 消.title); }
+    [].slice.call(頭.querySelectorAll('[data-足]')).forEach(function (b) { b.remove(); }); (o.足す || []).filter(Boolean).forEach(function (x) { var b = ボ(頭, x.字, x.題 || x.字, x.押す); b.setAttribute('data-足', x.字); 頭.insertBefore(b, 消); });
     切.textContent = ''; 切.hidden = !(o.切替 && o.切替.length); (o.切替 || []).forEach(function (x) { var b = 要('button', '', 切, x.名); b.type = 'button'; b.setAttribute('aria-pressed', x.値 === o.今 ? 'true' : 'false'); b.onclick = function () { if (x.値 !== o.今 && o.替えた) o.替えた(x.値); }; });
     中.textContent = ''; 中.setAttribute('data-列', o.列 || 4); 中.toggleAttribute('data-自', !!o.中); if (o.中) o.中(中);
     var 品 = (o.品 || []).filter(Boolean); if (!品.length && o.空) 要('div', 'st-空', 中, o.空);

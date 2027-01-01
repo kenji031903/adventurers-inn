@@ -8,6 +8,7 @@
 // ・描く前に2つ見る: ①言葉の表 ②Groq（いまある鍵・無料の枠）が 言葉を英語の描き方に直しながら、だめな頼み（性的・本物の人・有名なキャラ・子ども・残酷など）を断る。②が止まっている時は描かない
 // ・残した絵は 門の倉の別の部屋（'絵の倉'）に置く。1枚1行（書く行を増やさない）・200枚まで。いっぱいの時は勝手に消さず、断る
 import { よい絵か, 塊にする, 参考を見る, 参考の帳, 参考の上限 } from './yado-sankou.js';
+import { 直しの口 } from './yado-naoshi.js'; // 01-01 絵の一部だけを直す（漫画の ✎ 直す）
 import { 売り物の口, 売り物の帳 } from './yado-urimono.js'; // 12-28 売りに出す時の紙（題・キーワード・どこへ出したか）
 const 型名 = '@cf/black-forest-labs/flux-2-klein-4b';
 export const 絵の上限 = 6000, 枚の上限 = 200, 量の上限 = 120e6, コマの上限 = 400;
@@ -162,6 +163,7 @@ export async function 絵の口(d, env, 倉, 奥 = {}) {
     const 絵 = String(x.置く || ''); if (!/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(絵) || 絵.length > 8e5) return { わけ: '絵の形か大きさがちがう' };
     return 倉.e({ する: 'コマを置く', 絵, 印: Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(絵))).slice(0, 16), b => b.toString(16).padStart(2, '0')).join('') });
   }
+  if (d.直し || d.仕上げ直し) return 直しの口(d, env, 倉, 奥, { 表で見る, 札を整える, 様子の言葉, 子か: n => 有(漫画の手本たち, n) });
   if (d.仕上げ || d.仕上がり || d.仕上げの様子) return 仕上げの口(d, env, 奥);
   if (d.様子) {
     const 基 = { 上限: 残り枚(0), 戻る: 次に戻る(), 手本: Object.keys(手本たち), 形: Object.keys(形たち).concat('もと'), 絵柄: Object.keys(絵柄たち), 参考: 参考の上限 };

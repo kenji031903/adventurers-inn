@@ -4,7 +4,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), { Database
 const 根 = path.resolve(__dirname, '..', '..'); let 落ち = 0;
 function 見る(名, ok, 補) { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + JSON.stringify(補 === undefined ? '' : 補).slice(0, 500))); }
 (async () => {
-  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 's-')); for (const f of ['yado-shoutai', 'yado-e']) fs.copyFileSync(path.join(根, f + '.js'), path.join(仮, f + '.mjs')); for (const f of ['yado-sankou', 'yado-urimono']) fs.copyFileSync(path.join(根, f + '.js'), path.join(仮, f + '.js')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}');
+  const 仮 = fs.mkdtempSync(path.join(os.tmpdir(), 's-')); for (const f of ['yado-shoutai', 'yado-e']) fs.copyFileSync(path.join(根, f + '.js'), path.join(仮, f + '.mjs')); for (const f of ['yado-sankou', 'yado-naoshi', 'yado-urimono']) fs.copyFileSync(path.join(根, f + '.js'), path.join(仮, f + '.js')); fs.writeFileSync(path.join(仮, 'package.json'), '{"type":"module"}');
   const m = await import(require('url').pathToFileURL(path.join(仮, 'yado-shoutai.mjs'))), 絵 = await import(require('url').pathToFileURL(path.join(仮, 'yado-e.mjs'))), db = new DatabaseSync(':memory:'), 覚え = {}; let 倉止 = false;
   const sql = { exec(q, ...a) { const s = db.prepare(q); let 列 = []; if (/^\s*SELECT/i.test(q)) 列 = s.all(...a); else s.run(...a); return { toArray: () => 列, one: () => 列[0] }; } };
   const 倉 = { e: async d => { if (倉止) throw new Error('rows'); return JSON.parse(JSON.stringify(d.招待 ? m.招待の帳(sql, d.招待, 覚え) : 絵.絵の帳(sql, d, 覚え))); } };

@@ -2,6 +2,8 @@
 //  漫画のコマに、描いてもらった四角い絵を入れる部品。4コマの2つの描き方（塊/四コマ.js と 塊/よこ漫画.js）が同じ物を使う
 //  ・コマ.画 = [{ 範囲: '全体'|'左'|'右', 印, だれ, x, y, 倍 }]（左と右で2枚まで。全体は1枚だけ）。印 = 絵の中身の印（中身は門の倉。yado-e.js の コマの絵）。頼んだ言葉は書かない。x, y = 絵のどこを見せるか（0〜1）、倍 = 寄り（1〜3）
 //  ・もとの人・表情・置き場所は 消さずに残る。画 を外せば 元の絵に戻る。絵の範囲にいる人は 描かない（吹き出しは上に出る）
+//  ・言.写 = '<印>/<だれ>/<表情>/<画風>'（01-01。✎ 直す で一部だけ直した 人の絵）。だれ・表情・画風が 今と同じ時だけ効く（替えれば外れ、戻せば また効く）。置き場所・大きさ・うしろの絵は 元の人のまま
+//    描く写しには 表情「わらう＠画風｜印」で渡す（人の印。塊/正装の顔.js が読む）
 //  ・コマの絵.読み口 = function (印) → Promise<data:…>（塊/発信.js が入れる）。用意(場面) で先に読み、描く は手元の絵だけを使う。読めない絵のコマは 元の絵で描き、場面.画の無い に印が並ぶ
 (function (g0) {
   var 手 = {}, 出 = { 読み口: null }, 範囲々 = ['全体', '左', '右'];
@@ -11,10 +13,18 @@
   function 入れる(k, 画) { k.画 = 整える(画.範囲 === '全体' ? [画] : (k.画 || []).filter(function (q) { return q.範囲 !== '全体' && q.範囲 !== 画.範囲; }).concat(画)); }
   function 外す(k, 範囲) { k.画 = (k.画 || []).filter(function (q) { return q.範囲 !== 範囲; }); if (!k.画.length) delete k.画; }
   function 覚える(印, e) { return new Promise(function (ok, ng) { var i = new Image(); i.onload = function () { 手[印] = i; ok(i); }; i.onerror = function () { ng(new Error('描いた絵が開けない')); }; i.src = e; }); }
+  function 写の字(b, r, 印) { var 表 = b.絵柄, よ = b.形 === '四コマ' && b.組 === 'よこ'; return [印, r.だれ, r.表情 || 'ふつう', よ ? 'カラー漫画' : r.柄 || (typeof 表 === 'string' ? 表 : 表 && 表[r.だれ]) || 'カラー'].join('/'); }
+  function 写は(b, r) { var 印 = String(r && r.写 || '').slice(0, 32); return /^[0-9a-f]{32}$/.test(印) && r.写 === 写の字(b, r, 印) ? 印 : ''; }
+  // 場面の写しの 表情に、1人ごとの画風と 直した絵の印を付ける（元の場面には使わない）
+  function 人の印(b) {
+    var よ = b.形 === '四コマ' && b.組 === 'よこ';
+    (b.コマ || []).forEach(function (k) { (k.言 || []).forEach(function (r) { var 印 = 写は(b, r), 柄 = !よ && !/^(うちの人間|けんじ)$/.test(r.だれ) && r.柄 || ''; delete r.写; if (!よ) delete r.柄; if (印 || 柄) r.表情 = (r.表情 || 'ふつう') + '＠' + 柄 + (印 ? '｜' + 印 : ''); }); }); return b;
+  }
   function 用意(場面) {
-    var 印々 = []; (場面 && 場面.コマ || []).forEach(function (k) { (k.画 || []).forEach(function (q) { if (!手[q.印] && 印々.indexOf(q.印) < 0) 印々.push(q.印); }); }); if (!印々.length) return Promise.resolve([]);
+    var 印々 = []; (場面 && 場面.コマ || []).forEach(function (k) { (k.画 || []).concat(/^絵:[0-9a-f]{32}$/.test(k.背景) ? { 印: k.背景.slice(2) } : [], (k.言 || []).map(function (r) { var m = /｜([0-9a-f]{32})$/.exec(r.表情 || ''); return { 印: m ? m[1] : 写は(場面, r) }; }).filter(function (q) { return q.印; })).forEach(function (q) { if (!手[q.印] && 印々.indexOf(q.印) < 0) 印々.push(q.印); }); }); if (!印々.length) return Promise.resolve([]);
     return Promise.all(印々.map(function (印) { return (出.読み口 ? Promise.resolve(出.読み口(印)).then(function (e) { return 覚える(印, e); }) : Promise.reject(new Error('読む口が無い'))).then(function () { return null; }, function () { return 印; }); })).then(function (a) { return a.filter(Boolean); });
   }
+  function 後ろの絵(名) { return /^絵:[0-9a-f]{32}$/.test(名) && 手[String(名).slice(2)] || null; } // コマ.背景 = '絵:<印>'（描いてもらった背景）の時の絵。塊/宿の背景.js が 人のうしろに描く
   function 中(q) { return !!手[q.印]; }
   function 所(q, x, y, w, h) { var 半 = Math.round(w / 2); return q.範囲 === '左' ? [x, y, 半, h] : q.範囲 === '右' ? [x + 半, y, w - 半, h] : [x, y, w, h]; }
   // 横の場所 fx（0〜1）にいる人が、絵の後ろに隠れるか
@@ -28,6 +38,6 @@
       if (記) 記.push({ 種: '画', コマ: i, 何: n, 範囲: q.範囲, x: r[0], y: r[1], w: r[2], h: r[3], 余x: a.余x, 余y: a.余y });
     });
   }
-  Object.assign(出, { 整える: 整える, 入れる: 入れる, 外す: 外す, 覚える: 覚える, 用意: 用意, 隠す: 隠す, 描く: 描く, 有る: function (印) { return !!手[印]; }, 範囲々: 範囲々 });
+  Object.assign(出, { 整える: 整える, 入れる: 入れる, 外す: 外す, 覚える: 覚える, 用意: 用意, 隠す: 隠す, 描く: 描く, 後ろの絵: 後ろの絵, 写の字: 写の字, 写は: 写は, 人の印: 人の印, 絵: function (印) { return 手[印] || null; }, 有る: function (印) { return !!手[印]; }, 範囲々: 範囲々 });
   g0.コマの絵 = 出; if (typeof module === 'object' && module && module.exports) module.exports = 出;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
