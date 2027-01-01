@@ -20,8 +20,8 @@
 
   window.紙の手 = function (道具, 紙面, 口) {
     var 部 = 道具.部品, 要 = 部.要, 蔵 = 道具.しまう, 面紙 = 口.面紙, 具 = 口.具, 巻 = 口.巻, 本 = 口.本, 二 = null, 板 = null, 棚板 = null, 台 = null, 出 = false, 前形 = '', まと = null, 自分で = false;
-    if (!document.getElementById('kt-形')) {
-      var st = 要('style', '', document.head); st.id = 'kt-形';
+    if (!document.getElementById('紙手-形')) {
+      var st = 要('style', '', document.head); st.id = '紙手-形';
       st.textContent = '[data-二段中] .ik-本{padding-left:28px}.kt-つ{position:absolute;left:2px;width:32px;height:44px;border:0;background:none;color:var(--薄い文字);font-size:20px;line-height:1;padding:0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;z-index:2}.kt-つ[hidden],.kt-線[hidden]{display:none}.kt-つ[data-まと]{color:#e0457b;font-weight:700}.kt-つ[data-引]{cursor:grabbing;opacity:.6}.kt-線{position:absolute;left:30px;right:8px;height:4px;margin-top:-2px;border-radius:2px;background:#e0457b;pointer-events:none;z-index:2}' +
         '.kt-言{display:flex;flex-wrap:wrap;gap:8px}.kt-言>button{min-height:44px}.ik-片.ik-画>img{display:block;max-width:100%;max-height:60vh;margin:0 auto;border-radius:6px}';
     }
