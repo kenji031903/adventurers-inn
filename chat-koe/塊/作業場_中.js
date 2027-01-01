@@ -222,6 +222,8 @@ window.作業場の中 = function (道具, 台, 設) {
   送ボ.onclick = function () { if (欄書 && !入.忙しいか()) 書きを決める(); else 入.送る(); };
   欄.addEventListener('input', function () { if (欄書) { 欄書.変 = 欄.value !== 欄書.元; if (漫か()) 漫.試し書き(欄.value); else if (今窓) 今窓.送る({ 打つ: 欄.value }); } else if (今品) 書きかけを(今品.id, 欄.value); });
   欄.addEventListener('keydown', function (e) { if (e.key === 'Escape' && 欄書 && !e.isComposing) { e.preventDefault(); 書くのをやめる(); } });
+  // 宿の欄を借りて書いている時も Esc でやめる（やめると元の字に戻る）
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && 宿欄 && 欄書 && !欄書.済 && !e.isComposing && !e.defaultPrevented && e.target.closest && e.target.closest('.土台-話す .nyu-欄')) { e.preventDefault(); 書くのをやめる(); } });
   function 絵つきか(t) { return 道具.入力.絵の場所(t).length > 0; }
   // 付けた絵を見せて頼む: 絵はページの絵と同じ棚にしまい、頼みには置き場を書く（作る係は そこから絵に戻して見る。預かり.js）。漫画や項目だけの品はチャットへ、絵ごと渡す
   function 絵の物(x) { return 道具.荷物.b64から(x.b64, x.型); }

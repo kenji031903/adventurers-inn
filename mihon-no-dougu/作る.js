@@ -39,7 +39,7 @@ function 作る(o) {
   const 要る = 名 => { const 済 = new Set(), 足 = n => { if (!n || 済.has(n) || n === '見本の宿' || 載せない.固定[n]) return; if (!台.塊[n] || !居[n]) return; 済.add(n); for (const d of 台.塊[n].道具 || []) 足(預[d]); }; いつも.forEach(足); 足(名); return 済; };
   const 全 = new Set(); for (const x of 札々) { x.塊々 = 要る(x.塊); (x.一緒 || []).forEach(n => 要る(n).forEach(y => x.塊々.add(y))); x.塊々.forEach(n => 全.add(n)); }
   // ---- 塊の紙
-  const 後で = 文 => [...文.matchAll(/['"]塊\/([^'"\/]+\.js)['"]/g)].map(m => '塊/' + m[1]).filter(f => 元の文[f]);
+  const 後で = 文 => [...文.matchAll(/['"]塊\/([^'"\/]+\.js)['"]/g)].map(m => '塊/' + m[1]).concat([...文.matchAll(/window\.([^\s.()=;,&|?!]+)\.作る\(/g)].map(m => '塊/' + m[1] + '.js')).filter(f => 元の文[f]); // 名だけで借りる部品（window.ボタンの列.作る）も
   const 紙の印 = {}, 紙を足す = f => { if (紙の印[f] != null) return 紙の印[f]; 紙の印[f] = ''; const t = 通す(JS(元の文[f])), 悪 = 見はる(f, t); 紙の印[f] = 悪.join('／'); 後で(元の文[f]).forEach(紙を足す); 物['mihon/ie/' + 紙の名(f)] = Buffer.from(t); return 紙の印[f]; };
   for (const x of 札々) { x.紙々 = new Set(); const 足 = f => { if (x.紙々.has(f)) return; x.紙々.add(f); 紙を足す(f); 後で(元の文[f]).forEach(足); }; x.塊々.forEach(n => 足(居[n])); }
   // ---- 芯: 配線は 使う分だけの表に作り直す（ほかの塊の役目や 道の名を 外に出さない）
