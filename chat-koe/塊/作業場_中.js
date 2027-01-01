@@ -495,7 +495,7 @@ window.作業場の中 = function (道具, 台, 設) {
 
   // ================= 品を開く・閉じる
   function 品を開く(x) {
-    if (入口か(x)) { 道具.画面.ページを見せる(x.開く); return; }
+    if (入口か(x)) { 設.部屋へ(x.開く); return; }
     var 替 = 今品 !== x; 今品 = x; if (!漫役) 設.足あと((計画 === チラ名 ? 'チラシ/' : '') + '品/' + x.id); if (window.棚の跡 && 棚の名(計画, x.id)) window.棚の跡(棚の名(計画, x.id)); if (替 || 欄書) 欄を替える(); 枠.流の位(0); P = null; R = null; 選 = null; 結 = null; 結列 = []; 紙試 = {}; 面替え = 列替え = ''; 丸ごと = false; 手を閉じる(); 様 = '選ぶ'; 今項 = ''; 項の番 = {}; if (覗) { 覗 = false; 帯.hidden = 下.hidden = false; 覗帯.hidden = true; } 窓を片づける(); 家面.hidden = true; 品面.hidden = false; 品面.style.display = 'flex'; 表を閉じる(); 帯を描く(); 項々を描く(); 項列.scrollLeft = 0; 見.hidden = !頁か(); 蔵.書く('今' + 鍵尾, { 計画: 計画, 品: x.id, 時: Date.now() }); if (漫か()) 最漫 = x.id; 戻る札.title = 漫役 ? '発信の一覧へ' : '品の一覧へ'; 戻る札.setAttribute('aria-label', 戻る札.title);
     if (漫か()) { 漫を開く(x); return; } if (!頁か()) { 今項 = (項目々(x)[0] || {}).id || ''; 表を出す(true); 下を描く(); return; }
     下を描く(); 幕('ページを出しているよ…'); var この = x;

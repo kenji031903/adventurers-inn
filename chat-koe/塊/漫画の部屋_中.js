@@ -118,7 +118,7 @@ window.漫画の部屋の中 = function (道具, 親) {
   function 品(id) { return (棚 || []).filter(function (x) { return x.id === id; })[0]; }
   function 全部() { return !!棚 && 棚.length > 0 && 選.length === 棚.length; }
   function 全部選ぶ() { 選 = 全部() ? [] : (棚 || []).map(function (x) { return x.id; }); (棚 || []).forEach(function (x) { if (選.length) 絵を(x).then(null, function () { }); }); 印を塗る(); }
-  function 直しへ() { 口().直す画面(選[0], function () { 棚 = null; 道具.掲示板.出す(道具.合図.作業場を開く, { 所: '部屋/漫画' }); }); }
+  function 直しへ() { 口().直す画面(選[0], function () { 棚 = null; 道具.掲示板.出す(道具.合図.作業場を開く, { 所: '部屋/漫画', 続き: true }); }); }
   function 印を塗る() {
     [].forEach.call(場.querySelectorAll('[data-漫]'), function (b) { var n = 選.indexOf(+b.getAttribute('data-漫')); b.setAttribute('aria-pressed', n >= 0 ? 'true' : 'false'); var i = b.querySelector('i'); i.hidden = n < 0; i.textContent = n + 1; });
     列.塗る([{ id: '全', 絵: '☑️', 字: 全部() ? '選ぶのをやめる' : '全部選ぶ', 押す: 全部選ぶ, 使えない: !(棚 && 棚.length) }, { id: '直', 絵: '🖌', 字: '直す', 押す: 直しへ, 使えない: 選.length !== 1 }, { id: '共', 絵: '📤', 字: '共有', 主: true, 押す: 共有へ, 使えない: !選.length }]); 新しい絵を聞く();

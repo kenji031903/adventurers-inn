@@ -712,12 +712,12 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
     const チ開 = async () => { if (await 話() === '閉') await p.locator('.土台-灯').click(); await p.waitForTimeout(1700); }, チ閉 = async () => { if (await 話() !== '閉') await p.locator('.土台-灯').click({ timeout: 3000 }).catch(() => p.evaluate(() => document.querySelector('.土台-話す閉').click())); await p.waitForTimeout(700); };
     const 押 = async 的 => { await p.locator(的 + ':visible').first().click(); await p.waitForTimeout(800); }, 鼠 = async (的, b) => { await p.evaluate(([的, b]) => { for (const n of ['mousedown', 'mouseup']) document.querySelector(的).dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, button: b })); }, [的, b]); await p.waitForTimeout(900); };
     const 端戻 = async () => { if (小窓) await p.evaluate(() => __ykBack1()); else await p.evaluate(() => history.back()); await p.waitForTimeout(1000); };
-    const 庫 = '.土台-ページ[data-ページ="知識の書庫"]', メ = async 名 => { await p.evaluate(名 => __画.ページを見せる(名), 名); await p.waitForTimeout(1900); };
+    const 庫 = '.土台-ページ[data-ページ="知識の書庫"]', 頁名 = 名 => 名 === '発信' ? '作業場' : 名, メ = async 名 => { await p.evaluate(名 => __画.ページを見せる(名) || __画.品を開く(名), 名); /* 発信は 作業場の窓の中の部屋 */ await p.waitForTimeout(1900); };
     await p.waitForTimeout(900); await チ開(); await p.evaluate(() => { const m = [...document.querySelectorAll('.ch-頭の戻る')].find(e => e.offsetParent); if (m) m.click(); }); await p.waitForTimeout(500); await チ閉();
     for (const 名 of ['知識の書庫', '発信', '作業場', '朝の作戦会議']) {
       await チ閉(); await メ(名); if (名 === '知識の書庫') { await p.locator(庫 + ' .部-札', { hasText: '資料室' }).click(); await p.waitForTimeout(700); for (const n of ['棚1', '棚2']) { await p.locator('.sk-紙 .部-行[data-名="' + n + '"]').click(); await p.waitForTimeout(700); } }
       const 元 = await 奥(), 戻り方 = [['‹', () => 押('.土台-話す .ch-頭の戻る')], ['払う', () => 払('.土台-中', '右')], 狭 ? ['スマホの戻る', 端戻] : ['マウスの戻る', () => 鼠('.ch-右', 3)]];
-      見る(幅名 + ' ' + 名 + ': うしろに開いた', 元.startsWith(名), 元); await チ開(); 見る(幅名 + ' ' + 名 + ': その上にチャットを開いても そのまま', await 奥() === 元, [元, await 奥()]);
+      見る(幅名 + ' ' + 名 + ': うしろに開いた', 元.startsWith(頁名(名)), 元); await チ開(); 見る(幅名 + ' ' + 名 + ': その上にチャットを開いても そのまま', await 奥() === 元, [元, await 奥()]);
       for (const [方, 戻す] of 戻り方) {
         for (let i = 0; i < 4 && await 話() !== '一覧'; i++) await p.evaluate(() => { const m = [...document.querySelectorAll('.土台-話す .ch-頭の戻る')].find(e => e.offsetParent); if (m) m.click(); }).then(() => p.waitForTimeout(600));
         await 押('.ch-裏口:not(.ch-控え)'); await 押('.ur-スレ'); const 道 = [await 話()]; await 戻す(); 道.push(await 話()); await 戻す(); 道.push(await 話()); 見る(幅名 + ' ' + 名 + ' のうしろで ' + 方 + ': スレ → スレの一覧 → チャットの一覧。うしろは動かない', 道.join() === '裏口/スレ,裏口,一覧' && await 奥() === 元, [道, 元, await 奥()]);
@@ -726,7 +726,7 @@ const 子たち = ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'], �
       }
       if (狭) { if (名 === '知識の書庫') { await 端戻(); const a = await 奥(); 見る(幅名 + ' チャットが無い時の スマホの戻る → 書庫の中で1つ前の棚へ', a.startsWith(名) && a !== 元, [元, a]); await 端戻(); await 端戻(); 見る(幅名 + ' 書庫の初めまで戻った', /知識の書庫\/最近/.test(await 奥()), await 奥()); await 端戻(); 見る(幅名 + ' もう1回で 書庫だけ閉じる・メニューは出ない', await 奥() === '' && await p.evaluate(() => document.querySelector('.土台-メニュー').hidden), await 奥()); } }
       else { // 並んで見えている時: 窓の側を さわったら 窓だけ
-        const 窓 = '.土台-ページ[data-ページ="' + 名 + '"]'; const 前 = await 話(); if (名 === '知識の書庫') { await 払(窓 + ' .wk-中', '右'); const a = await 奥(); 見る(幅名 + ' 書庫の上で払うと 書庫だけ1つ前へ・チャットはそのまま', a !== 元 && a.startsWith(名) && await 話() === 前, [元, a, await 話()]); await 払(窓 + ' .wk-中', '左'); 見る(幅名 + ' 左へ払うと 書庫だけ進む', await 奥() === 元 && await 話() === 前, [await 奥(), await 話()]); }
+        const 窓 = '.土台-ページ[data-ページ="' + 頁名(名) + '"]'; const 前 = await 話(); if (名 === '知識の書庫') { await 払(窓 + ' .wk-中', '右'); const a = await 奥(); 見る(幅名 + ' 書庫の上で払うと 書庫だけ1つ前へ・チャットはそのまま', a !== 元 && a.startsWith(名) && await 話() === 前, [元, a, await 話()]); await 払(窓 + ' .wk-中', '左'); 見る(幅名 + ' 左へ払うと 書庫だけ進む', await 奥() === 元 && await 話() === 前, [await 奥(), await 話()]); }
         await 押(窓 + ' .wk-戻る'); 見る(幅名 + ' ' + 名 + ' の ‹ → うしろだけ動く', await 奥() !== 元 && (await 話() === 前 || (前 === '一覧' && !(await 奥()) && await p.evaluate(() => document.querySelector('.ch-duet').hasAttribute('data-広い')))), [await 奥(), 前, await 話()]); /* 窓が無くなって チャットが広がると、一覧は横に並ぶ */ await p.evaluate(q => { const e = document.querySelector(q + ' .wk-閉'); if (e && e.offsetParent) e.click(); }, 窓); await p.waitForTimeout(500); }
     }
     // けんじの写しの形: スレを読む → チャットを閉じる → 書庫を開く → チャットを開く（スレのまま）→ ‹
