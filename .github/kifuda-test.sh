@@ -37,9 +37,7 @@ start; say "Android $(adb shell getprop ro.build.version.release | tr -d '\r') $
 HAJIME=$(tou); ok "はじめ 灯は右" "$(gawa "$HAJIME")" 右
 # 引く: 今の所 → 先x 先y
 hiku() { adb shell input swipe $1 $2 500; sleep 2.5; }
-hiraite_matu() { for t in $(seq 1 24); do [[ "$($1)" == *"$2"* ]] && return; sleep 0.5; done; }
-aru_tab() { logc | grep -a KOMADO_TABS | tail -1; }
-home() { akeru; aru "灯でチャットが開く" "$(iru)" true; mado_hiraku メモ; aru "窓も開いた" "$(iru)" ボイスメモ; shot 1_開いた; home; shot 2_ホームのあと; ok "ホームで引っこむ" "$(pan)" しまい; say "  木札: $(mado)"; aru "タブになった" "$(logc | grep -a KOMADO_TAB | tail -1)" ボイスメモ; }
+hiraite_home() { akeru; aru "灯でチャットが開く" "$(iru)" true; mado_hiraku メモ; aru "窓も開いた" "$(iru)" ボイスメモ; shot 1_開いた; home; shot 2_ホームのあと; ok "ホームで引っこむ" "$(pan)" しまい; say "  木札: $(mado)"; aru "タブになった" "$(logc | grep -a KOMADO_TAB | tail -1)" ボイスメモ; }
 case $G in
 botan)
   hiraite_home; ok "タブは左（前と同じ）" "$(gawa "$(tab ボイスメモ)")" 左; ok "灯の場所は前のまま" "$(tou)" "$HAJIME"
