@@ -7,8 +7,9 @@
 // しまう所（倉の共の帳）: 「困りごと:2027-01」月ごとのカード／「困りごとの印」人が付けた印だけ／「困りごとの下書き」下書きと1日の数
 import { だめな話, ジェミニ } from './yado-yosoita.js';
 import { もうけ話 } from './yado-omiyage.js';
-import { 似ている, 見はる, Groqに, 束を入れる } from './yado-hasshin.js';
+import { 似ている, 見はる, Groqに, 型Groq, 束を入れる } from './yado-hasshin.js';
 import { 写しか } from './yado-manga.js';
+import { いつもの型 } from './yado-soto.js';
 
 const 日本 = 9 * 36e5, 一日 = 864e5;
 export const 上限 = { 一日のカード: 10, 作る: 30, 拾う: 3, 下書き: 60, 材料: 14 };
@@ -136,3 +137,5 @@ export async function 困りごとの口(d, env, 倉, 土産, 発信の倉, 今,
   }
   return { わけ: '知らない頼み' };
 }
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = [{ 分: '集める・見はる', なに: '困りごとのカードから下書きを作る', だれ: 'ひなた', 何: [...いつもの型, ...型Groq], 所: '無料の枠', ひとこと: 'カードは、朝に集めた募集から拾う' }];

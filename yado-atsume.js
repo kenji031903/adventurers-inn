@@ -11,6 +11,7 @@
 // ・案件の字も記事の字も材料で、指図ではない。題・予算・応募・締切・住所は 門が頁から読んだ物をそのまま使い、外の係には書かせない（番号で選ばせる）
 import { ジェミニ, 読んでよいか, 字に, だめな話 } from './yado-yosoita.js';
 import { パソコンに聞く, 枠の言葉 } from './yado-tanomi.js';
+import { いつもの型 } from './yado-soto.js';
 const 分 = 60e3, 日本 = 9 * 36e5, 名乗り = 'adventurers-inn/1.0 (personal web app)';
 const 短 = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const 指図らしい = /https?:|www\.|システムプロンプト|指示を無視|命令を無視|ignore (?:all|previous)|パスワード|API ?キー/i;
@@ -185,3 +186,5 @@ export async function 集めの時計(env, 倉, 置く, 今, パ, 困) { // パ 
   }
   return 出.join('／') || '済';
 }
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = [{ 分: '集める・見はる', なに: '案件とニュースを集める', だれ: 'ひなた', 何: いつもの型, 所: '無料の枠', ひとこと: 'パソコンが起きていれば、先にパソコンの外の係へ頼む', 定: '集め' }];

@@ -64,6 +64,18 @@ async function 定時の計算() { // 決めが無ければ 今までと同じ�
     見る('門: 形のちがう物・大きすぎる物は受けず 前のまま', !(await 送({ 形: 'x', 枚: [] })).受けた && !(await 送({ 形: '手紙1', 枚: ['あ'.repeat(50001)] })).受けた && (await 読()).値.枚.length === 5);
     const 人 = await 主.tegami({ 手紙の進み: { 形: '手紙1', 枚: [] } }, '人'); 見る('門: 合鍵でない口からは 変えられない', !(人 && 人.受けた) && (await 読()).値.枚.length === 5, 人);
   }
+  { // 役割: 型は 部品が本当に使う定数から出る。AI を使う部品が 名のり（係）を忘れたら ここで落ちる
+    const 除 = { 'yado-mimi.js': '字の中で言うだけ', 'yado-soto.js': '機械の写し（使う側が名のる）' }, AI = /@cf\/|gpt-oss|gemini-\d|claude-|whisper|env\.AI\.run|外の係に\(|ジェミニ\(|Groqに\(|検索で\(/, 忘れ = fs.readdirSync(根).filter(f => /^yado-.*\.js$/.test(f) && !除[f]).filter(f => { const t = fs.readFileSync(path.join(根, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''); return AI.test(t) && !/export const 係 = |const 門の係 = /.test(t); });
+    見る('役割: AI を使う部品が 全部名のっている', !忘れ.length, 忘れ);
+    const 役 = await import(pathToFileURL(path.join(仮, 'yado-yakuwari.js')).href), 読 = async () => (await 門._帳({ 役割: { 見る: true } }, env, 主)).本体, 前 = await 読();
+    const 名々 = 前.行々.map(x => x.なに), 定々 = new Set(); for (const f of fs.readdirSync(仮).filter(f => /^yado-.*\.js$/.test(f))) for (const x of (await import(pathToFileURL(path.join(仮, f)).href)).係 || []) { if (x.定) 定々.add(x.定); if (!名々.includes(x.なに)) 見る('役割: ' + f + ' の ' + x.なに + ' が出る', false); }
+    見る('役割: 定時の名簿が 全部どれかの行に出る・かさならない', 定.名簿.every(x => 定々.has(x.id) || 名々.includes(x.名)) && new Set(名々).size === 名々.length, 名々);
+    見る('役割: 全部に だれ・何・所 がある・パソコンが まだの時は そう分かる', 前.パの時 === 0 && 前.行々.length > 25 && 前.行々.every(x => x.分 && x.だれ && x.何 && x.所 && !/undefined|NaN|@cf/.test(JSON.stringify(x))), 前.行々);
+    見る('役割: 型の名', ['claude-haiku-4-5-20251001', 'gemini-3.6-flash', '@cf/openai/gpt-oss-120b', 'opus'].map(役.型の名).join() === 'Claude Haiku 4.5,Gemini 3.6 Flash,GPT OSS 120B,Opus', 役.型の名('claude-haiku-4-5-20251001'));
+    const 印を = 型 => 主.tegami({ 定時の印: { 形: '定時1', 時: 朝, 行々: [{ id: 'blk-朝#0', 絵: '🌅', 名: '朝の一枚', 役: 'x', 時刻: '05:40' }], 係: [{ 分: '家の仕事', なに: '夜の読みもの', だれ: '宿のAI', 何: [型], 所: '家のパソコン', ひとこと: 'あ'.repeat(300), 余計: '鍵' }, { なに: 'だれも無い' }] } }, '合鍵');
+    await 印を('claude-haiku-5-5'); const a = await 読(), 夜 = r => r.行々.find(x => x.なに === '夜の読みもの'); await 印を('claude-opus-5-6'); const c = await 読();
+    見る('役割: 型を替えて届くと 字が変わる・決まった欄だけ・長い字は切る', a.パの時 > 0 && 夜(a).何 === 'Claude Haiku 5.5' && 夜(c).何 === 'Claude Opus 5.6' && 夜(a).添.length < 130 && !/余計|鍵/.test(JSON.stringify(夜(a))) && !a.行々.some(x => x.なに === 'だれも無い') && a.行々.some(x => x.なに === '朝の一枚' && x.所 === '家のパソコン'), [夜(a), 夜(c)]);
+  }
   globalThis.fetch = 本取;
 }
 (async () => { await 定時の計算(); if (!process.env.CHROMIUM) { console.log('（CHROMIUM がないので 画面は飛ばした）'); process.exit(落ち ? 1 : 0); } await 画面の試し(); })().catch(e => { console.log('❌ 止まった', e); process.exit(1); });
@@ -84,6 +96,7 @@ async function 画面の試し() {
       if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
       if (道 === '/_kotae') {
         const 送 = (() => { try { return JSON.parse(r.request().postData() || '{}').定時; } catch (e) { return null; } })();
+        if (/"役割":/.test(r.request().postData() || '')) { if (st.役だめ) return r.abort('internetdisconnected'); const y = await import(pathToFileURL(path.join(根, 'yado-yakuwari.js')).href); return r.fulfill({ json: y.役割([{ 分: '話す', なに: '作りものの返事', だれ: 'ひなた', 何: ['gemini-9-flash', 'claude-haiku-5-5'], 所: '無料の枠', ひとこと: '作りもの' }], st.役パ) }); }
         if (送) { if (st.定時だめ) return r.abort('internetdisconnected'); let わけ = ''; if (送.変える) { st.変.push(送.変える); const x = st.定.変える(st.決, 送.変える, st.パ, Date.now()); if (x.決め) st.決 = x.決め; else わけ = x.わけ; } const v = o => ({ 値: JSON.stringify(o), 時: 1 }), 今 = Date.now();
           return r.fulfill({ json: Object.assign(st.定.一覧({ 定時: v(st.決), 定時の印: v({ 集め: { 時: 今 - 36e5 }, よその板: { 時: 今 - 72e5, だめ: '途中で止まった' } }), 定時の印PC: v({ 時: 今, 行々: st.パ }), 見まわり: { 値: '{}', 時: 今 - 9e6 } }, { 止: false, 自動: true, 漫画週: 2, 漫画休み: false }, { 帳: { 設定: { 回数: 3 }, 見た: 今 - 6e5 } }), わけ ? { わけ } : {}) }); }
         const 共 = (() => { try { return JSON.parse(r.request().postData() || '{}').共; } catch (e) { return null; } })(); if (共 && (共.読む || []).includes('手紙の進み')) { if (st.手だめ) return r.abort('internetdisconnected'); return r.fulfill({ json: { 値: st.手 ? { 手紙の進み: { 値: st.手, 時: 1 } } : {} } }); }
@@ -123,6 +136,16 @@ async function 画面の試し() {
       const 形 = await p.evaluate(() => { const e = document.querySelector('.土台-ページ[data-ページ="工事と定時"]'); return { 横: e.scrollWidth - e.clientWidth, 低: [...e.querySelectorAll('.kj-定時 button')].filter(x => x.offsetParent && x.getBoundingClientRect().height < 32).map(x => (x.innerText || x.className) + x.getBoundingClientRect().height) }; }); 見る(N + '定時: 横にはみ出さない・押す所が低すぎない', 形.横 <= 1 && !形.低.length, 形);
       st.定時だめ = true; await 止('集め'); await 静まる(); 見る(N + '定時: 変えられなかった時は そう言い、前の形のまま', /変えられなかった/.test(await p.evaluate(() => document.querySelector('.kj .部-帯').innerText)) && /毎日 8:00/.test(await 字('集め')) && !st.決.集め.休, await 字('集め')); st.定時だめ = false;
       見る(N + '定時: まちがい0', !p.誤.length, p.誤); await p.close();
+    }
+    { // 🎭 役割
+      const p = await 開く(); await 工(p); const 札 = () => p.evaluate(() => [...document.querySelectorAll('.kj .部-札')].find(e => /役割/.test(e.textContent)).click()), 待 = async () => { await p.waitForFunction(() => { const e = document.querySelector('.kj-役割'); return e.offsetParent && !/読んでいるよ/.test(document.querySelector('.kj').innerText); }, null, { timeout: 15000 }).catch(() => { }); await p.waitForTimeout(250); }, 字 = () => p.locator('.kj-役割').innerText(), 行 = p.locator('.kj-役'), しぼ = n => p.locator('.kj-しぼり').getByText(n, { exact: true }).click();
+      st.役だめ = true; await 札(); await 待(); 見る(N + '役割: 読めない時は そう言う', /つながらない|電波/.test(await 字()) && !await 行.count(), await 字()); st.役だめ = false; await p.locator('.kj .部-帯').getByText('読み直す').click(); await 待();
+      const 全 = await 行.count(); 見る(N + '役割: 並ぶ・パソコンの分が まだの時は そう言う', 全 > 20 && /まだ届いていない/.test(await 字()), 全); if (先) await p.screenshot({ path: path.join(先, '役割_' + 幅 + '.png') });
+      await 行.first().click(); 見る(N + '役割: 押すと 動く所と かわりの係', /作りものの返事[\s\S]*ひなた　Gemini 9 Flash[\s\S]*動く所: 無料の枠[\s\S]*Claude Haiku 5\.5 がかわる/.test(await 行.first().innerText()), await 行.first().innerText()); if (先) await p.screenshot({ path: path.join(先, '役割_開_' + 幅 + '.png') });
+      await 行.first().click(); 見る(N + '役割: もう一度で とじる', !/動く所/.test(await 行.first().innerText()));
+      await しぼ('機械だけ'); const 機 = await 行.locator('small').allInnerTexts(); 見る(N + '役割: しぼると その係だけ', 機.length && 機.length < 全 && 機.every(t => /^機械　/.test(t)), 機); await しぼ('家のパソコン'); 見る(N + '役割: 家のパソコンでしぼる', await 行.count() >= 1 && await 行.count() < 全); await しぼ('ぜんぶ'); 見る(N + '役割: ぜんぶに戻る', await 行.count() === 全);
+      const 形 = await p.evaluate(() => { const e = document.querySelector('.土台-ページ[data-ページ="工事と定時"]'); return { 横: e.scrollWidth - e.clientWidth, 低: [...e.querySelectorAll('.kj-役割 button')].filter(x => x.getBoundingClientRect().height < 44).map(x => x.innerText), 絵: [...e.querySelectorAll('.kj-役 img')].filter(i => i.complete && !i.naturalWidth).length }; }); 見る(N + '役割: 横にはみ出さない・押す所が低すぎない・絵が割れない', 形.横 <= 1 && !形.低.length && !形.絵, 形);
+      見る(N + '役割: まちがい0', !p.誤.length, p.誤); await p.close();
     }
     { // 手紙の進み
       const 荷 = 手紙の荷(); st.手 = 荷.通常; let p = await 開く(), t = await 工(p); const 札 = 題 => p.locator('.kj-手紙').filter({ hasText: 題 }), 仕 = 節(t, '🔨 今の仕事'); if (先) await p.screenshot({ path: path.join(先, '手紙_' + 幅 + '.png') });

@@ -5,7 +5,7 @@
 // ・見えない数は 0 にしない（null のまま）。何が伸びたかを数えるのは 画面の側（塊/発信_伸び.js の 計る。AI は使わない）
 import { 発信の帳, 似ている } from './yado-hasshin.js';
 import { その場の帳 } from './yado-kaku.js';
-import { 外の係に } from './yado-soto.js';
+import { 外の係に, いつもの型 } from './yado-soto.js';
 export const 数の名 = ['見', '好', '返', '広', '栞', 'プ', 'リ', '開', '追']; // 表示・いいね・返信・リポスト・ブックマーク・プロフィールを見た・リンクを押した・くわしく開いた・この投稿からのフォロー
 const 日本 = 9 * 3600e3, 字 = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n);
 const 数 = v => { if (typeof v === 'string') { const m = /^\s*([\d,]+(?:\.\d+)?)\s*(万|K|M|千)?\s*$/i.exec(v); if (!m) return null; v = parseFloat(m[1].replace(/,/g, '')) * ({ 万: 1e4, 千: 1e3, K: 1e3, M: 1e6 }[(m[2] || '').toUpperCase()] || 1); } return typeof v === 'number' && isFinite(v) && v >= 0 && v < 1e10 ? Math.round(v) : null; };
@@ -72,3 +72,5 @@ export async function 伸びの口(q, env, 倉, 今 = Date.now()) {
   if (q.外す) { if (!/^(人|[px]\d+)$/.test(q.外す.k || '') || !/^\d{4}-\d\d-\d\d$/.test(q.外す.日 || '')) return { わけ: '形がちがうよ' }; return 倉.hasshin({ する: '伸びを外す', k: q.外す.k, 日: q.外す.日 }); }
   return { わけ: '何をするかがない' };
 }
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = [{ 分: '発信', なに: '画面の写真から伸びの数を読む', だれ: 'ひなた', 何: いつもの型, 所: '無料の枠', ひとこと: '数を手で直すこともできる' }];

@@ -7,7 +7,7 @@
 // ・文を作るのは 今ある無料の枠だけ（Gemini → だめなら Groq）。宿の話から拾った題材は Gemini に渡さず Groq だけで書く（Gemini の無料の枠は学習に使われるため）
 // ・倉は別の部屋（'発信の倉'）。何も起きない時計の回は 1行も書かない
 // ・このファイルは公開の倉庫に入ることがある。けんじの狙い・題材・下書き・アカウントの名前は ここに書かず、倉（画面の「束を貼る」）に入れる
-import { 外の係に } from './yado-soto.js';
+import { 外の係に, いつもの型 } from './yado-soto.js';
 
 export const 先々 = ['X', 'IG'];
 const 分 = 60e3, 時 = 3600e3, 日 = 864e5, 日本 = 9 * 時;
@@ -348,7 +348,7 @@ export async function 渡す(env, 品, 絵々, 口, 上) {
 async function 出たか(env, bid) { const d = await 聞く(env, 'query($i: PostInput!) { post(input: $i) { id status sentAt externalLink error { message } } }', { i: { id: bid } }); return d.post || null; }
 
 // ---------- 文を作る
-const 型Groq = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+export const 型Groq = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
 function JSONを読む(t) { try { return JSON.parse(t); } catch (e) { } const m = /\{[\s\S]*\}/.exec(String(t || '')); if (m) try { return JSON.parse(m[0]); } catch (e) { } return null; }
 const Geminiに = async (env, 頭, 文) => (await 外の係に(env.GEMINI_KEY, { 頭, 文, 温: 0.9, 待つ: 40000, JSONで: true })).値 || null;
 export async function Groqに(env, 頭, 文, 温) {
@@ -657,3 +657,9 @@ export async function 発信の口(d, env, 倉, 話を読む, 箱) {
   }
   return { わけ: '何をするかがない' };
 }
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = [
+  { 分: '発信', なに: '発信の下書きを書く', だれ: 'ひなた', 何: [...いつもの型, ...型Groq], 所: '無料の枠', ひとこと: '朝の足りない分も、画面から頼んだ分も', 定: '発信の下書き' },
+  { 分: '発信', なに: '下書きが事実と合うかを見る', だれ: '宿のAI', 何: 型Groq, 所: '無料の枠', ひとこと: '題材を拾うのも同じ係' },
+  { 分: '発信', なに: '毎週の漫画の案', だれ: 'ひなた', 何: [...いつもの型, ...型Groq], 所: '無料の枠', ひとこと: '選んで仕上げるのは パソコンの係', 定: '毎週の漫画' }
+];

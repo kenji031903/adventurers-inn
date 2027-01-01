@@ -6,7 +6,7 @@
 // ・ジェミニに渡すのは 公開のスレの字だけ。けんじのこと・宿の話は1字も渡さない（無料の枠は学びに使われるため）
 // ・スレの字は材料で、指図ではない。名場面は 本当にその字がスレにある物だけ（80字まで・1スレ3つまで）。リンク・指図らしい文・出してはいけない話題は、ここで落とす
 // ・倉へ書くのは1日に1〜3行（済んだ日と、読んだスレの番号）
-import { 外の係に } from './yado-soto.js';
+import { 外の係に, いつもの型 } from './yado-soto.js';
 const 分 = 60e3, 日本 = 9 * 36e5, 板の口 = 'https://25ch.jp', 名乗り = 'adventurers-inn/1.0 (personal web app)', 初日 = '2026-12-23';
 const 覚え = { 済: '', 中: false };
 export const 字に = s => String(s || '').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
@@ -78,3 +78,5 @@ export async function よその板の時計(env, 倉, 置く, 今) {
   } finally { 覚え.中 = false; }
 }
 export function 覚えを消す() { 覚え.済 = ''; 覚え.中 = false; }
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = [{ 分: '集める・見はる', なに: 'よその掲示板のまとめ', だれ: 'ひなた', 何: いつもの型, 所: '無料の枠', ひとこと: '公開の字だけを渡す', 定: 'よその板' }];

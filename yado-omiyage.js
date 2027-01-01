@@ -55,7 +55,7 @@ export function ひとことを洗う(列, 元) {
   return (Array.isArray(列) ? 列 : [列]).map(t => 短(t, 90)).filter(t => t.length >= 6 && !だめな話.test(t) && !指図らしい.test(t) && (t.normalize('NFKC').match(/\d+/g) || []).every(n => 地.includes(n))).slice(0, 2);
 }
 async function 取る(u, ms) { const r = await fetch(u, { headers: { 'user-agent': 名乗り, accept: 'application/rss+xml,application/xml,application/json' }, signal: AbortSignal.timeout(ms || 12000) }); if (!r.ok) throw new Error(new URL(u).hostname + ' ' + r.status); return r; }
-const ジェミニ = async (env, 頭, 文, 長) => (await 外の係に(env.GEMINI_KEY, { 頭, 文, 長: 長 || 1500, 待つ: 長 ? 32000 : 25000, 型々: [...いつもの型].reverse(), JSONで: true })).値 || null; // 軽い型から頼む
+const ジェミニ = async (env, 頭, 文, 長) => (await 外の係に(env.GEMINI_KEY, { 頭, 文, 長: 長 || 1500, 待つ: 長 ? 32000 : 25000, 型々: お土産の型, JSONで: true })).値 || null; // 軽い型から頼む
 async function 肉の話(日) {
   const n = Math.floor(Date.parse(日 + 'T00:00:00Z') / 864e5), 名 = 肉々[n * 7 % 肉々.length];
   try {
@@ -116,3 +116,6 @@ export function お土産の数(v, 今) {
   const 数 = n => { const 列 = Object.values(日々[名(n)] || {}).filter(y => y && typeof y === 'object'), 無 = 列.filter(y => !y.品); return { 日: 名(n), 予定: 列.length, 届いた: 列.length - 無.length, わけ: [...new Set(無.map(y => 短(y.わけ || '途中で止まった', 80)))].slice(0, 4) }; };
   const 昨 = 数(1), 前 = 数(2), 空 = x => x.予定 > 0 && !x.届いた; return Object.assign(昨, { 続けて: 空(昨) && 空(前) });
 }
+const お土産の型 = [...いつもの型].reverse(); // 軽い型から頼む
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = [{ 分: '話す', なに: '出かけた子のお土産を見つける', だれ: 'ひなた', 何: お土産の型, 所: '無料の枠', ひとこと: '軽いAIから先に頼む' }];

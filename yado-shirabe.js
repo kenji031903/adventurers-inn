@@ -109,7 +109,7 @@ export async function 検索で(決まり, 問い, env) {
   if (!env.GROQ_KEY) return { わけ: '検索の鍵がない' };
   if (Date.now() < 休み) return { わけ: '検索が混んでいる', 混雑: true };
   let わけ = '';
-  for (const 型 of ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']) {
+  for (const 型 of 調べる型) {
     let r; try {
       r = await 取る('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { authorization: 'Bearer ' + String(env.GROQ_KEY).trim(), 'content-type': 'application/json' },
         body: JSON.stringify({ model: 型, messages: [{ role: 'system', content: 決まり }, { role: 'user', content: 問い }], tools: [{ type: 'browser_search' }], tool_choice: 'required', reasoning_effort: 'low', temperature: 0.2, max_completion_tokens: 1500 }) }, 28000);
@@ -154,3 +154,9 @@ export async function 調べる(d, env) {
   }
   return { わけ: '何を調べるかがない' };
 }
+export const 調べる型 = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = [
+  { 分: '集める・見はる', なに: 'ネットの調べ物', だれ: '宿のAI', 何: 調べる型, 所: '無料の枠', ひとこと: '検索をしてから、まとめる' },
+  { 分: '集める・見はる', なに: '近くのお店をさがす', だれ: '機械', 何: ['地図の登録（OpenStreetMap）'], 所: 'クラウド', ひとこと: 'AIは使わない' }
+];

@@ -109,7 +109,7 @@ const 参考の決まり = '\nThe JSON also has "references": pictures handed to
 export async function 言葉を見る(文, 子か, env, 取る = fetch, 漫画 = false, 参考 = null) {
   if (!env.GROQ_KEY) return { わけ: '言葉を見る係の鍵がない' };
   let わけ = '';
-  for (const 型 of ['openai/gpt-oss-20b', 'openai/gpt-oss-120b']) {
+  for (const 型 of 言葉の型) {
     let r; try {
       r = await 取る('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(15000), headers: { authorization: 'Bearer ' + String(env.GROQ_KEY).trim(), 'content-type': 'application/json' },
         body: JSON.stringify({ model: 型, messages: [{ role: 'system', content: 係の決まり + (参考 ? 参考の決まり : '') }, { role: 'user', content: JSON.stringify(Object.assign({ request: 文, character: 子か }, 漫画 ? { manga: true } : {}, 参考 ? { references: 参考 } : {})) }], response_format: { type: 'json_object' }, reasoning_effort: 'low', temperature: 0.2, max_completion_tokens: 900 }) });
@@ -276,3 +276,10 @@ async function 仕上げの口(d, env, 奥) {
   const id = 'shiage' + Date.now().toString(36) + crypto.randomUUID().replace(/-/g, '').slice(0, 8), r = await 奥.仕上げ({ する: '出す', id, 注文: { だれ: 手本, 札: 見.札, 形: q.形 === 'しかく' ? 'しかく' : 'コマ', 枚: Math.min(3, Math.max(1, q.枚 | 0 || 2)), 種: Number.isInteger(q.種) && q.種 >= 0 && q.種 < 2 ** 31 ? q.種 : crypto.getRandomValues(new Uint32Array(1))[0] >>> 1 } });
   return r.様子 ? { わけ: 様子の言葉[r.様子], 様子: r.様子 } : r;
 }
+const 言葉の型 = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = [
+  { 分: '絵と作り物', なに: '⚡ 絵を描く', だれ: '絵の機械', 何: [型名], 所: '無料の枠', ひとこと: '1日の無料の分が終わったら、次の日まで休む' },
+  { 分: '絵と作り物', なに: '🏠 しっかり描く・仕上げ', だれ: '絵の機械', 何: ['家の絵の道具（ComfyUI）'], 所: '家のパソコン', ひとこと: 'パソコンが起きている時だけ。1枚ずつ順番に描く' },
+  { 分: '絵と作り物', なに: '絵の頼みを、描ける言葉にする', だれ: '宿のAI', 何: 言葉の型, 所: '無料の枠', ひとこと: '描いてよい頼みかも、ここで見る' }
+];

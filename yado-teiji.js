@@ -48,7 +48,8 @@ export function 持ち主へ(d, 覚え, 発) { // 覚え = 休む前の回数（
 // パソコンから届いた印の形（決まった欄だけ・40行まで）。時は1時間きざみ（5分ごとに届いても、中身が同じなら倉へ書かない）
 export function 印の形(x) {
   if (!x || x.形 !== '定時1' || !Array.isArray(x.行々)) return null; const 短 = (s, n) => String(s == null ? '' : s).slice(0, n);
-  return { 時: Math.floor((+x.時 || 0) / 36e5) * 36e5, 行々: x.行々.slice(0, 40).filter(r => r && /^blk-[^\s"<>]{1,40}#\d$/.test(r.id) && (時刻か(r.時刻) || r.毎 >= 5)).map(r => Object.assign({ id: r.id, 絵: 短(r.絵, 8), 名: 短(r.名, 30), 役: 短(r.役, 80) }, 時刻か(r.時刻) ? { 時刻: r.時刻 } : { 毎: Math.round(r.毎) }, +r.時 ? { 時: +r.時 } : {}, r.だめ ? { だめ: 短(r.だめ, 60) } : {})) };
+  const 係 = Array.isArray(x.係) ? x.係.slice(0, 30).filter(k => k && k.なに && k.だれ && Array.isArray(k.何)).map(k => Object.assign({ 分: 短(k.分, 12), なに: 短(k.なに, 30), だれ: 短(k.だれ, 12), 何: k.何.slice(0, 4).map(s => 短(s, 40)), 所: 短(k.所, 20), ひとこと: 短(k.ひとこと, 100) }, /^blk-[^\s"<>]{1,40}#\d$/.test(k.定) ? { 定: k.定 } : {})) : null;
+  return { ...(係 ? { 係 } : {}), 時: Math.floor((+x.時 || 0) / 36e5) * 36e5, 行々: x.行々.slice(0, 40).filter(r => r && /^blk-[^\s"<>]{1,40}#\d$/.test(r.id) && (時刻か(r.時刻) || r.毎 >= 5)).map(r => Object.assign({ id: r.id, 絵: 短(r.絵, 8), 名: 短(r.名, 30), 役: 短(r.役, 80) }, 時刻か(r.時刻) ? { 時刻: r.時刻 } : { 毎: Math.round(r.毎) }, +r.時 ? { 時: +r.時 } : {}, r.だめ ? { だめ: 短(r.だめ, 60) } : {})) };
 }
 export const パの決め = 決め => Object.fromEntries(Object.entries(決め).filter(([id]) => /^blk-/.test(id)));
 // 1回の結果の字 → 印（動いていない回は null = 何も書かない）

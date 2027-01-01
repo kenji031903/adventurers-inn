@@ -140,3 +140,5 @@ export async function 招待の口(d, env, 倉, 取る = fetch, 始めた) { // 
   try { 結.残り = 残り回(客, 子, await 倉.e({ 招待: { する: '枠' } })); } catch (e) { 結.残り = null; }
   return 結;
 }
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = Object.values(お客たち).map(o => ({ 分: '話す', なに: 'お客の ' + o.名, だれ: '宿のAI', 何: [o.型], 所: '無料の枠', ひとこと: o.役 + '。円卓や1対1で話す' }));

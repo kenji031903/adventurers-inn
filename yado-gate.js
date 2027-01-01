@@ -39,6 +39,7 @@ import { お土産の口, お土産の数 } from './yado-omiyage.js'; // 12-25 �
 import { 困りごとの口, 朝の番 as 困りごとの番 } from './yado-komari.js'; // 2027-01-01 困りごと帳（/_komari）
 import { 集めの時計, 知らせを足す, 集める時か } from './yado-atsume.js'; // 12-25 集め役: 定期の番の下調べ（案件・ニュース）を外の係に。中身は yado-atsume.js だけが知っている
 import * as 定 from './yado-teiji.js'; // 12-30 定時の番: 決まった時に動く物の名簿と、やる・休む・時刻・頻度の決め（置き場は 倉の共 '定時' だけ）
+import { 役割 } from './yado-yakuwari.js'; // 2027-01-01 だれが何をしているか（工事と定時の 役割 の札）
 import { よその板の時計 } from './yado-yosoita.js'; // 12-23 裏の掲示板の外の話（1日1回）。中身は yado-yosoita.js だけが知っている
 import { 頼みの回, 頼みの時計, 箱を見る } from './yado-tanomi.js'; // 12-27 外の係への頼みの箱（1分ごとの時計）。中身は yado-tanomi.js だけが知っている
 import { 控えを選ぶ, 控えを書いた, 控えた, 控えを残す, 古い話を消す } from './yado-hikae.js'; // 12-24 チャットの古い話を 消す前に 月ごとにドライブへ。中身は yado-hikae.js だけが知っている
@@ -83,6 +84,7 @@ const 音の型 = { 'audio/wav': 'wav', 'audio/webm': 'webm', 'audio/ogg': 'ogg'
 //   Groq の whisper（無料の枠: 1分10回・1日の回数・1時間/1日の音の秒数に上限）に当たると 429 で止まっていた。話している間の灰色の字（3秒ごと）だけで1分の回数を使い切る。
 //   いつもの道 Groq → 429・5xx・つながらない時は すぐ Cloudflare Workers AI の whisper（門の中の AI。鍵は要らない・1日1万ニューロンの無料の分＝音で約200分・学習に使われない）。
 //   Groq が 429 を返したら retry-after（なければ60秒）の間は Groq を呼ばずに Cloudflare へ（この門の中だけの覚え）。どの道で字にしたかを 道 で返す
+const 聞きとりの型 = ['whisper-large-v3', '@cf/openai/whisper-large-v3-turbo']; // Groq → Cloudflare
 let Groqの休み = 0, Groqの休みのわけ = '';
 function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
 async function Groqで(音, 型, 拡張, env, 手本) {
@@ -90,7 +92,7 @@ async function Groqで(音, 型, 拡張, env, 手本) {
   if (Date.now() < Groqの休み) return { わけ: 'Groq は休み中（' + Groqの休みのわけ + '・あと' + Math.ceil((Groqの休み - Date.now()) / 1000) + '秒）', 次へ: true, 混雑: true, 待つ秒: Math.ceil((Groqの休み - Date.now()) / 1000) };
   const f = new FormData();
   f.append('file', new Blob([音], { type: 型 }), 'koe.' + 拡張);
-  f.append('model', 'whisper-large-v3'); f.append('language', 'ja'); f.append('response_format', 'verbose_json'); f.append('temperature', '0'); f.append('prompt', 手本.文);
+  f.append('model', 聞きとりの型[0]); f.append('language', 'ja'); f.append('response_format', 'verbose_json'); f.append('temperature', '0'); f.append('prompt', 手本.文);
   let r; try { r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + String(env.GROQ_KEY).trim() }, body: f }); }
   catch (e) { return { わけ: 'Groq につながらない', 次へ: true }; }
   if (r.status === 429) {
@@ -109,7 +111,7 @@ async function Groqで(音, 型, 拡張, env, 手本) {
 async function Cloudflareで(音, env, 手本) {
   if (!env.AI || typeof env.AI.run !== 'function') return { わけ: 'Cloudflare の AI がつながっていない' };
   try {
-    const j = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: b64(音), task: 'transcribe', language: 'ja', initial_prompt: 手本.文 });
+    const j = await env.AI.run(聞きとりの型[1], { audio: b64(音), task: 'transcribe', language: 'ja', initial_prompt: 手本.文 });
     if (!j || typeof j.text !== 'string') return { わけ: 'Cloudflare の返事が読めない' };
     return 字の答え(j, 'Cloudflare', 手本);
   } catch (e) {
@@ -1052,6 +1054,13 @@ async function 答えの帳(req, env) {
   const a = await 帳の答え(d, env, 倉(env));
   return a.字 == null ? 返す(a.本体, a.番号) : new Response(a.字, { status: a.番号, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 }
+// 役割の札へ、門が自分で持つ働きの分（ほかの部品は それぞれのファイルで名のる）
+const 門の係 = [
+  { 分: '話す', なに: 'ヒナタのすぐの返事', だれ: 'ひなた', 何: [...ジェミニの型, AIの頭の型], 所: '無料の枠', ひとこと: '1日' + ジェミニの日の上限 + '回まで。人のことらしい話は送らない' },
+  { 分: '話す', なに: 'ほかの子のすぐの返事', だれ: '宿のAI', 何: [AIの頭の型], 所: 'API（お金を使う）', ひとこと: '1日' + AIの日の上限 + '回、週$' + AIの週の上限 + 'まで' },
+  { 分: '話す', なに: '重い話と、会議のまとめ', だれ: '宿のAI', 何: [AIの強い型, AIの頭の型], 所: 'API（お金を使う）', ひとこと: '重い話だけ、強いAIに代わる' },
+  { 分: '声', なに: '話した声を、字にする', だれ: '聞きとり', 何: 聞きとりの型, 所: '無料の枠', ひとこと: '音は、字にしたら残さない' }
+];
 async function 定時の答え(変, env, 主) {
   const 今 = Date.now(), 読む = () => 主.tomo_yomu(['定時', '定時の印', '定時の印PC', '見まわり']), 発を = async () => { try { return await 発信の倉(env).hasshin({ する: '決め' }); } catch (e) { return null; } }, 手を = async () => { try { return await 株の倉(env).tehon_kuchi({ 手本: '様子', 軽く: true }); } catch (e) { return null; } };
   let 共 = await 読む(), 発 = null, 手 = null, わけ = '';
@@ -1105,6 +1114,7 @@ async function 帳の答え(d, env, 主) {
     return { 本体: { 行々, 今: r.今, 受けた: 出す.length, 枠: r.枠 }, 番号: 200 };
   }
   // 定時の番: { 定時: { 見る: true } } か { 定時: { 変える: { id, 休|時刻|毎|曜|数 } } } → { 行々, パの時, わけ? }（人だけ。合鍵は この口に入れない）
+  if (d && d.役割 && typeof d.役割 === 'object') { const o = (await 主.tomo_yomu(['定時の印PC'])).定時の印PC; return { 本体: 役割(門の係, o ? 定.開く(o.値) : null), 番号: 200 }; } // 読むだけ（人だけ）
   if (d && d.定時 && typeof d.定時 === 'object') return { 本体: await 定時の答え(d.定時.変える, env, 主), 番号: 200 };
   // 入口をまたぐ値: { 共: { 書く: { 鍵: {値, 時} }, 読む: [鍵] } } → { 値: { 鍵: {値, 時} } }
   if (d && d.共 && typeof d.共 === 'object') {

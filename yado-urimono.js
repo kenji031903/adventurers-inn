@@ -34,7 +34,7 @@ const 名の決まり = 'You check listing text for an illustration. The user me
 async function 係に聞く(決まり, 物, 長, env, 良いか, 取る) {
   if (!env.GROQ_KEY) return { わけ: '言葉を見る係の鍵がない' };
   let わけ = '';
-  for (const 型 of ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']) {
+  for (const 型 of 売る型) {
     let r; try {
       r = await 取る('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(25000), headers: { authorization: 'Bearer ' + String(env.GROQ_KEY).trim(), 'content-type': 'application/json' },
         body: JSON.stringify({ model: 型, messages: [{ role: 'system', content: 決まり }, { role: 'user', content: JSON.stringify(物) }], response_format: { type: 'json_object' }, reasoning_effort: 'low', temperature: 0.2, max_completion_tokens: 長 }) });
@@ -75,3 +75,6 @@ export async function 売り物の口(d, env, 倉, 取る = fetch) {
   }
   return { わけ: '何をするかがない' };
 }
+const 売る型 = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+// 役割の札へ名のる分（集めるのは yado-yakuwari.js。型は 上で本当に使う物をそのまま渡し、ここには書かない）
+export const 係 = [{ 分: '絵と作り物', なに: '売る時の題と説明の案', だれ: '宿のAI', 何: 売る型, 所: '無料の枠', ひとこと: '出すボタンは、人が押す' }];

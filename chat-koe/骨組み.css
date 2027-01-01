@@ -2751,4 +2751,14 @@ html[data-確認]:has(.土台-ページ:not([hidden]).sk[data-選び中]) .土�
 .kj-直す{margin-top:8px;padding-top:8px;border-top:1px solid var(--枠)}
 .kj-列{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:4px 0}
 .kj-列 button{min-height:44px}
+.kj-役{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:center;width:100%;margin:0 0 7px;padding:8px 11px 8px 9px;border:1px solid var(--枠);border-radius:12px;background:var(--紙,#fffaf0);color:inherit;font:inherit;text-align:left;line-height:1.35}
+.kj-役絵{display:grid;place-items:center;width:42px;height:42px;font-size:26px}
+.kj-役絵 img{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:top}
+.kj-役字{min-width:0;overflow-wrap:anywhere}
+.kj-役 b,.kj-役 small,.kj-役訳{display:block}
+.kj-役 b{font-size:16px}
+.kj-役 small{font-size:13.5px;color:var(--うすい字)}
+.kj-役訳{margin-top:5px;padding-top:5px;border-top:1px dashed var(--枠);font-size:14px}
+.kj-しぼり{position:sticky;bottom:0;flex-wrap:nowrap;overflow-x:auto;margin:4px 0 0;padding:6px;background:var(--紙,#fffaf0);border-top:1px solid var(--枠);box-shadow:0 14px 0 var(--紙,#fffaf0)}
+.kj-しぼり .部-ボ[data-形="小"]{flex:none;min-height:44px}
 .kj-列 button[aria-pressed=true]{outline:2px solid var(--差し色);outline-offset:-2px;font-weight:700}
