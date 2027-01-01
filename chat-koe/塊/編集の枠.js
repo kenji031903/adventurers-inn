@@ -45,7 +45,7 @@ window.編集の枠 = function (道具, 品面, o) {
   [上段, 段々].forEach(function (e) { e.addEventListener('mousedown', function (v) { if (o.書いてる() && !/^(INPUT|TEXTAREA)$/.test(v.target.tagName)) v.preventDefault(); }); });
   流.addEventListener('scroll', function () { 位 = 流.scrollLeft; }, { passive: true }); [流, 案流].forEach(function (列) { 列.addEventListener('wheel', function (e) { if (!e.deltaX && e.deltaY && 列.scrollWidth > 列.clientWidth) { 列.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); });
   // 欄: チャットと同じ部品。📌 = ふせん（まとめて送るの所）、右はしの丸 = いまの送り先
-  var 入 = 道具.入力.欄を作る(下, { 名前: o.名前, 下書きしない: true, 写さない: true, 足す: o.足す, 足す題: o.足す題, 荷物: o.荷物, 送る: o.送る, 会話: o.会話, 絵の場所: o.名前 === '作業場' }), 欄 = 入.欄;
+  var 入 = 道具.入力.欄を作る(下, { 名前: o.名前, 下書きしない: true, 写さない: true, 足す: o.足す, 足す題: o.足す題, 荷物: o.荷物, 送る: o.送る, 会話: o.会話, 絵の場所: o.名前 === '作業場', 棚の絵: o.棚の絵 }), 欄 = 入.欄;
   var 足ボ = 入.枠.querySelector('.nyu-荷'), 覗ボ = 入.横に置く({ 左: true, 絵: '▶', 名: 'プレビュー（完成した形だけ見る）', 押す: function () { o.覗く(true); } }), 幅ボ = 入.横に置く({ 左: true, 絵: '↔', 名: 'ページの幅を替える', 押す: function () { o.幅を替える(); } }), 他ボ = 入.横に置く({ 左: true, 絵: '⋯', 名: 'ほかのこと', 押す: function () { o.ほか(); } });
   var ふボ = 入.横に置く({ 絵: '📌', 印: '0', 名: 'ふせん（何も書かずに押すと、ふせんと仕上がりの表）', 押す: function () { if (o.書いてる()) return; if (!欄.value.trim() && !入.忙しいか()) { o.ふせん(); return; } 入.送る('ふ'); } }), 送ボ = 入.送ボ;
   // 顔 = いまの送り先。書いている間は ✓

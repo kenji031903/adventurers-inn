@@ -98,7 +98,7 @@
         .then(null, function (e) { if (x.回 !== 回) return; x.状 = x.送 ? '不明' : 'だめ'; x.わけ = x.送 ? わけ字(e) : '絵として読めなかったよ'; }).then(function () { if (品々.indexOf(x) >= 0) 塗る(); });
       return x.約;
     }
-    function 入れる(b) { if (!入るか(1)) return false; var x = { 回: 次の番++, 元: b, 見せ: URL.createObjectURL(b), 状: '読み中' }; 品々.push(x); 用意(x); return true; }
+    function 入れる(b, 棚鍵) { if (!入るか(1)) return false; var x = { 棚: 棚鍵 || '', 回: 次の番++, 元: b, 見せ: URL.createObjectURL(b), 状: '読み中' }; 品々.push(x); 用意(x); return true; }
     function 足す(fs, 種) { [].slice.call(fs || []).forEach(function (f, i, 全) { if (使った() >= 上限) { if (i === 全.length - 1) 入るか(1); return; } 道具.荷物.受けとる([f])[0].then(function (b) { if (!道具.荷物.絵か(b)) throw new Error('絵ではないみたい'); 入れる(出を(b, { 種: 種 || '写真' })); }, null).then(null, function (e) { 道具.知らせ.出す('読めなかったよ（' + わけ字(e).slice(0, 50) + '）'); }); }); }
     function リンク(t) { if (!入るか(1)) return Promise.resolve(false); リボ.disabled = true; リボ.lastChild.textContent = '取りに行っているよ…'; return リンクから(道具, t).then(function (b) { return 入れる(b); }, function (e) { 道具.知らせ.出す('🔗 ' + わけ字(e)); return false; }).then(function (r) { リボ.disabled = false; リボ.lastChild.textContent = '入れる'; return r; }); }
     function 貼るボ() { コピーを読む(道具).then(function (x) { if (x.絵) 入れる(x.絵); else リンク(x.リンク); }, function (e) { 道具.知らせ.出す('📋 ' + わけ字(e)); }); }
@@ -106,9 +106,12 @@
       var fs = 貼り物(ev.clipboardData); if (fs.length) { ev.preventDefault(); 足す(fs, '貼りつけ'); return true; }
       var t = ev.clipboardData ? ev.clipboardData.getData('text') : ''; if (/^\s*https?:\/\/\S+\s*$/i.test(t)) { ev.preventDefault(); リンク(t); return true; } return false;
     }
+    // 棚の絵: 押すと入り、もう一度押すと外れる（塊/棚から足す.js）
+    var 棚板 = null;
+    function 棚を開く() { 棚板 = 棚板 || g.棚から足す(道具, 借.棚の所); 棚板.開く({ 鍵: '参考', 題: '参考の絵', 種: ['絵', '漫画', 'チラシ'], 付いた: function (x) { return 品々.some(function (y) { return y.棚 === x.鍵; }); }, する: function (x, 読む) { var 有 = 品々.filter(function (y) { return y.棚 === x.鍵; })[0]; if (有) { 外す(有); return; } if (!入るか(1)) return; return 読む().then(function (物) { var b = (物.絵 || [])[0]; if (!b) throw { わけ: 'この物には 絵が無いよ' }; 入れる(出を(b, { 種: '棚' }), x.鍵); }); } }); }
     function 子を選ぶ(元) { 部.選ぶ札(元 || 列箱, { 題: '宿の子を手本に（2枚分）', 候補: Object.keys(子たち).map(function (n) { return { 名: n, 絵: 子たち[n] }; }), 選んだ: function (n) { 品々 = 品々.filter(function (x) { return !x.子; }); if (!入るか(子の分)) return 塗る(); 品々.unshift({ 子: n, 見せ: 子たち[n], 状: 'よい' }); 塗る(); } }); }
     var 列 = [{ id: '写真', 絵: '📷', 字: '写真', 押す: function () { if (入るか(1)) 取り.開く({ 型: 'image/*', 複数: true, 最多: Math.max(1, 上限 - 使った()) }); } }, { 絵: '📋', 字: '貼る', 押す: 貼るボ }, { 絵: '🔗', 字: 'リンク', 押す: function () { 足.hidden = !足.hidden; if (!足.hidden) リ欄.focus(); } }];
-    if (借.棚から) 列.push({ 絵: '🖼', 字: '棚', 押す: function () { if (入るか(1)) 借.棚から(); } }); 列.push({ 絵: '📸', 字: 'いま撮る', 奥: true, 押す: function () { if (入るか(1)) 取り.開く({ 型: 'image/*', 撮る: 'environment' }); } });
+    if (借.棚の所) 列.push({ 絵: '🖼', 字: '棚', 題: '棚の絵から選ぶ（★・棚・アーカイブ）', 押す: 棚を開く }); else if (借.棚から) 列.push({ 絵: '🖼', 字: '棚', 押す: function () { if (入るか(1)) 借.棚から(); } }); 列.push({ 絵: '📸', 字: 'いま撮る', 奥: true, 押す: function () { if (入るか(1)) 取り.開く({ 型: 'image/*', 撮る: 'environment' }); } });
     if (借.書庫から) 列.push({ 絵: '📚', 字: '書庫の絵', 奥: true, 押す: function () { if (入るか(1)) 借.書庫から(); } }); 列.push({ 絵: '🧝', 字: '宿の子', 奥: true, 押す: function () { 子を選ぶ(); } });
     var ボ = g.ボタンの列.作る(列, { 名: '参考の絵を足す' }); 列箱.appendChild(ボ.箱); 塗る();
     // 並びを控える・戻す（1本の入力欄の「元に戻す」）。外した物の 見せ は消えているので 作り直す

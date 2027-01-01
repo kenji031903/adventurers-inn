@@ -28,7 +28,7 @@ window.お絵かきの中 = function (道具, 親) {
 
   // ---------- 描く
   部.見出し(描く面, '参考の絵（無くてもいいよ）');
-  var 欄箱 = 参.欄(描く面, 道具, { 棚から: function () { 札.選ぶ('棚'); 棚.選んで('参考に', 欄箱.空き(), function (絵々) { 札.選ぶ('描く'); 絵々.forEach(function (b) { 欄箱.入れる(b); }); }); }, 書庫から: function () { 道具.掲示板.出す(道具.合図.書庫の絵を選ぶ, { 宛: '絵' }); }, 変わった: function () { if (描くボ) 塗る(); } });
+  var 欄箱 = 参.欄(描く面, 道具, { 棚の所: 描く面, 変わった: function () { if (描くボ) 塗る(); } });
   var 欄 = 部.欄(描く面, { 字: '何を描く？（ふつうの言葉でいいよ）', 複数: true, 値: し.読む('下書き', ''), 印: '例: 夜の宿、窓に明かり' }); 欄.maxLength = 300;
   var 自欄 = 欄; while (自欄.parentNode !== 描く面) 自欄 = 自欄.parentNode; 自欄.classList.add('ek-自欄'); var 描く物 = 要('div', 'ek-描く物', 描く面); // 1本の入力欄が出ている間は、自分の欄の代わりに 描く物の字だけを見せる
   欄.addEventListener('input', function () { し.書く('下書き', 欄.value); 直す所 = false; 塗る(); }); 欄.addEventListener('paste', function (ev) { if (欄箱.貼る(ev)) ev.stopPropagation(); });

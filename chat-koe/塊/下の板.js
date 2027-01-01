@@ -5,7 +5,7 @@
 //      … 同じ 鍵 で もう一度 開く と、送った位置のまま描き直す。中 = 札のかわりに 自分で描く所（日にち など）
 //    板.閉じる() ／ 板.開か() → 開いている 鍵（無ければ ''）
 window.下の板 = function (道具, 所) {
-  var 要 = 道具.部品.要, 今 = null, 頁 = 所.closest('.土台-ページ') || 所;
+  var 要 = 道具.部品.要, 今 = null, 頁 = 所.closest('[data-板の台],.土台-ページ') || 所; // data-板の台 = 窓に重ねた面（縦に並ぶ箱）。その中の下に出す
   if (!document.getElementById('st-形')) {
     var st = 要('style', '', document.head); st.id = 'st-形';
     st.textContent = '.st-板{flex:none;order:0;display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-height:46%;min-height:0;background:var(--面);color:var(--文字);border-top:1px solid var(--枠);border-radius:16px 16px 0 0;box-shadow:0 -4px 14px #0003;position:relative;z-index:3}.st-板[hidden]{display:none}' +

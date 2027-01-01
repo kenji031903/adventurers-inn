@@ -542,7 +542,7 @@ window.いっしょに書くの中 = function (道具, 台, 設) {
   function 離れる() { 願を閉じる(); if (!紙) return; 面紙.離す(); 話を止める(false); 表を閉じる(); if (覗) 覗く(false); 比 = false; 枠.見札.hidden = true; 覚える(紙); }
   function 紙を出す(P) {
     離れる(); if (P.書いた && Date.now() - (P.しまった時 || 0) > 30 * 60e3) P.書いた = false; // 間があいたら、はじめの1回はまた 💾 を押した時
-    紙 = P; 選 = 結 = null; 面紙.所を置く(null); 道形 = ''; 結列 = []; 面替え = ''; 本.textContent = ''; 枠.項列.__形 = null; 紙面.hidden = false; 紙面.style.display = 'flex'; 枠.帯.hidden = 下.hidden = false; 蔵.書く('今の紙', P.id); 入.入れる(書きかけ[P.id] || ''); 枠.流の位(0);
+    紙 = P; 選 = 結 = null; 面紙.所を置く(null); 道形 = ''; 結列 = []; 面替え = ''; 本.textContent = ''; 枠.項列.__形 = null; 紙面.hidden = false; 紙面.style.display = 'flex'; 枠.帯.hidden = 下.hidden = false; 蔵.書く('今の紙', P.id); if (window.棚の跡) window.棚の跡('紙/' + P.id); 入.入れる(書きかけ[P.id] || ''); 枠.流の位(0);
     描く(); 巻.scrollTop = 0; var 末 = P.頼み.filter(function (r) { return r.状 === 'だめ' && !r.見た; }).slice(-1)[0]; if (末) { 末.見た = true; 札を出す({ r: 末, 困: true, 返: 末.返 || '届かなかったよ' }); 下を描く(); } 鎖を開く();
   }
   function 本を開く(d) { // 書庫から: 前に開いた同じ本があれば、続きから（書庫の方が新しければ当て直す）

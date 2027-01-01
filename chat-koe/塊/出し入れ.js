@@ -10,6 +10,7 @@ window.出し入れの中 = function (道具, 借) {
     var st = 要('style', '', document.head); st.id = 'di-形';
     st.textContent = '.di-幕{position:fixed;inset:0;z-index:2400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}.di-板{box-sizing:border-box;width:min(560px,100%);max-height:86%;display:flex;flex-direction:column;background:var(--面);color:var(--文字);border:1px solid var(--濃い枠,var(--枠));border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.4)}@media(min-width:700px){.di-幕{align-items:center}.di-板{border-bottom:1px solid var(--枠);border-radius:18px}}'
       + '.di-頭{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}.di-頭>div{display:flex;flex:1;min-width:0;border:1px solid var(--枠);border-radius:12px;overflow:hidden}.di-頭>div>button{flex:1;min-height:44px;border:0;background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer}.di-頭>div>button[aria-pressed=true]{background:#c2185b;color:#fff;font-weight:700}.di-頭>div>b{flex:1;line-height:44px;text-align:center;font-size:16px}.di-閉{width:44px;height:44px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}'
+      + '.di-所{display:flex;margin:0 0 8px;border:1px solid var(--枠);border-radius:12px;overflow:hidden}.di-所>button{flex:1 1 0;min-width:0;height:44px;border:0;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}.di-所>button[aria-pressed="true"]{background:var(--差し色);color:var(--差し色の上の字);font-weight:700}'
       + '.di-中{overflow-y:auto;overscroll-behavior:contain;padding:0 12px calc(14px + env(safe-area-inset-bottom))}.di-見出し{margin:10px 2px 6px;font-size:14px;color:var(--薄い文字)}.di-札々{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.di-札{box-sizing:border-box;min-height:76px;padding:8px 2px;border:1px solid var(--枠);border-radius:12px;background:none;color:inherit;font:inherit;font-size:13px;line-height:1.3;cursor:pointer;overflow:hidden}.di-札>i{display:block;font-style:normal;font-size:24px;line-height:32px}.di-札[data-印]{border-color:#e0457b}'
       + '.di-材々{display:flex;gap:8px;overflow-x:auto;padding:2px}.di-材{flex:0 0 76px}.di-材,.di-品{position:relative;box-sizing:border-box;padding:0;border:2px solid var(--枠);border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;overflow:hidden}.di-材[aria-pressed=true]{border-color:#e0457b}.di-材[aria-pressed=false]{opacity:.5}.di-窓{height:76px;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden}.di-窓 img{width:100%;height:100%;object-fit:cover}.di-名{display:block;padding:2px 4px 4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.di-様{min-height:22px;margin:8px 2px 0;font-size:14px}.di-下{position:sticky;bottom:0;margin-top:10px;padding:8px 0;background:var(--面);border-top:1px solid var(--枠)}.di-幕[data-帯の上]>.di-板{max-height:94%}.di-幕[data-帯の上] .di-中,.di-中:has(>.di-下){padding-bottom:0}';
   }
@@ -127,20 +128,21 @@ window.出し入れの中 = function (道具, 借) {
       取る().then(function (物) { 忙 = false; if (!生き()) return; 閉じる(); return 入.する(物); }).catch(function (e) { 忙 = false; var t = わけ字(e, '入れられなかったよ。もう一度押してね'); if (生き()) 言う(t); else 知(t); });
     }
     function 手元の(f) { var a = [].slice.call(f || []); if (a.length) 入れて(function () { return Promise.resolve({ 題: a[0].name.replace(/\.[^.]+$/, ''), 文: '', 絵: a.filter(function (x) { return /^image/.test(x.type); }), 品: a.filter(function (x) { return !/^image/.test(x.type); }), 鍵: '' }); }, a[0].name); }
+    var 入所 = '棚';
     function 入れる面() {
-      var 絵か = 入.種.indexOf('絵') >= 0; 要('div', 'di-見出し', 中, '押すと、この作品に入るよ'); 様 = 要('div', 'di-様', 中); 様.setAttribute('role', 'status'); var g = 要('div', 'di-札々', 中), 下 = 要('div', 'di-札々 di-下', 中);
+      var 絵か = 入.種.indexOf('絵') >= 0; 要('div', 'di-見出し', 中, '押すと、この作品に入るよ'); var 切 = 要('div', 'di-所', 中); ['★', '棚', 'アーカイブ'].forEach(function (k) { var b = 要('button', '', 切, k); b.type = 'button'; b.setAttribute('aria-pressed', 入所 === k ? 'true' : 'false'); b.onclick = function () { if (入所 === k) return; 入所 = k; 出した = 一度に; [].forEach.call(切.children, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); }); if (棚) 並べる(99); }; }); 様 = 要('div', 'di-様', 中); 様.setAttribute('role', 'status'); var g = 要('div', 'di-札々', 中), 下 = 要('div', 'di-札々 di-下', 中);
       札(下, '📱', 'スマホの' + (絵か ? '写真' : 'ファイル'), function () { var f = 要('input', '', 幕); f.type = 'file'; f.multiple = true; f.hidden = true; f.accept = 絵か ? 'image/*' : 'video/*,audio/*'; f.onchange = function () { 手元の(f.files); f.remove(); }; f.click(); });
       if (絵か) 札(下, '🎨', '新しく描く', function () { 閉じる(); 道具.掲示板.出す(道具.合図.絵を開く, { 所: '描く' }); });
       言う('棚を出しているよ…'); 棚を().then(function (m) { 棚 = m; 並べる(0); }, function (e) { 言う(わけ字(e, '棚が読めなかったよ')); });
       function 並べる(回) {
-        if (!g.isConnected) return; var 印 = 棚.印(), a = 棚.みな().filter(function (x) { return 入.種.indexOf(x.種) >= 0 && 棚.出せる(x) && (x.元 !== '紙' || x.種 === '紙') && !棚.捨てた(x) && !棚.蔵か(x); });
+        if (!g.isConnected) return; var 印 = 棚.印(), a = 棚.選べる(入所, 入.種);
         a = a.filter(function (x) { return 印.星[x.鍵]; }).concat(a.filter(function (x) { return !印.星[x.鍵]; }));
-        var 見 = a.slice(0, 出した), 形 = 見.map(function (x) { return x.鍵; }).join('\n') + a.length;
+        var 見 = a.slice(0, 出した), 形 = 見.map(function (x) { return x.鍵; }).join('\n') + a.length + 入所;
         if (g.__形 !== 形) {
           g.__形 = 形; g.textContent = ''; 見.forEach(function (x) { var b = 要('button', 'di-品', g), w = 要('div', 'di-窓', b, x.絵 || '🖼'); b.type = 'button'; b.setAttribute('data-品', x.鍵); 要('span', 'di-名', b, (印.星[x.鍵] ? '★ ' : '') + x.名); 棚.小さく(w, x); b.onclick = function () { 入れて(function () { return 棚.物に(x); }, x.名); }; });
           if (a.length > 出した) 札(g, '⋯', 'もっと見る', function () { 出した += 一度に; 並べる(99); });
         }
-        var 済 = 棚.数え().読んだ; if (!忙) 言う(a.length ? '' : 済 ? '入れられる物が まだ無いよ' : '棚を集めているよ…');
+        var 済 = 棚.数え().読んだ; if (!忙) 言う(a.length ? '' : 済 ? ({ '★': '★ の物は まだ無いよ', アーカイブ: 'アーカイブに 入れられる物は無いよ' }[入所] || '入れられる物が まだ無いよ') : '棚を集めているよ…');
         if (!済 && 回 < 40) { if (!回) 棚.集める('静か'); setTimeout(function () { 並べる(回 + 1); }, 700); }
       }
     }

@@ -15,11 +15,12 @@ window.作業場の棚 = function (道具, 借) {
       '.tn-字{position:absolute;inset:0;padding:12px 12px 0;background:#fffdf8;font-size:11px;line-height:1.55;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;text-align:left}.tn-字>b{display:block;font-size:13px;margin-bottom:4px}.tn-題{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;font-size:14px;font-weight:700;line-height:1.4;text-align:center;overflow-wrap:anywhere}.tn-題>i{font-style:normal;font-size:38px;line-height:1}' +
       '.tn-名{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:20px;padding:8px 10px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.tn-付箋{position:absolute;z-index:2;left:-4px;top:-5px;padding:3px 10px;font-size:12px;font-weight:700;line-height:1.4;color:#3a2230;transform:rotate(-6deg);box-shadow:0 2px 4px rgba(0,0,0,.28)}' +
       '.tn-札[aria-pressed="true"]{border-color:#e0457b;box-shadow:0 0 0 2px #e0457b}.tn-札[aria-pressed="true"]::after{content:"✓";position:absolute;z-index:3;right:6px;top:6px;width:28px;height:28px;border-radius:14px;background:#e0457b;color:#fff;font-weight:700;display:grid;place-items:center}.tn-注{font-size:13px;color:var(--薄い文字);line-height:1.6;margin:2px 0 10px}' +
+      '.tn-束{align-items:center;justify-content:center;min-height:116px;padding-top:12px}.tn-束>i{font-style:normal;font-size:40px;line-height:1}.tn-戻{display:block;min-height:44px;margin:0 0 10px;padding:0 14px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);font:inherit;font-size:15px;cursor:pointer}' +
       '@media(min-width:700px){.tn-札々{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}';
   }
 
   // ---------- 印（★・アーカイブ・ゴミ箱）と、作った子の付箋
-  var しぼ = 蔵.読む('棚のしぼり', 'ぜんぶ'), 選 = {}, 印 = 印を読む(), 歩み = [印], 歩 = 0, 作った子 = 蔵.読む('棚の付箋', {}) || {};
+  var しぼ = 蔵.読む('棚のしぼり', 'ぜんぶ'), 種中 = '', 仕分 = null, 選 = {}, 印 = 印を読む(), 歩み = [印], 歩 = 0, 作った子 = 蔵.読む('棚の付箋', {}) || {};
   if (!しぼり々.some(function (x) { return x[0] === しぼ; }) || しぼ === 'ゴミ箱') しぼ = 'ぜんぶ';
   function 印を読む() { var x = 蔵.そろえて読む('棚の印', null) || {}; return { 星: x.星 || {}, 蔵: x.蔵 || {}, 捨: x.捨 || {} }; }
   function 印を書く(新, 歩みに) { 印 = 新; if (歩みに !== false) { 歩み = 歩み.slice(0, 歩 + 1).concat([新]).slice(-30); 歩 = 歩み.length - 1; } 蔵.そろえて書く('棚の印', 新); 出し直す(); }
@@ -68,8 +69,8 @@ window.作業場の棚 = function (道具, 借) {
     if (借.紙) 借.紙.一覧().forEach(function (x) { 出.push({ 元: '紙', 鍵: '紙/' + x.id, id: x.id, 種: x.形 === 'slide' || x.形 === 'スライド' ? 'チラシ' : '紙', 絵: x.絵, 名: x.名, 時: +x.時 || 0, 字: function () { return 借.紙.頭 ? 借.紙.頭(x.id) : ''; }, 開く: function () { 借.紙.開く({ id: x.id, 内: true }); } }); });
     (b ? b.チラたち(true) : []).forEach(function (y) { チラ見[y.x.図] = 1; 出.push({ 元: 'チラシ', 鍵: 'チラシ/' + y.x.図, 種: 'チラシ', 名: y.x.名, チラ: y, しまう: !!y.x.片, 時: 時へ(y.x.更新), 見: function (箱) { b.チラの絵を(箱, y); }, 開く: function () { b.開く(y); } }); });
     借.チラ々().forEach(function (x) { var k = String(x.id).slice(-4); if (チラ見[k]) return; チラ見[k] = 1; 出.push({ 元: 'チラシ', 鍵: 'チラシ/' + k, 種: 'チラシ', 絵: x.絵, 名: x.名, しまう: !!x.しまう, 時: 借.開いた('チラシ/品/' + x.id), 開く: function () { 借.行く('チラシ/品/' + x.id); } }); });
-    var 載 = {}; 借.サイト々().forEach(function (s) { s.頁々.forEach(function (x) { 載[x.id] = 1; }); 出.push({ 元: 'サイト', 数: s.頁々.length, 鍵: 'サイト/' + s.鍵, 種: 'サイト', 名: s.表.名 + (s.頁々.length > 1 ? '（' + s.頁々.length + 'ページ）' : ''), 時: Math.max.apply(null, [1].concat(s.頁々.map(function (x) { return 借.開いた('品/' + x.id); }))), 見: function (箱) { 借.見た目(s.表, 箱); }, 印: ['data-品', s.続.id], 開く: function () { 借.開く(s.続); } }); });
-    借.品々().forEach(function (x) { if (載[x.id]) return; 出.push({ 元: 'サイト', 数: 1, 鍵: 'サイト/品/' + x.id, 種: 'サイト', 絵: x.絵 || '🗂', 名: x.名, 時: 借.開いた('品/' + x.id), しまう: !!x.しまう, 見: x.本 ? function (箱) { 借.見た目(x, 箱); } : null, 印: ['data-品', x.id], 開く: function () { 借.開く(x); } }); });
+    var 載 = {}; 借.サイト々().forEach(function (s) { s.頁々.forEach(function (x) { 載[x.id] = 1; }); 出.push({ 元: 'サイト', 数: s.頁々.length, 頁: s.頁々.map(function (x) { return x.id; }), 鍵: 'サイト/' + s.鍵, 種: 'サイト', 名: s.表.名 + (s.頁々.length > 1 ? '（' + s.頁々.length + 'ページ）' : ''), 時: Math.max.apply(null, [1].concat(s.頁々.map(function (x) { return 借.開いた('品/' + x.id); }))), 見: function (箱) { 借.見た目(s.表, 箱); }, 印: ['data-品', s.続.id], 開く: function () { 借.開く(s.続); } }); });
+    借.品々().forEach(function (x) { if (載[x.id]) return; 出.push({ 元: 'サイト', 数: 1, 頁: [x.id], 鍵: 'サイト/品/' + x.id, 種: 'サイト', 絵: x.絵 || '🗂', 名: x.名, 時: 借.開いた('品/' + x.id), しまう: !!x.しまう, 見: x.本 ? function (箱) { 借.見た目(x, 箱); } : null, 印: ['data-品', x.id], 開く: function () { 借.開く(x); } }); });
     (元々.漫画 || []).forEach(function (x) { 出.push({ 元: '漫画', 鍵: '漫画/' + x.id, id: x.id, 種: '漫画', 名: x.名, 時: +x.id > 1e12 ? +x.id : 0, 絵道: function () { return 漫の絵(x); }, 開く: function () { 借.漫画を開く(x.id); } }); });
     if (b) {
       var 箱々 = (元々.箱 || []).map(function (y) { var 形 = 拡(y.名), 段字 = y.段.slice(1).join('/'); return { 元: '箱', 鍵: '箱/' + 段字 + '/' + y.名, 種: 形 === '音' ? 音の種(段字 + '/' + y.名) : 形 || (y.段[1] === '動画' ? '動画' : y.段[1] === '音' ? 音の種(段字 + y.名) : '絵'), 形: 形, 名: 裸(y.名), 段: y.段, 本名: y.名, 時: 時へ(y.更), 絵道: 形 === '絵' ? function () { return b.小絵(y.段, y.名, y.更); } : 形 === '動画' ? function () { return 動画の絵(y); } : null, 開く: function () { 箱を開く(this, y); } }; });
@@ -98,9 +99,32 @@ window.作業場の棚 = function (道具, 借) {
   function 蔵か(x) { return !!印.蔵[x.鍵] || !!x.しまう; }
   function しぼる(a) {
     if (しぼ === 'ゴミ箱') return a.filter(function (x) { return 捨てた(x) && Date.now() - 印.捨[x.鍵] < 捨日 * 日; }).sort(function (p, q) { return 印.捨[q.鍵] - 印.捨[p.鍵]; }); a = a.filter(function (x) { return !捨てた(x); });
-    if (しぼ === 'アーカイブ') return a.filter(蔵か); a = a.filter(function (x) { return !蔵か(x); });
+    if (しぼ === 'アーカイブ') return a.filter(function (x) { return 蔵か(x) && (!種中 || x.種 === 種中); }); a = a.filter(function (x) { return !蔵か(x); });
     if (しぼ === 'ぜんぶ') return a; if (しぼ === '★') return a.filter(function (x) { return 印.星[x.鍵]; }); if (しぼ === 'おまかせ') return a.filter(子の名); return a.filter(function (x) { return x.種 === しぼ; });
   }
+  // 足す板が使う: 所 = ★｜棚｜アーカイブ、種々 = 入れられる種。使っても印は変えない
+  function 選べる(所, 種々) { return みな().filter(function (x) { return 種々.indexOf(x.種) >= 0 && 出せる(x) && (x.元 !== '紙' || x.種 === '紙') && !捨てた(x) && (所 === 'アーカイブ' ? 蔵か(x) : 所 === '★' ? !!印.星[x.鍵] : !蔵か(x)); }); }
+
+  // ---------- 🧹 まとめて片づけ: ★ の無い物を アーカイブへ。いま開いている物と、最後に開いた3つは残す
+  function 片づく() {
+    var a = みな().filter(function (x) { return !捨てた(x) && !蔵か(x); }), 跡 = window.棚の跡 ? window.棚の跡() : {}, いま = 借.いま ? 借.いま() : [], 残 = [];
+    function 開 (x) { return Math.max(+跡[x.鍵] || 0, x.頁 && x.時 > 1 ? x.時 : 0); }
+    a.forEach(function (x) { if (いま.indexOf(x.鍵) >= 0 || (x.頁 || []).some(function (id) { return いま.indexOf('頁/' + id) >= 0; })) 残.push(x); });
+    残 = 残.concat(a.filter(function (x) { return 残.indexOf(x) < 0 && 開(x); }).sort(function (p, q) { return 開(q) - 開(p); }).slice(0, 3));
+    return { 動く: a.filter(function (x) { return !印.星[x.鍵] && 残.indexOf(x) < 0; }), 残: 残, 星: a.filter(function (x) { return 印.星[x.鍵] && 残.indexOf(x) < 0; }).length };
+  }
+  var 片板 = null;
+  function 片づけを開く() {
+    if (!台) return; 片板 = 片板 || window.下の板(道具, 台); var 鍵 = '片づけ';
+    (function 描(回) {
+      if (回 && 片板.開か() !== 鍵) return; var 済み = 数え().読んだ, r = 片づく(), 種々 = Object.keys(種の絵);
+      function する(a) { return function () { var 今 = {}; 片づく().動く.forEach(function (x) { 今[x.鍵] = 1; }); var k = a.map(function (x) { return x.鍵; }).filter(function (k) { return 今[k]; }); 片板.閉じる(); 印を付ける('蔵', k, true); 済(k.length + 'つを アーカイブへ入れたよ。↩ 1回で ぜんぶ戻せるよ'); }; }
+      片板.開く({ 鍵: 鍵, 題: '🧹 まとめて片づけ', 列: 1, 空: 済み ? '片づける物は無いよ' : '棚を集めているよ…', 品: !済み || !r.動く.length ? [] : [{ 絵: '🗃', 字: 'ぜんぶ', 小: r.動く.length + 'つを アーカイブへ', 押す: する(r.動く) }].concat(種々.map(function (s) { var a = r.動く.filter(function (x) { return x.種 === s; }); return a.length && { 絵: 種の絵[s], 字: s + 'だけ', 小: a.length + 'つ', 押す: する(a) }; })) });
+      if (済み) { var 注 = 要('div', 'tn-注'); 注.style.cssText = 'margin:0;padding:0 14px 8px'; 注.textContent = '残る物: ' + ['★ ' + r.星 + 'つ'].concat(r.残.length ? ['開いている物と 最後に開いた物（' + r.残.map(function (x) { return x.名; }).join('・') + '）'] : []).join('、') + '。消えないよ'; var 古 = 片板.箱.querySelector('.tn-注'); if (古) 古.remove(); 片板.箱.insertBefore(注, 片板.箱.lastChild); 片板.箱.querySelector('.st-中').scrollTop = 0; }
+      if (!済み) { if (!回) 集める('静か'); if (回 < 60) setTimeout(function () { 描(回 + 1); }, 500); }
+    })(0);
+  }
+
   // 前と後の数を 機械で比べる口: 元ごとの数と、棚に並ぶ数（しまった・捨てた も合わせると 必ず同じになる）
   function 数え() { var a = みな(), 元 = {}, 見える = 0, 捨 = 0, しまい = 0, 鍵々 = {}, 重 = []; a.forEach(function (x) { 元[x.元] = (元[x.元] || 0) + (x.数 || 1); if (鍵々[x.鍵]) 重.push(x.鍵); 鍵々[x.鍵] = 1; if (捨てた(x)) 捨++; else if (蔵か(x)) しまい++; else 見える++; }); return { 元: 元, 札: a.length, 見える: 見える, 蔵: しまい, 捨: 捨, 重なり: 重, 読めない: 写(読めない), 読んだ: !集め中 && !!集めた }; }
 
@@ -108,15 +132,19 @@ window.作業場の棚 = function (道具, 借) {
   var 台 = null, 盤 = null, 今の列 = [], 出した数 = 0, 覗き = null, 底 = null, 前の形 = '';
   function 描く(親) { 台 = 要('div', 'tn', 親); 台.setAttribute('data-棚', ''); 前の形 = ''; 出し直す(true); if (Date.now() - 集めた > 3e4) 集める(); }
   function 空の字() { if (集め中) return '棚を集めているよ…'; return { '★': 'まだ ★ の物は無いよ。長押しで選んで、⭐ を押すと入るよ', おまかせ: 'AI が自分で作った物は、まだ無いよ。できると、作った子の名の付箋が付いて ここに並ぶよ', アーカイブ: 'しまった物は無いよ。長押しで選んで、🗃 を押すと入るよ', ゴミ箱: 'ゴミ箱は空っぽだよ' }[しぼ] || 'まだ何も無いよ。下の ＋ 新しく から作ってね'; }
-  function 形() { return JSON.stringify(今の列.map(function (x) { return [x.鍵, x.名, 子の名(x), !!印.星[x.鍵], x.時]; })) + しぼ + 集め中 + Object.keys(読めない); }
+  function フォルダか() { return しぼ === 'アーカイブ' && !種中; }
+  function 種を開く(s) { 種中 = s; 選 = {}; 出した数 = 0; 前の形 = ''; 出し直す(true); var 家 = 台 && 台.closest('.sg-家'); if (家) 家.scrollTop = 0; }
+  function フォルダを描く() { Object.keys(種の絵).forEach(function (s) { var n = 仕分[s]; if (!n) return; var b = 要('button', 'tn-札 tn-束', 盤); b.type = 'button'; b.__品 = { 鍵: '束/' + s }; b.setAttribute('data-束', s); b.setAttribute('aria-label', 'アーカイブの ' + s + '（' + n + 'つ）'); 要('i', '', b, 種の絵[s]); 要('span', 'tn-名', b, '📁 ' + s + '　' + n); b.onclick = function () { 種を開く(s); }; }); }
+  function 形() { return JSON.stringify(今の列.map(function (x) { return [x.鍵, x.名, 子の名(x), !!印.星[x.鍵], x.時]; })) + しぼ + 種中 + JSON.stringify(仕分) + 集め中 + Object.keys(読めない); }
   function 出し直す(必ず) {
-    塗り直す(); if (!台 || !台.isConnected) return; 今の列 = しぼる(みな()); var 有 = {}; 今の列.forEach(function (x) { 有[x.鍵] = 1; }); Object.keys(選).forEach(function (k) { if (!有[k]) delete 選[k]; });
+    塗り直す(); if (!台 || !台.isConnected) return; 今の列 = しぼる(みな()); 仕分 = null; if (フォルダか()) { 仕分 = {}; 今の列.forEach(function (x) { 仕分[x.種] = (仕分[x.種] || 0) + 1; }); 今の列 = []; } var 有 = {}; 今の列.forEach(function (x) { 有[x.鍵] = 1; }); Object.keys(選).forEach(function (k) { if (!有[k]) delete 選[k]; });
     var f = 形(); if (f === 前の形 && 必ず !== true) { 選びを塗る(); return; } if (f === 前の形 && 盤) { 選びを塗る(); return; }
     前の形 = f; var 家 = 台.closest('.sg-家'), 巻 = 家 ? 家.scrollTop : 0, 前数 = Math.max(一度に, 出した数); if (覗き) 覗き.disconnect(); 台.textContent = ''; 出した数 = 0;
     var だめ = Object.keys(読めない); if (しぼ === 'ゴミ箱') 要('div', 'tn-注', 台, 'ゴミ箱の物は ' + 捨日 + '日で ここから消えるよ。それまでは、選んで「戻す」で戻せるよ'); if (だめ.length) 要('div', 'tn-注', 台, 'いま読めなかった所があるよ（' + だめ.map(function (k) { return { 漫画: '漫画', 箱: '作品箱', 図: 'めくる図', 帳: 'デザイン帳', 門: '描いた絵', 渡: '受け渡し箱' }[k]; }).join('・') + '）。前に見た物を出しているよ').setAttribute('data-読めない', '');
-    盤 = 要('div', 'tn-札々', 台); 盤.setAttribute('data-眺める', '');
+    if (種中) { var 戻 = 要('button', 'tn-戻', 台, '‹ アーカイブ / ' + 種中 + '（' + 今の列.length + '）'); 戻.type = 'button'; 戻.onclick = function () { 種を開く(''); }; }
+    盤 = 要('div', 'tn-札々', 台); 盤.setAttribute('data-眺める', ''); if (仕分) フォルダを描く();
     覗き = window.IntersectionObserver ? new IntersectionObserver(function (a) { a.forEach(function (e) { if (!e.isIntersecting) return; if (e.target === 底) { 足す(一度に); return; } 覗き.unobserve(e.target); 中身(e.target); }); }, { root: 家 || null, rootMargin: '300px 0px' }) : null;
-    if (!今の列.length) 部.空(盤, 空の字()).style.gridColumn = '1/-1'; 底 = 要('div', '', 台); 底.style.height = '1px'; 足す(前数); if (覗き) 覗き.observe(底);
+    if (!今の列.length && !盤.children.length) 部.空(盤, 空の字()).style.gridColumn = '1/-1'; 底 = 要('div', '', 台); 底.style.height = '1px'; 足す(前数); if (覗き) 覗き.observe(底);
     if (家) 家.scrollTop = 巻;
   }
   function 足す(n) { var 端 = Math.min(今の列.length, 出した数 + n); for (; 出した数 < 端; 出した数++) 札(今の列[出した数]); }
@@ -125,9 +153,10 @@ window.作業場の棚 = function (道具, 借) {
     var 窓 = 要('div', 'tn-窓', b); 題の絵(窓, x); if (子) { var s = 要('span', 'tn-付箋', b, 子); s.style.background = 付箋の色[子] || ほかの色[子.charCodeAt(0) % ほかの色.length]; }
     要('span', 'tn-名', b, (印.星[x.鍵] ? '★ ' : '') + (種の絵[x.種] || '') + ' ' + x.名); if (選[x.鍵]) b.setAttribute('aria-pressed', 'true');
     部.長押し(b, function () { 選[x.鍵] = x; 選びを塗る(); 塗り直す(); if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) { } });
-    b.onclick = function () { if (選んだ().length) { if (選[x.鍵]) delete 選[x.鍵]; else 選[x.鍵] = x; 選びを塗る(); 塗り直す(); return; } if (捨てた(x)) { 選[x.鍵] = x; 選びを塗る(); 塗り直す(); return; } x.開く(); };
+    b.onclick = function () { if (選んだ().length) { if (選[x.鍵]) delete 選[x.鍵]; else 選[x.鍵] = x; 選びを塗る(); 塗り直す(); return; } if (捨てた(x)) { 選[x.鍵] = x; 選びを塗る(); 塗り直す(); return; } 開ける(x); };
     if (覗き) 覗き.observe(b); else 中身(b);
   }
+  function 開ける(x) { if (window.棚の跡) window.棚の跡(x.鍵); x.開く(); }
   function 題の絵(窓, x) { var d = 要('div', 'tn-題', 窓); 要('i', '', d, x.絵 || 種の絵[x.種] || '📄'); if (!x.絵道 && !x.見) 要('span', '', d, x.名); }
   function 中身(b) {
     var x = b.__品, 窓 = b.querySelector('.tn-窓'); if (x.字) { var t = String(x.字() || '').replace(/^[#>*\-\s]+/gm, '').replace(/\*\*|`|\[\[|\]\]/g, '').trim(); if (t) { 窓.textContent = ''; var 行 = t.split('\n'), d = 要('div', 'tn-字', 窓); 要('b', '', d, 行[0].slice(0, 40)); d.appendChild(document.createTextNode(行.slice(1).join('\n').trim())); } return; }
@@ -147,15 +176,15 @@ window.作業場の棚 = function (道具, 借) {
     var a = 選んだ(), 鍵々 = a.map(function (x) { return x.鍵; });
     if (a.length) {
       var 星 = a.every(function (x) { return 印.星[x.鍵]; }), 蔵中 = a.every(function (x) { return 印.蔵[x.鍵]; }), 捨中 = しぼ === 'ゴミ箱';
-      var 並 = 捨中 ? [{ 絵: '↩', 字: '戻す', 主: true, 押す: function () { 選 = {}; 印を付ける('捨', 鍵々, false); 済(鍵々.length + 'つを 棚に戻したよ'); } }] : [借.出す && { 絵: '📤', 字: '出す', 主: true, 押す: function () { 借.出す(a); } }, a.length === 1 && { 絵: '📂', 字: '開く', 押す: function () { var x = a[0]; 外す(); x.開く(); } }, { 絵: '⭐', 字: 'いつも使う', 印: 星, 押す: function () { 選 = {}; 印を付ける('星', 鍵々, !星); 済(星 ? '★ を外したよ' : '★ を付けたよ。「★」の札で これだけ見られるよ'); } }, { 絵: '🗃', 字: 蔵中 ? '棚へ戻す' : 'アーカイブへ', 押す: function () { 選 = {}; 印を付ける('蔵', 鍵々, !蔵中); 済(蔵中 ? '棚へ戻したよ' : 'アーカイブにしまったよ。ここの物は消えないよ'); } }];
+      var 並 = 捨中 ? [{ 絵: '↩', 字: '戻す', 主: true, 押す: function () { 選 = {}; 印を付ける('捨', 鍵々, false); 済(鍵々.length + 'つを 棚に戻したよ'); } }] : [借.出す && { 絵: '📤', 字: '出す', 主: true, 押す: function () { 借.出す(a); } }, a.length === 1 && { 絵: '📂', 字: '開く', 押す: function () { var x = a[0]; 外す(); 開ける(x); } }, { 絵: '⭐', 字: 'いつも使う', 印: 星, 押す: function () { 選 = {}; 印を付ける('星', 鍵々, !星); 済(星 ? '★ を外したよ' : '★ を付けたよ。「★」の札で これだけ見られるよ'); } }, { 絵: '🗃', 字: 蔵中 ? '棚へ戻す' : 'アーカイブへ', 押す: function () { 選 = {}; 印を付ける('蔵', 鍵々, !蔵中); 済(蔵中 ? '棚へ戻したよ' : 'アーカイブにしまったよ。ここの物は消えないよ'); } }];
       並.push({ 絵: '☑', 字: 'ぜんぶ選ぶ', 押す: function () { 今の列.forEach(function (x) { 選[x.鍵] = x; }); 足す(今の列.length); 選びを塗る(); 塗り直す(); } });
       return { 鍵: '選/' + しぼ, 名: a.length === 1 ? a[0].名 : a.length + 'つ', 並び: 並, 消す: 捨中 ? null : { 題: 'ゴミ箱へ（' + 捨日 + '日は戻せる）', 押す: 捨てる } };
     }
-    return { 鍵: '棚', 印を見せる: true, 並び: [{ 絵: '＋', 字: '新しく', 押す: function () { 借.行く('組/新しく'); } }].concat(しぼり々.map(function (y) { return { 絵: y[0] === '★' ? '' : y[1], 字: y[0], 題: y[0] === '★' ? '★ いつも使う' : y[0], 印: しぼ === y[0], 押す: function () { しぼへ(y[0]); } }; })).concat(奥.map(function (y) { return { 絵: y[0], 字: y[1], 題: y[2], 押す: y[3] }; })) };
+    return { 鍵: '棚', 印を見せる: true, 並び: [{ 絵: '＋', 字: '新しく', 押す: function () { 借.行く('組/新しく'); } }, { 絵: '🧹', 字: '片づけ', 題: 'まとめて片づけ（★ の無い物を アーカイブへ）', 押す: 片づけを開く }].concat(種中 ? [{ 絵: '‹', 字: 'フォルダへ', 題: 'アーカイブのフォルダへ戻る', 押す: function () { 種を開く(''); } }] : []).concat(しぼり々.map(function (y) { return { 絵: y[0] === '★' ? '' : y[1], 字: y[0], 題: y[0] === '★' ? '★ いつも使う' : y[0], 印: しぼ === y[0], 押す: function () { しぼへ(y[0]); } }; })).concat(奥.map(function (y) { return { 絵: y[0], 字: y[1], 題: y[2], 押す: y[3] }; })) };
   }
   // 奥 = 棚に並べない物への入口。巻かなくても届くよう、しぼる札の うしろに置く
   var 奥 = [['📚', '深い棚', '書庫の深い棚（資料と、ほかの物も）', function () { if (書()) 書().棚を開く(null); else 借.窓('知識の書庫'); }], ['🔎', 'さがす', '書庫をさがす', function () { if (書() && 書().さがす) 書().さがす(); else 借.窓('知識の書庫'); }], ['📦', '届いた物', '届いた物（できたもの）', function () { 借.窓('できたもの'); }], ['🔄', '新しくする', '棚を新しくする', function () { 集める(true); 借.読み直す(); }]];
-  function しぼへ(k) { if (!しぼり々.some(function (y) { return y[0] === k; })) return; しぼ = k; 選 = {}; 蔵.書く('棚のしぼり', k); 出した数 = 0; 前の形 = ''; 出し直す(true); var 家 = 台 && 台.closest('.sg-家'); if (家) 家.scrollTop = 0; }
+  function しぼへ(k) { if (!しぼり々.some(function (y) { return y[0] === k; })) return; しぼ = k; 種中 = ''; 選 = {}; 蔵.書く('棚のしぼり', k); 出した数 = 0; 前の形 = ''; 出し直す(true); var 家 = 台 && 台.closest('.sg-家'); if (家) 家.scrollTop = 0; }
 
   // ---------- 📤 出し入れの板（塊/出し入れ.js）へ渡す中身。元の置き場は読むだけ
   function 塊へ(u) { if (!u) throw { わけ: '中身が読めなかったよ' }; if (typeof u !== 'string') return Promise.resolve(u); var b = window.字の絵を物に(u); return b ? Promise.resolve(b) : fetch(u).then(function (r) { if (!r.ok) throw { わけ: '中身が読めなかったよ' }; return r.blob(); }); }
@@ -175,7 +204,7 @@ window.作業場の棚 = function (道具, 借) {
   function 小さく(箱, x) { if (x.見) { x.見(箱); 縮める(箱); return; } if (!x.絵道) return; Promise.resolve().then(x.絵道).then(function (u) { if (!u) return; var im = new Image(); im.alt = ''; im.onload = function () { 箱.textContent = ''; 箱.appendChild(im); }; im.src = u; }, function () { }); }
 
   return window.__棚 = { // __棚 = 試しと、前と後の数を数える時の口（画面からは使わない）
-    捨てた: 捨てた, 蔵か: 蔵か, 出せる: 出せる, 物に: 物に, 小さく: 小さく,
+    選べる: 選べる, 片づく: 片づく, 捨てた: 捨てた, 蔵か: 蔵か, 出せる: 出せる, 物に: 物に, 小さく: 小さく,
     描く: 描く, 塗り: 塗り, 外す: 外す, 選んだ: 選んだ, 数え: 数え, みな: みな, しぼへ: しぼへ, 集める: 集める, 今のしぼり: function () { return しぼ; }, 印を付ける: function (種, 鍵々, 付) { 印を付ける(種, 鍵々, 付); }, 印: function () { return 印; },
     見えた: function () { if (Date.now() - 集めた > 6e4) 集める('静か'); else 出し直す(); }, 戻せる: function () { return [歩 > 0, 歩 < 歩み.length - 1]; }, 歩く: function (向) { var n = 歩 + 向; if (n < 0 || n >= 歩み.length) return; 歩 = n; 印を書く(歩み[n], false); 道具.知らせ.出す(向 < 0 ? '1つ戻したよ' : 'やり直したよ'); }
   };

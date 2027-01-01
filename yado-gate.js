@@ -1103,8 +1103,8 @@ async function 帳の答え(d, env, 主) {
   // 入口をまたぐ値: { 共: { 書く: { 鍵: {値, 時} }, 読む: [鍵] } } → { 値: { 鍵: {値, 時} } }
   if (d && d.共 && typeof d.共 === 'object') {
     const 書く = d.共.書く && typeof d.共.書く === 'object' ? d.共.書く : {};
-    for (const k of Object.keys(書く).slice(0, 20)) { const x = 書く[k]; if (k.length > 80 || !x) continue; const v = JSON.stringify(x.値 === undefined ? null : x.値); if (v.length <= 50000) await 主.tomo_oku(k, v, +x.時 || Date.now()); }
-    const 読む = (Array.isArray(d.共.読む) ? d.共.読む : []).slice(0, 20).map(String).filter(k => k.length <= 80);
+    for (const k of Object.keys(書く).slice(0, 30)) { const x = 書く[k]; if (k.length > 80 || !x) continue; const v = JSON.stringify(x.値 === undefined ? null : x.値); if (v.length <= (k.startsWith('揃え:') ? 200000 : 50000)) await 主.tomo_oku(k, v, +x.時 || Date.now()); } // 揃え: の1枚は 棚の印（何百個も）が入る
+    const 読む = (Array.isArray(d.共.読む) ? d.共.読む : []).slice(0, 30).map(String).filter(k => k.length <= 80);
     const 生 = await 主.tomo_yomu(読む), 値 = {};
     for (const k of Object.keys(生)) { try { 値[k] = { 値: JSON.parse(生[k].値), 時: 生[k].時 }; } catch (e) { } }
     return { 本体: { 値 }, 番号: 200 };
