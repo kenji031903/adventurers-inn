@@ -1009,7 +1009,7 @@ public final class FloatService extends Service {
         lantern.post(this::logPositions);
     }
     private void placeWood(WoodTab v, java.util.List<WoodTab> done) {
-        if (!v.held) { seat(v, woodLeft(v)); v.lp.y = freeTop(v, woodTop(v), done); if (v.isAttachedToWindow()) wm.updateViewLayout(v, v.lp); }
+        if (!v.held) { seat(v, woodLeft(v)); v.lp.y = freeTop(v, woodTop(v), done); if (v.getParent() != null) wm.updateViewLayout(v, v.lp); } // 出したばかりの札は まだ isAttachedToWindow でない
         done.add(v);
     }
     /** v3.8 同じ側で先の札と重なる時だけ、いちばん近い空きへ（見える所だけ。覚えた高さは変えない）。空きが無ければ そのまま */
