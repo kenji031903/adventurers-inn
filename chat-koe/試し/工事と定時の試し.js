@@ -7,7 +7,7 @@ const 頭 = '# 決めの帳\n\n## 帳\n', 行 = (印, 題, 日) => `- ${印} ｜
 const 帳 = 頭 + [行('✅', '見えた物', '12-01'), ...[1, 2, 3, 4, 5, 6].map(i => 行('📦', '入れた物その' + i, '12-0' + (i + 1))), 行('🔨', '帳の作ってる物', '12-28'), 行('📌', '決めただけの物', '12-29'), 行('⏸', '止めてある物', '12-29'), 行('💭', '話している物', '12-30'), 行('やめた', 'やめた物', '12-30'), 行('🚀', '知らない印', '12-30'), '- 🔨 ｜ 足りない ｜ 所'].join('\n') + '\n';
 { // 帳の分け方は 骨組みの道具（mimawari/決め.js）と同じ数になる
   const 決 = require('../../mimawari/決め.js'), 元 = fs.readFileSync(path.join(根, 'chat-koe/塊/工事と定時.js'), 'utf8'), 始 = 元.indexOf('  function 帳を分ける(字)'), 終 = 元.indexOf('  function 帳を読む()');
-  const 分ける = new Function("var 印の字 = " + /印の字 = (\{[^}]+\})/.exec(元)[1] + ';' + 元.slice(始, 終) + 'return 帳を分ける;')(), 本 = fs.readFileSync(path.join(根, '決めの帳.md'), 'utf8'), a = 分ける(本), r = 決.読む(本), 列 = (r.行々 || r.列 || r).filter(x => x.印 !== 'やめた');
+  const 分ける = new Function("var 印の字 = " + /印の字 = (\{[^}]+\})/.exec(元)[1] + ';' + 元.slice(始, 終) + 'return 帳を分ける;')(), 本 = 決.骨の字(決.帳の名) || 頭 + 行('🔨', '置き場が無い箱の にせの帳', '01-05'), a = 分ける(本), r = 決.読む(本), 列 = (r.行々 || r.列 || r).filter(x => x.印 !== 'やめた');
   見る('本物の帳: 道具と同じ印が 同じ順', a && !a.だめ && a.列.map(x => x.印).join() === 列.map(x => x.印).join(), [a && a.列.length, 列.length, Object.keys(r)]);
   見る('空の字・見出しの無い字は 読めないと分かる', 分ける('') === null && 分ける(行('🔨', 'あ', '01-05')) === null);
   const 長 = 分ける(頭 + 行('🔨', 'あ'.repeat(300), '01-05')); 見る('とても長い題も落とさない', 長.列.length === 1 && 長.列[0].日 === '1/5', 長);
@@ -81,13 +81,13 @@ async function 画面の試し() {
     });
     await ctx.route(/.*/, async r => {
       const u = new URL(r.request().url()); if (u.hostname !== 'yado.test') return r.abort(); const 道 = decodeURIComponent(u.pathname);
-      if (道 === '/決めの帳.md') return st.帳 === null ? r.abort('internetdisconnected') : r.fulfill({ body: st.帳, contentType: 'text/markdown;charset=utf-8' });
       if (道 === '/_key') return r.fulfill({ json: { 鍵: 'tameshi-no-kagi-dake-0000' } });
       if (道 === '/_kotae') {
         const 送 = (() => { try { return JSON.parse(r.request().postData() || '{}').定時; } catch (e) { return null; } })();
         if (送) { if (st.定時だめ) return r.abort('internetdisconnected'); let わけ = ''; if (送.変える) { st.変.push(送.変える); const x = st.定.変える(st.決, 送.変える, st.パ, Date.now()); if (x.決め) st.決 = x.決め; else わけ = x.わけ; } const v = o => ({ 値: JSON.stringify(o), 時: 1 }), 今 = Date.now();
           return r.fulfill({ json: Object.assign(st.定.一覧({ 定時: v(st.決), 定時の印: v({ 集め: { 時: 今 - 36e5 }, よその板: { 時: 今 - 72e5, だめ: '途中で止まった' } }), 定時の印PC: v({ 時: 今, 行々: st.パ }), 見まわり: { 値: '{}', 時: 今 - 9e6 } }, { 止: false, 自動: true, 漫画週: 2, 漫画休み: false }, { 帳: { 設定: { 回数: 3 }, 見た: 今 - 6e5 } }), わけ ? { わけ } : {}) }); }
         const 共 = (() => { try { return JSON.parse(r.request().postData() || '{}').共; } catch (e) { return null; } })(); if (共 && (共.読む || []).includes('手紙の進み')) { if (st.手だめ) return r.abort('internetdisconnected'); return r.fulfill({ json: { 値: st.手 ? { 手紙の進み: { 値: st.手, 時: 1 } } : {} } }); }
+        if (共 && (共.読む || []).includes('決めの帳')) return st.帳 === null ? r.abort('internetdisconnected') : r.fulfill({ json: { 値: { 決めの帳: { 値: { 形: '決め1', 帳: st.帳 }, 時: 1 } } } });
         return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: Date.now() } });
       }
       if (道.startsWith('/_')) return r.fulfill({ status: 404, json: { わけ: '試し' } });

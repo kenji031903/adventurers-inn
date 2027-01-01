@@ -27,7 +27,6 @@ try { // 骨組みの棚から機械が写した部品（chat-koe/部品表.json
   for (const n of Object.keys(表)) { const x = 表[n], p = path.join(根, x.先); if (x.離れ) continue; if (!fs.existsSync(p)) だめ.push('部品 ' + n + ' のファイルが無い: ' + x.先); else if (require('crypto').createHash('sha1').update(読む(p).replace(/\r\n/g, '\n')).digest('hex').slice(0, 10) !== x.印) だめ.push('部品 ' + n + '（' + x.先 + '）は 機械が写した物。ここでなく 骨組みの棚（tana/' + n + '.js）を直して、骨組みで node dasu.js 取りこむ 宿。急ぎで ここだけ直すなら、部品表.json の ' + n + ' に "離れ": "わけ" を足す'); }
 } catch (x) { だめ.push('部品表.json を読めない: ' + x.message); }
 try { だめ.push(...require('./narabe.js').見る()); } catch (x) { だめ.push('新と前（narabe.js）を見られない: ' + x.message); }
-try { だめ.push(...require('./mimawari/決め.js').読む(読む(path.join(根, '決めの帳.md'))).だめ.map(s => '決めの帳.md: ' + s)); } catch (x) { だめ.push('決めの帳.md を読めない: ' + x.message); } // 形のくずれた行は、忘れの見張りから もれる
 if (だめ.length) { console.error('❌ 出さない\n' + だめ.join('\n')); process.exit(1); }
 // 部品の印（12-23 夜 けんじ「重さと速さ」）: 部品ごとの中身の印を index.html の 印の表 に書きこむ。変わっていない部品は 端末の写しがそのまま使われる（前は版が上がるたびに全部読み直していた）。
 //   書くのは Cloudflare の組み立ての中だけ（WORKERS_CI）。手もとや main には書かない: 古い印が残ると、直したのに前の部品が使われてしまうため。試す時は 写しの置き場で KUMITATE=1

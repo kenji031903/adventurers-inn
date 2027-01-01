@@ -42,13 +42,13 @@ export function 判じる(倉, 門, 上) {
   for (const n of Object.keys(門.鍵 || {})) { const v = String(門.鍵[n]); if (/だめ（40[0-3]）/.test(v)) 足す('鍵', '手', n + ' の鍵', '断られた ' + v); else if (/一覧に無い/.test(v)) 足す('型', '直す', n + ' の型', v); else if (/つながらない|だめ/.test(v)) 足す('鍵', '控', n, v); }
   { const k = 門.決め, 待 = k ? (k.忘れ || []).filter(x => x.種 === '決めたまま') : [], 他 = k ? (k.忘れ || []).filter(x => x.種 !== '決めたまま') : [], 並 = a => a.slice(0, 5).map(x => x.種 + ': ' + x.文).join('／') + (a.length > 5 ? ' ほか' + (a.length - 5) : ''); // 決めの帳（12-30）
     if (待.length) 足す('決', '手', '決めたまま待っている事', 並(待)); if (他.length) 足す('決', '直す', '決めの帳', 並(他));
-    if (!k) 足す('決', '控', '決めの帳', '決めの紙が読めない'); else if (Date.now() - Date.parse(k.日) > 9 * 864e5) 足す('決', '直す', '決めの帳', '見張りが止まっている（' + k.日 + ' から）'); }
+    if (!k) { if (!門.倉のわけ) 足す('決', '控', '決めの帳', '決めの紙が読めない'); } else if (Date.now() - Date.parse(k.日) > 9 * 864e5) 足す('決', '直す', '決めの帳', '見張りが止まっている（' + k.日 + ' から）'); }
   if (門.版わけ) 足す('版', '直す', '出ている版', 門.版わけ);
   return 件;
 }
 export const 様子の名 = 件 => 件.some(x => x.重 === '手') ? '手がいる' : 件.some(x => x.重 === '直す') ? '見ている' : '元気';
 
-// 門だけで見る物。道具 = { 読む(道) → 字か null, 口で() → 番号, 日々で() → {ok, わけ}, 鍵() → {名: 様子} }。どれも1回つまずいたら 3秒あとに もう1回だけ
+// 門だけで見る物。道具 = { 読む(道) → 字か null, 決めを() → 決めの紙, 口で() → 番号, 日々で() → {ok, わけ}, 鍵() → {名: 様子} }。どれも1回つまずいたら 3秒あとに もう1回だけ
 export async function 門で見る(道具, 倉のわけ) {
   const 測る = async f => { let r; for (let i = 0; i < 2; i++) { const t = Date.now(); try { r = await f(); } catch (e) { r = { ok: false, わけ: String(e && e.message || e).slice(0, 120) }; } r = Object.assign({}, r, { 秒: Math.round((Date.now() - t) / 1000) }); if (r.ok) return r; if (!i) await new Promise(ok => setTimeout(ok, 道具.待つ == null ? 3000 : 道具.待つ)); } return r; };
   const [口, 日々, 鍵, 版字, 頁, 置き場字] = await Promise.all([測る(道具.口で), 測る(道具.日々で), 道具.鍵().catch(() => ({})), 道具.読む('/chat-koe/版.json').catch(() => null), 道具.読む('/chat-koe/').catch(() => null), 道具.置き場の版 ? 道具.置き場の版().catch(() => null) : null]);
@@ -56,7 +56,7 @@ export async function 門で見る(道具, 倉のわけ) {
   if (!版 || !頁の版) 版わけ = '版が読めない'; else if (版 !== 頁の版) 版わけ = '版.json は ' + 版 + '、頁は ' + 頁の版; else if (!/var 印の表 = \{"/.test(頁) && !道具.手もと) 版わけ = '部品の印が入っていない（組み立てを通っていない）';
   let 置き場の版 = ''; try { 置き場の版 = String(JSON.parse(置き場字).版 || ''); } catch (e) { } // GitHub が非公開になったら読めない → 空（見ていない）
   if (!版わけ && 置き場の版 && 置き場の版 !== 版) 版わけ = '置き場（GitHub）は ' + 置き場の版 + ' なのに、出ているのは ' + 版 + '（組み立てが落ちているか、いま出している途中）';
-  let 決め = null; try { 決め = JSON.parse(await 道具.読む('/chat-koe/見まわり/決め.json')); } catch (e) { }
+  let 決め = null; try { 決め = await 道具.決めを(); } catch (e) { }
   return { 決め, 口, 日々, 鍵, 版, 置き場の版, 版わけ, 倉のわけ: 倉のわけ || '' };
 }
 // 紙（ドライブ）と、朝の一枚に出す小さい札（倉の共）

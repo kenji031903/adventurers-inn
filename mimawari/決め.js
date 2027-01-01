@@ -1,10 +1,14 @@
-// 決めの帳（決めの帳.md）を読む・見る・忘れを見つける（12-30）。AI なし
+// 決めの帳を読む・見る・忘れを見つける（12-30）。AI なし。帳と 毎朝の紙の本物は 骨組みの置き場 honegumi（01-01 に引っ越した）。この道具は 宿の中身を見る物なので ここに置く
 //   node mimawari/決め.js          忘れを出すだけ（何も書かない）
-//   node mimawari/決め.js 付ける   GitHub の毎朝の機械（kime.yml）だけが使う。「見る」が通った 📦 を ✅ に、通らなくなった ✅ を 📦 に戻し、chat-koe/見まわり/決め.json を置く
-// dasu.js（始め に忘れを出す・出す で手で足した ✅ を止める・早道の見分け）と dasu-mae.js（形の確かめ）も ここを使う
+//   node mimawari/決め.js 付ける   GitHub の毎朝の機械（honegumi の kime.yml）だけが使う。「見る」が通った 📦 を ✅ に、通らなくなった ✅ を 📦 に戻し、honegumi の 部屋/宿/決め.json を置く
+// 宿の dasu.js（始め に忘れを出す・早道の見分け）と、honegumi の dasu.js（出す で 手で足した ✅ と 形の崩れを止める）も ここを使う
 'use strict';
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const 根 = path.join(__dirname, '..'), 帳の名 = '決めの帳.md', 紙の名 = 'chat-koe/見まわり/決め.json';
+const 根 = path.join(__dirname, '..'), 帳の名 = '決めの帳.md', 紙の名 = '部屋/宿/決め.json';
+// 帳の置き場: KIME_BASHO（毎朝の機械）→ git config honegumi.basho → となりの honegumi。無い箱は ''
+const 帳の場 = () => { const 中 = (p) => p && fs.existsSync(path.join(p, 'dasu.js')); if (process.env.KIME_BASHO) return process.env.KIME_BASHO; const c = String(spawnSync('git', ['config', '--global', '--get', 'honegumi.basho'], { encoding: 'utf8' }).stdout || '').trim(); return [c, path.join(根, '..', 'honegumi')].find(中) || ''; };
+// 手元の写しは古い事があるので、機械のほかは 置き場の main から読む（電波が無ければ 前に取った分）。読めなければ null
+const 骨の字 = (f, 取る) => { const 場 = 帳の場(); if (!場) return null; if (!process.env.KIME_BASHO) { if (取る) spawnSync('git', ['-C', 場, 'fetch', '-q', 'origin', 'main'], { timeout: 15e3 }); const r = spawnSync('git', ['-C', 場, 'show', 'origin/main:' + f], { encoding: 'utf8', maxBuffer: 2e7 }); if (r.status === 0) return r.stdout; } try { return fs.readFileSync(path.join(場, f), 'utf8'); } catch (e) { return null; } };
 const 印々 = ['💭', '📌', '🔨', '📦', '✅', '⏸', 'やめた'], 待てる日 = { '💭': 14, '📌': 7, '🔨': 3, '📦': 2, '⏸': 14 }, 早道の線 = 40;
 const 今日の字 = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 const 何日 = (日, 今) => { const 年 = +今日の字(今).slice(0, 4), 今日 = Date.parse(今日の字(今)); let t = Date.parse(年 + '-' + 日); if (t > 今日 + 864e5) t = Date.parse((年 - 1) + '-' + 日); return Math.round((今日 - t) / 864e5); };
@@ -28,8 +32,8 @@ function 読む(字) {
 }
 // 1行の「見る」を確かめる。→ '' なら見えた、字なら 見えなかった わけ
 const 道具 = (場 = 根) => ({
-  字を: (f) => { try { return fs.readFileSync(path.join(場, f), 'utf8'); } catch (e) { return null; } },
-  試す: (n) => { const p = path.join('chat-koe', '試し', n + 'の試し.js'); if (!fs.existsSync(path.join(場, p))) return '試しが無い: ' + n; const r = spawnSync(process.execPath, [p], { cwd: 場, encoding: 'utf8', timeout: 120e3 }); return r.status === 0 ? '' : '試しが落ちた: ' + n; },
+  字を: (f) => { if (f.startsWith('骨/')) return 骨の字(f.slice(2)); try { return fs.readFileSync(path.join(場, f), 'utf8'); } catch (e) { return null; } },
+  試す: (n) => { const p = [n + 'の試し.js', n + '試し.js'].map((f) => path.join('chat-koe', '試し', f)).find((f) => fs.existsSync(path.join(場, f))); if (!p) return '試しが無い: ' + n; const r = spawnSync(process.execPath, [p], { cwd: 場, encoding: 'utf8', timeout: 120e3 }); return r.status === 0 ? '' : '試しが落ちた: ' + n; },
 });
 function 見る(行, 具 = 道具()) {
   for (const s of 行.見る.split('＋').map((t) => t.trim())) {
@@ -47,7 +51,7 @@ function 部品の一覧(場 = 根) {
   for (const f of JSON.parse(/var 読む = (\[[^\]]*\])/.exec(字('chat-koe/index.html'))[1])) 出.push('画面:' + f);
   for (const f of fs.readdirSync(場)) if (/^yado-.+\.js$/.test(f)) 出.push('門:' + f);
   for (const n of Object.keys(JSON.parse(字('chat-koe/部品表.json')).部品)) 出.push('部品:' + n);
-  for (const f of fs.readdirSync(path.join(場, '.github', 'workflows'))) if (/^\s*[^#\n]*\bcron:/m.test(字('.github/workflows/' + f))) 出.push('時刻:' + f);
+  const 骨 = 帳の場(); for (const d of [場].concat(骨 || []).map((b) => path.join(b, '.github', 'workflows')).filter((d) => fs.existsSync(d))) for (const f of fs.readdirSync(d)) if (/^\s*[^#\n]*\bcron:/m.test(fs.readFileSync(path.join(d, f), 'utf8')) && !出.includes('時刻:' + f)) 出.push('時刻:' + f); // 01-01 時刻で動く物は 帳の置き場の分も見る
   return 出.sort();
 }
 // 忘れを数える。前 = 前の朝の紙（無ければ 部品と行の消えは見ない）。落ち = Map(決め → 見えなかった わけ)
@@ -86,15 +90,15 @@ const 書くか = (前, 新) => !前 || JSON.stringify(Object.assign({}, 前, { 
 const 手の見えた = (古い字, 新しい字) => { const 前 = new Set(読む(古い字 || '').列.filter((r) => r.印 === '✅').map((r) => r.決め)); return 読む(新しい字).列.filter((r) => r.印 === '✅' && !前.has(r.決め)).map((r) => r.決め); };
 // 早道: 足した行が 線より少ない直し（git diff --numstat の字）。コード・設定を数え、紙（.md）と 機械が書く版の物は数えない
 const 足した行 = (字) => String(字).split('\n').reduce((n, l) => { const m = /^(\d+)\t\d+\t"?(.+?)"?$/.exec(l); return n + (m && !/\.md$|(^|\/)(版\.json|帳面\.js)$|^chat-koe\/見まわり\//.test(m[2]) ? +m[1] : 0); }, 0), 早道か = (字) => 足した行(字) < 早道の線;
-const 前の紙 = (場 = 根) => { try { return JSON.parse(fs.readFileSync(path.join(場, 紙の名), 'utf8')); } catch (e) { return null; } };
-const 今の忘れ = (場 = 根) => { const 字 = fs.readFileSync(path.join(場, 帳の名), 'utf8'), 具 = Object.assign(道具(場), { 試す: () => '' }), 落ち = new Map(); for (const r of 読む(字).列) if (r.印 === '📦' || r.印 === '✅') { const w = 見る(r, 具); if (w) 落ち.set(r.決め, w); } return 忘れを({ 字, 前: 前の紙(場), 今: Date.now(), 部品: 部品の一覧(場), 落ち }); };
-module.exports = { 読む, 見る, 部品の一覧, 忘れを, 付ける, 書くか, 手の見えた, 足した行, 早道か, 今の忘れ, 帳の名 };
+const 前の紙 = () => { try { return JSON.parse(骨の字(紙の名)); } catch (e) { return null; } };
+const 今の忘れ = (場 = 根) => { const 字 = 骨の字(帳の名, true); if (字 === null) return []; const 具 = Object.assign(道具(場), { 試す: () => '' }), 落ち = new Map(); for (const r of 読む(字).列) if (r.印 === '📦' || r.印 === '✅') { const w = 見る(r, 具); if (w) 落ち.set(r.決め, w); } return 忘れを({ 字, 前: 前の紙(), 今: Date.now(), 部品: 部品の一覧(場), 落ち }); };
+module.exports = { 読む, 見る, 道具, 部品の一覧, 忘れを, 付ける, 書くか, 手の見えた, 足した行, 早道か, 今の忘れ, 骨の字, 帳の名 };
 if (require.main === module) {
   if (process.argv[2] === '付ける') {
-    if (process.env.GITHUB_ACTIONS !== 'true') { console.error('✅ を付けるのは GitHub の毎朝の機械だけ: gh workflow run kime.yml'); process.exit(1); }
-    const 道 = path.join(根, 帳の名), 字 = fs.readFileSync(道, 'utf8'), 前 = 前の紙(), r = 付ける({ 字, 前, 今: Date.now(), 部品: 部品の一覧(), 具: 道具() });
+    if (process.env.GITHUB_ACTIONS !== 'true') { console.error('✅ を付けるのは GitHub の毎朝の機械だけ: honegumi の kime.yml'); process.exit(1); }
+    const 場 = 帳の場(), 道 = path.join(場, 帳の名), 字 = fs.readFileSync(道, 'utf8'), 前 = 前の紙(), r = 付ける({ 字, 前, 今: Date.now(), 部品: 部品の一覧(), 具: 道具() });
     if (r.字 !== 字) fs.writeFileSync(道, r.字);
-    if (書くか(前, r.紙)) fs.writeFileSync(path.join(根, 紙の名), JSON.stringify(r.紙, null, 1) + '\n');
+    if (書くか(前, r.紙)) fs.writeFileSync(path.join(場, 紙の名), JSON.stringify(r.紙, null, 1) + '\n');
     console.log(読む(r.字).列.map((x) => x.印 + ' ' + x.決め).join('\n') + '\n忘れ ' + r.紙.忘れ.length + '\n' + r.紙.忘れ.map((x) => '・' + x.種 + ': ' + x.文).join('\n'));
   } else { const 忘 = 今の忘れ(); console.log(忘.length ? 忘.map((x) => '・' + x.種 + ': ' + x.文).join('\n') : '忘れは無い'); }
 }

@@ -15,7 +15,7 @@ let 落ち = 0; const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log(
   function 新しい世() {
     世 = { 棚: {}, 倉々: {}, 満: false, 置: [], 断: [], 呼: [], 口: 'ok', 日々: 'ok', 鍵: 200, 型: ['claude-haiku-5-5', 'claude-sonnet-5-6'], 版: '1225-0100', 頁版: '1225-0100', 置けない: false, 文: [] };
     世.env = { YADO_KEY: 'kagi-himitsu-9999', ANTHROPIC_KEY: 'ank', HIBI_URL: 'https://script.google.com/macros/s/hibi/exec', HONKAN_URL: 'https://script.google.com/macros/s/x/exec', MIMAWARI_待つ: 1,
-      ASSETS: { fetch: async r => { const 道 = decodeURIComponent(new URL(r.url).pathname); return 道 === '/chat-koe/版.json' ? new Response(JSON.stringify({ 版: 世.版 })) : 道 === '/chat-koe/' ? new Response(頁(世.頁版)) : 道 === '/chat-koe/見まわり/決め.json' ? new Response(JSON.stringify(世.決め || { 日: new Date().toISOString().slice(0, 10), 忘れ: [] })) : 道 === '/chat-koe/見まわり/日曜.json' && 世.日曜 ? new Response(JSON.stringify(世.日曜)) : new Response('', { status: 404 }); } },
+      ASSETS: { fetch: async r => { const 道 = decodeURIComponent(new URL(r.url).pathname); return 道 === '/chat-koe/版.json' ? new Response(JSON.stringify({ 版: 世.版 })) : 道 === '/chat-koe/' ? new Response(頁(世.頁版)) : 道 === '/chat-koe/見まわり/日曜.json' && 世.日曜 ? new Response(JSON.stringify(世.日曜)) : new Response('', { status: 404 }); } },
       KURA: { idFromName: n => ({ n, equals: o => o && o.n === n }), get: id => 世.倉々[id.n] || (世.倉々[id.n] = 起こす(世, id.n)) } };
   }
   function 起こす(w, n) { const d = w.棚[n] || (w.棚[n] = new DB(':memory:')); return new 門.YadoKura({ id: { n }, getWebSockets: () => [], abort: () => { }, storage: { sql: { databaseSize: 5e6, exec: (q, ...a) => { if (w.満) throw new Error('Exceeded allowed rows written in Durable Objects free tier.'); w.文.push(q); a = a.map(v => v instanceof ArrayBuffer ? new Uint8Array(v) : v === undefined ? null : v); const st = d.prepare(q); let 行 = [], 書 = 0; if (/^\s*SELECT/i.test(q)) 行 = st.all(...a); else 書 = Number(st.run(...a).changes) || 0; return { toArray: () => 行, one: () => 行[0], rowsWritten: /^\s*CREATE/i.test(q) ? 0 : 書, rowsRead: 行.length }; } } } }, w.env); }
@@ -28,7 +28,8 @@ let 落ち = 0; const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log(
     return new Response('{"中":[],"本":[]}');
   };
   const 主 = () => 世.env.KURA.get({ n: '宿の倉' }), 眠る = () => { 世.倉々 = {}; };
-  const 回す = async () => { const 待 = []; await 門.default.scheduled({ cron: '*/5 * * * *', scheduledTime: 刻 }, 世.env, { waitUntil: p => 待.push(p) }); for (let i = 0; i < 4; i++) await Promise.all(待.splice(0)); };
+  const 帳を置く = () => { const 満 = 世.満, 数 = 世.文.length; 世.満 = false; const 倉 = 主(); 倉.tomo_yomu([]); 倉.種('数'); 倉.sql.exec('INSERT OR REPLACE INTO tomo (k, v, jikan, t) VALUES (?, ?, ?, ?)', '決めの帳', JSON.stringify({ 形: '決め1', 帳: '# 帳\n\n## 帳\n', 紙: 世.決め || { 日: new Date().toISOString().slice(0, 10), 忘れ: [] } }), 刻, 刻); 倉.種('他'); 世.文.length = 数; 世.満 = 満; }; // 本物は パソコンの時計が honegumi から門へ送る
+  const 回す = async () => { 帳を置く(); const 待 = []; await 門.default.scheduled({ cron: '*/5 * * * *', scheduledTime: 刻 }, 世.env, { waitUntil: p => 待.push(p) }); for (let i = 0; i < 4; i++) await Promise.all(待.splice(0)); };
   const 昨夜 = o => { const k = 主(), x = k.今日を読む(); Object.assign(x, { 片: 1, 控済: 1, 控枚: 1, 控報: 1, 報3: 1 }, o || {}); k.今日をしまう(); 眠る(); };
   const 紙 = () => 世.置.filter(x => /^mimawari/.test(x[0])), 札 = async () => { const o = await 主().tomo_yomu(['見まわり']); return o['見まわり'] ? JSON.parse(o['見まわり'].値) : null; };
 

@@ -176,6 +176,7 @@ async function 見まわり(env, 材, 倉のわけ) {
   const 門 = await 門で見る({
     読む: 道 => 置き場を読む(env, 道), 置き場の版: async () => { const r = await fetch('https://raw.githubusercontent.com/kenji031903/adventurers-inn/main/chat-koe/' + encodeURIComponent('版.json'), { signal: AbortSignal.timeout(8000) }); return r.ok ? await r.text() : null; }, 鍵: () => 鍵を確かめる(env), 手もと: !!env.HIBI_試し, 待つ: env.MIMAWARI_待つ,
     口で: async () => { const 口 = await 本館の口(env); return 口 ? 答え(await 宿を呼ぶ(env, 口, '根幹', '引き出しを見る', '{"ids":[]}', false)) : { ok: false, わけ: '宿の口がわからない' }; },
+    決めを: async () => JSON.parse(await 倉(env).決めの紙()).紙,
     日々で: async () => 答え(await 日々の口で(env, '占い', '帳を読む', JSON.stringify({ 鍵: String(env.YADO_KEY || '').trim(), 塊: '占い', すること: '帳を読む', データ: {} })))
   }, 倉のわけ), 出 = 紙にする(今, 材 ? 材.時 : '門だけ', 材, 門, 枠の上);
   await 上げ口に置く(env, 紙の名('mimawari', 今, 材 && 材.時 === '昼' ? 'b' : ''), 出.紙); // 置けなければ ここで止まる（印が付かないので 次の5分でもう一度）
@@ -424,6 +425,7 @@ export class YadoKura extends DurableObject {
     const 遅 = 時 === '昼' && 前の札 ? '枠が戻ってから見た（倉か時計が止まっていた）' : ''; // はじめて動く日は 遅れに数えない
     return { 時, 朝: 時 === '朝', 遅れた: 遅, 今日: 時 === '昼' && 昨 ? 昨 : x, つまずき: [].concat((昨 && 昨.つま) || [], x.つま || []), 表, 大きさMB: 大, お土産: 土産 };
   }
+  決めの紙() { this.tomo_yomu([]); this.種('数'); return this.sql.exec('SELECT v FROM tomo WHERE k = ?', '決めの帳').toArray()[0].v; } // 01-01 朝の見まわりだけが読む。1行なので、倉を休ませる日も読む
   見まわった(札) { try { this.tomo_yomu([]); this.種('数'); this.sql.exec('INSERT INTO tomo (k, v, jikan, t) VALUES (?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, jikan = excluded.jikan, t = excluded.t', '見まわり', JSON.stringify(札), 札.時, 札.時); } catch (e) { } const x = this.今日を読む(); x.見済 = 札.日; this.今日をしまう(); }
   tsumazuki(d) { const x = this.今日を読む(); if (x.不明) return false; const 後 = つまずきを足す(x.つま, d); if (JSON.stringify(後) === JSON.stringify(x.つま || [])) return false; x.つま = 後; this.今日をしまう(); return true; }
   hikae_kaita(n, 所) { this.種('控え'); return 控えを書いた(this.sql, n, 所); }
@@ -627,6 +629,7 @@ export class YadoKura extends DurableObject {
     if (誰 === '合鍵') {
       if (d.定時の印) { const v = 定.印の形(d.定時の印); if (!v) return { 受けた: false }; this.tomo_oku('定時の印PC', JSON.stringify(v), 今); const 決 = this.tomo_yomu(['定時']).定時; return { 受けた: true, 定時: 定.パの決め(決 ? 定.開く(決.値) : {}) }; } // 12-30 パソコンの時計の印を受け、返事で決めを渡す
       if (d.試験場) { const v = d.試験場.形 === '試験場1' && Array.isArray(d.試験場.行々) ? JSON.stringify(d.試験場) : ''; if (!v || v.length > 50000) return { 受けた: false }; this.tomo_oku('試験場', v, +d.試験場.時 || 今); return { 受けた: true }; } // 12-29 かかった量の表（仕事が1つ済むたびにパソコンから1回。数と題だけ。読むのは人の口 /_kotae の 共）
+      if (d.決めの帳) { const m = d.決めの帳, v = m.形 === '決め1' && typeof m.帳 === 'string' && m.帳.includes('\n## 帳\n') && m.紙 && Array.isArray(m.紙.忘れ) ? JSON.stringify(m) : ''; if (!v || v.length > 50000) return { 受けた: false }; this.tomo_oku('決めの帳', v, 今); return { 受けた: true }; } // 01-01 本物は非公開の置き場。工事の板と 朝の見まわりが読む
       if (d.手紙の進み) { const m = d.手紙の進み, v = m.形 === '手紙1' && Array.isArray(m.枚) ? JSON.stringify(m) : ''; if (!v || v.length > 50000) return { 受けた: false }; this.tomo_oku('手紙の進み', v, 今); return { 受けた: true }; } // 01-01 手紙の番号ごとの進み（工事の板が 人の口 /_kotae の 共 で読む）
       if (!this.見張りの時 || 今 - this.見張りの時 > 60e3) this.知らせる('見張り'); // パソコンが起きた（画面は写しを すぐ見に行く）
       this.見張りの時 = 今; if (d.まだ) this.見張りの絵 = !!d.絵; for (const f of [...(this.見張り待ち || [])]) f();

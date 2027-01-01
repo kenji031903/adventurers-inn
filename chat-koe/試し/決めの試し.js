@@ -19,7 +19,9 @@ const 帳 = (...行) => '頭\n## 帳\n' + 行.join('\n') + '\n', 今 = Date.pars
 { const 前 = { 日: '2026-05-01', 忘れ: [] }; 見る('書くか: 初回と6日たった時だけ', k.書くか(null, 前) && !k.書くか(前, { 日: '2026-05-06', 忘れ: [] }) && k.書くか(前, { 日: '2026-05-07', 忘れ: [] })); }
 { const 古 = 帳('- ✅ ｜古い｜所｜人｜05-01'); 見る('手で足した ✅ だけを見つける', k.手の見えた(古, 古 + '- ✅ ｜新しい｜所｜人｜05-10\n').join() === '新しい' && k.手の見えた(null, 古).join() === '古い'); }
 見る('早道: 39行まで。紙と 機械が書く物は数えない', k.早道か('') && k.早道か('10\t0\ta.js\n50\t0\tb.md\n50\t0\tchat-koe/見まわり/x.json\n9\t0\tchat-koe/帳面.js\n29\t1\tc.js') && !k.早道か('40\t0\ta.js'));
-{ const r = k.読む(fs.readFileSync(path.join(根, k.帳の名), 'utf8')), 部 = k.部品の一覧(); 見る('本物の帳は 形がそろっている', r.列.length > 5 && !r.だめ.length, r.だめ); 見る('見る物の一覧に 画面・門・部品・時刻 が入る', ['画面:', '門:', '部品:', '時刻:'].every((t) => 部.some((p) => p.startsWith(t)))); }
+{ const 仮 = fs.mkdtempSync(path.join(require('os').tmpdir(), 'kime-')), 前 = process.env.KIME_BASHO; fs.writeFileSync(path.join(仮, 'x.md'), 'ここ'); process.env.KIME_BASHO = 仮; const 具 = k.道具(); 見る('見る: 頭に 骨/ が付いたファイルは 帳の置き場から読む', 具.字を('骨/x.md') === 'ここ' && 具.字を('骨/無い.md') === null && 具.字を('x.md') === null); if (前 === undefined) delete process.env.KIME_BASHO; else process.env.KIME_BASHO = 前; }
+{ const 本 = k.骨の字(k.帳の名), 部 = k.部品の一覧(); if (本 === null) console.log('（帳の置き場が この箱に無いので、本物の帳は見ていない）'); else { const r = k.読む(本); 見る('本物の帳は 形がそろっている', r.列.length > 5 && !r.だめ.length, r.だめ); }
+  見る('見る物の一覧に 画面・門・部品・時刻 が入る', ['画面:', '門:', '部品:', '時刻:'].every((t) => 部.some((p) => p.startsWith(t)))); }
 import(pathToFileURL(path.join(根, 'yado-mimawari.js'))).then((m) => {
   const 日 = new Date().toISOString().slice(0, 10), 門 = (決め) => ({ 口: { ok: true }, 日々: { ok: true }, 鍵: {}, 決め }), 決の = (x) => m.判じる(null, 門(x), {}).filter((y) => y.番 === '決').map((y) => y.重).join();
   見る('朝の見まわり: 忘れが無ければ静か・決めたままは「手」・消えた決まりは「直す」', 決の({ 日, 忘れ: [] }) === '' && 決の({ 日, 忘れ: [{ 種: '決めたまま', 文: 'x' }, { 種: '消えた決まり', 文: 'y' }] }) === '手,直す');
