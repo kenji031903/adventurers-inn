@@ -19,8 +19,8 @@ async function 宿(b, 声ある) {
     }
     if (p.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
     let f = path.join(根, p); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
-    let d = fs.readFileSync(f); if (/塊\/秘密の部屋\.js$/.test(f)) d = d.toString().replace("'use strict';", "'use strict'; window.__秘 = function (x) { return eval(x); };");
-    if (/塊\/覚えた声\.js$/.test(f)) d = d.toString().replace('setTimeout(回す, 1200)', 'setTimeout(回す, 1)').replace("var DB = null,", "window.__覚 = function (x) { return eval(x); }; var DB = null,");
+    let d = fs.readFileSync(f); if (/塊[\\/]秘密の部屋\.js$/.test(f)) d = d.toString().replace("'use strict';", "'use strict'; window.__秘 = function (x) { return eval(x); };");
+    if (/塊[\\/]覚えた声\.js$/.test(f)) d = d.toString().replace('setTimeout(回す, 1200)', 'setTimeout(回す, 1)').replace("var DB = null,", "window.__覚 = function (x) { return eval(x); }; var DB = null,");
     return r.fulfill({ body: d, contentType: 型[path.extname(f)] || 'application/octet-stream' });
   });
   await c.addInitScript(() => { window.__音 = []; const o = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (t) { const b = this.buffer, 強 = n => { if (n >= b.numberOfChannels) return -1; const a = b.getChannelData(n); let s = 0; for (let i = 0; i < a.length; i += 7) s += a[i] * a[i]; return Math.sqrt(s / a.length * 7); }; __音.push({ 時: Date.now(), 長: Math.round(b.duration * 100) / 100, 左: 強(0), 右: 強(1) }); return o.apply(this, arguments); }; });

@@ -627,7 +627,7 @@ html[data-幅いじれる][data-話す] .秘-根{right:min(var(--話す幅,600px
 .秘-映窓{position:absolute;inset:0;z-index:188;overflow:hidden;pointer-events:none;visibility:hidden;background:radial-gradient(ellipse at 50% 60%,#3a2230,#140a10)}
 .秘-映窓[data-出た]{visibility:visible}
 .秘-映窓の層{position:absolute;inset:0 0 56px}
-.秘-映窓の層>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.秘-映窓の層>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;scale:var(--映の大,1)}
 .秘-映窓の層[data-服]>*{inset:12% 4% 8%;width:92%;height:80%}
 .秘-映窓の層.秘-左耳>*{transform:scaleX(-1)}
 .秘-映窓の層[data-右切れ]>*{object-position:100% 50%}

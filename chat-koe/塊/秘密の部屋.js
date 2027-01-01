@@ -41,7 +41,7 @@
 //   ・ベッドと 📂 のメニューは宿の 部品.選ぶ札（色だけ夜）、吹き出しは広間と同じ形。札が出ている間は部屋の動きを休ませる
 //   ・耳かき・添い寝・膝枕は 画面いっぱいの動画の窓。映ったら部屋を丸ごと消す。10分さわらない・話さないと うとうと（動画を止めて暗く）、20分で寝息へ、そのあと おやすみ画面（動画も部屋もマイクも止め、音は6秒で消え、15秒で真っ暗）。イヤホンが外れたら全部止める。前の宿の 個室 の仕組みを、ここに作り直したもの
 //   ・きらきらは さわってから少しの間だけ動く。灯りは動かさない
-土台.塊を登録({ 名前: '秘密の部屋', 版: 'v25', 道具: ['覚えた声', '荷物', '立体', '小物', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ', '重さ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話', 'BGM切替', 'BGM戻す'] }, function (道具) {
+土台.塊を登録({ 名前: '秘密の部屋', 版: 'v26', 道具: ['覚えた声', '荷物', '立体', '小物', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ', '重さ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話', 'BGM切替', 'BGM戻す'] }, function (道具) {
   'use strict';
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, 合 = 道具.合図, 蔵 = 道具.しまう;
@@ -644,7 +644,7 @@
   }
   function 段を替える(段, 字) { 添.段の時計.forEach(function (t) { clearTimeout(t); clearInterval(t); }); 添.段の時計 = []; 添.段 = 段; if (バー) バー.firstChild.textContent = 字; }
   // ---------------- 版5: 手ぶらで話す（v243 の 添い寝のハンズフリー）。中身は 声で話す の塊（チャットの ● と同じ1つ）
-  var 手ぶら = { 場: null, 札: null, 開いた: false, 状態: '', 話した: 0 };
+  var 手ぶら = { 場: null, 札: null, 開いた: false, 状態: '', 話した: 0, かも: false };
   var 寝る形 = { 耳かき: '膝枕で耳かき', 膝枕: '膝枕', 添い寝: '添い寝' };
   function 手ぶらの頭() {
     var 何 = 寝る形[(添 && 添.種類) || '添い寝'] || '添い寝';
@@ -668,7 +668,8 @@
     手ぶら.開いた = true; 手ぶら.状態 = ''; 札の見た目();
     道具.掲示板.出す(合.声の会話, {
       場: 手ぶら.場, 部屋: セツナか() ? 'セツナの部屋' : '愛莉の部屋', 名: 主, 声の人: 主, 口調の頭: 手ぶらの頭(), から: '秘密の部屋', 音をそのまま: true, 自分の音: 鳴らしている強さ,
-      戻す: function () { 手ぶら.開いた = false; 手ぶら.状態 = ''; 札の見た目(); },
+      自分の音の帯: 鳴らしている帯, 声かも: function (b) { if (手ぶら.かも === !!b) return; 手ぶら.かも = !!b; 音の加減(); }, // v26（01-02）: 話しはじめたかもの間は 耳かきの音を先に小さくして、小さい声を拾いやすくする
+      戻す: function () { 手ぶら.開いた = 手ぶら.かも = false; 手ぶら.状態 = ''; 札の見た目(); },
       様子: function (状, 文) {
         手ぶら.状態 = 状; 音の加減();
         if (状 === '話してる' || 状 === '考え中') { 手ぶら.話した = Date.now(); if (添) 添.話した = 添.触った = Date.now(); }
@@ -676,7 +677,7 @@
       }
     });
   }
-  function 手ぶらを閉じる() { if (手ぶら.開いた) 道具.掲示板.出す(合.声の会話, { 止める: true, 場: 手ぶら.場 }); 手ぶら.開いた = false; 手ぶら.状態 = ''; 札の見た目(); }
+  function 手ぶらを閉じる() { if (手ぶら.開いた) 道具.掲示板.出す(合.声の会話, { 止める: true, 場: 手ぶら.場 }); 手ぶら.開いた = 手ぶら.かも = false; 手ぶら.状態 = ''; 札の見た目(); }
   // ケンジが話している・返事を待っている・声が鳴っている間（音を小さくし、ささやきとキスは待つ）
   function 話中か() { return 道具.声.鳴っているか() || (手ぶら.開いた && (/^(話してる|考え中|返事)$/.test(手ぶら.状態) || Date.now() - 手ぶら.話した < 6000)); }
   function 段の時計(ms, f, くり) { var t = くり ? くり返す(ms, f) : あとで(ms, f); 添.段の時計.push(t); }
@@ -689,14 +690,24 @@
     clearTimeout(窓.針); if (口) 窓.針 = setTimeout(function () { if (映窓 === 窓 && 窓.描き && 窓.描き.層 === 層 && !窓.描き.出たか()) 寝室に出す(k, 左, true); }, 12000); // 動画が届かない時は 服の動きで
     var 描 = 道具.動く絵.出す(層, { 鍵: 口 ? 口.鍵 : q.動く, 作る: 口 ? 口.作る : null, 切らない: !!口, 前: 前の, 静止画: 口 ? '' : q.絵 || '',
       出たら: function () { if (映窓 !== 窓) return; 端を見る(層, 描); 窓.箱.setAttribute('data-出た', ''); 部屋を消す(true); } });
-    窓.描き = { 層: 層, 休む: 描.休む, 止める: 描.止める, 出たか: 描.出たか, 消す: function () { 描.消す(); 層.remove(); } };
+    窓.描き = { 層: 層, 合わせる: function () { 大きさを合わせる(層, 描); }, 映: 描.映, 休む: 描.休む, 止める: 描.止める, 出たか: 描.出たか, 消す: function () { 描.消す(); 層.remove(); } };
     if (!口 && 軽くするか()) { 窓.箱.setAttribute('data-出た', ''); 部屋を消す(true); }
   }
   function 軽くするか() { return document.documentElement.hasAttribute('data-軽く'); }
   // 動画の右の端で体が切れている時は、横に広い画面で 右の端に寄せる（切れ目が画面の外とつながる）
   function 端を見る(層, 描) {
+    大きさを合わせる(層, 描);
     try { var v = 描.映 && 描.映(), c = document.createElement('canvas'); if (!v || !v.videoWidth) return; c.width = 64; c.height = 36; var x = c.getContext('2d'); x.drawImage(v, 0, 0, 64, 36); var d = x.getImageData(63, 0, 1, 36).data, 数 = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 128) 数++; if (数 > 3) 層.setAttribute('data-右切れ', ''); } catch (e) { }
   }
+  // v26: 縦長の画面で 縦の動画（3:4 など）の上下が空く時、左右が8%ずつ切れる所（1.2倍）まで大きくする。顔と手は その内がわ
+  function 大きさを合わせる(層, 描) {
+    try {
+      var v = 描 && 描.映 && 描.映(), 幅 = 層.clientWidth, 高 = 層.clientHeight; if (!v || !v.videoWidth || !幅 || !高) return;
+      var 空き = 高 / (幅 * v.videoHeight / v.videoWidth), 大 = v.videoHeight > v.videoWidth && 高 > 幅 && 空き > 1 ? Math.min(空き, 1.2) : 1;
+      if (大 > 1.01) 層.style.setProperty('--映の大', 大.toFixed(3)); else 層.style.removeProperty('--映の大');
+    } catch (e) { }
+  }
+  window.addEventListener('resize', function () { if (映窓 && 映窓.描き && 映窓.描き.合わせる) 映窓.描き.合わせる(); });
   function 部屋を消す(b) {
     var h = document.documentElement; if (b) h.setAttribute('data-寝室', 添 && 添.おやすみ ? 'おやすみ' : '映'); else h.removeAttribute('data-寝室');
     部屋.style.display = b ? 'none' : ''; 休ませる('窓', b); if (!b && 場) 場.合わせる(); }
@@ -856,16 +867,22 @@
   function 寝室の音を始める() {
     寝室の音を止める(); 地 = 音の道を作る(); if (!地) return; var c = 地.c, 元 = 地.元;
     try { var 高1 = c.createBiquadFilter(), 高2 = c.createBiquadFilter(), 見 = c.createAnalyser(); 高1.type = 高2.type = 'highpass'; 高1.frequency.value = 高2.frequency.value = 1100; 見.fftSize = 2048; 元.connect(高1); 高1.connect(高2); 高2.connect(見); 地.見 = 見; 地.見の箱 = new Float32Array(2048); } catch (e) { }
+    try { 地.帯 = [[1100, 2500], [2500, 5000], [5000, 9000]].map(function (x) { var 上 = c.createBiquadFilter(), 下 = c.createBiquadFilter(), 目 = c.createAnalyser(); 上.type = 'highpass'; 上.frequency.value = x[0]; 下.type = 'lowpass'; 下.frequency.value = x[1]; 目.fftSize = 2048; 元.connect(上); 上.connect(下); 下.connect(目); return 目; }); } catch (e) { 地.帯 = null; }
     地.時計 = setInterval(音の加減, 1000); 音の加減();
   }
   // いま鳴らしている音の、声と重なる高い所（1100Hz より上）の強さ。マイクに回りこんだ分を声と取り違えないため
   function 鳴らしている強さ() {
     if (!地 || !地.見) return 0; var a = 地.見の箱; 地.見.getFloatTimeDomainData(a); var 和 = 0; for (var i = 0; i < a.length; i++) 和 += a[i] * a[i]; return Math.sqrt(和 / a.length) * 2.6;
   }
+  // 同じ音を 高さ3つに分けた強さ。録音の側が どれだけ回りこむかを 高さごとに学ぶ（耳かきの音の中の小さい声を分けるため）
+  function 鳴らしている帯() {
+    if (!地 || !地.帯 || !地.見の箱) return null; var a = 地.見の箱;
+    return 地.帯.map(function (目) { 目.getFloatTimeDomainData(a); var 和 = 0; for (var i = 0; i < a.length; i++) 和 += a[i] * a[i]; return Math.sqrt(和 / a.length); });
+  }
   function 音の加減() {
     if (!地) return; if (地.c.state === 'closed') { 寝室の音を始める(); return; }
     var 話 = 話中か(), 聞 = 手ぶら.開いた && 手ぶら.状態 === '聞く', 出 = 音を出すか() || 聞く場 === 地 ? 1 : 0; 曲を替える(出 === 1);
-    地.元の目 = 出; 地.耳の目 = 話 ? .2 : 聞 ? .45 : 1; 地.息の目 = 聞く場 === 地 ? 1 : 話 ? 0 : 地.段 === '寝息' || 聞 ? .6 : .9;
+    地.元の目 = 出; 地.耳の目 = 話 || (手ぶら.開いた && 手ぶら.かも) ? .2 : 聞 ? .45 : 1; 地.息の目 = 聞く場 === 地 ? 1 : 話 ? 0 : 地.段 === '寝息' || 聞 ? .6 : .9;
     [[地.元, 地.元の目], [地.耳, 地.耳の目], [地.息, 地.息の目]].forEach(function (x) { if (x[0].目 === x[1]) return; x[0].目 = x[1]; x[0].gain.setTargetAtTime(x[1], 地.c.currentTime, .18); });
     if (地.c.state === 'closed') { 寝室の音を始める(); return; } // v25: 音の場が作り直された
     if (地.c.state === 'suspended') 道具.声.音の場();
