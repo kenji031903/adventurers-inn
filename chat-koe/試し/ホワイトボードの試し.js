@@ -93,7 +93,8 @@ const 待 = ms => new Promise(f => setTimeout(f, ms));
     await 待(700); await 足す(p, '\nあ'); g.板.文 = 'いちばん上に来た行\n' + g.板.文; g.板.印++; for (let i = 0; i < 16; i++) { await p.keyboard.insertText('い'); await 待(i % 5 === 4 ? 1700 : 250); }
     見る(N + '打っている途中に変わっても 続けて打てて 両方残る', await まで(() => g.板.文.startsWith('いちばん上に来た行\n') && g.板.文.endsWith('\nあ' + 'い'.repeat(16))), g.板);
     // 🧹 → ↩ の間は送らない・向こうの字も入れない
-    const 前 = g.板.文; await p.locator('.sd-ボードの下 [data-他]').click(); await p.locator('.sd-ボードの下 [title^="ぜんぶ消す"]').click(); await 待(2500); 見る(N + '🧹 のあと10秒は ドキュメントに送らない', g.板.文 === 前); await p.locator('.sd-ボードの下 [title="元に戻す"]').click(); await 待(300); 見る(N + '↩ で元の字', await 字(p) === 前);
+    見る(N + '下の帯は 4つが同じ大きさで1列（奥の ⋯ は無い）', await p.evaluate(() => { const a = [...document.querySelectorAll('.sd-ボードの下 .ボ列 button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()); return a.length === 4 && a.every(r => Math.abs(r.width - a[0].width) < 2 && Math.abs(r.top - a[0].top) < 2); }));
+    const 前 = g.板.文; await p.locator('.sd-ボードの下 [title^="ぜんぶ消す"]').click(); await 待(2500); 見る(N + '🧹 のあと10秒は ドキュメントに送らない', g.板.文 === 前); await p.locator('.sd-ボードの下 [title="元に戻す"]').click(); await 待(300); 見る(N + '↩ で元の字', await 字(p) === 前);
     // 初めての端末: まだ一度も読めていない時に書いた字も、向こうを消さない
     const 二 = await 端末(g, w, h); g.切 = '板'; const q = await 二.開く(); await 板を開く(q); await 紙(q).fill('新しい端末で書いた'); await 待(2500); const 前2 = g.板.文; g.切 = ''; await q.evaluate(() => window.dispatchEvent(new Event('online'))); 見る(N + '一度も読めていない端末で書いても、ドキュメントの字は消えない', await まで(() => g.板.文 === 前2 + '\n新しい端末で書いた'), g.板);
     見る(N + '最初の端末にも5秒ほどで届く', await まで(async () => await 字(p) === g.板.文, 15000), await 字(p));

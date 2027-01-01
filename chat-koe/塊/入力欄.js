@@ -47,15 +47,17 @@
 //   ・入った所の行が必ず見える（追う）。欄の中の巻きと、欄をのせた画面の巻きの両方。背の計算のたびに いちばん上へ戻っていたのも直した
 // 版29（12-23 けんじ「押すと赤くは光るんだけど、録音がされない」）: 声が本当に入っている時だけ光が動く。届いていない時は 赤をやめて、欄のそばに わけと「もう一度」を出す（黙って考えている時は 小さな1行だけ）。
 //   もう一度 は、別の聞き方（スマホの文字起こし ⇄ 録って宿で字にする）で始め直す
+// 版41（01-01 頼まれた事: 欄の字を1押しで全部消す）: 欄は .nyu-欄の箱 に入り、字がある間だけ 右はしに 🧹。1押しで空、同じ所の ↩ で戻せる（打つ・送る・ためる と ↩ は消える）
 // 版28（12-23 けんじ「マイクは同じ機能なのに部品違いがいろんなところにある・絶対いつでも呼び出せるように」）: 声を聞いて字を入れる仕組みは 声を付ける の1つだけに。
 //   チャットの欄もここから借りる（前はチャットだけ別の作りで、スマホの文字起こしはチャットだけ・声のやり直しはほかの欄だけ だった）。ボタンの形は 部品.マイク。
 //   待つ(ms) … 字になり終わるまで待つ口（しまう・送る の前に）。欄が閉じたあとに来た字は ホワイトボード に足して なくさない
 // 版27（12-23）: 作る の口に 横に置く（送るの左に 同じ丸のボタンを足す。円卓の 新しい会議・まとめて）と 返信を外す
-土台.塊を登録({ 名前: '入力欄', 版: 'v40', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す', '書庫を先に', '書庫の絵を選ぶ'] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v41', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す', '書庫を先に', '書庫の絵を選ぶ'] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
     var 欄 = document.createElement('textarea'); 欄.className = 'nyu-欄'; 欄.rows = 1; 欄.placeholder = o.置き文 || '話す';
+    var 包 = document.createElement('div'), 掃 = document.createElement('button'), 消した字 = ''; 包.className = 'nyu-欄の箱'; 掃.type = 'button'; 掃.className = 'nyu-掃'; 掃.hidden = true; 包.appendChild(欄); 包.appendChild(掃);
     var 帯 = document.createElement('div'); 帯.className = 'nyu-帯';
     // 並び（版35 12-28 けんじ「マイクは常に送信ボタンの左側に揃えたい、全部の画面で」「会話モードのボタンは そのマイクの左側」）:
     //   左から ＋・（左）・様子の字 … 右の組（横に置く・📋・📥・● 会話・🎤・➤）。🎤 と ➤ の間には何も入れない。足すボタンは 右の組なら ● より左へ
@@ -91,11 +93,11 @@
     var 荷 = o.荷物 ? 荷を作る(枠, 帯, 欄, o) : null, 盆 = o.絵の場所 ? 盆を作る(o.名前) : null;
     if (!荷 && typeof o.足す === 'function') { var 足 = document.createElement('button'); 足.type = 'button'; 足.className = 'nyu-荷'; 足.textContent = '＋'; 足.title = o.足す題 || '足す'; 足.setAttribute('aria-label', 足.title); 足.onclick = o.足す; 帯.insertBefore(足, 帯.firstChild); }
     var 仮 = document.createElement('div'); 仮.className = '土台-仮'; 仮.hidden = true; // 話している間の灰色の字（マイクの口の 仮の字）
-    枠.appendChild(欄); 枠.appendChild(仮); 枠.appendChild(帯); if (会場) 枠.appendChild(会場); 箱.appendChild(枠);
+    枠.appendChild(包); 枠.appendChild(仮); 枠.appendChild(帯); if (会場) 枠.appendChild(会場); 箱.appendChild(枠);
     var 仮秒 = document.createElement('div'); 仮秒.className = '土台-仮の秒'; 仮秒.hidden = true; 枠.insertBefore(仮秒, 帯);
     var 仮の最後 = '';
     function 仮を見せる(t, 秒) { if (t) 仮の最後 = t; 仮.textContent = t || ''; 仮.hidden = !t; 仮秒.textContent = t && 秒 ? 秒.文 : ''; 仮秒.hidden = !(t && 秒); }
-    var 話題 = '', 話題札 = document.createElement('div'); 話題札.className = 'nyu-話題'; 話題札.hidden = true; 枠.insertBefore(話題札, 欄);
+    var 話題 = '', 話題札 = document.createElement('div'); 話題札.className = 'nyu-話題'; 話題札.hidden = true; 枠.insertBefore(話題札, 包);
     var 話題の字 = document.createElement('span'); 話題札.appendChild(話題の字);
     var 話題の消 = document.createElement('button'); 話題の消.textContent = '×'; 話題の消.setAttribute('aria-label', '話題の札を外す'); 話題札.appendChild(話題の消);
     // 版21（12-21 ケンジ「メッセージにリプライ送れるように」）: 種 '返信' は「＞ だれ「…」」を頭に付けて送る
@@ -103,16 +105,22 @@
     function 話題を付ける(t, 種) { 話題 = String(t || '').slice(0, 80); 話題の種 = 話題 ? (種 || '') : ''; 話題の字.textContent = (話題の種 === '返信' ? '↩ ' : '') + 話題; 話題札.hidden = !話題; 話題札.setAttribute('data-種', 話題の種); }
     話題の消.onclick = function () { 話題を付ける(''); 欄.focus(); };
     function 頭(v) { return 話題 && v ? (話題の種 === '返信' ? '＞ ' + 話題 + '\n' : '【' + 話題 + ' の話】\n') + v : v; }
-    if (貯) 枠.insertBefore(貯.棚, 欄);
-    if (荷) { 枠.insertBefore(荷.選び, 欄); 枠.insertBefore(荷.並び, 欄); }
-    if (盆) 枠.insertBefore(盆.並び, 欄);
+    if (貯) 枠.insertBefore(貯.棚, 包);
+    if (荷) { 枠.insertBefore(荷.選び, 包); 枠.insertBefore(荷.並び, 包); }
+    if (盆) 枠.insertBefore(盆.並び, 包);
     var 下書きの鍵 = '下書き-' + String(o.名前 || 'ふつう');
     if (!o.下書きしない) 欄.value = 道具.しまう.読む(下書きの鍵, '') || '';
     // 版38（12-29）: o.止める() が わけ を返す間は、送る・ためる・まとめて送る を止める。欄の字は残し、書きかけも端末に書かない
     function 止まるか() { var わけ = o.止める ? o.止める() : ''; if (わけ) 道具.知らせ.出す(わけ); return !!わけ; }
     function 下書き(v) { if (!o.下書きしない && !(v && o.止める && o.止める())) 道具.しまう.書く(下書きの鍵, v); }
     function 高さ() { var 上 = 欄.scrollTop; 欄.style.height = 'auto'; 欄.style.height = Math.min(欄.scrollHeight, Math.round(window.innerHeight * 0.4)) + 'px'; if (欄.scrollTop !== 上) 欄.scrollTop = 上; 写を見せる(); }
-    function 写を見せる() { 写.hidden = !!o.写さない || !欄.value.trim(); }
+    function 写を見せる() { 写.hidden = !!o.写さない || !欄.value.trim(); 掃を見せる(); }
+    function 掃を見せる() {
+      if (欄.value) 消した字 = ''; var 戻 = !欄.value && !!消した字, 出 = !!欄.value.trim() || 戻, 名 = 戻 ? '消した字を戻す' : '全部消す';
+      掃.hidden = !出; 包.toggleAttribute('data-掃', 出); if (掃.title !== 名) { 掃.textContent = 戻 ? '↩' : '🧹'; 掃.title = 名; 掃.setAttribute('aria-label', 名); }
+    }
+    掃.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // 押してもキーボードを閉じない
+    掃.onclick = function () { var v = 欄.value; if (v) { 欄.value = ''; 消した字 = v; } else { 欄.value = 消した字; } 欄.dispatchEvent(new Event('input', { bubbles: true })); };
     欄.addEventListener('input', function () { 高さ(); 下書き(欄.value); 写を見せる(); });
     写を見せる();
     var 前の幅 = 0; if (typeof ResizeObserver === 'function') new ResizeObserver(function () { var w = 欄.clientWidth; if (w && w !== 前の幅) { 前の幅 = w; 高さ(); } }).observe(欄); // 版39: 薄い欄と いつもの欄で 幅が替わるので、折り返しに合わせて背を測り直す
@@ -141,7 +149,7 @@
       if (!v && !品.length && !指.length) return;
       if (typeof o.送る !== 'function') return;
       if (o.送る(場所を付ける(頭(v), 指), 品, 宛) === false) return; // 送れなかったときは 欄も棚もそのまま
-      欄.value = ''; 下書き(''); 高さ(); if (荷) 荷.空に(); if (盆) 盆に(o.名前, []);
+      欄.value = 消した字 = ''; 下書き(''); 高さ(); if (荷) 荷.空に(); if (盆) 盆に(o.名前, []);
     }
     送.onclick = function () { 送る(); };
     if (貯) {
@@ -151,7 +159,7 @@
         var v = 欄.value.trim(), 品 = 荷 ? 荷.品() : [], 指 = 盆 ? 盆の品(o.名前) : [];
         if (荷 && 荷.読み中()) { 道具.知らせ.出す('付けたものを用意しているところ。少し待ってね'); return; }
         if (!v && !品.length && !指.length) { 貯.開け閉め(); return; }
-        if (ためる(場所を付ける(頭(v), 指), false, 品)) { 欄.value = ''; 下書き(''); 高さ(); if (荷) 荷.空に(); if (盆) 盆に(o.名前, []); }
+        if (ためる(場所を付ける(頭(v), 指), false, 品)) { 欄.value = 消した字 = ''; 下書き(''); 高さ(); if (荷) 荷.空に(); if (盆) 盆に(o.名前, []); }
       };
       貯.書きかけ = function () { return !!(欄.value.trim() || (盆 && 盆の品(o.名前).length) || (荷 && 荷.品().length)) && !(荷 && 荷.読み中()); };
       貯.戻す = function (t, 荷々) {

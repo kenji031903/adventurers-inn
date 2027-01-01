@@ -35,7 +35,10 @@ const 幅々 = [['スマホ', 412, 915], ['せまい', 360, 740], ['小さい小
     const 一覧へ = async () => { await p.evaluate(() => { __画.話すを開く(true); const m = [...document.querySelectorAll('.ch-頭の戻る')].find(e => e.getClientRects().length); if (m) m.click(); }); await 待(500); };
     await 一覧へ(); const 部屋々 = await p.evaluate(() => [...document.querySelectorAll('.ch-部屋の行[data-部屋]')].map(e => e.getAttribute('data-部屋')));
     for (const n of 部屋々) { await 一覧へ(); await p.evaluate(n => document.querySelector('.ch-部屋の行[data-部屋="' + n + '"]').click(), n); await 待(650); await 調べる('部屋_' + n);
-      if (n === '愛莉') { const T = p.locator('.nyu-欄:visible').first(); await T.fill('ためしに書いた字'); await 待(200); await 調べる('部屋_愛莉_字あり', true); await T.fill(''); } }
+      if (n === '愛莉') { const T = p.locator('.nyu-欄:visible').first(); await T.fill('ためしに書いた字'); await 待(200); await 調べる('部屋_愛莉_字あり', true); 
+        const 掃 = p.locator('.nyu-掃:visible').first(), 値 = () => T.inputValue(), 重 = await 掃.evaluate(e => { const r = e.getBoundingClientRect(), t = e.parentNode.querySelector('.nyu-欄'), q = t.getBoundingClientRect(); return r.left >= q.left && r.right <= q.right && r.top >= q.top && q.right - parseFloat(getComputedStyle(t).paddingRight) <= r.left + 1; });
+        await 掃.click(); await 待(150); const 空 = await 値(), 名 = await 掃.getAttribute('aria-label'); await 掃.click(); await 待(150); const 戻 = await 値(); await 掃.click(); await T.fill('べつ'); await T.fill(''); await 待(150);
+        見る(幅名 + ' 🧹 全部消す: 欄の右はしの中・1押しで空・すぐなら戻せる・打ったら戻すは消える', 重 && 空 === '' && 名 === '消した字を戻す' && 戻 === 'ためしに書いた字' && !(await 掃.count()), [重, 空, 名, 戻, await 掃.count()]); } }
     // 窓ぜんぶ
     const 窓々 = await p.evaluate(() => { __画.話すを開く(false); return [...document.querySelectorAll('.土台-窓置き .土台-ページ')].map(e => e.getAttribute('data-ページ')); });
     const 片 = () => p.evaluate(() => { __画.話すを開く(false); for (let i = 0; i < 4; i++) document.querySelectorAll('.土台-ページ[data-窓]:not([hidden]) .wk-閉').forEach(e => e.click()); });
