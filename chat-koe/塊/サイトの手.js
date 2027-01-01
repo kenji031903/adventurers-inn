@@ -1,4 +1,4 @@
-// サイトの手（版1）2026-12-30（頼まれた事: 押して選び、字・絵・色を直す。引っぱって順番を替える。ボタンのつなぎ先を選べて、プレビューでは本当に押せる）: 作業場でサイトを開いている間の、道具2段の中身と つなぎ先の板
+// サイトの手（版2）2027-01-01（頼まれた事: 押して選び、字・絵・色を直す。引っぱって順番を替える。ボタンのつなぎ先を選べて、プレビューでは本当に押せる）: 作業場でサイトを開いている間の、道具2段の中身と つなぎ先の板
 //  使う所: 塊/作業場_中.js が window.サイトの手(手) を1回呼ぶ。返す物 = { 塗り(), 受けた(d), 閉じた() }（手 の形は 作業場_中 の側に書いてある）
 //  ・文を替えるのは 手.替える の1つだけ。ここの「文の係」（window.サイトの手.文）は、文を受けて文を返すだけなので node でそのまま試せる（試し/サイトの手の試し.js）
 //  ・つなぎ先: a は href に書く。ほかの物（button など）は 札を替えずに data-つなぎ に書き、頁の終わりに小さな動き（data-つなぎの動き）を1つだけ入れる。前からある動き・見た目には触らない。公開した頁でも同じに動く
@@ -81,7 +81,17 @@
       var 使 = 頁係.使う書体((h.match(/\sstyle\s*=\s*"[^"]*"/g) || []).join('\n').replace(/&quot;/g, "'")), u = 使.length ? 頁係.書体の口(使).replace(/&/g, '&amp;') : '', 札 = u ? '<link rel="stylesheet" data-字の形 href="' + u + '">' : '', 型 = /<link rel="stylesheet" data-字の形[^>]*>\n?/;
       if (型.test(h)) return h.replace(型, function () { return 札 ? 札 + '\n' : ''; }); if (!札) return h; var p = h.search(/<\/head>/i); return p < 0 ? 札 + '\n' + h : h.slice(0, p) + 札 + '\n' + h.slice(p);
     }
-    return { 属: 属, 属を: 属を, 順を替える: 順を替える, 見出しか: 見出しか, 見出しの的: 見出しの的, 見出しに: 見出しに, 足す: 足す, つなぐ: つなぐ, つなぐ的: つなぐ的, 今の先: 今の先, 外の先: 外の先, 項目々: 項目々, 項目へつなぐ: 項目へつなぐ, 頁の先: 頁の先, 行き先の品: 行き先の品, 書体に: 書体に };
+
+    // 紙の柄: 頁の地に敷く。頭に見た目の札を1つ足すだけで、元の見た目には触らない（外すと 1字もちがわず元どおり）。番々 = この柄の上で読めなくなる字の要（読めない字() が測る）
+    function 柄は(h) { var m = /<style data-gara="([^"]*)">/.exec(h); return m ? m[1] : ''; }
+    function 柄を外す(h) { return h.replace(/<style data-gara="[^"]*">[\s\S]*?<\/style>/g, '').replace(/ data-gara-iro="1"/g, ''); }
+    function 柄を(芯, 柄係, h, 名, 番々) {
+      h = 柄を外す(h); var g = 名 && 柄係.引く(名); if (!g) return h; var 決 = 柄係.柄の決(g), 色 = 柄係.字の色(g), R = 芯.読む(h);
+      (番々 || []).slice().sort(function (a, b) { return b - a; }).forEach(function (i) { if (R.要[i]) h = 属を(h, R.要[i], { 'data-gara-iro': '1' }); });
+      var 札 = '<style data-gara="' + 名 + '">body{' + Object.keys(決).map(function (k) { return k + ':' + 決[k] + '!important'; }).join(';') + '}body:not(#_){color:' + 色 + '}[data-gara-iro]:not(#_):not(#_){color:' + 色 + '}</style>';
+      var p = h.search(/<\/head>/i); if (p < 0) { var m = /<body[^>]*>/i.exec(h); p = m ? m.index + m[0].length : 0; if (!m && (m = /^\s*<!doctype[^>]*>/i.exec(h))) p = m[0].length; } return h.slice(0, p) + 札 + h.slice(p);
+    }
+    return { 柄は: 柄は, 柄を外す: 柄を外す, 柄を: 柄を, 属: 属, 属を: 属を, 順を替える: 順を替える, 見出しか: 見出しか, 見出しの的: 見出しの的, 見出しに: 見出しに, 足す: 足す, つなぐ: つなぐ, つなぐ的: つなぐ的, 今の先: 今の先, 外の先: 外の先, 項目々: 項目々, 項目へつなぐ: 項目へつなぐ, 頁の先: 頁の先, 行き先の品: 行き先の品, 書体に: 書体に };
   })();
 
   function サイトの手(手) {
@@ -120,6 +130,29 @@
         return 替(function (P, R) { var i = P.文 === 前文 ? 芯.始まりで(R, 始) : 今().番; return i < 0 ? null : 文.つなぐ(芯, P.文, R, i, 文.頁の先(元, 品)); }, '「' + 品.名 + '」へつないだ'); }).catch(function () { 手.知('新しい頁を作れなかったよ。もう一度 試してね'); });
     }
 
+    // ---- 紙の柄
+    // 柄を敷いた頁を 見えない所で開いて（動きの札は走らせない）、地がそのまま見えている字のうち 読めない物の番を返す。見 = 地の見えている割合
+    function 読めない字(h, 名) {
+      var 柄係 = window.紙の柄, g = 柄係.引く(名), 元 = 文.柄を外す(h), R = 芯.読む(元), f = document.createElement('iframe'), 敷 = 文.柄を(芯, 柄係, 芯.印付き(元, R), 名); f.setAttribute('sandbox', 'allow-same-origin'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-9999px;top:0;width:390px;height:800px;border:0;visibility:hidden';
+      return new Promise(function (済) {
+        var 終 = false; function 数(c) { var m = String(c).match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 0]; } function 透(c) { var a = 数(c); return a.length > 3 && a[3] < .5; }
+        function 測る() {
+          if (終) return; 終 = true; var 出 = { 番々: [], 見: 1 }; try {
+            var d = f.contentDocument, w = f.contentWindow, 地 = 数(g.色.replace(/^#(..)(..)(..)$/, function (_, a, b, c) { return [a, b, c].map(function (x) { return parseInt(x, 16); }).join(); })), 塗 = new Map();
+            var 塗りの中 = function (e) { if (!e || e === d.body || e === d.documentElement) return false; if (塗.has(e)) return 塗.get(e); var s = w.getComputedStyle(e), v = !透(s.backgroundColor) || s.backgroundImage !== 'none' || 塗りの中(e.parentElement); 塗.set(e, v); return v; };
+            var 全 = 0, 地の = 0; d.body.querySelectorAll('*').forEach(function (e) { var 字 = [].some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.data.trim(); }); if (!字 || /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT)$/.test(e.tagName)) return; 全++; if (塗りの中(e)) return; 地の++; var i = +e.getAttribute('data-sg'), s = w.getComputedStyle(e); if (!e.hasAttribute('data-sg') || e.style.color || s.webkitTextFillColor !== s.color) return; if (柄係.差(数(s.color).slice(0, 3), 地) < 3) 出.番々.push(i); });
+            出.見 = 全 ? 地の / 全 : 1; } catch (e) { } f.remove(); 済(出);
+        }
+        f.onload = 測る; setTimeout(測る, 4000); f.srcdoc = 敷; document.body.appendChild(f);
+      });
+    }
+    var 柄の番 = 0;
+    function 柄に(名) {
+      var 元 = 今().P.文, 品 = 今().品, 番 = ++柄の番; function 入れる(番々) { return 替(function (P) { var 出 = 文.柄を(芯, window.紙の柄, P.文, 名, P.文 === 元 ? 番々 : []); return 出 === P.文 ? null : { 文: 出, 選番: -1 }; }, 名 ? '紙の柄を「' + 名 + '」に' : '紙の柄をやめた', { まとめる: '紙の柄' }); }
+      return Promise.resolve(名 ? 読めない字(元, 名) : { 番々: [], 見: 1 }).then(function (r) { if (番 !== 柄の番 || 今().品 !== 品) return; return Promise.resolve(入れる(r.番々)).then(function () { 手.知(!名 ? '元の地に戻したよ' : '「' + 名 + '」にしたよ' + (r.見 < .2 ? '。色の付いた囲みの所は、そのままだよ' : '')); if (手.板.開か() === '紙の柄') 柄の板(); }); });
+    }
+    function 柄の板() { var 名 = 文.柄は(今().P.文); 手.板.開く({ 鍵: '紙の柄', 題: '紙の柄', 列: 4, 消す: 名 && { 題: '柄をやめて、元の地に戻す', 押す: function () { 柄に(''); } }, 品: window.紙の柄.品々(手.要, 名, 柄に) }); }
+
     // ---- 上の段
     function 戻る口() { return { 字: '‹', 題: '戻る', 押す: function () { 面へ(''); } }; }
     function 足す品() { return [['文', '文'], ['見出し', '見出し'], ['絵', '絵'], ['ボタン', 'ボタン']].map(function (x) { return { 字: '＋ ' + x[0], 題: x[0] + 'を足す', 押す: function (b) { 面 = ''; if (x[1] === '絵') { 手.絵を足す(b); return; } 替(function (P, R) { return 文.足す(芯, P.文, R, 今().番, x[1]); }, x[0] + 'を足した'); } }; }); }
@@ -131,7 +164,8 @@
       var t = 今(), s = t.選, 番 = t.番, 所 = s ? [番, s.名, s.多 ? s.多.length : 1, s.揃 ? 1 : 0].join('/') : ''; if (所 !== 前の所) { 前の所 = 所; if (!覚えた) 面 = ''; } 覚えた = null;
       if (手.板 && 手.板.開か() === 'つなぎ先' && 板の所 !== 番) { if (番 < 0) 手.板.閉じる(); else つなぎを描く(); }
       if (手.板 && 手.板.開か() === '外の先' && 板の所 !== 番) 手.板.閉じる();
-      if (!s) return { 並び: 足す品().concat([{ 絵: '▶', 字: 'プレビュー', 題: '本当に押して見る', 押す: function () { 手.覗く(); } }, 仕上がり(), ほか()]).filter(Boolean), 名: '', 案内: '', 面: '' };
+      if (s && 手.板 && 手.板.開か() === '紙の柄') 手.板.閉じる();
+      if (!s) return { 並び: 足す品().concat([{ 絵: '▶', 字: 'プレビュー', 題: '本当に押して見る', 押す: function () { 手.覗く(); } }, { 絵: '▦', 字: '紙の柄', 題: '頁の地の柄を選ぶ', 押す: 柄の板 }, 仕上がり(), ほか()]).filter(Boolean), 名: '', 案内: '', 面: '' };
       var 替え可 = 番 >= 0 && !s.生 || !!(s.多 && s.多.some(function (x) { return x.sg >= 0; })) || !!(s.群 && s.群.選び), 絵か = s.名 === 'img' && !s.多 && !s.生 && 番 >= 0, 一つ = !s.多 && !s.生 && 番 >= 0, 塊可 = 一つ || !!(s.多 && s.多.some(function (x) { return x.sg >= 0; })), 並び;
       function 向き(字, 題, 印, 押す) { return { 字: 字, 題: 題, 印: 印, 押す: 押す }; } function 続(字, 題, f) { return { 字: 字, 題: 題, 押す: f }; }
       if (面 === 'そろえ') { var 揃 = (s.形 || {}).揃 || ''; if (揃 === 'start' || 揃 === '-webkit-auto') 揃 = 'left'; if (揃 === 'end') 揃 = 'right';
@@ -156,7 +190,7 @@
     function 受けた(d) {
       if (!d || !d.順替え) return false; var z = d.順替え; 替(function (P, R) { return 文.順を替える(芯, P.文, R, z.sg, z.前, !!z.末); }, '順番を替えた'); return true;
     }
-    function 閉じた() { 面 = ''; 前の所 = ''; if (手.板 && /^(つなぎ先|外の先)$/.test(手.板.開か())) 手.板.閉じる(); }
+    function 閉じた() { 面 = ''; 前の所 = ''; if (手.板 && /^(つなぎ先|外の先|紙の柄)$/.test(手.板.開か())) 手.板.閉じる(); }
     return { 塗り: 塗り, 受けた: 受けた, 閉じた: 閉じた };
   }
   サイトの手.文 = 文; サイトの手.行き先の品 = 文.行き先の品;

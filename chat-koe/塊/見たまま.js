@@ -300,7 +300,7 @@
   // ================= 紙（画面）: 段の字を 打てる形に並べ、打った後を読み、押した・動いた を本物の字の操作に直す
   //  o = { 本: 紙の箱, 巻: 送る箱, 要(名, 組, 親, 字), 文(): 今の字, 段々(): 今の並び（並べる の答え）, 入れる(新しい字, わけ, まとめる印): 本物を替えて描く, 全部描く(), 歩(-1|1), 選んだ(所): 選びが変わった, 居る(b): 紙に居るか, 絵を(段, 字), 知(字), 貼る形(html) → Promise(md)?, 上限 }
   芯.紙 = function (o) {
-    var 本 = o.本, 要 = o.要, 変換 = false, 溜 = [], 予 = null, 打時 = 0, 打組 = 0, 打数 = 0, 所 = null, 可 = true, 静 = 0, 打段 = null, 観 = new MutationObserver(function (r) { 溜 = 溜.concat(r); }), 色の字 = { red: '#c81e1e', blue: '#1d57c4', green: '#0f7a43' };
+    var 本 = o.本, 要 = o.要, 変換 = false, 溜 = [], 予 = null, 打時 = 0, 打組 = 0, 打数 = 0, 所 = null, 可 = true, 静 = 0, 打段 = null, 観 = new MutationObserver(function (r) { 溜 = 溜.concat(r); }), 色の字 = { red: 'var(--字の赤,#c81e1e)', blue: 'var(--字の青,#1d57c4)', green: 'var(--字の緑,#0f7a43)' };
     本.setAttribute('role', 'textbox'); 本.setAttribute('aria-multiline', 'true'); 本.setAttribute('aria-label', '紙'); 本.setAttribute('spellcheck', 'false'); 観.observe(本, { childList: true, characterData: true, subtree: true });
     function 見逃す() { 溜 = []; 観.takeRecords(); }
     function 打てる(b) { 可 = !!b; 本.setAttribute('contenteditable', 可 ? 'TRUE' : 'false'); Array.prototype.forEach.call(本.querySelectorAll('td,th'), function (e) { e.setAttribute('contenteditable', 可 ? 'TRUE' : 'false'); }); } // 大文字は わざと: 働きは true と同じで、横に払って戻る係（[contenteditable="true"] を避ける）が 紙の上でも効く

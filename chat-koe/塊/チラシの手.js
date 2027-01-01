@@ -32,25 +32,9 @@
     if ((m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(v))) return [+m[1], +m[2], +m[3]];
     return { white: [255, 255, 255], black: [0, 0, 0], red: [255, 0, 0] }[v] || null;
   }
-  function 明(c) { var a = c.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; }
-  function 差(a, b) { a = 明(a); b = 明(b); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }
 
   // ---------- 紙の柄（CSS だけ。印刷・画像・PDF にも そのまま出る。パワポは いちばん下の色だけ）
-  function 柄(名, 色, 絵, 寸, 位, 返) { return { 名: 名, 色: 色, 絵: 絵 || 'none', 寸: 寸 || 'auto', 位: 位 || '0 0', 返: 返 || 'repeat' }; }
-  function 一色(c) { return 'linear-gradient(' + c + ',' + c + ')'; }
-  var 柄々 = [
-    柄('白', '#ffffff'), 柄('生成り', '#fbf1dc'),
-    柄('方眼', '#ffffff', 'linear-gradient(#cfe0ee 1.5px,transparent 1.5px),linear-gradient(90deg,#cfe0ee 1.5px,transparent 1.5px)', '36px 36px'),
-    柄('罫線', '#fffef8', 'linear-gradient(transparent 46px,#dccfae 46px)', '100% 48px'),
-    柄('水玉', '#fff6f8', 'radial-gradient(circle,#f8cfdb 13px,transparent 14px)', '80px 80px'),
-    柄('木の枠', '#fffaf0', [1, 2, 3, 4].map(function () { return 一色('#7a4b24'); }).join(','), '100% 22px,100% 22px,22px 100%,22px 100%', '0 0,0 100%,0 0,100% 0', 'no-repeat'),
-    柄('夜空', '#161e49', 'radial-gradient(circle,#fff8d6 2.5px,transparent 3.5px),radial-gradient(circle,#ffffff99 1.5px,transparent 2.5px),linear-gradient(#101638,#2c2a5e)', '170px 190px,110px 130px,100% 100%', '20px 30px,70px 90px,0 0', 'repeat'),
-    柄('夕焼け', '#f6b98a', 'linear-gradient(#fbdc9a,#f1946f)', '100% 100%'), 柄('濃い緑', '#234b3a'),
-    柄('上に赤帯', '#fffaf0', 一色('#8e1f1f'), '100% 44px', '0 0', 'no-repeat'),
-    柄('ななめ縞', '#ffffff', 'repeating-linear-gradient(45deg,#e6f2e8 0 26px,#ffffff 26px 52px)'),
-    柄('点', '#f8f0dc', 'radial-gradient(circle,#d9c497 3px,transparent 4px)', '40px 40px')
-  ];
-  function 柄の決(g) { return { 'background-color': g.色, 'background-image': g.絵, 'background-size': g.寸, 'background-position': g.位, 'background-repeat': g.返, '-webkit-print-color-adjust': 'exact', 'print-color-adjust': 'exact' }; }
+  var 紙柄 = 節 ? require('./紙の柄.js') : 世.紙の柄, 柄々 = 紙柄.柄々, 柄の決 = 紙柄.柄の決, 差 = 紙柄.差; // 柄の元は 塊/紙の柄.js の1か所
   var 地の決 = ['background', '-webkit-print-color-adjust', 'print-color-adjust'].concat(Object.keys(柄の決(柄々[0])).slice(0, 5));
   function 残り(決, 外) { var o = {}; Object.keys(決).forEach(function (k) { if (外.indexOf(k) < 0) o[k] = 決[k]; }); return o; }
   function 決の(札) { return 芯.自分の決め(札, 芯.読む(札).要[0]); }
@@ -78,7 +62,7 @@
       R.文々.forEach(function (t) { if (t.始 < R.要[k].開終 || t.始 >= R.要[k].終) return; var i = t.親, 色番 = -1, 色 = null; for (; i >= k && i >= 0; i = R.要[i].親) { var o = 芯.自分の決め(h, R.要[i]), 地 = o['background-color'] || o.background; if (地 && !/none|transparent/.test(地)) return; if (色番 < 0 && o.color) { 色番 = i; 色 = o.color; } if (i === k) break; }
         var c = 色番 < 0 ? [34, 34, 34] : 色は(色, 前決); if (!c || 差(c, 新地) >= 3 || 差(c, 前地) <= 差(c, 新地) * 1.3) return; 替[色番 < 0 ? k : 色番] = 色 || ''; });
     });
-    var 新色 = 差([34, 34, 34], 新地) >= 差([255, 250, 240], 新地) ? '#222222' : '#fffaf0'; Object.keys(替).forEach(function (i) { var y = R.要[i]; 直し.push({ 始: y.始, 終: y.開終, 新: 属を(決を(開き(h, y), { color: 新色 }), 'data-gara-iro', 替[i] + '|' + 新色) }); });
+    var 新色 = 紙柄.字の色(g); Object.keys(替).forEach(function (i) { var y = R.要[i]; 直し.push({ 始: y.始, 終: y.開終, 新: 属を(決を(開き(h, y), { color: 新色 }), 'data-gara-iro', 替[i] + '|' + 新色) }); });
     return 当てる(h, 直し);
   }
   function 塗りか(h, x) { if (/^(img|svg)$/.test(x.名)) return true; var o = 芯.自分の決め(h, x), 地 = o['background-color'] || o.background; return !!地 && !/none|transparent/.test(地); }
@@ -224,9 +208,8 @@
       var n = 今(), h = n.P && n.P.文; if (!h) return; var 頁 = 頁は(), 数々 = 純.紙々(h, 芯は().読む(h)).length, 名々 = []; for (var i = 0; i < 数々; i++) 名々.push(純.柄は(h, i)); var 同 = 名々.every(function (x) { return x === 名々[0]; }); if (!域) 域 = 同 ? '全' : '一'; var 今柄 = 域 === '一' ? 名々[頁] : 同 ? 名々[0] : '';
       function 付(名) { return Promise.resolve(手.替える(function (P) { return 純.柄を付ける(P.文, 域 === '一' ? 頁 : null, 名); }, 名 ? '紙の柄（' + 名 + '）' : '紙の柄をやめる')).then(function () { if (手.板.開か() === '紙の柄') 柄の板(); }); }
       開く({ 鍵: '紙の柄', 題: '紙の柄', 切替: [{ 名: '全部の紙に', 値: '全' }, { 名: 'この紙だけ', 値: '一' }], 今: 域, 替えた: function (v) { 域 = v; 柄の板(); }, 列: 4, 消す: { 題: '柄をやめて、元の紙に戻す', 押す: function () { 付(''); } }, 閉じた: function () { 域 = ''; 手.描き直す(); },
-        品: 純.柄々.map(function (g) { return { 字: g.名, 印: g.名 === 今柄, 押す: function () { 付(g.名); }, 描く: function (c, i) { 小さな柄(i || c.parentNode, c, g); } }; }) });
+        品: 紙柄.品々(要, 今柄, 付) });
     }
-    function 小さな柄(i, c, g) { c.remove(); i.style.position = 'relative'; i.style.overflow = 'hidden'; var d = 要('u', '', i); d.style.cssText = 'position:absolute;left:0;top:0;width:278%;height:278%;transform:scale(.36);transform-origin:0 0;background-color:' + g.色 + ';background-image:' + g.絵 + ';background-size:' + g.寸 + ';background-position:' + g.位 + ';background-repeat:' + g.返; i.style.background = g.色; i.style.boxShadow = 'inset 0 0 0 1px var(--枠)'; }
     // ---- 板: 日にち
     function 日の板() {
       var n = 今(), h = n.P && n.P.文; if (!h) return; var z = n.番 >= 0 ? 純.日にちは(h, n.番) : null, 本日 = new Date(); if (!z) z = 純.日にちは(h, -1); var 印 = z ? { 年: 純.日の年(z, 本日), 月: z.月, 日: z.日 } : null; if (!月見) 月見 = 印 ? { 年: 印.年, 月: 印.月 } : { 年: 本日.getFullYear(), 月: 本日.getMonth() + 1 };

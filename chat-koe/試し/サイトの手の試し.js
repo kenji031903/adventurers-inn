@@ -23,6 +23,7 @@ if (!組 || 組 === '芯') {
   const 項 = 文.項目々(芯, 頁, R); 見る('頁の中: 見出しが出て、囲みの id を使う', 項.length === 2 && 項[0].id === 'ue' && !項[1].id, 項); r = 文.項目へつなぐ(芯, 頁, R, 番(頁, '<a class="btn"'), 項[1].番); 見る('頁の中: id が無ければ付けてつなぐ', r.文.includes('<h2 id="tokoro1">一覧') && r.文.includes('href="#tokoro1"'));
   r = 文.足す(芯, 頁, R, 番(頁, '<b>文'), '文'); 見る('足す: 文の中には入れず すぐ下へ・同じ見た目・足した物を選ぶ', /<\/b><\/p>\n<p class="b">ここに文<\/p>\n<a/.test(r.文) && 芯.読む(r.文).要[r.選番].名 === 'p' && r.文.startsWith('<p class="b">ここ', 芯.読む(r.文).要[r.選番].始), r.文.slice(500, 750));
   r = 文.足す(芯, 頁, R, -1, 'ボタン'); 見る('足す: 選んでいなければ 終わりの帯の手前・ボタンは頁の形', /長い<\/p>\n<p style="text-align:center"><a href="#_" class="btn">ボタン<\/a><\/p>\n<\/section>/.test(r.文) && 芯.読む(r.文).要[r.選番].名 === 'a', r.文.slice(-450));
+  { const 柄 = require('../塊/紙の柄.js'), k = 文.柄を(芯, 柄, 頁, '夜空', [番(頁, '<h1>'), 甲]), k2 = 文.柄を(芯, 柄, k, '方眼'); 見る('紙の柄: 頁の地に敷いて 名が読める・字の印', 文.柄は(k) === '夜空' && k.split('data-gara-iro="1"').length === 3 && 芯.読む(k).乱れ === 0, k.slice(0, 900)); 見る('紙の柄: 替えても札は1つ・やめると 1字もちがわず元どおり', k2.split('<style data-gara').length === 2 && 文.柄は(k2) === '方眼' && 文.柄を(芯, 柄, k2, '') === 頁 && ['<p>a</p>', '<!doctype html><p>a', '<html><body class="x">b</body></html>'].every(h => 文.柄は(文.柄を(芯, 柄, h, '点')) === '点' && 文.柄を外す(文.柄を(芯, 柄, h, '点')) === h)); }
   const 空 = '<html><body></body></html>'; r = 文.足す(芯, 空, 芯.読む(空), -1, '見出し'); 見る('足す: 空の頁でも', /<body>\n?<h2>見出し<\/h2>\n?<\/body>/.test(r.文), r.文);
 }
 
@@ -33,7 +34,7 @@ if (組 === '芯' || !process.env.CHROMIUM) { if (組 !== '芯') console.log('�
   for (const 幅 of (組 ? [+組] : [390, 330, 1280])) {
     const 触 = 幅 < 700, ctx = await b.newContext({ viewport: { width: 幅, height: 780 }, hasTouch: 触 }), p = await ctx.newPage(), 誤 = []; await ctx.route(/^https?:/, r => r.abort()); p.on('pageerror', e => 誤.push(e.message));
     await p.setContent('<!DOCTYPE html><meta name="viewport" content="width=device-width"><style>:root{--面:#fff;--文字:#222;--枠:#ccc;--差し色:#2348c7;--角:10px}body{margin:0}.土台-ページ{display:flex;flex-direction:column;height:100vh}iframe{flex:1 1 0;min-height:0;border:0;width:100%}</style><div class="土台-ページ"><iframe sandbox="allow-scripts"></iframe></div>');
-    for (const n of ['作業場の芯.js', '紙の頁.js', '指の払い.js', '作業場の指.js', '道具の2段.js', '下の板.js', 'サイトの手.js']) await p.addScriptTag({ content: 読(n) });
+    for (const n of ['作業場の芯.js', '紙の頁.js', '指の払い.js', '作業場の指.js', '道具の2段.js', '下の板.js', '紙の柄.js', 'サイトの手.js']) await p.addScriptTag({ content: 読(n) });
     await p.evaluate(頁 => {
       const 芯 = window.作業場の芯, 要 = (t, c, 親, 字) => { const e = document.createElement(t); if (c) e.className = c; if (字) e.textContent = 字; if (親) 親.appendChild(e); return e; }, 頁台 = document.querySelector('.土台-ページ'), f = document.querySelector('iframe');
       const S = window.S = { P: { 文: 頁 }, 選: null, 知: [], 手紙: [], 品: { id: 'mise', 名: '店', 種: 'ページ', 本: 'a' }, 足した: [], 様: '選ぶ' }; S.品々 = [S.品, { id: 'menu', 名: '品書き', 種: 'ページ', 本: 'b' }, { id: 'kou', 名: '項目だけ', 種: '項目だけ' }];
@@ -49,6 +50,10 @@ if (組 === '芯' || !process.env.CHROMIUM) { if (組 !== '芯') console.log('�
     const 待 = f => p.waitForFunction(f, null, { timeout: 5000 }).then(() => true, () => false), fr = () => p.frames()[1], 印 = '（' + 幅 + '）';
     const 押 = async 字 => { const e = fr().locator(字).first(); await (触 ? e.tap() : e.click()); await p.waitForTimeout(120); }, 段字 = () => p.evaluate(() => S.塗.並び.map(x => x.字)), ボ = async 字 => { await p.locator('button:visible', { hasText: 字 }).first().click(); await p.waitForTimeout(120); };
     見る('開く' + 印, await 待(() => S.準備)); 見る('選んでいない: 足す・プレビュー' + 印, (await 段字()).join().startsWith('＋ 文,＋ 見出し,＋ 絵,＋ ボタン,プレビュー'), await 段字());
+    { const 前 = await p.evaluate(() => S.P.文), 色 = () => fr().evaluate(() => { const c = q => getComputedStyle(document.querySelector(q)); return [c('body').backgroundColor, c('h1').color, c('.btn').color]; }), 元色 = await 色(), 選 = async 名 => { await p.evaluate(() => { S.準備 = false; }); await p.locator('.st-板 button:visible', { hasText: 名 }).first().click(); const ok = await 待(() => S.準備); await p.waitForTimeout(150); return ok; };
+      await ボ('紙の柄'); 見る('紙の柄: 選んでいない時に 板が出る・12枚' + 印, await p.evaluate(() => S.手.板.開か() === '紙の柄' && window.紙の柄.柄々.every(g => document.querySelector('.st-板').textContent.includes(g.名)))); const ok = await 選('夜空'), 夜 = await 色(); if (process.env.TORU) await p.screenshot({ path: path.join(process.env.TORU, 'site_gara_' + 幅 + '.png') });
+      見る('紙の柄: 地が替わり 字が読める・囲みの字は そのまま・見えない頁は残らない' + 印, ok && 夜[0] === 'rgb(22, 30, 73)' && 夜[1] === 'rgb(255, 250, 240)' && 夜[2] === 元色[2] && await p.evaluate(() => document.querySelectorAll('iframe').length) === 1, [元色, 夜]);
+      await p.evaluate(() => { S.準備 = false; [...document.querySelectorAll('.st-板 button')].find(e => (e.title || e.getAttribute('aria-label')) === '柄をやめて、元の地に戻す').click(); }); await 待(() => S.準備); await p.waitForTimeout(150); 見る('紙の柄: やめると 元どおり' + 印, await p.evaluate(() => S.P.文) === 前); await p.evaluate(() => S.手.板.閉じる()); await p.waitForTimeout(250); }
     await 押('h1'); 見る('押す=選ぶ' + 印, await p.evaluate(() => S.選 && S.選.名 === 'h1') && (await 段字()).slice(0, 4).join() === '字を直す,見出し,太字,字の形', await 段字());
     await p.waitForTimeout(400); await 押('h1'); 見る('もう一度=やめる' + 印, await p.evaluate(() => S.選 === null), await p.evaluate(() => S.手紙.slice(-2)));
     await p.waitForTimeout(400); await 押('.btn'); await ボ('つなぐ'); 見る('つなぎ先の板が出る' + 印, await p.evaluate(() => S.手.板.開か() === 'つなぎ先' && /品書き/.test(document.querySelector('.st-板').textContent) && !/項目だけ/.test(document.querySelector('.st-板').textContent)));
