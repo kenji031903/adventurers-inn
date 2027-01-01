@@ -7,7 +7,8 @@
 window.noteへの中 = function (道具, o) {
   var 部 = 道具.部品, 形 = window.noteの形, 芯 = window.文書の直し, 新しい所 = 'https://note.com/new';
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
-  function 短く(s, n) { s = String(s || '').replace(/^#+\s*/, '').replace(/\*\*|~~|`/g, '').replace(/!\[([^\]]*)\]\([^)]*\)/g, '🖼 $1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
+  function 素(s) { return window.見たまま && window.見たまま.外への字 ? window.見たまま.外への字(s) : String(s == null ? '' : s); } // note に出せない印（そろえ・字の形）だけ外す
+  function 短く(s, n) { s = 素(s || '').replace(/^#+\s*/, '').replace(/\*\*|~~|`/g, '').replace(/!\[([^\]]*)\]\([^)]*\)/g, '🖼 $1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; }
   function 日(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
   function 頭を出す(字) { o.本.textContent = ''; if (o.頭) { o.頭(字); return; } var 列 = 要('div', 'ik-列', o.本); 部.ボタン(列, { 絵: '‹', 字: '戻る', 形: '小', 押す: o.戻る }); 要('span', '', 列, 字).style.fontWeight = '700'; }
   function 段取り(番, 字, 横) { var t = 要('div', 'ik-札 ik-段取り', o.本); if (番) 要('b', '', t, 番); 要('span', '', t, 字); if (横) 横(t); return t; }
@@ -25,7 +26,7 @@ window.noteへの中 = function (道具, o) {
     return 字だけ();
   }
   function 本文を写す(md, b, 字) {
-    var r = 形.noteに(md, window.書き出し, 芯);
+    var r = 形.noteに(素(md), window.書き出し, 芯);
     return 写す(r.html, r.平).then(function (k) { if (!k) { 道具.知らせ.出す('写せなかったよ。もう一度押してみてね'); return; } if (b) 印を付ける(b, 字 || '写したよ'); 道具.知らせ.出す(k === '形' ? '写したよ。note で貼りつけてね' : '字だけ写したよ（見出しや太字の形は付いてないよ）'); });
   }
 
@@ -56,7 +57,7 @@ window.noteへの中 = function (道具, o) {
   function 見直し(文) { var 気 = 形.気になる所(文); 気.forEach(function (x) { 段取り('⚠', x).setAttribute('data-種', 'ぶ'); }); }
   function 出した(P, url) { P.note = { url: url || (P.note && P.note.url) || '', 時: Date.now(), 文: P.文 }; o.覚える(P); o.印(P); }
   function はじめて(P) {
-    var 分 = 形.分ける(P.文), 題 = 分.題 || P.名.replace(/\.md$/i, ''), r = 形.noteに(分.本, window.書き出し, 芯);
+    var 分 = 形.分ける(素(P.文)), 題 = 分.題 || P.名.replace(/\.md$/i, ''), r = 形.noteに(分.本, window.書き出し, 芯);
     頭を出す('📤 note に出す'); if (!分.本.trim()) { 要('div', 'ik-空', o.本, '本文がまだ無いよ。書いてから、また押してね。'); return; }
     見直し(P.文);
     段取り('1', '題「' + 短く(題, 30) + '」を写して、note の新しい記事を開く。題の所に貼ってね', function (t) { var b = 部.ボタン(t, { 絵: '📋', 字: '題を写して開く', 押す: function () { 写す(逃(題), 題).then(function (k) { if (!k) { 道具.知らせ.出す('写せなかったよ。もう一度押してみてね'); return; } 印を付ける(b, 'もう一度'); }); 道具.小窓.外で開く(新しい所); } }); });
@@ -71,7 +72,7 @@ window.noteへの中 = function (道具, o) {
   function 戻す面(P) {
     var N = P.note; 頭を出す('📤 直した所を note に戻す');
     if (typeof N.文 !== 'string') { 要('div', 'ik-空', o.本, 'この記事は、ほかの端末で note に出したみたい。今の note の本文を貼ると、変わった所だけを並べるよ。'); くらべる中(P); return; }
-    var 並 = 形.変わった所(N.文, P.文, 芯), 済 = {};
+    var 並 = 形.変わった所(素(N.文), 素(P.文), 芯), 済 = {};
     if (!並.length) { 要('div', 'ik-空', o.本, 'note と同じだよ（' + 日(N.時) + ' に合わせた形）。紙を直すと、ここに直した所が並ぶよ。'); 足もと(P, false); return; }
     見直し(並.map(function (x) { return x.後.join('\n'); }).join('\n'));
     段取り('1', '記事を開いて、右上の ⋯ →「編集」', function (t) { 部.ボタン(t, { 絵: '🔗', 字: N.url ? '記事を開く' : 'note を開く', 押す: function () { 道具.小窓.外で開く(N.url || 'https://note.com/'); } }); });

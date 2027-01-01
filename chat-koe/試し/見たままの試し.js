@@ -2,7 +2,7 @@
 const 芯 = require('../塊/見たまま.js'), 直 = require('../塊/文書の直し.js'); let 落 = 0;
 const 見る = (n, ok, x) => { if (!ok) 落++; console.log((ok ? '✅ ' : '❌ ') + n + (ok ? '' : ' ← ' + String(JSON.stringify(x === undefined ? '' : x)).slice(0, 600))); };
 let 種 = 7; const 乱 = n => { 種 = (種 * 1103515245 + 12345) % 2147483648; return 種 % n; }, 選 = a => a[乱(a.length)];
-const 字 = ['あ', 'い', 'うえ', 'A', ' ', '。', '😀', '*', '=', '1', '|', '`', '['], 飾 = ['**太**', '==印==', '~~消~~', '`x*y`', '[見](https://a.b/c)', '[[本|名]]', '![[絵.png]]', '<font color="red">赤い</font>', '**a==b==c**', '<font color="blue">**青太**</font>'], 行 = () => Array.from({ length: 1 + 乱(5) }, () => 乱(4) ? 選(字) : 選(飾)).join('');
+const 字 = ['あ', 'い', 'うえ', 'A', ' ', '。', '😀', '*', '=', '1', '|', '`', '['], 飾 = ['**太**', '==印==', '~~消~~', '`x*y`', '[見](https://a.b/c)', '[[本|名]]', '![[絵.png]]', '<font color="red">赤い</font>', '**a==b==c**', '<font color="blue">**青太**</font>', '<bdi class="KleeOne">手書き</bdi>', '<bdi class="NotoSerifJP">==明==朝</bdi>'], 行 = () => Array.from({ length: 1 + 乱(5) }, () => 乱(4) ? 選(字) : 選(飾)).join('');
 const 段 = () => { const t = 乱(12); return t < 4 ? 行() + (乱(4) ? '' : '\n' + 行()) : t === 4 ? '## ' + 行() : t === 5 ? '### ' + 行() : t === 6 ? 選(['- ', '* ', '1. ', '- [ ] ', '- [x] ', '  - ', '2) ']) + 行() + (乱(5) ? '' : '\n  つづき') : t === 7 ? '> ' + 行() + (乱(3) ? '' : '\n> ' + 行()) : t === 8 ? '| 品 | 数 |\n|---|---|\n| ' + 選(['ペン', '**の**り', '']) + ' | ' + 選(['1,200円', '300', '']) + ' |' : t === 9 ? '---' : t === 10 ? '```js\nlet a = "**x**";\n```' : ''; };
 const 紙 = () => { let s = 選(['', '', '\n', '\n\n', '---\nkey: 1\n---\n']); const n = 1 + 乱(7); for (let i = 0; i < n; i++) s += 段() + 選(['\n', '\n\n', '\n\n', '\n\n\n', '\n\n\n\n', '\n \n']); return 乱(2) ? s : s.replace(/\n+$/, ''); };
 const 全 = 文 => 芯.並べる(文).map(b => { const B = 芯.書ける種(b.種) && 芯.読む(文.slice(b.始, b.終), b.種); return B ? 芯.見える(B.字) : '〔' + 文.slice(b.始, b.終) + '〕'; });
@@ -10,6 +10,14 @@ const 詰 = 文 => 全(文).join('').replace(/\s/g, '');
 
 let 悪 = null; for (let i = 0; i < 20000 && !悪; i++) { const 文 = 紙(), 並 = 芯.並べる(文); let p = 0; for (const b of 並) { if (b.始 < p || b.終 < b.始 || 文.slice(p, b.始).trim()) 悪 = ['並び', 文, b]; p = b.終; const 生 = 文.slice(b.始, b.終); if (芯.書ける種(b.種)) { const B = 芯.読む(生, b.種); if (芯.書く(B) !== 生) 悪 = ['戻らない', 生, 芯.書く(B)]; for (let k = 0; k <= B.字.length && !悪; k++) if (芯.番へ(B, 芯.番から(B, k)) !== k) 悪 = ['番', 生, k, 芯.番から(B, k)]; } else if (b.種 === '表') 芯.表を読む(生).行.forEach(r => r.マス.forEach(c => { const m = 生.slice(c.始, c.終); if (芯.マスを書く(芯.読むマス(m)) !== m) 悪 = ['マス', m, 芯.マスを書く(芯.読むマス(m))]; })); } }
 見る('読んで書くと 必ず同じ字（でたらめ2万枚）・カーソルの場所も行って帰る', !悪, 悪);
+// 01-01: 字の形・そろえ・色が 重なった行（にせの文）も、読んで書くと同じ字。外へ渡す時は そろえと字の形の印だけ取れる
+悪 = null; ['<span align="right">~~急行便の予約~~を取り消し、<font color="blue"><bdi class="KleeOne">各駅停車の旅</bdi></font>で景色を楽しむことにした。</span>',
+  '笛と鉦の音が早まるにつれ、<font color="green">==**勇壮な獅子舞**==</font>が観客の目の前で高く跳ね上がった。',
+  '<span align="center">発酵を終えた生地に<bdi class="KleeOne">**十字の切れ目**</bdi>を入れ、熱い窯へ手早く滑り込ませる。</span>',
+  '浴衣に羽織を重ねて下駄を鳴らし、<font color="red"><bdi class="NotoSerifJP">==湯けむりの小路==</bdi></font>をゆっくりそぞろ歩く。',
+  '水槽の水面が揺れるたび、**~~破れた紙~~**を見つめて笑いながら<font color="blue">==小さな尾ひれ==</font>を追う。',
+  '<span align="center">【手順①】材料（Ａ＋Ｂ）を混ぜ、※焦げ注意！<font color="green">**中火で三分♪**</font>蒸らす！</span>'].forEach(function (行) { const B = 芯.読む(行, '段落'), 外 = 芯.外への字(行); if (芯.書く(B) !== 行 || /[<>*=~]/.test(芯.見える(B.字)) || /<(span|bdi)/.test(外) || (行.match(/<font/g) || []).length !== (外.match(/<font/g) || []).length) 悪 = 悪 || [行, 芯.書く(B), 芯.見える(B.字), 外]; });
+見る('字の形・そろえ・色が重なっても、読んで書くと同じ字', !悪, 悪);
 
 悪 = null; for (let i = 0; i < 20000 && !悪; i++) { // 改行と 頭で消す
   const 文 = 紙(), 並 = 芯.並べる(文).filter(b => 芯.書ける種(b.種)); if (!並.length) continue; const b = 選(並), B = 芯.読む(文.slice(b.始, b.終), b.種), k = 乱(B.字.length + 1), m = b.始 + 芯.番から(B, k), o = 芯.改行(文, m); if (!o) { 悪 = ['改行できない', 文, m]; break; }

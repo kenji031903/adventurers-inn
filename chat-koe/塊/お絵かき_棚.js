@@ -48,8 +48,8 @@ window.お絵かきの棚 = {
     }
     function 注() { if (注意) { var p = 要('p', 'dz-注', 場, 注意); p.setAttribute('role', 'alert'); p.setAttribute('data-dz', '注意'); } }
     function 一覧を描く() {
-      if (売待ち) { 要('p', 'dz-文', 場, '🛒 売りたい絵を 押してね。題とキーワードを付けるよ').setAttribute('role', 'status'); 場.appendChild(列の.作る([{ 字: 'やめる', 押す: function () { 売待ち = false; 描く(); } }], { 名: '売りたい絵を選ぶ' }).箱); } else if (選) 選びの帯(); else {
-        場.appendChild(列の.作る([{ 絵: '📷', 字: '写真', 押す: function () { 取り.開く({ 型: 'image/*', 複数: true, 最多: 10 }); } }, { 絵: '📋', 字: '貼る', 押す: 貼るボ }, { 絵: '🔗', 字: 'リンク', 押す: function () { リ開 = !リ開; 描く(); } }, { 絵: '☑', 字: '選ぶ', 使えない: !全部().length, 押す: function () { 選 = { 鍵: [] }; 描く(); } }, { 絵: '📸', 字: 'いま撮る', 奥: true, 押す: function () { 取り.開く({ 型: 'image/*', 撮る: 'environment' }); } }, { 絵: '🔄', 字: '読み直す', 奥: true, 押す: もう一度 }], { 名: '棚に絵を入れる' }).箱);
+      if (売待ち) { 要('p', 'dz-文', 場, '🛒 売りたい絵を 押してね。題とキーワードを付けるよ').setAttribute('role', 'status'); 借.列([{ 字: 'やめる', 押す: function () { 売待ち = false; 描く(); } }], { 名札: '売りたい絵を選ぶ', 外す: function () { 売待ち = false; 描く(); } }); } else if (選) 選びの帯(); else {
+        借.列([{ 絵: '📷', 字: '写真', 押す: function () { 取り.開く({ 型: 'image/*', 複数: true, 最多: 10 }); } }, { 絵: '📋', 字: '貼る', 押す: 貼るボ }, { 絵: '🔗', 字: 'リンク', 押す: function () { リ開 = !リ開; 描く(); } }, { 絵: '☑', 字: '選ぶ', 使えない: !全部().length, 押す: function () { 選 = { 鍵: [] }; 描く(); } }, { 絵: '📸', 字: 'いま撮る', 奥: true, 押す: function () { 取り.開く({ 型: 'image/*', 撮る: 'environment' }); } }, { 絵: '🔄', 字: '読み直す', 奥: true, 押す: もう一度 }, { 絵: '🖌', 字: '描く', 題: '描く画面へ', 押す: function () { 借.描く面へ(); } }]);
         if (リ開) リンクの欄();
       }
       注();
@@ -59,7 +59,7 @@ window.お絵かきの棚 = {
       var 名々 = 組々(); var 売有 = 皆.some(売か); if (今の組() && 名々.indexOf(組の目) < 0 || 組の目 === 売目 && !売有) 組の目 = null; var 組なし = 皆.some(function (p) { return !p.組; }); if (組の目 === '' && !組なし) 組の目 = null;
       if (名々.length || 売有) { var 組列 = 要('div', 'dz-組', 場); 組列.setAttribute('role', 'group'); 組列.setAttribute('aria-label', '組'); 組列.setAttribute('data-眺める', ''); [[null, '全部']].concat(売有 ? [[売目, '🛒 売り物']] : [], 名々.map(function (g) { return [g, (g === 描いた組 ? '🖌 ' : '🏷 ') + g]; }), 組なし ? [['', '組なし']] : []).forEach(function (a) { var b = 要('button', '', 組列, a[1]); b.setAttribute('aria-pressed', String(組の目 === a[0])); b.onclick = function () { 組の目 = a[0]; 見せる数 = 48; 描く(); }; }); }
       var 列 = 絞る(), 棚 = 要('div', 'dz-棚', 場); 棚.setAttribute('data-眺める', '');
-      列.slice(0, 見せる数).forEach(function (p) { var b = 要('button', 'dz-品', 棚); b.setAttribute('data-dz品', p.鍵); 札の中(b, p); b.onclick = function () { if (選) return 選びを替える(p, b); 売開 = 売待ち || 売か(p); if (売待ち) { 売待ち = false; if (p.門か) return 写して売る(p); } 見る品 = p; 紙 = ''; 注意 = ''; 描く(); try { 親.scrollIntoView({ block: 'start' }); } catch (e) { } }; });
+      列.slice(0, 見せる数).forEach(function (p) { var b = 要('button', 'dz-品', 棚); b.setAttribute('data-dz品', p.鍵); 札の中(b, p); 借.長押し(b, function () { if (売待ち || 忙しい) return; if (!選) { 選 = { 鍵: [p.鍵] }; 紙 = ''; 描く(); } else 選びを替える(p, b); }); b.onclick = function () { if (選) return 選びを替える(p, b); 売開 = 売待ち || 売か(p); if (売待ち) { 売待ち = false; if (p.門か) return 写して売る(p); } 見る品 = p; 紙 = ''; 注意 = ''; 描く(); try { 親.scrollIntoView({ block: 'start' }); } catch (e) { } }; });
       if (列.length > 見せる数) 部.ボタン(場, { 字: 'もっと見る（あと ' + (列.length - 見せる数) + '枚）', 押す: function () { 見せる数 += 48; 描く(); } });
       小絵を読む();
     }
@@ -73,7 +73,7 @@ window.お絵かきの棚 = {
     // ---- まとめて選ぶ
     function 選んだ品() { return 選.鍵.map(探す).filter(Boolean); }
     function 選びの帯() {
-      選.字 = 要('p', 'dz-文', 場); 選.字.setAttribute('role', 'status'); 選.列 = 列の.作る(選びの並び(), { 名: '選んだ絵にする事' }); 場.appendChild(選.列.箱); 選びの数(); if (紙 === '組') 組の紙(選んだ品());
+      選.字 = 要('p', 'dz-文', 場); 選.字.setAttribute('role', 'status'); 選.列 = 借.列(選びの並び(), { 名札: function () { return 選 && 選.鍵.length ? 選.鍵.length + '枚' : 'まとめて選ぶ'; }, 外す: 選び終える }); 選びの数(); if (紙 === '組') 組の紙(選んだ品());
     }
     function 選びの並び() {
       var n = 選.鍵.length, 止 = 忙しい || !n; if (選.目的) return [{ 絵: '🖌', 字: '参考に入れる', 主: true, 使えない: 止, 押す: function () { var 受 = 選.受け; 渡す(function (絵々) { 選び終える(); 受(絵々); }); } }, { 字: 'やめる', 押す: 選び終える }];
@@ -117,8 +117,8 @@ window.お絵かきの棚 = {
       function 大で(f) { 約.then(f, function (e) { 道具.知らせ.出す('大きい絵を読めなかったよ（' + わけ字(e).slice(0, 60) + '）'); }); }
       i.onclick = function () { 大で(function (b) { var v = URL.createObjectURL(b); 部.大きく見る({ 数: 1, 取る: function () { return v; } }); }); };
       if (p.題) 要('div', 'dz-題', 場, p.題); if (p.メモ) 要('p', 'dz-文', 場, p.メモ); 要('p', 'dz-注', 場, [p.組 ? '🏷 ' + p.組 : '', p.日].filter(Boolean).join('　')); 注();
-      場.appendChild(列の.作る([{ 絵: '🖌', 字: 'これで描く', 主: true, 押す: function () { 大で(function (b) { 見る品 = null; 描く(); 借.描く([b]); }); } }, { 絵: '🎨', 字: '画風', 押す: function (ev) { var 元 = ev.currentTarget; 大で(function (b) { 借.画風(b, p.題, 元); }); } }, { 絵: '🛒', 字: '売り物', 押す: function () { if (p.門か) return 写して売る(p); 売開 = true; 紙 = ''; 描く(); try { 場.querySelector('.um').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } } }, { 絵: '🏷', 字: '題と組', 押す: function () { 紙 = 紙 === '直す' ? '' : '直す'; 描く(); } },
-        { 絵: '✂', 字: '切り抜く', 奥: true, 押す: function () { 大で(function (b) { 切り抜く(p, b); }); } }, { 絵: '💾', 字: '端末に保存', 奥: true, 押す: function () { 大で(function (b) { 借.保存(URL.createObjectURL(b), p.題.slice(0, 30) || undefined); }); } }, { 絵: '💬', 字: 'チャットへ', 奥: true, 押す: function () { 大で(function (b) { チャットへ([p], [b]); }); } }, { 絵: '🗑', 字: p.門か ? '消す' : '還す', 危: true, 押す: function () { 紙 = '還す'; 描く(); } }], { 名: 'この絵にする事' }).箱);
+      借.列([{ 絵: '🖌', 字: 'これで描く', 主: true, 押す: function () { 大で(function (b) { 見る品 = null; 描く(); 借.描く([b]); }); } }, { 絵: '🎨', 字: '画風', 押す: function (ev) { var 元 = ev.currentTarget; 大で(function (b) { 借.画風(b, p.題, 元); }); } }, { 絵: '🛒', 字: '売り物', 押す: function () { if (p.門か) return 写して売る(p); 売開 = true; 紙 = ''; 描く(); try { 場.querySelector('.um').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } } }, { 絵: '🏷', 字: '題と組', 押す: function () { 紙 = 紙 === '直す' ? '' : '直す'; 描く(); } },
+        { 絵: '✂', 字: '切り抜く', 奥: true, 押す: function () { 大で(function (b) { 切り抜く(p, b); }); } }, { 絵: '💾', 字: '端末に保存', 奥: true, 押す: function () { 大で(function (b) { 借.保存(URL.createObjectURL(b), p.題.slice(0, 30) || undefined); }); } }, { 絵: '💬', 字: 'チャットへ', 奥: true, 押す: function () { 大で(function (b) { チャットへ([p], [b]); }); } }, { 絵: '🗑', 字: p.門か ? '消す' : '還す', 危: true, 押す: function () { 紙 = '還す'; 描く(); } }], { 名札: p.題 || '棚の絵', 外す: function () { 見る品 = null; 紙 = ''; 注意 = ''; 描く(); } });
       if (紙 === '直す') 直す紙(p); if (紙 === '還す') 還す紙(p); if (紙 && 紙.切) 元をどうする(p, 紙.切);
       if (売開 && !紙 && !p.門か) 売面 = 売.紙の面(道具, 場, p, function () { return 約; }, { 外した: function () { 売開 = false; 描く(); }, 大きく: function (x) { 大で(function (b) { 見る品 = null; 描く(); 借.大きく(b, x.幅 / x.高さ); }); } });
       部.ボタン(場, { 絵: '‹', 字: '棚へもどる', 形: '戻る', 押す: function () { 見る品 = null; 紙 = ''; 注意 = ''; 描く(); } });
@@ -155,7 +155,7 @@ window.お絵かきの棚 = {
       var d = 下書き; 要('p', 'dz-文', 場, d.絵々.length > 1 ? d.絵々.length + '枚をしまうよ（題とメモは全部に付くよ）' : 'この絵をしまうよ');
       if (d.絵々.length > 1) { var g = 要('div', 'dz-棚', 場); d.絵々.forEach(function (b) { var c = 要('div', 'dz-品', g), i = 要('img', '', c); i.alt = ''; i.src = URL.createObjectURL(b); }); [].forEach.call(g.children, function (c) { c.className = 'dz-品 dz-下見'; }); } else { var i = 要('img', 'dz-見る', 場); i.alt = 'しまう絵'; i.src = URL.createObjectURL(d.絵々[0]); }
       var 題 = 部.欄(場, { 字: '題（なくてもいいよ）', 値: d.題 }), メ = 部.欄(場, { 字: 'メモ（どこが好きか・見た場所 など）', 値: d.メモ, 複数: true }), 組 = 部.欄(場, { 字: '🏷 組（なくてもいいよ）', 値: d.組, 印: '例: 和柄' }); 題.maxLength = 40; メ.maxLength = 400; 組.maxLength = 20; 題.oninput = function () { d.題 = 題.value; }; メ.oninput = function () { d.メモ = メ.value; }; 組.oninput = function () { d.組 = 組.value; }; 注();
-      場.appendChild(列の.作る([{ 絵: '💾', 字: 'しまう', 主: true, 使えない: 忙しい, 押す: しまう }, { 絵: '🖌', 字: 'これで描く', 使えない: 忙しい, 押す: function () { var a = d.絵々.slice(0, 参.上限); 下書き = null; 描く(); 借.描く(a); } }, { 字: 'やめる', 使えない: 忙しい, 押す: function () { 下書き = null; 注意 = ''; 描く(); } }], { 名: 'しまう' }).箱);
+      借.列([{ 絵: '💾', 字: 'しまう', 主: true, 使えない: 忙しい, 押す: しまう }, { 絵: '🖌', 字: 'これで描く', 使えない: 忙しい, 押す: function () { var a = d.絵々.slice(0, 参.上限); 下書き = null; 描く(); 借.描く(a); } }, { 字: 'やめる', 使えない: 忙しい, 押す: function () { 下書き = null; 注意 = ''; 描く(); } }]);
     }
     function しまう() {
       var d = 下書き; if (!d || 忙しい) return; 忙しい = true; 注意 = 'しまっているよ…（' + d.絵々.length + '枚）'; 描く(); var 済 = 0, 預 = 0, 残 = [], わけ = '';
