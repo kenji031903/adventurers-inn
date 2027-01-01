@@ -1,0 +1,11 @@
+Android 14 versionName=3.8 画面 1080 x 2400
+○ はじめ 灯は右: 右
+○ 話している間にホーム: しまい
+○ しまっても聞きとりが続く: 7
+○ 聞いている印: {\"call\":false,\"silenced\":0,\"recs\":0,\"fg\":true,\"listening\":true,\"ear\":\"\"}
+○ 会話のお知らせが残る: ミュート
+  録り始め: {\"call\":false,\"silenced\":0,\"recs\":1,\"fg\":true,\"listening\":false,\"ear\":\"\"}
+○ 録音がしまっても続く: ■ 止める
+  しまったあと: {\"call\":false,\"silenced\":0,\"recs\":1,\"fg\":true,\"listening\":false,\"ear\":\"\"}
+  木札: 右 1056 / 左 960
+落ちた数 0
