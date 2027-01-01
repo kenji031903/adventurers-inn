@@ -1,5 +1,6 @@
 // 作業場の棚（塊/作業場の棚.js）と 移る一覧（塊/移る一覧.js）の試し（12-30）。使い方: NODE_PATH=… CHROMIUM=<ブラウザ> node chat-koe/試し/作業場の棚の試し.js [写す先か -] [390|330|1280]
 // ・にせの門だけ（本物の宿・鍵・書庫には触らない）。棚も絵も全部ここで作った物。幅ごとに分けて同時に走らせてよい
+require('./家なし.js'); // 音の元栓: 家をまだ覚えていない宿（前のまま鳴る）で見る
 const fs = require('fs'), path = require('path'), os = require('os'), 根 = path.resolve(__dirname, '..', '..'), 先 = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : '', 組 = process.argv[3] || '';
 let 落ち = 0; const 見る = (名, ok, 補) => { if (!ok) 落ち++; console.log((ok ? '✅ ' : '❌ ') + 名 + (ok ? '' : ' ← ' + (補 === undefined ? '' : JSON.stringify(補)).slice(0, 500))); };
 if (!process.env.CHROMIUM) { console.log('（CHROMIUM がないので飛ばした）'); process.exit(0); }
@@ -48,8 +49,20 @@ const 絵 = fs.readFileSync(path.join(根, 'apple-touch-icon.png')).toString('ba
     見る(N + 'はみ出しなし・2列より多い', await p.evaluate(() => { const g = document.querySelector('.tn-札々'), W = g.closest('.sg').getBoundingClientRect().right; return [...g.children].every(e => e.getBoundingClientRect().right <= W + 1) && getComputedStyle(g).gridTemplateColumns.split(' ').length >= 2; }));
     見る(N + '下まで巻くと 残りの札も出る', await p.evaluate(async () => { const 家 = document.querySelector('.tn').closest('.sg-家'); for (let i = 0; i < 12; i++) { 家.scrollTop = 1e6; await new Promise(r => setTimeout(r, 120)); } const n = document.querySelectorAll('.tn-札').length; 家.scrollTop = 0; return n; }) === (数 && 数.見える));
     const 段 = await 段の(); 見る(N + 'しぼる札が 13・＋ 新しく', ['ぜんぶ', 'おまかせ', '紙', 'チラシ', '絵', '漫画', '動画', 'サイト', '音楽', '声', 'アーカイブ', 'ゴミ箱'].every(t => 段.some(x => x.endsWith(t))) && 段.some(x => /★/.test(x)) && 段.some(x => /新しく/.test(x)), 段);
-    for (const [k, 数字] of [['漫画', 2], ['動画', 1], ['音楽', 1], ['声', 1], ['サイト', 1]]) { await 押(k); const v = (await 札々()).filter(x => k !== 'サイト' || !/^外/.test(x)); 見る(N + 'しぼる: ' + k + ' は ' + 数字, v.length === 数字, v); }
+    for (const [k, 数字] of [['漫画', 2], ['動画', 1], ['音楽', 1], ['声', 20], ['サイト', 1]]) { await 押(k); const v = (await 札々()).filter(x => k !== 'サイト' || !/^外/.test(x)); 見る(N + 'しぼる: ' + k + ' は ' + 数字, v.length === 数字, v); }
     const フ = async s => { await p.locator('.tn-束[data-束="' + s + '"]').click(); await 待(300); };
+    { // 声も棚の作品（01-01）: 1枚 = 1つのせりふ。押すたびに次の言い方・決めると次からそれ・鳴り終わったら手放す
+      const 覧 = JSON.parse(fs.readFileSync(path.join(根, 'chat-koe/声/見本/一覧.json'), 'utf8')).見本, 音数 = 覧.reduce((n, v) => n + v.音.length, 0), 無 = 覧.flatMap(v => v.音.flatMap(x => x.列 || [])).filter(f => !fs.existsSync(path.join(根, 'chat-koe/声', f.startsWith('../') ? f.slice(3) : '見本/' + f)));
+      見る(N + '声: 前からの19組・37の音が 1つも減っていない', 覧.length >= 19 && 音数 >= 37 && !無.length, [覧.length, 音数, 無]);
+      await p.evaluate(() => { const P = HTMLMediaElement.prototype.play; window.__流 = []; window.__耳 = []; HTMLMediaElement.prototype.play = function () { __流.push(decodeURIComponent(this.src).split('/').pop()); __耳.push(this); return P.apply(this, arguments); }; });
+      const 三 = 覧.find(v => v.音.length === 3 && !v.決め), 鍵 = '声/' + 三.名, 順 = 三.音.map(x => x.列[0].split('/').pop()), 流 = () => p.evaluate(() => __流.slice()), 声今 = () => p.evaluate(() => [__棚.声.今(), __棚.声.鳴っているか()]);
+      await 押('声'); await 写す('3a声'); for (let i = 0; i < 4; i++) await 触(鍵); let f = await 流(); 見る(N + '声: 押すたびに 次の言い方（4回目は初めへ）', f.join() === [0, 1, 2, 0].map(i => 順[i]).join(), [f, 順]);
+      見る(N + '声: 鳴っているのは いつも1つ', await p.evaluate(() => __耳.filter(a => !a.paused).length) === 1); const d = await 段の(); 見る(N + '声: 下の段に 言い方と「これにする」', d.some(x => /これにする$/.test(x)) && 三.音.every(x => d.some(y => y.endsWith(x.字.replace(/^[A-Z] (?=普段の声$)/, '')))), d); await 写す('3b声を聞く');
+      await 触(鍵); await 押('これにする'); await 触(鍵); await 触(鍵); f = (await 流()).slice(-2); 見る(N + '声: これにする → 次からは いつもそれ', f.join() === [順[1], 順[1]].join(), f); 見る(N + '声: 札に 決めた言い方が出る', await p.locator('.tn-札[data-札="' + 鍵 + '"]').innerText().then(t => /決めた/.test(t)) || (await p.evaluate(() => JSON.stringify(Object.entries(localStorage)))).includes('棚の声の決め')); await 写す('3c決めた');
+      await 押('選び直す'); await 触(鍵); f = (await 流()).pop(); 見る(N + '声: 選び直す → また順に替わる', f === 順[2], f);
+      await p.waitForFunction(() => !__棚.声.鳴っているか(), null, { timeout: 15000 }).catch(() => 0); const 後 = await p.evaluate(() => [__耳.filter(a => !a.paused || a.getAttribute('src')).length, __棚.声.鳴っているか()]); 見る(N + '声: 鳴り終わったら 全部手放す', 後[0] === 0 && !後[1], 後);
+      await 触(鍵); await 押('戻る'); let s = await 声今(); 見る(N + '声: ‹ で 止まって しぼる札へ戻る', !s[0] && !s[1] && (await 段の()).some(x => x.endsWith('ゴミ箱')), s); await 触(鍵); await 長(鍵); s = await 声今(); 見る(N + '声: 長押しで選ぶと 音は止まる', !s[1] && (await 選()).length === 1, s); await p.evaluate(() => window.__棚.外す()); await 待(200);
+    }
     const 束 = () => p.evaluate(() => [...document.querySelectorAll('.tn-束')].filter(e => e.offsetParent).map(e => e.querySelector('.tn-名').textContent.replace(/\s+/g, ' '))); await 押('アーカイブ'); 見る(N + 'アーカイブは フォルダ1つ（前からしまった1つ）', (await 束()).length === 1 && /1$/.test((await 束())[0]), await 束());
     await 押('おまかせ'); let v = await 札々(); 見る(N + 'おまかせ は 付箋の2つだけ・子の名が付く', v.length === 2 && await p.evaluate(() => [...document.querySelectorAll('.tn-付箋')].map(e => e.textContent).sort().join()) === ['ひなた', '愛莉'].sort().join(), v); await 写す('2おまかせ');
     await 押('絵'); await 長('箱/イラスト/雪の夜.webp'); 見る(N + '長押しで 1つ選ぶ（開かない）', (await 選()).length === 1, await 選()); await 触('箱/イラスト/季節/桜.webp'); 見る(N + '続けて押すと 2つ', (await 選()).length === 2, await 選()); await 写す('3選ぶ');

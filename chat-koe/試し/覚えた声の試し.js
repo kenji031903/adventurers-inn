@@ -22,7 +22,7 @@ const 本物 = {}; ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].f
       return r.fulfill({ status: 502, json: { わけ: '試し' } });
     }
     if (u.pathname.startsWith('/_')) return r.fulfill({ status: 502, json: { わけ: '試し' } });
-    if (/声\/見本\/一覧\.json$/.test(decodeURIComponent(u.pathname))) return r.fulfill({ json: { 見本: !門.見本 ? [] : [['ヒナタ', 'ほな、行こか', 'ほな、行こかぁ'], ['ヒナタ', 'よかな', 'よかなぁ'], ['愛莉', 'いいよね', 'いいよねぇ？'], ['奈央', 'いれましょうか', 'いれましょうか？'], ['奈央', 'いませんか', 'いませんか？']].map(x => ({ 名: x[0], ちがい: '試し', 音: [{ 字: '新しい声', 子: x[0], 文: x[1], 読み: x[2] }] })) } }); // 本物の一覧は、聞きくらべの中身が時々で変わるので 作り物で見る
+    if (/声\/見本\/一覧\.json$/.test(decodeURIComponent(u.pathname))) return r.fulfill({ json: { 見本: !門.見本 ? [] : [['ヒナタ', 'ほな、行こか', 'ほな、行こかぁ'], ['ヒナタ', 'よかな', 'よかなぁ'], ['愛莉', 'いいよね', 'いいよねぇ？'], ['奈央', 'いれましょうか', 'いれましょうか？'], ['奈央', 'いませんか', 'いませんか？']].map(x => ({ 名: x[0] + '「' + x[1] + '」', ちがい: '試し', 音: [{ 字: '新しい声', 子: x[0], 文: x[1], 読み: x[2] }] })) } }); // 本物の一覧は、聞きくらべの中身が時々で変わるので 作り物で見る
     let f = path.join(根, decodeURIComponent(u.pathname)); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ body: fs.readFileSync(f), contentType: 型[path.extname(f)] || 'application/octet-stream' });
   });
@@ -36,6 +36,7 @@ const 本物 = {}; ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].f
       linePick: 鍵(id => { 覚.名.find(x => x.id === id).on = true; __ykLine(); return true; }), lineDrop: 鍵(id => { 覚.名.find(x => x.id === id).on = false; return true; }), lineFace: 鍵(() => ''), lineWhere: 鍵(() => true), lineGone: 鍵(() => true), lineOpen: 鍵(() => true), lineAccess: 鍵(() => true),
       notiState: 鍵(() => JSON.stringify({ allowed: true, apps: [{ pkg: 'x.gmail', label: 'Gmail' }] })), notiRead: 鍵(() => '[]'), notiPick: 鍵(() => true), notiDrop: 鍵(() => true), notiClear: 鍵(() => true), notiOpen: 鍵(() => true) };
     window.__ykLineKey = K; window.__来た = (...ids) => { ids.forEach(id => { 覚.名.find(x => x.id === id).t = Date.now(); }); __ykLine(); };
+    const 流 = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (/^data:audio/.test(this.src)) 覚.鳴.push('棚'); return 流.apply(this, arguments); }; // 棚の声は 窓だけの Audio で鳴る（01-01）
     const 元 = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { 覚.鳴.push(+this.buffer.duration.toFixed(2)); return 元.apply(this, arguments); };
   }, [A, B, C, 秘]);
   const p = await ctx.newPage(), 誤 = []; p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); p.on('console', m => 門.出.push(m.text()));
@@ -74,7 +75,7 @@ const 本物 = {}; ['愛莉', 'ミスト', '奈央', 'ヒナタ', 'セツナ'].f
   門.頼み = []; await p.evaluate(() => localStorage.setItem('__子', 'セツナ')); await 開く(); await 待つ(async () => 門.頼み.length >= 2, 15000); await p.waitForTimeout(2500); 見る('⑥ 子を替えたら、その子の名前入りとアプリだけ作る', 門.頼み.filter(x => x[0] === 'セツナ').length === 2 && 門.頼み.every(x => x[0] === 'セツナ' || (x[0] === '愛莉' && x[1] === 'ラインが来てるよ')), 門.頼み);
   // ⑧ 作業場の 声の聞きくらべ（12-27 に ⚙ から引っ越し）: 読ませる字だけ替えた ほかの子の声（12-24）。開くと裏で5つ作り、押すとその子の声で鳴る。開き直しても残る
   const 見本を開く = async () => { await p.evaluate(async () => { const 眠 = ms => new Promise(f => setTimeout(f, ms)); document.documentElement.removeAttribute('data-話す'); [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('設定')).click(); await 眠(500); [...document.querySelectorAll('.st-帯 .板札')].find(e => e.textContent.endsWith('声')).click(); await 眠(500); [...document.querySelectorAll('.部-ボ')].find(e => /聞きくらべは 作業場へ/.test(e.textContent)).click(); await 眠(2500); }); if (await p.evaluate(() => !!document.elementFromPoint(360, 28) && !!document.elementFromPoint(360, 28).closest('.土台-話す'))) { await p.mouse.click(360, 28); await p.waitForTimeout(700); } };
-  const 新 = '[data-声] .部-ボ:has-text("新しい声")'; 門.見本 = true; 門.頼み = []; await 開く(); await 見本を開く();
+  const 新 = '.tn-札[data-札^="声/"]'; 門.見本 = true; 門.頼み = []; await 開く(); await 見本を開く();
   await 待つ(async () => 門.頼み.length >= 6, 30000); await p.waitForTimeout(1500); 門.頼み = 門.頼み.filter(x => x[1] !== 'ラインが来てるよ'); /* 起きているかの確かめの1つは除く */ 見る('⑧ 聞きくらべを開くと裏で、読ませる字を替えた5つを その子の声だけで作る', 門.頼み.length === 5 && 門.頼み.map(x => x.join(':')).includes('ヒナタ:ほな、行こかぁ') && 門.頼み.filter(x => x[0] === '奈央').length === 2 && !門.頼み.some(x => x[0] === 'ミスト' || x[0] === 'セツナ'), 門.頼み);
   門.声 = '寝てる'; await 見本を開く(); if (先) await p.screenshot({ path: path.join(先, '見本.png') }); await 消す(); await p.locator(新).first().evaluate(e => e.click()); await 待つ(async () => (await 数()).鳴.length, 5000); r = await 数(); 見る('⑧ 押すと鳴る・画面の字は元のまま', r.鳴.length === 1 && !r.読.length && await p.locator(新).count() === 5, r);
   await 開く(); await p.waitForTimeout(1500); await 見本を開く(); await 消す(); await p.locator(新).nth(4).evaluate(e => e.click()); await 待つ(async () => (await 数()).鳴.length, 5000); 見る('⑧ 開き直しても見本の声は残っている', (await 数()).鳴.length === 1, await 数());

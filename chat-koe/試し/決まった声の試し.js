@@ -22,7 +22,7 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
     const p = await (await b.newContext({ viewport: { width: 幅, height: 高 } })).newPage(), 誤 = []; p.誤 = 誤; p.on('pageerror', e => 誤.push(String(e).slice(0, 200)));
     await p.route(/^https:/, r => r.abort());
     await p.addInitScript(() => {
-      window.__鳴 = []; window.__端末 = [];
+      window.__鳴 = []; window.__端末 = []; const 流 = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { const r = 流.apply(this, arguments); if (/^http.*声/.test(decodeURIComponent(this.src))) r.then(() => __鳴.push('running'), () => { }); return r; }; // 棚の声は 窓だけの Audio で鳴る（01-01）
       const 元 = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function () { __鳴.push(this.context.state); return 元.apply(this, arguments); };
       const 偽 = { speak: u => { if (String(u.text).trim()) __端末.push(u.text); setTimeout(() => u.onend && u.onend(), 50); }, cancel() { }, getVoices: () => [], addEventListener() { }, pause() { }, resume() { } };
       Object.defineProperty(window, 'speechSynthesis', { value: 偽, configurable: true });
@@ -63,8 +63,9 @@ let 落ち = 0; const 見る = (ok, 字, 足) => { if (!ok) 落ち++; console.lo
   見る(!r.鳴.length && !r.端末.length && await p.evaluate(() => (e => !!e && !e.hidden && e.textContent.length > 3)(document.querySelector('.ma-ひとこと'))), 'ひとりごと: 初めは字だけで、声は出ない', JSON.stringify(r));
   await p.evaluate(() => localStorage.setItem('チャットと声/共/音:ひとりごとの声', 'true')); await p.evaluate(() => __つぶやく()); await p.waitForTimeout(1500); r = await 数(p);
   見る(r.鳴.length === 2 && r.鳴.every(x => x === 'running') && !r.端末.length, 'ひとりごと: その子の声で鳴り、端末の声は使わない', JSON.stringify(r));
-  { // ⚙ → 🎧 声 → 作業場の 声の聞きくらべ（12-27 に引っ越し）: 本物の見本の音が、押した物だけ全部鳴る
-    const 件 = await p.evaluate(async () => { const 眠 = ms => new Promise(f => setTimeout(f, ms)); document.documentElement.removeAttribute('data-話す'); [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('設定')).click(); await 眠(500); const 札 = [...document.querySelectorAll('.st-帯 .板札')].find(e => e.textContent.endsWith('声')); if (!札) return { わけ: '札が無い' }; 札.click(); await 眠(500); [...document.querySelectorAll('.部-ボ')].find(e => /聞きくらべは 作業場へ/.test(e.textContent)).click(); await 眠(2500); const ボ = [...document.querySelectorAll('[data-声] .部-ボ')].filter(e => /^▶聞く/.test(e.textContent) && e.getClientRects().length), 出 = []; for (const b of ボ) { const 前 = __鳴.length; b.click(); await 眠(700); 出.push(__鳴.length - 前); } await 眠(5500); return { ボ: ボ.length, 出, 全: __鳴.length, 端末: __端末.length }; });
+  { // ⚙ → 🎧 声 → 作業場の棚の 声（01-01 から棚の札）: 本物の見本の音が、押した物だけ全部鳴る
+    const 件 = await p.evaluate(async () => { const 眠 = ms => new Promise(f => setTimeout(f, ms)); document.documentElement.removeAttribute('data-話す'); [...document.querySelectorAll('.土台-メニューの品')].find(e => e.textContent.includes('設定')).click(); await 眠(500); const 札 = [...document.querySelectorAll('.st-帯 .板札')].find(e => e.textContent.endsWith('声')); if (!札) return { わけ: '札が無い' }; 札.click(); await 眠(500); [...document.querySelectorAll('.部-ボ')].find(e => /聞きくらべは 作業場へ/.test(e.textContent)).click(); await 眠(2500); return { ボ: [...document.querySelectorAll('.tn-札[data-札^="声/セツナの"]')].filter(e => e.getClientRects().length).length }; });
+    件.出 = []; for (let i = 0; i < 件.ボ; i++) { const 前 = (await 数(p)).鳴.length; await p.locator('.tn-札[data-札^="声/セツナの"]').nth(i).click(); await p.waitForTimeout(700); 件.出.push((await 数(p)).鳴.length - 前); } await p.waitForTimeout(5500); { const r = await 数(p); 件.全 = r.鳴.length; 件.端末 = r.端末.length; } // 本物の指と同じ押し方（押していないと鳴らない決まりのまま見る）
     見る(件.ボ === 4 && 件.出.join() === '1,1,1,1' && !件.端末, '声の聞きくらべ: 4つとも、パソコンが無くても押すとすぐ鳴る', JSON.stringify(件));
   }
   { // 目録の音が全部あって、名が中身から付いている（差しかえた音が、前の音の覚えに隠れない）

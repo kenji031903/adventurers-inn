@@ -123,7 +123,7 @@ async function 押() { // すぐ黙らせる・今日は鳴らす・自分で押
   await 声ボ(); await 待(300); await p.locator('.ot-板 .選板-ボ', { hasText: 'これだけ鳴らす' }).click(); 見る('押: これだけ鳴らす → 読む', await まで(() => p.evaluate(() => __端末.some(t => /ためしの返事/.test(t))), 2500)); await 待(1500); await p.evaluate(() => { const D = Date.now; Date.now = () => D() + 16000; __端末.length = 0; }); await p.evaluate(() => __読む('つぎの返事')); await 待(1500); 見る('押: そのあとの返事は また黙る', !(await p.evaluate(() => __端末.length)), await p.evaluate(() => __端末)); 見る('押: まちがいなし', !p.誤.length, p.誤); await p.context().close();
 }
 async function 比() { // 作業場の 声の聞きくらべ（自分で押す ▶）も、外では 1回だけ聞いてから
-  const p = await 開く({ 家々: ['uchi'], 所: 'soto' }, 'パソコン'); await 板を開く(p); await p.locator('[data-音="細"]:visible').click(); await 待(800); await p.locator('.部-ボ:visible', { hasText: '声の聞きくらべは' }).click(); const 札 = p.locator('[data-声] .sg-列 .部-ボ').first(); await 札.waitFor({ state: 'visible', timeout: 15000 }); await 待(700);
+  const p = await 開く({ 家々: ['uchi'], 所: 'soto' }, 'パソコン'); await 板を開く(p); await p.locator('[data-音="細"]:visible').click(); await 待(800); await p.locator('.部-ボ:visible', { hasText: '声の聞きくらべは' }).click(); const 札 = p.locator('.tn-札[data-札^="声/"]').first(); await 札.waitFor({ state: 'visible', timeout: 15000 }); await 待(700);
   await 札.click(); await 待(500); 見る('比: 聞きくらべの ▶ も 外では1回聞く', await p.evaluate(() => /これだけ鳴らす/.test((document.querySelector('.ot-板') || {}).textContent)));
   見る('比: 聞いている間は 鳴らない', await p.音() < .001); await p.locator('.ot-板 .選板-ボ', { hasText: 'やめる' }).click(); await 待(600); 見る('比: やめる → 鳴らない', await p.音() < .001); 見る('比: まちがいなし', !p.誤.length, p.誤); await p.context().close();
 }
