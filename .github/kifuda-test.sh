@@ -17,6 +17,9 @@ for(const w of s.split(/\n(?=  Window #)/)){ if(!/komado2/.test(w.split('\n')[0]
 console.log(o.sort().join(' / ')||'なし')"; }
 pan() { adb shell dumpsys window windows | node -e "
 const s=require('fs').readFileSync(0,'utf8'); let r='なし'; for(const w of s.split(/\n(?=  Window #)/)){ if(!/komado2/.test(w.split('\n')[0])||/MainActivity/.test(w.split('\n')[0]))continue; const m=/\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(w); if(!m||m[3]-m[1]<500||m[4]-m[2]<900)continue; r=/NOT_TOUCHABLE/.test(w)?'しまい':'開き'; } console.log(r)"; }
+hoka() { adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8788/chat-koe/utsu.html >/dev/null; sleep 4; } # 設定のアプリは重ね窓を隠すので Chrome
+printf '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><p>yoso' > chat-koe/utsu.html
+adb shell "echo '_ --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome
 matu() { for t in $(seq 1 24); do [[ "$($1)" == *"$2"* ]] && return; sleep 0.5; done; }
 aru_tab() { logc | grep -a KOMADO_TABS | tail -1; }
 home() { if [ "$G" = swipe ]; then adb shell input swipe $((W/2)) $((H-5)) $((W/2)) $((H/3)) 180; else adb shell input keyevent KEYCODE_HOME; fi; matu pan しまい; sleep 3; }
@@ -59,11 +62,11 @@ yoko)
   cdp "String(YadoKomado.setSetting('tabSide','\"右\"'))" >/dev/null; sleep 1.5; ok "いつも付く側=右: 灯" "$(gawa "$(tou)")" 右; akeru; mado_hiraku メモ; home; ok "いつも付く側=右: 新しいタブ" "$(gawa "$(tab ボイスメモ)")" 右; say "  重なっていないか: $(mado)"; shot 7_みんな右
   cdp "String(YadoKomado.setSetting('tabSide','\"左\"'))" >/dev/null; sleep 1.5; ok "いつも付く側=左: 灯" "$(gawa "$(tou)")" 左; ok "いつも付く側=左: タブ" "$(gawa "$(tab ボイスメモ)")" 左; say "  重なっていないか: $(mado)"; shot 8_みんな左;;
 swipe)
-  adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 4; akeru; shot 1_設定の上で; adb logcat -c; home; shot 2_払ったあと; say "  よそのアプリの上で払う: $(pan) / 知らせ $(logc | grep -a KOMADO_CLOSE | sed 's/.*CLOSE //' | tr -d '\r' | tr '\n' ',')"
+  hoka; sleep 4; akeru; shot 1_設定の上で; adb logcat -c; home; shot 2_払ったあと; say "  よそのアプリの上で払う: $(pan) / 知らせ $(logc | grep -a KOMADO_CLOSE | sed 's/.*CLOSE //' | tr -d '\r' | tr '\n' ',')"
   [ "$(pan)" = 開き ] && { adb shell input keyevent KEYCODE_BACK; sleep 2; }
   adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c; adb shell input tap 1038 ${HAJIME#* }; matu pan 開き; sleep 2; home; say "  ホーム画面の上で払う: $(pan) / 知らせ $(logc | grep -a KOMADO_CLOSE | sed 's/.*CLOSE //' | tr -d '\r' | tr '\n' ',')"; shot 3_ホームの上で払ったあと
   [ "$(pan)" = 開き ] && { adb shell input keyevent KEYCODE_BACK; sleep 2; }
-  adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3; adb shell input tap 1038 ${HAJIME#* }; matu pan 開き; sleep 1; mado_hiraku メモ; home; A="$(tab ボイスメモ)"; L=($(tou)); ok "よそのアプリの上でホーム" "$(pan)" しまい; say "  木札: $(mado)"
+  hoka; sleep 3; adb shell input tap 1038 ${HAJIME#* }; matu pan 開き; sleep 1; mado_hiraku メモ; home; A="$(tab ボイスメモ)"; L=($(tou)); ok "よそのアプリの上でホーム" "$(pan)" しまい; say "  木札: $(mado)"
   hiku "${L[0]} ${L[1]}" "$((W/5)) ${L[1]}"; ok "スワイプの端でも 灯を左へ引ける" "$(gawa "$(tou)")" 左; A=($(tab ボイスメモ)); [ -n "${A[0]}" ] && hiku "${A[0]} ${A[1]}" "$((W*4/5)) ${A[1]}"; ok "スワイプの端でも タブを右へ引ける" "$(gawa "$(tab ボイスメモ)")" 右; shot 4_引いた
   osu "$(tab ボイスメモ)"; ok "押すと開く" "$(pan)" 開き; aru "続き" "$(iru)" ボイスメモ;;
 marugoto)
