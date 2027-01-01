@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「紙の頁」（版 bb1bade416）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「紙の頁」（版 893434cb27）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -90,19 +90,21 @@ var 土台 = { 部品を置く: function (札, 作り) {
       var 面 = css.match(/@font-face\s*{[^}]+}/g) || []; return Promise.all(面.filter(function (f) { var r = /unicode-range:\s*([^;}]+)/.exec(f); if (!r) return true; var 域 = r[1].split(',').map(function (s) { var a = s.trim().replace(/^U\+/i, '').split('-'); return [parseInt(a[0].replace(/\?/g, '0'), 16), parseInt((a[1] || a[0]).replace(/\?/g, 'F'), 16)]; }); return 字.some(function (c) { return 域.some(function (a) { return c >= a[0] && c <= a[1]; }); }); }).map(function (f) { var m = /url\(([^)]+)\)/.exec(f); return m ? 取る(m[1].replace(/['"]/g, ''), 外).then(function (d) { return f.replace(m[0], 'url(' + d + ')'); }, function () { 欠 = true; return ''; }) : ''; }));
     }).then(function (a) { return { 字: a.join('\n'), 欠: 欠 }; }, function () { return { 字: '', 欠: true }; });
   }
+  // 紙の大きさ [横, 縦]（px）。決まりの @page の size を読む: 「1123px 632px」の形か、A4 の縦・横
+  function 紙の寸(css) { var m = /size:\s*(\d+)px\s+(\d+)px/.exec(css); return m ? [+m[1], +m[2]] : /size:\s*A4 landscape/.test(css) ? [1123, 794] : [794, 1123]; }
   function 絵にする(h, o) {
     o = o || {}; var 倍 = o.倍 || 2, d = new DOMParser().parseFromString(h, 'text/html'); Array.prototype.forEach.call(d.querySelectorAll('script,link,iframe,object,embed'), function (e) { e.remove(); }); Array.prototype.forEach.call(d.querySelectorAll('*'), function (e) { Array.prototype.slice.call(e.attributes).forEach(function (a) { if (/^on/i.test(a.name)) e.removeAttribute(a.name); }); });
     var 絵々 = Array.prototype.slice.call(d.querySelectorAll('img')), 欠 = []; return Promise.all([書体を入れる(h, o.書体を読む)].concat(絵々.map(function (e) { var s = e.getAttribute('src') || ''; return (/^data:/.test(s) ? Promise.resolve(s) : Promise.resolve(o.絵を読む(s)).then(function (b) { if (!b) throw 0; return b64(b); })).then(function (u) { e.setAttribute('src', u); }, function () { 欠.push(s); e.remove(); }); }))).then(function (a) {
       var css = Array.prototype.map.call(d.querySelectorAll('style'), function (s) { return s.textContent; }).join('\n').replace(/@import[^;]+;/g, '') + a[0].字, 面 = Array.prototype.slice.call(d.querySelectorAll('.kami')), 出 = [];
       return 面.reduce(function (p, k) { return p.then(function () {
-        var 横 = /size:\s*A4 landscape/.test(css), W = 横 ? 1123 : 794, H = 横 ? 794 : 1123; k.style.margin = '0'; var 箱 = document.implementation.createHTMLDocument('').createElement('div'); 箱.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml'); 箱.setAttribute('style', 'width:' + W + 'px;height:' + H + 'px;color:#222;overflow:hidden'); var st = 箱.ownerDocument.createElement('style'); st.textContent = css; 箱.appendChild(st); 箱.appendChild(箱.ownerDocument.importNode(k, true));
+        var 寸 = 紙の寸(css), W = 寸[0], H = 寸[1]; k.style.margin = '0'; var 箱 = document.implementation.createHTMLDocument('').createElement('div'); 箱.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml'); 箱.setAttribute('style', 'width:' + W + 'px;height:' + H + 'px;color:#222;overflow:hidden'); var st = 箱.ownerDocument.createElement('style'); st.textContent = css; 箱.appendChild(st); 箱.appendChild(箱.ownerDocument.importNode(k, true));
         var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W * 倍 + '" height="' + H * 倍 + '" viewBox="0 0 ' + W + ' ' + H + '"><foreignObject x="0" y="0" width="' + W + '" height="' + H + '">' + new XMLSerializer().serializeToString(箱) + '</foreignObject></svg>';
         function 描く(待つ) { return new Promise(function (ok, ng) { var im = new Image(); im.onload = function () { setTimeout(function () { ok(im); }, 待つ); }; im.onerror = function () { ng(new Error('紙を絵にできなかった')); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); }); }
         return 描く(60).then(function () { return 描く(120); }).then(function (im) { var c = document.createElement('canvas'); c.width = W * 倍; c.height = H * 倍; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); 出.push(c); }); // 1回目は中の絵と書体の用意、2回目で描く
       }); }, Promise.resolve()).then(function () { 出.欠けた絵 = 欠; 出.書体が欠けた = a[0].欠; return 出; });
     });
   }
-  return { 高さ: 高さ, 頁にする: 頁にする, 白い紙: 白い紙, 頁から: 頁から, 絵にする: 絵にする, 書体の列: 書体の列, 書体の口: 書体の口, 使う書体: 使う書体, 書体々: 書体表.filter(function (x) { return x[3]; }).map(function (x) { return { 名: x[3], 書体: x[1] }; }), 物の字: 物の字 };
+  return { 高さ: 高さ, 頁にする: 頁にする, 白い紙: 白い紙, 頁から: 頁から, 絵にする: 絵にする, 紙の寸: 紙の寸, 書体の列: 書体の列, 書体の口: 書体の口, 使う書体: 使う書体, 書体々: 書体表.filter(function (x) { return x[3]; }).map(function (x) { return { 名: x[3], 書体: x[1] }; }), 物の字: 物の字 };
 });
 // ==== ここまで ====
 })(typeof window === 'object' ? window : this);

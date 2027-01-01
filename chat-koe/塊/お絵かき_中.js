@@ -21,7 +21,7 @@ window.お絵かきの中 = function (道具, 親) {
       '.ek-絵{display:block;max-width:100%;max-height:62vh;margin:0 auto;border-radius:var(--角);border:1px solid var(--枠);background:#fff}.ek-出{display:flex;flex-direction:column;gap:10px}.ek-出:empty{display:none}.ek-待{padding:28px 12px;text-align:center;border:1px dashed var(--枠);border-radius:var(--角)}.ek-描く物{display:none;padding:10px 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);line-height:1.5;overflow-wrap:anywhere}html[data-確認] .ek-描く物{display:block}html[data-確認] .ek-自欄{display:none!important}' + window.お絵かきの棚.形;
     document.head.appendChild(st);
   }
-  var 台 = 要('div', 'ek', 親), 今 = { 形: し.読む('形', 'しかく'), 絵柄: し.読む('絵柄', 'おまかせ') }, 描き中 = false, 仕事番 = 0, 最後 = null, 直す所 = false, 門あり = true, 今の面 = '', 絵選 = false, 参の数 = 0, 手 = null, 乗 = window.絵に乗せる(道具, { 板: function () { return 手.板; }, 今: function () { return 最後; }, 替える: function (新) { 絵選 = false; 見せる(新); }, 選んだ: function () { 絵選 = false; 道具を出す(); } });
+  var 台 = 要('div', 'ek', 親), 今 = { 形: し.読む('形', 'しかく'), 絵柄: し.読む('絵柄', 'おまかせ') }, 描き中 = false, 仕事番 = 0, 最後 = null, 直す所 = false, 門あり = true, 今の面 = '', 絵選 = false, 参の数 = 0, 手 = null, 乗 = window.絵に乗せる(道具, { 板: function () { return 手.板; }, 今: function () { return 最後; }, 替える: function (新, 絵のまま) { 絵選 = !!絵のまま; 見せる(新); }, 選んだ: function () { 絵選 = false; 道具を出す(); }, 棚の所: 親, 描けるか: function () { return 門あり && !描き中; }, 描く: 後を描く });
   var 札 = 部.札たち(台, [{ 名: '描く', 絵: '🖌' }, { 名: '棚', 絵: '🖼' }], function (n) { 今の面 = n; 描く面.hidden = n !== '描く'; 棚面.hidden = n !== '棚'; if (手) { 手.板.閉じる(); 手.塗る(); 手.題(n === '棚' ? '絵の棚' : '絵'); } if (n === '棚') 棚.見えた(); });
   var 描く面 = 要('div', 'ek-面', 台), 棚面 = 要('div', 'ek-面', 台);
 
@@ -51,7 +51,7 @@ window.お絵かきの中 = function (道具, 親) {
   function 絵の道具(私) {
     return [使う先 ? { 絵: '✓', 字: 'これを使う', 主: true, 押す: function () { var f = 使う先; if (!f) return 道具.知らせ.出す('もう使ったよ'); 使う先 = null; f(私.塊); } } : null, { id: '残', 絵: '📌', 字: 私.残し中 ? '残しているよ…' : 私.残した ? '残したよ' : '棚に残す', 主: !使う先, 使えない: !!(私.残し中 || 私.残した), 押す: function () { 棚へ残す(私); } }
       ].concat(乗.足す(), [{ 絵: '✏', 字: '続きを直す', 使えない: 描き中, 押す: function () { 絵選 = false; 続きを直す(私.塊); 欄.placeholder = '例: 帽子を赤くして。ほかは そのまま'; try { 描く面.scrollIntoView({ block: 'start' }); } catch (e) { } 欄.focus(); } },
-      { 絵: '🎲', 字: 'もう1枚', 使えない: 描き中, 押す: function () { 仕事(私.字, 私.事, 私.文); } }, { 絵: '🎨', 字: '画風', 使えない: 描き中, 押す: function () { 画風(私.塊, 私.文); } }, { 絵: '🔍', 字: '大きく見る', 押す: function () { 部.大きく見る({ 数: 1, 取る: function () { return 私.u; }, 保存: function () { return { 名: 絵の名() }; } }); } },
+      { 絵: '🎲', 字: 'もう1枚', 使えない: 描き中, 押す: function () { 仕事(私.字, 私.事, 私.文); } }, { 絵: '🎨', 字: '画風', 使えない: 描き中, 押す: function () { 画風(私.塊, 私.文); } }, { 絵: '🛒', 字: '大きくする', 題: 'きれいなまま 売り物の大きさに描き直す', 使えない: 描き中, 押す: function () { var i = 出.querySelector('.ek-絵'); 大きく(私.塊, i && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1); } }, { 絵: '🔍', 字: '大きく見る', 押す: function () { 部.大きく見る({ 数: 1, 取る: function () { return 私.u; }, 保存: function () { return { 名: 絵の名() }; } }); } },
       { 絵: '💾', 字: '端末に保存', 押す: function () { 保存する(私.u); } }, { 絵: '🗑', 字: '捨てる', 危: true, 押す: function () { 出.textContent = ''; 最後 = null; 塗る(); } }]);
   }
   function 棚へ残す(私) {
@@ -65,6 +65,10 @@ window.お絵かきの中 = function (道具, 親) {
   function 仕事(字, 事, 文) { // 描く間は ほかの描くを受けない。事 = しまえる形（{ 種: '描く'|'画風', … }）。「もう1枚」が 開き直しても効くように
     if (描き中) return; 描き中 = true; 塗る(); var 番 = ++仕事番, 済 = 待たせる(字);
     する事(事).then(function (r) { 済(); 残りを出す(r.残り); if (番 === 仕事番) { 絵選 = true; 見せる({ u: r.絵, 文: 文, 字: 字, 事: 事, 印: r.印 }); } }, function (e) { 済(); if (e && e.残り != null) 残りを出す(e.残り); if (番 !== 仕事番) return; if (e && e.参考の番 != null && e.種) 欄箱.だめな番(e.参考の番, e.わけ); 部.空(出, わけ字(e)); 部.ボタン(出, { 絵: '🔄', 字: 'もう一度', 押す: function () { 仕事(字, 事, 文); } }); }).then(function () { if (番 !== 仕事番) return; 描き中 = false; 塗る(); });
+  }
+  function 後を描く(文, 比) { // 乗.うしろの「新しく描く」。今の絵は出したまま、裏で1枚だけ描く
+    描き中 = true; 塗る(); 道具.知らせ.出す('うしろを描いているよ…'); function 終(r) { 描き中 = false; if (r && r.残り != null) 残りを出す(r.残り); 塗る(); }
+    return 参.描く(道具, { 文: 文, 形: 比 > 1.15 ? 'よこ' : 比 < 0.87 ? 'たて' : 'しかく', 絵柄: 今.絵柄 === '小物' ? 'おまかせ' : 今.絵柄 }).then(function (r) { 終(r); return r.絵; }, function (e) { 終(e); throw e; });
   }
   function 描く() {
     var 文 = 欄.value.trim(); if (描き中 || !文) return; var 形 = 今.形, 絵柄 = 今.絵柄;

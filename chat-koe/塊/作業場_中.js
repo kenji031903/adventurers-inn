@@ -428,7 +428,7 @@ window.作業場の中 = function (道具, 台, 設) {
       絵を置く: function (b, 枚) { return 絵係.物を置く(b, 枚); }, 端末の絵: function () { return new Promise(function (ok) { 絵係.選ぶ(function (o) { 見札.hidden = true; ok(o); }, function () { 札を見せる('🖼 画像を小さくしているよ…'); }); }); }, 重ね先: function () { 台.style.position = 'relative'; return 台; }, 今: チラの今, 入れる: function (新, 訳) { var a = P.文, i = 0; while (i < a.length && a.charAt(i) === 新.charAt(i)) i++; var r2 = 芯.読む(新), n = -1; r2.要.forEach(function (x, k) { if (x.始 <= i && i < x.開終) n = k; }); if (n >= 0 && r2.要[n + 1] && r2.要[n + 1].親 === n && r2.要[n + 1].名 === 'p') n++; /* 足した文字は、すぐ書きかえられるように 行の方を選ぶ */ 直列 = 直列.then(function () { return 入れかえる(新, 訳, { 選番: n }); }); },
       帳: function (k) { return 帳[k]; }, 帳を変える: 帳を変える }));
   }
-  function チラの今() { if (!P) return {}; var 高 = /size:\s*A4 landscape/.test(P.文) ? 794 : 1123, 窓高 = 今窓 ? 今窓.枠.offsetHeight : 600, 目 = (P.位 || 0) + 窓高 / 2, 頁 = 選 && 選.置 ? 選.置.頁 : Math.max(0, Math.floor(目 / (高 + 16))); return { 品: 今品, 文: P.文, 頁: 頁, 中: Math.max(120, Math.min(高 - 120, 目 - 頁 * (高 + 16))) }; }
+  function チラの今() { if (!P) return {}; var 高 = window.チラシの手.紙の寸(P.文).h, 窓高 = 今窓 ? 今窓.枠.offsetHeight : 600, 目 = (P.位 || 0) + 窓高 / 2, 頁 = 選 && 選.置 ? 選.置.頁 : Math.max(0, Math.floor(目 / (高 + 16))); return { 品: 今品, 文: P.文, 頁: 頁, 中: Math.max(120, Math.min(高 - 120, 目 - 頁 * (高 + 16))) }; }
   function チラへ(k) { // 'チラシ'・'チラシ#型'・'チラシ/品/<id>'・それ以外（作業場の一覧など へ戻る）
     var 元 = String(k).split('#')[0].split('/'), 端 = String(k).split('#')[1] || ''; return 欄決().then(function () {
       if (元[0] !== チラ名) { if (今品) 閉じる(true); 声中 = ''; 計画へ(前計画 || String(蔵.読む('計画', '') || '')); 家を描く(); 読み直す(); if (k) そこへ(k); return; }
@@ -449,7 +449,7 @@ window.作業場の中 = function (道具, 台, 設) {
     } });
   }
   // 紙は いつも A4 の幅で並べ、窓に合わせて縮めて見せる。大きく の時は 枠の中が縦にも横にも動く
-  function チラの寸を(f) { var w = 見.clientWidth || 360, h = 見.clientHeight || 480, 横 = P && /size:\s*A4 landscape/.test(P.文), W = 横 ? 1123 : 794, H = 横 ? 794 : 1123, 合 = Math.min(1, w / W), s = チラ幅 === 'パ' ? Math.min(1.2, w / W, h / H) : チラ幅 === 'ス' ? Math.max(1, 合 * 1.5) : 合, 枠W = チラ幅 === 'パ' ? W : Math.max(W, Math.ceil(w / s)); if (チラ幅 === 'ス') 枠W = Math.ceil(w / s); f.style.width = 枠W + 'px'; f.style.height = Math.ceil(h / s) + 'px'; f.style.transform = s === 1 ? 'none' : 'scale(' + s + ')'; f.style.left = Math.max(0, Math.round((w - 枠W * s) / 2)) + 'px'; }
+  function チラの寸を(f) { var w = 見.clientWidth || 360, h = 見.clientHeight || 480, 寸 = window.チラシの手.紙の寸(P ? P.文 : ''), W = 寸.w, H = 寸.h, 合 = Math.min(1, w / W), s = チラ幅 === 'パ' ? Math.min(1.2, w / W, h / H) : チラ幅 === 'ス' ? Math.max(1, 合 * 1.5) : 合, 枠W = チラ幅 === 'パ' ? W : Math.max(W, Math.ceil(w / s)); if (チラ幅 === 'ス') 枠W = Math.ceil(w / s); f.style.width = 枠W + 'px'; f.style.height = Math.ceil(h / s) + 'px'; f.style.transform = s === 1 ? 'none' : 'scale(' + s + ')'; f.style.left = Math.max(0, Math.round((w - 枠W * s) / 2)) + 'px'; }
   // 指で動かした・大きさを変えた（ページの中では もう動いている）
   function 置いた(z) { 続けて(function () { 直列 = 直列.then(欄決から).then(function () { var x = R && R.要[z.sg]; if (!x) return; return 入れかえる(芯.見た目を替える(P.文, x, z.決), z.大 ? '大きさ' : '置く所', { まとめる: z.鍵 ? '置/' + z.sg : undefined, 守る: true, 選始: (R.要[選の番()] || {}).始 }); }).catch(function () { }); return 直列; }); }
   // 選んだ所の中で、その決めを自分で持っている札ぜんぶに。字は 行と 色ちがいの字が別の札なので、まとめて替えないと 一部だけ残る
@@ -658,7 +658,7 @@ window.作業場の中 = function (道具, 台, 設) {
   var 当て番 = 0;
   function 入れかえる(新, 訳, o) { // o = {選始, 生, まとめる, 守る, 係（愛莉たちの直し）, 歩（↶↷）, 済（ページはもう変わっている）, 選番（当てたあとに選ぶ番）, もしも（あとで こわれていると分かった時）}
     o = o || {}; var p = P; if (!p || 新 === p.文) return Promise.resolve(false); if (漫か()) { 見札.hidden = true; var 元文 = p.文; if (o.歩) { p.歩 += o.歩; p.文 = 新; } else 歩む(p, 新, 訳, o.まとめる); 帯を描く(); return 漫.入れる(新).then(function () { 紙を覚える(p); あとでしまう(p); return true; }, function () { if (P === p && p.文 === 新) { 歩む(p, 元文, '描けない形だったので戻した'); 漫.入れる(元文).catch(function () { }); 紙を覚える(p); 帯を描く(); } return { こわれた: '絵が描けない形' }; }); } var 新R = 芯.読む(新), 旧R = R; if (o.守る && 新R.乱れ > 芯.読む(p.文).乱れ) return Promise.resolve({ こわれた: 'しるしの閉じ忘れ' });
-    var 元の文 = p.文; function 決まり() { if (o.歩) { p.歩 += o.歩; p.文 = 新; } else 歩む(p, 新, 訳, o.まとめる); 紙を覚える(p); あとでしまう(p); 帯を描く(); if (チラか() && /size:\s*A4 landscape/.test(元の文) !== /size:\s*A4 landscape/.test(新)) 寸を合わせる(); }
+    var 元の文 = p.文; function 決まり() { if (o.歩) { p.歩 += o.歩; p.文 = 新; } else 歩む(p, 新, 訳, o.まとめる); 紙を覚える(p); あとでしまう(p); 帯を描く(); if (チラか() && window.チラシの手.紙の寸(元の文).形 !== window.チラシの手.紙の寸(新).形) 寸を合わせる(); }
     // その場で: 開いたままのページに差だけ当てる（速い）。並びが変わる 係の直しは、こわれていないかを見てから
     var 手 = 今窓 && 旧R && 今窓.文 === p.文 && !(o.済 && o.生字) ? 当.当て方(p.文, 旧R, 新, 新R) : null; if (手 && o.係 && 手.骨) 手 = null;
     if (手 && !(o.済 && 手.骨)) {

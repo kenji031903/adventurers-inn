@@ -38,7 +38,7 @@ window.絵の手 = function (道具, 台, 口) {
     し.奥へ('歩/' + x.id, { 文: s.文, 形: s.形, 絵柄: s.絵柄, 直す所: !!s.直す所, 参: s.参.map(function (y) { return { 元: y.元, 棚: y.棚 || '', 出: 参.出は(y.元) }; }), 絵: x.絵 || '' });
     if (s.絵) 絵を書く(s.絵);
   }
-  function 絵を書く(e) { し.奥へ('歩絵/' + e.番, { u: e.u, 文: e.文, 字: e.字, 事: e.事, 印: e.印, 残した: !!e.残した, 元: e.元, 乗: e.乗 }); }
+  function 絵を書く(e) { し.奥へ('歩絵/' + e.番, { u: e.u, 文: e.文, 字: e.字, 事: e.事, 印: e.印, 残した: !!e.残した, 元: e.元, 乗: e.乗, 初: e.初, 後: e.後, 抜: e.抜 }); }
   function 外れた(列) { 列.forEach(function (x) { delete 中身[x.id]; し.奥へ('歩/' + x.id, null); if (x.絵 && !並.列.some(function (y) { return y.絵 === x.絵; })) し.奥へ('歩絵/' + x.絵, null); }); }
   function 記す() {
     clearTimeout(待ち); 待ち = 0; if (!読めた || 止 || 動き中 || 口.忙しい()) return; var s = 口.控える(), k = 鍵は(s); if (k === 今鍵) return; 今鍵 = k;

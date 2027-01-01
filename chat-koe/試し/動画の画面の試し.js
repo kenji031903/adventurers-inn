@@ -42,6 +42,7 @@ function 素材を() {
     const 針 = async s => { await p.evaluate(s => { const r = document.querySelector('.dg input[type=range]'); r.value = s; r.dispatchEvent(new Event('input')); }, s); await 待(500); }; let v;
     await 選ぶ(() => ボ('動画をえらぶ').click(), [物('縦.mp4'), 物('横.mp4')], 2500); v = await 様(); const 総 = v.紙 && v.紙.本.reduce((a, x) => a + x.終 - x.始, 0);
     見る(名 + ': 縦と横の2本が並ぶ・形は最初の動画の縦', v.枚.length === 2 && v.布[0] === 720 && v.布[1] === 1280 && v.布[2] && v.横 <= 0, v); await 写す('2_2本');
+    見る(名 + ': 人だけ のボタンがある', await ボ('人だけ').count() === 1);
     見る(名 + ': 小さな絵が出る', await p.waitForFunction(() => [...document.querySelectorAll('.dg-枚[data-id] img')].filter(i => i.naturalWidth > 0).length === 2).then(() => true, () => false));
     // 切る・元に戻す
     await 針(1.5); await 押す('ここで切る'); await 待(600); v = await 様(); 見る(名 + ': つまみの所で2つに切れる', v.枚.length === 3 && v.長[0] === '1.5秒', v); await ボ('1つ戻す').click(); await 待(500); v = await 様(); 見る(名 + ': 元に戻すで 切る前へ', v.枚.length === 2, v); await 写す('2b_進める'); await ボ('やり直す').click(); await 待(500); v = await 様(); 見る(名 + ': 進めるで 元に戻した分が やり直せる・もう無ければ押せない・横にはみ出さない', v.枚.length === 3 && await ボ('やり直す').isDisabled() && v.横 <= 0 && await p.evaluate(() => { const d = document.querySelector('.d2-下'); return d.scrollWidth <= d.clientWidth; }), v); await ボ('1つ戻す').click(); await 待(500); v = await 様();
