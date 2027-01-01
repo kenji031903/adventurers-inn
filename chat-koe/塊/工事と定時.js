@@ -2,19 +2,20 @@
 //   ⏰ 定時 = 門の /_kotae {定時}（名簿と決めは 門の yado-teiji.js だけが知っている）。ここは 出して・押した事を送るだけで、名簿も決めも持たない
 //   🚧 工事 = 「決めの帳」（リポジトリの 決めの帳.md をそのまま読む）と、宿のチャットの泡と同じ記録（仕事の進み = チャットの 待ち）と、まだ返していない質問の数。
 //     書く係はいない。ここは 帳の写しも、進みの写しも作らない（読めない時に出す「前に見た分」だけ端末に残す）
+//     手紙の進み（01-01）= パソコンの道具が 手紙の番号から作り、印も道具が変えた物を 門の共から読むだけ（「何分の何」）。📦 は版が本当に出た時だけ付いて届く
 //   帳の読み方は mimawari/決め.js と同じ（印 ｜ 決め ｜ 所 ｜ 見る ｜ 月-日。「## 帳」の後だけ）。形のちがう行は 数を言う（だまって飛ばすと忘れられる）
-土台.塊を登録({ 名前: '工事と定時', 版: 'v2', 道具: ['席', '画面', 'しまう', '口', '部品', '仕事の進み', '質問', '掲示板'], 席: 'ページ', 聞く: ['質問の数'], 出す: [] }, function (道具) {
-  var 部 = 道具.部品, 要 = 部.要, 印の字 = { '💭': '話し中', '📌': '決めた', '🔨': '作ってる', '📦': '入れた', '✅': '見えた', '⏸': '待ち' };
+土台.塊を登録({ 名前: '工事と定時', 版: 'v3', 道具: ['席', '画面', 'しまう', '口', '部品', '仕事の進み', '質問', '掲示板'], 席: 'ページ', 聞く: ['質問の数'], 出す: [] }, function (道具) {
+  var 部 = 道具.部品, 要 = 部.要, 印の字 = { '💭': '話し中', '📌': '決めた', '🔨': '作ってる', '📦': '入れた', '✅': '見えた', '⏸': '待ち', '❔': '分からない' };
   var 箱 = 道具.席.ページ({ 名前: '工事と定時', 絵: '🚧', 見えた: function () { 見せる(); } });
   箱.classList.add('yb', 'kj');
   var 帯 = 部.帯(箱);
-  部.ボタン(帯, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { if (面 === '定時') 定時を読む(); else 帳を読む(); } });
+  部.ボタン(帯, { 字: '読み直す', 絵: '🔄', 形: '小', 押す: function () { if (面 === '定時') 定時を読む(); else { 帳を読む(); 手紙を読む(); } } });
   var 様 = 部.様子(帯, ''), 中 = 部.中(箱), 面 = '工事';
   部.札たち(中, [{ 名: '工事', 絵: '🚧' }, { 名: '定時', 絵: '⏰' }], function (n) { 面 = n; 見せる(); }).光らせる('工事');
   var 工 = 要('div', 'kj-工事', 中), 定 = 要('div', 'kj-定時', 中); 定.hidden = true;
   function 見せる() {
     工.hidden = 面 !== '工事'; 定.hidden = 面 !== '定時'; 様.textContent = '';
-    if (面 === '定時') { 定時を描く(); if (Date.now() - 定読 > 30000) 定時を読む(); } else { 工事を描く(); if (Date.now() - 読んだ時 > 30000) 帳を読む(); }
+    if (面 === '定時') { 定時を描く(); if (Date.now() - 定読 > 30000) 定時を読む(); } else { 工事を描く(); if (Date.now() - 読んだ時 > 30000) 帳を読む(); if (Date.now() - 手読 > 30000) 手紙を読む(); }
   }
 
   // ---------------- 🚧 工事
@@ -35,10 +36,31 @@
       だめな訳 = ''; x.時 = Date.now(); 帳 = x; 道具.しまう.書く('控え', x);
     }).catch(function (e) { だめな訳 = 部.わけ(道具.口.わけに(e)) || 'わけは分からない'; }).then(function () { 様.textContent = ''; 工事を描く(); });
   }
+  // 手紙の進み
+  var 手控え = 道具.しまう.読む('手紙の控え', null), 手紙 = 手控え && Array.isArray(手控え.枚) ? 手控え : null, 手訳 = '', 手読 = 0;
+  function 手紙を読む() {
+    手読 = Date.now(); if (!道具.口.門がある()) return Promise.resolve();
+    return 道具.口.門の帳({ 共: { 読む: ['手紙の進み'] } }).then(function (r) {
+      if (!r || !r.値) throw new Error('手紙の進みの形がちがう'); var v = r.値['手紙の進み'], m = v && v.値; 手訳 = ''; if (!m) { 手紙 = null; return; }
+      if (!Array.isArray(m.枚)) throw new Error('手紙の進みの形がちがう'); 手紙 = { 枚: m.枚.filter(function (x) { return x && x.題 && Array.isArray(x.段) && x.段.length; }), 時: Date.now() }; 道具.しまう.書く('手紙の控え', 手紙);
+    }).catch(function (e) { 手訳 = 部.わけ(道具.口.わけに(e)) || 'わけは分からない'; }).then(function () { if (箱.offsetParent && 面 === '工事') 工事を描く(); });
+  }
+  function 何分の何(x) { return x.段.length + 'つのうち' + x.段.filter(function (d) { return d.印 === '📦' || d.印 === '✅'; }).length + 'つ'; }
+  function 前(ms) { var m = Math.max(0, Math.floor((Date.now() - ms) / 60000)); return m < 1 ? 'たった今' : m < 60 ? m + '分前' : m < 1440 ? Math.floor(m / 60) + '時間前' : Math.floor(m / 1440) + '日前'; }
+  function 手紙の札(x) {
+    var c = 要('div', '部-カード kj-番 kj-手紙', 工), 頭 = 要('div', 'kj-頭', c), 済 = x.段.filter(function (d) { return d.印 === '📦' || d.印 === '✅'; }).length; 要('b', '', 頭, x.題); 要('span', 'kj-数', 頭, 何分の何(x));
+    var 棒 = 要('div', 'kj-棒', c); 棒.setAttribute('role', 'img'); 棒.setAttribute('aria-label', 何分の何(x) + ' 済んだ'); 要('i', '', 棒).style.width = 済 / x.段.length * 100 + '%';
+    var 時 = x.段.reduce(function (a, d) { return Math.max(a, d.動 || 0); }, (x.動き && x.動き.時) || x.始 || 0), 今の段 = x.段.filter(function (d) { return d.印 === '🔨'; }).sort(function (a, b) { return (b.動 || 0) - (a.動 || 0); })[0];
+    var 止 = Date.now() - 時 > 30 * 60000, 動 = function (親) { if (今の段 && x.動き && x.動き.字) 要('div', 'kj-小', 親, '今: ' + x.動き.字); 要('div', 'kj-小' + (止 ? ' kj-注意' : ''), 親, 止 ? '⚠ ' + 前(時) + 'から動いていないよ' : '最後に動いた: ' + 前(時)); };
+    var l = 要('ol', 'kj-段々', c); x.段.forEach(function (d) {
+      var 行 = 要('li', 'kj-段', l); 行.setAttribute('data-印', d.印); 要('span', 'kj-段印', 行, d.印 + ' ' + (印の字[d.印] || '分からない')); var 右 = 要('div', 'kj-段字', 行); 要('div', '', 右, d.番 + '. ' + d.題);
+      if (d.版 || d.わけ) 要('div', 'kj-小', 右, [d.版, d.わけ].filter(Boolean).join('・')); if (d === 今の段) 動(右);
+    }); if (!今の段) 動(c);
+  }
   function 借りる(f, 無) { try { return f(); } catch (e) { return 無; } }
-  function 組(題, 行々, 無い字, 先) {
-    部.見出し(工, 題 + (行々.length ? ' ' + 行々.length : ''));
-    if (!行々.length) { 部.空(工, 無い字); return; }
+  function 組(題, 行々, 無い字, 先, 手々) {
+    手々 = 手々 || []; 部.見出し(工, 題 + (行々.length + 手々.length ? ' ' + (行々.length + 手々.length) : '')); 手々.forEach(手紙の札);
+    if (!行々.length) { if (!手々.length) 部.空(工, 無い字); return; }
     var l = 部.一覧(工); 行々.slice(0, 先 || 99).forEach(function (o) { 部.行(l, o); });
     if (先 && 行々.length > 先) {
       var d = 要('details', 'kj-残り', 工); d.open = !!開いた[題]; d.ontoggle = function () { 開いた[題] = d.open; };
@@ -52,16 +74,18 @@
     var 帳で = function (印々) { return 列.filter(function (x) { return 印々.indexOf(x.印) >= 0; }).reverse().map(帳の行); }; // 帳は 下ほど新しい
     var 番 = 進.filter(function (x) { return x.番; }); if (問) 番.push({ 絵: '❓', 題: 'まだ返していない質問 ' + 問, 下: '押すと、答える所へ行くよ', 押す: function () { 道具.仕事の進み.質問へ(); } });
     var 無 = function (字) { return 帳 ? 字 : だめな訳 ? '帳が読めていないので、チャットの分だけだよ' : '読んでいるよ…'; };
+    var 枚 = 手紙 ? 手紙.枚 : [], 手の行 = function (x, 絵, 字) { return { 絵: 絵, 題: x.題, 下: 字 }; };
     工.textContent = '';
     if (だめな訳) 部.空(工, 部.読めない(だめな訳, 帳 ? 帳.時 : 0, '決めの帳'));
+    if (手訳) 部.空(工, 部.読めない(手訳, 手紙 ? 手紙.時 : 0, '手紙の進み'));
     if (!仕) 部.空(工, 'チャットの進みが まだ読めていないよ');
     if (帳 && 帳.だめ) 部.空(工, '帳に 形のちがう行が ' + 帳.だめ + ' つあって、ここに出せていないよ');
     組('🙋 けんじの番', 番, 'いま けんじを待っている物はないよ');
-    組('🔨 今の仕事', 進.filter(function (x) { return !x.番 && !x.待つ; }).concat(帳で(['🔨', '💭'])), 無('いま動いている仕事はないよ'));
-    組('⏸ 待っている物', 進.filter(function (x) { return !x.番 && x.待つ; }).concat(帳で(['⏸', '📌'])), 無('待っている物はないよ'));
-    組('📦 入れた物', 帳で(['📦', '✅']), 無('まだないよ'), 5);
+    組('🔨 今の仕事', 進.filter(function (x) { return !x.番 && !x.待つ; }).concat(帳で(['🔨', '💭'])), 無('いま動いている仕事はないよ'), 0, 枚.filter(function (x) { return x.始 && !x.済; }).sort(function (a, b) { return b.始 - a.始; }));
+    組('⏸ 待っている物', 進.filter(function (x) { return !x.番 && x.待つ; }).concat(枚.filter(function (x) { return !x.始 && !x.済; }).map(function (x) { return 手の行(x, '✉️', 'まだ始めていない手紙・' + x.段.length + 'つ'); }), 帳で(['⏸', '📌'])), 無('待っている物はないよ'));
+    組('📦 入れた物', 枚.filter(function (x) { return x.済; }).reverse().map(function (x) { var d = new Date(x.済); return 手の行(x, '📦', 何分の何(x) + '・' + (d.getMonth() + 1) + '/' + d.getDate()); }).concat(帳で(['📦', '✅'])), 無('まだないよ'), 5);
   }
-  function 見えているなら() { if (箱.offsetParent && 面 === '工事') 工事を描く(); }
+  function 見えているなら() { if (箱.offsetParent && 面 === '工事') { 工事を描く(); if (Date.now() - 手読 > 60000) 手紙を読む(); } }
 
   // ---------------- ⏰ 定時
   var 定物 = null, 定訳 = '', 定読 = 0, 開いた番 = '', 送り中 = '', 番々 = 0;

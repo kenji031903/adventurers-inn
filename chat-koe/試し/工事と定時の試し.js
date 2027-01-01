@@ -27,6 +27,14 @@ function 印の試し(定, 見る) { // 下書き: 外の係
   const 数 = 定.持ち主へ({ id: 'お手本', 数: 3 }), 零 = 定.持ち主へ({ id: 'お手本', 休: true }); 見る('持ち主へ: お手本の数と休む', 数.手本.回数 === 3 && 零.手本.回数 === 0);
   見る('持ち主へ: 知らない物は受けない', 定.持ち主へ({ id: '知らない' }) === null && 定.持ち主へ({ id: '' }) === null);
 }
+function 手紙の荷() { // 下書き: 外の係
+  const 今 = Date.now(), 分 = 60000, 段 = (n, 済, 後) => Array.from({ length: n }, (x, i) => i < 済 ? { 番: i + 1, 題: '済んだ段' + (i + 1), 印: '📦', 版: '0101-120' + i, 動: 今 - 9 * 分 } : Object.assign({ 番: i + 1, 題: 'まだの段' + (i + 1), 印: '⏸' }, 後));
+  return { 通常: { 形: '手紙1', 枚: [
+    { id: 't1', 題: '動く手紙', 時: 今 - 90 * 分, 始: 今 - 60 * 分, 動き: { 時: 今 - 3 * 分, 字: '作りものの作業を試す' }, 段: 段(6, 5, { 印: '🔨', 動: 今 - 5 * 分 }) },
+    { id: 't2', 題: '止まった手紙' + '長'.repeat(50), 時: 今 - 900 * 分, 始: 今 - 800 * 分, 動き: { 時: 今 - 125 * 分, 字: 'x'.repeat(60) }, 段: 段(3, 0, { 印: '🔨', 動: 今 - 300 * 分, 題: 'と'.repeat(70) }) },
+    { id: 't3', 題: 'まだの手紙', 時: 今, 段: 段(4, 0) }, { id: 't4', 題: '済んだ手紙', 時: 今 - 9e6, 始: 今 - 8e6, 済: 今 - 6e6, 段: 段(2, 2) },
+    { id: 't5', 題: '分からない手紙', 時: 今, 始: 今 - 99 * 分, 段: 段(2, 1, { 印: '❔', わけ: '版が出たか、まだ分からない', 動: 今 - 2 * 分 }) }] }, 空: { 形: '手紙1', 枚: [] } };
+}
 async function 定時の計算() { // 決めが無ければ 今までと同じ・休む・時刻・頻度・曜日・範囲の外は断る。門の口と時計は にせの倉で
   const 定 = await import(pathToFileURL(path.join(根, 'yado-teiji.js')).href), 朝 = JST('2026-12-30T05:50:10'); 印の試し(定, 見る);
   見る('決めが無い・こわれている時は いつも動く', 定.名簿.every(x => 定.動くか({}, x.id, 朝) && 定.動くか(定.開く('こわれた'), x.id, 朝)));
@@ -50,6 +58,12 @@ async function 定時の計算() { // 決めが無ければ 今までと同じ�
   r = await 聞く({ id: 'お手本', 休: true }); const 休 = 行(r, 'お手本').休; r = await 聞く({ id: 'お手本', 休: false }); 見る('門: お手本を休んで戻すと 前の回数', 休 && 行(r, 'お手本').数 === 3, 行(r, 'お手本'));
   for (const id of ['発信の予約', '発信の下書き', '毎週の漫画']) { r = await 聞く({ id, 休: true }); const a = 行(r, id), w = r.わけ; r = await 聞く({ id, 休: false }); const c = 行(r, id); 見る('門: ' + id + ' を休む・戻す', a.休 === true && c.休 === false, [w, a, r.わけ, c]); }
   Object.values(倉々).forEach(k => { k.hasshin_tokei = async () => undefined; }); await 聞く({ id: '株の理由', 休: true }); await 門._回(env, JST('2026-12-30T10:00:05')); r = await 聞く(); 見る('門: 時計の回で 前回の印が付く・休みの物は付かない', 行(r, '発信の予約').時 && !行(r, '株の理由').時 && !行(r, 'よその板').時, r.行々.map(x => [x.id, x.時, x.だめ]));
+  { // 手紙の進み: 合鍵の口で受け、人の口の 共 で読める。形ちがい・大きすぎは受けない
+    const 送 = m => 主.tegami({ 手紙の進み: m }, '合鍵'), 読 = async () => (await 門._帳({ 共: { 読む: ['手紙の進み'] } }, env, 主)).本体.値['手紙の進み'];
+    見る('門: 手紙の進みを受けて 人の口で読める', (await 送(手紙の荷().通常)).受けた === true && (await 読()).値.枚.length === 5, await 読());
+    見る('門: 形のちがう物・大きすぎる物は受けず 前のまま', !(await 送({ 形: 'x', 枚: [] })).受けた && !(await 送({ 形: '手紙1', 枚: ['あ'.repeat(50001)] })).受けた && (await 読()).値.枚.length === 5);
+    const 人 = await 主.tegami({ 手紙の進み: { 形: '手紙1', 枚: [] } }, '人'); 見る('門: 合鍵でない口からは 変えられない', !(人 && 人.受けた) && (await 読()).値.枚.length === 5, 人);
+  }
   globalThis.fetch = 本取;
 }
 (async () => { await 定時の計算(); if (!process.env.CHROMIUM) { console.log('（CHROMIUM がないので 画面は飛ばした）'); process.exit(落ち ? 1 : 0); } await 画面の試し(); })().catch(e => { console.log('❌ 止まった', e); process.exit(1); });
@@ -73,6 +87,7 @@ async function 画面の試し() {
         const 送 = (() => { try { return JSON.parse(r.request().postData() || '{}').定時; } catch (e) { return null; } })();
         if (送) { if (st.定時だめ) return r.abort('internetdisconnected'); let わけ = ''; if (送.変える) { st.変.push(送.変える); const x = st.定.変える(st.決, 送.変える, st.パ, Date.now()); if (x.決め) st.決 = x.決め; else わけ = x.わけ; } const v = o => ({ 値: JSON.stringify(o), 時: 1 }), 今 = Date.now();
           return r.fulfill({ json: Object.assign(st.定.一覧({ 定時: v(st.決), 定時の印: v({ 集め: { 時: 今 - 36e5 }, よその板: { 時: 今 - 72e5, だめ: '途中で止まった' } }), 定時の印PC: v({ 時: 今, 行々: st.パ }), 見まわり: { 値: '{}', 時: 今 - 9e6 } }, { 止: false, 自動: true, 漫画週: 2, 漫画休み: false }, { 帳: { 設定: { 回数: 3 }, 見た: 今 - 6e5 } }), わけ ? { わけ } : {}) }); }
+        const 共 = (() => { try { return JSON.parse(r.request().postData() || '{}').共; } catch (e) { return null; } })(); if (共 && (共.読む || []).includes('手紙の進み')) { if (st.手だめ) return r.abort('internetdisconnected'); return r.fulfill({ json: { 値: st.手 ? { 手紙の進み: { 値: st.手, 時: 1 } } : {} } }); }
         return r.fulfill({ json: { 値: {}, 答え: [], 帳: [], 行々: [], 今: Date.now() } });
       }
       if (道.startsWith('/_')) return r.fulfill({ status: 404, json: { わけ: '試し' } });
@@ -108,6 +123,15 @@ async function 画面の試し() {
       const 形 = await p.evaluate(() => { const e = document.querySelector('.土台-ページ[data-ページ="工事と定時"]'); return { 横: e.scrollWidth - e.clientWidth, 低: [...e.querySelectorAll('.kj-定時 button')].filter(x => x.offsetParent && x.getBoundingClientRect().height < 32).map(x => (x.innerText || x.className) + x.getBoundingClientRect().height) }; }); 見る(N + '定時: 横にはみ出さない・押す所が低すぎない', 形.横 <= 1 && !形.低.length, 形);
       st.定時だめ = true; await 止('集め'); await 静まる(); 見る(N + '定時: 変えられなかった時は そう言い、前の形のまま', /変えられなかった/.test(await p.evaluate(() => document.querySelector('.kj .部-帯').innerText)) && /毎日 8:00/.test(await 字('集め')) && !st.決.集め.休, await 字('集め')); st.定時だめ = false;
       見る(N + '定時: まちがい0', !p.誤.length, p.誤); await p.close();
+    }
+    { // 手紙の進み
+      const 荷 = 手紙の荷(); st.手 = 荷.通常; let p = await 開く(), t = await 工(p); const 札 = 題 => p.locator('.kj-手紙').filter({ hasText: 題 }), 仕 = 節(t, '🔨 今の仕事'); if (先) await p.screenshot({ path: path.join(先, '手紙_' + 幅 + '.png') });
+      const a = await 札('動く手紙').innerText(); 見る(N + '手紙: 動いている物だけが カードで 今の仕事に出る', await p.locator('.kj-手紙').count() === 3 && /動く手紙[\s\S]*6つのうち5つ/.test(仕) && !/まだの手紙|済んだ手紙/.test(仕), t);
+      見る(N + '手紙: 段は番号の順・印と言葉・版', /1\. 済んだ段1[\s\S]*0101-1200[\s\S]*6\. まだの段6/.test(a) && (a.match(/📦 入れた/g) || []).length === 5 && /🔨 作ってる/.test(a), a);
+      見る(N + '手紙: 作ってる段に 今の1行と 最後に動いた時', /今: 作りものの作業を試す[\s\S]*最後に動いた: 3分前/.test(a), a); const b = await 札('止まった手紙').innerText(); 見る(N + '手紙: 長く動いていなければ そう出る', /2時間前から動いていない/.test(b) && !/最後に動いた/.test(b), b);
+      const c = await 札('分からない手紙').innerText(); 見る(N + '手紙: 版が分からない時は 分からない と出て、数に入れない', /❔ 分からない/.test(c) && /2つのうち1つ/.test(c), c); 見る(N + '手紙: まだの物は待ちに・済んだ物は入れた物に1行', /まだの手紙[\s\S]*4つ/.test(節(t, '⏸ 待っている物')) && /済んだ手紙[\s\S]*2つのうち2つ/.test(節(t, '📦 入れた物')), t);
+      const 形 = await p.evaluate(() => { const e = document.querySelector('.土台-ページ[data-ページ="工事と定時"]'), 棒 = [...document.querySelectorAll('.kj-棒')].map(x => x.firstChild.getBoundingClientRect().width / x.getBoundingClientRect().width); return { 横: e.scrollWidth - e.clientWidth, 出: [...e.querySelectorAll('.kj-手紙 *')].filter(x => x.scrollWidth > x.clientWidth + 1 && x.clientWidth).length, 棒 }; }); 見る(N + '手紙: はみ出さない・棒の長さが数と同じ', 形.横 <= 1 && !形.出 && 形.棒.some(x => Math.abs(x - 5 / 6) < .01), 形);
+      st.手だめ = true; await p.close(); p = await 開く(); t = await 工(p); await p.waitForTimeout(400); t = await p.evaluate(() => document.querySelector('.kj-工事').innerText); 見る(N + '手紙: 読めない時は 前に見た分を出して そう言う', /動く手紙/.test(t) && /前に見た/.test(t), t); st.手だめ = false; st.手 = 荷.空; await p.close(); p = await 開く(); t = await 工(p); 見る(N + '手紙: 無い時は 何も増えない', !await p.locator('.kj-手紙').count() && /帳の作ってる物/.test(t) && !p.誤.length, [t, p.誤]); await p.close(); st.手 = null;
     }
     st.帳 = null; p = await 開く(); t = await 工(p); 見る(N + 'つながらない時は 前に見た分を出して そう言う', /帳の作ってる物/.test(t) && /つながらない|電波/.test(t) && /前に見た/.test(t), t);
     await p.evaluate(() => localStorage.removeItem('チャットと声/工事と定時/控え')); await p.close(); p = await 開く(); t = await 工(p); 見る(N + '一度も読めていない時に「無い」と言わない', /つながらない|電波/.test(t) && !/まだないよ|待っている物はないよ/.test(t), t);

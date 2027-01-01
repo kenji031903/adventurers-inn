@@ -2736,6 +2736,14 @@ html[data-確認]:has(.土台-ページ:not([hidden]).sk[data-選び中]) .土�
 .kj-下 button{flex:none;min-height:44px}
 .kj-時{white-space:pre-line;min-width:0;overflow-wrap:anywhere}
 .kj-小{font-size:.86em;color:var(--うすい字);margin:2px 0}
+.kj-数{flex:none;font-weight:700}
+.kj-棒{height:8px;margin:8px 0;border-radius:4px;background:var(--枠);overflow:hidden}
+.kj-棒 i{display:block;height:100%;background:var(--差し色)}
+.kj-段々{list-style:none;margin:0;padding:0}
+.kj-段{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--枠)}
+.kj-段印{flex:0 0 6.4em;white-space:nowrap;font-size:.86em}
+.kj-段字{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.kj-段[data-印="🔨"] .kj-段字>div:first-child{font-weight:700}
 .kj-注意,.kj-だめ{color:var(--注意,#b3402a)}
 .kj-直す{margin-top:8px;padding-top:8px;border-top:1px solid var(--枠)}
 .kj-列{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:4px 0}
