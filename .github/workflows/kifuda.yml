@@ -1,0 +1,61 @@
+# 小窓 v3.8 の試し（枝 kifuda-tameshi だけで動く。main には入れない）
+name: 木札の試し
+on: { push: { branches: [kifuda-tameshi] }, workflow_dispatch: {} }
+permissions: { contents: write }
+concurrency: { group: kifuda, cancel-in-progress: true }
+jobs:
+  kumu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: |
+          set -e; mkdir -p out; cd komado-app; gradle --no-daemon assembleRelease; gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line; cd ..
+          cp komado-app/app/build/outputs/apk/release/*.apk out/komado2-release-unsigned.apk; cp komado-app/app/build/outputs/apk/debug/*.apk out/komado2-debug-mihon.apk; ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out }
+      - run: |
+          cd out && mv komado2-release-unsigned.apk komado2-release-unsigned.bin && rm -f *.apk && git init -q -b kifuda-kekka-kumu . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > 元.txt; git add -A && git commit -qm 組み立て && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" kifuda-kekka-kumu
+  sumaho:
+    needs: kumu
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: botan, api: 34 }
+          - { n: botan, api: 35 }
+          - { n: yoko, api: 34 }
+          - { n: swipe, api: 34 }
+          - { n: swipe, api: 35 }
+          - { n: marugoto, api: 34 }
+          - { n: oto, api: 34 }
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm; true
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: timeout 700 bash .github/kifuda-test.sh ${{ matrix.n }} || true
+      - if: always()
+        run: |
+          set +e; cd out && rm -f *.apk && git init -q -b kifuda-kekka-${{ matrix.n }}-${{ matrix.api }} . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > 元.txt; git add -A && git commit -qm 試し && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" kifuda-kekka-${{ matrix.n }}-${{ matrix.api }}; true
