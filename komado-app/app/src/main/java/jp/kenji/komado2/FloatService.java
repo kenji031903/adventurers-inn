@@ -991,7 +991,7 @@ public final class FloatService extends Service {
     }
     private boolean landscape() { return areaW() > fullH(); }
     private int woodTop(WoodTab v) {
-        float y = !v.left ? prefs.lanternY(landscape()) : landscape() && v.yLand >= 0 ? v.yLand : v.y;
+        float y = !v.tab ? prefs.lanternY(landscape()) : landscape() && v.yLand >= 0 ? v.yLand : v.y;
         return clamp(Math.round(y * fullH()) - px(30), 0, Math.max(0, areaH() - px(68)));
     }
     /** 札の今の高さ（中心が、キーボードの無い画面の何割か） */
@@ -1117,7 +1117,7 @@ public final class FloatService extends Service {
     //   小窓を隠すのは ここですぐ（宿の頁が固まっていても、ホームで必ず引っこむ）。窓をタブにするのは宿の仕事なので、そのあと頼む。会話と録音は止めない。
     //   ホームの知らせは「homekey」。スワイプのスマホは、ホームへ払いはじめた時に「recentapps」しか来ないので、その時だけ そちらも受ける（ボタンのスマホの 履歴 では、しまわない）
     private final android.content.BroadcastReceiver homeKey = new android.content.BroadcastReceiver() { @Override public void onReceive(android.content.Context c, Intent i) {
-        String why = String.valueOf(i.getStringExtra("reason"));
+        String why = String.valueOf(i.getStringExtra("reason")); Log.i(TAG, "KOMADO_CLOSE " + why + (swipeNav() ? " swipe" : ""));
         if ("homekey".equals(why) || "recentapps".equals(why) && swipeNav()) homePressed(why);
     } };
     private boolean swipeNav() {
@@ -1132,7 +1132,7 @@ public final class FloatService extends Service {
     private void homePressed(String why) {
         long now = SystemClock.uptimeMillis();
         if (fullMode) { homeAt = now; return; } // まるごとの宿: 画面が本当に下がった時に（leaveFull）。払いかけてやめた時は そのまま
-        final boolean full = now - leftFullAt < 1500; // 知らせより先に画面が下がっていた
+        final boolean full = now - leftFullAt < 4000; // 知らせより先に画面が下がっていた
         if (picking || !full && !panelOpen) return; // 写真を選ぶ間は 前のまま（灯を押せば続き）
         Log.i(TAG, "KOMADO_HOME " + why + (full ? " full" : " panel"));
         closePanel(); putAway(full);
