@@ -21,7 +21,7 @@ window.お絵かきの中 = function (道具, 親) {
       '.ek-絵{display:block;max-width:100%;max-height:62vh;margin:0 auto;border-radius:var(--角);border:1px solid var(--枠);background:#fff}.ek-出{display:flex;flex-direction:column;gap:10px}.ek-出:empty{display:none}.ek-待{padding:28px 12px;text-align:center;border:1px dashed var(--枠);border-radius:var(--角)}.ek-描く物{display:none;padding:10px 12px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);line-height:1.5;overflow-wrap:anywhere}html[data-確認] .ek-描く物{display:block}html[data-確認] .ek-自欄{display:none!important}' + window.お絵かきの棚.形;
     document.head.appendChild(st);
   }
-  var 台 = 要('div', 'ek', 親), 今 = { 形: し.読む('形', 'しかく'), 絵柄: し.読む('絵柄', 'おまかせ') }, 描き中 = false, 仕事番 = 0, 最後 = null, 直す所 = false, 門あり = true, 今の面 = '', 絵選 = false, 参の数 = 0, 手 = null;
+  var 台 = 要('div', 'ek', 親), 今 = { 形: し.読む('形', 'しかく'), 絵柄: し.読む('絵柄', 'おまかせ') }, 描き中 = false, 仕事番 = 0, 最後 = null, 直す所 = false, 門あり = true, 今の面 = '', 絵選 = false, 参の数 = 0, 手 = null, 乗 = window.絵に乗せる(道具, { 板: function () { return 手.板; }, 今: function () { return 最後; }, 替える: function (新) { 絵選 = false; 見せる(新); }, 選んだ: function () { 絵選 = false; 道具を出す(); } });
   var 札 = 部.札たち(台, [{ 名: '描く', 絵: '🖌' }, { 名: '棚', 絵: '🖼' }], function (n) { 今の面 = n; 描く面.hidden = n !== '描く'; 棚面.hidden = n !== '棚'; if (手) { 手.板.閉じる(); 手.塗る(); 手.題(n === '棚' ? '絵の棚' : '絵'); } if (n === '棚') 棚.見えた(); });
   var 描く面 = 要('div', 'ek-面', 台), 棚面 = 要('div', 'ek-面', 台);
 
@@ -45,14 +45,14 @@ window.お絵かきの中 = function (道具, 親) {
     欄.placeholder = 数 > 1 ? '例: 1枚目の猫を、2枚目の色合いで' : 数 ? '例: この絵の場所を、雪の夜にして' : '例: 夜の宿、窓に明かり'; 描く物.textContent = 欄.value.trim() ? '描く物: ' + 欄.value.trim() : 直す所 ? 'どこを直す？ チャットの入力欄に打ってね（例: 帽子を赤くして）' : '描きたい物は、チャットの入力欄に打ってね（' + 欄.placeholder + '）'; 道具を出す(); if (手) 手.変わった();
   }
   function 道具を出す() { // 下の2段: 描けた絵を選んでいる時は その絵の道具、ほかは 描く道具
-    if (!手) return; var i = 出.querySelector('.ek-絵'); if (!最後 || !i) 絵選 = false; if (i) i.toggleAttribute('data-選', 絵選); if (絵選) return 手.列('描く', 絵の道具(最後), { 名札: '描けた絵', 外す: function () { 絵選 = false; 道具を出す(); } });
+    if (!手) return; var i = 出.querySelector('.ek-絵'); if (!最後 || !i) 絵選 = false; if (i) i.toggleAttribute('data-選', 絵選); var 品 = !絵選 && 最後 && i && 乗.品(最後); if (品) return 手.列('描く', 品.並び, { 名札: 品.名札, 外す: 乗.外す }); if (絵選) return 手.列('描く', 絵の道具(最後), { 名札: '描けた絵', 外す: function () { 絵選 = false; 道具を出す(); } });
     手.列('描く', [{ 絵: '🖌', 字: '描く', 主: true, 使えない: 描き中 || !門あり || !欄.value.trim() || 欄箱.だめがある(), 押す: 描く }, { id: '形', 字: 名は(形々, 今.形).replace(/（.*）/, '').replace('🛒 ', ''), 題: '形', 押す: 形の板 }, { id: '画風', 絵: '🎨', 字: 今.絵柄 === 'おまかせ' ? 参考のまま() : 今.絵柄, 題: '画風', 押す: 柄の板 }, { 絵: '🖼', 字: '棚', 題: '絵の棚を見る', 押す: function () { 札.選ぶ('棚'); } }]);
   }
   function 絵の道具(私) {
-    return [使う先 ? { 絵: '✓', 字: 'これを使う', 主: true, 押す: function () { var f = 使う先; if (!f) return 道具.知らせ.出す('もう使ったよ'); 使う先 = null; f(私.塊); } } : null, { id: '残', 絵: '📌', 字: 私.残し中 ? '残しているよ…' : 私.残した ? '残したよ' : '棚に残す', 主: !使う先, 使えない: !!(私.残し中 || 私.残した), 押す: function () { 棚へ残す(私); } },
-      { 絵: '✏', 字: '続きを直す', 使えない: 描き中, 押す: function () { 絵選 = false; 続きを直す(私.塊); 欄.placeholder = '例: 帽子を赤くして。ほかは そのまま'; try { 描く面.scrollIntoView({ block: 'start' }); } catch (e) { } 欄.focus(); } },
+    return [使う先 ? { 絵: '✓', 字: 'これを使う', 主: true, 押す: function () { var f = 使う先; if (!f) return 道具.知らせ.出す('もう使ったよ'); 使う先 = null; f(私.塊); } } : null, { id: '残', 絵: '📌', 字: 私.残し中 ? '残しているよ…' : 私.残した ? '残したよ' : '棚に残す', 主: !使う先, 使えない: !!(私.残し中 || 私.残した), 押す: function () { 棚へ残す(私); } }
+      ].concat(乗.足す(), [{ 絵: '✏', 字: '続きを直す', 使えない: 描き中, 押す: function () { 絵選 = false; 続きを直す(私.塊); 欄.placeholder = '例: 帽子を赤くして。ほかは そのまま'; try { 描く面.scrollIntoView({ block: 'start' }); } catch (e) { } 欄.focus(); } },
       { 絵: '🎲', 字: 'もう1枚', 使えない: 描き中, 押す: function () { 仕事(私.字, 私.事, 私.文); } }, { 絵: '🎨', 字: '画風', 使えない: 描き中, 押す: function () { 画風(私.塊, 私.文); } }, { 絵: '🔍', 字: '大きく見る', 押す: function () { 部.大きく見る({ 数: 1, 取る: function () { return 私.u; }, 保存: function () { return { 名: 絵の名() }; } }); } },
-      { 絵: '💾', 字: '端末に保存', 押す: function () { 保存する(私.u); } }, { 絵: '🗑', 字: '捨てる', 危: true, 押す: function () { 出.textContent = ''; 最後 = null; 塗る(); } }];
+      { 絵: '💾', 字: '端末に保存', 押す: function () { 保存する(私.u); } }, { 絵: '🗑', 字: '捨てる', 危: true, 押す: function () { 出.textContent = ''; 最後 = null; 塗る(); } }]);
   }
   function 棚へ残す(私) {
     if (私.残した || 私.残し中) return; 私.残し中 = true; 道具を出す();
@@ -76,7 +76,7 @@ window.お絵かきの中 = function (道具, 親) {
   function 続きを直す(塊) { 欄箱.空に(); 欄箱.入れる(塊); if (!/^大/.test(今.形)) 今.形 = 'もと'; 欄.value = ''; し.書く('下書き', ''); 直す所 = true; 塗る(); }
   var 使う先 = null; // 作品の「🎨 新しく描く」から来た時だけ。描けた絵を受けて 元の作品へ戻る口
   function 見せる(私) { // 私 = { u, 文, 字, 事, 印, 残した, 番 }。押すと選ぶ・もう一度で外す
-    出.textContent = ''; 最後 = 私; if (!私.塊) 私.塊 = 参.出を(fetchなしで(私.u), { 種: '描いた絵', 印: 私.印 }); var i = 要('img', 'ek-絵', 出); i.alt = 私.文; i.onload = function () { try { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }; i.src = 私.u; i.onclick = function () { 絵選 = !絵選; 手.板.閉じる(); 道具を出す(); };
+    最後 = 私; if (!私.塊) 私.塊 = 参.出を(fetchなしで(私.u), { 種: '描いた絵', 印: 私.印 }); [].slice.call(出.children).forEach(function (e) { if (!e.matches('.en')) e.remove(); }); var 置 = 乗.置く(私, 出), i = 置.絵; i.alt = 私.文; if (置.新) { while (出.children.length > 1) 出.firstChild.remove(); i.onload = function () { i.onload = null; try { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }; i.onclick = function () { var 前 = 絵選; 乗.外す(); 絵選 = !前; 手.板.閉じる(); 道具を出す(); }; }
     if (!私.残した) 要('div', 'ek-残り', 出, '「棚に残す」を押すまでは、棚に入らないよ'); 塗る();
   }
   function fetchなしで(u) { var m = /^data:([^;,]+);base64,/.exec(u); return 道具.荷物.b64から(u.slice(m[0].length), m[1]); }
