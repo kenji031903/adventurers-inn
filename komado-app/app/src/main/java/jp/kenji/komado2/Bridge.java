@@ -30,9 +30,11 @@ final class Bridge {
     @JavascriptInterface public boolean panelKind(String k) { ui(() -> s.setPanelKind(k)); return true; }
     /** メニューの上と下（宿の px）。マスコットがメニューの後ろに隠れるときは、メニューの上か下へよける */
     @JavascriptInterface public boolean menuRect(String top, String bottom) { try { float t = Float.parseFloat(top), b = Float.parseFloat(bottom); ui(() -> s.dodgeMenu(t, b)); } catch (Exception ignored) { } return true; }
-    /** 12-21 最小化した窓の札の一覧（JSON [{名,絵,y}]）。小窓が閉じている間も、ランタンと同じく画面の左はしに出しておく */
+    /** 12-21 最小化した窓の札の一覧（JSON [{名,絵,y,横,側,横側,赤}]。y から先は無くてもよい。側＝縦の時に付く側・横側＝横の時・赤＝録音中の印）。小窓が閉じている間も、ランタンと同じく画面の左はしに出しておく */
     @JavascriptInterface public boolean tabs(String json) { ui(() -> s.setTabs(json)); return true; }
     @JavascriptInterface public boolean lanternAt(String y) { try { float v = Float.parseFloat(y); ui(() -> s.moveLanternTo(v)); } catch (Exception ignored) { } return true; }
+    /** v3.8 宿の中で灯を反対側へ動かした（'左' か '右'）。この口があれば、木札が左右どちらにも付く小窓 */
+    @JavascriptInterface public boolean lanternSide(String side) { if (!"左".equals(side) && !"右".equals(side)) return false; ui(() -> s.moveLanternSide("左".equals(side))); return true; }
     @JavascriptInterface public boolean hideOverlay(int ms) { ui(() -> s.hideFloatsFor(ms)); return true; }
     @JavascriptInterface public boolean micAllowed() { return s.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
     @JavascriptInterface public boolean askMic() { ui(() -> s.startActivity(new Intent(s, MainActivity.class).putExtra(MainActivity.EXTRA_ASK, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))); return true; }
