@@ -112,7 +112,7 @@ async function 案件を集める(env, 読, 数, 見本) {
     出 = 読めた.map(x => ({ 題: x.題, 元: x.元, 型: x.型, 住所: x.住所, 点: x.点 == null ? null : x.点, 内: x.内, 予算: x.予算 || '相談', 応募: x.応募 == null ? '不明' : x.応募, 締切: x.締切, 掲載: x.掲載, 納品日: x.納品日, 外す: x.外す || undefined, 福祉: x.福祉 || undefined, 必須: x.必須, 合う: x.合う, 心配: x.心配 })).sort((a, b) => (b.点 || 0) - (a.点 || 0));
   }
   if (!出.length && !表々.length) throw new Error('1件も読めなかった: ' + 様子.map(v => v.わけ).filter(Boolean).slice(0, 2).join('／'));
-  return { 案件: 出, 表: 表々, 開けなかった: 選んだ.filter(x => x.わけ || x.終).map(x => ({ 題: x.題, わけ: x.わけ || '募集が終わっていた' })), 残り: 題々.filter(x => !出.some(y => y.住所 === x.住所)).slice(0, 24).map(x => ({ 題: x.題, 型: x.型, 住所: x.住所, 予算: x.予算 || '相談', 応募: x.応募 == null ? '不明' : x.応募 })), 候補の数: { 納品: 候.納品.length, 時給: 候.時給.length, 表: 表.length }, 外の係のわけ: 外 || undefined, 様子 };
+  return { 材: 読めた.map(x => ({ 題: 短(x.題, 80), 元: x.元, 住所: x.住所, 中: 短(x.中, 620) })), 案件: 出, 表: 表々, 開けなかった: 選んだ.filter(x => x.わけ || x.終).map(x => ({ 題: x.題, わけ: x.わけ || '募集が終わっていた' })), 残り: 題々.filter(x => !出.some(y => y.住所 === x.住所)).slice(0, 24).map(x => ({ 題: x.題, 型: x.型, 住所: x.住所, 予算: x.予算 || '相談', 応募: x.応募 == null ? '不明' : x.応募 })), 候補の数: { 納品: 候.納品.length, 時給: 候.時給.length, 表: 表.length }, 外の係のわけ: 外 || undefined, 様子 };
 }
 async function 点をくらべる(env, 数, 読めた, 頼み) { // 同じ募集の字を 2つの道に数回ずつ渡して、点のゆれを見る（作っている時だけ）
   const 出 = []; for (const 道 of ['パソコン', '無料の口']) for (let i = 0; i < 試しの番.くらべる; i++) { const 前 = 数.道々.length, 始 = Date.now(); try { const j = await 係に頼む(env, 数, ...頼み, 道); 出.push({ 道, 型: (数.道々[前] || {}).型, 秒: Math.round((Date.now() - 始) / 1000), 点: 読めた.map((x, n) => { const y = (Array.isArray(j.件) ? j.件 : []).find(y => +y.番 === n + 1); return y ? 点を付ける(x, y).点 : null; }), 外: 読めた.map((x, n) => { const y = (Array.isArray(j.件) ? j.件 : []).find(y => +y.番 === n + 1); return y && y.外す === true ? 1 : 0; }) }); } catch (e) { 出.push({ 道, わけ: 短(e && e.message || e, 80) }); } 数.道々.length = 前; }
@@ -160,17 +160,28 @@ export function 枠の札(前, 枠, 今) {
 }
 // 画面は「から」より新しい物だけ聞くが、ほかの知らせが先に着いていても落ちないように 1時間ぶん重ねて返す（同じ id は 画面が1回しか出さない）
 export function 知らせを足す(j, から, 列, 今) { if (!j || !Array.isArray(j.知らせ)) return null; const 新 = (Array.isArray(列) ? 列 : []).filter(x => x.時刻ms <= 今 && 今 - x.時刻ms < 864e5 && x.時刻ms > (+から || 0) - 36e5 && !j.知らせ.some(y => y && y.id === x.id)); return 新.length ? Object.assign({}, j, { 知らせ: j.知らせ.concat(新.map(({ まで, ...x }) => x)) }) : null; }
-export async function 集めの時計(env, 倉, 置く, 今, パ) { // パ = 起きているパソコンへ頼む口（無ければ 無料の口だけ）
+export async function 集めの時計(env, 倉, 置く, 今, パ, 困) { // パ = 起きているパソコンへ頼む口（無ければ 無料の口だけ）。困 = 読んだ募集を 困りごとのカードにする口（材, 頼む）→ 増えた枚数。中身は yado-komari.js（無ければ とばす）
   今 = 今 || Date.now(); const j = new Date(今 + 日本), 日 = j.toISOString().slice(0, 10), 分々 = j.getUTCHours() * 60 + j.getUTCMinutes(), 朝 = 分々 >= 7 * 60 + 35 && 分々 <= 終わり, 試 = (今 >= 試しの番.から && 今 < 試しの番.まで); if (!env.GEMINI_KEY || (!朝 && !試)) return '休み';
   const v = Object.assign({ 日々: {}, 使った: [], 試し: {} }, await 倉.読む()), 出 = [];
   for (const 名 of Object.keys(仕事々)) {
     const 仕 = 仕事々[名], 朝の番 = 朝 && 分々 >= 仕.から, 鍵 = 朝の番 ? 名 : 試 ? 名 + '|' + 試しの番.名 : ''; if (!鍵) continue; const 箱 = 朝の番 ? v.日々 : v.試し; let w = 箱[鍵]; if (!w || (朝の番 && w.日 !== 日)) w = 箱[鍵] = { 日, 済: false, 回: 0, 時: 0 };
     if (w.済 || w.回 >= 3 || 今 - w.時 < (朝の番 ? 20 : 8) * 分) continue; w.回++; w.時 = 今; await 倉.書く(v); // 先に数える
     const 数 = { 読んだ: 0, 係: 0, 道々: [], パ }, 読 = 読み手(env, 数), 紙名 = 仕.紙 + 日.replace(/-/g, '') + (朝の番 ? '' : 試しの番.名), 始 = Date.now();
-    try { const r = 名 === '案件' ? await 案件を集める(env, 読, 数, !朝の番) : await ニュースを集める(env, 読, 数, 朝の番 ? v.使った : [], 今, !朝の番); await 置く(紙名, Object.assign({ 形: 仕.形, 日, 時: 今, 使った回数: { ページ: 数.読んだ, 外の係: 数.係, 秒: Math.round((Date.now() - 始) / 1000) }, 調べた: 調べた(数), くらべ: 数.くらべ }, r)); w.済 = true; if (r.話 && 朝の番) v.使った = r.話.map(x => x.住所).concat(v.使った).slice(0, 60); 出.push(名 + ' 置いた'); }
+    try { const r = 名 === '案件' ? await 案件を集める(env, 読, 数, !朝の番) : await ニュースを集める(env, 読, 数, 朝の番 ? v.使った : [], 今, !朝の番); if (r.材) { if (朝の番) v.困材 = { 日, 列: r.材 }; delete r.材; } /* 読んだ字は 外へ置かず、次の番がカードにしたら捨てる */ await 置く(紙名, Object.assign({ 形: 仕.形, 日, 時: 今, 使った回数: { ページ: 数.読んだ, 外の係: 数.係, 秒: Math.round((Date.now() - 始) / 1000) }, 調べた: 調べた(数), くらべ: 数.くらべ }, r)); w.済 = true; if (r.話 && 朝の番) v.使った = r.話.map(x => x.住所).concat(v.使った).slice(0, 60); 出.push(名 + ' 置いた'); }
     catch (e) { const わけ = 短(e && e.message || e, 160); if (w.回 >= 3 || !朝の番) await 置く(紙名 + 'x' + w.回, { 形: 仕.形, 日, 時: 今, だめ: わけ, 使った回数: { ページ: 数.読んだ, 外の係: 数.係 } }).catch(() => { }); 出.push(名 + ' だめ: ' + わけ); }
     if (数.枠) v.知らせ = 枠の札(v.知らせ, 数.枠, 今);
     await 倉.書く(v); break; // 1回の時計で1つだけ
+  }
+  // 🌱 困りごと（2027-01-01）: 案件のあと。けさ読んだ募集と、届いているお出かけの副業の話から。新しいページは読みに行かない
+  if (困 && 朝 && !出.length && 分々 >= 8 * 60 + 5 && ((v.日々.案件 || {}).日 === 日 && v.日々.案件.済 || 分々 >= 8 * 60 + 35)) {
+    let w = v.日々.困りごと; if (!w || w.日 !== 日) w = v.日々.困りごと = { 日, 済: false, 回: 0, 時: 0 };
+    if (!w.済 && w.回 < 3 && 今 - w.時 >= 10 * 分) {
+      w.回++; w.時 = 今; await 倉.書く(v); const 数 = { 読んだ: 0, 係: 0, 道々: [], パ };
+      try { const n = await 困(v.困材 && v.困材.日 === 日 ? v.困材.列 : [], (頭, 文, 温) => 係に頼む(env, 数, 頭, 文, 温)); w.済 = true; w.枚 = n; delete v.困材; 出.push('困りごと ' + n + '枚'); }
+      catch (e) { w.わけ = 短(e && e.message || e, 120); 出.push('困りごと だめ: ' + w.わけ); }
+      if (数.枠) v.知らせ = 枠の札(v.知らせ, 数.枠, 今);
+      await 倉.書く(v);
+    }
   }
   return 出.join('／') || '済';
 }
