@@ -9,9 +9,11 @@ window.棚の声 = function (道具, 借) {
   function 知らせ(字) { 道具.知らせ.出す(字); }
   function 道(f) { return '声/' + (/^\.\.\//.test(f) ? f.slice(3) : '見本/' + f); }
   function 見せる字(x) { return String(x.字 || x.文 || '聞く').replace(/^[A-Z] (?=普段の声$)/, ''); }
-  function 決め々() { return 蔵.そろえて読む('棚の声の決め', null) || {}; }
+  // 決めの置き場は 作業場の蔵の1つだけ（ほかの窓から使う時も 同じ物を読み書きする。窓口は 塊/作業場.js）
+  var 口 = window.棚の声の決め口; function 決め々() { return (口 ? 口.読む() : 蔵.そろえて読む('棚の声の決め', null)) || {}; }
+  function 決め々を(k) { if (口) 口.書く(k); else 蔵.そろえて書く('棚の声の決め', k); 借.決まった(); }
   function 決め(v) { var k = 決め々(), 字 = Object.prototype.hasOwnProperty.call(k, v.名) ? k[v.名] : v.決め || ''; return 字 ? v.音.findIndex(function (x) { return x.字 === 字; }) : -1; }
-  function 決める(v, 字) { var k = Object.assign({}, 決め々()); k[v.名] = 字; 蔵.そろえて書く('棚の声の決め', k); 借.決まった(); }
+  function 決める(v, 字) { var k = Object.assign({}, 決め々()); k[v.名] = 字; 決め々を(k); }
   function 探す(鍵) { return 表.find(function (v) { return '声/' + v.名 === 鍵; }) || null; }
   // 一覧の1つ → 棚の品
   function 品に(v) {
@@ -32,13 +34,13 @@ window.棚の声 = function (道具, 借) {
       var r = a.play(); if (r && r.catch) r.catch(function () { if (私 === 番) 鳴らせない(); });
     })();
   }
-  function 聞かせる(v, i) {
+  function 聞かせる(v, i, 言) {
     var x = v.音[i]; 黙る(); 今 = '声/' + v.名; 位 = i; 借.変わった(); var 私 = 番;
     function まだ() { return 私 === 番; }
     function 始め() {
       if (!まだ()) return; if (道具.マイク.持ち主()) { 知らせ('マイクを使っている間は鳴らせないよ。マイクを止めてから押してね'); return; }
       道具.声.聞いてから(function (許) {
-        if (!まだ()) return; if (道具.声.鳴っているか()) 道具.声.さえぎる(); var p = 品に(v), 歌 = '♪「' + p.せりふ + '」' + (v.音.length > 1 ? 見せる字(x) : '');
+        if (!まだ()) return; if (道具.声.鳴っているか()) 道具.声.さえぎる(); var p = 品に(v), 歌 = 言 || '♪「' + p.せりふ + '」' + (v.音.length > 1 ? 見せる字(x) : '');
         if (x.列) { 知らせ(歌); 流す(x.列.map(道), 許); return; }
         道具.覚えた声.音(x.読み, x.子).then(function (片) {
           if (!まだ()) return; if (片) { 知らせ(歌); 流す(片.map(function (b) { return 'data:audio/mpeg;base64,' + b; }), 許); return; }
@@ -63,5 +65,5 @@ window.棚の声 = function (道具, 借) {
       v.ちがい && { 絵: 'ⓘ', 字: 'ちがい', 題: '言い方のちがい', 押す: function () { var 板 = 借.板(); if (板.開か() === 今) { 板.閉じる(); return; } 板.開く({ 鍵: 今, 題: p.名, 列: 1, 中: function (箱) { 道具.部品.要('div', '', 箱, v.ちがい).style.cssText = 'padding:4px 6px 10px;font-size:15px;line-height:1.7'; } }); } }
     ]) };
   }
-  return { 品々: 品々, 頼む: 頼む, 道具の列: 道具の列, 止める: 止める, 今: function () { return 今; }, 鳴っているか: function () { return !!耳; } };
+  return { 品々: 品々, 頼む: 頼む, 道具の列: 道具の列, 止める: 止める, 聞かせる: 聞かせる, 決め: 決め, 決める: 決める, 決め々: 決め々, 決め々を: 決め々を, 今: function () { return 今; }, 鳴っているか: function () { return !!耳; } };
 };

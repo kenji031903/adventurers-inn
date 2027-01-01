@@ -34,9 +34,10 @@
   function 感情は(h) { h = String(h || 'ふつう').replace(/＠.*$/, '').replace(/^ギザ/, ''); var q = 感情表.filter(function (a) { return a[1].indexOf(h) >= 0; })[0]; return q ? q[0] : h; }
   // 1コマの1人だけの画風 = 言[].柄。無ければ 場面.絵柄（前と同じ）
   function 柄言(b, r) { return !よこか(b) && 五.indexOf(r.だれ) >= 0 && r.柄 || 柄の(b, r.だれ); }
-  function 絵ぜんぶ(b, r) { // この人の絵ぜんぶ（画風ちがいも。その人の元の画風が先。押しても並びは変わらない）→ [{値, 絵|描く, 柄, 感}]
-    var 今 = 柄の(b, r.だれ), 柄々 = よこか(b) || 五.indexOf(r.だれ) < 0 ? [今] : [今].concat(画風々.map(function (q) { return q[0]; }).filter(function (v) { return v !== 今; })), 正 = g.正装の顔;
-    return 柄々.reduce(function (l, 柄, i) { if (i && !(正 && (柄 === 'カラー' ? 正.一枚 : 正.絵柄々[柄] || {})[r.だれ])) return l; return l.concat(表情々(r.だれ, 柄).map(function (h) { return Object.assign({}, h, { 柄: 柄, 感: 感情は(h.値) }); })); }, []);
+  function 絵ぜんぶ(b, r) { // この人の絵ぜんぶ（画風ちがいも。キャラクターの「服」で選んだ画風 → その人の元の画風 の順。ゴミ箱の絵は出さない（いま使っている絵は残す）。押しても並びは変わらない）→ [{値, 絵|描く, 柄, 感}]
+    var 今 = 柄の(b, r.だれ), 柄々 = よこか(b) || 五.indexOf(r.だれ) < 0 ? [今] : [今].concat(画風々.map(function (q) { return q[0]; }).filter(function (v) { return v !== 今; })), 正 = g.正装の顔, 服 = g.キャラの服, 先 = 服 && 服.柄(r.だれ), 使 = 柄言(b, r);
+    if (柄々.indexOf(先) > 0) 柄々 = [先].concat(柄々.filter(function (v) { return v !== 先; }));
+    return 柄々.reduce(function (l, 柄) { if (柄 !== 今 && !(正 && (柄 === 'カラー' ? 正.一枚 : 正.絵柄々[柄] || {})[r.だれ])) return l; return l.concat(表情々(r.だれ, 柄).filter(function (h) { return !服 || !服.捨てた(r.だれ, 柄, h.値) || 柄 === 使 && h.値 === (r.表情 || 'ふつう'); }).map(function (h) { return Object.assign({}, h, { 柄: 柄, 感: 感情は(h.値) }); })); }, []);
   }
   function 今の絵(b, r) { var 柄 = 柄言(b, r), 有 = 表情々(r.だれ, 柄), 名 = r.表情 || 'ふつう'; return 有.some(function (h) { return h.値 === 名; }) ? 名 : g.正装の顔.一枚の名 && g.正装の顔.一枚の名(r.だれ, 名, 柄) || 名; }
   function 柄を入れる(b, r, 柄) { if (五.indexOf(r.だれ) >= 0 && !よこか(b) && 柄 !== 柄の(b, r.だれ)) r.柄 = 柄; else delete r.柄; }
