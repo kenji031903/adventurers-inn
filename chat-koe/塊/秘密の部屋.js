@@ -41,7 +41,7 @@
 //   ・ベッドと 📂 のメニューは宿の 部品.選ぶ札（色だけ夜）、吹き出しは広間と同じ形。札が出ている間は部屋の動きを休ませる
 //   ・耳かき・添い寝・膝枕は 画面いっぱいの動画の窓。映ったら部屋を丸ごと消す。10分さわらない・話さないと うとうと（動画を止めて暗く）、20分で寝息へ、そのあと おやすみ画面（動画も部屋もマイクも止め、音は6秒で消え、15秒で真っ暗）。イヤホンが外れたら全部止める。前の宿の 個室 の仕組みを、ここに作り直したもの
 //   ・きらきらは さわってから少しの間だけ動く。灯りは動かさない
-土台.塊を登録({ 名前: '秘密の部屋', 版: 'v26', 道具: ['覚えた声', '荷物', '立体', '小物', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ', '重さ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話', 'BGM切替', 'BGM戻す'] }, function (道具) {
+土台.塊を登録({ 名前: '秘密の部屋', 版: 'v27', 道具: ['覚えた声', '荷物', '立体', '小物', '好感度', '画面', '口', '鍵', 'しまう', '掲示板', '部品', '絵', '動く絵', '声', '知らせ', '重さ'], 席: 'なし', 聞く: ['秘密の入口', '秘密の扉を開けた', '着替えた'], 出す: ['秘密の本棚が開く', '声の会話', 'BGM切替', 'BGM戻す'] }, function (道具) {
   'use strict';
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
   var 部 = 道具.部品, 要 = 部.要, 道 = 道具.道, 合 = 道具.合図, 蔵 = 道具.しまう;
@@ -145,19 +145,41 @@
   // ---- 倉の目次（名 → 入れた時）。開くたびに新しくする。動画を入れ直すと時が変わるので、端末の写しも新しくなる
   var 倉の目次 = 蔵.読む('倉の目次', null) || {}, 手元 = {};
   var 引っ越し = null; // 昔の宿の音・家具の絵・言葉を、宿の倉へ移し終えた数（📂 の下に出す）
+  var 目次は新しい = false;
   function 目次を読む() {
+    目次は新しい = false;
     if (道具.鍵.見本か()) return Promise.resolve();
     return 道具.口.秘密の倉({ 一覧: true }).then(function (r) {
-      if (!r || !Array.isArray(r.品)) return; var o = {}; r.品.forEach(function (x) { if (/\.(webm|mp4)$/.test(x[0])) o[x[0]] = +x[2] || 1; });
+      if (!r || !Array.isArray(r.品)) return; 目次は新しい = true; var o = {}; r.品.forEach(function (x) { if (/\.(webm|mp4)$/.test(x[0])) o[x[0]] = +x[2] || 1; });
       倉の目次 = o; 蔵.書く('倉の目次', o); 引っ越し = +r.移す ? { 全: +r.移す, 残り: (r.まだ || []).length } : null; 手元を移す();
     }, function () { });
   }
   function 倉の中の名(k, だれ) { var 頭 = 枠の名(k, だれ), a = 頭 + '.webm', b = 頭 + '.mp4'; return (倉の目次[a] || 0) >= (倉の目次[b] || 0) ? (倉の目次[a] ? a : '') : b; }
-  // 枠の動画を出す口（{鍵, 作る}）。無い時・軽くするの間は null（代わりの姿を出す）
+  // 版27: 膝枕・耳かき・添い寝 は何本でも。1本目は今までの名、2本目からは _2・_3…（番号の順）。ダンスとキスは1本ずつのまま
+  var 何本も = ['膝枕', '耳かき', '添い寝'];
+  function 倉の中の名々(k, だれ) {
+    var 一 = 倉の中の名(k, だれ), 頭 = 枠の名(k, だれ) + '_'; if (何本も.indexOf(k) < 0) return 一 ? [一] : [];
+    return (一 ? [一] : []).concat(Object.keys(倉の目次).filter(function (n) { return n.indexOf(頭) === 0 && /^\d+\.(webm|mp4)$/.test(n.slice(頭.length)); }).sort(function (a, b) { return parseInt(a.slice(頭.length), 10) - parseInt(b.slice(頭.length), 10); }));
+  }
+  function 空いた名(k, だれ, 尾) { var 頭 = 枠の名(k, だれ), i = 1, n = 頭; while (倉の目次[n + '.webm'] || 倉の目次[n + '.mp4']) n = 頭 + '_' + (++i); return n + 尾; }
+  // 外した動画は消さずに 名だけ替えて倉に残す（外した_いつ_元の名）。[今の名, 元の名] の並び、新しい順
+  function 外した物(k, だれ) {
+    var 頭 = 枠の名(k, だれ); return Object.keys(倉の目次).map(function (n) { var m = /^外した_[a-z0-9]+_(.+)$/.exec(n); return m && m[1].indexOf(頭) === 0 && /^(_\d+)?\.(webm|mp4)$/.test(m[1].slice(頭.length)) ? [n, m[1]] : null; }).filter(Boolean).sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
+  }
+  // 次に流す1本: 袋から1つずつ引く。空になるまで同じ物は出ない。入れ直した時も、いま流した物は先頭に来ない
+  var 袋 = {};
+  function 次の名(k) {
+    var L = 倉の中の名々(k); if (L.length < 2) return L[0] || '';
+    var b = 袋[主 + k] || (袋[主 + k] = { 残: [], 前: '' }); b.残 = b.残.filter(function (n) { return L.indexOf(n) >= 0; });
+    if (!b.残.length) { b.残 = L.slice(); for (var i = b.残.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = b.残[i]; b.残[i] = b.残[j]; b.残[j] = t; } if (b.残[0] === b.前) b.残.push(b.残.shift()); }
+    return b.残[0];
+  }
+  function 引いた(k, 名) { var b = 袋[主 + k] || (袋[主 + k] = { 残: [], 前: '' }); b.残 = b.残.filter(function (n) { return n !== 名; }); b.前 = 名; }
+  // 枠の動画を出す口（{名, 鍵, 作る}）。無い時・軽くするの間は null（代わりの姿を出す）
   function 映の口(k) {
     if (document.documentElement.hasAttribute('data-軽く')) return null;
-    var 名 = 倉の中の名(k); if (名) return { 鍵: 棚() + '秘密/' + 名 + '@' + 倉の目次[名], 作る: function () { return 品を読む(名); } };
-    if (セツナか() && 手元[k]) return { 鍵: 棚() + '秘密/' + 枠の名(k) + '.webm', 作る: function () { return Promise.resolve(null); } };
+    var 名 = 次の名(k); if (名) return { 名: 名, 鍵: 棚() + '秘密/' + 名 + '@' + 倉の目次[名], 作る: function () { return 品を読む(名); } };
+    if (セツナか() && 手元[k] && !外した物(k).length) return { 鍵: 棚() + '秘密/' + 枠の名(k) + '.webm', 作る: function () { return Promise.resolve(null); } };
     return null;
   }
   // 前の 📂 はこの端末にだけしまっていた。残っていれば そのまま使い、宿の倉にまだ無ければ 1回だけ移す（ほかの端末でも出るように）
@@ -167,7 +189,7 @@
   function 手元を移す() {
     if (移し中) return; 移し中 = true;
     手元を見る().then(function () {
-      var 残り = Object.keys(手元).filter(function (k) { return !倉の中の名(k, 'セツナ'); }); if (!残り.length) return;
+      var 残り = Object.keys(手元).filter(function (k) { return !倉の中の名々(k, 'セツナ').length && !外した物(k, 'セツナ').length; }); if (!残り.length) return;
       return 残り.reduce(function (p, k) { return p.then(function () { return 住所の中身(手元[k], 'blob'); }).then(function (b) { return b && 倉へ入れる(枠の名(k, 'セツナ') + '.webm', b); }); }, Promise.resolve())
         .then(function () { 道具.知らせ.出す('📂 この端末のセツナの動画を、宿の倉へ移したよ。ほかの端末でも見られるよ'); });
     }).catch(function () { }).then(function () { 移し中 = false; });
@@ -314,25 +336,56 @@
   function 動画の棚を開く() {
     if (添) return; 寝室の窓を閉じる(); 札たち.選ぶ('部屋'); 休ませる('札', true);
     var まとめ = '📥 まとめて選ぶ（ファイルの名前で分ける）', 札 = 寝室の窓 = 部.選ぶ札(null, { 所: 'まん中', 色: '夜', 題: '📂 ' + 主 + 'の動画', 残す: true, 候補: 並び(),
-      選んだ: function (名) { var w = 枠表.filter(function (x) { return 名.indexOf(x[3]) === 0; })[0]; if (w) 選ぶ(w[0]); else if (名 === まとめ) 選ぶ(''); },
+      選んだ: function (名, x) {
+        var 印 = x && x.印 || {}, k = 印['data-枠'];
+        if (k === 'まとめて') 選ぶ(''); else if (k) { if (何本も.indexOf(k) >= 0 && (倉の中の名々(k).length || 外した物(k).length)) { 今の枠 = k; 札.様子(''); 描き直す(); } else 選ぶ(k); }
+        else if (印['data-足す']) 選ぶ(今の枠); else if (印['data-本']) 一本を見る(印['data-本']); else if (印['data-外す']) 外す(印['data-外す']); else if (印['data-戻す']) 戻す(印['data-戻す']);
+        else if (印['data-一覧へ']) 描き直す(); else if (印['data-棚へ']) { 今の枠 = ''; 札.様子(''); 描き直す(); }
+      },
       閉じた: function () { 寝室の窓 = null; 休ませる('札', false); } });
+    var 今の枠 = '';
+    function 描き直す() { 札.候補を替える(今の枠 ? 中の並び(今の枠) : 並び()); }
+    function 枠の札(k) { return 枠表.filter(function (x) { return x[0] === k; })[0][3]; }
+    function いつ(n) { var d = new Date(倉の目次[n] || 0); return '（' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) + '）'; }
+    // 版27: 枠の中（1本ずつ見る・外す・足す・戻す）
+    function 中の並び(k) {
+      var L = 倉の中の名々(k), 外 = 外した物(k).slice(0, 5);
+      return [{ 見出し: 枠の札(k) + '　' + L.length + '本' + (L.length > 1 ? '（順番はおまかせで続けて流れるよ）' : '') }]
+        .concat(L.map(function (n, i) { return { 名: '▶ ' + (i + 1) + '本目' + いつ(n), 印: { 'data-本': n } }; }), [{ 名: '＋ 動画を足す（何本でも）', 印: { 'data-足す': '1' } }],
+          外.length ? [{ 見出し: '外した動画' }] : [], 外.map(function (x) { return { 名: '↩ 戻す' + いつ(x[0]), 小: true, 印: { 'data-戻す': x[0] } }; }), [{ 名: '‹ 動画の棚へ', 小: true, 印: { 'data-棚へ': '1' } }]);
+    }
+    function 一本を見る(n) {
+      var 番 = 倉の中の名々(今の枠).indexOf(n) + 1, 枠 = 今の枠; 札.様子('読んでいるよ…');
+      道具.動く絵.先に読む(棚() + '秘密/' + n + '@' + 倉の目次[n], function () { return 品を読む(n); }).then(function (u) {
+        if (!札.開いているか() || 今の枠 !== 枠) return; 札.様子(u ? '' : '今は読めないみたい');
+        札.候補を替える([{ 見出し: 枠の札(枠) + '　' + 番 + '本目' }].concat(u ? [{ 映: u }] : [], [{ 名: '🗂 この動画を外す', 印: { 'data-外す': n } }, { 名: '‹ 一覧へ', 小: true, 印: { 'data-一覧へ': '1' } }]));
+      });
+    }
+    function 名を替える(前, 後, 文) {
+      札.様子('少し待ってね…'); return 道具.口.秘密の倉({ 名を替える: 前, 新しい名: 後 }).then(function () { 倉の目次[後] = 倉の目次[前]; delete 倉の目次[前]; 蔵.書く('倉の目次', 倉の目次); 札.様子(文); }, function (e) { 札.様子('できなかったよ（' + String(e && e.message || e).slice(0, 60) + '）'); }).then(function () { if (札.開いているか()) 描き直す(); });
+    }
+    function 外す(n) { 名を替える(n, '外した_' + Date.now().toString(36) + '_' + n, '外したよ。「↩ 戻す」でいつでも戻せるよ'); }
+    function 戻す(n) { var 元 = (/^外した_[a-z0-9]+_(.+)$/.exec(n) || [])[1], 頭 = 元.replace(/\.\w+$/, ''); 名を替える(n, 倉の目次[頭 + '.webm'] || 倉の目次[頭 + '.mp4'] ? 空いた名(今の枠, 主, 元.slice(頭.length)) : 元, '戻したよ'); }
     function 並び() {
-      return 枠表.map(function (w) { var 有 = !!倉の中の名(w[0]) || (セツナか() && !!手元[w[0]]); return { 名: w[3] + (有 ? '　✅' : '　まだ'), 印: { 'data-枠': w[0], 'data-有': 有 ? '1' : '' } }; })
+      return 枠表.map(function (w) { var 本 = 倉の中の名々(w[0]).length, 有 = !!本 || (セツナか() && !!手元[w[0]] && !外した物(w[0]).length); return { 名: w[3] + (本 > 1 ? '　✅ ' + 本 + '本' : 有 ? '　✅' : '　まだ'), 印: { 'data-枠': w[0], 'data-有': 有 ? '1' : '' } }; })
         .concat([{ 名: まとめ, 印: { 'data-枠': 'まとめて' } }, { 名: '閉じる', 小: true, 閉じる: true }]);
     }
     function 選ぶ(k) {
-      選んで読む('video/*,.webm,.mp4', !k, function (fs) {
-        var 組 = fs.map(function (v) { var q = k ? { 枠: k, 主: 主 } : 名前から(v.name); return q && { v: v, 名: 枠の名(q.枠, q.主) + (/\.mp4$/i.test(v.name) || /mp4/.test(v.type) ? '.mp4' : '.webm') }; }).filter(Boolean);
+      選んで読む('video/*,.webm,.mp4', !k || 何本も.indexOf(k) >= 0, function (fs) {
+        var 組 = fs.map(function (v) { var q = k ? { 枠: k, 主: 主 } : 名前から(v.name); return q && { v: v, q: q, 尾: /\.mp4$/i.test(v.name) || /mp4/.test(v.type) ? '.mp4' : '.webm' }; }).filter(Boolean);
         if (!組.length) { 札.様子('名前に 膝枕・耳かき・添い寝・ダンス・キス が入った動画を選んでね'); return; }
         var 済 = 0, 誤 = ''; 入れ始めた = true;
         組.reduce(function (p, x) {
-          return p.then(function () { 札.様子(x.名 + ' を入れているよ…'); return 倉へ入れる(x.名, x.v, function (r) { 札.様子(x.名 + ' を入れているよ… ' + Math.round(r * 100) + '%'); }); }).then(function () { 済++; 札.候補を替える(並び()); }, function (e) { 誤 = String(e && e.message || e).slice(0, 60); });
-        }, Promise.resolve()).then(function () {
+          return p.then(function () {
+            if (何本も.indexOf(x.q.枠) >= 0 && !目次は新しい && !道具.鍵.見本か()) throw new Error('倉の一覧が読めない。少し待ってね');
+            x.名 = 何本も.indexOf(x.q.枠) >= 0 ? 空いた名(x.q.枠, x.q.主, x.尾) : 枠の名(x.q.枠, x.q.主) + x.尾; // 3つの枠は足す（上書きしない）
+            札.様子(x.名 + ' を入れているよ…'); return 倉へ入れる(x.名, x.v, function (r) { 札.様子(x.名 + ' を入れているよ… ' + Math.round(r * 100) + '%'); }); }).then(function () { 済++; if (札.開いているか()) 描き直す(); }, function (e) { 誤 = String(e && e.message || e).slice(0, 60); });
+        }, 目次を読む()).then(function () {
           var 文 = (済 ? '📂 ' + 済 + '本 入れたよ' : '') + (誤 ? '　入れられなかったものがあるよ（' + 誤 + '）' : ''); 札.様子(文); if (!札.開いているか()) 道具.知らせ.出す(文);
         });
       });
     }
-    var 入れ始めた = false; 目次を読む().then(function () { if (!札.開いているか()) return; 札.候補を替える(並び()); if (引っ越し && !入れ始めた) 札.様子(引っ越し.残り ? '🚚 音と絵の引っ越し中 ' + (引っ越し.全 - 引っ越し.残り) + '／' + 引っ越し.全 : '🚚 音と絵の引っ越しは終わったよ（' + 引っ越し.全 + '／' + 引っ越し.全 + '）'); });
+    var 入れ始めた = false; 目次を読む().then(function () { if (!札.開いているか()) return; if (!今の枠) 描き直す(); if (引っ越し && !入れ始めた) 札.様子(引っ越し.残り ? '🚚 音と絵の引っ越し中 ' + (引っ越し.全 - 引っ越し.残り) + '／' + 引っ越し.全 : '🚚 音と絵の引っ越しは終わったよ（' + 引っ越し.全 + '／' + 引っ越し.全 + '）'); });
   }
   function 名前から(n) {
     try { n = n.normalize('NFC'); } catch (e) { } var だれ = /セツナ/.test(n) ? 'セツナ' : /愛莉|愛理/.test(n) ? '愛莉' : 主;
@@ -685,13 +738,38 @@
   var 映窓 = null;
   function 寝室に出す(k, 左, 服で) {
     if (添.うとうと) { 添.後の映 = [k, 左]; return; } // 暗い間は読みにいかない。起きた時に出す
-    映を消す(); if (!映窓) 映窓 = { 箱: 要('div', '秘-映窓', 面['部屋']), 描き: null }; var 窓 = 映窓, 口 = 服で ? null : 映の口(k), 前の = 窓.描き; 窓.箱.setAttribute('data-枠', k);
+    映を消す(); if (!映窓) 映窓 = { 箱: 要('div', '秘-映窓', 面['部屋']), 描き: null }; var 窓 = 映窓, 口 = 服で ? null : 映の口(k), 前の = 窓.描き; 窓.箱.setAttribute('data-枠', k); 次を捨てる(窓); clearInterval(窓.回し); if (口 && 口.名) 引いた(k, 口.名);
     var 層 = 要('div', '秘-映窓の層' + (左 ? ' 秘-左耳' : ''), 窓.箱), g = 服の組(), q = g[k === '添い寝' ? '寝る' : '座る'] || g['立つ'] || {}; if (!口) 層.setAttribute('data-服', '');
     clearTimeout(窓.針); if (口) 窓.針 = setTimeout(function () { if (映窓 === 窓 && 窓.描き && 窓.描き.層 === 層 && !窓.描き.出たか()) 寝室に出す(k, 左, true); }, 12000); // 動画が届かない時は 服の動きで
     var 描 = 道具.動く絵.出す(層, { 鍵: 口 ? 口.鍵 : q.動く, 作る: 口 ? 口.作る : null, 切らない: !!口, 前: 前の, 静止画: 口 ? '' : q.絵 || '',
       出たら: function () { if (映窓 !== 窓) return; 端を見る(層, 描); 窓.箱.setAttribute('data-出た', ''); 部屋を消す(true); } });
-    窓.描き = { 層: 層, 合わせる: function () { 大きさを合わせる(層, 描); }, 映: 描.映, 休む: 描.休む, 止める: 描.止める, 出たか: 描.出たか, 消す: function () { 描.消す(); 層.remove(); } };
+    窓.描き = 描き手(層, 描); if (口 && 倉の中の名々(k).length > 1) 窓.回し = setInterval(function () { 続ける(窓, k, 左); }, 200);
     if (!口 && 軽くするか()) { 窓.箱.setAttribute('data-出た', ''); 部屋を消す(true); }
+  }
+  function 描き手(層, 描) { return { 層: 層, 合わせる: function () { 大きさを合わせる(層, 描); }, 映: 描.映, 休む: 描.休む, 止める: 描.止める, 出たか: 描.出たか, 消す: function () { 描.消す(); 層.remove(); } }; }
+  // 版27: 2本以上ある枠は、終わりの0.5秒で次の1本を上に重ねて続ける（下は上が出きってから消すので、黒くならない）。
+  //   次の中身は 今の1本が始まったら端末へ読んでおき、画面に作るのは終わりの1.6秒前から＝動く動画は替わる間の2本だけ。間に合わない時は 今の1本をくり返す
+  var 重ねる秒 = .5;
+  function 次を捨てる(窓) { clearTimeout(窓.去る針); ['次', '去る'].forEach(function (n) { var q = 窓[n]; 窓[n] = null; if (q) q.消す(); }); }
+  function 続ける(窓, k, 左) {
+    if (映窓 !== 窓) { clearInterval(窓.回し); return; }
+    if (添.うとうと || キス箱) { if (窓.次) 次を捨てる(窓); return; } // 休んでいる間は進めない（同時に動くのは2本まで）
+    var 今 = 窓.描き, v = 今.出たか() && 今.映(), 次 = 窓.次; if (document.hidden || !v || !(v.duration > 0) || 窓.去る) return; var 残り = v.duration - v.currentTime;
+    if (次) {
+      if (!次.出たか()) { if (Date.now() - 次.時 > 12000) { 引いた(k, 次.名); 次を捨てる(窓); } return; } // 出せない動画は飛ばす
+      if (残り > 重ねる秒 + .1 && v.currentTime >= 次.所) return;
+      引いた(k, 次.名); 窓.次 = null; 窓.去る = 今; 窓.描き = 次; 次.休む(false); 次.層.style.opacity = '1';
+      今.層.style.transition = 'opacity .3s linear ' + 重ねる秒 + 's'; 今.層.style.opacity = '0';
+      窓.去る針 = setTimeout(function () { 次を捨てる(窓); }, 重ねる秒 * 1000 + 350); return;
+    }
+    var 口 = 映の口(k); if (!口 || !口.名 || 倉の中の名々(k).length < 2) return;
+    if (!窓.読 || 窓.読.鍵 !== 口.鍵) {
+      var 読 = 窓.読 = { 鍵: 口.鍵, 済: false }; 道具.動く絵.先に読む(口.鍵, 口.作る).then(function (u) { if (u) 読.済 = true; else setTimeout(function () { if (窓.読 === 読) { 引いた(k, 口.名); 窓.読 = null; } }, 5000); });
+    }
+    if (!窓.読.済 || 残り > 重ねる秒 + 1.1) return;
+    var 層 = 要('div', '秘-映窓の層' + (左 ? ' 秘-左耳' : ''), 窓.箱); 層.style.opacity = '0'; 層.style.transition = 'opacity ' + 重ねる秒 + 's linear';
+    var 描 = 道具.動く絵.出す(層, { 鍵: 口.鍵, 作る: 口.作る, 切らない: true, 静止画: '', 出たら: function () { 端を見る(層, 描); 描.休む(true); } }); // 出たら 1こま目で待たせる
+    次 = 窓.次 = 描き手(層, 描); 次.名 = 口.名; 次.時 = Date.now(); 次.所 = v.currentTime;
   }
   function 軽くするか() { return document.documentElement.hasAttribute('data-軽く'); }
   // 動画の右の端で体が切れている時は、横に広い画面で 右の端に寄せる（切れ目が画面の外とつながる）
@@ -711,7 +789,7 @@
   function 部屋を消す(b) {
     var h = document.documentElement; if (b) h.setAttribute('data-寝室', 添 && 添.おやすみ ? 'おやすみ' : '映'); else h.removeAttribute('data-寝室');
     部屋.style.display = b ? 'none' : ''; 休ませる('窓', b); if (!b && 場) 場.合わせる(); }
-  function 映窓を消す() { if (!映窓) return; var w = 映窓; 映窓 = null; clearTimeout(w.針); if (w.描き) w.描き.消す(); w.箱.remove(); }
+  function 映窓を消す() { if (!映窓) return; var w = 映窓; 映窓 = null; clearTimeout(w.針); clearInterval(w.回し); 次を捨てる(w); if (w.描き) w.描き.消す(); w.箱.remove(); }
   function 耳の段(耳, 文) {
     段を替える(耳, 耳 === '右耳' ? '🦻 右の耳' : '🦻 左の耳');
     寝室に出す('耳かき', 耳 === '左耳'); 言う(文); 音の段('耳', 耳 === '左耳');

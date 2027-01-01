@@ -17,6 +17,7 @@ async function 宿(b, 始めの倉) {
     if (p === '/_himitsu') {
       const n = u.searchParams.get('名'); 呼.push(q.method + ' ' + (n || '一覧'));
       if (!n) return j({ 品: Object.keys(倉).map(k => [k, 倉[k].b.length, 倉[k].t]), 移す: 41, まだ: [] });
+      if (q.method === 'POST' && u.searchParams.has('新しい名')) { const 新 = u.searchParams.get('新しい名'); q.resume(); if (!倉[n] || 倉[新]) { r.statusCode = 409; return j({ わけ: 'まだ無い' }); } 倉[新] = 倉[n]; delete 倉[n]; return j({ 替えた: true }); }
       if (q.method === 'POST') { const bs = []; q.on('data', d => bs.push(d)); q.on('end', () => { const a = 上げ[u.searchParams.get('代')] = 上げ[u.searchParams.get('代')] || []; a[+u.searchParams.get('番')] = Buffer.concat(bs); const 揃 = a.filter(Boolean).length === +u.searchParams.get('全'); if (揃) 倉[n] = { b: Buffer.concat(a), t: Date.now() }; j({ 受けた: true, 揃った: 揃 }); }); return; }
       const x = 倉[n] ? 倉[n].b : /\.mp3$/.test(n) ? 音(/^耳かき_/.test(n) ? 3 : 1) : /^my_secret_(bed|stage)/.test(n) ? fs.readFileSync(path.join(根, 'chat-koe/絵/広間/f17_sofa.webp')) : null;
       if (!x) { r.statusCode = 404; return j({}); } r.setHeader('content-type', /mp3/.test(n) ? 'audio/mpeg' : /webp/.test(n) ? 'image/webp' : 'video/webm'); r.setHeader('x-ookisa', String(x.length)); return r.end(x);
@@ -90,6 +91,30 @@ async function 宿(b, 始めの倉) {
       await t.p.click('.秘-おやすみ'); 見る('さわると起きて、部屋に戻る', await t.秘(`!添 && 部屋.style.display === '' && !document.querySelector('.秘-おやすみ') && !document.documentElement.hasAttribute('data-寝室')`));
       await t.秘(`clearTimeout(愛.時計);添い寝を始める('耳かき');出口の数=9;出口が変わった()`); 見る('イヤホンが外れたら 音を止めて終わる', await t.待(`!添 && 地 === null && 部屋.style.display === ''`, 3000));
       見る('節電: まちがいなし', !t.誤.length, t.誤); await t.終();
+    })(),
+    (async () => { // 01-02 添い寝の動画を何本も: 続けて流れる・かたよらない・黒くならない・外して戻せる
+      const 本 = JSON.parse(fs.readFileSync(path.join(__dirname, '添い寝の見本.json'), 'utf8')).map(x => Buffer.from(x, 'base64')), 置 = b => ({ b, t: Date.now() });
+      const t = await 宿(b, { '添い寝_愛莉.webm': 置(本[0]) }); await t.秘("開く('愛莉')"); await t.p.waitForTimeout(1200);
+      await t.秘("動画の棚を開く()"); await t.p.waitForTimeout(900); await t.p.click('[data-枠="添い寝"]'); 見る('何本も: 1本ある枠を押すと 中の一覧', await t.p.locator('[data-本]').count() === 1);
+      const [f] = await Promise.all([t.p.waitForEvent('filechooser'), t.p.click('[data-足す]')]);
+      見る('何本も: 一度に何本も選べる', f.isMultiple()); await f.setFiles([1, 2].map(i => ({ name: 'どれでも' + i + '.webm', mimeType: 'video/webm', buffer: 本[i] })));
+      await t.p.waitForFunction(() => document.querySelectorAll('[data-本]').length === 3, null, { timeout: 15000 }).catch(() => {});
+      見る('何本も: 前の1本はそのまま・2本目と3本目が足される', Object.keys(t.倉).sort().join() === '添い寝_愛莉.webm,添い寝_愛莉_2.webm,添い寝_愛莉_3.webm' && t.倉['添い寝_愛莉.webm'].b.equals(本[0]), Object.keys(t.倉));
+      await t.p.click('[data-本="添い寝_愛莉_2.webm"]'); 見る('何本も: 1本ずつ見られる', await t.p.waitForFunction(() => { const v = document.querySelector('.部-選びの映'); return v && v.videoWidth > 0 && v.muted; }, null, { timeout: 8000 }).then(() => true, () => false));
+      await t.p.click('[data-外す]'); await t.p.waitForSelector('[data-戻す]'); 見る('何本も: 外すと一覧から消え、中身は残る', await t.p.locator('[data-本]').count() === 2 && !t.倉['添い寝_愛莉_2.webm'] && Object.keys(t.倉).some(n => /^外した_.*添い寝_愛莉_2\.webm$/.test(n) && t.倉[n].b.equals(本[1])), Object.keys(t.倉));
+      await t.p.click('[data-戻す]'); await t.p.waitForFunction(() => document.querySelectorAll('[data-本]').length === 3); 見る('何本も: ↩ で戻る', !!t.倉['添い寝_愛莉_2.webm'] && Object.keys(t.倉).length === 3, Object.keys(t.倉));
+      await t.p.keyboard.press("Escape"); await t.秘("clearTimeout(愛.時計);添い寝を始める('添い寝')"); await t.待("!!(映窓 && 映窓.描き && 映窓.描き.出たか())");
+      const 記 = await t.秘(`new Promise(function (済) { var 出 = [], 穴 = 0, 最大 = 0, 前 = null, 始 = Date.now(), 針 = setInterval(function () {
+        var w = 映窓; if (!w || !w.描き) { 穴++; return; } var v = w.描き.映(); if (w.描き !== 前) { 前 = w.描き; 出.push(v.src); }
+        var 動 = [].filter.call(w.箱.querySelectorAll('video'), function (x) { return !x.paused; }).length; 最大 = Math.max(最大, w.箱.querySelectorAll('video').length);
+        var 濃 = [].some.call(w.箱.querySelectorAll('.秘-映窓の層'), function (l) { var q = l.querySelector('video'); return q && q.readyState >= 2 && +getComputedStyle(l).opacity > .95; }); if (!濃) 穴++;
+        if (出.length >= 8 || Date.now() - 始 > 60000) { clearInterval(針); 済({ 出: 出.map(function (x) { return 出.indexOf(x); }), 穴: 穴, 最大: 最大, 音: [].every.call(w.箱.querySelectorAll('video'), function (x) { return x.muted; }) }); } }, 40); })`);
+      見る('何本も: 続けて8本流れる・同じ物が続かない', 記.出.length === 8 && 記.出.every((x, i) => !i || x !== 記.出[i - 1]), 記);
+      見る('何本も: 一回りするまで かたよらない', [0, 3].every(i => new Set(記.出.slice(i, i + 3)).size === 3), 記); 見る('何本も: 替わり目で消えない', 記.穴 === 0, 記); 見る('何本も: 画面の動画は2本まで・音なし', 記.最大 <= 2 && 記.音, 記);
+      await t.秘("映窓を消す()"); 見る('何本も: 閉じると残らない', await t.p.evaluate(() => !document.querySelector('.秘-映窓の層 video')));
+      見る('何本も: まちがいなし', !t.誤.length, t.誤); await t.終();
+      const u = await 宿(b, { '添い寝_愛莉.webm': 置(本[0]) }); await u.秘("開く('愛莉')"); await u.p.waitForTimeout(1200); await u.秘("clearTimeout(愛.時計);添い寝を始める('添い寝')"); await u.待("!!(映窓 && 映窓.描き && 映窓.描き.出たか())");
+      await u.秘("window.__前 = 映窓.描き"); await u.p.waitForTimeout(7000); 見る('1本だけ: 今までどおり その1本がくり返す', await u.秘("映窓.描き === window.__前 && !映窓.描き.映().paused && 映窓.箱.querySelectorAll('video').length === 1")); await u.終();
     })()
   ]);
   await b.close(); process.exit(落ち ? 1 : 0);

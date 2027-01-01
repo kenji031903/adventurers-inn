@@ -27,6 +27,10 @@ let 落ち = 0; const 見る = (n, ok, 補) => { if (!ok) 落ち++; console.log(
   // 3) 数え
   for (let i = 0; i < 1200; i++) await 呼ぶ('/_kotae', { 話: { 出す: [行('kazoe-' + String(i).padStart(5, '0'), 'x')], から: Date.now() + 1e6 } }); await 静まる();
   眠る(); let x = 主().数え(); 見る('今日の数: 眠って起きても残り、本当の数（書き 約1,200・門・倉の呼び 約1,210。話を出して受けるのは 倉の1回）に近い', x.書いた行 > 800 && x.書いた行 < 1900 && x.門を呼んだ > 700 && x.門を呼んだ < 1900 && x.倉を呼んだ > 700 && x.倉を呼んだ < 1900, x);
+  // 3の2) 動画の名を替える（外す・戻す）: 中身はそのまま・先にある名へは替えない・2度目の同じ頼みは済み
+  { const 置 = (名, n) => 主().himitsu({ する: '置く', 名, 代: 'abcdef' + n, 番: 0, 全: 1, 体: new Uint8Array(100 + n).buffer }), 替 = async (名, 新) => { const r = await 主().himitsu({ する: '名を替える', 名, 新 }); return r.わけ || 'ok'; };
+    await 置('ため_1.mp4', 1); await 置('ため_2.mp4', 2); const r = [await 替('ため_2.mp4', 'ため_1.mp4'), await 替('ため_2.mp4', '外した_a_ため_2.mp4'), await 替('ため_2.mp4', '外した_a_ため_2.mp4'), await 替('無い.mp4', '無い2.mp4')], 品 = (await 主().himitsu({ する: '一覧' })).filter(x => /ため_/.test(x[0])).map(x => x[0] + x[1]).sort();
+    見る('動画の名を替える: 中身は残り、先にある名は上書きしない', r.join() === '同じ名がある,ok,ok,まだ無い' && 品.join() === 'ため_1.mp4101,外した_a_ため_2.mp4102', [r, 品]); }
   // 4) 段
   const 今日にする = o => { const k = 主(); k.今日を読む(); Object.assign(k.今日, o); k.今日をしまう(); 眠る(); }, 試す = async f => { try { const r = await f(); return r === false ? '書かない' : 'ok'; } catch (e) { return /朝9時に戻る/.test(e.message) ? '休み' : 'だめ ' + e.message; } };
   const 一通り = async () => [await 試す(() => 主().sakuin_oku('a', String(Math.random()))), await 試す(() => 主().tomo_oku('量', String(Math.random()), Date.now())), await 試す(() => 主().ai({ 前: true, 週: 'w' })), await 試す(() => 主().hanashi_oku([{ id: 'dan-' + Math.random(), kou: 1, body: '{}' }])), await 試す(async () => { const r = await 主().tegami({ 出す: { id: 'dan-' + String(Math.random()).slice(2, 12), 荷札: 1 } }, '人'); if (!r.受けた) throw new Error('受けない'); }), await 試す(() => 主().kabu({ 替える: ['米の帳', 0, '{"版":0}'] }))].join('・');

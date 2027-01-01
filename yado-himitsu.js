@@ -4,6 +4,7 @@
 // ・愛莉の昔の動画（下着姿のもの）は写さない（下の表に入れていない）。服を着た新しい動画は、部屋の 📂 から入れる
 // ・GET ?名=        … 中身をそのまま（無ければ 404）
 //   GET ?一覧=1      … { 品: [[名, 大きさ, 時]], 移す: 全部, まだ: [名] }
+//   POST ?名=&新しい名= … 名だけ替える（動画だけ。先にある名へは替えない。部屋の 📂 の「外す・戻す」）
 //   POST ?名=&代=&番=&全= … 体は切れ端そのまま（1切れ 1.5MB まで）。全部そろった時に入れ替わる（途中で切れても前のものが残る）
 const 型表 = { mp3: 'audio/mpeg', webm: 'video/webm', mp4: 'video/mp4', webp: 'image/webp', png: 'image/png', json: 'application/json; charset=utf-8' };
 export const 片の上 = 1500000, 一つの上 = 40e6, 全部の上 = 600e6;
@@ -41,6 +42,12 @@ export function 秘密の帳(sql, d, 覚え) {
   if (d.する === '一覧') return sql.exec('SELECT na, ryou, t FROM moku ORDER BY na').toArray().map(r => [r.na, r.ryou, r.t]);
   if (d.する === '目次') return sql.exec('SELECT dai, kazu, ryou FROM moku WHERE na = ?', d.名).toArray()[0] || null;
   if (d.する === '切れ') { const r = sql.exec('SELECT body FROM kire WHERE na = ? AND dai = ? AND ban = ?', d.名, d.代, d.番).toArray()[0]; return r ? r.body : null; }
+  if (d.する === '名を替える') {
+    const ある = n => sql.exec('SELECT na FROM moku WHERE na = ?', n).toArray().length > 0;
+    if (!ある(d.名)) return ある(d.新) ? { 替えた: true } : { わけ: 'まだ無い' }; if (ある(d.新)) return { わけ: '同じ名がある' }; // 2度目の同じ頼み（電波の切れた後）は 済みとして答える
+    sql.exec('UPDATE kire SET na = ? WHERE na = ?', d.新, d.名); sql.exec('UPDATE moku SET na = ? WHERE na = ?', d.新, d.名);
+    return ある(d.新) && !ある(d.名) ? { 替えた: true } : { わけ: '倉に今は書けない（朝9時に戻る）' };
+  }
   if (d.する === '置く') {
     const 計 = sql.exec('SELECT COALESCE(SUM(ryou), 0) AS n FROM moku').one().n; if (計 + d.体.byteLength > 全部の上) return { わけ: '倉がいっぱい' };
     sql.exec('INSERT OR REPLACE INTO kire (na, dai, ban, body, t) VALUES (?, ?, ?, ?, ?)', d.名, d.代, d.番, d.体, Date.now());
@@ -98,6 +105,10 @@ export async function 秘密の口(req, env, 主) {
   if (req.method === 'POST') {
     const 代 = String(u.searchParams.get('代') || ''), 番 = +u.searchParams.get('番'), 全 = +u.searchParams.get('全');
     if (!/\.(webm|mp4)$/.test(名)) return 答える({ わけ: '入れられるのは動画だけ' }, 400);
+    if (u.searchParams.has('新しい名')) {
+      const 新 = String(u.searchParams.get('新しい名')).normalize('NFC'); if (!名よいか(新) || 新 === 名 || 新.split('.').pop() !== 名.split('.').pop()) return 答える({ わけ: '名前がちがう' }, 400);
+      const r = await 主.himitsu({ する: '名を替える', 名, 新 }); return 答える(r, r && r.わけ ? 409 : 200);
+    }
     if (!/^[a-z0-9]{6,20}$/.test(代) || !Number.isInteger(番) || !Number.isInteger(全) || 全 < 1 || 全 > Math.ceil(一つの上 / 片の上) || 番 < 0 || 番 >= 全) return 答える({ わけ: '形がちがう' }, 400);
     const 体 = await req.arrayBuffer(); if (!体.byteLength || 体.byteLength > 片の上) return 答える({ わけ: '切れ端の大きさがちがう' }, 413);
     const r = await 主.himitsu({ する: '置く', 名, 代, 番, 全, 体 }); return 答える(r, r && r.わけ ? 413 : 200);
