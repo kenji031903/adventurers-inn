@@ -54,7 +54,9 @@ yoko)
   hiku "${A[0]} ${A[1]}" "$((W*4/5)) $((H*30/100))"; A=($(tab ボイスメモ)); ok "タブを右へ引くと右の端" "$(gawa "${A[*]}")" 右; shot 4_タブを右へ; say "  木札: $(mado)"
   hiku "${A[0]} ${A[1]}" "$((A[0]-90*D)) ${A[1]}"; ok "途中で離すと近い端（右）" "$(gawa "$(tab ボイスメモ)")" 右; say "  木札: $(mado)"
   A=($(tab ボイスメモ)); B=($(tou)); osu "${B[*]}"; ok "左の灯を押すと開く" "$(pan)" 開き; home; ok "閉じても灯は左" "$(tou)" "${B[*]}"
-  adb shell settings put system user_rotation 1; sleep 4; say "  横向き: $(W=$H; mado)"; shot 5_横向き; X=($(tou)); adb shell input swipe ${X[*]} $((H*4/5)) $((W/2)) 500; sleep 1.5; X=($(tou)); [ ${X[0]} -gt $((H/2)) ] && say "○ 横向きで灯を右へ: ${X[*]}" || say "× 横向きで灯を右へ: ${X[*]}"; shot 6_横向きで右へ
+  hoka; for k in 1 2 3; do adb shell settings put system user_rotation 0; sleep 1; adb shell settings put system user_rotation 1; sleep 4; adb shell dumpsys window displays | grep -q 'cur=2400x1080' && break; done; say "  横になったか: $(adb shell dumpsys window displays | grep -oE 'cur=[0-9x]+' | head -1)" # ホーム画面は横にならないので Chrome の上で
+  X=($(tou)); say "  横向き: 灯 ${X[*]} タブ $(tab ボイスメモ)"; shot 5_横向き; [ ${X[0]} -lt $((H/2)) ] && say "○ 横がまだなら 縦と同じ左" || say "× 横がまだなら 縦と同じ左"
+  hiku "${X[0]} ${X[1]}" "$((H*4/5)) $((W/2))"; X=($(tou)); [ ${X[0]} -gt $((H/2)) ] && say "○ 横向きで灯を右へ: ${X[*]}" || say "× 横向きで灯を右へ: ${X[*]}"; shot 6_横向きで右へ
   adb shell settings put system user_rotation 0; sleep 4; ok "縦に戻すと 灯は縦の覚え" "$(tou)" "${B[*]}"; ok "タブも縦の覚え" "$(tab ボイスメモ)" "${A[*]}"
   adb shell am force-stop $P; start; ok "アプリを立て直しても灯は左の同じ所" "$(tou)" "${B[*]}"
   cdp "String(YadoKomado.setSetting('tabSide','\"右\"'))" >/dev/null; sleep 1.5; ok "いつも付く側=右: 灯" "$(gawa "$(tou)")" 右; akeru; mado_hiraku メモ; home; ok "いつも付く側=右: 新しいタブ" "$(gawa "$(tab ボイスメモ)")" 右; say "  重なっていないか: $(mado)"; shot 7_みんな右

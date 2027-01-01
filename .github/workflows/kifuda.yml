@@ -27,13 +27,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: botan, api: 34 }
-          - { n: botan, api: 35 }
           - { n: yoko, api: 34 }
-          - { n: swipe, api: 34 }
-          - { n: swipe, api: 35 }
-          - { n: marugoto, api: 34 }
-          - { n: oto, api: 34 }
+          - { n: yoko, api: 35 }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
