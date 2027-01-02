@@ -1,0 +1,80 @@
+up 304.08 174.32 real 1798884266.146680906
+osu 306.12 176.64
+== 鍵
+[     306.173200] 0001 00ac 00000001
+[     306.173200] 0000 0000 00000000
+[     306.307491] 0001 00ac 00000000
+[     306.307491] 0000 0000 00000000
+== 記録
+         1798884268.371   523   543 I wm_new_intent: [0,93494271,7,com.google.android.apps.nexuslauncher/.NexusLauncherActivity,android.intent.action.MAIN,NULL,NULL,268435712]
+         1798884268.372   523   543 I wm_task_moved: [1,1,0,1,2]
+         1798884268.372   523   543 I wm_set_keyguard_occluded: [0,0,0,setOccluded]
+         1798884268.372   523   543 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+         1798884268.373  1060  1060 I wm_on_top_resumed_lost_called: [93494271,com.google.android.apps.nexuslauncher.NexusLauncherActivity,pausing]
+         1798884268.374  1060  1060 I wm_on_paused_called: [93494271,com.google.android.apps.nexuslauncher.NexusLauncherActivity,performPause,0]
+         1798884268.374  1060  1060 I wm_on_resume_called: [93494271,com.google.android.apps.nexuslauncher.NexusLauncherActivity,LIFECYCLER_RESUME_ACTIVITY,0]
+         1798884268.374  1060  1060 I wm_on_top_resumed_gained_called: [93494271,com.google.android.apps.nexuslauncher.NexusLauncherActivity,topWhenResuming]
+         1798884268.421  8263  8263 I KOMADO  : KOMADO_CLOSE homekey direct
+         1798884268.425  8263  8263 I KOMADO  : KOMADO_CLOSE homekey direct
+         1798884268.883  8263  8263 I KOMADO  : KOMADO_CLOSE homekey late
+== 順番待ち
+          knownActivityEmbeddingCerts={}
+        reason: remote app
+    Historical Broadcast modern #1:
+      BroadcastRecord{ab48635 android.intent.action.CLOSE_SYSTEM_DIALOGS/u-1} to user -1
+      Intent { act=android.intent.action.CLOSE_SYSTEM_DIALOGS flg=0x50000010 (has extras) }
+        extras: Bundle[{reason=homekey}]
+      caller=null null pid=-1 uid=1000
+      options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupMatchingKey=homekey, android:broadcast.deliveryGroupMatchingNamespace=android.intent.action.CLOSE_SYSTEM_DIALOGS, android:broadcast.deliveryGroupPolicy=1}]
+      enqueueClockTime=2027-01-02 10:04:28.382 dispatchClockTime=2027-01-02 10:04:28.383
+      dispatchTime=-3s162ms (+2ms since enq) finishTime=-2s663ms (+499ms since disp)
+      resultTo=null resultCode=0 resultData=null
+      nextReceiver=8
+      terminalCount=8
+      DELIVERED scheduled +2ms terminal 0 (0) #0: BroadcastFilter{79576e4 1000/u0 ReceiverList{156da77 523 system/1000/u0 local:461476}}
+        reason: assuming delivered
+      DELIVERED scheduled +2ms terminal 0 (1) #1: BroadcastFilter{5d1a7ce 1000/u0 ReceiverList{516f4c9 523 system/1000/u0 local:47bbcd0}}
+        reason: assuming delivered
+      DELIVERED scheduled +2ms terminal 0 (1) #2: BroadcastFilter{84fcf50 1000/u-1 ReceiverList{812e113 523 system/1000/u-1 local:141e402}}
+        reason: assuming delivered
+      DELIVERED scheduled +2ms terminal 0 (1) #3: BroadcastFilter{393c7b9 10168/u0 ReceiverList{cd4580 835 com.android.systemui/10168/u0 remote:5c09203}}
+        reason: assuming delivered
+      DELIVERED scheduled +2ms terminal 0 (1) #4: BroadcastFilter{807b80f 10168/u0 ReceiverList{250096e 835 com.android.systemui/10168/u0 remote:33158e9}}
+--
+      DELIVERED scheduled +500ms terminal +1ms (1) #7: BroadcastFilter{56b34b 10193/u0 ReceiverList{753c1a 8263 jp.kenji.komado2/10193/u0 remote:3ae3ac5}}
+        reason: assuming delivered
+    Historical Broadcast modern #2:
+      BroadcastRecord{f2710be android.intent.action.CLOSE_SYSTEM_DIALOGS/u-1} to user -1
+      Intent { act=android.intent.action.CLOSE_SYSTEM_DIALOGS flg=0x50000010 (has extras) }
+        extras: Bundle[{reason=homekey}]
+      caller=null null pid=-1 uid=1000
+      options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupMatchingKey=homekey, android:broadcast.deliveryGroupMatchingNamespace=android.intent.action.CLOSE_SYSTEM_DIALOGS, android:broadcast.deliveryGroupPolicy=1}]
+      enqueueClockTime=2027-01-02 10:04:28.368 dispatchClockTime=2027-01-02 10:04:28.368
+      dispatchTime=-3s178ms (0 since enq) finishTime=-3s164ms (+14ms since disp)
+      resultTo=null resultCode=0 resultData=null
+      nextReceiver=8
+      terminalCount=8
+      DELIVERED scheduled 0 terminal 0 (0) #0: BroadcastFilter{79576e4 1000/u0 ReceiverList{156da77 523 system/1000/u0 local:461476}}
+        reason: assuming delivered
+      DELIVERED scheduled 0 terminal 0 (1) #1: BroadcastFilter{5d1a7ce 1000/u0 ReceiverList{516f4c9 523 system/1000/u0 local:47bbcd0}}
+        reason: assuming delivered
+      DELIVERED scheduled 0 terminal 0 (1) #2: BroadcastFilter{84fcf50 1000/u-1 ReceiverList{812e113 523 system/1000/u-1 local:141e402}}
+        reason: assuming delivered
+      DELIVERED scheduled 0 terminal 0 (1) #3: BroadcastFilter{393c7b9 10168/u0 ReceiverList{cd4580 835 com.android.systemui/10168/u0 remote:5c09203}}
+        reason: assuming delivered
+      DELIVERED scheduled 0 terminal +1ms (1) #4: BroadcastFilter{807b80f 10168/u0 ReceiverList{250096e 835 com.android.systemui/10168/u0 remote:33158e9}}
+--
+      DELIVERED scheduled 0 terminal 0 (-1) #0: BroadcastFilter{8273cb 1000/u-1 ReceiverList{7edae9a 523 system/1000/u-1 local:5cee745}}
+        reason: assuming delivered
+    Historical Broadcast modern #4:
+      BroadcastRecord{4d4cce5 android.intent.action.CLOSE_SYSTEM_DIALOGS/u-1} to user -1
+      Intent { act=android.intent.action.CLOSE_SYSTEM_DIALOGS flg=0x50000010 (has extras) }
+        extras: Bundle[{reason=homekey}]
+      caller=null null pid=-1 uid=1000
+      options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupMatchingKey=homekey, android:broadcast.deliveryGroupMatchingNamespace=android.intent.action.CLOSE_SYSTEM_DIALOGS, android:broadcast.deliveryGroupPolicy=1}]
+      enqueueClockTime=2027-01-02 10:04:08.745 dispatchClockTime=2027-01-02 10:04:08.746
+      dispatchTime=-22s800ms (0 since enq) finishTime=-22s299ms (+501ms since disp)
+      resultTo=null resultCode=0 resultData=null
+      nextReceiver=8
+      terminalCount=8
+      DELIVERED scheduled 0 terminal 0 (0) #0: BroadcastFilter{79576e4 1000/u0 ReceiverList{156da77 523 system/1000/u0 local:461476}}
