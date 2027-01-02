@@ -1,0 +1,88 @@
+up 180.13 36.35 real 1798885459.049049335
+osu 182.17 38.18
+== 鍵
+[     182.195251] 0001 00ac 00000001
+[     182.195251] 0000 0000 00000000
+[     182.302848] 0001 00ac 00000000
+[     182.302848] 0000 0000 00000000
+== 記録
+         1798885461.206  6848  6848 I KOMADO  : KOMADO_CLOSE homekey direct
+         1798885461.206  6848  6848 I KOMADO  : KOMADO_HOME homekey panel
+         1798885461.209   519   539 I wm_new_intent: [0,199074250,7,com.google.android.apps.nexuslauncher/.NexusLauncherActivity,android.intent.action.MAIN,NULL,NULL,268435712]
+         1798885461.209   519   539 I wm_task_moved: [1,1,0,1,2]
+         1798885461.209  1068  1068 I wm_on_top_resumed_lost_called: [199074250,com.google.android.apps.nexuslauncher.NexusLauncherActivity,pausing]
+         1798885461.209  1068  1068 I wm_on_paused_called: [199074250,com.google.android.apps.nexuslauncher.NexusLauncherActivity,performPause,1]
+         1798885461.210  1068  1068 I wm_on_resume_called: [199074250,com.google.android.apps.nexuslauncher.NexusLauncherActivity,LIFECYCLER_RESUME_ACTIVITY,0]
+         1798885461.210   519   539 I wm_set_keyguard_occluded: [0,0,0,setOccluded]
+         1798885461.210  1068  1068 I wm_on_top_resumed_gained_called: [199074250,com.google.android.apps.nexuslauncher.NexusLauncherActivity,topWhenResuming]
+         1798885461.210   519   539 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+         1798885461.230   519   542 I input_focus: [Focus request 86f59cf com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity,reason=UpdateInputWindows]
+         1798885461.275   519   623 I input_focus: [Focus leaving 47a7a87 jp.kenji.komado2 (server),reason=NOT_VISIBLE]
+         1798885461.275   519   623 I input_focus: [Focus entering 86f59cf com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity (server),reason=setFocusedWindow]
+         1798885461.464  6848  6848 I KOMADO  : KOMADO_LANTERN 1038 1056
+         1798885461.465  6848  6848 I KOMADO  : KOMADO_CLOSE homekey direct
+         1798885461.465  6848  6848 I KOMADO  : KOMADO_KIND メニュー
+         1798885461.465  6848  6848 I KOMADO  : KOMADO_SHIMAU 0 true
+         1798885461.735  6848  6848 I KOMADO  : KOMADO_MASCOT 114 1466
+         1798885461.756  6848  6848 I KOMADO  : KOMADO_CLOSE homekey late
+== 順番待ち
+          knownActivityEmbeddingCerts={}
+        reason: remote app
+    Historical Broadcast modern #2:
+      BroadcastRecord{faa5172 android.intent.action.CLOSE_SYSTEM_DIALOGS/u-1} to user -1
+      Intent { act=android.intent.action.CLOSE_SYSTEM_DIALOGS flg=0x50000010 (has extras) }
+        extras: Bundle[{reason=homekey}]
+      caller=null null pid=-1 uid=1000
+      options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupMatchingKey=homekey, android:broadcast.deliveryGroupMatchingNamespace=android.intent.action.CLOSE_SYSTEM_DIALOGS, android:broadcast.deliveryGroupPolicy=1}]
+      enqueueClockTime=2027-01-02 10:24:21.213 dispatchClockTime=2027-01-02 10:24:21.213
+      dispatchTime=-3s376ms (0 since enq) finishTime=-2s864ms (+512ms since disp)
+      resultTo=null resultCode=0 resultData=null
+      nextReceiver=8
+      terminalCount=8
+      DELIVERED scheduled 0 terminal 0 (0) #0: BroadcastFilter{514f70d 1000/u0 ReceiverList{aeb0da4 519 system/1000/u0 local:43d9437}}
+        reason: assuming delivered
+      DELIVERED scheduled 0 terminal 0 (1) #1: BroadcastFilter{8be05f0 1000/u0 ReceiverList{9534e33 519 system/1000/u0 local:ff951a2}}
+        reason: assuming delivered
+      DELIVERED scheduled 0 terminal 0 (1) #2: BroadcastFilter{c4a41ca 1000/u-1 ReceiverList{7220935 519 system/1000/u-1 local:8a5ef6c}}
+        reason: assuming delivered
+      DELIVERED scheduled 0 terminal 0 (1) #3: BroadcastFilter{8181d2d 10168/u0 ReceiverList{c487844 837 com.android.systemui/10168/u0 remote:c998557}}
+        reason: assuming delivered
+      DELIVERED scheduled 0 terminal 0 (1) #4: BroadcastFilter{5ff65e7 10168/u0 ReceiverList{2b4e7a6 837 com.android.systemui/10168/u0 remote:9726d01}}
+--
+      DELIVERED scheduled +502ms terminal +10ms (1) #7: BroadcastFilter{c60a84d 10193/u0 ReceiverList{ebdbbe4 6848 jp.kenji.komado2/10193/u0 remote:8911377}}
+        reason: assuming delivered
+    Historical Broadcast modern #3:
+      BroadcastRecord{a110227 android.intent.action.CLOSE_SYSTEM_DIALOGS/u-1} to user -1
+      Intent { act=android.intent.action.CLOSE_SYSTEM_DIALOGS flg=0x50000010 (has extras) }
+        extras: Bundle[{reason=homekey}]
+      caller=null null pid=-1 uid=1000
+      options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupMatchingKey=homekey, android:broadcast.deliveryGroupMatchingNamespace=android.intent.action.CLOSE_SYSTEM_DIALOGS, android:broadcast.deliveryGroupPolicy=1}]
+      enqueueClockTime=2027-01-02 10:24:21.206 dispatchClockTime=2027-01-02 10:24:21.206
+      dispatchTime=-3s382ms (+1ms since enq) finishTime=-3s376ms (+6ms since disp)
+      resultTo=null resultCode=0 resultData=null
+      nextReceiver=8
+      terminalCount=8
+      DELIVERED scheduled +1ms terminal 0 (0) #0: BroadcastFilter{514f70d 1000/u0 ReceiverList{aeb0da4 519 system/1000/u0 local:43d9437}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #1: BroadcastFilter{8be05f0 1000/u0 ReceiverList{9534e33 519 system/1000/u0 local:ff951a2}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #2: BroadcastFilter{c4a41ca 1000/u-1 ReceiverList{7220935 519 system/1000/u-1 local:8a5ef6c}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #3: BroadcastFilter{8181d2d 10168/u0 ReceiverList{c487844 837 com.android.systemui/10168/u0 remote:c998557}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #4: BroadcastFilter{5ff65e7 10168/u0 ReceiverList{2b4e7a6 837 com.android.systemui/10168/u0 remote:9726d01}}
+--
+      DELIVERED scheduled +1ms terminal 0 (-1) #0: BroadcastFilter{6594eba 1000/u-1 ReceiverList{96273e5 519 system/1000/u-1 local:72f96dc}}
+        reason: assuming delivered
+    Historical Broadcast modern #5:
+      BroadcastRecord{b5969b7 android.intent.action.CLOSE_SYSTEM_DIALOGS/u-1} to user -1
+      Intent { act=android.intent.action.CLOSE_SYSTEM_DIALOGS flg=0x50000010 (has extras) }
+        extras: Bundle[{reason=homekey}]
+      caller=null null pid=-1 uid=1000
+      options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupMatchingKey=homekey, android:broadcast.deliveryGroupMatchingNamespace=android.intent.action.CLOSE_SYSTEM_DIALOGS, android:broadcast.deliveryGroupPolicy=1}]
+      enqueueClockTime=2027-01-02 10:24:14.078 dispatchClockTime=2027-01-02 10:24:14.079
+      dispatchTime=-10s510ms (+1ms since enq) finishTime=-10s11ms (+499ms since disp)
+      resultTo=null resultCode=0 resultData=null
+      nextReceiver=8
+      terminalCount=8
+      DELIVERED scheduled +1ms terminal 0 (0) #0: BroadcastFilter{514f70d 1000/u0 ReceiverList{aeb0da4 519 system/1000/u0 local:43d9437}}
