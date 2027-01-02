@@ -16,7 +16,7 @@ const s=require('fs').readFileSync(0,'utf8'),k=$DEN/160,o=[];
 for(const w of s.split(/\n(?=  Window #)/)){ if(!/komado2/.test(w.split('\n')[0]))continue; const m=/\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(w); if(!m||!/isVisible=true/.test(w))continue; const [l,t,r,b]=m.slice(1).map(Number); if(Math.abs(r-l-32*k)<4&&Math.abs(b-t-60*k)<4)o.push((l<9?'左':r>$W-9?'右':'途中')+' '+Math.round((t+b)/2)); }
 console.log(o.sort().join(' / ')||'なし')"; }
 pan() { adb shell dumpsys window windows | node -e "
-const s=require('fs').readFileSync(0,'utf8'); let r='なし'; for(const w of s.split(/\n(?=  Window #)/)){ if(!/komado2/.test(w.split('\n')[0])||/MainActivity/.test(w.split('\n')[0]))continue; const m=/\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(w); if(!m||m[3]-m[1]<500||m[4]-m[2]<900)continue; r=/NOT_TOUCHABLE/.test(w)?'しまい':'開き'; } console.log(r)"; }
+const s=require('fs').readFileSync(0,'utf8'); let r='なし'; for(const w of s.split(/\n(?=  Window #)/)){ if(!/komado2/.test(w.split('\n')[0])||/Activity/.test(w.split('\n')[0]))continue; const m=/\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(w); if(!m||m[3]-m[1]<500||m[4]-m[2]<900)continue; r=/NOT_TOUCHABLE/.test(w)?'しまい':'開き'; } console.log(r)"; }
 hoka() { adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8788/chat-koe/utsu.html >/dev/null; sleep 4; } # 設定のアプリは重ね窓を隠すので Chrome
 printf '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><p>yoso' > chat-koe/utsu.html
 adb shell "echo '_ --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome
@@ -100,13 +100,13 @@ oto)
   cdp "(function(){var b=[].filter.call(document.querySelectorAll('[data-窓]:not([hidden]) button'),function(e){return /■ 止める/.test(e.textContent)})[0];if(b)b.click();return !!b})()" >/dev/null; sleep 3; home; A=($(tab ボイスメモ)); ok "止めると赤い印が消える" "$(akai ${A[0]} ${A[1]})" 0; shot 6_止めたあと;;
 sugu)
   # v3.9 の「今のまま」: 写真を選ぶ間・開き直しを閉じない・ホームが出ない時は元どおり・払いかけてやめる・戻った時に見える
-  akeru; cdp "(function(){var i=document.createElement('input');i.type='file';i.id='tameshi';document.body.appendChild(i);i.click();return 1})()" >/dev/null; sleep 4; aru "選ぶ画面を出した" "$(logc | grep -a KOMADO_PICK | tail -1)" start
+  akeru; adb logcat -c; cdp "(function(){var i=document.createElement('input');i.type='file';i.id='tameshi';document.body.appendChild(i);i.click();return 1})()" >/dev/null; sleep 4; aru "選ぶ画面を出した" "$(logc | grep -a KOMADO_PICK | tail -1)" start
   adb shell input keyevent KEYCODE_HOME; sleep 3; ok "写真を選ぶ間のホームでは しまわない" "$(logc | grep -ac 'KOMADO_HOME')" 0; shot 1_選ぶ間にホーム; osu "$(tou)"; ok "灯を押すと続き" "$(pan)" 開き; aru "チャットは開いたまま" "$(iru)" true; home; ok "そのあとのホームは しまう" "$(pan)" しまい
   # ホームのすぐ後に灯を押して開き直す: 0.5秒おくれて来る知らせで閉じない
-  L="$(tou)"; akeru; adb logcat -c; adb shell "input keyevent KEYCODE_HOME; sleep 0.15; input tap $L"; sleep 4; ok "すぐ開き直した小窓は 開いたまま" "$(pan)" 開き; say "  知らせ: $(logc | grep -aE 'CLOSE|KOMADO_HOME|OPEN_MS' | sed 's/.*KOMADO  : //' | tr -d '\r' | tr '\n' ',')"; shot 2_すぐ開き直し
+  L="$HAJIME"; say "  ここまで: $(logc | grep -aE 'CLOSE|KOMADO_HOME|PICK|OPEN_MS' | sed 's/.*KOMADO  : //' | tr -d '\r' | tr '\n' ',')"; akeru; adb logcat -c; adb shell "input keyevent KEYCODE_HOME; sleep 0.15; input tap $L"; sleep 4; ok "すぐ開き直した小窓は 開いたまま" "$(pan)" 開き; say "  知らせ: $(logc | grep -aE 'CLOSE|KOMADO_HOME|OPEN_MS' | sed 's/.*KOMADO  : //' | tr -d '\r' | tr '\n' ',')"; shot 2_すぐ開き直し
   adb shell input keyevent KEYCODE_HOME; sleep 2
   # まるごと: 知らせだけ来て ホームが出ない
-  adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; adb logcat -c; shot 3_まるごと; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS --es reason homekey >/dev/null; sleep 0.4; shot 4_知らせだけの直後; sleep 3; shot 5_元どおり; aru "ホームが出なければ また見せる" "$(logc | grep -a 'KOMADO_FULL' | tail -1)" 'shown front=true'; ok "しまっていない" "$(logc | grep -ac KOMADO_SHIMAU)" 0
+  adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 12; adb logcat -c; shot 3_まるごと; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS --es reason homekey >/dev/null; shot 4_知らせだけの直後; sleep 3; shot 5_元どおり; aru "ホームが出なければ また見せる" "$(logc | grep -a 'KOMADO_FULL' | tail -1)" 'shown front=true'; ok "しまっていない" "$(logc | grep -ac KOMADO_SHIMAU)" 0
   # 本当のホーム → アイコンで戻る → 履歴の絵
   mado_hiraku メモ; adb shell input keyevent KEYCODE_HOME; sleep 3; shot 6_ホーム; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; shot 7_戻った; aru "戻ると続き" "$(iru)" ボイスメモ; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; shot 8_履歴; adb shell input tap $((W/2)) $((H/2)); sleep 4; shot 9_履歴から戻った; ok "履歴から戻っても まるごと" "$(adb shell dumpsys window | grep -c 'mCurrentFocus.*MainActivity')" 1
   # 押してすぐ戻る（消えている間に前へ戻る）

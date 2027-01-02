@@ -1,8 +1,8 @@
 # ホームを押してから消えるまでを測る（枝 hayasa-tameshi だけで動く。main には入れない）
 name: 速さの試し
-on: { push: { branches: [hayasa-tameshi] } }
+on: { push: { branches: [hayasa-tameshi2] } }
 permissions: { contents: write }
-concurrency: { group: hayasa, cancel-in-progress: true }
+concurrency: { group: hayasa2, cancel-in-progress: true }
 jobs:
   kumu:
     runs-on: ubuntu-latest
@@ -26,15 +26,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: hayasa-mado, api: 34, run: 'kurabe "ie yoso" 5' }
-          - { n: hayasa-maru, api: 34, run: 'kurabe maru 6' }
-          - { n: hayasa-35, api: 35, run: 'kurabe "ie maru" 4' }
-          - { n: botan, api: 34, run: 'bash .github/kifuda-test.sh botan' }
-          - { n: marugoto, api: 34, run: 'bash .github/kifuda-test.sh marugoto' }
-          - { n: oto, api: 34, run: 'bash .github/kifuda-test.sh oto' }
-          - { n: swipe, api: 34, run: 'bash .github/kifuda-test.sh swipe' }
           - { n: sugu, api: 34, run: 'bash .github/kifuda-test.sh sugu' }
           - { n: sugu, api: 35, run: 'bash .github/kifuda-test.sh sugu' }
+          - { n: swipe, api: 34, run: 'bash .github/kifuda-test.sh swipe' }
+          - { n: swipe-mae, api: 34, run: 'cp out/mae.apk out/komado2-debug-mihon.apk; bash .github/kifuda-test.sh swipe' }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
