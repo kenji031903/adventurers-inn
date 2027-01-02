@@ -1,0 +1,8 @@
+子を止めた: 頁が見つからない ["http://localhost:8788/chat-koe/"]
+Android 15 versionName=3.9 灯 1038 1056
+ホームの鍵: event1 172
+  ie_1: 2 しまい
+  ie_2: 2 しまい
+  ie_3: 2 しまい
+  ie_4: 2 しまい
+落ちた数 0
