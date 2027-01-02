@@ -1,0 +1,19 @@
+up 122.75 16.35 real 1798883494.379470960
+osu 125.06 16.49
+== 鍵
+[     125.232543] 0001 00ac 00000001
+[     125.232543] 0000 0000 00000000
+[     125.634917] 0001 00ac 00000000
+[     125.634917] 0000 0000 00000000
+== 記録
+         1798883497.155   524   544 I wm_new_intent: [0,35262872,7,com.google.android.apps.nexuslauncher/.NexusLauncherActivity,android.intent.action.MAIN,NULL,NULL,268435712]
+         1798883497.155   524   544 I wm_task_moved: [1,1,0,1,2]
+         1798883497.155  1104  1104 I wm_on_top_resumed_lost_called: [35262872,com.google.android.apps.nexuslauncher.NexusLauncherActivity,pausing]
+         1798883497.155  1104  1104 I wm_on_paused_called: [35262872,com.google.android.apps.nexuslauncher.NexusLauncherActivity,performPause,0]
+         1798883497.156  1104  1104 I wm_on_resume_called: [35262872,com.google.android.apps.nexuslauncher.NexusLauncherActivity,LIFECYCLER_RESUME_ACTIVITY,0]
+         1798883497.157  1104  1104 I wm_on_top_resumed_gained_called: [35262872,com.google.android.apps.nexuslauncher.NexusLauncherActivity,topWhenResuming]
+         1798883497.161   524   544 I wm_set_keyguard_occluded: [0,0,0,setOccluded]
+         1798883497.167   524   544 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+         1798883497.737  3668  3668 I KOMADO  : KOMADO_CLOSE homekey
+         1798883499.592   524  2495 E AppOps  : 	at com.android.server.wm.ActivityTaskManagerService.hasSystemAlertWindowPermission(ActivityTaskManagerService.java:1076)
+         1798883499.592   524  2495 E AppOps  : 	at com.android.server.wm.ActivityTaskManagerService$LocalService.hasSystemAlertWindowPermission(ActivityTaskManagerService.java:7006)

@@ -1,0 +1,26 @@
+up 185.84 22.40 real 1798883557.369834810
+osu 187.87 23.05
+== 鍵
+[     187.910534] 0001 00ac 00000001
+[     187.910534] 0000 0000 00000000
+[     188.019357] 0001 00ac 00000000
+[     188.019357] 0000 0000 00000000
+== 記録
+         1798883559.533   524   544 I wm_new_intent: [0,35262872,7,com.google.android.apps.nexuslauncher/.NexusLauncherActivity,android.intent.action.MAIN,NULL,NULL,268435712]
+         1798883559.533  1104  1104 I wm_on_top_resumed_lost_called: [35262872,com.google.android.apps.nexuslauncher.NexusLauncherActivity,pausing]
+         1798883559.534  1104  1104 I wm_on_paused_called: [35262872,com.google.android.apps.nexuslauncher.NexusLauncherActivity,performPause,0]
+         1798883559.534  1104  1104 I wm_on_resume_called: [35262872,com.google.android.apps.nexuslauncher.NexusLauncherActivity,LIFECYCLER_RESUME_ACTIVITY,1]
+         1798883559.534  1104  1104 I wm_on_top_resumed_gained_called: [35262872,com.google.android.apps.nexuslauncher.NexusLauncherActivity,topWhenResuming]
+         1798883559.535   524   544 I wm_task_moved: [1,1,0,1,3]
+         1798883559.535   524   544 I wm_set_keyguard_occluded: [0,0,0,setOccluded]
+         1798883559.536   524   544 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+         1798883560.041  3668  3668 I KOMADO  : KOMADO_CLOSE homekey
+         1798883560.041  3668  3668 I KOMADO  : KOMADO_HOME homekey panel
+         1798883560.086   524   547 I input_focus: [Focus request 749c105 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity,reason=UpdateInputWindows]
+         1798883560.086   524   625 I input_focus: [Focus leaving 18f593f jp.kenji.komado2 (server),reason=NOT_VISIBLE]
+         1798883560.125   524   625 I input_focus: [Focus entering 749c105 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity (server),reason=setFocusedWindow]
+         1798883560.601  3668  3668 I KOMADO  : KOMADO_LANTERN 1038 1056
+         1798883560.601  3668  3668 I KOMADO  : KOMADO_KIND メニュー
+         1798883560.601  3668  3668 I KOMADO  : KOMADO_SHIMAU 0 true
+         1798883560.601  3668  3668 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+         1798883560.851  3668  3668 I KOMADO  : KOMADO_MASCOT 114 1466
