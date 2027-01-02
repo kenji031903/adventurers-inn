@@ -757,6 +757,8 @@ html[data-軽く] .秘-舞,html[data-軽く] .秘-棒 i{animation:none;transitio
 
 /* 1218-0300: スマホは窓を上の通知を引き出す所（画面のいちばん上）より下に置く。窓の帯をつかんで動かせるように */
 @media (pointer:coarse){.土台-窓置き{--窓の上:max(40px,calc(env(safe-area-inset-top,0px) + 12px));--帯の上:calc(env(safe-area-inset-top,0px) + 6px);top:var(--窓の上)}}
+/* 01-02: つかむ帯が下にある画面（道具の2段）は、上の端を 時計の帯のすぐ下まで詰める。上に足すすき間は 帯が上にある窓だけの物 */
+@media (pointer:coarse){.土台-窓置き:has(>[data-二段="狭"]:not([hidden])){--窓の上:env(safe-area-inset-top,0px);--帯の上:env(safe-area-inset-top,0px)}}
 /* 12-28: 最大の窓は つかんで動かさないので、指の画面でも いちばん上まで届かせる（窓の枠 が --窓の上 の分だけ上へ伸ばす）。題とボタンは 時計の分だけ下げる */
 .土台-ページ[data-窓="枠"][data-最大="1"]{border:0;box-shadow:none}
 .土台-ページ[data-窓="枠"][data-最大="1"]>.wk-帯{box-sizing:content-box;padding-top:var(--帯の上,0px);cursor:default}
@@ -1948,6 +1950,7 @@ html[data-小窓] .土台-背景,html[data-小窓] .土台-上,html[data-小窓]
    env(safe-area-inset-top) の代わりにそれで下げる（ケンジ「赤丸のとこも板のデザインに」＝チャットの板が上まで届く） */
 html[data-小窓] .土台-話す頭{padding-top:calc(var(--小窓-上,0px) + 6px)}
 html[data-小窓] .土台-窓置き{--窓の上:max(40px,calc(var(--小窓-上,0px) + 12px));--帯の上:calc(var(--小窓-上,0px) + 6px);top:var(--窓の上)}
+html[data-小窓] .土台-窓置き:has(>[data-二段="狭"]:not([hidden])){--窓の上:var(--小窓-上,0px);--帯の上:var(--小窓-上,0px)}
 html[data-小窓] .部-見る-閉,html[data-小窓] .部-見る-他{top:calc(var(--小窓-上,0px) + 10px)}
 html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 
@@ -2628,6 +2631,9 @@ html[data-軽く] .awa-特-新{animation:none}
 .ot-札[hidden]{display:none}
 .ot-札[data-小]{min-width:40px;min-height:40px;padding:0;font-size:18px}
 html[data-小窓] .ot-札{top:calc(var(--小窓-上,0px) + 8px)}
+/* 01-02: 窓かチャットが開いている間は その帯の中に並ぶ（中身の上に乗らない） */
+.ot-札[data-帯],html[data-小窓] .ot-札[data-帯]{position:static;transform:none;z-index:auto;flex:0 1 auto;min-width:34px;max-width:45%;min-height:30px;padding:2px 10px;font-size:13px;box-shadow:none}
+.ot-札[data-帯][data-小]{flex:none;width:38px;min-width:38px;min-height:34px;padding:0;font-size:17px}
 @media (pointer:coarse){.ot-時の欄::-webkit-calendar-picker-indicator{display:none}}
 /* 重ね（12-27）: 1つのボタンに重ねた物の札。窓の題のすぐ下に付く見出しの札で、中身の札（部-札）とは 形も色も別 */
 .wk-上の段{flex:none;min-width:0}
