@@ -83,7 +83,7 @@ window.困りごと帳の中 = function (道具, 親) {
   }
   function 副業へ(台, c, 形) { // 作業場の用意が無い時は ボタンを出さない
     if (typeof window.副業の作業場へ !== 'function') return null; var b = 要('button', 'ko-主ボ', 台, 形); b.type = 'button';
-    b.onclick = function () { window.副業の作業場へ({ id: c.id, 題: c.言, 種類: c.種類 || 'ほか', 中身: c.欲 || '', 元: c.元 && c.元.名 !== 'お出かけの話' && /^https:\/\//.test(c.元.先) ? c.元.先 : '' }); }; return b;
+    b.onclick = function () { window.副業の作業場へ({ id: c.id, 題: c.言, 種類: c.種類 || 'ほか', 中身: c.欲 || '', 元: c.元 && c.元.名 !== 'お出かけの話' && /^https:\/\//.test(c.元.先) ? c.元.先 : '', 応募: c.応募 }); }; return b;
   }
   function 好みを塗る() {
     var 列 = D.好み || []; if (!列.length) { 部.空(場, 'まだ分からないよ。「きょう」のカードを払うと、ここに好みが貯まるよ'); return; }

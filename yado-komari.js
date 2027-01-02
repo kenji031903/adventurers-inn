@@ -34,7 +34,7 @@ export function だめなわけ(文, 元の字) { // 空なら使ってよい
 
 // ---------- 材料 → カード
 // 材 = { 中: 読む字, だれ, 元: {名, 先} }
-export const 案件の材 = 列 => (Array.isArray(列) ? 列 : []).filter(x => x && x.中 && /^https:\/\//.test(x.住所 || '')).map(x => ({ 中: 短(x.題 + '。' + x.中, 700), だれ: 'ミスト', 元: { 名: 短(x.元, 20), 先: x.住所 } }));
+export const 案件の材 = 列 => (Array.isArray(列) ? 列 : []).filter(x => x && x.中 && /^https:\/\//.test(x.住所 || '')).map(x => ({ 中: 短(x.題 + '。' + x.中, 700), だれ: 'ミスト', 元: { 名: 短(x.元, 20), 先: x.住所 }, 応募: typeof x.応募 === 'number' ? x.応募 : null }));
 export function お土産の材(v) { // 副業の品だけ。題とひとことだけ
   const 出 = []; for (const 箱 of Object.values(v && v.日々 || {})) for (const [鍵, y] of Object.entries(箱 || {})) { const 品 = y && y.品; if (!品 || 品.種 !== '副業') continue; for (const z of Array.isArray(品.束) ? 品.束 : [品]) if (z && z.元 && /^https:\/\//.test(z.元.先 || '')) 出.push({ 中: 短([z.題].concat(z.言 || []).join('。'), 400), だれ: 鍵.split('|')[0], 元: { 名: 'お出かけの話', 先: z.元.先 } }); }
   return 出.filter((x, i, L) => L.findIndex(y => y.元.先 === x.元.先) === i);
@@ -54,7 +54,7 @@ export async function カードにする(材々, 前, 頼む, 今) { // 前 = �
   const 受ける = (j, 番々, 二度目) => (Array.isArray(j && j.件) ? j.件 : []).slice(0, 30).forEach((y, n) => {
     const 番 = +(y && y.番), 材 = 番々.includes(番) ? 材々[番 - 1] : null, 言 = 短(y && y.困, 60), 欲 = 短(y && y.欲, 40); if (!材 || 出.filter(c => c.元.先 === 材.元.先).length >= 2) return;
     const わけ = だめなわけ(言, 材.中); if (わけ) { if (わけ === '写し') 落.push(番); return; } if (出.some(c => c.元.先 === 材.元.先 && 似ている(c.言, 言) > 0.45)) return;
-    const c = { id: 'k' + 頭字.toString(36) + Math.floor(Math.random() * 1e9).toString(36), 言, 欲: 欲 && !だめなわけ(欲 + '　　　　　　　　', 材.中) ? 欲 : '', だれ: 材.だれ, 日: 日に(今), 元: 材.元 };
+    const c = { id: 'k' + 頭字.toString(36) + Math.floor(Math.random() * 1e9).toString(36), 言, 欲: 欲 && !だめなわけ(欲 + '　　　　　　　　', 材.中) ? 欲 : '', だれ: 材.だれ, 日: 日に(今), 元: 材.元 }; if (typeof 材.応募 === 'number') c.応募 = 材.応募; // 読んだ時の数
     const m = /^([AB])(\d{1,2})$/.exec(String(y.同 || '').trim()), 先 = !m ? null : m[1] === 'A' ? 一覧[+m[2] - 1] : 二度目 ? null : 番の札[+m[2] - 1], 似 = L => L.map(x => [似ている(x.言, 言), x]).filter(x => x[0] > 0.45).sort((a, b) => b[0] - a[0]).map(x => x[1])[0];
     const 同 = 先 || 似(一覧) || 似(出); c.仲 = 同 ? 同.仲 : c.id; if (!二度目) 番の札[n] = c; 出.push(c);
   });
@@ -134,13 +134,14 @@ async function 作る(何, 札々, 頼む) {
 }
 
 // ---------- 口（人だけ。合鍵は門が止める）
+export const 新しい依頼 = (カード, 印, 今) => カード.filter(c => typeof c.応募 === 'number' && c.日 >= 日に(今 - 2 * 一日) && (印[c.id] || {}).印 !== 'い').sort((a, b) => a.応募 - b.応募).slice(0, 20).map(c => ({ id: c.id, 題: c.言, 種類: 札の種(c), 中身: c.欲 || '', 元: c.元.先, 応募: c.応募 })); // 3日のうちに読んだ、応募の数が分かる公開の依頼
 export async function 困りごとの口(d, env, 倉, 土産, 発信の倉, 今, 頼む) {
   今 = 今 || Date.now(); d = d && typeof d === 'object' ? d : {}; 頼む = 頼む || 画面の頼む(env);
   if (d.する === '見る') {
     const カード = await 全カード(倉, 今), o = await 倉.読む(['困りごとの印', '困りごとの下書き']), 印 = o['困りごとの印'] || {}, 箱 = 下書きの箱(o['困りごとの下書き']), 数 = きょうの数(箱, 今), 好 = 好みを数える(印), 名づけ = c => Object.assign({}, c, { 種類: 札の種(c) });
     return { きょう: 日に(今), カード: カード.map(名づけ), 順: きょうの順(カード, 印, 好), 好み: 好, 印: Object.fromEntries(Object.entries(印).map(([k, x]) => [k, x.札 ? Object.assign({}, x, { 札: 名づけ(x.札) }) : x])), 多い: 多い声(カード, 印), 下書き: 箱.下, 残り: { 作る: Math.max(0, 上限.作る - 数.作), 拾う: Math.max(0, 上限.拾う - 数.拾) } };
   }
-  if (d.する === '好み') return { 好み: 好みを数える((await 倉.読む(['困りごとの印']))['困りごとの印']) }; // 副業の作業場が 種類を見る時
+  if (d.する === '好み') { const 印 = (await 倉.読む(['困りごとの印']))['困りごとの印'] || {}; return { 好み: 好みを数える(印), 依頼: 新しい依頼(await 全カード(倉, 今), 印, 今) }; } // 副業の作業場が 種類を見る時
   if (d.する === '印') { // 印を付けるのは人だけ。null で取り消し。と の時は 向 = や・で・両（無ければ 前の向のまま）
     const id = String(d.id || ''), 印 = d.印, 向 = d.向; if (向 != null && (印 !== 'と' || !['や', 'で', '両'].includes(向))) return { わけ: '形がちがう' }; if (!/^k[a-z0-9]{4,20}$/.test(id) || ![null, 'と', 'い'].includes(印)) return { わけ: '形がちがう' };
     const 札 = 印 ? (await 全カード(倉, 今)).find(c => c.id === id) : null, v = (await 倉.読む(['困りごとの印']))['困りごとの印'] || {}, 前 = v[id]; if (印 && !札 && !(前 && 前.札)) return { わけ: 'そのカードが見つからないよ' };

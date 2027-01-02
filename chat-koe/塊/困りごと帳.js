@@ -12,9 +12,10 @@
   // 副業の作業場が 種類を見る口。すぐ返すのは しまってある写し（初めては空）。呼ばれたら 裏で門に聞き直す（1分に1回まで）
   var 聞いた = 0;
   window.困りごとの好み = function () {
-    if (Date.now() - 聞いた > 6e4) { 聞いた = Date.now(); 道具.口.困りごと({ する: '好み' }).then(function (r) { if (r && r.好み) 道具.しまう.書く('好み', r.好み); }, function () { }); }
+    if (Date.now() - 聞いた > 6e4) { 聞いた = Date.now(); 道具.口.困りごと({ する: '好み' }).then(function (r) { if (r && r.好み) 道具.しまう.書く('好み', r.好み); if (r && r.依頼) 道具.しまう.書く('依頼', r.依頼); }, function () { }); }
     return (道具.しまう.読む('好み', null) || []).map(function (v) { return { 種類: v.種類, やってみたい: v.やってみたい, できそう: v.できそう }; });
   };
+  window.困りごとの依頼 = function () { window.困りごとの好み(); return 道具.しまう.読む('依頼', null) || []; }; // 応募の数が分かる 新しい依頼（応募の少ない順）
   function 用意() {
     return 後読み係.読む('塊/困りごと帳_中.js', '困りごと帳の中').then(function () { 中.textContent = ''; 面 = window.困りごと帳の中(道具, 中); return 面; });
   }
