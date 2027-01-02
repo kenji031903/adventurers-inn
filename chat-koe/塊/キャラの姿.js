@@ -59,6 +59,8 @@ window.キャラの姿 = function (道具, 親, 借) {
     var n = 借.子(), s = 姿(), p = 顔の道(n, s, 気[n] || s.顔); 性字.textContent = 整(借.書().性格) || '（まだ からっぽ）'; if (p === 前絵) return; var 初 = !前絵; 前絵 = p; 顔絵.hidden = !p; if (p) 顔絵.src = p; 顔絵.setAttribute('data-表情', 気[n] || s.顔);
     if (!初 && 顔絵.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches)) 顔絵.animate([{ transform: 'scale(.9)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
   }
+  // 返事が届いたら、返事の気持ちの顔に（声と同じ 気持ちの表 = 声/気持ちの声.js の 顔）。ふつうの返事・読めない時は 送った言葉の顔のまま
+  function 返した(t, だれ) { var k = window.気持ちの声, h = ''; if (!k || !k.顔 || だれ !== 借.子()) return; try { h = k.読む(String(t)).気持ち; h = h === 'ふつう' ? '' : k.顔[h]; } catch (e) { } if (h) { 気[だれ] = h; 顔を描く(); } }
   function 話した(t) { var g = 気分々.filter(function (x) { return x[1].test(t); })[0]; 気[借.子()] = g ? g[0] : 'わらう'; 顔を描く(); }
 
   // ---------- プリセット
@@ -174,7 +176,7 @@ window.キャラの姿 = function (道具, 親, 借) {
     if (部屋箱) 部屋箱.setAttribute('data-二段中', ''); 二.見せる(true);
   }
   return {
-    名のり: 口, 描く: 描く, 塗る: 塗る, 印: function () { 顔を描く(); if (面 === '直し' || 面 === '性格') 塗る(); }, 話した: 話した, 内から: 内から, 面へ: 面へ,
+    名のり: 口, 描く: 描く, 塗る: 塗る, 印: function () { 顔を描く(); if (面 === '直し' || 面 === '性格') 塗る(); }, 話した: 話した, 返した: 返した, 内から: 内から, 面へ: 面へ,
     欄へ: function (t) { if (!宿欄) return false; if (!宿欄.値()) 宿欄.入れる(t); return true; },
     子が替わった: function () { 組見 = ''; 片 = 箱見 = 人選 = false; 前絵 = ''; if (棚声) 棚声.止める(); 描く(); },
     見えた: function () { 見えて = true; 二を(); 描く(); },
