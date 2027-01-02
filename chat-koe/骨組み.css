@@ -153,6 +153,7 @@ button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!imp
 @media (max-width:640px){.wk-帯{height:48px}.wk-ボ{flex:none;width:42px;height:40px}.wk-帯>.wk-共有{width:40px;padding:0;font-size:0}.wk-帯>.wk-共有::before{content:"📤";font-size:16px}}
 /* 小さい形の窓は 右下に大きさのつまみ（◢）があるので、✕ と 札を その左で止める */
 .土台-ページ[data-窓="枠"]:not([data-最大="1"],[data-席="席"],[data-席="覆"],[data-二段="狭"])>.wk-帯{padding-left:16px;padding-right:32px}
+@media (max-width:640px){.土台-ページ[data-窓="枠"]:not([data-最大="1"],[data-席="席"],[data-席="覆"],[data-二段="狭"])>.wk-帯{padding-left:6px;padding-right:28px;gap:2px}.土台-ページ[data-窓="枠"]:not([data-最大="1"],[data-席="席"],[data-席="覆"],[data-二段="狭"])>.wk-帯>.wk-題{font-size:12px;letter-spacing:-.3px}} /* 小さい窓でも 題の名が切れない */
 .土台-ページ[data-窓="枠"]:not([data-最大="1"],[data-席="席"],[data-席="覆"])>.wk-上の段{padding-right:32px}
 /* いっぱいの窓: 上は 時計の帯の分、下は 画面の下の安全な幅だけを 帯と同じ面で持つ */
 .土台-ページ[data-窓="枠"][data-最大="1"]::before{content:"";flex:none;order:-1;height:var(--帯の上,0px);background:var(--差し色2)}
@@ -271,7 +272,7 @@ html[data-軽く] body{background-image:none!important}
 html[data-軽く] .ma-子 img{filter:none}
 .yb .部-様子{display:block;margin:0 0 8px}
 /* 一つ窓（#窓=名前）: その窓だけを画面いっぱいに。上の帯・札・浮くもの・左のタブは出さない */
-html[data-一つ窓] .土台-上,html[data-一つ窓] .土台-浮き,html[data-一つ窓] .wk-左の札,html[data-一つ窓] .wk-角{display:none!important}
+html[data-一つ窓] .土台-上,html[data-一つ窓] .土台-浮き,html[data-一つ窓] .wk-札置き,html[data-一つ窓] .wk-角{display:none!important}
 html[data-一つ窓] [data-窓]:not([hidden]){left:0!important;top:0!important;width:100%!important;height:100%!important;position:fixed}
 /* 設定（⚙ の窓1つ）: 上の札で段を切りかえる */
 .st-段 .kg-中{max-width:none;max-height:none;border:0;padding:0;background:none;box-shadow:none}
@@ -580,8 +581,21 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .ma-大きさ input{flex:1;min-width:0}
 
 /* ---- 窓の枠 版14: 左の札は 木札。1枚ずつ上下に引いて動かす（札置きは左はしの細い層） ---- */
-.wk-札置き{top:0;bottom:0;transform:none;display:block;width:0;overflow:visible;pointer-events:none}
-.wk-左の札{position:absolute;left:0}
+.wk-札置き{top:0;bottom:0;right:0;transform:none;display:block;overflow:visible;pointer-events:none}
+.wk-左の札,.wk-ほか{position:absolute;left:0}
+/* 01-02: 左右どちらの端にも付く。広い画面でチャットを開いている間、右のタブは チャットの左のへりへ（灯と同じ） */
+.wk-札置き .木札[data-端="右"]{left:auto;right:0}
+@media (min-width:700px){html[data-話す] .wk-札置き .木札[data-端="右"]{right:min(var(--話す幅,600px),calc(100% - 32px))}}
+.土台-灯.木札[data-端="左"]{left:0;right:auto;animation:none}
+.木札[data-よけ]{transition:top .32s cubic-bezier(.3,.9,.35,1)}html[data-軽く] .木札[data-よけ],html[data-重-動き] .木札[data-よけ]{transition:none}
+.木札[data-引き="1"]{transition:none;z-index:2}.土台-灯[data-引き="1"]{z-index:2001}
+.木札[data-畳]{display:none}
+.木札[data-赤]::after{content:"";position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:#e02b2b;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.木札[data-赤][data-端="右"]::after{right:auto;left:5px}
+.wk-ほか{font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;cursor:pointer}
+.wk-ほか[hidden]{display:none}
+.wk-飛ぶ{position:fixed;z-index:1900;box-sizing:border-box;border:2px solid var(--枠,#c9a24a);background:var(--面,#f6ecd6);pointer-events:none}
+.小-側>.部-ボ[data-形]{flex:1 1 0;min-height:44px;font-size:15px}.小-側>.部-ボ[aria-current=true]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
 .wk-札の絵{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:15px;line-height:1;pointer-events:none}
 
 /* ---- 設定 版2: 段の札は折り返して全部見せる（横に流すと左はしが切れて見つからなかった）。札の帯は窓の上に貼りつく ---- */
