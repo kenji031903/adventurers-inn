@@ -7,9 +7,10 @@
 // ・版3（12-24 けんじ「秘密の部屋のセツナの声、愛莉と同じ要領で作ってほしい」）: 秘密の部屋が、部屋のセリフを その子の声で頼む（組 '秘密'、{文, 子}）。いちばん後に1つずつ作る。
 //   部屋を開けていない日も 覚えた声は消さない（印 守）。音(文, 子) で、鳴らさずに音だけ借りられる（ささやきに作りかえるため）
 // ・版4（12-27 けんじ「声、もっと感情的な感じに」）: 話し方 = 気持ちを足した声（初め）か 今までの声か。⚙ 声 から替えると、合図を声だけの道でパソコンへ渡し、パソコンの返事の声も その場で替わる。覚えた声は 話し方ごとに別に覚える
+// ・版6（01-02）: 気持ちを足した声だけ作り方が新しくなった子は 気の版 に数を書く（今までの声は 覚えた分をそのまま使う）
 // ・声の版: 子の声（パソコンの割り当て）を替えた時に、その子の数を1つ上げる → その子の分だけ作り直す
-土台.塊を登録({ 名前: '覚えた声', 版: 'v5', 道具: ['覚えた声', '口', '鍵', '声', '画面', '小窓', '掲示板', 'しまう'], 席: 'なし', 聞く: ['今の子'], 出す: [] }, function (道具) {
-  var 声の版 = { 愛莉: 2, ミスト: 1, 奈央: 1, ヒナタ: 1, セツナ: 1 }, みな = Object.keys(声の版), 宿の子 = '愛莉';
+土台.塊を登録({ 名前: '覚えた声', 版: 'v6', 道具: ['覚えた声', '口', '鍵', '声', '画面', '小窓', '掲示板', 'しまう'], 席: 'なし', 聞く: ['今の子'], 出す: [] }, function (道具) {
+  var 声の版 = { 愛莉: 2, ミスト: 1, 奈央: 1, ヒナタ: 1, セツナ: 1 }, 気の版 = { 愛莉: 3 }, みな = Object.keys(声の版), 宿の子 = '愛莉';
   var DB = null, 手元 = {}, 組々 = {}, 中 = false, 休み = 0, だめ = 0, 起きた時 = 0, ちがう声 = 0, 聞き手 = [];
   function 今の子() { var m = 道具.小窓.ある() ? 道具.小窓.設定を読む('mascot', '') : ''; return みな.indexOf(m) >= 0 ? m : 宿の子; }
   道具.掲示板.聞く(道具.合図.今の子, function (d) { if (d && みな.indexOf(d.子) >= 0) { 宿の子 = d.子; setTimeout(回す, 1500); } });
@@ -21,7 +22,7 @@
   function する(形, f) { return 開く().then(function (db) { if (!db) return null; return new Promise(function (ok) { var t = db.transaction('声', 形), q = f(t.objectStore('声')); t.oncomplete = function () { ok(q ? q.result : null); }; t.onerror = t.onabort = function () { ok(null); }; }); }).catch(function () { return null; }); }
   function 数(s) { var a = 0xdeadbeef, b = 0x41c6ce57; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36); }
   function 話し方(子) { return 道具.しまう.そろえて読む('話し方/' + 子, true) !== false; } // true = 気持ちを足した声（まだ作っていない子は 今までの声と同じ）
-  function 今の版(子) { return 声の版[子] + (話し方(子) ? '' : 'A'); }
+  function 今の版(子) { return 話し方(子) ? 気の版[子] || 声の版[子] : 声の版[子] + 'A'; }
   function 鍵(子, 文) { return 子 + 今の版(子) + '-' + 数(子 + '|' + 今の版(子) + '|' + 文); }
   function 取る(子, 文) { var k = 鍵(子, 文); if (手元[k]) return Promise.resolve(手元[k]); return する('readonly', function (s) { return s.get(k); }).then(function (x) { return x && Array.isArray(x.片) && x.片.length ? (手元[k] = x.片) : null; }); }
   function しまう(子, 文, 片) { var k = 鍵(子, 文); 手元[k] = 片; return する('readwrite', function (s) { s.put({ k: k, 片: 片, 時: Date.now(), 見: 組にあるか('見本', 子, 文), 守: 組にあるか('秘密', 子, 文) }); }); }
