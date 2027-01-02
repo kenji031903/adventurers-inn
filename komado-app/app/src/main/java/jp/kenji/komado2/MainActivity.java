@@ -35,6 +35,8 @@ public final class MainActivity extends Activity {
         host = new FrameLayout(this);
         host.setBackgroundColor(Color.parseColor("#2e1a0b"));
         setContentView(host);
+        getWindow().setFormat(android.graphics.PixelFormat.TRANSLUCENT); getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); getWindow().setStatusBarColor(0); getWindow().setNavigationBarColor(0);
+        if ("kabe".equals(BuildConfig.WAY)) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
         FloatService.aboveKeyboard(host, () -> true); // Android 15 からは、ふつうの画面もキーボードの分を自分でよける（14 までは OS が先に縮めるので 0 が来る）
         askRuntime(getIntent().getBooleanExtra(EXTRA_ASK, false));
     }
@@ -71,6 +73,7 @@ public final class MainActivity extends Activity {
         startForegroundService(new Intent(this, FloatService.class).putExtra("fromUi", true));
         attachWhenReady(0);
         hideBars();
+        if ("suke".equals(BuildConfig.WAY) && Build.VERSION.SDK_INT >= 30) android.util.Log.i(FloatService.TAG, "KOMADO_FULL translucent " + setTranslucent(true));
         askRemoveOld();
     }
 
@@ -135,11 +138,7 @@ public final class MainActivity extends Activity {
         gone = true; android.util.Log.i(FloatService.TAG, "KOMADO_FULL gone"); look(0f); host.postDelayed(stillHere, 1500);
     }
     private void comeBack() { if (!gone) return; gone = false; host.removeCallbacks(stillHere); look(1f); android.util.Log.i(FloatService.TAG, "KOMADO_FULL shown front=" + front); }
-    private void look(float a) {
-        android.view.WindowManager.LayoutParams p = getWindow().getAttributes(); p.alpha = a;
-        int wall = android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER; if (a == 0) p.flags |= wall; else p.flags &= ~wall;
-        getWindow().setAttributes(p);
-    }
+    private void look(float a) { host.setVisibility(a == 0 ? View.INVISIBLE : View.VISIBLE); }
 
     @Override public void onBackPressed() {
         FloatService s = FloatService.self;

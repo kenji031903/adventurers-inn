@@ -1,8 +1,8 @@
 # ホームを押してから消えるまでを測る（枝 hayasa-tameshi だけで動く。main には入れない）
 name: 速さの試し
-on: { push: { branches: [hayasa-tameshi2] } }
+on: { push: { branches: [hayasa-tameshi3] } }
 permissions: { contents: write }
-concurrency: { group: hayasa2, cancel-in-progress: true }
+concurrency: { group: hayasa3, cancel-in-progress: true }
 jobs:
   kumu:
     runs-on: ubuntu-latest
@@ -15,9 +15,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.14.3' }
       - run: |
-          set -e; mkdir -p out; kumu() { (cd $1/komado-app; gradle --no-daemon assembleDebug -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line; cp app/build/outputs/apk/debug/*.apk $GITHUB_WORKSPACE/out/$2.apk); }
-          git worktree add -q /tmp/mae origin/main; kumu /tmp/mae mae
-          if ! git diff --quiet origin/main HEAD -- komado-app; then kumu . ato; fi; ls -la out
+          set -e; mkdir -p out; cd komado-app; for w in nuru kabe suke thema; do gradle --no-daemon assembleDebug -Pway=$w -PinnUrl=http://localhost:8788/chat-koe/ -PlineUrl=http://10.0.2.2:8787/_line; cp app/build/outputs/apk/debug/*.apk ../out/$w.apk; done; ls -la ../out
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: out }
   sumaho:
@@ -26,10 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: sugu, api: 34, run: 'bash .github/kifuda-test.sh sugu' }
-          - { n: sugu, api: 35, run: 'bash .github/kifuda-test.sh sugu' }
-          - { n: swipe, api: 34, run: 'bash .github/kifuda-test.sh swipe' }
-          - { n: swipe-mae, api: 34, run: 'cp out/mae.apk out/komado2-debug-mihon.apk; bash .github/kifuda-test.sh swipe' }
+          - { n: an-nuru, api: 34, run: 'bash .github/hayasa-test.sh nuru out/nuru.apk 5 maru' }
+          - { n: an-kabe, api: 34, run: 'bash .github/hayasa-test.sh kabe out/kabe.apk 5 maru' }
+          - { n: an-suke, api: 34, run: 'bash .github/hayasa-test.sh suke out/suke.apk 5 maru' }
+          - { n: an-thema, api: 34, run: 'bash .github/hayasa-test.sh thema out/thema.apk 5 maru' }
+          - { n: an-suke, api: 35, run: 'bash .github/hayasa-test.sh suke out/suke.apk 5 maru' }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -40,7 +39,7 @@ jobs:
         with: { name: apk, path: out }
       - env: { RUN: '${{ matrix.run }}' }
         run: |
-          cp out/ato.apk out/komado2-debug-mihon.apk
+          true
           # 前と後を 同じ機械で、前 → 後 → 前 → 後 と替えながら測る（機械の速さの差と 慣れを混ぜない）
           printf '%s\n' 'kurabe() { for g in mae ato mae ato; do c=$(ls -d out/$g* 2>/dev/null | grep -vc apk); timeout 300 bash .github/hayasa-test.sh $g$c out/$g.apk $(( ($2 + 1) / 2 )) "$1"; done; }' "$RUN" > /tmp/run.sh; cat /tmp/run.sh
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

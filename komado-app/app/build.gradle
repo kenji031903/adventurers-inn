@@ -11,6 +11,7 @@ android {
         versionName '3.9'
         // 宿の住所（CI の試しは、CI の機械の中の見本の宿 .github/inn-server.mjs に替える）
         buildConfigField 'String', 'INN_URL', "\"${project.findProperty('innUrl') ?: 'https://yado-k7m3q9.kenji031903.workers.dev/chat-koe/'}\""
+        buildConfigField 'String', 'WAY', "\"${project.findProperty('way') ?: 'nuru'}\""; manifestPlaceholders = [mainTheme: project.findProperty('way') == 'thema' ? '@android:style/Theme.Translucent.NoTitleBar' : '@android:style/Theme.Material.NoActionBar']
         // LINE を届ける先（空なら 宿の門 /_line）。CI の試しだけ、試しの門に替える
         buildConfigField 'String', 'LINE_URL', "\"${project.findProperty('lineUrl') ?: ''}\""
     }
