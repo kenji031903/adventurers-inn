@@ -1,8 +1,8 @@
 # ホームを押してから消えるまでを測る（枝 hayasa-tameshi だけで動く。main には入れない）
 name: 速さの試し
-on: { push: { branches: [hayasa-tameshi4] } }
+on: { push: { branches: [hayasa-tameshi5] } }
 permissions: { contents: write }
-concurrency: { group: hayasa4, cancel-in-progress: true }
+concurrency: { group: hayasa5, cancel-in-progress: true }
 jobs:
   kumu:
     runs-on: ubuntu-latest
@@ -25,19 +25,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: h4-ie, api: 34, run: 'kurabe ie 8' }
-          - { n: h4-yoso, api: 34, run: 'kurabe yoso 6' }
-          - { n: h4-maru, api: 34, run: 'kurabe maru 8' }
-          - { n: h4-hoka, api: 34, run: 'kurabe hoka 6' }
-          - { n: h4-ie, api: 35, run: 'kurabe ie 8' }
-          - { n: h4-maru, api: 35, run: 'kurabe maru 8' }
-          - { n: t4-botan, api: 34, run: 'bash .github/kifuda-test.sh botan' }
-          - { n: t4-marugoto, api: 34, run: 'bash .github/kifuda-test.sh marugoto' }
-          - { n: t4-oto, api: 34, run: 'bash .github/kifuda-test.sh oto' }
-          - { n: t4-swipe, api: 34, run: 'bash .github/kifuda-test.sh swipe' }
-          - { n: t4-sugu, api: 34, run: 'bash .github/kifuda-test.sh sugu' }
-          - { n: t4-sugu, api: 35, run: 'bash .github/kifuda-test.sh sugu' }
-          - { n: t4-sugu-mae, api: 34, run: 'cp out/mae.apk out/komado2-debug-mihon.apk; bash .github/kifuda-test.sh sugu' }
+          - { n: h5-maru, api: 34, run: 'kurabe maru 8' }
+          - { n: h5-hoka, api: 34, run: 'kurabe hoka 6' }
+          - { n: h5-maru, api: 35, run: 'kurabe maru 8' }
+          - { n: t5-marugoto, api: 34, run: 'bash .github/kifuda-test.sh marugoto' }
+          - { n: t5-sugu, api: 34, run: 'bash .github/kifuda-test.sh sugu' }
+          - { n: t5-sugu, api: 35, run: 'bash .github/kifuda-test.sh sugu' }
+          - { n: t5-sugu, api: 31, run: 'bash .github/kifuda-test.sh sugu' }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

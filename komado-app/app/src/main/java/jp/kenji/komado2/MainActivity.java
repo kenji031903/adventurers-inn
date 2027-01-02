@@ -30,18 +30,18 @@ import java.util.ArrayList;
  */
 public final class MainActivity extends Activity {
     static final String EXTRA_ASK = "askMic";
-    private FrameLayout waku, host; // waku = いちばん外の枠。ホームで消す時は これを透かす
+    private FrameLayout host;
     private LinearLayout setup;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         fromHome = byIcon(getIntent());
-        getWindow().setFormat(PixelFormat.TRANSLUCENT); getWindow().setBackgroundDrawable(new ColorDrawable(0)); // 枠を透かした時に、後ろが見える画面にしておく
-        barColors(false);
+        getWindow().setFormat(PixelFormat.TRANSLUCENT); getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK)); // ふだんは黒の地で何も透けない。まるごと透かした時（vanish）だけ、後ろが見える
+        getWindow().setStatusBarColor(Color.parseColor("#2e1a0b"));
         host = new FrameLayout(this);
         host.setBackgroundColor(Color.parseColor("#2e1a0b"));
-        waku = new FrameLayout(this); waku.setBackgroundColor(Color.BLACK); waku.addView(host, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(waku); wholeScreen();
+        setContentView(host); wholeScreen();
+        if (Build.VERSION.SDK_INT >= 33) setTaskDescription(new android.app.ActivityManager.TaskDescription.Builder().setBackgroundColor(Color.parseColor("#2e1a0b")).build()); // 履歴の札の地の色（ホームで すぐ消すので、札に宿の絵は残らない）
         FloatService.aboveKeyboard(host, () -> true); // Android 15 からは、ふつうの画面もキーボードの分を自分でよける（14 までは OS が先に縮めるので 0 が来る）
         askRuntime(getIntent().getBooleanExtra(EXTRA_ASK, false));
     }
@@ -133,7 +133,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStop() { super.onStop(); comeBack(); fromHome = false; } // 見えなくなってから戻しておく（次に開く時は はじめから見える）
 
     // ---------- v3.9 ホームのボタンで、すぐ消える。前は 宿が小窓へ引っこしたあとの茶色い板が、画面の下がる動き（Android とホーム画面の仕事。アプリからは止められない）が終わるまで残っていた。
-    //   動きは止めず、動く板の方を見えなくする: 知らせが来たら すぐ 枠を透かす（窓そのものの透け具合は、動きに巻きこまれて おくれるので使わない）。
+    //   動きは止めず、動く板の方を見えなくする: 知らせが来たら すぐ 中の絵をみんな透かす（窓そのものの透け具合は、動きに巻きこまれて おくれるので使わない）。
     //   後ろに見えるのは、アイコンから開いた時 = ホーム画面そのもの、ほかから開いた時 = 壁紙（前のアプリを後ろで見せたままにすると、そのアプリが止まらず 音が続くことがあるため）。
     //   Android がホームを出さなかった時のために、1.5秒たっても前にいたら 元どおり見せる
     private boolean front, gone, fromHome, clear;
@@ -142,13 +142,12 @@ public final class MainActivity extends Activity {
     void vanish() {
         if (!front || gone) return;
         gone = true; Log.i(FloatService.TAG, "KOMADO_FULL gone " + (clear ? "home" : "wall"));
-        waku.setAlpha(0f); barColors(true); host.postDelayed(stillHere, 1500); // 見えなくするのは絵だけ（INVISIBLE にすると 頁に「隠れた」と伝わり、録音や会話にさわる）
+        getWindow().getDecorView().setAlpha(0f); host.postDelayed(stillHere, 1500); // 見えなくするのは絵だけ（INVISIBLE にすると 頁に「隠れた」と伝わり、録音や会話にさわる）
     }
     private void comeBack() {
         if (!gone) return;
-        gone = false; host.removeCallbacks(stillHere); waku.setAlpha(1f); barColors(false); Log.i(FloatService.TAG, "KOMADO_FULL shown front=" + front);
+        gone = false; host.removeCallbacks(stillHere); getWindow().getDecorView().setAlpha(1f); Log.i(FloatService.TAG, "KOMADO_FULL shown front=" + front);
     }
-    private void barColors(boolean none) { getWindow().setStatusBarColor(none ? 0 : Color.parseColor("#2e1a0b")); getWindow().setNavigationBarColor(none ? 0 : Color.BLACK); }
     /** ホーム画面のアイコンを押して開いた（すぐ後ろがホーム画面）か。押した場所が付いているのは ホーム画面だけ（ジェスチャーのアプリなどは付けない） */
     private static boolean byIcon(Intent i) { return i != null && i.hasCategory(Intent.CATEGORY_LAUNCHER) && (i.getSourceBounds() != null || BuildConfig.DEBUG && i.hasExtra("ie")); }
     private void behind() {
@@ -158,14 +157,10 @@ public final class MainActivity extends Activity {
         clear = c;
         if (c) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER); else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
     }
-    /** カメラの穴の帯まで 自分の窓にする（Android 14 まで。15 からは はじめからそう）。帯が別の黒い板だと、それだけ消え残る。中の絵の大きさは前と同じ */
+    /** カメラの穴の帯まで 自分の窓にする（Android 14 まで。15 からは はじめからそう）。帯が別の黒い板だと、それだけ消え残る。帯の分は Android が空けてくれるので、中の絵の大きさは前と同じ */
     private void wholeScreen() {
         if (Build.VERSION.SDK_INT < 30 || Build.VERSION.SDK_INT > 34) return;
         WindowManager.LayoutParams p = getWindow().getAttributes(); p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; getWindow().setAttributes(p);
-        waku.setOnApplyWindowInsetsListener((v, in) -> {
-            android.graphics.Insets c = in.getInsets(WindowInsets.Type.displayCutout()); v.setPadding(c.left, c.top, c.right, c.bottom);
-            return new WindowInsets.Builder(in).setDisplayCutout(null).setInsets(WindowInsets.Type.displayCutout(), android.graphics.Insets.NONE).build();
-        });
     }
 
     @Override public void onBackPressed() {
