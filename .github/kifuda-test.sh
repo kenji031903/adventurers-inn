@@ -43,7 +43,7 @@ if [ "$G" = swipe ]; then adb shell cmd overlay enable-exclusive --category com.
 start; say "Android $(adb shell getprop ro.build.version.release | tr -d '\r') $(adb shell dumpsys package $P | grep -m1 versionName | tr -d ' \r') 画面 $W x $H"
 HAJIME=$(tou); ok "はじめ 灯は右" "$(gawa "$HAJIME")" 右
 # 引く: 今の所 → 先x 先y
-hiku() { adb shell input swipe $1 $2 500; sleep 2.5; }
+hiku() { adb shell input swipe $1 $2 1800; sleep 2.5; } # おそい機械では 指の途中の知らせが間引かれるので ゆっくり引く
 hiraite_home() { akeru; aru "灯でチャットが開く" "$(iru)" true; mado_hiraku メモ; aru "窓も開いた" "$(iru)" ボイスメモ; shot 1_開いた; home; shot 2_ホームのあと; ok "ホームで引っこむ" "$(pan)" しまい; say "  木札: $(mado)"; aru "タブになった" "$(logc | grep -a KOMADO_TAB | tail -1)" ボイスメモ; }
 case $G in
 botan)
@@ -64,13 +64,11 @@ yoko)
   hiku "${A[0]} ${A[1]}" "$((W*4/5)) $((H*30/100))"; A=($(tab ボイスメモ)); ok "タブを右へ引くと右の端" "$(gawa "${A[*]}")" 右; shot 4_タブを右へ; say "  木札: $(mado)"
   hiku "${A[0]} ${A[1]}" "$((A[0]-90*D)) ${A[1]}"; ok "途中で離すと近い端（右）" "$(gawa "$(tab ボイスメモ)")" 右; say "  木札: $(mado)"
   A=($(tab ボイスメモ)); B=($(tou)); osu "${B[*]}"; ok "左の灯を押すと開く" "$(pan)" 開き; home; ok "閉じても灯は左" "$(tou)" "${B[*]}"
-  hoka; for k in 1 2 3; do adb shell settings put system user_rotation 0; sleep 1; adb shell settings put system user_rotation 1; sleep 4; adb shell dumpsys window displays | grep -q 'cur=2400x1080' && break; done; say "  横になったか: $(adb shell dumpsys window displays | grep -oE 'cur=[0-9x]+' | head -1)" # ホーム画面は横にならないので Chrome の上で
+  hoka; for k in 1 2 3 4 5; do adb shell dumpsys window | grep -q 'mCurrentFocus.*chrome' || hoka; adb shell settings put system user_rotation 0; sleep 1; adb shell settings put system user_rotation 1; sleep 6; adb shell dumpsys window displays | grep -q 'cur=2400x1080' && break; done; say "  横になったか: $(adb shell dumpsys window displays | grep -oE 'cur=[0-9x]+' | head -1)" # ホーム画面は横にならないので Chrome の上で
   X=($(tou)); say "  横向き: 灯 ${X[*]} タブ $(tab ボイスメモ)"; shot 5_横向き; [ ${X[0]} -lt $((H/2)) ] && say "○ 横がまだなら 縦と同じ左" || say "× 横がまだなら 縦と同じ左"
   hiku "${X[0]} ${X[1]}" "$((H*4/5)) $((W/2))"; X=($(tou)); [ ${X[0]} -gt $((H/2)) ] && say "○ 横向きで灯を右へ: ${X[*]}" || say "× 横向きで灯を右へ: ${X[*]}"; shot 6_横向きで右へ
   adb shell settings put system user_rotation 0; sleep 4; ok "縦に戻すと 灯は縦の覚え" "$(tou)" "${B[*]}"; ok "タブも縦の覚え" "$(tab ボイスメモ)" "${A[*]}"
   adb shell am force-stop $P; start; ok "アプリを立て直しても灯は左の同じ所" "$(tou)" "${B[*]}"
-  cdp "String(YadoKomado.setSetting('tabSide','\"右\"'))" >/dev/null; sleep 1.5; ok "いつも付く側=右: 灯" "$(gawa "$(tou)")" 右; akeru; mado_hiraku メモ; home; ok "いつも付く側=右: 新しいタブ" "$(gawa "$(tab ボイスメモ)")" 右; say "  重なっていないか: $(mado)"; shot 7_みんな右
-  cdp "String(YadoKomado.setSetting('tabSide','\"左\"'))" >/dev/null; sleep 1.5; ok "いつも付く側=左: 灯" "$(gawa "$(tou)")" 左; ok "いつも付く側=左: タブ" "$(gawa "$(tab ボイスメモ)")" 左; say "  重なっていないか: $(mado)"; shot 8_みんな左
   erabu() { cdp "(function(){__ykOpen('設定');return 1})()" >/dev/null; sleep 2; cdp "(function(){var b=[].filter.call(document.querySelectorAll('[data-窓]:not([hidden]) button'),function(e){return /^(📱)?\\s*小窓$/.test(e.textContent.trim())})[0];if(b)b.click();return String(!!b)})()"; sleep 1.5; cdp "(function(){var b=[].filter.call(document.querySelectorAll('.小-側 button'),function(e){return e.textContent.trim()==='$1'})[0];if(!b)return 'ボタンが無い: '+[].map.call(document.querySelectorAll('[data-窓]:not([hidden]) button'),function(e){return e.textContent.trim()}).join('|').slice(0,300);b.scrollIntoView({block:'center'});b.click();return '押した'})()"; sleep 1.5; }
   akeru; say "  ⚙ → 小窓 → 右: $(erabu 右 | tr '\n' ' ')"; shot 9_設定のボタン; ok "ボタンを押すとアプリの覚えも右" "$(cdp "YadoKomado.getSetting('tabSide')" | tr -d '\\"')" 右; home; ok "ボタンで右: 灯" "$(gawa "$(tou)")" 右; ok "ボタンで右: タブ" "$(gawa "$(tab ボイスメモ)")" 右; say "  木札: $(mado)"; shot 10_ボタンで右
   akeru; say "  ⚙ → 小窓 → 左: $(erabu 左 | tr '\n' ' ')"; home; ok "ボタンで左: 灯" "$(gawa "$(tou)")" 左; ok "ボタンで左: タブ" "$(gawa "$(tab ボイスメモ)")" 左

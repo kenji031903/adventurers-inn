@@ -1,8 +1,8 @@
 # 小窓 v3.8 の試し（枝 kifuda-tameshi だけで動く。main には入れない）
 name: 木札の試し
-on: { push: { branches: [kifuda-tameshi38b] }, workflow_dispatch: {} }
+on: { push: { branches: [kifuda-tameshi38c] }, workflow_dispatch: {} }
 permissions: { contents: write }
-concurrency: { group: kifuda-b, cancel-in-progress: true }
+concurrency: { group: kifuda-c, cancel-in-progress: true }
 jobs:
   kumu:
     runs-on: ubuntu-latest
@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: marugoto, api: 34 }
+          - { n: yoko, api: 34 }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
