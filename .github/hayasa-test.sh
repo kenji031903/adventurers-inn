@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 小窓の試し（エミュレータ）: スマホのホームを押してから、宿が目の前から消えるまでを測る。組は $1（前・後などの名）、アプリは $2、回数は $3
+# 小窓の試し（エミュレータ）: スマホのホームを押してから、宿が目の前から消えるまでを測る。組は $1（前・後などの名）、アプリは $2、回数は $3、場面は $4（無ければ ぜんぶ）
 # 出す物: out/$1/<場面>_<回>.mp4（録画。こまごとの時刻つき）・同じ名の .txt（ホームの鍵の時刻・アプリと Android の記録）
 # 場面: ie = ホーム画面の上の小窓、yoso = よそのアプリの上の小窓、maru = まるごと。数えるのは あとで kieru.py
-P=jp.kenji.komado2; G=$1; APK=$2; N=${3:-5}; O=out/$G; mkdir -p $O; T=$O/結果.txt; : > $T
+P=jp.kenji.komado2; G=$1; APK=$2; N=${3:-5}; BA=${4:-ie yoso maru}; O=out/$G; mkdir -p $O; T=$O/結果.txt; : > $T
 say() { echo "$*" | tee -a $T; }
 cdp() { PID=$(adb shell pidof $P | tr -d '\r'); adb forward tcp:9222 localabstract:webview_devtools_remote_$PID >/dev/null; timeout 20 node .github/cdp.js 9222 "${2:-chat-koe}" "$1" | sed 's/^.* → //; s/^"//; s/"$//'; }
 logc() { adb logcat -d -s KOMADO:V; }
@@ -26,23 +26,23 @@ say "ホームの鍵: ${KEY:-見つからない（input で押す）}"
 cat > /tmp/osu.sh <<'S'
 f=/data/local/tmp/h; rm -rf $f; mkdir -p $f
 echo "up $(cat /proc/uptime) real $(date +%s.%N)" > $f/t.txt
-[ -n "$1" ] && { getevent -t /dev/input/$1 > $f/key.txt & E=$!; }
+[ -n "$1" ] && { getevent -c 4 -t /dev/input/$1 > $f/key.txt & E=$!; }
 screenrecord --time-limit 5 --size 540x1200 --bit-rate 6000000 $f/r.mp4 & R=$!
 sleep 2
 echo "osu $(cat /proc/uptime)" >> $f/t.txt
 if [ -n "$1" ]; then sendevent /dev/input/$1 1 $2 1; sendevent /dev/input/$1 0 0 0; sleep 0.06; sendevent /dev/input/$1 1 $2 0; sendevent /dev/input/$1 0 0 0; else input keyevent KEYCODE_HOME; fi
-wait $R; [ -n "$E" ] && kill $E
+wait $R; [ -n "$E" ] && kill $E 2>/dev/null
 S
 adb push /tmp/osu.sh /data/local/tmp/osu.sh >/dev/null
 hakaru() { adb logcat -b all -c; adb shell sh /data/local/tmp/osu.sh $KEY >/dev/null 2>&1; adb pull /data/local/tmp/h/r.mp4 $O/$1.mp4 >/dev/null 2>&1
-  { adb shell cat /data/local/tmp/h/t.txt; echo == 鍵; [ -n "$KEY" ] && adb shell cat /data/local/tmp/h/key.txt; echo == 記録; adb logcat -d -v epoch -b main,system,events | grep -aE 'KOMADO|wm_|input_focus|Choreographer|Transition|ActivityTaskManager' ; } | tr -d '\r' > $O/$1.txt
+  { adb shell cat /data/local/tmp/h/t.txt; echo == 鍵; [ -n "$KEY" ] && adb shell cat /data/local/tmp/h/key.txt; echo == 記録; adb logcat -d -v epoch -b main,system,events | grep -aE 'KOMADO|wm_|input_focus|Choreographer|Transition|ActivityTaskManager' ; echo == 順番待ち; adb shell dumpsys activity broadcasts history | grep -a -B3 -A14 'CLOSE_SYSTEM_DIALOGS' | head -60; } | tr -d '\r' > $O/$1.txt
   say "  $1: $(grep -ac 'CLOSE homekey' $O/$1.txt) $(pan)"; }
 ie() { adb shell input keyevent KEYCODE_HOME; sleep 1.5; }
 yoso() { adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8788/chat-koe/utsu.html >/dev/null; sleep 4; }
 chatto() { adb shell input tap $(tou); matu pan 開き; sleep 2.5; }
-for i in $(seq 1 $N); do
-  ie; chatto; hakaru ie_$i; sleep 1
-  yoso; chatto; hakaru yoso_$i; sleep 1
-  ie; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; hakaru maru_$i; sleep 2
-done
+for i in $(seq 1 $N); do for b in $BA; do case $b in
+  ie) ie; chatto; hakaru ie_$i;;
+  yoso) yoso; chatto; hakaru yoso_$i;;
+  maru) ie; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; hakaru maru_$i; sleep 1;;
+esac; sleep 1; done; done
 say "落ちた数 $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
