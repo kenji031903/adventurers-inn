@@ -85,8 +85,8 @@ swipe)
   hiku "${L[0]} ${L[1]}" "$((W/5)) ${L[1]}"; ok "スワイプの端でも 灯を左へ引ける" "$(gawa "$(tou)")" 左; A=($(tab ボイスメモ)); [ -n "${A[0]}" ] && hiku "${A[0]} ${A[1]}" "$((W*4/5)) ${A[1]}"; ok "スワイプの端でも タブを右へ引ける" "$(gawa "$(tab ボイスメモ)")" 右; shot 4_引いた
   osu "$(tab ボイスメモ)"; ok "押すと開く" "$(pan)" 開き; aru "続き" "$(iru)" ボイスメモ;;
 marugoto)
-  adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; mado_hiraku メモ; aru "まるごとで窓を開いた" "$(iru)" ボイスメモ; shot 1_まるごと; home; shot 2_ホームのあと; aru "ホームでタブになる" "$(logc | grep -a KOMADO_TAB | tail -1)" ボイスメモ; say "  木札: $(mado)"
-  adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; aru "アイコンで戻ると 前と同じに開いている" "$(iru)" ボイスメモ; shot 3_戻った; home
+  adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; mado_hiraku メモ; aru "まるごとで窓を開いた" "$(iru)" ボイスメモ; shot 1_まるごと; home; for t in $(seq 1 24); do logc | grep -aq "KOMADO_TAB .* ボイスメモ" && break; sleep 0.5; done; say "  ホームからタブが出るまで: $(logc | grep -aE 'CLOSE homekey|KOMADO_TABS 1' | tail -2 | awk '{print $2}' | tr '\n' ' ')"; sleep 1; shot 2_ホームのあと; aru "ホームでタブになる" "$(logc | grep -a KOMADO_TAB | tail -1)" ボイスメモ; say "  木札: $(mado)"
+  adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; aru "アイコンで戻ると 前と同じに開いている" "$(iru)" ボイスメモ; shot 3_戻った; adb logcat -c; home; for t in $(seq 1 24); do logc | grep -aq "KOMADO_TAB .* ボイスメモ" && break; sleep 0.5; done; sleep 2
   osu "$(tab ボイスメモ)"; ok "タブを押すと 小窓で開く" "$(pan)" 開き; aru "続き" "$(iru)" ボイスメモ; shot 4_小窓で;;
 oto)
   adb shell pm grant $P android.permission.RECORD_AUDIO; adb shell settings put secure voice_recognition_service $P/$P.FakeListen; adb shell settings put global komado_kiki hanasu
