@@ -19,7 +19,7 @@ adb uninstall $P >/dev/null 2>&1; adb install -r -g $APK >/dev/null; adb shell a
 for t in $(seq 1 40); do adb logcat -d | grep -q KOMADO_READY_MS && break; sleep 1; done; sleep 3; adb shell input keyevent KEYCODE_HOME; for t in $(seq 1 25); do adb logcat -d | grep -q KOMADO_WARM && break; sleep 1; done; sleep 3
 # 浮かぶ子の歩きを止める（歩くと、消えたかの見分けに混ざる）
 say "子を止めた: $(cdp "(window.重さ=function(m){return m==='立つ'?1:0},clearTimeout(時計),見せる('立つ',function(){時計=setTimeout(次,60000)}),'止')" '!chat-koe')"
-say "Android $(adb shell getprop ro.build.version.release | tr -d '\r') $(adb shell dumpsys package $P | grep -m1 versionName | tr -d ' \r') 灯 $(tou)"
+AKARI="$(tou)"; say "Android $(adb shell getprop ro.build.version.release | tr -d '\r') $(adb shell dumpsys package $P | grep -m1 versionName | tr -d ' \r') 灯 $(tou)"
 # ホームの鍵: 本物と同じ道（鍵の機械からの知らせ）で押す。どの機械のどの番号かは、押してみて決める
 KEY=; for d in $(adb shell ls /dev/input | tr -d '\r' | sort -u); do [ -n "$KEY" ] && break; for c in 172 102; do adb logcat -c; adb shell "sendevent /dev/input/$d 1 $c 1; sendevent /dev/input/$d 0 0 0; sleep 0.06; sendevent /dev/input/$d 1 $c 0; sendevent /dev/input/$d 0 0 0"; sleep 1.2; logc | grep -aq 'CLOSE homekey' && { KEY="$d $c"; break; }; done; done
 say "ホームの鍵: ${KEY:-見つからない（input で押す）}"
@@ -39,10 +39,11 @@ hakaru() { adb logcat -b all -c; adb shell sh /data/local/tmp/osu.sh $KEY >/dev/
   say "  $1: $(grep -ac 'CLOSE homekey' $O/$1.txt) $(pan)"; }
 ie() { adb shell input keyevent KEYCODE_HOME; sleep 1.5; }
 yoso() { adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d http://localhost:8788/chat-koe/utsu.html >/dev/null; sleep 4; }
-chatto() { adb shell input tap $(tou); matu pan 開き; sleep 2.5; }
+chatto() { adb shell input tap $AKARI; matu pan 開き; sleep 2.5; }
 for i in $(seq 1 $N); do for b in $BA; do case $b in
   ie) ie; chatto; hakaru ie_$i;;
   yoso) yoso; chatto; hakaru yoso_$i;;
-  maru) ie; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; hakaru maru_$i; sleep 1;;
+  maru) ie; adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity --ez ie true >/dev/null; sleep 4; [ $i = 1 ] && say "頁の大きさ $(cdp "[innerWidth,innerHeight].join('x')")"; hakaru maru_$i; sleep 1;; # アイコンから開いた時
+  hoka) yoso; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; hakaru hoka_$i; sleep 1;; # よそのアプリの上から開いた時
 esac; sleep 1; done; done
 say "落ちた数 $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
