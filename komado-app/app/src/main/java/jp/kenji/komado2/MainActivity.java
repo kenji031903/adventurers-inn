@@ -150,10 +150,11 @@ public final class MainActivity extends Activity {
     }
     /** ホーム画面のアイコンを押して開いた（すぐ後ろがホーム画面）か。押した場所が付いているのは ホーム画面だけ（ジェスチャーのアプリなどは付けない） */
     private static boolean byIcon(Intent i) { return i != null && i.hasCategory(Intent.CATEGORY_LAUNCHER) && (i.getSourceBounds() != null || BuildConfig.DEBUG && i.hasExtra("ie")); }
+    /** 後ろに見せておく物を決める。setTranslucent は もうその形だと false を返すので、前の形（clear）も見る */
     private void behind() {
         if (FloatService.swipeNav(this)) return; // スワイプのスマホは、指について動く絵があるので 前のまま
         boolean c = false;
-        if (Build.VERSION.SDK_INT >= 30) try { if (fromHome) c = setTranslucent(true); else if (clear) setTranslucent(false); } catch (Exception e) { Log.w(FloatService.TAG, "後ろを見せられない", e); }
+        if (Build.VERSION.SDK_INT >= 30) try { if (fromHome) c = setTranslucent(true) | clear; else if (clear) setTranslucent(false); } catch (Exception e) { Log.w(FloatService.TAG, "後ろを見せられない", e); }
         clear = c;
         if (c) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER); else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
     }
