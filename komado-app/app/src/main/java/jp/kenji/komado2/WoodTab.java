@@ -20,13 +20,17 @@ import android.view.WindowManager;
 /** 木の札（v3.3 12-23 けんじ「最小化したタブも木に。ずっと木でサイズも変わらず」「ランタンと同じ部品にできる？」）。
  *  右のランタンと、左のしまった窓のタブは、どちらもこれ1つ。宿の .木札（骨組み.css・飾り.css）と同じ数字で描くので、
  *  小窓が描く札と宿が描く札が入れかわっても、色も大きさも変わらない。数字を変える時は両方を直す。
- *  mark が null ならランタン（右のはし）、字があればその印を丸い紙にのせたタブ（左のはし） */
+ *  mark が null ならランタン、字があればその印を丸い紙にのせたタブ。
+ *  v3.8: どちらも 左右どちらの端にも付く（はじめは ランタン＝右・タブ＝左）。付く側が変わると、縁の無い側と明るさの向きも裏返る */
 final class WoodTab extends View {
     static final int W = 32, H = 60; // dp。宿の .木札 の 幅・高さ
     private static final float ROUND = 16, EDGE = 2, TILE = 220, PAPER = 24, MARK = 15;
 
     final String name;            // 窓の名（ランタンは空）
-    final boolean left;
+    final boolean tab;            // 窓のタブか（false はランタン）
+    boolean left;                 // いま付いている側
+    int away;                     // 端から離れている分（px）。引いている間と、端へもどる動きの間だけ
+    android.animation.ValueAnimator back;
     WindowManager.LayoutParams lp;
     float y = 0.4f, yLand = -1;   // タブだけ: 縦と横の、中心の高さ（画面の何割か）。横がまだなら負
     boolean held;                 // 指でつかんでいる間は、勝手に置き直さない
@@ -44,24 +48,33 @@ final class WoodTab extends View {
 
     WoodTab(Context c, String name, String mark) {
         super(c);
-        this.name = name; this.mark = mark; left = mark != null;
+        this.name = name; this.mark = mark; left = tab = mark != null;
         dp = c.getResources().getDisplayMetrics().density;
         setLayerType(LAYER_TYPE_SOFTWARE, null); // 光と影のぼかし（BlurMaskFilter）のため。小さい絵なので軽い
         if (grain == null) grain = BitmapFactory.decodeResource(c.getResources(), R.drawable.kimoku);
         edge.setColor(0xFF2E1A0B);
         lit.setColor(0x40FFFFFF);
         text.setColor(0xFF4A3520); text.setTextAlign(Paint.Align.CENTER); text.setTextSize(MARK * dp);
-        icon = left ? null : c.getDrawable(R.drawable.lantern);
-        setContentDescription(left ? name + "を開く" : "チャットを開く");
+        icon = tab ? null : c.getDrawable(R.drawable.lantern);
+        setContentDescription(tab ? name + "を開く" : "チャットを開く");
     }
 
-    void setMark(String m) { if (left && m != null && !m.equals(mark)) { mark = m; invalidate(); } }
-    /** 会話中の印（v3.6）: 灯の左上に小さい丸。緑 = 聞いている・灰 = ミュート・0 = 話していない */
+    void setMark(String m) { if (tab && m != null && !m.equals(mark)) { mark = m; invalidate(); } }
+    /** 小さい丸の印: 灯は 会話中（v3.6。緑 = 聞いている・灰 = ミュート）、タブは 録音中（v3.8。赤）。0 = 無し */
     private int talk;
     void setTalk(int c) { if (talk != c) { talk = c; invalidate(); } }
     void setPressedLook(boolean b) { pressed = b; invalidate(); }
 
+    /** 付く側を替える（形は幅と高さが決まっていれば その場で作り直す） */
+    void setLeft(boolean l) { if (left == l) return; left = l; if (getWidth() > 0) { shape(getWidth(), getHeight()); invalidate(); } }
+
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        shape(w, h);
+        // スワイプで戻る・ホームのスマホで、端の札を横へ引いた時に「戻る」に取られないように（端の札の大きさだけ）
+        if (android.os.Build.VERSION.SDK_INT >= 29) setSystemGestureExclusionRects(java.util.Collections.singletonList(new android.graphics.Rect(0, 0, w, h)));
+    }
+
+    private void shape(int w, int h) {
         float e = EDGE * dp, r = ROUND * dp, l = left ? 0 : e, rr = left ? w - e : w; // 画面のはしの側には縁が無い
         outer.reset(); outer.addRoundRect(left ? new RectF(-2 * r, 0, w, h) : new RectF(0, 0, w + 2 * r, h), r, r, Path.Direction.CW);
         inner.reset(); inner.addRoundRect(left ? new RectF(-2 * r, e, w - e, h - e) : new RectF(e, e, w + 2 * r, h - e), r - e, r - e, Path.Direction.CW);
@@ -80,8 +93,8 @@ final class WoodTab extends View {
         c.save(); c.clipRect(0, 0, w, h);
         c.drawPath(outer, edge);
         c.drawPath(inner, wood); c.drawPath(inner, shade); c.drawPath(gloss, lit);
-        if (left) drawMark(c, cx, cy); else drawLantern(c, cx, cy);
-        if (talk != 0) { p.reset(); p.setAntiAlias(true); p.setColor(0xFFFFFFFF); c.drawCircle(10 * dp, 11 * dp, 6 * dp, p); p.setColor(talk); c.drawCircle(10 * dp, 11 * dp, 4.5f * dp, p); }
+        if (tab) drawMark(c, cx, cy); else drawLantern(c, cx, cy);
+        if (talk != 0) { float tx = left ? w - 10 * dp : 10 * dp; p.reset(); p.setAntiAlias(true); p.setColor(0xFFFFFFFF); c.drawCircle(tx, 11 * dp, 6 * dp, p); p.setColor(talk); c.drawCircle(tx, 11 * dp, 4.5f * dp, p); }
         if (pressed) { p.reset(); p.setAntiAlias(true); p.setColor(0x26FFFFFF); c.drawPath(outer, p); }
         c.restore();
     }
