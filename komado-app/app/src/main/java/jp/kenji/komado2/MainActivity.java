@@ -5,14 +5,18 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -31,15 +35,18 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        fromHome = byIcon(getIntent());
+        getWindow().setFormat(PixelFormat.TRANSLUCENT); getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK)); // ふだんは黒の地で何も透けない。まるごと透かした時（vanish）だけ、後ろが見える
         getWindow().setStatusBarColor(Color.parseColor("#2e1a0b"));
         host = new FrameLayout(this);
         host.setBackgroundColor(Color.parseColor("#2e1a0b"));
-        setContentView(host);
+        setContentView(host); wholeScreen();
+        if (Build.VERSION.SDK_INT >= 33) setTaskDescription(new android.app.ActivityManager.TaskDescription.Builder().setBackgroundColor(Color.parseColor("#2e1a0b")).build()); // 履歴の札の地の色
         FloatService.aboveKeyboard(host, () -> true); // Android 15 からは、ふつうの画面もキーボードの分を自分でよける（14 までは OS が先に縮めるので 0 が来る）
         askRuntime(getIntent().getBooleanExtra(EXTRA_ASK, false));
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (i.getBooleanExtra(EXTRA_ASK, false)) askRuntime(true); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); fromHome = byIcon(i); if (i.getBooleanExtra(EXTRA_ASK, false)) askRuntime(true); }
 
     /** マイクとお知らせの許可は、ふつうの画面からしか出せない（重ねて表示の窓からは出ない＝昔の頼み17の原因） */
     private void askRuntime(boolean force) {
@@ -65,11 +72,13 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        front = true; host.removeCallbacks(leave); comeBack();
         if (!Settings.canDrawOverlays(this)) { showSetup(); return; }
         if (setup != null) { host.removeView(setup); setup = null; }
         startForegroundService(new Intent(this, FloatService.class).putExtra("fromUi", true));
         attachWhenReady(0);
         hideBars();
+        behind();
         askRemoveOld();
     }
 
@@ -116,9 +125,43 @@ public final class MainActivity extends Activity {
     private boolean stillShown() { return !isFinishing() && hasWindowFocus() || getWindow().getDecorView().isShown(); }
 
     @Override protected void onPause() {
-        FloatService s = FloatService.self;
-        if (s != null) s.leaveFull(host);
+        front = false;
+        // v3.9: ホームで消した時は、先に Android へ返す（ここで宿の引っこしをすると、ホーム画面が出るのが その分おくれる）。絵はもう見えないので、引っこしは すぐ後でよい
+        if (gone) host.post(leave); else leave.run();
         super.onPause();
+    }
+    @Override protected void onStop() { super.onStop(); comeBack(); fromHome = false; } // 見えなくなってから戻しておく（次に開く時は はじめから見える）
+
+    // ---------- v3.9 ホームのボタンで、すぐ消える。前は 宿が小窓へ引っこしたあとの茶色い板が、画面の下がる動き（Android とホーム画面の仕事。アプリからは止められない）が終わるまで残っていた。
+    //   動きは止めず、動く板の方を見えなくする: 知らせが来たら すぐ 中の絵をみんな透かす（窓そのものの透け具合は、動きに巻きこまれて おくれるので使わない）。
+    //   後ろに見えるのは、アイコンから開いた時 = ホーム画面そのもの、ほかから開いた時 = 壁紙（前のアプリを後ろで見せたままにすると、そのアプリが止まらず 音が続くことがあるため）。
+    //   Android がホームを出さなかった時のために、1.5秒たっても前にいたら 元どおり見せる
+    private boolean front, gone, fromHome, clear;
+    private final Runnable leave = () -> { FloatService s = FloatService.self; if (s != null) s.leaveFull(host); };
+    private final Runnable stillHere = () -> { if (front) comeBack(); };
+    void vanish() {
+        if (!front || gone) return;
+        gone = true; Log.i(FloatService.TAG, "KOMADO_FULL gone " + (clear ? "home" : "wall"));
+        getWindow().getDecorView().setAlpha(0f); host.postDelayed(stillHere, 1500); // 見えなくするのは絵だけ（INVISIBLE にすると 頁に「隠れた」と伝わり、録音や会話にさわる）
+    }
+    private void comeBack() {
+        if (!gone) return;
+        gone = false; host.removeCallbacks(stillHere); getWindow().getDecorView().setAlpha(1f); Log.i(FloatService.TAG, "KOMADO_FULL shown front=" + front);
+    }
+    /** ホーム画面のアイコンを押して開いた（すぐ後ろがホーム画面）か。押した場所が付いているのは ホーム画面だけ（ジェスチャーのアプリなどは付けない） */
+    private static boolean byIcon(Intent i) { return i != null && i.hasCategory(Intent.CATEGORY_LAUNCHER) && (i.getSourceBounds() != null || BuildConfig.DEBUG && i.hasExtra("ie")); }
+    /** 後ろに見せておく物を決める。setTranslucent は もうその形だと false を返すので、前の形（clear）も見る */
+    private void behind() {
+        if (FloatService.swipeNav(this)) return; // スワイプのスマホは、指について動く絵があるので 前のまま
+        boolean c = false;
+        if (Build.VERSION.SDK_INT >= 30) try { if (fromHome) c = setTranslucent(true) | clear; else if (clear) setTranslucent(false); } catch (Exception e) { Log.w(FloatService.TAG, "後ろを見せられない", e); }
+        clear = c;
+        if (c) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER); else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
+    }
+    /** カメラの穴の帯まで 自分の窓にする（Android 14 まで。15 からは はじめからそう）。帯が別の黒い板だと、それだけ消え残る。帯の分は Android が空けてくれるので、中の絵の大きさは前と同じ */
+    private void wholeScreen() {
+        if (Build.VERSION.SDK_INT < 30 || Build.VERSION.SDK_INT > 34) return;
+        WindowManager.LayoutParams p = getWindow().getAttributes(); p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; getWindow().setAttributes(p);
     }
 
     @Override public void onBackPressed() {

@@ -585,6 +585,8 @@ public final class FloatService extends Service {
                 if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP && panelOpen && !fullMode) { backPressed(); return true; }
                 return super.dispatchKeyEvent(e);
             }
+            /** v3.9 ホームや履歴が押された（Android が窓へ じかに言う。SDK に名が無いので @Override は付けられない） */
+            public void onCloseSystemDialogs(String reason) { closeAsked(String.valueOf(reason), true); }
             @Override public boolean dispatchTouchEvent(MotionEvent e) { if (otherKb && e.getActionMasked() == MotionEvent.ACTION_DOWN) ownKb("touch"); return super.dispatchTouchEvent(e); }
             // 12-21: 字の長押し（コピー・貼り付け）の帯は、浮いている窓では自分で出す
             @Override public android.view.ActionMode startActionModeForChild(View child, android.view.ActionMode.Callback cb, int type) { return SelectBar.start(this, child, cb); }
@@ -1117,11 +1119,21 @@ public final class FloatService extends Service {
     //   小窓を隠すのは ここですぐ（宿の頁が固まっていても、ホームで必ず引っこむ）。窓をタブにするのは宿の仕事なので、そのあと頼む。会話と録音は止めない。
     //   ホームの知らせは「homekey」。スワイプのスマホは、ホームへ払いはじめた時に「recentapps」しか来ないので、その時だけ そちらも受ける（ボタンのスマホの 履歴 では、しまわない）
     private final android.content.BroadcastReceiver homeKey = new android.content.BroadcastReceiver() { @Override public void onReceive(android.content.Context c, Intent i) {
-        String why = String.valueOf(i.getStringExtra("reason")); Log.i(TAG, "KOMADO_CLOSE " + why + (swipeNav() ? " swipe" : ""));
-        if ("homekey".equals(why) || "recentapps".equals(why) && swipeNav()) homePressed(why);
+        closeAsked(String.valueOf(i.getStringExtra("reason")), false);
     } };
-    private boolean swipeNav() {
-        try { int id = getResources().getIdentifier("config_navBarInteractionMode", "integer", "android"); return id != 0 && getResources().getInteger(id) == 2; } catch (Exception e) { return false; }
+    // v3.9 ホームの知らせは2つの道で来る。いつもの道（上の知らせ）は、前に出ているアプリでないと Android が 約0.5秒 待たせてから渡す（浮いている小窓は いつも待たされる）。
+    //   もう1つは 窓へ じかに来る道（webBox の onCloseSystemDialogs）で、待たされない。じかの方が来たら、あとから来る同じ知らせは もう見ない（その間に開き直した小窓を閉じてしまうので）。
+    //   じかの道は Android の表に出ていない口なので、無くなったスマホでは いつもの道だけで動く
+    private final java.util.HashMap<String, Long> closeAt = new java.util.HashMap<>();
+    private void closeAsked(String why, boolean direct) {
+        long now = SystemClock.uptimeMillis(); Long at = closeAt.get(why); boolean late = !direct && at != null && now - at < 10000;
+        Log.i(TAG, "KOMADO_CLOSE " + why + (direct ? " direct" : late ? " late" : "") + (swipeNav() ? " swipe" : ""));
+        if (direct) closeAt.put(why, now); if (late) return;
+        if ("homekey".equals(why) || "recentapps".equals(why) && swipeNav()) homePressed(why);
+    }
+    private boolean swipeNav() { return swipeNav(this); }
+    static boolean swipeNav(android.content.Context c) {
+        try { int id = c.getResources().getIdentifier("config_navBarInteractionMode", "integer", "android"); return id != 0 && c.getResources().getInteger(id) == 2; } catch (Exception e) { return false; }
     }
     private long leftFullAt = -10000, homeAt = -10000; private org.json.JSONObject shutFull; // まるごとの宿からしまった物。アイコンで宿へ戻ったら、前と同じに開き直す
     /** 宿へ: 開いている窓をタブに、チャットとメニューを閉じる。返事は {名:[しまった窓の名], 話す: チャットが開いていたか}。宿に __ykShimau があれば それに任せ、まだ無い宿では 窓の ― を押すのと同じ */
@@ -1131,7 +1143,11 @@ public final class FloatService extends Service {
         + "if(window.__ykBack)window.__ykBack();return JSON.stringify({名:t().filter(function(n){return a.indexOf(n)<0}),話す:c})}catch(e){return '{}'}})()";
     private void homePressed(String why) {
         long now = SystemClock.uptimeMillis();
-        if (fullMode) { homeAt = now; return; } // まるごとの宿: 画面が本当に下がった時に（leaveFull）。払いかけてやめた時は そのまま
+        if (fullMode) { // まるごとの宿: しまうのは 画面が本当に下がった時に（leaveFull）。払いかけてやめた時は そのまま
+            homeAt = now;
+            if ("homekey".equals(why) && !swipeNav() && fullAct != null) fullAct.vanish(); // ボタンのホームは やめられないので、絵だけ先に消す
+            return;
+        }
         final boolean full = now - leftFullAt < 4000; // 知らせより先に画面が下がっていた
         if (picking || !full && !panelOpen) return; // 写真を選ぶ間は 前のまま（灯を押せば続き）
         Log.i(TAG, "KOMADO_HOME " + why + (full ? " full" : " panel"));
@@ -1162,12 +1178,13 @@ public final class FloatService extends Service {
     // ---------- 宿をまるごと（MainActivity が前にいる間）。同じ WebView を移すので、開き直しがない
     boolean isFullMode() { return fullMode; }
 
-    void enterFull(ViewGroup host, android.content.Context activity) {
+    private MainActivity fullAct; // まるごとの宿を出している画面
+    void enterFull(ViewGroup host, MainActivity activity) {
         // 12-21 ケンジ「宿にアイコンで行ったとき、小窓のメニューが閉じずに重なる」: 小窓でメニューを出したまま まるごとへ移るときは、先にメニューを閉じる
         //   （チャットや窓を開いていたときは、そのまま続きを見せる）
         boolean menuWasOpen = panelOpen && "メニュー".equals(panelKind);
         if (menuWasOpen) { web.evaluateJavascript("(window.__ykBack?(__ykBack(),'ok'):'none')", null); Log.i(TAG, "KOMADO_FULL closed menu"); }
-        fullMode = true; panelOpen = false; picking = false;
+        fullMode = true; fullAct = activity; panelOpen = false; picking = false;
         restartIfStale();
         setPanelFlags(false); wm.updateViewLayout(webBox, webLp);
         showFloats(false);
@@ -1180,7 +1197,7 @@ public final class FloatService extends Service {
 
     void leaveFull(ViewGroup host) {
         if (!fullMode) return;
-        fullMode = false; picking = false; leftFullAt = SystemClock.uptimeMillis();
+        fullMode = false; fullAct = null; picking = false; leftFullAt = SystemClock.uptimeMillis();
         host.removeView(web);
         ((MutableContextWrapper) web.getContext()).setBaseContext(getApplicationContext());
         webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
