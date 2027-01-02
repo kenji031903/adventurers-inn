@@ -18,9 +18,9 @@ window.出し入れの中 = function (道具, 借) {
   function わけ字(e, 無) { return e && e.わけ || 無; }
   function 棚を() { return window.作業場の棚を出す ? window.作業場の棚を出す() : Promise.reject({ わけ: '棚が まだ読めないよ' }); }
   function 閉じる() { 番++; if (!幕) return; var b = 幕; 幕 = null; b.remove(); document.removeEventListener('keydown', 逃げる, true); document.removeEventListener('click', 外を押した, true); window.removeEventListener('resize', 合わせる); }
-  // せまい窓で道具の2段が出ている時は、板を 窓の帯のすぐ上で止める（帯と道具は隠さない。📤 をもう一度押すと閉じる）
+  // せまい画面では、板を いちばん上の窓の帯のすぐ上で止める（帯は どの窓でも下にある。帯と道具は隠さない。📤 をもう一度押すと閉じる）
   function 合わせる() {
-    if (!幕) return; var 帯 = [].filter.call(document.querySelectorAll('.土台-ページ[data-二段="狭"]>.wk-帯'), function (e) { return e.offsetParent && e.getBoundingClientRect().height; }).sort(function (a, b) { return (+b.parentNode.style.zIndex || 0) - (+a.parentNode.style.zIndex || 0); })[0];
+    if (!幕) return; var 帯 = [].filter.call(document.querySelectorAll(window.innerWidth > 640 ? '.土台-ページ[data-二段="狭"]>.wk-帯' : '.土台-ページ[data-窓="枠"]>.wk-帯'), function (e) { return e.offsetParent && e.getBoundingClientRect().height; }).sort(function (a, b) { return (+b.parentNode.style.zIndex || 0) - (+a.parentNode.style.zIndex || 0); })[0];
     var 上 = 帯 ? 帯.getBoundingClientRect().top : 0, 乗 = 上 > 260; 幕.style.bottom = 乗 ? Math.max(0, window.innerHeight - 上) + 'px' : ''; 幕.toggleAttribute('data-帯の上', 乗);
   }
   function 外を押した(e) { if (!幕 || !e.isTrusted || 幕.contains(e.target)) return; if (e.target.closest && e.target.closest('.wk-共有')) { e.preventDefault(); e.stopPropagation(); } 閉じる(); }

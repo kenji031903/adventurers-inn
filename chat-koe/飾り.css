@@ -72,7 +72,8 @@ html[data-軽く] .nyu-まとめ{background:#5a3a20}
 .sk-札{background:var(--白紙);border:1.5px solid var(--金枠);box-shadow:0 2px 4px #8a6a3c26}
 .sk-札の窓{border-bottom-color:var(--金枠)}
 .土台-ページ[data-窓="枠"]{background:var(--白紙);border:0;border-radius:10px;box-shadow:0 6px 20px #2e1a0b70}
-.wk-帯{background:linear-gradient(#ffffff1a,#00000033),var(--本館-木目) center/240px,var(--木板);border-bottom:2px solid #2e1a0b;color:var(--生成り);text-shadow:0 1px 2px #000}
+.wk-帯{background:linear-gradient(#ffffff1a,#00000033),var(--本館-木目) center/240px,var(--木板);border-top:2px solid #2e1a0b;color:var(--生成り);text-shadow:0 1px 2px #000}
+.土台-ページ[data-窓="枠"]::before,.土台-ページ[data-窓="枠"]::after{background:var(--本館-木目) center/240px,var(--木板)!important}
 .wk-題{color:var(--生成り)}
 .wk-ボ{border:1.5px solid #d4a93a;background:#2e1a0bcc;color:#f6e7c4;border-radius:7px}
 .wk-閉{background:#7a1f16cc}

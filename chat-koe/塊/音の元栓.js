@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「音の元栓」（版 e803ce8ade）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「音の元栓」（版 8a44ef9521）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -13,7 +13,8 @@ var 土台 = { 部品を置く: function (札, 作り) {
 // 使い方: 借り.音の元栓.作る(道具)。道具 … 部品、元栓{ 鳴っているか }、しまう{ そろえて書く・そろったら・そろえて読む }、知らせ{ 出す }、今日の予定{ 読む・変わったら }、画面{ メニューを開く・枠の外を押したか・確かめる }、設定{ 開く・置く }、音の札{ 預ける }、口{ 家 }
 // 売り物に: 使ってよい（素材なし・うちで書いた物）
 土台.部品を置く({ 名前: '音の元栓', 役: '音を出口1か所で止める・時間で消す', 道具: [] }, function () {
-  var 言 = { 家: '画面' }; // 作品ごとのちがいは ここへ渡す: 決める({ … })
+  var 言 = { 家: '画面', 札の所: null }; // 札の所: function () → { 親, 前 }（黙った時の札を 中に入れる帯）か null（画面の上に浮かべる）
+  // // 作品ごとのちがいは ここへ渡す: 決める({ … })
   function 決める(o) { Object.assign(言, o); }
   function 作る(道具) {
   var 部 = 道具.部品, 要 = 部.要, 栓 = 道具.元栓, 曜の字 = '日月火水木金土', 曜の順 = [1, 2, 3, 4, 5, 6, 0], 描く所 = [], 段 = null;
@@ -76,10 +77,17 @@ var 土台 = { 部品を置く: function (札, 作り) {
   });
 
   // ---- 黙った時の小さな札: 声を1つ止めたら わけを出し、8秒たったら 🔇 だけに縮む。鳴るようになったら消える
-  var 札 = 要('button', 'ot-札', document.body), 縮む = 0; 札.type = 'button'; 札.hidden = true; 札.onclick = 板で見せる;
-  function 札の印() { if (栓.よし()) { 札.hidden = true; clearTimeout(縮む); return; } if (!札.hidden) 札の字(); }
+  var 札 = 要('button', 'ot-札', document.body), 縮む = 0, 所の目 = null, 所の番 = 0; 札.type = 'button'; 札.hidden = true; 札.onclick = 板で見せる;
+  // 札は 窓やチャットの帯の中へ入れる（上に浮かべると、中身の上に乗ってしまう）。窓が替わったら ついて行く。見るのは 札が出ている間だけ
+  function 札を入れる() { 所の番 = 0; var 所 = !札.hidden && 言.札の所 && 言.札の所(), 親 = 所 ? 所.親 : document.body, 前 = 所 ? 所.前 || null : null; 札.toggleAttribute('data-帯', !!所); if (札.parentNode !== 親 || (前 && 札.nextSibling !== 前)) 親.insertBefore(札, 前); }
+  function 所を見る(b) {
+    if (!言.札の所) return; if (!b) { if (所の目) 所の目.disconnect(); 所の目 = null; 札を入れる(); return; }
+    札を入れる(); if (所の目 || typeof MutationObserver !== 'function') return; 所の目 = new MutationObserver(function () { if (!所の番) 所の番 = setTimeout(札を入れる, 60); });
+    所の目.observe(document.documentElement, { attributes: true }); 所の目.observe(document.body, { attributes: true, attributeFilter: ['hidden', 'data-最大'], subtree: true });
+  }
+  function 札の印() { if (栓.よし()) { 札.hidden = true; 所を見る(false); clearTimeout(縮む); return; } if (!札.hidden) 札の字(); }
   function 札の字() { var n = 栓.今(), 小 = 札.hasAttribute('data-小'); 札.textContent = 小 ? '🔇' : '🔇 ' + n.わけ.replace(/（.*$/, ''); 札.setAttribute('aria-label', '声は黙っているよ。わけ: ' + n.わけ + '。押すと変えられる'); }
-  栓.黙ったら(function () { if (札.hidden) { 札.removeAttribute('data-小'); 札.hidden = false; clearTimeout(縮む); 縮む = setTimeout(function () { 札.setAttribute('data-小', ''); 札の字(); }, 8000); } 札の字(); });
+  栓.黙ったら(function () { if (札.hidden) { 札.removeAttribute('data-小'); 札.hidden = false; 所を見る(true); clearTimeout(縮む); 縮む = setTimeout(function () { 札.setAttribute('data-小', ''); 札の字(); }, 8000); } 札の字(); });
 
   // ---- ⚙ 設定 → 声: 鳴らす決まり
   function 家の用(d) { return 道具.口.家(d); }
@@ -136,5 +144,5 @@ var 土台 = { 部品を置く: function (札, 作り) {
 })(typeof window === 'object' ? window : this);
 // つなぎ（部品表.json に書いてある、この作品だけの分。物 = 上の部品）
 (function (物) {
-物.決める({ 家: '宿' }); 土台.塊を登録({ 名前: '音の元栓', 版: 'v3', 道具: ['元栓', '音の札', '今日の予定', '画面', '部品', '設定', 'しまう', '知らせ', '口', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) { 物.作る(道具); });
+物.決める({ 家: '宿', 札の所: function () { var d = document, 頭 = d.documentElement.hasAttribute('data-話す') && d.querySelector('.土台-話す:not([hidden])>.土台-話す頭'); if (頭) return { 親: 頭, 前: 頭.querySelector('.土台-版') || 頭.lastChild }; var 上 = null; d.querySelectorAll('.土台-ページ[data-窓]:not([hidden])>.wk-帯').forEach(function (e) { if (!上 || (+e.parentNode.style.zIndex || 0) >= (+上.parentNode.style.zIndex || 0)) 上 = e; }); return 上 ? { 親: 上, 前: 上.querySelector('.wk-共有') || 上.querySelector('[aria-label="最小化"]') } : null; } }); 土台.塊を登録({ 名前: '音の元栓', 版: 'v4', 道具: ['元栓', '音の札', '今日の予定', '画面', '部品', '設定', 'しまう', '知らせ', '口', '小窓'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) { 物.作る(道具); });
 })(typeof module === 'object' && module.exports ? module.exports : window.音の元栓);

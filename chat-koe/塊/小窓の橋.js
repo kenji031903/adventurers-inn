@@ -6,7 +6,7 @@
 // 小窓の橋（版3: ⚙ 設定に「小窓」の段。版2: 閉じる を足した）: スマホの 小窓 アプリ（愛莉の APK）の橋 YadoKomado を触るのは、宿の中でこの塊だけ（横の仕組み）。
 // ほかの塊は 道具.小窓.○○ で借りる。ふつうのブラウザには橋がないので、そのときはブラウザでできる代わりをする（止まらない）。
 // 橋の名前は 1659続き_橋の一覧（保管庫）と KomadoActivity.java の Hashi を読んで合わせた。新しい呼び方が要るときは、ここに1行足すだけ。
-土台.塊を登録({ 名前: '小窓の橋', 版: 'v37', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
+土台.塊を登録({ 名前: '小窓の橋', 版: 'v38', 道具: ['小窓', '画面', '部品', '設定', 'しまう', '掲示板', '動く絵'], 席: 'なし', 聞く: ['着替えた', 'マスコットの子', '服がふえた', 'マスコットの大きさ'], 出す: ['マスコットの大きさ', 'マスコットをさわった'] }, function (道具) {
   function 橋() { var b = window.YadoKomado; return b && typeof b === 'object' ? b : null; }
   function 呼ぶ(名, 引数) { var b = 橋(); if (!b || typeof b[名] !== 'function') return undefined; try { return b[名].apply(b, 引数 || []); } catch (e) { return undefined; } }
   function 読む(s, 既) { if (s == null) return 既; try { return JSON.parse(s); } catch (e) { return s; } }
@@ -268,9 +268,19 @@
     if (前 ? !近い(窓, 前) : 近い(宿, 1)) 宿へ大きさ(窓); else 小窓へ大きさ(宿);
   });
   if (橋()) window.__ykOokisa = function (v) { v = Number(v); if (v > 0) 宿へ大きさ(v); };
+  // 01-02: ランタンと しまった窓のタブが いつも付く側。同じ値を小窓アプリ（設定の鍵 tabSide）にも渡す
+  function 側の段(段) {
+    部.見出し(段, 'タブがいつも付く側');
+    var 帯 = 部.帯(段), 今 = 道具.画面.いつもの側(); 帯.classList.add('小-側');
+    ['左', '右'].forEach(function (側) { var b = 部.ボタン(帯, { 字: 側, 形: '小', 押す: function () { 道具.画面.いつもの側(側); if (橋()) 口.設定を書く('tabSide', 側); 小窓の段を描く(); } }); b.setAttribute('aria-pressed', String(今 === 側)); if (今 === 側) b.setAttribute('aria-current', 'true'); });
+    部.空(段, 'ランタンも、しまった窓のタブも、みんなこの側へ寄るよ。高さはそのまま。1つだけ反対へ置きたい時は、指で引いて動かしてね。');
+  }
+  function 側を合わせる() { var v = 橋() ? 口.設定を読む('tabSide', '') : '', 前 = 道具.画面.いつもの側(); if ((v === '左' || v === '右') && v !== 前) 道具.画面.いつもの側(v, !前); } // アプリの側で替えた分。宿でまだ選んでいなければ、1枚ずつの側は残す
+  側を合わせる();
   function 小窓の段を描く() {
     段.innerHTML = '';
     音の段(段);
+    側の段(段);
     if (!橋()) { 部.空(段, '小窓アプリの中で開くと、ここで小窓の設定（浮かぶ子や大きさ）も変えられるよ。'); return; }
     var 今 = 道具.小窓.設定ぜんぶ() || {};
     部.見出し(段, '入れる・切る');
@@ -342,26 +352,30 @@
     var 札を知らせる = function () {
       clearTimeout(札の時計);
       札の時計 = setTimeout(function () {
-        var 列 = Array.prototype.map.call(document.querySelectorAll('.wk-左の札'), function (b) { var e = b.querySelector('.wk-札の絵'); var h = b.高さ ? b.高さ() : { 縦: 0.4 }, o = { 名: b.title, 絵: e ? e.textContent : '🗔', y: h.縦 }; if (h.横 != null) o.横 = h.横; return o; }); // y＝縦の時の何割・横＝横の時（まだ動かしていなければ無し）
+        var 列 = Array.prototype.map.call(document.querySelectorAll('.wk-左の札'), function (b) { var e = b.querySelector('.wk-札の絵'); var h = b.高さ ? b.高さ() : { 縦: 0.4 }, o = { 名: b.title, 絵: e ? e.textContent : '🗔', y: h.縦 }; if (h.横 != null) o.横 = h.横; var 側 = b.側 ? b.側() : { 縦: '左' }; o.側 = 側.縦; if (側.横) o.横側 = 側.横; if (b.hasAttribute('data-赤')) o.赤 = true; return o; }); // y＝縦の時の何割・横＝横の時（まだ動かしていなければ無し）・側／横側＝'左'か'右'（同じ分け方）・赤＝録っている間だけ
         var j = JSON.stringify(列); if (j === 前の札) return; 前の札 = j; 呼ぶ('tabs', [j]);
       }, 120);
     };
-    new MutationObserver(札を知らせる).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-y'] });
+    new MutationObserver(札を知らせる).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-y', 'data-端', 'data-赤'] });
     札を知らせる();
     new MutationObserver(見張る).observe(根, { attributes: true, attributeFilter: ['data-話す'] });
     new MutationObserver(見張る).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
     new MutationObserver(function (a) { if (a.some(function (x) { return Array.prototype.some.call(x.removedNodes, function (n) { return n.classList && n.classList.contains('部-選び'); }); })) 見張る(); }).observe(document.body, { childList: true });
     // 版26（12-23 けんじ「移動した位置になるように」）: 灯の高さは1つの値。宿の中で指で動かした時だけ、その場でアプリへ渡す
     //   （前は閉じるたびに宿の灯の高さを測って返していたので、⚙ を先に開いた時などに 古い高さへ戻ることがあった）
-    window.__ykAkari = function (y, 全) { var l = 灯(); if (l && l.高さにする && y != null) l.高さにする(y, 全); return true; };
+    //   側 = '左'|'右'（無ければ 側は今のまま。下の3つとも同じ）
+    window.__ykAkari = function (y, 全, 側) { var l = 灯(); if (l && l.側にする && 側) l.側にする(側); if (l && l.高さにする && y != null) l.高さにする(y, 全); return true; };
     // 版29（12-23 けんじ「このタブも動かせるように」）: 小窓が閉じている間に、アプリの側でタブを引いて置いた。宿が覚えて、次に開いた時も同じ所に出す
-    window.__ykFuda = function (名, y, 全) { var b = 札を探す(String(名)); if (b && b.高さにする) b.高さにする(y, 全); return !!b; };
+    window.__ykFuda = function (名, y, 全, 側) { var b = 札を探す(String(名)); if (b && b.側にする && 側) b.側にする(側); if (b && b.高さにする) b.高さにする(y, 全); return !!b; };
     灯を待つ();
-    function 灯を待つ() { var l = 灯(); if (l) l.addEventListener('置いた', function (e) { 呼ぶ('lanternAt', [String(e.detail)]); }); else setTimeout(灯を待つ, 300); }
-    window.__ykOpen = function (何, y, 全) {
+    function 灯を待つ() { var l = 灯(); if (l) l.addEventListener('置いた', function (e) { 呼ぶ('lanternAt', [String(e.detail)]); }), l.addEventListener('側を替えた', function (e) { if (typeof 橋().lanternSide === 'function') 呼ぶ('lanternSide', [e.detail]); }); else setTimeout(灯を待つ, 300); }
+    // アプリが宿の外へ出る時（端末のホーム・ほかのアプリ）に呼ぶ口。開いている窓をみんなタブにし、チャットとメニューを閉じる。録音と会話は止めない
+    //   ほかのアプリの上にタブを出す時も この口だけを使う: __ykShimau() の 名 と tabs の一覧で描き、押されたら __ykOpen('札:名', y, 全, 側)
+    window.__ykShimau = function () { return 道具.画面.みなしまう(); };
+    window.__ykOpen = function (何, y, 全, 側) {
       道具.小窓.休み.起きる(); 開けた時 = Date.now(); if (window.__ykSync) window.__ykSync(); // ほかの入口で替えた決めを、待たずに見に行く
       if (温め中) { clearTimeout(温め時計); 温め中 = false; 道具.画面.ホームへ(); } // 温めの途中で開かれたら、温めはやめる
-      window.__ykAkari(y, 全);
+      側を合わせる(); window.__ykAkari(y, 全, 側);
       if (typeof 何 === 'string' && 何.indexOf('札:') === 0) { var 札 = 札を探す(何.slice(2)); if (札) 札.click(); else 道具.画面.メニューを開く(true); return true; }
       if (何 === 'メニュー') { 道具.画面.メニューを開く(true); 道具.掲示板.出す(道具.合図.マスコットをさわった, { 子: String(口.設定を読む('mascot', '') || '') }); } // 版30: 浮かぶ子をさわった
       else if (!何 || 何 === '話す') 道具.画面.話すを開く(true);

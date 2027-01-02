@@ -27,6 +27,8 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .土台-ページ[hidden]{display:none}
 .土台-知らせ{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--差し色);color:var(--差し色の上の字);padding:8px 14px;border-radius:999px;font-size:14px;z-index:30;max-width:90vw}
 .土台-知らせ[hidden]{display:none}
+/* 窓が開いている時は、下の帯（48px）のすぐ上に出す。帯のボタンに重ねない。道具の2段がある窓の分は 塊/道具の2段.js */
+body:has(.土台-窓置き>[data-窓="枠"]:not([hidden])) .土台-知らせ{bottom:max(110px,calc(var(--確認,0px) + var(--鍵盤,0px) + 104px))}
 /* 泡 */
 .awa{max-width:86%;margin:6px 10px;padding:8px 12px;border:1px solid var(--枠);border-radius:10px;white-space:pre-wrap;word-break:break-word;line-height:1.7;align-self:flex-start}
 .awa[data-だれ=自分]{margin-left:auto;background:var(--差し色2)}
@@ -44,7 +46,10 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .ch-様子{margin-left:auto;font-size:12px;color:var(--薄い文字)}
 .ch-列{flex:1;min-height:0;overflow-y:auto;padding:6px 0 10px;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 /* 入力欄 */
-.nyu{border-top:1px solid var(--枠);padding:6px 6px calc(env(safe-area-inset-bottom) + 8px)}
+/* --下端 = 画面の下の安全な幅。窓の中では 帯が下にあるので 0（窓の下の端は .土台-ページ::after が持つ） */
+:root{--下端:env(safe-area-inset-bottom,0px)}
+.wk-中{--下端:0px}
+.nyu{border-top:1px solid var(--枠);padding:6px 6px calc(var(--下端,0px) + 8px)}
 .nyu-欄{width:100%;resize:none;font:inherit;font-size:16px;line-height:1.45;padding:7px 8px;border:1px solid var(--枠);border-radius:8px;max-height:min(calc(5.8em + 17px),24vh)}
 .nyu-帯{display:flex;align-items:center;gap:8px;margin-top:6px}
 /* 宿のマイク（部品.マイク・12-23 けんじ「部品違いがいろんなところにある」「色は浮かないように」）: 形と大きさは宿じゅうここだけ。色は その画面のボタンの色のまま（部-ボ・nyu-マ・dm-玉） */
@@ -66,7 +71,7 @@ button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!imp
 .nyu-右{flex:none;display:flex;align-items:center;gap:inherit;margin-left:auto}
 .nyu-状{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;color:var(--薄い文字)}
 /* 声で話す */
-.ks{padding:0 0 calc(env(safe-area-inset-bottom) + 10px)}
+.ks{padding:0 0 calc(var(--下端,0px) + 10px)}
 .ks-波{width:calc(100% - 20px);height:60px;margin:6px 10px;display:block;border:1px solid var(--枠)}
 .ks-状{text-align:center;min-height:1.6em;margin:4px 10px}
 .ks-大{margin:6px 10px;font-size:20px;padding:16px;border:1px solid var(--差し色);border-radius:12px;background:var(--面);font-weight:700}
@@ -80,7 +85,8 @@ button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!imp
 .nyu-会場 .ks-大{margin:0;padding:10px;font-size:17px}
 .ks-選び{font-size:13px;color:var(--薄い文字);margin:2px 12px}
 /* ボイスメモ */
-.vm{overflow-y:auto;padding:0 0 calc(env(safe-area-inset-bottom) + 10px)}
+.vm{overflow-y:auto;padding:0 0 calc(var(--下端,0px) + 10px)}
+.vm[data-窓="枠"]{padding-bottom:0;overflow:hidden} /* 下の余りは 中身の側（.wk-中）。窓そのものに付けると 帯の下が空く */
 .vm-上{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px}
 .vm-録{width:120px;height:120px;border-radius:50%;border:2px solid var(--差し色);background:var(--面);font-size:20px;font-weight:700}
 .vm-録.on{background:var(--危ない);color:var(--差し色の上の字)}
@@ -102,7 +108,7 @@ button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!imp
 .vm-古 summary{min-height:32px;display:flex;align-items:center}
 .vm-古の字{white-space:pre-wrap;line-height:1.6;margin:6px 0}
 /* できたもの */
-.dk{overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
+.dk{overflow-y:auto;padding-bottom:calc(var(--下端,0px) + 10px)}
 /* 鍵とつながり */
 .kg-中{background:var(--面);border:1px solid var(--枠);border-radius:10px;padding:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto;line-height:1.7}
 .kg-中 h2{margin:0 0 6px;font-size:18px}
@@ -139,13 +145,23 @@ button.宿マ.宿マ[data-録る="1"][data-届かず="1"]{background:#8b7355!imp
 /* 窓の枠（画面の中の窓） */
 .土台-ページ[data-窓="枠"]{inset:auto;border:1px solid var(--枠);border-radius:8px;box-shadow:0 6px 24px #0005;background:var(--面);overflow:hidden}
 .土台-ページ[data-窓="枠"][data-最大="1"],.土台-ページ[data-窓="枠"][data-席="席"],.土台-ページ[data-窓="枠"][data-席="覆"]{border-radius:0}
-.wk-帯{flex:none;display:flex;align-items:center;gap:4px;height:34px;padding:0 4px 0 10px;background:var(--差し色2);border-bottom:1px solid var(--枠);touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
+.wk-帯{flex:none;display:flex;align-items:center;gap:4px;box-sizing:border-box;height:38px;padding:0 4px 0 10px;background:var(--差し色2);border-top:1px solid var(--枠);touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
 .wk-題{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wk-ボ{width:34px;height:28px;border:1px solid var(--枠);border-radius:6px;background:var(--面);padding:0;cursor:pointer}
 .wk-共有{width:auto;flex:none;padding:0 8px;font-size:12px;white-space:nowrap}
-.wk-角{position:absolute;right:0;bottom:0;width:36px;height:36px;z-index:2;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#888 55%,#888 62%,transparent 62%,transparent 72%,#888 72%,#888 79%,transparent 79%)}
+/* 帯は どの窓でも いちばん下（窓の枠 版23）。指の幅では ボタンを大きく・共有は 印だけ */
+@media (max-width:640px){.wk-帯{height:48px}.wk-ボ{flex:none;width:42px;height:40px}.wk-帯>.wk-共有{width:40px;padding:0;font-size:0}.wk-帯>.wk-共有::before{content:"📤";font-size:16px}}
+/* 小さい形の窓は 右下に大きさのつまみ（◢）があるので、✕ と 札を その左で止める */
+.土台-ページ[data-窓="枠"]:not([data-最大="1"],[data-席="席"],[data-席="覆"],[data-二段="狭"])>.wk-帯{padding-left:16px;padding-right:32px}
+@media (max-width:640px){.土台-ページ[data-窓="枠"]:not([data-最大="1"],[data-席="席"],[data-席="覆"],[data-二段="狭"])>.wk-帯{padding-left:6px;padding-right:28px;gap:2px}.土台-ページ[data-窓="枠"]:not([data-最大="1"],[data-席="席"],[data-席="覆"],[data-二段="狭"])>.wk-帯>.wk-題{font-size:12px;letter-spacing:-.3px}} /* 小さい窓でも 題の名が切れない */
+.土台-ページ[data-窓="枠"]:not([data-最大="1"],[data-席="席"],[data-席="覆"])>.wk-上の段{padding-right:32px}
+/* いっぱいの窓: 上は 時計の帯の分、下は 画面の下の安全な幅だけを 帯と同じ面で持つ */
+.土台-ページ[data-窓="枠"][data-最大="1"]::before{content:"";flex:none;order:-1;height:var(--帯の上,0px);background:var(--差し色2)}
+.土台-ページ[data-窓="枠"]:is([data-最大="1"],[data-席="席"],[data-席="覆"])::after{content:"";flex:none;order:9;height:env(safe-area-inset-bottom,0px);background:var(--差し色2)}
+html:is([data-鍵盤],[data-確認]:not([data-欄の所="上"])) .土台-ページ[data-窓="枠"]::after{height:0!important}
+.wk-角{position:absolute;right:0;bottom:0;width:28px;height:38px;z-index:2;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#888 55%,#888 62%,transparent 62%,transparent 72%,#888 72%,#888 79%,transparent 79%)}
 .土台-ページ[data-窓="枠"][data-最大="1"] .wk-角{display:none}
-.wk-中{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+.wk-中{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;--下余白:12px;padding-bottom:var(--下余白)}
 .wk-中>*{flex-shrink:0}
 .wk-中>.ch-列{flex:1 1 auto;min-height:120px}
 .wk-札置き{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:35;display:flex;flex-direction:column;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -256,7 +272,7 @@ html[data-軽く] body{background-image:none!important}
 html[data-軽く] .ma-子 img{filter:none}
 .yb .部-様子{display:block;margin:0 0 8px}
 /* 一つ窓（#窓=名前）: その窓だけを画面いっぱいに。上の帯・札・浮くもの・左のタブは出さない */
-html[data-一つ窓] .土台-上,html[data-一つ窓] .土台-浮き,html[data-一つ窓] .wk-左の札,html[data-一つ窓] .wk-角{display:none!important}
+html[data-一つ窓] .土台-上,html[data-一つ窓] .土台-浮き,html[data-一つ窓] .wk-札置き,html[data-一つ窓] .wk-角{display:none!important}
 html[data-一つ窓] [data-窓]:not([hidden]){left:0!important;top:0!important;width:100%!important;height:100%!important;position:fixed}
 /* 設定（⚙ の窓1つ）: 上の札で段を切りかえる */
 .st-段 .kg-中{max-width:none;max-height:none;border:0;padding:0;background:none;box-shadow:none}
@@ -565,8 +581,21 @@ label.kg-説 input{flex:0 0 auto;width:20px;height:20px;margin:2px 0 0}
 .ma-大きさ input{flex:1;min-width:0}
 
 /* ---- 窓の枠 版14: 左の札は 木札。1枚ずつ上下に引いて動かす（札置きは左はしの細い層） ---- */
-.wk-札置き{top:0;bottom:0;transform:none;display:block;width:0;overflow:visible;pointer-events:none}
-.wk-左の札{position:absolute;left:0}
+.wk-札置き{top:0;bottom:0;right:0;transform:none;display:block;overflow:visible;pointer-events:none}
+.wk-左の札,.wk-ほか{position:absolute;left:0}
+/* 01-02: 左右どちらの端にも付く。広い画面でチャットを開いている間、右のタブは チャットの左のへりへ（灯と同じ） */
+.wk-札置き .木札[data-端="右"]{left:auto;right:0}
+@media (min-width:700px){html[data-話す] .wk-札置き .木札[data-端="右"]{right:min(var(--話す幅,600px),calc(100% - 32px))}}
+.土台-灯.木札[data-端="左"]{left:0;right:auto;animation:none}
+.木札[data-よけ]{transition:top .32s cubic-bezier(.3,.9,.35,1)}html[data-軽く] .木札[data-よけ],html[data-重-動き] .木札[data-よけ]{transition:none}
+.木札[data-引き="1"]{transition:none;z-index:2}.土台-灯[data-引き="1"]{z-index:2001}
+.木札[data-畳]{display:none}
+.木札[data-赤]::after{content:"";position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:#e02b2b;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.木札[data-赤][data-端="右"]::after{right:auto;left:5px}
+.wk-ほか{font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;cursor:pointer}
+.wk-ほか[hidden]{display:none}
+.wk-飛ぶ{position:fixed;z-index:1900;box-sizing:border-box;border:2px solid var(--枠,#c9a24a);background:var(--面,#f6ecd6);pointer-events:none}
+.小-側>.部-ボ[data-形]{flex:1 1 0;min-height:44px;font-size:15px}.小-側>.部-ボ[aria-current=true]{background:var(--差し色);color:var(--差し色の上の字);border-color:var(--差し色)}
 .wk-札の絵{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:15px;line-height:1;pointer-events:none}
 
 /* ---- 設定 版2: 段の札は折り返して全部見せる（横に流すと左はしが切れて見つからなかった）。札の帯は窓の上に貼りつく ---- */
@@ -686,7 +715,7 @@ html[data-軽く] .秘-舞,html[data-軽く] .秘-棒 i{animation:none;transitio
 .ma-子[data-部屋]{display:none!important}
 /* 家具を動かす（⚙ 🛋 広間） */
 .広-根[data-配置]{pointer-events:auto;touch-action:none}
-.広-配置の帯{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(40,26,12,.92);color:#fff3df;font-size:13px;pointer-events:auto}
+.広-配置の帯{position:absolute;left:8px;right:8px;bottom:calc(8px + var(--下端,0px));display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(40,26,12,.92);color:#fff3df;font-size:13px;pointer-events:auto}
 .広-根[data-配置] .広-配置の帯{display:flex}
 .広-配置の字{flex:1;min-width:0}
 .広-配置のボ{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#f0c27a;color:#3a2410;font:inherit;font-weight:700;cursor:pointer}
@@ -756,16 +785,17 @@ html[data-軽く] .秘-舞,html[data-軽く] .秘-棒 i{animation:none;transitio
 .sk-絵の仮{display:block;padding:24px 8px;font-size:12px;color:var(--薄い文字);text-align:center;overflow-wrap:anywhere}
 
 /* 1218-0300: スマホは窓を上の通知を引き出す所（画面のいちばん上）より下に置く。窓の帯をつかんで動かせるように */
-@media (pointer:coarse){.土台-窓置き{--窓の上:max(40px,calc(env(safe-area-inset-top,0px) + 12px));--帯の上:calc(env(safe-area-inset-top,0px) + 6px);top:var(--窓の上)}}
-/* 12-28: 最大の窓は つかんで動かさないので、指の画面でも いちばん上まで届かせる（窓の枠 が --窓の上 の分だけ上へ伸ばす）。題とボタンは 時計の分だけ下げる */
+@media (pointer:coarse){.土台-窓置き{--窓の上:env(safe-area-inset-top,0px);--帯の上:env(safe-area-inset-top,0px);top:var(--窓の上)}}
+/* 01-02: つかむ帯は どの窓でも下にあるので、上の端は 時計の帯のすぐ下まで詰める */
+/* 12-28: 最大の窓は つかんで動かさないので、指の画面でも いちばん上まで届かせる（窓の枠 が --窓の上 の分だけ上へ伸ばす）。時計の分は .土台-ページ::before が持つ */
 .土台-ページ[data-窓="枠"][data-最大="1"]{border:0;box-shadow:none}
-.土台-ページ[data-窓="枠"][data-最大="1"]>.wk-帯{box-sizing:content-box;padding-top:var(--帯の上,0px);cursor:default}
-/* 左上の印（🔌 電波がない・🧪 見本・⚠ 配線）は、最大の窓では 題の上に乗せる。‹ 戻る と ― □ ✕ の上には出さない */
-html:has(.土台-窓置き>[data-最大="1"]:not([hidden])) .土台-上{left:46px;max-width:calc(100% - 172px)}
+.土台-ページ[data-窓="枠"][data-最大="1"]>.wk-帯{cursor:default}
+/* 左上の印（🔌 電波がない・🧪 見本・⚠ 配線）は、最大の窓では 下の帯の題の上に乗せる。‹ 戻る と ― □ ✕ の上には出さない */
+html:has(.土台-窓置き>[data-最大="1"]:not([hidden])) .土台-上{left:50px;max-width:calc(100% - 236px);top:auto;bottom:calc(var(--確認,0px) + var(--鍵盤,0px) + 10px);padding-top:0}
+html:has(.土台-窓置き>[data-最大="1"][data-二段="狭"]:not([hidden])) .土台-上{bottom:calc(var(--確認,0px) + var(--鍵盤,0px) + 122px)}
 html:has(.土台-窓置き>[data-最大="1"]:not([hidden])) .土台-印{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* 下の 28px は 右下の ◢ をよけるすき間。いっぱいの窓は ◢ を出さず、中身を下の端まで届かせる（大きさは へり か □ で） */
-.土台-ページ[data-窓="枠"]:is([data-最大="1"],[data-席="席"],[data-席="覆"])>.wk-中{padding-bottom:env(safe-area-inset-bottom)}
-html[data-確認] .土台-ページ[data-窓="枠"][data-最大="1"]>.wk-中{padding-bottom:0}
+/* いっぱいの窓は ◢ を出さず、中身を 下の帯まで届かせる（大きさは へり か □ で） */
+.土台-ページ[data-窓="枠"]:is([data-最大="1"],[data-席="席"],[data-席="覆"])>.wk-中{--下余白:0px}
 .土台-ページ[data-窓="枠"]:is([data-席="席"],[data-席="覆"]) .wk-角{display:none}
 
 /* 宿の広間 版4: 元の宿（1階案17）と同じ 床の影・床の映り・花びら */
@@ -844,10 +874,10 @@ html,body{overflow-x:clip}
 .mn-盤[data-知らせ] .部-アプリ表{flex:1 1 0;min-height:0;max-height:none;margin-bottom:0}.mn-盤[data-知らせ] .部-アプリ絞り{flex:0 0 auto;margin:0}
 /* 窓の枠 版8: へりでも大きさを変えられる（見えない 10px のつかみ） */
 .wk-へり{position:absolute;z-index:2;touch-action:none}
-.wk-へり[data-向き="右"]{top:28px;right:0;bottom:36px;width:10px;cursor:ew-resize}
-.wk-へり[data-向き="左"]{top:28px;left:0;bottom:36px;width:10px;cursor:ew-resize}
-.wk-へり[data-向き="下"]{left:36px;right:36px;bottom:0;height:10px;cursor:ns-resize}
-.wk-へり[data-向き="左下"]{left:0;bottom:0;width:36px;height:36px;cursor:nesw-resize}
+.wk-へり[data-向き="右"]{top:16px;right:0;bottom:48px;width:10px;cursor:ew-resize}
+.wk-へり[data-向き="左"]{top:16px;left:0;bottom:48px;width:10px;cursor:ew-resize}
+.wk-へり[data-向き="下"]{left:20px;right:28px;bottom:0;height:6px;cursor:ns-resize}
+.wk-へり[data-向き="左下"]{left:0;bottom:0;width:16px;height:20px;cursor:nesw-resize}
 .土台-ページ[data-窓="枠"][data-最大="1"] .wk-へり,html[data-一つ窓] .wk-へり{display:none}
 .nyu-荷の選び[hidden],.nyu-荷の並び[hidden]{display:none}
 .sd-ボード{border:1px solid var(--枠);border-radius:10px;background:var(--面);padding:12px 14px;margin:6px 2px}
@@ -903,7 +933,7 @@ html,body{overflow-x:clip}
 .部-見る-帯 button{min-width:44px;height:44px;border-radius:22px}
 .部-見る-字{min-width:3em;text-align:center;font-size:13px}
 /* 窓の枠 v10: 上のへりでも伸ばせる（帯の上の細いつかみ） */
-.wk-へり[data-向き="上"]{left:36px;right:140px;top:0;height:8px;cursor:ns-resize}
+.wk-へり[data-向き="上"]{left:22px;right:12px;top:0;height:8px;cursor:ns-resize}
 .wk-へり[data-向き="左上"]{left:0;top:0;width:22px;height:16px;cursor:nwse-resize}
 .wk-へり[data-向き="右上"]{right:0;top:0;width:12px;height:6px;cursor:nesw-resize}
 .wk-動かす{flex:none;width:34px;height:100%;margin-left:-6px;border:0;padding:0;background:transparent;color:inherit;font-size:17px;line-height:1;cursor:move;touch-action:none}
@@ -1110,7 +1140,7 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .小-札,.小-絵{display:block;pointer-events:none}
 .立-箱影{position:absolute;transform:translateZ(.6px);pointer-events:none}
 /* 絵日記の書く・写真（v4） */
-.nk-下{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
+.nk-下{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 8px calc(var(--下端,0px) + 6px)}
 .nk-書く欄{display:block;width:100%;box-sizing:border-box;min-height:56vh;margin:0 0 8px;resize:vertical}
 .nk-編{font:inherit;font-size:15px;line-height:1.7;padding:10px 12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .nk-直す{margin:6px 0;padding:6px;border-radius:8px}
@@ -1136,7 +1166,7 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 /* 品（12-18 古い宿のメニューの品を戻した）: 古い塊の器（影の箱）・よそのアプリの窓・書く */
 .wk-中>.品-よその窓{flex:1 1 auto;display:block;width:100%;min-height:440px;border:0;border-radius:10px;background:#fff}
 /* 書庫の めくる図（12-28）: 開いている間は 札と説明をしまい、頁の木の枠が もどる の帯のすぐ下から 窓の底まで ぴったり。送るのは枠の中の紙だけ */
-.sk[data-形="図"]>.wk-中{padding-bottom:env(safe-area-inset-bottom);overflow:hidden}
+.sk[data-形="図"]>.wk-中{padding-bottom:0;overflow:hidden}
 .sk[data-形="図"] .部-札たち,.sk[data-形="図"] .wk-中>.部-様子{display:none}
 .sk[data-形="図"] .部-帯{flex:none;flex-wrap:nowrap}.sk[data-形="図"] .部-帯>.部-ボ{flex:none}
 .sk[data-形="図"] .部-帯>.部-様子{flex:1 1 0;min-width:0;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -1188,7 +1218,7 @@ html[data-軽く] .秘-部屋[data-踊り] .秘-姿{animation:none}
 .kq-足 summary{min-height:28px;cursor:pointer}
 .kq-足 p{margin:6px 0 0;overflow-wrap:anywhere}
 .kq-足 a{color:inherit;text-decoration:underline}
-.kq-下{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom,0px));display:flex;gap:8px;margin:0 -10px;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--面);border-top:1px solid var(--枠)} /* 窓の送る板は 下に28pxの余白を持つので、その分だけ下げて 底に付ける */
+.kq-下{position:sticky;bottom:calc(0px - var(--下余白,0px));display:flex;gap:8px;margin:0 -10px;padding:8px 10px;background:var(--面);border-top:1px solid var(--枠)} /* 窓の中は 下に余白（--下余白）を持つので、その分だけ下げて 底に付ける */
 .kq-下 .部-ボ{flex:1;min-height:50px;font-size:16px}
 .kq-下 .部-ボ[data-形=普]{flex:0 1 auto}
 .kq-下 .部-ボ:disabled{opacity:1;filter:saturate(.35) brightness(.92)}
@@ -1519,7 +1549,7 @@ button{-webkit-user-select:none;user-select:none}
 .nk-めくり .nk-性 span{margin:3px 0;line-height:calc(var(--r) - 6px);background:#f3e4c0}
 .nk-めくり[data-追なし] .nk-追記{display:none}
 /* その場で書く（版18）: 写真は上に残り、字の所だけが そのまま書ける。罫線の上に じかに。釦は1列だけ、いつも紙の下に見えている */
-.nk:is([data-顔="日"],[data-顔="書く"])>.wk-中{padding-bottom:env(safe-area-inset-bottom)}
+.nk:is([data-顔="日"],[data-顔="書く"])>.wk-中{padding-bottom:0}
 .nk[data-顔="日"]:has(.nk-めくり[data-直し])>.wk-中{padding-bottom:0}
 .nk[data-顔="日"]:has(.nk-めくり[data-直し]) .部-帯{display:none} /* 書いている間は 上の帯をしまい、字の見える行を増やす（やめる・しまうで戻る） */
 .nk-めくり :is(.nk-文,.nk-追記)[hidden]{display:none}
@@ -1947,7 +1977,7 @@ html[data-小窓] .土台-背景,html[data-小窓] .土台-上,html[data-小窓]
 /* 12-21 小窓（新しい小窓 v1.7）: 重ね窓が画面のいちばん上から始まるので、上の帯（時計・電池）の高さ --小窓-上 をアプリがくれる。
    env(safe-area-inset-top) の代わりにそれで下げる（ケンジ「赤丸のとこも板のデザインに」＝チャットの板が上まで届く） */
 html[data-小窓] .土台-話す頭{padding-top:calc(var(--小窓-上,0px) + 6px)}
-html[data-小窓] .土台-窓置き{--窓の上:max(40px,calc(var(--小窓-上,0px) + 12px));--帯の上:calc(var(--小窓-上,0px) + 6px);top:var(--窓の上)}
+html[data-小窓] .土台-窓置き{--窓の上:var(--小窓-上,0px);--帯の上:var(--小窓-上,0px);top:var(--窓の上)}
 html[data-小窓] .部-見る-閉,html[data-小窓] .部-見る-他{top:calc(var(--小窓-上,0px) + 10px)}
 html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 
@@ -1955,7 +1985,7 @@ html[data-小窓] .ks-帯{top:calc(var(--小窓-上,0px) + 34px)}
 .ch-既読{align-self:flex-end;margin:-4px 66px 6px 0;font-size:11px;line-height:1.2;color:var(--薄い字,#8a7a62);opacity:.85;letter-spacing:.05em}
 .sk-検索の欄{display:block;width:100%;box-sizing:border-box;height:44px;font-size:16px;padding:0 12px;margin:4px 0 8px;border:1px solid var(--枠);border-radius:10px;background:var(--面);color:inherit}
 /* 12-21 ケンジ「キーボードが出ていても下の帯を見えるように・なるべく一列・アイコンだけ」: ボードの下の帯は紙の下に貼りつく1列 */
-.sd-ボードの下{position:sticky;bottom:0;z-index:2;flex-wrap:wrap;gap:4px;justify-content:flex-start;background:var(--面);padding:6px 2px calc(6px + env(safe-area-inset-bottom,0px));margin-top:6px}
+.sd-ボードの下{position:sticky;bottom:0;z-index:2;flex-wrap:wrap;gap:4px;justify-content:flex-start;background:var(--面);padding:6px 2px calc(6px + var(--下端,0px));margin-top:6px}
 .sd-ボードの下>.ボ列{flex:1 1 100%}
 .sd-ボードの時{flex:1 1 100%;min-height:1.4em;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;opacity:.8}
 .sd-ボードの紙{min-height:min(40dvh,480px)}
@@ -2201,7 +2231,7 @@ html[data-重-動き] .土台-話す,html[data-重-動き] .土台-灯{animation
 .li-断り,.li-説明{margin:0;font-size:12.5px;line-height:1.6;color:#4b6650}
 .li-困り{margin:0;padding:8px 10px;border-radius:10px;background:#fff3d6;border:1px solid #e0b354;font-size:13px;line-height:1.6;color:#5a3d06}
 .li-空{margin:auto;color:#4b6650;font-size:14px;text-align:center}
-.li-足{flex:0 0 auto;display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid #b9d6bd;background:#dcefdd}
+.li-足{flex:0 0 auto;display:flex;gap:8px;align-items:center;padding:8px 12px calc(8px + var(--下端,0px));border-top:1px solid #b9d6bd;background:#dcefdd}
 .li-足の字{font-size:13px;color:#4b6650}
 .li-ボ{min-height:44px;padding:0 14px;border:1px solid #1f8f4a;border-radius:10px;background:#1f8f4a;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .li-ボ.li-戻る,.li-ボ.li-薄,.li-ボ.li-前,.li-ボ.li-消す{background:#fff;color:#17693a}
@@ -2628,18 +2658,29 @@ html[data-軽く] .awa-特-新{animation:none}
 .ot-札[hidden]{display:none}
 .ot-札[data-小]{min-width:40px;min-height:40px;padding:0;font-size:18px}
 html[data-小窓] .ot-札{top:calc(var(--小窓-上,0px) + 8px)}
+/* 01-02: 窓かチャットが開いている間は その帯の中に並ぶ（中身の上に乗らない） */
+.ot-札[data-帯],html[data-小窓] .ot-札[data-帯]{position:static;transform:none;z-index:auto;flex:0 1 auto;min-width:34px;max-width:45%;min-height:30px;padding:2px 10px;font-size:13px;box-shadow:none}
+.ot-札[data-帯][data-小]{flex:none;width:38px;min-width:38px;min-height:34px;padding:0;font-size:17px}
 @media (pointer:coarse){.ot-時の欄::-webkit-calendar-picker-indicator{display:none}}
-/* 重ね（12-27）: 1つのボタンに重ねた物の札。窓の題のすぐ下に付く見出しの札で、中身の札（部-札）とは 形も色も別 */
+/* 重ね（12-27）: 1つのボタンに重ねた物の札。窓の下の帯の すぐ下に付く見出しの札で、中身の札（部-札）とは 形も色も別 */
 .wk-上の段{flex:none;min-width:0}
 .wk-上の段[hidden]{display:none}
-.重札たち{display:flex;gap:4px;padding:5px 8px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;background:var(--差し色2)}
+.重札たち{display:flex;gap:4px;padding:0 8px 5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;background:var(--差し色2)}
 .重札たち::-webkit-scrollbar{display:none}
-.重札{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;min-height:40px;max-width:60%;padding:4px 12px;border:1px solid var(--枠);border-bottom:0;border-radius:10px 10px 0 0;background:transparent;color:inherit;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+.重札{flex:1 1 auto;justify-content:center;min-width:0;display:inline-flex;align-items:center;gap:4px;min-height:40px;max-width:60%;padding:4px 8px;border:1px solid var(--枠);border-top:0;border-radius:0 0 10px 10px;background:transparent;color:inherit;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
 .重札[aria-current=page]{background:var(--面);color:var(--文字);font-weight:700}
 .重札-名{overflow:hidden;text-overflow:ellipsis}
 .重札-絵{font-weight:400}
 .重札-画像{width:20px;height:20px;object-fit:contain}
 .重札-外{opacity:.75;font-size:12px}
+/* 困りごと帳（01-02）: 面の札は 題の帯の下に並べ、4つとも切れずに入れる。中身だけが その上で巻く */
+.土台-ページ[data-窓]:has(>.wk-中>[data-部屋="困りごと"]:not([hidden]) .ko-場)>.wk-中,.土台-ページ[data-窓]:has(>.wk-中>[data-部屋="困りごと"]:not([hidden]) .ko-場)>.wk-中>[data-部屋="困りごと"]:not([hidden]),.土台-ページ[data-窓]:has(>.wk-中>[data-部屋="困りごと"]:not([hidden]) .ko-場)>.wk-中>[data-部屋="困りごと"]:not([hidden])>div:has(>.ko-場){display:contents!important}
+.土台-ページ[data-窓]:has(>.wk-中>[data-部屋="困りごと"]:not([hidden]) .ko-場)>.wk-帯{order:1}
+.土台-ページ[data-窓]:has(>.wk-中>[data-部屋="困りごと"]:not([hidden]) .ko-場)>.wk-上の段{order:3}
+.土台-ページ[data-窓] [data-部屋="困りごと"]:not([hidden]) .ko-場{order:0;flex:1 1 0;background:var(--床);min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.土台-ページ[data-窓] [data-部屋="困りごと"]:not([hidden]) .部-札たち:has(~.ko-場){order:2;flex:none;gap:4px;padding:5px 6px;border-bottom:0}
+.土台-ページ[data-窓] [data-部屋="困りごと"]:not([hidden]) .部-札たち:has(~.ko-場)>.部-札{flex:1 1 auto;min-width:0;min-height:44px;padding:4px;font-size:13px;white-space:nowrap}
+[data-部屋="困りごと"] .ko-棒{padding-right:24px}
 .mn-組の名行 .mn-絵欄{flex:0 0 3.2em;width:3.2em}
 .mn-組の名行 .mn-絵欄::placeholder{font-size:13px}
 

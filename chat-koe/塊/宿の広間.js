@@ -57,7 +57,7 @@
 // 宿の広間 版51 2026-12-25 セツナ（けんじ「みんなたまに出かけるのはどうかな？帰ってきたらお土産を持ってくる」「いってらっしゃいとかおかえりとかは宿にいる全員で」「宿に扉を作って、そこから行く」）:
 //   🚪 扉（絵の部屋は左の奥の壁・回せる部屋は右の壁の丸い戸）から出かけて、帰ってくる。だれがいつ出かけるか・何を持って帰るかは 塊/お出かけ.js が決めて、合図「お出かけの様子」で知らせる。ここは見せるだけ
 //   お土産を持っている子は、頭の上に吹き出しが出たまま（札）。押すと 合図「お土産を受けとる」。部屋が見えない間は場面を待ち、見えた時に見せる。軽くする の間は場面なしで いるか・いないか だけを合わせる
-土台.塊を登録({ 名前: '宿の広間', 版: 'v55', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓', '小物', '元栓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物', 'お出かけの様子', 'お土産を飾る'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット', 'お土産を受けとる'] }, function (道具) {
+土台.塊を登録({ 名前: '宿の広間', 版: 'v56', 道具: ['立体', '人柄', '画面', 'しまう', '掲示板', '家具の役', '設定', '部品', '動く絵', '小窓', '小物', '元栓'], 席: 'なし', 聞く: ['秘密の本棚が開く', 'マスコットの子', '台本で暮らす', '台本で言う', '着替えた', 'ショップの置き物', 'お出かけの様子', 'お土産を飾る'], 出す: ['秘密の入口', '秘密の扉を開けた', '部屋のマスコット', 'お土産を受けとる'] }, function (道具) {
   'use strict';
   // 一つ窓（小窓の浮く窓に機能を1つだけ出す形）では部屋を描かない（マスコットと同じ。軽くするため）
   if (道具.画面.一つ窓か && 道具.画面.一つ窓か()) return;
@@ -637,13 +637,13 @@
   var 散の針 = 0;
   function 札を散らす() {
     散の針 = 0; if (document.hidden) return; var 出 = 子表.filter(function (c) { return !c.札.hidden && !c.札箱.hasAttribute('data-隠'); }); if (!出.length) return;
-    var R = 根.getBoundingClientRect(), 灯 = document.querySelector('.土台-灯'), L = 灯 && 灯.getBoundingClientRect(), 塞 = [];
+    var R = 根.getBoundingClientRect(), 灯 = document.querySelector('.土台-灯'), L = 灯 && 灯.getBoundingClientRect(), 灯左 = !!(L && L.width && L.left < R.left + 40), 塞 = [];
     if (!吹.hidden) { var b = 吹.getBoundingClientRect(); if (b.width) 塞.push([b.left, b.top, b.right, b.bottom]); }
     出.map(function (c) { var q = c.札箱.getBoundingClientRect(), W = c.札.offsetWidth || 1, 率 = Math.max(.5, Math.min(2, c.札.getBoundingClientRect().width / W || 1)); return { c: c, x: q.left, y: q.top, w: W * 率, h: c.札.offsetHeight * 率, 率: 率 }; }).sort(function (a, b) { return b.y - a.y; }).forEach(function (a) {
-      var 右 = Math.min(R.left + R.width, L && L.width && html.hasAttribute('data-話す') ? L.right : 1e9), 半 = a.w / 2 + 4, 中 = a.x > R.left - 30 && a.x < 右 + 30, 上 = 0, ず = 0, i, n;
+      var 右 = Math.min(R.left + R.width, L && L.width && html.hasAttribute('data-話す') ? (灯左 ? innerWidth - (道具.画面.話すの幅() || 0) : L.right) : 1e9), 半 = a.w / 2 + 4, 中 = a.x > R.left - 30 && a.x < 右 + 30, 上 = 0, ず = 0, i, n;
       for (n = 0; n < 9; n++) {
-        var 下 = a.y - 上, 限 = 右; if (L && L.width && L.left < 右 && 下 + 6 > L.top && 下 - a.h - 6 < L.bottom) 限 = L.left;
-        ず = 中 && 半 * 2 < 限 - R.left ? Math.max(R.left + 半, Math.min(限 - 半, a.x)) - a.x : 0;
+        var 下 = a.y - 上, 限 = 右, 端 = R.left; if (L && L.width && L.left < 右 && 下 + 6 > L.top && 下 - a.h - 6 < L.bottom) { if (灯左) 端 = L.right; else 限 = L.left; }
+        ず = 中 && 半 * 2 < 限 - 端 ? Math.max(端 + 半, Math.min(限 - 半, a.x)) - a.x : 0;
         for (i = 0; i < 塞.length; i++) { var t = 塞[i]; if (a.x + ず - a.w / 2 < t[2] + 3 && a.x + ず + a.w / 2 > t[0] - 3 && 下 - a.h < t[3] + 3 && 下 > t[1] - 3) break; }
         if (i === 塞.length) break; 上 = a.y - 塞[i][1] + 5;
       }
