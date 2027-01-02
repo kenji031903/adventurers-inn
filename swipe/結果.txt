@@ -1,0 +1,12 @@
+  子を止めた: 頁が見つからない ["http://localhost:8788/chat-koe/"]
+Android 14 versionName=3.9 画面 1080 x 2400
+○ はじめ 灯は右: 右
+  よそのアプリの上で払う: しまい / 知らせ recentapps direct swipe,recentapps late swipe,
+  ホーム画面の上で払う: しまい / 知らせ homekey direct swipe,homekey late swipe,
+× よそのアプリの上でホーム: 開き（のはずは しまい）
+  木札: なし
+× スワイプの端でも 灯を左へ引ける: 右（のはずは 左）
+× スワイプの端でも タブを右へ引ける: なし（のはずは 右）
+○ 押すと開く: 開き
+× 続き: [true,\"\"]（ ボイスメモ が入るはず）
+落ちた数 0
