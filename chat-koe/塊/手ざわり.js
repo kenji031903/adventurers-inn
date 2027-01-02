@@ -26,7 +26,7 @@ const 表 = {
 'もち': { 引き率: 0.7, 追う秒数: .07, 始めの間: .12, 始めの秒数: .05, 後の秒数: .75, 上限率: .8, ずれ率: .5, 細かい幅: .4 }, // 伸びの追従・戻る速さ・上限
 '急に固まらない': { すべり秒数: 0.35, 端へ秒数: 0.1, 速さ秒数: 0.05, 流れ率: 0.07, 流れ上限: 34, 動きのしきい: 40, 動く秒数: 0.07, 戻る秒数: 0.38, 遅れ秒数: 0.12, 傾き率: 0.006, 止まり幅: 0.5, 止まり速: 1, 止まり流れ: 0.1 }, // すべり・端戻し・流れの遅れと止まり判定
 '息': { 秒数: 4, 上下: 3.5, 縦: 0.008 }, // 1回の息の秒数と上下・縦の揺れ幅
-'生きる': { 長さ: 48, 刻み: .25, 段: 2, つなぎ: 4 }, // 息とゆれを 先に作って流す時の 1まわりの秒・点の間・点の間を何段で描くか（2 = 1秒に8回。1段は0.5px未満。毎コマ描くと待つ間の仕事が約8倍）・終わりと始めをつなぐ秒
+'生きる': { 長さ: 48, 刻み: .25, 間: 150, つなぎ: 4 }, // 息とゆれを 先に作って流す時の 1まわりの秒・点の間・何ミリ秒ごとに進めるか（1回の動きは1px未満。流しっぱなしだと 動かない間も毎コマ仕事が増える）・終わりと始めをつなぐ秒
 'くり返さない': { 横の速さ: 0.45, 縦の速さ: 0.35, 離し: 40, 大きさ: 0.9, 傾き: 0.03, 横: 9, 縦: 4, 種の幅: 97 }, // ゆらぎの速さ・大きさ・傾きと種のずらし幅
 };
 const 定義 = {};
@@ -1184,6 +1184,14 @@ const 寄る = (v, 先, 届く) => (Math.abs(v - 先) <= 届く * 強さを読�
 // 付ける で毎コマ計算すると 待つだけで仕事が約4倍になった。先に1まわりを作って CSS の動きで流すと、描くのは画面の係だけで済む。
 // CSS なので、宿の「部屋を止める」「軽くする」でも いっしょに止まる。 選 = { 種, 先: 動かす子の選び（無ければ 要 そのもの） }
 let 生き番 = 0;
+// 息は 止めた動きを、1つの時計で まとめて少しずつ進める（画面の外・裏にいる間と、部屋を止めた〔data-止〕間は進めない）
+const 息たち = new Map(); let 息時計 = 0;
+function 息を進める() {
+  if (document.hidden) return;
+  const 今 = performance.now() % (表.生きる.長さ * 1000);
+  息たち.forEach((番, 要) => { if (要.hasAttribute('data-te-yasumi') || 要.closest('[data-止]') || !要.getAnimations) return; 要.getAnimations({ subtree: true }).forEach(a => { if (a.animationName === 'te-iki' + 番) a.currentTime = 今; }); });
+}
+function 息の時計() { if (息たち.size && !息時計) 息時計 = setInterval(息を進める, 表.生きる.間); else if (!息たち.size && 息時計) { clearInterval(息時計); 息時計 = 0; } }
 function 生きる(要, 選) {
   const o = 選 || {}, 番 = ++生き番, 数 = 表.生きる, 紙 = document.createElement('style');
   const 値 = (名, t) => 定義[名].進({ t }, null, 0, 表[名], 強さを読む(名)) || {};
@@ -1195,11 +1203,11 @@ function 生きる(要, 選) {
       const w = 切る((t - 数.長さ + 数.つなぎ) / 数.つなぎ), a = 点(t), b = w ? 点(t - 数.長さ) : a, v = a.map((x, i) => 混ぜる(x, b[i], w).toFixed(4));
       文 += (t / 数.長さ * 100).toFixed(3) + '%{translate:' + v[0] + 'px ' + v[1] + 'px;rotate:' + v[2] + 'rad;scale:1 ' + v[3] + '}';
     }
-    紙.textContent = '@keyframes te-iki' + 番 + '{' + 文 + '}[data-te-iki="' + 番 + '"]' + (o.先 || '') + '{transform-origin:50% 100%;animation:te-iki' + 番 + ' ' + 数.長さ + 's steps(' + 数.段 + ') infinite}[data-te-iki="' + 番 + '"][data-te-yasumi]' + (o.先 || '') + '{animation-play-state:paused}'; // 画面の外にいる間は 息を休む（01-02: 待つだけの仕事を減らす）
+    紙.textContent = '@keyframes te-iki' + 番 + '{' + 文 + '}[data-te-iki="' + 番 + '"]' + (o.先 || '') + '{transform-origin:50% 100%;animation:te-iki' + 番 + ' ' + 数.長さ + 's linear infinite paused}'; // 進めるのは 息を進める（01-02: 待つだけの仕事を減らす）
   };
-  要.setAttribute('data-te-iki', 番); document.head.appendChild(紙); 作り直す();
+  要.setAttribute('data-te-iki', 番); document.head.appendChild(紙); 作り直す(); 息たち.set(要, 番); 息の時計();
   const やめ = 設定が変わったら(作り直す), 見 = window.IntersectionObserver ? new IntersectionObserver(l => 要.toggleAttribute('data-te-yasumi', !l[l.length - 1].isIntersecting), { rootMargin: '40px' }) : null; if (見) 見.observe(要);
-  return () => { やめ(); if (見) 見.disconnect(); 紙.remove(); 要.removeAttribute('data-te-iki'); 要.removeAttribute('data-te-yasumi'); };
+  return () => { やめ(); if (見) 見.disconnect(); if (息たち.get(要) === 番) { 息たち.delete(要); 息の時計(); } 紙.remove(); 要.removeAttribute('data-te-iki'); 要.removeAttribute('data-te-yasumi'); };
 }
 
 // --- 外へ出す口 ---

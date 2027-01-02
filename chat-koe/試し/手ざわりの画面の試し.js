@@ -109,9 +109,11 @@ async function 中身(p, 見る, 台) {
 
   // F 立ち絵の息（広間の子ども。「なし」と「部屋を止める」で止まる）
   try {
-    const 息 = (全体, 止) => p.evaluate(([全体, 止]) => {
+    const 息 = (全体, 止) => p.evaluate(async ([全体, 止]) => {
       手ざわり.設定を変える({ 全体 }); const 根 = document.querySelector('.広-根'), 前 = 根.hasAttribute('data-止'); if (止) 根.setAttribute('data-止', '');
-      const 出 = [...document.querySelectorAll('.広-体')].map(e => getComputedStyle(e)).filter(c => /te-iki/.test(c.animationName) && c.animationPlayState === 'running').length;
+      // 息は 手ざわりの時計が進める（動きそのものは止めてある）ので、0.7秒で本当に進んだ子を数える。画面の外の子は 進めない決まりなので、先に休みの印を外す
+      const 子 = [...document.querySelectorAll('.広-体')], 今 = () => 子.map(e => { const a = e.getAnimations().find(a => /^te-iki/.test(a.animationName)); return a ? a.currentTime : null; }); 子.forEach(e => e.removeAttribute('data-te-yasumi'));
+      const 前々 = 今(); await new Promise(f => setTimeout(f, 700)); const 出 = 今().filter((v, i) => v !== null && v !== 前々[i]).length;
       if (止 && !前) 根.removeAttribute('data-止'); return 出;
     }, [全体, 止]);
     const 数 = [await 息('ふつう'), await 息('なし'), await 息('ふつう', true), await 息('ふつう')];

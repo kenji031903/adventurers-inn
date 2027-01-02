@@ -72,7 +72,9 @@ async function 画面() {
   const 札 = async (p, 字) => { await p.locator('.d2 button:visible').filter({ hasText: 字 }).first().click(); await p.waitForTimeout(300); }, 札々 = p => p.locator('.d2-上 button:visible').allInnerTexts(), 知 = p => p.evaluate(() => document.body.innerText), 数 = (p, 字) => p.locator(字).count();
   // 欄: 下の宿の欄を借りている時はそちら。広い時など 借りていなければ この画面の自前の欄（見えている方）
   const 欄 = async (p, 面) => { const 自 = p.locator('.kp-' + 面 + ' .nyu-欄:visible'); return await 自.count() ? 自 : p.locator('.nyu-欄:visible').last(); }, 送 = async (p, 面, t) => { const e = await 欄(p, 面); await e.fill(t); await e.evaluate(e => { let q = e; while (q && !q.querySelector('.nyu-送')) q = q.parentElement; q.querySelector('.nyu-送').click(); }); };
-  const だれに = async (p, 名) => { await p.locator('.d2-題:visible').first().click(); await p.waitForTimeout(300); await 札(p, 名); };
+  // 題を押すと、道具の上の段に5人・縦の一覧（ほかの画面へ）の両方が出る。一覧を閉じてから、上の段で人を選ぶ
+  const 一覧を閉じる = async p => { const 出た = await 数(p, '.ur-板'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); return 出た === 1 && await 数(p, '.ur-板') === 0; };
+  const だれに = async (p, 名) => { await p.locator('.d2-題:visible').first().click(); await p.waitForTimeout(300); await 一覧を閉じる(p); await 札(p, 名); };
   const ボ = (p, 字) => p.locator('.kp button:visible').filter({ hasText: 字 }).first();
   // ---------- 姿: プリセット・服・声・話で変わる顔（v6）
   async function 姿の試し(名, w, h) {
@@ -95,7 +97,7 @@ async function 画面() {
     見る(頭 + '読みこみで まちがいも ⚠ 配線 もない', !p.誤.length && !(await p.evaluate(() => window.土台.様子().まちがい.length)), [p.誤, await p.evaluate(() => window.土台.様子().まちがい.slice(0, 3))]);
     // マスコットをさわって メニューから開く
     await メニュー(p); await 写(p, 名 + '_0メニュー'); 見る(頭 + 'メニューの品から開ける', await 開く(p)); await p.waitForTimeout(1600); await 写(p, 名 + '_1開いた');
-    見る(頭 + '画面が出る・初めは性格の札・4つの札', /^性格,プリセット,服,声,性格を直す/.test((await 札々(p)).map(x => x.trim()).join()), await 札々(p)); await p.locator('.d2-題:visible').first().click(); await p.waitForTimeout(300); 見る(頭 + '題を押すと 5人が並ぶ', (await 札々(p)).filter(x => 子たち.some(n => x.includes(n))).length === 5, await 札々(p)); if (!(await p.locator('.kp-子').count())) { await ctx.close(); continue; }
+    見る(頭 + '画面が出る・初めは性格の札・4つの札', /^性格,プリセット,服,声,性格を直す/.test((await 札々(p)).map(x => x.trim()).join()), await 札々(p)); await p.locator('.d2-題:visible').first().click(); await p.waitForTimeout(300); 見る(頭 + '題を押すと 5人が並ぶ', (await 札々(p)).filter(x => 子たち.some(n => x.includes(n))).length === 5, await 札々(p)); 見る(頭 + '縦の一覧も出て、閉じられる', await 一覧を閉じる(p), '一覧の数が合わない'); if (!(await p.locator('.kp-子').count())) { await ctx.close(); continue; }
     await 札(p, '奈央'); 見る(頭 + '題が その子の名になる', /奈央/.test(await p.locator('.d2-題:visible').first().innerText())); await 札(p, '性格を直す'); const 元 = await p.locator('.kp-文').inputValue(); 見る(頭 + '今の性格の文が欄に入る', /宿のメイドで/.test(元) && /\n/.test(元), 元);
     const 枠 = await p.evaluate(() => { const k = document.querySelector('.kp').getBoundingClientRect(), t = document.querySelector('.kp-文'); return { はみ: [...document.querySelectorAll('.kp button, .kp textarea')].filter(e => e.offsetParent && !e.closest('.kp-問') && (e.getBoundingClientRect().right > k.right + 1 || e.getBoundingClientRect().left < k.left - 1)).map(e => e.textContent.slice(0, 12)), 小: [...document.querySelectorAll('.kp button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 40).map(e => e.className + e.textContent.slice(0, 10)), 切: t.scrollHeight - t.clientHeight }; }); 見る(頭 + '横にはみ出さない・押す所が小さすぎない・文が欄で切れない', !枠.はみ.length && !枠.小.length && 枠.切 <= 3, 枠);
     // 書きかえる前に話す
