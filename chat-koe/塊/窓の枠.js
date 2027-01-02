@@ -91,12 +91,23 @@ var 土台 = { 部品を置く: function (札, 作り) {
   // 窓の開け閉め・置き場が変わったら、帯（‹ や ✕）に重なるタブを よけ直す。1こまに1回だけ
   var ほどき待ち = false;
   function ほどく後で() { if (ほどき待ち || !道具.画面.木札をほどく || !札置き.firstChild || typeof window.requestAnimationFrame !== 'function') return; ほどき待ち = true; window.requestAnimationFrame(function () { ほどき待ち = false; 道具.画面.木札をほどく(); }); }
-  // しまう時、窓の形の板が タブの所へ縮んで飛ぶ
+  // しまう時、うすい板が タブの所へ縮んで飛ぶ。窓そのものは 押した瞬間に消えている（板は 行き先を知らせるだけ。まとめてしまう時は出さない）
   function 飛ばす(r, 札) {
-    var t = 札.getBoundingClientRect(), 手 = 道具.画面.木札の手 || {}; if (!r.width || !t.width || !document.body.animate || !道具.画面.木札を動かすか || !道具.画面.木札を動かすか()) return;
+    var t = 札.getBoundingClientRect(), 手 = 道具.画面.木札の手 || {}; if (手.すぐ || !r.width || !t.width || !document.body.animate || !道具.画面.木札を動かすか || !道具.画面.木札を動かすか()) return;
     var e = document.createElement('div'), 長 = 手.しまう || 230; e.className = 'wk-飛ぶ'; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e);
     function 形(q, 丸) { return { left: q.left + 'px', top: q.top + 'px', width: q.width + 'px', height: q.height + 'px', borderRadius: 丸 }; }
-    e.animate([形(r, '26px'), 形(t, '16px')], { duration: 長, easing: 手.しまう形 || 'ease', fill: 'forwards' }); setTimeout(function () { e.remove(); }, 長);
+    e.animate([Object.assign(形(r, '26px'), { opacity: .35 }), Object.assign(形(t, '16px'), { opacity: .15 })], { duration: 長, easing: 手.しまう形 || 'ease', fill: 'forwards' }); setTimeout(function () { e.remove(); }, 長);
+  }
+  // 開く時、押したタブの所から 窓の形へ広がり、少し行き過ぎて 落ち着く。窓は初めから本物なので、動いている間も 中を押せる
+  function 広がる(箱, t) {
+    var 手 = 道具.画面.木札の手 || {}, r = 箱.getBoundingClientRect(); if (!箱.animate || !t || !t.width || !r.width || !道具.画面.木札を動かすか) return;
+    if (!道具.画面.木札を動かすか()) { 箱.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 90 }); return; }
+    function 形(x, y, w, h) { return 'translate(' + (x - r.left) + 'px,' + (y - r.top) + 'px) scale(' + w / r.width + ',' + h / r.height + ')'; }
+    var 余 = .012, 右か = t.left + t.width / 2 > r.left + r.width / 2;
+    箱.animate([
+      { transformOrigin: '0 0', transform: 形(t.left, t.top, t.width, t.height), opacity: .5, easing: 手.開く形 || 'ease-out' },
+      { offset: .68, transformOrigin: '0 0', transform: 形(r.left - r.width * 余 * (右か ? 2 : 0), r.top - r.height * 余, r.width * (1 + 余 * 2), r.height * (1 + 余 * 2)), opacity: 1, easing: 'ease-in-out' },
+      { transformOrigin: '0 0', transform: 'none', opacity: 1 }], { duration: 手.開く || 300 });
   }
   var よけ手 = [];
   function 話すの幅() { return document.documentElement.hasAttribute('data-話す') && !狭いか() ? 道具.画面.話すの幅() : 0; }
@@ -187,7 +198,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
       閉じる: function () { if (状態 === '閉じ') return; 札を外す(); 状態 = '閉じ'; 箱.hidden = true; 満を見る(); if (o.隠れた) o.隠れた('閉じた'); },
       最小化: function () {
         if (状態 !== '開き') return; var 前 = 箱.getBoundingClientRect(); 状態 = '小'; 箱.hidden = true; 満を見る();
-        札 = 札を作る(名, o.絵, function () { if (o.札を押した) o.札を押した(); 窓.開く(); }); // 版17: チャットがかぶさっていたら どけてもらう
+        札 = 札を作る(名, o.絵, function () { var 元 = 札 && 札.getBoundingClientRect(); if (o.札を押した) o.札を押した(); 窓.開く(); 広がる(箱, 元); }); // 版17: チャットがかぶさっていたら どけてもらう
         札を赤く(); 飛ばす(前, 札);
         if (o.隠れた) o.隠れた('小さくした');
       },

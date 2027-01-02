@@ -63,7 +63,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
   function 壁を塗る() { if (壁 === '黒') document.documentElement.setAttribute('data-壁', '黒'); else document.documentElement.removeAttribute('data-壁'); }
   var 壁の札 = 部.札たち(中, Object.keys(壁の名).map(function (k) { return { 名: 壁の名[k] }; }), function (n) {
     Object.keys(壁の名).forEach(function (k) { if (壁の名[k] === n) 壁 = k; }); 道具.しまう.書く('壁', 壁); 壁を塗る();
-  });
+  }, { 選び: true });
   壁の札.選ぶ(壁の名[壁]); 壁を塗る();
   部.見出し(中, '軽くする（電池）');
   部.ボタン(中, { 字: '節電は ここにまとめたよ', 絵: '🔋', 押す: function () { 道具.設定.開く('節電'); } });

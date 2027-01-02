@@ -157,7 +157,7 @@ window.キャラの姿 = function (道具, 親, 借) {
   function 塗る() {
     if (!二 || !見えて) return; var n = 借.子(), w = 道のり(), 並;
     二.題('🎭 ' + n); if (面 === '直し') 二.歩(借.戻せるか(), 借.進めるか()); else 二.歩(w.前.length, w.後.length);
-    if (人選) 並 = 借.子たち.map(function (m) { var s = 姿(m), p = 顔の道(m, s, s.顔); return { 絵道: p || undefined, 絵: p ? '' : '🎭', 字: m + (借.変えたか(m) ? ' ✏' : ''), 題: m + 'にする', 印: m === n, 押す: function () { 人選 = false; 借.子にする(m); } }; }).concat([{ 絵: '☰', 字: 'ほかの画面', 題: 'ほかの画面へ移る', 押す: function (錨) { if (window.作業場の移る) window.作業場の移る(錨); } }]);
+    if (人選) 並 = 借.子たち.map(function (m) { var s = 姿(m), p = 顔の道(m, s, s.顔); return { 絵道: p || undefined, 絵: p ? '' : '🎭', 字: m + (借.変えたか(m) ? ' ✏' : ''), 題: m + 'にする', 印: m === n, 押す: function () { 人選 = false; 借.子にする(m); } }; }).concat([{ 絵: '‹', 字: 'もどる', 題: '人を選ぶのをやめる', 押す: function () { 人選 = false; 塗る(); } }]);
     else 並 = ['性格', 'プリセット', '服', '声'].map(function (k) { return { 字: k, 印: 面 === k || (面 === '直し' && k === '性格'), 押す: function () { 面へ(k); } }; }).concat(右側().filter(Boolean));
     var 可 = 面 === 'プリセット' || 面 === '服'; 二.塗る({ 鍵: 人選 ? '人' : 面, 並び: 並, 消す: 可 && { 題: 片 ? '片づけを終わる' : '片づける', 押す: function () { 片 = !片; if (!片) 箱見 = false; 描く(); } } });
     if (消ボ) 消ボ.setAttribute('aria-pressed', 片 ? 'true' : 'false');
@@ -172,7 +172,7 @@ window.キャラの姿 = function (道具, 親, 借) {
     欄を渡す: function (q) { 宿欄 = q || null; 親.toggleAttribute('data-借欄', !!q); if (q && q.荷の手) q.荷の手(function () { return []; }); 薄い字(); },
     受ける: function (t, 荷) { if (!見えて) return false; if (荷 && 荷.length) { 知('ここでは絵は渡せないよ。絵を外して送ってね'); return '待って'; } t = 整(t); if (!t) return false; if (面 === '直し') return 借.言葉で直す(t) === false ? '待って' : true; if (面 !== '性格') 面へ('性格'); return 借.送る(t) === false ? '待って' : true; } };
   var 消ボ = null; function 二を() {
-    if (!二) { var 頁 = 親.closest('.土台-ページ'); 部屋箱 = 親.closest('[data-部屋]'); if (!頁) return; 二 = window.道具の2段(道具, 頁, { 名: 'キャラクターの道具', 歩: 歩く, 外す: function () { }, 題を押した: function () { 人選 = !人選; 塗る(); } }); var 下々 = 二.箱.querySelectorAll('.d2-下>.d2-ボ'); 下々[2].style.display = 下々[3].style.display = 'none'; 消ボ = 下々[4]; } // 小・大は この画面では使わない
+    if (!二) { var 頁 = 親.closest('.土台-ページ'); 部屋箱 = 親.closest('[data-部屋]'); if (!頁) return; 二 = window.道具の2段(道具, 頁, { 名: 'キャラクターの道具', 歩: 歩く, 外す: function () { }, 題を押した: function (錨) { 人選 = !document.querySelector('.ur-板'); 塗る(); if (window.作業場の移る) window.作業場の移る(錨); } }); var 下々 = 二.箱.querySelectorAll('.d2-下>.d2-ボ'); 下々[2].style.display = 下々[3].style.display = 'none'; 消ボ = 下々[4]; } // 小・大は この画面では使わない
     if (部屋箱) 部屋箱.setAttribute('data-二段中', ''); 二.見せる(true);
   }
   return {

@@ -320,7 +320,7 @@
     var 巻き = 形の鍵 === 前の形 && 前の盤 ? { 盤: 前の盤.scrollTop, 上: 上たち.map(function (e) { return e.scrollTop; }) } : null; 前の形 = 形の鍵;
     箱.innerHTML = '';
     var 頭 = 要('div', 'mn-頭', 箱);
-    var 左か = 今.タブ === '左', 編集中 = 今.えらぶ || 今.自分, 札 = 部.札たち(頭, (編集中 ? 決め : 板のほか(決め)).map(function (t) { return { 名: t.名前, 絵: t.絵 }; }));
+    var 左か = 今.タブ === '左', 編集中 = 今.えらぶ || 今.自分, 札 = 部.札たち(頭, (編集中 ? 決め : 板のほか(決め)).map(function (t) { return { 名: t.名前, 絵: t.絵 }; }), null, 編集中 ? { 選び: true } : null);
     Array.prototype.forEach.call(札.帯.children, function (b, i) {
       var 種 = 決め[i].種; b.setAttribute('data-タブ', 種);
       if (種 === 今.タブ) b.setAttribute('aria-current', 'page');

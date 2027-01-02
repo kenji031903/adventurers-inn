@@ -48,8 +48,8 @@ const 待つ = ms => new Promise(f => setTimeout(f, ms)), 日 = n => new Date(Da
   ms = await 出るまで(() => p.locator(S + '[data-名="う.md"]').click(), 'ここは作り物の本文'); 見る('手前の写しが消えていても、前に読んだ本は すぐ開く（門の返事を待たない）', ms < 700, ms);
   await p.waitForTimeout(300); 見る('開いた本は裏で1回だけ聞き直す（変わっていれば入れかわる）', 数('知識の書庫/木を読む', '旅の棚/う.md') === 1, 呼);
 
-  await 開く('絵日記'); await p.waitForTimeout(遅 * 4); const 古 = 日(5), 日を押す = () => p.evaluate(([N, d]) => { document.querySelector(N + '[data-日="' + d + '"]').click(); }, [N, 古]);
-  await p.evaluate(([N, d]) => { if (!document.querySelector(N + '[data-日="' + d + '"]')) [...document.querySelectorAll(N + 'button')].find(e => /月|‹/.test(e.textContent)).click(); }, [N, 古]); await p.waitForTimeout(300);
+  await 開く('絵日記'); await p.waitForTimeout(遅 * 4); const 古 = 日(5), 日を押す = () => p.evaluate(([N, d]) => { const 探 = s => document.querySelector(N + s), 月 = d.slice(0, 7); /* 月の初めは 5日前が 前の月（年の初めは 前の年）にある */ if (!探('[data-日="' + d + '"]')) { if (!探('[data-月="' + 月 + '"]')) [...document.querySelectorAll(N + 'button')].find(e => /前の年/.test(e.title + (e.getAttribute('aria-label') || ''))).click(); 探('[data-月="' + 月 + '"]').click(); } 探('[data-日="' + d + '"]').click(); }, [N, 古]);
+  await p.waitForTimeout(300);
   ms = await 出るまで(日を押す, '作り物の日記 ' + 古); 見る('はじめての日は、1回だけ聞く', 数('絵日記/1日', 古) === 1, [ms, 呼]);
   await 手前を消す('日/'); await 手前を消す('日の札'); 呼.length = 0; await 開く('絵日記'); await p.waitForTimeout(遅 + 900);
   ms = await 出るまで(日を押す, '作り物の日記 ' + 古); 見る('手前の写しが消えていても、前に読んだ日は すぐ開く', ms < 700, ms); await p.waitForTimeout(300); 見る('目録の更新が同じ日は、門に聞かない', 数('絵日記/1日', 古) === 0, 呼);

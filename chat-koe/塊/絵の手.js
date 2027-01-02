@@ -18,8 +18,9 @@ window.絵の手 = function (道具, 台, 口) {
 
   // ---- 2段
   function 塗る() {
-    var 面 = 口.面(), v = 列々[面]; 歩を塗る(); if (!v) return 二.塗る({ 鍵: 面 });
-    var 有 = v.並び.filter(Boolean), 表 = 有.filter(function (x) { return !x.危; }), 危 = 有.filter(function (x) { return x.危 && !x.使えない; })[0], 名 = typeof v.名札 === 'function' ? v.名札() : v.名札;
+    var 面 = 口.面(), v = 列々[面]; 歩を塗る(); var 替 = 口.もう一方 ? [口.もう一方()] : []; // 先頭は 描く ⇄ 棚 の切りかえ
+    if (!v) v = { 並び: [] };
+    var 有 = 替.concat(v.並び.filter(Boolean)), 表 = 有.filter(function (x) { return !x.危; }), 危 = 有.filter(function (x) { return x.危 && !x.使えない; })[0], 名 = typeof v.名札 === 'function' ? v.名札() : v.名札;
     二.塗る({ 鍵: 面 + 表.map(function (x) { return x.id || x.字; }).join(), 名: 名 || '', 並び: 表.map(function (x) { return { 絵: x.絵, 字: x.字, 題: x.題, 印: x.印, 主: x.主, 押す: function (b) { x.押す({ currentTarget: b, target: b }); } }; }), 消す: 危 ? { 題: 危.字, 押す: function (b) { 危.押す({ currentTarget: b, target: b }); } } : null });
     [].forEach.call(二.箱.querySelectorAll('.d2-上>button'), function (b, i) { b.disabled = !!(表[i] && 表[i].使えない); });
   }

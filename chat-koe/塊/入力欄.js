@@ -246,7 +246,8 @@
       借札 = (typeof 借.足す札 === 'function' ? 借.足す札() : 借.足す札).map(function (x) { var b = document.createElement('button'); b.className = 'nyu-荷の選びの札'; b.textContent = x.字; b.onclick = function () { 選び.hidden = true; x.押す(); }; 選び.appendChild(b); return b; });
     };
     // 版7: ほかの所を触ったら棚をしまう（＋を押すまでは出ない。12-18 ケンジ）
-    document.addEventListener('pointerdown', function (ev) { if (!選び.hidden && !選び.contains(ev.target) && ev.target !== 足 && !(枠.contains(ev.target) && ev.target.closest('.nyu-貯,.nyu-会,.nyu-写'))) 選び.hidden = true; }, true);
+    // 外を押したら しまう。押した瞬間にしまうと 下の窓が のびて、指の下の物が ずれ、押した欄に 目が入らなかった → 押し終わり（click）か、送り始め（pointercancel）で しまう
+    ['click', 'pointercancel'].forEach(function (名) { document.addEventListener(名, function (ev) { if (!選び.hidden && !選び.contains(ev.target) && ev.target !== 足 && !(枠.contains(ev.target) && ev.target.closest('.nyu-貯,.nyu-会,.nyu-写'))) 選び.hidden = true; }, true); });
     枠.addEventListener('click', function (ev) { if (ev.target.closest('.nyu-貯,.nyu-会,.nyu-写')) 選び.hidden = true; }); // 版39: 薄い欄では この3つも ＋ の中に並ぶ（骨組み.css）。先に しまうと 押す物が動くので、押し終わってから しまう
     欄.addEventListener('paste', function (ev) {
       var fs = 貼った品(ev && ev.clipboardData);

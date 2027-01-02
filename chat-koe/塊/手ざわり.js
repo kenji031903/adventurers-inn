@@ -26,7 +26,7 @@ const 表 = {
 'もち': { 引き率: 0.7, 追う秒数: .07, 始めの間: .12, 始めの秒数: .05, 後の秒数: .75, 上限率: .8, ずれ率: .5, 細かい幅: .4 }, // 伸びの追従・戻る速さ・上限
 '急に固まらない': { すべり秒数: 0.35, 端へ秒数: 0.1, 速さ秒数: 0.05, 流れ率: 0.07, 流れ上限: 34, 動きのしきい: 40, 動く秒数: 0.07, 戻る秒数: 0.38, 遅れ秒数: 0.12, 傾き率: 0.006, 止まり幅: 0.5, 止まり速: 1, 止まり流れ: 0.1 }, // すべり・端戻し・流れの遅れと止まり判定
 '息': { 秒数: 4, 上下: 3.5, 縦: 0.008 }, // 1回の息の秒数と上下・縦の揺れ幅
-'生きる': { 長さ: 48, 刻み: .25, 段: 3, つなぎ: 4 }, // 息とゆれを 先に作って流す時の 1まわりの秒・点の間・点の間を何段で描くか（3 = 1秒に12回。1段は0.5px未満。毎コマ描くと待つ間の仕事が約8倍）・終わりと始めをつなぐ秒
+'生きる': { 長さ: 48, 刻み: .25, 段: 2, つなぎ: 4 }, // 息とゆれを 先に作って流す時の 1まわりの秒・点の間・点の間を何段で描くか（2 = 1秒に8回。1段は0.5px未満。毎コマ描くと待つ間の仕事が約8倍）・終わりと始めをつなぐ秒
 'くり返さない': { 横の速さ: 0.45, 縦の速さ: 0.35, 離し: 40, 大きさ: 0.9, 傾き: 0.03, 横: 9, 縦: 4, 種の幅: 97 }, // ゆらぎの速さ・大きさ・傾きと種のずらし幅
 };
 const 定義 = {};
@@ -1195,11 +1195,11 @@ function 生きる(要, 選) {
       const w = 切る((t - 数.長さ + 数.つなぎ) / 数.つなぎ), a = 点(t), b = w ? 点(t - 数.長さ) : a, v = a.map((x, i) => 混ぜる(x, b[i], w).toFixed(4));
       文 += (t / 数.長さ * 100).toFixed(3) + '%{translate:' + v[0] + 'px ' + v[1] + 'px;rotate:' + v[2] + 'rad;scale:1 ' + v[3] + '}';
     }
-    紙.textContent = '@keyframes te-iki' + 番 + '{' + 文 + '}[data-te-iki="' + 番 + '"]' + (o.先 || '') + '{transform-origin:50% 100%;animation:te-iki' + 番 + ' ' + 数.長さ + 's steps(' + 数.段 + ') infinite}';
+    紙.textContent = '@keyframes te-iki' + 番 + '{' + 文 + '}[data-te-iki="' + 番 + '"]' + (o.先 || '') + '{transform-origin:50% 100%;animation:te-iki' + 番 + ' ' + 数.長さ + 's steps(' + 数.段 + ') infinite}[data-te-iki="' + 番 + '"][data-te-yasumi]' + (o.先 || '') + '{animation-play-state:paused}'; // 画面の外にいる間は 息を休む（01-02: 待つだけの仕事を減らす）
   };
   要.setAttribute('data-te-iki', 番); document.head.appendChild(紙); 作り直す();
-  const やめ = 設定が変わったら(作り直す);
-  return () => { やめ(); 紙.remove(); 要.removeAttribute('data-te-iki'); };
+  const やめ = 設定が変わったら(作り直す), 見 = window.IntersectionObserver ? new IntersectionObserver(l => 要.toggleAttribute('data-te-yasumi', !l[l.length - 1].isIntersecting), { rootMargin: '40px' }) : null; if (見) 見.observe(要);
+  return () => { やめ(); if (見) 見.disconnect(); 紙.remove(); 要.removeAttribute('data-te-iki'); 要.removeAttribute('data-te-yasumi'); };
 }
 
 // --- 外へ出す口 ---

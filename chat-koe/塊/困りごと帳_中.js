@@ -26,7 +26,11 @@ window.困りごと帳の中 = function (道具, 親) {
     '.ko-声{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer}.ko-元々{margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--枠);list-style:none}.ko-元々>li{padding:0 0 8px;font-size:14px;line-height:1.6}' +
     '.ko-作{position:sticky;bottom:-24px;background:var(--面);border:1px solid var(--枠);border-radius:var(--角);padding:10px;box-shadow:var(--光)}.ko-作>p{margin:0 0 8px;font-size:14px;font-weight:700}.ko-作々{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}' +
     '.ko-下 pre{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.7}.ko-気{margin:0 0 10px;font-size:13px;line-height:1.6;color:var(--薄い文字)}.ko-下の押{display:flex;flex-wrap:wrap;gap:8px}.ko-場 button.部-ボ{min-height:44px}.ko-作々>button{white-space:pre-line}.ko-向々{display:grid;grid-template-columns:1.35fr 1.1fr .75fr;gap:8px;margin-top:8px}.ko-向々>button,.ko-主ボ{min-width:0;min-height:44px;padding:4px;font:inherit;font-size:14px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);cursor:pointer;white-space:nowrap}.ko-向々>button[aria-pressed=true]{border-color:var(--差し色);box-shadow:inset 0 0 0 1px var(--差し色);font-weight:700}.ko-主ボ{display:block;width:100%;margin:0 0 8px;min-height:52px;font-size:16px;font-weight:700;background:var(--差し色);border-color:var(--差し色);color:var(--差し色の上の字)}' +
-    '.ko-好>h3{margin:0 0 8px;font-size:16px}.ko-好>p{margin:0 0 10px;font-size:15px;line-height:1.6;overflow-wrap:anywhere}.ko-棒{display:grid;grid-template-columns:92px minmax(0,1fr) 44px;align-items:center;gap:8px;font-size:14px;line-height:1.9}.ko-棒>i{display:block;height:12px;border-radius:6px;min-width:2px}.ko-棒>b{text-align:right;font-weight:400}.ko-押々>button{white-space:nowrap;padding-inline:4px}'); st.id = 'ko-形'; }
+    '.ko-好>h3{margin:0 0 8px;font-size:16px}.ko-好>p{margin:0 0 10px;font-size:15px;line-height:1.6;overflow-wrap:anywhere}.ko-棒{display:grid;grid-template-columns:92px minmax(0,1fr) 44px;align-items:center;gap:8px;font-size:14px;line-height:1.9}.ko-棒>i{display:block;height:12px;border-radius:6px;min-width:2px}.ko-棒>b{text-align:right;font-weight:400}.ko-押々>button{white-space:nowrap;padding-inline:4px}' +
+    // 完成図の色（01-02）: カードと押す所は いつも紙の色。宿の色（暗い色も）が変わっても、紙の上の字が読めるように 字の色も いっしょに決める
+    '.ko-カード,.ko-包み,.ko-押々,.ko-作{--面:#fffaf0;--枠:#c6a263;--文字:#3b2a1a;--薄い文字:#7a5a38;--角:16px}.ko-カード{padding:12px 14px}.ko-一枚{gap:9px;box-shadow:0 3px 12px #0003}.ko-一枚 .ko-言{font-size:18.5px;line-height:1.45}.ko-一枚 .ko-欲{font-size:14.5px}' +
+    '.ko-顔{display:flex;gap:9px;align-items:center}.ko-顔>img{width:58px;height:58px;flex:none;border-radius:50%;object-fit:cover;background:#fff;border:1px solid #c6a263;-webkit-user-drag:none;pointer-events:none}.ko-顔>span{min-width:0;background:#fff;border:1px solid #dcc596;border-radius:12px;padding:6px 10px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}' +
+    '.ko-合{border-radius:10px;padding:7px 10px;font-size:13.5px;line-height:1.5;background:#efe6d2;overflow-wrap:anywhere}.ko-合>b{display:block;font-size:12.5px}.ko-合[data-合="3"],.ko-合[data-合="2"]{background:#e2eecb;color:#2f4a1c;box-shadow:inset 0 0 0 1px #a9c47c}.ko-合[data-合="1"]{background:#f3ecc9}.ko-合[data-合="0"]{background:#f1dcd6;color:#7a231c}'); st.id = 'ko-形'; }
 
   親.textContent = ''; var 札 = 部.札たち(親, [{ 名: 'きょう', 絵: '🌱' }, { 名: '好み', 絵: '💗' }, { 名: '多い声', 絵: '📣' }, { 名: 'とっておき', 絵: '⭐' }], function (n) { 今の面 = n; 塗る(); 場.scrollTop = 0; }), 場 = 要('div', 'ko-場', 親);
 
@@ -70,6 +74,19 @@ window.困りごと帳の中 = function (道具, 親) {
   // ---------- 描く
   function 元を書く(台, c) { var p = 要('p', 'ko-元', 台, 日の字(c.日) + '・拾ったのは ' + c.だれ + '・'); var a = 要('a', '', p, c.元.名 + ' ↗'); a.href = /^https:\/\//.test(c.元.先) ? c.元.先 : '#'; a.target = '_blank'; a.rel = 'noopener noreferrer'; return p; }
   function 押す物(台, 字, 押す, 主) { var b = 要('button', 主 ? 'ko-主' : '', 台, 字); b.type = 'button'; b.onclick = 押す; return b; }
+  // 顔のひとこと と 合い具合。どちらも 機械が決まった形から選ぶ（AIは使わない）。合い具合は 今まで払った枚数から
+  var 合い名 = ['合わないかも', 'あと一歩', '合いそう', 'ぴったり'], 言々 = {
+    3: ['これ、好きそうだなって思って拾ったよ', '見つけた時に、これだって思ったの'], 2: ['こういうの、気になるかなと思って', 'けっこう合うんじゃないかな'],
+    1: ['ちょっと変わり種も入れてみたよ', 'まよったけど、いちおう拾ってみたよ'], 0: ['好みとはちがうかもだけど、困っている人がいたから', '念のため見せておくね'], 新: ['はじめての種類だよ。どうかな', '新しい種類を見つけてきたよ']
+  };
+  function 合いは(種) {
+    var v = (D.好み || []).find(function (x) { return x.種類 === 種; }), 良 = v ? v.やってみたい + v.できそう : 0, 否 = v ? v.いらない : 0; if (!良 && !否) return { 段: '新', 名: 'はじめての種類', 文: 'まだ払ったことがないよ' };
+    var 段 = !良 ? 0 : 良 <= 否 ? 1 : 良 >= 3 && 良 >= 否 * 3 ? 3 : 2; return { 段: 段, 名: 合い名[段], 文: '今まで やってみたい' + v.やってみたい + '枚・できそう' + v.できそう + '枚・いらない' + 否 + '枚' };
+  }
+  function 顔を書く(台, c, 合) {
+    var 頭 = 要('div', 'ko-顔', 台), 絵 = 道具.泡 && 道具.泡.顔の絵 ? 道具.泡.顔の絵(c.だれ) : ''; if (絵) { var i = 要('img', '', 頭); i.src = 絵; i.alt = c.だれ; i.draggable = false; i.onerror = function () { i.remove(); }; }
+    var 列 = 言々[合.段], 数 = 0; String(c.id).split('').forEach(function (s) { 数 += s.charCodeAt(0); }); 要('span', '', 頭, 列[数 % 列.length]);
+  }
   function きょうを塗る() {
     var 列 = まだ(), c = 列[0];
     if (!c) {
@@ -78,7 +95,8 @@ window.困りごと帳の中 = function (道具, 親) {
     }
     var 頭 = 要('div', 'ko-上', 場); 要('p', 'ko-小', 頭, 'あと' + 列.length + '枚。カードを払うか、下のボタンで分けてね'); 部.ボタン(頭, { 絵: '↩', 字: '戻す', 形: '小', 押す: 戻す }).disabled = !戻す列.length;
     var 包 = 要('div', 'ko-包み', 場); 包.setAttribute('data-払いなし', ''); 包.setAttribute('data-残', Math.min(3, 列.length)); var 板 = 要('article', 'ko-カード ko-一枚', 包); 板.setAttribute('data-札', c.id);
-    if (c.種類) 要('span', 'ko-種', 板, c.種類); 要('p', 'ko-言', 板, c.言); if (c.欲) 要('p', 'ko-欲', 板, '💡 ' + c.欲); 元を書く(板, c);
+    var 合 = 合いは(c.種類 || 'ほか'); 顔を書く(板, c, 合); 要('p', 'ko-言', 板, c.言); if (c.欲) 要('p', 'ko-欲', 板, '💡 ' + c.欲);
+    var 合箱 = 要('div', 'ko-合', 板); 合箱.setAttribute('data-合', 合.段); 要('b', '', 合箱, 合.名 + (c.種類 ? '・' + c.種類 : '')); 合箱.appendChild(document.createTextNode(合.文)); 元を書く(板, c);
     var 飛ばす = 払える(板, function (向) { 付ける(c, 向); }), 押 = 要('div', 'ko-押々', 場); 押す物(押, '‹ いらない', function () { 飛ばす('い'); }); 押す物(押, '↑ できそう', function () { 飛ばす('で'); }); 押す物(押, 'やってみたい ›', function () { 飛ばす('や'); }, true);
   }
   function 副業へ(台, c, 形) { // 作業場の用意が無い時は ボタンを出さない

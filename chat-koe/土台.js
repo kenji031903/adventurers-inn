@@ -1444,7 +1444,7 @@
   //     ほかの札の上へ引くと場所を入れかえる。高さの覚えが重なった札は、見える所だけ となりへずらす（覚えは変えない）
   var 木札 = { 全高: {}, 全部: [], 指の端末: null, 後: null };
   // 手ざわりの数は ここだけ（引き始め px・投げ ms・止まったと見る ms・端のゴム・着く時・しまう時・札の間 px）
-  木札.手 = { 引き始め: 8, 横へ移る: 24, 投げ: 160, 止まり: 70, ならし: 40, ゴム: 60, ゴムの伸び: 110, 着く: 320, 着く形: 'cubic-bezier(.2,1.35,.45,1)', しまう: 230, しまう形: 'cubic-bezier(.3,.7,.3,1)', 間: 66 };
+  木札.手 = { 引き始め: 8, 横へ移る: 24, 投げ: 160, 止まり: 70, ならし: 40, ゴム: 60, ゴムの伸び: 110, 着く: 320, 着く形: 'cubic-bezier(.2,1.35,.45,1)', しまう: 230, しまう形: 'cubic-bezier(.3,.7,.3,1)', 間: 66, 開く: 300, 開く形: 'cubic-bezier(.2,.8,.3,1)', 札替え: 240, 札の割: .5 }; // 開く = 木札から窓へ広がる ／ 札替え・札の割 = 左右の払いで となりの札へ（幅の何割で替わるか）
   木札.ゴム = function (v, 下, 上) { var g = 木札.手; return v < 下 ? 下 - (下 - v) * g.ゴム / (下 - v + g.ゴムの伸び) : v > 上 ? 上 + (v - 上) * g.ゴム / (v - 上 + g.ゴムの伸び) : v; };
   木札.動かすか = function () { return !document.documentElement.hasAttribute('data-軽く') && !重さの口.入('動き') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
   木札.側か = function (v) { return v === '左' || v === '右' ? v : ''; };
@@ -2010,11 +2010,39 @@
     return false;
   }
   function 払えない所か(t) {
-    if (!t || !t.closest || t.closest('[data-払いなし], input, textarea, select, canvas, iframe, video, [contenteditable="true"], .土台-メニュー, .土台-左のメニュー, .土台-左の重さ')) return true;
-    if (!t.closest('.土台-話す, [data-窓], .土台-背景')) return true; // 札・幕・知らせなど、画面の上に重なった物
+    if (!t || !t.closest || t.closest('[data-払いなし], input, textarea, select, canvas, iframe, video, [contenteditable="true"], .土台-左のメニュー, .土台-左の重さ')) return true;
+    if (t.closest('.土台-メニュー') ? !札を探す(t) : !t.closest('.土台-話す, [data-窓], .土台-背景')) return true; // メニューは 札の払いだけ
+    // 札・幕・知らせなど、画面の上に重なった物
     try { var 選 = window.getSelection && getSelection(); if (選 && !選.isCollapsed && String(選)) return true; } catch (e) { }
     for (var e = t; e && e.nodeType === 1 && e !== document.body; e = e.parentNode) if (getComputedStyle(e).touchAction === 'none') return true;
     return 横に流れる中(t, document.body);
+  }
+  // ---- 札の払い（01-02）: 部品の 札たち がある画面では、左右の払いは となりの札へ（端の次は 反対の端）。戻るは ‹ と端末の戻る
+  function 見えるか(e) { return !!(e && e.getClientRects && e.getClientRects().length); }
+  function 弟たち(e) { var 出 = []; while ((e = e.nextElementSibling)) if (見えるか(e) && !/^(STYLE|SCRIPT)$/.test(e.tagName)) 出.push(e); return 出; }
+  // t のいる所から上へ見て、いちばん近い札の列と、その下の中身を返す
+  function 札を探す(t) {
+    for (var e = t; e && e.nodeType === 1 && e !== document.body; e = e.parentElement) {
+      for (var s = e; s; s = s.previousElementSibling) {
+        var 帯 = s.matches('[data-札払い]') ? s : [].filter.call(s.children, function (c) { return c.matches('[data-札払い]'); })[0];
+        if (!帯 || !見えるか(帯) || 札の並び(帯).length < 2 || !帯.querySelector('[aria-current]')) continue;
+        var 箱 = s.parentElement, 枠の中 = 箱 && 箱.hasAttribute('data-窓') && 箱.querySelector('.wk-中'), 中身 = 枠の中 ? [枠の中] : (s === 帯 ? [] : 弟たち(帯)).concat(弟たち(s)); // 窓の上の段の札なら 窓の中身だけ（帯の ‹ などは動かさない）
+        if (中身.length) return { 帯: 帯, 中身: 中身 };
+      }
+      if (e.matches('[data-窓], .土台-話す, .土台-メニュー')) return null;
+    }
+    return null;
+  }
+  function 札の並び(帯) { return [].filter.call(帯.children, function (b) { return b.tagName === 'BUTTON' && !b.disabled && !b.hasAttribute('data-外') && 見えるか(b); }); }
+  function となりの札(帯, 手) { // 手 = 指の向き（右 1・左 -1）
+    var 並 = 札の並び(帯), i = 並.findIndex(function (b) { return b.hasAttribute('aria-current'); }); if (i < 0) i = 手 < 0 ? -1 : 0; return 並[(i - 手 + 並.length) % 並.length];
+  }
+  function 札の名(b) { return (b.getAttribute('data-札') || b.textContent || '').trim(); }
+  function 札を見せる(帯) { var b = 帯.querySelector('[aria-current]'); if (b && 帯.scrollWidth > 帯.clientWidth + 2) 帯.scrollLeft += b.getBoundingClientRect().left + b.offsetWidth / 2 - 帯.getBoundingClientRect().left - 帯.clientWidth / 2; }
+  function 札へ替える(帯, 次) { // 押したのと同じ道で替え、描き直された後の 列と中身を返す
+    var 名 = 札の名(次), 場 = 帯.closest('[data-窓], .土台-話す, .土台-メニュー') || document; ボを押す(次);
+    var 後 = 帯.isConnected ? 帯 : [].filter.call(場.querySelectorAll('[data-札払い]'), function (x) { return 見えるか(x) && 札の並び(x).some(function (b) { return 札の名(b) === 名; }); })[0];
+    if (!後) return null; 札を見せる(後); return 札を探す(後) || null;
   }
   function 歩みを始める() {
     if (歩み.起きた) return; if (一つ窓) { 歩み.起きた = true; 払いを付ける(); return; } 歩み.起きた = true; 段を始める(); 歩みを見る();
@@ -2043,10 +2071,27 @@
       if (冊 === '話') return 画面.中; var w = 上の窓(); return !w ? null : 先 && 先.窓 === w.名 ? w.箱.querySelector('.wk-中') : w.箱;
     }
     function 片づける(el) { if (el) { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; el.removeAttribute('data-払い中'); } 印.hidden = true; 印.removeAttribute('data-決'); }
-    function やめる() { var p = 払; 払 = null; if (!p || !p.横) return; var el = p.el; if (el) { el.style.transition = 'transform .18s ease-out'; el.style.transform = 'translateX(0)'; } 印.hidden = true; setTimeout(function () { if (!払) 片づける(el); }, 190); }
+    function やめる() { var p = 払; 払 = null; if (!p || !p.横) return; if (p.札) { 札を戻す(p); return; } var el = p.el; if (el) { el.style.transition = 'transform .18s ease-out'; el.style.transform = 'translateX(0)'; } 印.hidden = true; setTimeout(function () { if (!払) 片づける(el); }, 190); }
+    // 札の払い: 中身（いくつかの板）をいっしょに動かす。動いている間だけ、外の箱が横に流れないようにする
+    function 札を動かす(中身, px, 時, 形) { 中身.forEach(function (e) { e.style.transition = 時 ? 'transform ' + 時 + 'ms ' + 形 : 'none'; e.style.transform = px ? 'translateX(' + px + 'px)' : 'translateX(0)'; }); }
+    function 札を始める(中身) { 中身.forEach(function (e) { e.setAttribute('data-払い中', ''); }); var 箱 = 中身[0].parentElement; if (箱 && !箱.hasAttribute('data-札の外')) 箱.setAttribute('data-札の外', ''); }
+    function 札を片づける(中身) { 中身.forEach(片づける); var 箱 = 中身[0] && 中身[0].parentElement; if (箱) 箱.removeAttribute('data-札の外'); }
+    function 札を戻す(p) { 印.hidden = true; 札を動かす(p.札.中身, 0, 180, 'ease-out'); setTimeout(function () { 札を片づける(p.札.中身); }, 190); }
+    function 札へ(札, 手, 済) { // 手の向きへ流して 替え、反対側から入って 落ち着く
+      var g = 木札.手, 幅 = Math.min(札.中身[0].clientWidth || 420, 420), 流 = 済 ? 90 : 130;
+      if (!木札.動かすか()) { 札を片づける(札.中身); 札へ替える(札.帯, となりの札(札.帯, 手)); return; }
+      札を始める(札.中身); 札を動かす(札.中身, 手 * 幅, 流, 'ease-in');
+      setTimeout(function () {
+        var 次 = となりの札(札.帯, 手); 札を片づける(札.中身); if (!札.帯.isConnected || !次) return;
+        var 新 = 札へ替える(札.帯, 次); if (!新) return; 札を始める(新.中身); 札を動かす(新.中身, -手 * 幅 * .6, 0); void 新.中身[0].offsetWidth; 札を動かす(新.中身, 0, g.札替え, g.着く形);
+        setTimeout(function () { if (!払 || !払.札 || 払.札.中身[0] !== 新.中身[0]) 札を片づける(新.中身); }, g.札替え + 20);
+      }, 流);
+    }
     // 横へ動くと決まった所から: 行き先を見て、あれば印を出す（無ければ false）
     function 横に(p, 手) {
-      歩みを見る(); p.手 = 手; p.向 = 歩み.向き[手 > 0 ? '右' : '左']; var 戻 = p.向 === '戻', w = 上の窓(), 先 = 一つ窓 ? (戻 && w && w.場所 && w.場所.親 && typeof w.場所.親(場所は(w)) === 'string' ? { 窓: w.名, 名: 'もどる' } : null) : 戻 ? 前の画面(p.冊) : となりの画面(p.冊, 1);
+      var 札 = p.元 && p.元.nodeType === 1 ? 札を探す(p.元) : null;
+      if (札) { p.手 = 手; p.札 = 札; p.横 = true; 札を始める(札.中身); 矢.textContent = 手 > 0 ? '‹' : '›'; 名.textContent = 札の名(となりの札(札.帯, 手)); 印.setAttribute('data-側', 手 > 0 ? '左' : '右'); 印.hidden = false; return true; }
+      if (一つ窓 && !p.外 || p.元 && p.元.closest && p.元.closest('.土台-メニュー')) return false; 歩みを見る(); p.手 = 手; p.向 = 歩み.向き[手 > 0 ? '右' : '左']; var 戻 = p.向 === '戻', w = 上の窓(), 先 = 一つ窓 ? (戻 && w && w.場所 && w.場所.親 && typeof w.場所.親(場所は(w)) === 'string' ? { 窓: w.名, 名: 'もどる' } : null) : 戻 ? 前の画面(p.冊) : となりの画面(p.冊, 1);
       if (!一つ窓 && 戻 && 中のもどる(p.冊)) 先 = { 窓: w.名, 名: 'もどる' };
       if (!先 && (一つ窓 || !(戻 && 見える戻る(p.冊)))) return false;
       p.横 = true; p.el = 動かす物(p.冊, 先); if (p.el) p.el.setAttribute('data-払い中', '');
@@ -2054,13 +2099,15 @@
     }
     function 進める(p, dx) {
       p.dx = dx; p.跡.push([Date.now(), dx]); if (p.跡.length > 6) p.跡.shift();
-      var 進 = Math.max(0, dx * p.手), 決 = 進 > (p.速 ? 36 : しきい()); if (p.el) p.el.style.transform = 'translateX(' + 進 * p.手 + 'px)';
+      var 進 = Math.max(0, dx * p.手), 決 = 進 > (p.速 ? 36 : p.札 ? 札の境(p) : しきい()); if (p.札) 札を動かす(p.札.中身, 進 * p.手, 0); else if (p.el) p.el.style.transform = 'translateX(' + 進 * p.手 + 'px)';
       印.style.opacity = String(Math.min(1, 進 / 50)); if (決) 印.setAttribute('data-決', ''); else 印.removeAttribute('data-決');
     }
+    function 札の境(p) { return (p.札.中身[0].clientWidth || window.innerWidth) * 木札.手.札の割; }
     function 離す() {
       var p = 払; if (!p) return; if (!p.横) { 払 = null; return; }
       var 進 = p.dx * p.手, a = p.跡[0], z = p.跡[p.跡.length - 1], 速 = a && z && z[0] > a[0] ? (z[1] - a[1]) * p.手 / (z[0] - a[0]) : 0;
-      if (p.速 ? !(進 > 36 && 速 > 0.3 && Date.now() - p.時 < 700 && Date.now() - z[0] < 200) : !(速 > -0.15 && (進 > しきい() || (進 > 36 && 速 > 0.45)))) { やめる(); return; } // 速 = 中身も横に動く所から始めた払い。シュッと払った時だけ
+      if (p.速 ? !(進 > 36 && 速 > 0.3 && Date.now() - p.時 < 700 && Date.now() - z[0] < 200) : !(速 > -0.15 && (進 > (p.札 ? 札の境(p) : しきい()) || (進 > 36 && 速 > 0.45 && !(p.札 && Date.now() - z[0] > 木札.手.止まり + 30))))) { やめる(); return; } // 速 = 中身も横に動く所から始めた払い。シュッと払った時だけ
+      if (p.札) { 払 = null; 印.hidden = true; 印.removeAttribute('data-決'); 札へ(p.札, p.手, true); return; }
       払 = null; var el = p.el, 軽 = document.documentElement.hasAttribute('data-軽く'), 行 = function () { 片づける(el); if (p.向 === '戻') 一つ戻る(p.冊); else 一つ進む(p.冊); };
       印.hidden = true; if (!el || 軽) { 行(); return; }
       el.style.transition = 'transform .14s ease-in, opacity .14s ease-in'; el.style.transform = 'translateX(' + p.手 * Math.min(window.innerWidth, 420) + 'px)'; el.style.opacity = '.3'; setTimeout(行, 140);
@@ -2068,15 +2115,14 @@
     // 塊が自分で見分けた払い（塊/指の払い.js。切り離した枠の中の指も ここへ来る）。段 = 始 {x, y, 手, 速} → 動 横の動き → 終 か や。el = さわった物の居場所
     var 外針 = 0; 歩み.払う = function (段, el, v) {
       clearTimeout(外針); if (段 === '始') {
-        if (払 && 払.横) 片づける(払.el); 払 = null; if (!el || !v || v.x < 歩み.はし || v.x > window.innerWidth - 歩み.はし) return; var p = { x: v.x, y: v.y, 時: Date.now(), 横: false, dx: 0, 跡: [], 冊: 持ち主(el), 速: !!v.速, 外: true }; if (!横に(p, v.手 > 0 ? 1 : -1)) return; 払 = p;
+        if (払 && 払.横) { if (払.札) 札を片づける(払.札.中身); else 片づける(払.el); } 払 = null; if (!el || !v || v.x < 歩み.はし || v.x > window.innerWidth - 歩み.はし) return; var p = { x: v.x, y: v.y, 時: Date.now(), 横: false, dx: 0, 跡: [], 冊: 持ち主(el), 元: el, 速: !!v.速, 外: true }; if (!横に(p, v.手 > 0 ? 1 : -1)) return; 払 = p;
       } else if (!払 || !払.外) return; else if (段 === '動') 進める(払, +v || 0); else if (段 === '終') { 離す(); return; } else { やめる(); return; }
       外針 = setTimeout(function () { if (払 && 払.外) やめる(); }, 6000); // 中の枠が消えて 終わりの知らせが来なかった時
     };
-    if (一つ窓) return; // 1つの窓だけの小窓: 外から頼まれた払いだけ
     document.addEventListener('touchstart', function (e) {
       if (e.target.closest && e.target.closest('[data-払い="係"]')) return; if (払 && 払.横) { やめる(); return; } 払 = null; if (e.touches.length !== 1) return; var t = e.touches[0], W = window.innerWidth;
       if (t.clientX < 歩み.はし || t.clientX > W - 歩み.はし || 払えない所か(e.target)) return;
-      払 = { x: t.clientX, y: t.clientY, 時: Date.now(), 横: false, dx: 0, 跡: [], 冊: 持ち主(e.target) };
+      払 = { x: t.clientX, y: t.clientY, 時: Date.now(), 横: false, dx: 0, 跡: [], 冊: 持ち主(e.target), 元: e.target }; // 1つの窓だけの小窓では、札の払いだけ（横に が見分ける）
     }, { passive: true });
     document.addEventListener('touchmove', function (e) {
       var p = 払; if (!p || p.外) return; if (e.touches.length !== 1) { やめる(); return; } var t = e.touches[0], dx = t.clientX - p.x, dy = t.clientY - p.y;
@@ -2090,11 +2136,11 @@
     document.addEventListener('touchend', function () { if (払 && !払.外) 離す(); }, { passive: true });
     document.addEventListener('touchcancel', function () { if (払 && !払.外) やめる(); }, { passive: true });
     // パソコン: マウスの 戻る・進む ボタンと、板をなでる横の送り（トラックパッド）。ブラウザ自身の「前のページへ」にはしない
-    ['mousedown', 'mouseup', 'auxclick'].forEach(function (n) { window.addEventListener(n, function (e) { if (e.button !== 3 && e.button !== 4) return; e.preventDefault(); if (n !== 'mouseup') return; var 冊 = 持ち主(e.target); if (e.button === 3) 一つ戻る(冊); else 一つ進む(冊); }); });
+    if (!一つ窓) ['mousedown', 'mouseup', 'auxclick'].forEach(function (n) { window.addEventListener(n, function (e) { if (e.button !== 3 && e.button !== 4) return; e.preventDefault(); if (n !== 'mouseup') return; var 冊 = 持ち主(e.target); if (e.button === 3) 一つ戻る(冊); else 一つ進む(冊); }); });
     var 輪 = { 和: 0, 時: 0, 休: 0 };
     document.addEventListener('wheel', function (e) {
       if (e.ctrlKey || Math.abs(e.deltaX) < 4 || Math.abs(e.deltaX) < Math.abs(e.deltaY) * 2) return; var 今 = Date.now(); if (今 - 輪.時 > 250) { 輪.和 = 0; 輪.可 = !払えない所か(e.target); } 輪.時 = 今; if (!輪.可) return;
-      if (今 < 輪.休) { 輪.休 = 今 + 250; return; } 輪.和 += e.deltaX; if (Math.abs(輪.和) < 160) return; var 手 = 輪.和 < 0 ? '右' : '左'; 輪.和 = 0; 輪.休 = 今 + 500; if (歩み.向き[手] === '戻') 一つ戻る(持ち主(e.target)); else 一つ進む(持ち主(e.target));
+      if (今 < 輪.休) { 輪.休 = 今 + 250; return; } 輪.和 += e.deltaX; if (Math.abs(輪.和) < 160) return; var 手 = 輪.和 < 0 ? '右' : '左'; 輪.和 = 0; 輪.休 = 今 + 500; var 札 = 札を探す(e.target); if (札) { 札へ(札, 手 === '右' ? 1 : -1); return; } if (一つ窓 || e.target.closest('.土台-メニュー')) return; if (歩み.向き[手] === '戻') 一つ戻る(持ち主(e.target)); else 一つ進む(持ち主(e.target));
     }, { passive: true });
   }
   function 小窓に閉じてと言う() { try { if (預かり.小窓 && 預かり.小窓.閉じる) 預かり.小窓.閉じる(); } catch (e) { } }
@@ -2217,6 +2263,7 @@
   }
 
   function みなしまう() {
+    木札.手.すぐ = true; setTimeout(function () { 木札.手.すぐ = false; }, 0); // 01-02: みんなしまう時は 飛ぶ板を出さず その場で消す
     var r = { 名: [], 話す: !!画面.話す && !画面.話す.hidden }; メニューを開く(false); 話すを開く(false);
     Object.keys(画面.ページ).forEach(function (k) { var q = 画面.ページ[k]; q.左から = false; try { if (q.窓 && q.窓.状態() === '開き') { q.窓.最小化(); r.名.push(q.見出し || q.名); } } catch (e) { 記録('しまう', e, q.塊); } });
     return r;

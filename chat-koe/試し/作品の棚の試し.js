@@ -57,7 +57,7 @@ const 絵 = fs.readFileSync(path.join(根, 'apple-touch-icon.png')).toString('ba
     // 作品箱
     await p.locator('.sk .部-札', { hasText: '作品箱' }).first().click(); await p.waitForTimeout(1800); await 写す('3作品箱');
     v = await 札名('.sk-作品の新着 .sk-札'); 見る(N + '作品箱の上に 新着の作品（奥の棚の分も・新しい順・3つの形の棚の物だけ）', JSON.stringify(v.slice(0, 5)) === JSON.stringify(['奈央_にやり.webp', '愛莉_ふつう.webp', '愛莉_真顔.webp', '浮世絵_雪の夜.webp', '愛莉の手ふり.mp4']) && !v.includes('Console.bas'), v);
-    v = await p.evaluate(() => [...document.querySelectorAll('.sk [data-形の棚] .部-タイル')].map(e => e.textContent)); 見る(N + '形で分けた棚のタイルが イラスト・動画・音・めくる図', v.length === 4 && ['イラスト', '動画', '音', 'めくる図'].every((n, i) => v[i].includes(n)), v);
+    v = await p.evaluate(() => [...document.querySelectorAll('.sk [data-形の棚] .部-タイル')].map(e => e.textContent)); 見る(N + '形で分けた棚のタイルが イラスト・動画・音・チラシ・めくる図', v.length === 5 && ['イラスト', '動画', '音', 'チラシ', 'めくる図'].every((n, i) => v[i].includes(n)), v);
     v = await p.evaluate(() => [...document.querySelectorAll('.sk-紙 .部-行')].map(e => e.getAttribute('data-名')).filter(Boolean)); 見る(N + '作品ごとの棚には MoHB があり、形の棚は二重に出ない', v.includes('MoHB') && !v.includes('画像') && !v.includes('動画'), v);
     見る(N + '見出しの順: 形で分けた棚 → 新着の作品 → 作ったもののページ → 作品ごとの棚', await p.evaluate(() => { const h = [...document.querySelectorAll('.sk-紙 .部-見出し')].map(e => e.textContent.trim()); const a = ['形で分けた棚', '新着の作品', '作ったもののページ', '作品ごとの棚'].map(t => h.findIndex(x => x.includes(t))); return a.every((x, i) => x >= 0 && (!i || x > a[i - 1])); }), await p.evaluate(() => [...document.querySelectorAll('.sk-紙 .部-見出し')].map(e => e.textContent)));
     見る(N + '横にはみ出さない', await はみ出し());
