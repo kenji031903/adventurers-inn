@@ -1,0 +1,13 @@
+01-02 11:18:11.306 13508 13508 I KOMADO  : KOMADO_COOKIE none kept
+01-02 11:18:19.912 13508 13508 I KOMADO  : KOMADO_COOKIE saved INN
+01-02 11:18:19.992 13508 13508 I KOMADO  : KOMADO_COOKIE test-set (session cookie)
+--- force-stop して開き直す ---
+01-02 11:20:28.085 14188 14188 I KOMADO  : KOMADO_COOKIE present INN
+--- WebView の印を消してから開き直す（しまった印から戻るか） ---
+./app_webview/Default/Cookies
+./app_webview/Default/Cookies-journal
+消したあと:
+01-02 11:20:48.834 14347 14347 I KOMADO  : KOMADO_COOKIE restored INN -> now 
+01-02 11:20:55.620 14347 14347 I KOMADO  : KOMADO_READY_MS 8940 http://localhost:8788/chat-koe/
+--- もう一度 ---
+01-02 11:21:05.857 14486 14486 I KOMADO  : KOMADO_COOKIE present INN

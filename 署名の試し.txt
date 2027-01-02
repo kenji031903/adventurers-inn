@@ -1,0 +1,8 @@
+Performing Streamed Install
+Success
+koe-no-mado/komado2-v3.8.apk の上に上書き
+Performing Streamed Install
+Success
+koe-no-mado/komado2-v3.9.apk
+    versionName=3.9
+    signatures=PackageSignatures{3b77247 version:2, signatures:[789d33ee], past signatures:[]}

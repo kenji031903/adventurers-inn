@@ -1,0 +1,40 @@
+01-02 11:23:22.200 14867 14925 D p.kenji.komado2: PlayerBase::PlayerBase()
+01-02 11:23:22.220 14867 14867 I KOMADO  : KOMADO_READY_MS 9393 http://localhost:8788/chat-koe/
+01-02 11:23:24.464 14867 14867 I KOMADO  : KOMADO_CLOSE homekey direct swipe
+01-02 11:23:24.466 14867 14867 I KOMADO  : KOMADO_CLOSE homekey late swipe
+01-02 11:23:24.645 14867 14867 I KOMADO  : KOMADO_HOME full
+01-02 11:23:25.265   518   535 V WindowManager:     info={id=78 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{7cd3fef Task{d87ce89 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x54d88fd sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{8157d49 Task{965419b #29 type=standard A=10194:jp.kenji.komado2}}} m=TO_BACK f=NONE leash=Surface(name=Task=29)/@0xf204913 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{9600c7b token=android.os.Binder@9b47c0a})/@0x5d11082 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+01-02 11:23:28.015 14867 14875 I p.kenji.komado2: NativeAlloc concurrent copying GC freed 54497(2845KB) AllocSpace objects, 33(916KB) LOS objects, 49% free, 3177KB/6354KB, paused 50us,37us total 134.996ms
+01-02 11:23:28.086   518   531 I MediaFocusControl: requestAudioFocus() from uid/pid 10194/14867 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@5a7db64org.chromium.content.browser.AudioFocusDelegate@a911cd callingPack=jp.kenji.komado2 req=1 flags=0x0 sdk=35
+01-02 11:23:28.088 14867 14867 I KOMADO  : KOMADO_CLOSE homekey direct swipe
+01-02 11:23:28.089 14867 14867 I KOMADO  : KOMADO_HOME homekey full
+01-02 11:23:28.090 14867 14867 I KOMADO  : KOMADO_CLOSE homekey late swipe
+01-02 11:23:29.135 14867 14867 I KOMADO  : KOMADO_KIND メニュー
+01-02 11:23:29.136 14867 14867 I KOMADO  : KOMADO_SHIMAU 0 false
+01-02 11:23:29.431 14867 14867 I KOMADO  : KOMADO_LANTERN 1038 1056
+01-02 11:23:29.495 14867 14867 I KOMADO  : KOMADO_MASCOT 114 1505
+01-02 11:23:29.659 14867 14867 I KOMADO  : KOMADO_SHIMAU 0 false
+01-02 11:23:29.747 14867 14867 I KOMADO  : KOMADO_KIND 他
+01-02 11:23:29.760 14867 14867 I KOMADO  : KOMADO_WARM
+01-02 11:23:30.079 14867 14918 I komado  : KOMADO_STORE got 詰/愛莉_星空ドレス_歩く.mp4 692K
+01-02 11:23:32.882 14867 14867 I KOMADO  : KOMADO_KIND メニュー
+01-02 11:23:33.605 14867 14867 I KOMADO  : KOMADO_MOTION failed 愛莉_星空ドレス_ 20秒たっても動画が読めない
+01-02 11:23:33.769   518  2043 W AppOps  : Noting op not finished: uid 10194 pkg jp.kenji.komado2 code 24 startTime of in progress event=1798889006158
+01-02 11:23:33.826   518  2043 W WindowManager: App jp.kenji.komado2 has a system alert window (type = 2038) with FLAG_NOT_TOUCHABLE and LayoutParams.alpha = 1.00 > 0.80, setting alpha to 0.80 to let touches pass through (if this is isn't desirable, remove flag FLAG_NOT_TOUCHABLE).
+01-02 11:23:33.842   518  2043 D CoreBackPreview: Window{2cb0846 u0 jp.kenji.komado2}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4689734, mPriority=0, mIsAnimationCallback=false}
+01-02 11:23:33.916   518  2043 W WindowManager: App jp.kenji.komado2 has a system alert window (type = 2038) with FLAG_NOT_TOUCHABLE and LayoutParams.alpha = 1.00 > 0.80, setting alpha to 0.80 to let touches pass through (if this is isn't desirable, remove flag FLAG_NOT_TOUCHABLE).
+01-02 11:23:34.676 14867 14867 D KOMADO  : KOMADO_FIT 40 1369 148 273 area 1080x2337 r=0.540625
+01-02 11:23:34.988 14867 14867 I KOMADO  : KOMADO_MOTION ready 愛莉_星空ドレス_
+01-02 11:23:42.204 14867 14918 I komado  : KOMADO_STORE got 詰/愛莉_星空ドレス_座る.mp4 403K
+01-02 11:23:43.373 14867 14867 D KOMADO  : KOMADO_FIT 7 1369 150 273 area 1080x2337 r=0.5492064
+01-02 11:23:50.628 14867 14867 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2df400b40e00]GL ERROR :GL_INVALID_OPERATION : DoCreateAndTexStorage2DSharedImageINTERNAL: invalid mailbox name", source: https://komado.invalid/ (0)
+01-02 11:23:50.628 14867 14867 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2df400b40e00]GL ERROR :GL_INVALID_OPERATION : DoBeginSharedImageAccessCHROMIUM: bound texture is not a shared image", source: https://komado.invalid/ (0)
+01-02 11:23:50.628 14867 14867 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2df400b40e00]GL ERROR :GL_INVALID_VALUE : glCopyTextureCHROMIUM: invalid source texture target binding", source: https://komado.invalid/ (0)
+01-02 11:23:50.628 14867 14867 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2df400b40e00]GL ERROR :GL_INVALID_OPERATION : DoEndSharedImageAccessCHROMIUM: bound texture is not a shared image", source: https://komado.invalid/ (0)
+01-02 11:23:50.629 14867 14867 D KOMADO  : KOMADO_FIT 8 1369 148 273 area 1080x2337 r=0.540625
+01-02 11:23:59.050 14867 14867 D KOMADO  : KOMADO_FIT 563 1369 150 273 area 1080x2337 r=0.5492064
+01-02 11:24:07.938 14867 14867 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2df400b40e00]GL ERROR :GL_INVALID_OPERATION : DoCreateAndTexStorage2DSharedImageINTERNAL: invalid mailbox name", source: https://komado.invalid/ (0)
+01-02 11:24:07.939 14867 14867 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2df400b40e00]GL ERROR :GL_INVALID_OPERATION : DoBeginSharedImageAccessCHROMIUM: bound texture is not a shared image", source: https://komado.invalid/ (0)
+01-02 11:24:07.939 14867 14867 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2df400b40e00]GL ERROR :GL_INVALID_VALUE : glCopyTextureCHROMIUM: invalid source texture target binding", source: https://komado.invalid/ (0)
+01-02 11:24:07.939 14867 14867 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2df400b40e00]GL ERROR :GL_INVALID_OPERATION : DoEndSharedImageAccessCHROMIUM: bound texture is not a shared image", source: https://komado.invalid/ (0)
+01-02 11:24:07.959 14867 14867 D KOMADO  : KOMADO_FIT 563 1369 150 273 area 1080x2337 r=0.5492064
