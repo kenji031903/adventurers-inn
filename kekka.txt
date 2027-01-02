@@ -1,0 +1,20 @@
+○ 前の版: versionName=3.7
+  灯 1038 1056
+  下へ引いた灯 1038 1655
+  3.7 の灯 1038 1655
+○ 上書き: Success
+○ あとの版: versionName=3.8
+○ 消さずに上書き: firstInstallTime=2027-01-02 06:36:28
+  何も押さなくても動き直したか: 1
+  komado: 覚え 2こ 変わった 無し 増えた 無し
+  komado_login2: 覚え 0こ 変わった 無し 増えた 無し
+  line: 覚え 0こ 変わった 無し 増えた 無し
+  komado_motion: 覚え 0こ 変わった 無し 増えた 無し
+○ 選んだ設定が残る: 1
+○ 灯の場所が前のまま: 1038 1655
+○ 宿の覚えの置き場も残る: 0（3こ中 消えた数）
+○ 許しも前のまま: SYSTEM_ALERT_WINDOW: allow android.permission.RECORD_AUDIO:granted=true
+○ 灯を押すと開く: 開き
+○ ホームで引っこむ: しまい
+  前の版に戻せるか: INSTALL_FAILED_VERSION_DOWNGRADE
+落ちた数 0
