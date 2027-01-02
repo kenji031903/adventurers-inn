@@ -140,6 +140,8 @@
     }
     function 多に(l) { if (!l.length) return null; var c = l[0].コマ, o = { 種: '多', 列: l }; if (l.every(function (x) { return x.コマ === c; })) o.コマ = c; return o; }
     function 長やめ() { if (長) { clearTimeout(長.針); 長 = null; } }
+    // つかんでいる間の もう1本の指は、囲みの外に置いてもよい（小さい吹き出しには 2本が入らない）
+    板.addEventListener('pointerdown', function (e) { if (!e.isPrimary && 引き中 && 引き中.二本目) 引き中.二本目(e); }, true);
     板.addEventListener('pointerdown', function (e) {
       長やめ(); 長済 = false; if (!e.isPrimary || e.button || 根.hasAttribute('data-見せる') || e.target.closest('.mg-つまみ,.mg-尾')) return; var p = 紙の(e);
       長 = { x: e.clientX, y: e.clientY, 針: setTimeout(function () { 長 = null; var a = 当たる(p.x, p.y); if (!a || 済) return; 長済 = true; try { navigator.vibrate && navigator.vibrate(15); } catch (x) { } まとめる(a); }, 450) };

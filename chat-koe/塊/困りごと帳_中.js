@@ -28,8 +28,8 @@ window.困りごと帳の中 = function (道具, 親) {
     '.ko-下 pre{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.7}.ko-気{margin:0 0 10px;font-size:13px;line-height:1.6;color:var(--薄い文字)}.ko-下の押{display:flex;flex-wrap:wrap;gap:8px}.ko-場 button.部-ボ{min-height:44px}.ko-作々>button{white-space:pre-line}.ko-向々{display:grid;grid-template-columns:1.35fr 1.1fr .75fr;gap:8px;margin-top:8px}.ko-向々>button,.ko-主ボ{min-width:0;min-height:44px;padding:4px;font:inherit;font-size:14px;border:1px solid var(--枠);border-radius:var(--角);background:var(--面);color:var(--文字);cursor:pointer;white-space:nowrap}.ko-向々>button[aria-pressed=true]{border-color:var(--差し色);box-shadow:inset 0 0 0 1px var(--差し色);font-weight:700}.ko-主ボ{display:block;width:100%;margin:0 0 8px;min-height:52px;font-size:16px;font-weight:700;background:var(--差し色);border-color:var(--差し色);color:var(--差し色の上の字)}' +
     '.ko-好>h3{margin:0 0 8px;font-size:16px}.ko-好>p{margin:0 0 10px;font-size:15px;line-height:1.6;overflow-wrap:anywhere}.ko-棒{display:grid;grid-template-columns:92px minmax(0,1fr) 44px;align-items:center;gap:8px;font-size:14px;line-height:1.9}.ko-棒>i{display:block;height:12px;border-radius:6px;min-width:2px}.ko-棒>b{text-align:right;font-weight:400}.ko-押々>button{white-space:nowrap;padding-inline:4px}' +
     // 完成図の色（01-02）: カードと押す所は いつも紙の色。宿の色（暗い色も）が変わっても、紙の上の字が読めるように 字の色も いっしょに決める
-    '.ko-カード,.ko-包み,.ko-押々,.ko-作{--面:#fffaf0;--枠:#c6a263;--文字:#3b2a1a;--薄い文字:#7a5a38;--角:16px}.ko-カード{padding:12px 14px}.ko-一枚{gap:9px;box-shadow:0 3px 12px #0003}.ko-一枚 .ko-言{font-size:18.5px;line-height:1.45}.ko-一枚 .ko-欲{font-size:14.5px}' +
-    '.ko-顔{display:flex;gap:9px;align-items:center}.ko-顔>img{width:58px;height:58px;flex:none;border-radius:50%;object-fit:cover;background:#fff;border:1px solid #c6a263;-webkit-user-drag:none;pointer-events:none}.ko-顔>span{min-width:0;background:#fff;border:1px solid #dcc596;border-radius:12px;padding:6px 10px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}' +
+    '.ko-カード,.ko-包み,.ko-押々,.ko-作{--面:#fffaf0;--枠:#c6a263;--文字:#3b2a1a;--薄い文字:#7a5a38;--角:16px;--差し色:#5f7f35;--差し色の上の字:#fff}.ko-カード{padding:12px 14px}.ko-一枚{gap:9px;box-shadow:0 3px 12px #0003}.ko-一枚 .ko-言{font-size:18.5px;line-height:1.45}.ko-一枚 .ko-欲{font-size:14.5px}' +
+    '.ko-顔{display:flex;gap:9px;align-items:center}.ko-顔>.顔の丸{background:#fff;border:1px solid #c6a263;color:#7a5a30;pointer-events:none}.ko-顔>.顔の丸 img{width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}.ko-顔>span:not(.顔の丸){min-width:0;background:#fff;border:1px solid #dcc596;border-radius:12px;padding:6px 10px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}' +
     '.ko-合{border-radius:10px;padding:7px 10px;font-size:13.5px;line-height:1.5;background:#efe6d2;overflow-wrap:anywhere}.ko-合>b{display:block;font-size:12.5px}.ko-合[data-合="3"],.ko-合[data-合="2"]{background:#e2eecb;color:#2f4a1c;box-shadow:inset 0 0 0 1px #a9c47c}.ko-合[data-合="1"]{background:#f3ecc9}.ko-合[data-合="0"]{background:#f1dcd6;color:#7a231c}'); st.id = 'ko-形'; }
 
   親.textContent = ''; var 札 = 部.札たち(親, [{ 名: 'きょう', 絵: '🌱' }, { 名: '好み', 絵: '💗' }, { 名: '多い声', 絵: '📣' }, { 名: 'とっておき', 絵: '⭐' }], function (n) { 今の面 = n; 塗る(); 場.scrollTop = 0; }), 場 = 要('div', 'ko-場', 親);
@@ -81,10 +81,10 @@ window.困りごと帳の中 = function (道具, 親) {
   };
   function 合いは(種) {
     var v = (D.好み || []).find(function (x) { return x.種類 === 種; }), 良 = v ? v.やってみたい + v.できそう : 0, 否 = v ? v.いらない : 0; if (!良 && !否) return { 段: '新', 名: 'はじめての種類', 文: 'まだ払ったことがないよ' };
-    var 段 = !良 ? 0 : 良 <= 否 ? 1 : 良 >= 3 && 良 >= 否 * 3 ? 3 : 2; return { 段: 段, 名: 合い名[段], 文: '今まで やってみたい' + v.やってみたい + '枚・できそう' + v.できそう + '枚・いらない' + 否 + '枚' };
+    var 段 = !良 ? 0 : 良 <= 否 ? 1 : 良 >= 3 && 良 >= 否 * 3 ? 3 : 2; return { 段: 段, 名: 合い名[段], 文: '今まで やってみたい' + v.やってみたい + '・できそう' + v.できそう + '・いらない' + 否 };
   }
   function 顔を書く(台, c, 合) {
-    var 頭 = 要('div', 'ko-顔', 台), 絵 = 道具.泡 && 道具.泡.顔の絵 ? 道具.泡.顔の絵(c.だれ) : ''; if (絵) { var i = 要('img', '', 頭); i.src = 絵; i.alt = c.だれ; i.draggable = false; i.onerror = function () { i.remove(); }; }
+    var 頭 = 要('div', 'ko-顔', 台), 丸 = 道具.泡 && 道具.泡.顔の丸 ? 道具.泡.顔の丸(c.だれ, { 大きさ: 58 }) : null; if (丸) { var i = 丸.querySelector('img'); if (i) { i.draggable = false; i.loading = 'eager'; i.onerror = function () { 丸.textContent = String(c.だれ || '?').slice(0, 1); }; } 頭.appendChild(丸); }
     var 列 = 言々[合.段], 数 = 0; String(c.id).split('').forEach(function (s) { 数 += s.charCodeAt(0); }); 要('span', '', 頭, 列[数 % 列.length]);
   }
   function きょうを塗る() {

@@ -731,6 +731,57 @@ const 札 = [{ id: 'mise', 名: '試しのお店', 絵: '🏪', 組: 'ページ'
     await 枠戻.click(); await p.waitForFunction(() => document.querySelectorAll('.hs-札 img').length >= 2, null, { timeout: 20000 }).catch(() => 0); await p.waitForTimeout(2500); await 写す(p, 幅 + '_橋X'); await 送り().click(); await p.waitForTimeout(2500); const 終 = await 倉の(); 見る(N + '直したあとも まとめてOK で7本並ぶ（見えていた形のまま）', 終.並び.length === 7 && 終.並び[3].中.文 === '四つめ、たぬきは木のうしろ。' && 終.並び[0].中.絵 && 終.下書き.length === 1, [終.並び.map(z => z.中.文), 呼.slice(-2)]); await 写す(p, 幅 + '_橋4_並んだ');
     見る(N + '配線の知らせが出ない・画面のまちがいなし', !p.誤.length && !(await p.evaluate(() => /配線 \d/.test(document.body.innerText))), p.誤); await p.ctx.close();
   }
+  // ---------- 傾: 人・吹き出しを 2本の指で回す（01-02）
+  if (!組 || 組 === '傾') {
+    const N = '傾390: ', os = require('os'), { DatabaseSync } = require('node:sqlite'), 仮 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'h-')), 'h.mjs');
+    fs.copyFileSync(path.join(根, 'yado-hasshin.js'), 仮); fs.copyFileSync(path.join(根, 'yado-soto.js'), path.join(path.dirname(仮), 'yado-soto.js'));
+    const m = await import(require('url').pathToFileURL(仮).href), db = new DatabaseSync(':memory:'), 覚え = {};
+    const sql = { exec(q, ...a) { const st = db.prepare(q); let 列 = []; if (/^\s*SELECT/i.test(q)) 列 = st.all(...a); else st.run(...a); return { toArray: () => 列, one: () => 列[0] }; } };
+    const 倉 = { hasshin: async d => JSON.parse(JSON.stringify(m.発信の帳(sql, JSON.parse(JSON.stringify(d)), 覚え) ?? null)) }, 口 = d => m.発信の口(d, {}, 倉, async () => []);
+    const コ = (...言) => ({ 絵: '', 言: 言.map(x => ({ だれ: x[0], 表情: x[1], 言葉: x[2] })) });
+    await 口({ 束: { 形: '発信の束', 下書き: [{ 先: 'X', 文: '吹き出しの試しだよ。', 場面: { 形: '四コマ', 題: '試しの題', 作り話: true, コマ: [コ(['ミスト', 'きらきら', 'いぬだ'], ['奈央', 'ふつう', 'ねこです']), コ(['奈央', 'にこ', 'さるです']), コ(['ミスト', 'どや', 'うまだ']), コ(['奈央', 'ふつう', 'うしです'], ['ヒナタ', 'わらう', 'ひつじや'])] } }] } });
+    const 門 = 門を作る(); 門.発信 = 口; 
+    const p = await 開く(門, 390, 800), 誤 = []; p.on('pageerror', e => 誤.push(e.message));
+    await 漫へ(p, 0);
+    const 中 = async () => JSON.parse(await p.evaluate(() => window.__漫文()));
+    const 段 = async t => { const あ = await p.evaluate(t => { const e = window.__漫具(typeof t === 'string' ? t : '').filter(e => (e.offsetParent || e.closest('.ボ列-中')) && (e.textContent.trim().endsWith(t) || e.title.endsWith(t))).pop(); if (e && e.getAttribute('aria-expanded') !== 'true') e.click(); return !!e; }, t); await p.waitForTimeout(450); return あ; };
+    const 囲の = async () => p.locator('.mg-囲').boundingBox();
+    const 選 = async o => { await p.evaluate(o => window.__漫選ぶ(o), o); await p.waitForTimeout(300); };
+    const cdp = await p.context().newCDPSession(p);
+    const 回す = async 度 => {
+      await p.locator('.mg-囲').evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); const b = await 囲の(), cx = b.x + b.width / 2, cy = b.y + b.height / 2, r = 40; // 1本目は まん中、2本目は 左へ40px（囲みの外でもよい）
+      const pt = (id, a, s) => id === 1 ? { x: cx, y: cy, id } : { x: cx - r * Math.cos(a), y: cy - r * Math.sin(a), id };
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(1, 0, -1)] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(1, 0, -1), pt(2, 0, 1)] });
+      for (let i = 1; i <= 10; i++) {
+        const a = (度 * i / 10) * Math.PI / 180;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt(1, a, -1), pt(2, a, 1)] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await p.waitForTimeout(800);
+    };
+    見る(N + 'はじめは傾が無い', !/傾/.test(JSON.stringify((await 中()).場面)));
+    await 選({ 種: '人', コマ: 3, 何: 1 }); await 回す(30);
+    let 傾人 = (await 中()).場面.コマ[3].置?.[1]?.傾;
+    見る(N + '人を30度回せる', 傾人 >= 25 && 傾人 <= 35, 傾人);
+    await 選({ 種: '吹', コマ: 1, 何: 0 }); await 回す(30);
+    let 吹1 = (await 中()).場面.コマ[1].吹?.[0];
+    見る(N + '吹き出しを30度回せる', !!(吹1 && 吹1.傾 >= 25 && 吹1.傾 <= 35 && typeof 吹1.x === 'number' && 吹1.x >= 0 && 吹1.x <= 1 && typeof 吹1.y === 'number' && 吹1.y >= 0 && 吹1.y <= 1), 吹1);
+    await 押(p, '1つ戻す'); await p.waitForTimeout(700); 見る(N + '↶ で 回す前へ', !(await 中()).場面.コマ[1].吹?.[0]?.傾 && (await 中()).場面.コマ[3].置[1].傾 > 20, (await 中()).場面.コマ[1].吹);
+    await 選({ 種: '吹', コマ: 1, 何: 0 }); await 回す(30);
+    await 選({ 種: '吹', コマ: 2, 何: 0 }); await 回す(2); /* 5度までは まっすぐに吸い付く */
+    let 吹2 = (await 中()).場面.コマ[2].吹?.[0];
+    見る(N + '2度だけなら傾が付かない', !(吹2 && 吹2.傾), 吹2);
+    await p.waitForTimeout(6500);
+    await p.locator('.土台-ページ[data-ページ="作業場"] .wk-戻る').click(); await p.waitForTimeout(1500);
+    await 漫へ(p, 0);
+    const 再 = (await 中()).場面;
+    見る(N + '開き直しても傾が残る', 再.コマ[3].置?.[1]?.傾 >= 25 && 再.コマ[3].置?.[1]?.傾 <= 35 && 再.コマ[1].吹?.[0]?.傾 >= 25 && 再.コマ[1].吹?.[0]?.傾 <= 35, [再.コマ[3].置?.[1], 再.コマ[1].吹?.[0]]);
+    await 選({ 種: '吹', コマ: 1, 何: 0 }); await 段('まっすぐに'); await p.waitForTimeout(500);
+    吹1 = (await 中()).場面.コマ[1].吹?.[0];
+    見る(N + 'まっすぐにで傾が消える', !(吹1 && 吹1.傾), 吹1);
+    見る(N + '画面のまちがいなし', !誤.length, 誤);
+  }
   // ---------- 足: 漫画に吹き出しを足す（12-25 けんじ「漫画の編集を吹き出し もたせたら嬉しいな！」）
   if (!組 || /^足/.test(組)) for (const [幅, 高] of [[390, 800], [1280, 800]].filter(x => 組 !== '足' + (x[0] === 390 ? 1280 : 390))) {
     const N = '足' + 幅 + ': ', os = require('os'), { DatabaseSync } = require('node:sqlite'), 仮 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'h-')), 'h.mjs'); fs.copyFileSync(path.join(根, 'yado-hasshin.js'), 仮); fs.copyFileSync(path.join(根, 'yado-soto.js'), path.join(path.dirname(仮), 'yado-soto.js')); const m = await import(require("url").pathToFileURL(仮).href), db = new DatabaseSync(':memory:'), 覚え = {};
