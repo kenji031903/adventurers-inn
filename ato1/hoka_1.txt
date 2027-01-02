@@ -1,0 +1,123 @@
+up 381.44 127.14 real 1798885655.690096189
+osu 383.47 130.41
+== 鍵
+[     383.505501] 0001 00ac 00000001
+[     383.505501] 0000 0000 00000000
+[     383.617845] 0001 00ac 00000000
+[     383.617845] 0000 0000 00000000
+== 記録
+         1798885657.859  9192  9192 I KOMADO  : KOMADO_CLOSE homekey direct
+         1798885657.861  9192  9192 I KOMADO  : KOMADO_FULL gone wall
+         1798885657.863   515   535 I wm_task_moved: [1,1,0,1,3]
+         1798885657.864   515   535 I wm_task_moved: [7,1,0,1,2147483647]
+         1798885657.864   515   535 I wm_task_to_front: [0,7,0]
+         1798885657.864   515   535 I wm_focused_root_task: [0,0,1,14,bringingFoundTaskToFront]
+         1798885657.864   515   535 I wm_set_resumed_activity: [0,com.google.android.apps.nexuslauncher/.NexusLauncherActivity,bringingFoundTaskToFront]
+         1798885657.864   515   535 I wm_new_intent: [0,57811748,7,com.google.android.apps.nexuslauncher/.NexusLauncherActivity,android.intent.action.MAIN,NULL,NULL,268435712]
+         1798885657.864   515   535 I wm_pause_activity: [0,211549634,jp.kenji.komado2/.MainActivity,userLeaving=true,pauseBackTasks]
+         1798885657.865   515   535 I wm_add_to_stopping: [0,211549634,jp.kenji.komado2/.MainActivity,makeInvisible]
+         1798885657.865   515   535 I wm_set_resumed_activity: [0,com.google.android.apps.nexuslauncher/.NexusLauncherActivity,resumeTopActivity - onActivityStateChanged]
+         1798885657.866   515   535 I wm_resume_activity: [0,57811748,7,com.google.android.apps.nexuslauncher/.NexusLauncherActivity]
+         1798885657.866  1085  1085 I wm_on_restart_called: [57811748,com.google.android.apps.nexuslauncher.NexusLauncherActivity,performRestart,0]
+         1798885657.866   831   863 V WindowManagerShell: Transition requested: android.os.BinderProxy@3e3afe8 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=7 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } baseActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} origActivity=null realActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} numActivities=1 lastActiveTime=383625 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@cfac601} topActivityType=2 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{4e0cca6 com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+         1798885657.868  1085  1085 I wm_on_start_called: [57811748,com.google.android.apps.nexuslauncher.NexusLauncherActivity,handleStartActivity,1]
+         1798885657.868   515   535 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+         1798885657.873   515   538 I input_focus: [Requesting to set focus to null window,reason=UpdateInputWindows]
+         1798885657.879  1085  1085 I wm_on_resume_called: [57811748,com.google.android.apps.nexuslauncher.NexusLauncherActivity,RESUME_ACTIVITY,9]
+         1798885657.882   515   538 I input_focus: [Focus request 13be5e9 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity,reason=UpdateInputWindows]
+         1798885657.911  9192  9192 I KOMADO  : KOMADO_CLOSE homekey late
+         1798885657.911  9192  9192 I wm_on_top_resumed_lost_called: [211549634,jp.kenji.komado2.MainActivity,topStateChangedWhenResumed]
+         1798885657.931   515   620 I input_focus: [Focus leaving da1f155 jp.kenji.komado2/jp.kenji.komado2.MainActivity (server),reason=NO_WINDOW]
+         1798885657.951  9192  9192 I wm_on_paused_called: [211549634,jp.kenji.komado2.MainActivity,performPause,0]
+         1798885657.956  9192  9192 I KOMADO  : KOMADO_CLOSE homekey late
+         1798885657.956  9192  9192 I KOMADO  : KOMADO_CLOSE homekey direct
+         1798885658.035  9192  9192 I KOMADO  : KOMADO_HOME full
+         1798885658.046  1085  1085 I wm_on_top_resumed_gained_called: [57811748,com.google.android.apps.nexuslauncher.NexusLauncherActivity,topStateChangedWhenResumed]
+         1798885658.155   515   534 V WindowManager: Sent Transition #48 createdAt=01-02 10:27:37.863 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=7 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } baseActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} origActivity=null realActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} numActivities=1 lastActiveTime=383625 supportsMultiWindow=true resizeMode=2 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{cb20176 Task{261e8d #7 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity}}} topActivityType=2 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{3151be1 com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+         1798885658.258   515   537 W system_server: Long monitor contention with owner android.anim (538) at android.content.res.Configuration com.android.server.wm.ActivityTaskManagerService.getGlobalConfigurationForPid(int)(ActivityTaskManagerService.java:1133) waiters=0 in void com.android.server.wm.WindowManagerService$H.handleMessage(android.os.Message) for 213ms
+         1798885658.258   515   537 I dvm_lock_sample: [system_server,1,android.display,213,WindowManagerService.java,5523,void com.android.server.wm.WindowManagerService$H.handleMessage(android.os.Message),ActivityTaskManagerService.java,1133,android.content.res.Configuration com.android.server.wm.ActivityTaskManagerService.getGlobalConfigurationForPid(int),42]
+         1798885658.268   515  2096 W system_server: Long monitor contention with owner android.anim (538) at android.content.res.Configuration com.android.server.wm.ActivityTaskManagerService.getGlobalConfigurationForPid(int)(ActivityTaskManagerService.java:1133) waiters=1 in void com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(com.android.server.wm.Session, android.view.IWindow, java.util.List) for 216ms
+         1798885658.268   515  2096 I dvm_lock_sample: [system_server,0,binder:515_15,216,WindowManagerService.java,4646,void com.android.server.wm.WindowManagerService.reportSystemGestureExclusionChanged(com.android.server.wm.Session, android.view.IWindow, java.util.List),ActivityTaskManagerService.java,1133,android.content.res.Configuration com.android.server.wm.ActivityTaskManagerService.getGlobalConfigurationForPid(int),43]
+         1798885658.335   831   863 V WindowManagerShell: onTransitionReady android.os.BinderProxy@3e3afe8: {id=48 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@7300a83} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x75e6e7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@6fa9400} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=14)/@0xc37e294 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+         1798885658.335   831   863 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@2bcb511
+         1798885658.335   831   863 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@ef09477
+         1798885658.335   831   863 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+         1798885658.335   831   863 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@4b5a8e4
+         1798885658.336   831   863 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@23f8402
+         1798885658.336   831   863 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=48 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@7300a83} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x75e6e7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@6fa9400} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=14)/@0xc37e294 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+         1798885658.336   831   863 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@279bcf, appThread = android.app.IApplicationThread$Stub$Proxy@370995c, debugName = LauncherToDream }}
+         1798885658.336   831   863 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@ed38465, appThread = android.app.IApplicationThread$Stub$Proxy@d84553a, debugName = QuickstepLaunchHome }}
+         1798885658.336   831   863 D RemoteTransitionHandler: Found filterPair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@ed38465, appThread = android.app.IApplicationThread$Stub$Proxy@d84553a, debugName = QuickstepLaunchHome }}
+         1798885658.336   831   863 V WindowManagerShell:  Delegate animation for #48 to RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@ed38465, appThread = android.app.IApplicationThread$Stub$Proxy@d84553a, debugName = QuickstepLaunchHome }
+         1798885658.339   831   863 V WindowManagerShell:  animated by com.android.wm.shell.transition.RemoteTransitionHandler@23f8402
+         1798885658.483   515   620 I input_focus: [Focus entering 13be5e9 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+         1798885658.975   831   863 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#48)android.os.BinderProxy@3e3afe8@0
+         1798885658.976   515   534 V WindowManager: Finish Transition #48: created at 01-02 10:27:37.863 collect-started=0.021ms request-sent=3.064ms started=7.122ms ready=7.108ms sent=289.719ms finished=1113.132ms
+         1798885658.997   515   537 I wm_stop_activity: [0,211549634,jp.kenji.komado2/.MainActivity]
+         1798885660.449  9192  9192 I Choreographer: Skipped 137 frames!  The application may be doing too much work on its main thread.
+         1798885660.633  9192  9192 I KOMADO  : KOMADO_LANTERN 1038 1056
+         1798885660.648  9192  9192 I KOMADO  : KOMADO_FULL shown front=false
+         1798885660.648  9192  9192 I wm_on_stop_called: [211549634,jp.kenji.komado2.MainActivity,STOP_ACTIVITY_ITEM,2]
+         1798885660.656  9192  9192 I KOMADO  : KOMADO_SHIMAU 0 false
+         1798885660.780  9192  9192 I KOMADO  : KOMADO_MASCOT 114 1466
+== 順番待ち
+        requiredPermission=android.permission.MANAGE_VOICE_KEYPHRASES
+        reason: remote app
+    Historical Broadcast modern #2:
+      BroadcastRecord{f5c9248 android.intent.action.CLOSE_SYSTEM_DIALOGS/u-1} to user -1
+      Intent { act=android.intent.action.CLOSE_SYSTEM_DIALOGS flg=0x50000010 (has extras) }
+        extras: Bundle[{reason=homekey}]
+      caller=null null pid=-1 uid=1000
+      options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupMatchingKey=homekey, android:broadcast.deliveryGroupMatchingNamespace=android.intent.action.CLOSE_SYSTEM_DIALOGS, android:broadcast.deliveryGroupPolicy=1}]
+      enqueueClockTime=2027-01-02 10:27:37.869 dispatchClockTime=2027-01-02 10:27:37.870
+      dispatchTime=-3s943ms (+1ms since enq) finishTime=-3s943ms (0 since disp)
+      resultTo=null resultCode=0 resultData=null
+      nextReceiver=8
+      terminalCount=8
+      DELIVERED scheduled +1ms terminal 0 (0) #0: BroadcastFilter{494669b 1000/u0 ReceiverList{5376aaa 515 system/1000/u0 local:b18c995}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #1: BroadcastFilter{18e7ace 1000/u0 ReceiverList{74733c9 515 system/1000/u0 local:25997d0}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #2: BroadcastFilter{94ad3f9 1000/u-1 ReceiverList{483dac0 515 system/1000/u-1 local:30b3443}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #3: BroadcastFilter{bf057d7 10168/u0 ReceiverList{f4bab56 831 com.android.systemui/10168/u0 remote:c03171}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #4: BroadcastFilter{30996e5 10168/u0 ReceiverList{e4165dc 831 com.android.systemui/10168/u0 remote:8c1ca4f}}
+--
+      DELIVERED scheduled +1ms terminal 0 (1) #7: BroadcastFilter{e4cbfb8 10195/u0 ReceiverList{b5321b 9192 jp.kenji.komado2/10195/u0 remote:876342a}}
+        reason: assuming delivered
+    Historical Broadcast modern #3:
+      BroadcastRecord{f81facf android.intent.action.CLOSE_SYSTEM_DIALOGS/u-1} to user -1
+      Intent { act=android.intent.action.CLOSE_SYSTEM_DIALOGS flg=0x50000010 (has extras) }
+        extras: Bundle[{reason=homekey}]
+      caller=null null pid=-1 uid=1000
+      options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupMatchingKey=homekey, android:broadcast.deliveryGroupMatchingNamespace=android.intent.action.CLOSE_SYSTEM_DIALOGS, android:broadcast.deliveryGroupPolicy=1}]
+      enqueueClockTime=2027-01-02 10:27:37.859 dispatchClockTime=2027-01-02 10:27:37.859
+      dispatchTime=-3s954ms (0 since enq) finishTime=-3s953ms (+1ms since disp)
+      resultTo=null resultCode=0 resultData=null
+      nextReceiver=8
+      terminalCount=8
+      DELIVERED scheduled 0 terminal +1ms (0) #0: BroadcastFilter{494669b 1000/u0 ReceiverList{5376aaa 515 system/1000/u0 local:b18c995}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #1: BroadcastFilter{18e7ace 1000/u0 ReceiverList{74733c9 515 system/1000/u0 local:25997d0}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #2: BroadcastFilter{94ad3f9 1000/u-1 ReceiverList{483dac0 515 system/1000/u-1 local:30b3443}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #3: BroadcastFilter{bf057d7 10168/u0 ReceiverList{f4bab56 831 com.android.systemui/10168/u0 remote:c03171}}
+        reason: assuming delivered
+      DELIVERED scheduled +1ms terminal 0 (1) #4: BroadcastFilter{30996e5 10168/u0 ReceiverList{e4165dc 831 com.android.systemui/10168/u0 remote:8c1ca4f}}
+--
+        requiredPermission=android.permission.MANAGE_VOICE_KEYPHRASES
+        reason: remote app
+    Historical Broadcast modern #9:
+      BroadcastRecord{68e54b3 android.intent.action.CLOSE_SYSTEM_DIALOGS/u-1} to user -1
+      Intent { act=android.intent.action.CLOSE_SYSTEM_DIALOGS flg=0x50000010 (has extras) }
+        extras: Bundle[{reason=homekey}]
+      caller=null null pid=-1 uid=1000
+      options=Bundle[{android:broadcast.deferralPolicy=2, android:broadcast.deliveryGroupMatchingKey=homekey, android:broadcast.deliveryGroupMatchingNamespace=android.intent.action.CLOSE_SYSTEM_DIALOGS, android:broadcast.deliveryGroupPolicy=1}]
+      enqueueClockTime=2027-01-02 10:27:24.171 dispatchClockTime=2027-01-02 10:27:24.171
+      dispatchTime=-17s642ms (0 since enq) finishTime=-17s141ms (+501ms since disp)
+      resultTo=null resultCode=0 resultData=null
+      nextReceiver=8
+      terminalCount=8
+      DELIVERED scheduled 0 terminal 0 (0) #0: BroadcastFilter{494669b 1000/u0 ReceiverList{5376aaa 515 system/1000/u0 local:b18c995}}
