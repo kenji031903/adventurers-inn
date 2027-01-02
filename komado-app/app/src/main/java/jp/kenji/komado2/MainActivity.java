@@ -41,7 +41,7 @@ public final class MainActivity extends Activity {
         host = new FrameLayout(this);
         host.setBackgroundColor(Color.parseColor("#2e1a0b"));
         setContentView(host); wholeScreen();
-        if (Build.VERSION.SDK_INT >= 33) setTaskDescription(new android.app.ActivityManager.TaskDescription.Builder().setBackgroundColor(Color.parseColor("#2e1a0b")).build()); // 履歴の札の地の色（ホームで すぐ消すので、札に宿の絵は残らない）
+        if (Build.VERSION.SDK_INT >= 33) setTaskDescription(new android.app.ActivityManager.TaskDescription.Builder().setBackgroundColor(Color.parseColor("#2e1a0b")).build()); // 履歴の札の地の色
         FloatService.aboveKeyboard(host, () -> true); // Android 15 からは、ふつうの画面もキーボードの分を自分でよける（14 までは OS が先に縮めるので 0 が来る）
         askRuntime(getIntent().getBooleanExtra(EXTRA_ASK, false));
     }
