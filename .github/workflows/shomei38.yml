@@ -1,0 +1,24 @@
+name: 署名ずみ3.8の上書き
+on: { push: { branches: [kifuda-shomei38] } }
+permissions: { contents: write }
+jobs:
+  ue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: 署名が同じか
+        run: |
+          mkdir -p out; V=koe-no-mado/komado2-v3.7.apk; S=koe-no-mado/komado2-v3.8.apk; A=$(ls -d $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1); Z=$(dirname $A)
+          for f in $V $S; do echo "== $f"; $A verify --print-certs --min-sdk-version 26 $f; $Z/aapt2 dump badging $f | head -1; $Z/zipalign -c 4 $f && echo 並びOK; done 2>&1 | tee out/署名.txt
+          [ "$($A verify --print-certs --min-sdk-version 26 $V | grep 'certificate SHA-256')" = "$($A verify --print-certs --min-sdk-version 26 $S | grep 'certificate SHA-256')" ] && echo "○ 前の版と同じ署名" | tee -a out/署名.txt || echo "× 署名がちがう" | tee -a out/署名.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm; true
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with: { api-level: 34, arch: x86_64, target: google_apis, profile: pixel_6, emulator-options: '-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none', script: 'timeout 600 bash .github/shomei38.sh || true' }
+      - if: always()
+        run: |
+          cp out/結果.txt out/kekka.txt 2>/dev/null; cd out && git init -q -b kifuda38-kekka-shomei . && git config user.name komado-bot && git config user.email komado-bot@users.noreply.github.com
+          echo "run ${GITHUB_RUN_ID}" > 元.txt; git add -A && git commit -qm 試し && git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" kifuda38-kekka-shomei
