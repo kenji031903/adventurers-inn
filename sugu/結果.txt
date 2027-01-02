@@ -1,0 +1,25 @@
+  子を止めた: 頁が見つからない ["http://localhost:8788/chat-koe/"]
+Android 15 versionName=3.9 画面 1080 x 2400
+○ はじめ 灯は右: 右
+○ 選ぶ画面を出した: 01-02 10:35:51.725  2277  2277 I KOMADO  : KOMADO_PICK start panel=true 他
+○ 写真を選ぶ間のホームでは しまわない: 0
+○ 灯を押すと続き: 開き
+○ チャットは開いたまま: [true,\"\"]
+○ そのあとのホームは しまう: しまい
+  0.2 秒後に灯: しまい / KOMADO_CLOSE homekey direct,KOMADO_HOME homekey panel,KOMADO_CLOSE homekey late,
+  0.4 秒後に灯: しまい / KOMADO_CLOSE homekey direct,KOMADO_HOME homekey panel,KOMADO_CLOSE homekey late,
+  0.7 秒後に灯: 開き / KOMADO_CLOSE homekey direct,KOMADO_HOME homekey panel,KOMADO_CLOSE homekey late,KOMADO_OPEN_MS 290 what=話す js="ok",
+○ ホームが出なければ また見せる: 01-02 10:36:59.440  2277  2277 I KOMADO  : KOMADO_FULL shown front=true
+○ しまっていない: 0
+  アイコンの場所: 
+  録り始め: {\"call\":false,\"silenced\":0,\"recs\":1,\"fg\":true,\"listening\":false,\"ear\":\"\"}
+○ まるごとからホームでも録音が続く: {\"call\":false,\"silenced\":0,\"recs\":1,\"fg\":true,\"listening\":false,\"ear\":\"\"}
+○ 戻ると続き: [false,\"🎙 ボイスメモ\"]
+○ 履歴から戻っても まるごと: 1
+  KOMADO_FULL gone wall,KOMADO_HOME full,KOMADO_FULL shown front=true,
+○ すぐ戻っても 頁はまるごとに居る: true,false
+  知らせ: 
+○ 払いかけてやめても 前に居る: 1
+○ 消していない: 0
+○ しまっていない2: 0
+落ちた数 0
