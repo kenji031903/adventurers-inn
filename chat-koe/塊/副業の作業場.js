@@ -16,7 +16,7 @@
 
   function 用意() {
     if (面) return Promise.resolve(面);
-    return 待つ = 待つ || Promise.all([後読み係.読む('塊/副業の頼み.js', '副業の頼み'), 後読み係.読む('塊/道具の2段.js', '道具の2段'), 後読み係.読む('塊/副業の作業場_中.js', '副業の作業場の中')]).then(function () {
+    return 待つ = 待つ || Promise.all([後読み係.読む('塊/副業の頼み.js', '副業の頼み'), 後読み係.読む('塊/道具の2段.js', '道具の2段'), 後読み係.読む('塊/打ち分け.js', '打ち分け'), 後読み係.読む('塊/副業の作業場_中.js', '副業の作業場の中')]).then(function () {
       中.textContent = ''; 面 = window.副業の作業場の中(道具, 中); if (行く所) 面.へ(行く所); 部屋.名のり = 面.名のり; if (直す) 直す(); return 面;
     }).then(function (m) { 待つ = null; return m; }, function (e) { 待つ = null; 面 = null; throw e; });
   }
