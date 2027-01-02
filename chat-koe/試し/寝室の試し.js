@@ -50,6 +50,8 @@ async function 宿(b, 始めの倉) {
       await t.秘(`手ぶら.状態='';手ぶら.開いた=false;添い寝へ('x')`); const n0 = (await t.p.evaluate(() => __音.length)); await t.p.waitForTimeout(5000);
       見る(主 + ' 添い寝で寝息が続く', (await t.p.evaluate(() => __音.length)) - n0 >= 2);
       if (主 === 'セツナ') 見る('セツナの部屋では愛莉の声を読まない', !t.呼.some(x => /寝息_声|ささやき/.test(x)), t.呼);
+      if (主 === '愛莉') { const 前 = await t.p.evaluate(() => __音.length); await t.秘(`地.言う間=0;ささやく(true)`); await t.p.waitForTimeout(1500); const 鳴 = (await t.p.evaluate(() => __音)).slice(前).map(x => x[1]); 見る('愛莉のささやきは はじめから 今の声（2文をつないだ3秒より長い音）', await t.秘(`選び('ささ')`) === '型' && 鳴.some(x => x > 3), 鳴);
+        見る('ささやき5つとも そろっている', (await t.秘(`Promise.all(愛莉のささやき.map(function (x) { return 型のささやき(x, true).then(function (b) { return b ? b.numberOfChannels : 0; }); }))`)).join() === '2,2,2,2,2'); }
       await t.p.click('[data-秘-音]'); 見る(主 + ' 🔊 で消せる', await t.秘(`地.元の目`) === 0); await t.p.click('[data-秘-音]');
       await t.p.click('[data-秘-止める]'); await t.p.waitForTimeout(700); const n1 = await t.p.evaluate(() => __音.length); await t.p.waitForTimeout(2500);
       見る(主 + ' 止めたら鳴らない', (await t.p.evaluate(() => __音.length)) === n1 && await t.秘(`地 === null`));

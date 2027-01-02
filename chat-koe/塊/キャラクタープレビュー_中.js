@@ -92,7 +92,7 @@ window.キャラクタープレビューの中 = function (道具, 親) {
     var x = { 問: t, 時: Date.now(), 新文: 新文, 待: 0, 返: {} }; if (くらべ && 変) x.返.今 = { 性格: 今文 }; x.返.新 = { 性格: 新文 }; x.並び = Object.keys(x.返); x.変 = 変; x.待 = x.並び.length;
     var 前々 = {}; x.並び.forEach(function (k) { 前々[k] = 前の話(k, x.返[k].性格); }); L.push(x); 描き足す(); 面にする('話'); if (姿) 姿.話した(t);
     x.並び.forEach(function (k) {
-      道具.口.呼ぶ(道具.道.性格を試す, { 子: この子, 性格: x.返[k].性格, 前: 前々[k], 本文: t, 知恵: 知恵 }, { ms: 60000 }).then(function (r) { if (!r || r.無 || !r.文) throw new Error((r && r.わけ) || '返事がからっぽ'); x.返[k].文 = String(r.文); x.返[k].頭 = r.頭 || ''; x.返[k].間 = r.間 && typeof r.間 === 'object' ? r.間 : null; }).catch(function (e) { x.返[k].だめ = わけ(e); }).then(function () { x.待--; if (x.返[k].泡) 返事を置く(x.返[k]); if (この子 === 子) 近ければ下へ(); });
+      道具.口.呼ぶ(道具.道.性格を試す, { 子: この子, 性格: x.返[k].性格, 前: 前々[k], 本文: t, 知恵: 知恵 }, { ms: 60000 }).then(function (r) { if (!r || r.無 || !r.文) throw new Error((r && r.わけ) || '返事がからっぽ'); x.返[k].文 = String(r.文); if (姿 && k === '新') 姿.返した(x.返[k].文, この子); x.返[k].頭 = r.頭 || ''; x.返[k].間 = r.間 && typeof r.間 === 'object' ? r.間 : null; }).catch(function (e) { x.返[k].だめ = わけ(e); }).then(function () { x.待--; if (x.返[k].泡) 返事を置く(x.返[k]); if (この子 === 子) 近ければ下へ(); });
     });
   }
   function 近ければ下へ() { if (列.scrollHeight - 列.scrollTop - 列.clientHeight < 260) 下へ(); }
