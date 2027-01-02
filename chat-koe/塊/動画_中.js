@@ -315,20 +315,23 @@ window.動画の中 = function (道具, 親) {
   }
   function つなぐ押す(i) { var id = 紙.本[i].id; 置く(芯.つなぐ(紙, i), id); 言う('1つに戻したよ。↩ で戻せるよ'); }
   function つかむ(b, p) { // 指は長押し・マウスは そのまま引く。隣のカードに重ねて放すと つながる
-    function 重なり() { var a = b.getBoundingClientRect(), 出 = -1; [p.番 - 1, p.番 + 1].forEach(function (n) { var h = 紙.本[n], e = h && 列.querySelector('.dg-枚[data-id="' + h.id + '"]'); if (!e) return; var q = e.getBoundingClientRect(); if (Math.abs(a.left + a.width / 2 - q.left - q.width / 2) <= q.width * 0.25) 出 = n; }); return 出; }
+    // となりがよける（数は 手ざわりの表）: 見た目だけ よける。重なりと行き先は よける前の場所（持った時の控え）で見る
+    var 控 = null, 左右 = function (e) { var k = 控 && 控.get(e); return k ? { left: k.x - 列.scrollLeft, width: k.w } : e.getBoundingClientRect(); };
+    function よける(戻す) { var 手 = window.手ざわり, 強 = 手 ? 手.強さを読む('となりがよける') : 0, a = b.getBoundingClientRect(), 中 = a.left + a.width / 2; if (!控) return; 控.forEach(function (k, e) { if (e === b) return; var c = k.x - 列.scrollLeft + k.w / 2, 元中 = 控.get(b).x - 列.scrollLeft + 控.get(b).w / 2, 幅 = 強 ? 手.表.となりがよける.よけ幅 * 強 : 0; e.style.translate = 戻す ? '' : c > 元中 && c < 中 ? -幅 + 'px' : c < 元中 && c > 中 ? 幅 + 'px' : ''; }); if (戻す) 控 = null; }
+    function 重なり() { var a = b.getBoundingClientRect(), 出 = -1; [p.番 - 1, p.番 + 1].forEach(function (n) { var h = 紙.本[n], e = h && 列.querySelector('.dg-枚[data-id="' + h.id + '"]'); if (!e) return; var q = 左右(e); if (Math.abs(a.left + a.width / 2 - q.left - q.width / 2) <= q.width * 0.25) 出 = n; }); return 出; }
     function 重印(n) { [].forEach.call(列.querySelectorAll('[data-重]'), function (e) { e.removeAttribute('data-重'); }); if (n >= 0 && 芯.つなげる(紙, Math.min(n, p.番))) 列.querySelector('.dg-枚[data-id="' + 紙.本[n].id + '"]').setAttribute('data-重', ''); }
     var 持 = null, 待 = 0, 済 = false; function やめ() { clearTimeout(待); 待 = 0; }
-    function 持つ(x) { 持 = { x: x, 列: 列.scrollLeft, 番: p.番 }; b.setAttribute('data-持', ''); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { } }
+    function 持つ(x) { 持 = { x: x, 列: 列.scrollLeft, 番: p.番 }; b.setAttribute('data-持', ''); 控 = new Map(); [].forEach.call(列.querySelectorAll('.dg-枚[data-id]'), function (e) { var q = e.getBoundingClientRect(); 控.set(e, { x: q.left + 列.scrollLeft, w: q.width }); e.style.transition = 'translate .2s'; }); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { } }
     var 起 = null;
     b.addEventListener('pointerdown', function (ev) { if (ev.button) return; 済 = false; 起 = { x: ev.clientX, y: ev.clientY, 指: ev.pointerType !== 'mouse' }; if (起.指) 待 = setTimeout(function () { if (起) { 持つ(起.x); try { b.setPointerCapture(ev.pointerId); } catch (e) { } } }, 300); });
     b.addEventListener('pointermove', function (ev) {
       if (!起) return; var dx = ev.clientX - 起.x; if (!持) { if (起.指) { if (Math.hypot(dx, ev.clientY - 起.y) > 8) { やめ(); 起 = null; } } else if (Math.abs(dx) > 6) { 持つ(起.x); try { b.setPointerCapture(ev.pointerId); } catch (e) { } } if (!持) return; }
-      ev.stopPropagation(); var r = 列.getBoundingClientRect(); if (ev.clientX > r.right - 30) 列.scrollLeft += 10; else if (ev.clientX < r.left + 30) 列.scrollLeft -= 10; b.style.transform = 'translateX(' + (ev.clientX - 持.x + 列.scrollLeft - 持.列) + 'px)'; 重印(重なり());
+      ev.stopPropagation(); var r = 列.getBoundingClientRect(); if (ev.clientX > r.right - 30) 列.scrollLeft += 10; else if (ev.clientX < r.left + 30) 列.scrollLeft -= 10; b.style.transform = 'translateX(' + (ev.clientX - 持.x + 列.scrollLeft - 持.列) + 'px)'; 重印(重なり()); よける();
     });
     b.addEventListener('touchmove', function (ev) { if (持) { ev.preventDefault(); ev.stopPropagation(); } }, { passive: false }); b.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     function 放す(ev, 置) {
-      やめ(); 起 = null; if (!持) return; var r = b.getBoundingClientRect(), 真 = r.left + r.width / 2, 重 = 重なり(); 重印(-1); 持 = null; 済 = true; b.style.transform = ''; b.removeAttribute('data-持'); if (!置) return; if (重 >= 0 && 芯.つなげる(紙, Math.min(重, p.番))) return つなぐ押す(Math.min(重, p.番));
-      var 番 = [].slice.call(列.querySelectorAll('.dg-枚[data-id]')).filter(function (e) { if (e === b) return false; var q = e.getBoundingClientRect(); return q.left + q.width / 2 < 真; }).length;
+      やめ(); 起 = null; if (!持) return; var r = b.getBoundingClientRect(), 真 = r.left + r.width / 2, 重 = 重なり(); 重印(-1); 持 = null; 済 = true; b.style.transform = ''; b.removeAttribute('data-持'); if (!置) { よける(true); return; } if (重 >= 0 && 芯.つなげる(紙, Math.min(重, p.番))) return つなぐ押す(Math.min(重, p.番));
+      var 番 = [].slice.call(列.querySelectorAll('.dg-枚[data-id]')).filter(function (e) { if (e === b) return false; var q = 左右(e); return q.left + q.width / 2 < 真; }).length; よける(true);
       if (番 !== p.番) { 置く(芯.動かす(紙, p.id, 番), p.id); 秒 = 枠(p.id).始; 時を塗る(); 描く(); } else if (重 >= 0) 言う('ちがう動画（続いていない所）だから、つなげないよ');
     }
     b.addEventListener('pointerup', function (ev) { 放す(ev, true); }); b.addEventListener('pointercancel', function (ev) { 放す(ev, false); });

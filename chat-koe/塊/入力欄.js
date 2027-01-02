@@ -52,7 +52,7 @@
 //   チャットの欄もここから借りる（前はチャットだけ別の作りで、スマホの文字起こしはチャットだけ・声のやり直しはほかの欄だけ だった）。ボタンの形は 部品.マイク。
 //   待つ(ms) … 字になり終わるまで待つ口（しまう・送る の前に）。欄が閉じたあとに来た字は ホワイトボード に足して なくさない
 // 版27（12-23）: 作る の口に 横に置く（送るの左に 同じ丸のボタンを足す。円卓の 新しい会議・まとめて）と 返信を外す
-土台.塊を登録({ 名前: '入力欄', 版: 'v42', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す', '書庫を先に', '書庫の絵を選ぶ', '耳の記録'] }, function (道具) {
+土台.塊を登録({ 名前: '入力欄', 版: 'v43', 道具: ['入力', '荷物', 'マイク', 'しまう', '知らせ', '絵', '小窓', '部品', '掲示板'], 席: 'なし', 聞く: [], 出す: ['メモに足す', '書庫を先に', '書庫の絵を選ぶ', '耳の記録'] }, function (道具) {
   function 作る(箱, o) {
     o = o || {};
     var 枠 = document.createElement('div'); 枠.className = 'nyu';
@@ -328,13 +328,15 @@
         }
         function 全部() { g.drawImage(開.絵, 0, 0, c.width, c.height); 跡.forEach(一つ); if (描き中) 一つ(描き中); }
         function 点(ev) { var r = c.getBoundingClientRect(); return [(ev.clientX - r.left) * c.width / (r.width || 1), (ev.clientY - r.top) * c.height / (r.height || 1)]; }
-        c.addEventListener('pointerdown', function (ev) { ev.preventDefault(); try { c.setPointerCapture(ev.pointerId); } catch (e) { } var p = 点(ev); 描き中 = 今 === '線' ? { 形: '線', 点: [p] } : { 形: 今, a: p, b: p }; 全部(); });
+        var 筆 = null, 筆時 = 0; // 版43: 手書きの線は 手ざわりの「手書きのブレが消える」を通す
+        function 整える(p, 始) { if (始) { 筆 = window.手ざわり ? 手ざわり.作る('手書きのブレ') : null; 筆時 = performance.now(); } if (!筆) return p; var 今 = performance.now(), r = 筆.進({ 押: true, 始: 始, x: p[0], y: p[1] }, Math.max(0.001, (今 - 筆時) / 1000)); 筆時 = 今; return r && r.点 ? [r.点.x, r.点.y] : p; }
+        c.addEventListener('pointerdown', function (ev) { ev.preventDefault(); try { c.setPointerCapture(ev.pointerId); } catch (e) { } var p = 点(ev); if (今 === '線') p = 整える(p, true); 描き中 = 今 === '線' ? { 形: '線', 点: [p] } : { 形: 今, a: p, b: p }; 全部(); });
         c.addEventListener('pointermove', function (ev) {
           if (!描き中) return; var p = 点(ev);
-          if (描き中.形 === '線') { var q = 描き中.点[描き中.点.length - 1]; 描き中.点.push(p); g.strokeStyle = '#e53935'; g.lineWidth = 太; g.lineCap = 'round'; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(p[0], p[1]); g.stroke(); return; }
+          if (描き中.形 === '線') { var q = 描き中.点[描き中.点.length - 1]; 描き中.生 = p; p = 整える(p, false); 描き中.点.push(p); g.strokeStyle = '#e53935'; g.lineWidth = 太; g.lineCap = 'round'; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(p[0], p[1]); g.stroke(); return; }
           描き中.b = p; if (!待ち) 待ち = requestAnimationFrame(function () { 待ち = 0; 全部(); });
         });
-        function 離す() { if (!描き中) return; 跡.push(描き中); 描き中 = null; 全部(); }
+        function 離す() { if (!描き中) return; if (描き中.生) { 描き中.点.push(描き中.生); delete 描き中.生; } 跡.push(描き中); /* 線の終わりは 指を離した所まで */ 描き中 = null; 全部(); }
         c.addEventListener('pointerup', 離す); c.addEventListener('pointercancel', 離す);
         function 終わる(f) { document.removeEventListener('keydown', 鍵); 幕.remove(); 開.閉じる(); c.width = c.height = 0; ok(f); }
         function 鍵(ev) { if (ev.key === 'Escape') 終わる(null); }
