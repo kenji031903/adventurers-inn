@@ -1131,8 +1131,9 @@ public final class FloatService extends Service {
         if (direct) closeAt.put(why, now); if (late) return;
         if ("homekey".equals(why) || "recentapps".equals(why) && swipeNav()) homePressed(why);
     }
-    private boolean swipeNav() {
-        try { int id = getResources().getIdentifier("config_navBarInteractionMode", "integer", "android"); return id != 0 && getResources().getInteger(id) == 2; } catch (Exception e) { return false; }
+    private boolean swipeNav() { return swipeNav(this); }
+    static boolean swipeNav(android.content.Context c) {
+        try { int id = c.getResources().getIdentifier("config_navBarInteractionMode", "integer", "android"); return id != 0 && c.getResources().getInteger(id) == 2; } catch (Exception e) { return false; }
     }
     private long leftFullAt = -10000, homeAt = -10000; private org.json.JSONObject shutFull; // まるごとの宿からしまった物。アイコンで宿へ戻ったら、前と同じに開き直す
     /** 宿へ: 開いている窓をタブに、チャットとメニューを閉じる。返事は {名:[しまった窓の名], 話す: チャットが開いていたか}。宿に __ykShimau があれば それに任せ、まだ無い宿では 窓の ― を押すのと同じ */
