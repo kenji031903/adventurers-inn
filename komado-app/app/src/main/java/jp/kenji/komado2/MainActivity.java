@@ -65,6 +65,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        front = true; host.removeCallbacks(leave); comeBack();
         if (!Settings.canDrawOverlays(this)) { showSetup(); return; }
         if (setup != null) { host.removeView(setup); setup = null; }
         startForegroundService(new Intent(this, FloatService.class).putExtra("fromUi", true));
@@ -116,9 +117,28 @@ public final class MainActivity extends Activity {
     private boolean stillShown() { return !isFinishing() && hasWindowFocus() || getWindow().getDecorView().isShown(); }
 
     @Override protected void onPause() {
-        FloatService s = FloatService.self;
-        if (s != null) s.leaveFull(host);
+        front = false;
+        // v3.9: ホームで消した時は、先に Android へ返す（ここで宿の引っこしをすると、ホーム画面が出るのが その分おくれる）。絵はもう見えないので、引っこしは すぐ後でよい
+        if (gone) host.post(leave); else leave.run();
         super.onPause();
+    }
+    @Override protected void onStop() { super.onStop(); comeBack(); } // 見えなくなってから戻しておく（次に開く時は はじめから見える）
+
+    // ---------- v3.9 ホームのボタンで、すぐ消える。前は 宿が小窓へ引っこしたあとの茶色い板が、画面の下がる動き（Android とホーム画面の仕事）が終わるまで残っていた。
+    //   動きを待たずに、知らせが来た時に この画面を透明にする。後ろは壁紙
+    //   Android がホームを出さなかった時のために、1.5秒たっても前にいたら 元どおり見せる
+    private boolean front, gone;
+    private final Runnable leave = () -> { FloatService s = FloatService.self; if (s != null) s.leaveFull(host); };
+    private final Runnable stillHere = () -> { if (front) comeBack(); };
+    void vanish() {
+        if (!front || gone) return;
+        gone = true; android.util.Log.i(FloatService.TAG, "KOMADO_FULL gone"); look(0f); host.postDelayed(stillHere, 1500);
+    }
+    private void comeBack() { if (!gone) return; gone = false; host.removeCallbacks(stillHere); look(1f); android.util.Log.i(FloatService.TAG, "KOMADO_FULL shown front=" + front); }
+    private void look(float a) {
+        android.view.WindowManager.LayoutParams p = getWindow().getAttributes(); p.alpha = a;
+        int wall = android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER; if (a == 0) p.flags |= wall; else p.flags &= ~wall;
+        getWindow().setAttributes(p);
     }
 
     @Override public void onBackPressed() {
