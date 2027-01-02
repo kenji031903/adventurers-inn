@@ -101,7 +101,7 @@ oto)
 sugu)
   # v3.9 の「今のまま」: 写真を選ぶ間・開き直しを閉じない・ホームが出ない時は元どおり・払いかけてやめる・戻った時に見える
   akeru; adb logcat -c; cdp "(function(){var i=document.createElement('input');i.type='file';i.id='tameshi';document.body.appendChild(i);i.click();return 1})()" >/dev/null; sleep 4; aru "選ぶ画面を出した" "$(logc | grep -a KOMADO_PICK | tail -1)" start
-  adb shell input keyevent KEYCODE_HOME; sleep 3; ok "写真を選ぶ間のホームでは しまわない" "$(logc | grep -ac 'KOMADO_HOME')" 0; shot 1_選ぶ間にホーム; osu "$(tou)"; ok "灯を押すと続き" "$(pan)" 開き; aru "チャットは開いたまま" "$(iru)" true; home; ok "そのあとのホームは しまう" "$(pan)" しまい
+  adb shell input keyevent KEYCODE_HOME; sleep 3; ok "写真を選ぶ間のホームでは しまわない" "$(logc | grep -ac 'KOMADO_HOME')" 0; shot 1_選ぶ間にホーム; osu "$HAJIME"; ok "灯を押すと続き" "$(pan)" 開き; aru "チャットは開いたまま" "$(iru)" true; shot 1b_続き; home; ok "そのあとのホームは しまう" "$(pan)" しまい
   # ホームのすぐ後に灯を押して開き直す: 0.5秒おくれて来る知らせで閉じない
   L="$HAJIME"; say "  ここまで: $(logc | grep -aE 'CLOSE|KOMADO_HOME|PICK|OPEN_MS' | sed 's/.*KOMADO  : //' | tr -d '\r' | tr '\n' ',')"; akeru; adb logcat -c; adb shell "input keyevent KEYCODE_HOME; sleep 0.15; input tap $L"; sleep 4; ok "すぐ開き直した小窓は 開いたまま" "$(pan)" 開き; say "  知らせ: $(logc | grep -aE 'CLOSE|KOMADO_HOME|OPEN_MS' | sed 's/.*KOMADO  : //' | tr -d '\r' | tr '\n' ',')"; shot 2_すぐ開き直し
   adb shell input keyevent KEYCODE_HOME; sleep 2
