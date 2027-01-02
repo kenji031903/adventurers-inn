@@ -1,4 +1,4 @@
-// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「窓の枠」（版 d7f65f86fc）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
+// ⚠ 機械が写した物。ここを直さない。本物は骨組みの棚の部品「窓の枠」（版 23a4e93224）。直すのも新しくするのも骨組みで: node dasu.js 取りこむ
 (function (世) {
 var 土台 = { 部品を置く: function (札, 作り) {
   var 借り = {}; (札.借りる || []).forEach(function (n) { Object.defineProperty(借り, n, { get: function () { return typeof module === 'object' && module.exports ? require('./' + n + '.js') : 世[n]; } }); });
@@ -7,6 +7,7 @@ var 土台 = { 部品を置く: function (札, 作り) {
 } };
 // ==== ここから 部品の中身（そのまま） ====
 // 窓の枠（棚）: 画面の中の窓（動かす・大きさ・最大）
+// 窓の枠 版23（01-02）: 帯（‹・題・共有・― □ ✕）は、どの窓でも いちばん下。上から 中身 → 帯 → 重ねの札の段。画面が下に持つ物（欄・ボタンの列）は 帯のすぐ上に来る
 // 窓の枠 版22（01-02）: 道具の2段を持つ画面（data-二段）の 小さい形は、まだ手で動かしていない時、窓の上の端を 置き場のいちばん上へ寄せる（下の端はそのまま。大きさを手で決めた窓は 高さも変えない）
 // 窓の枠 版21（12-29）: 帯の右に 共有（― □ ✕ の左・どの窓でも同じ所）。出すのは 渡す物を言った窓だけ: 着せる({ 共有: 押した時 }) と 窓.共有を見せる(true)
 // 窓の枠 版20（12-28 頼み「ウィンドウは最初は最大サイズで開くように、全部の画面」）: 開くたびに 最大（席いっぱい・隙間なし）から。□ か 帯を2回押した時だけ 小さい形（前に自分で決めた 場所と大きさ）になる。
@@ -74,12 +75,12 @@ var 土台 = { 部品を置く: function (札, 作り) {
     var 十字 = document.createElement('button'); 十字.type = 'button'; 十字.className = 'wk-動かす'; 十字.textContent = '✣'; 十字.setAttribute('aria-label', '窓を動かす');
     if (typeof o.戻る === 'function') { var 戻 = document.createElement('button'); 戻.type = 'button'; 戻.className = 'wk-ボ wk-戻る'; 戻.textContent = '‹'; 戻.setAttribute('aria-label', '戻る'); 戻.title = '戻る（1つ前の窓・メニュー）'; 戻.onclick = function (e) { e.stopPropagation(); o.戻る(); }; 帯.appendChild(戻); }
     帯.appendChild(題); 帯.appendChild(小); 帯.appendChild(大); 帯.appendChild(閉); // 版11: ✣ は帯に出さない（帯そのものが つかむ所）
-    箱.insertBefore(帯, 箱.firstChild);
+    箱.appendChild(帯);
     var 角 = document.createElement('div'); 角.className = 'wk-角'; 角.setAttribute('aria-hidden', 'true'); 箱.appendChild(角);
     var へり = ['右', '下', '左', '左下', '上', '左上', '右上'].map(function (向き) { var e = document.createElement('div'); e.className = 'wk-へり'; e.setAttribute('data-向き', 向き); e.setAttribute('aria-hidden', 'true'); 箱.appendChild(e); return e; });
-    // 中身はぜんぶ wk-中 に入れる。ここだけがスクロールするので、帯は動かず、下の端（角の分も）まで必ず見える
-    var 中 = document.createElement('div'); 中.className = 'wk-中'; 箱.insertBefore(中, 角);
-    var 段 = document.createElement('div'); 段.className = 'wk-上の段'; 段.hidden = true; 段.setAttribute('data-払いなし', ''); 箱.insertBefore(段, 中);
+    // 中身はぜんぶ wk-中 に入れる。ここだけがスクロールするので、帯は動かず、下の端まで必ず見える
+    var 中 = document.createElement('div'); 中.className = 'wk-中'; 箱.insertBefore(中, 帯);
+    var 段 = document.createElement('div'); 段.className = 'wk-上の段'; 段.hidden = true; 段.setAttribute('data-払いなし', ''); 箱.insertBefore(段, 角);
     function 中へ() { Array.prototype.slice.call(箱.childNodes).forEach(function (n) { if (n !== 帯 && n !== 段 && n !== 角 && n !== 中 && へり.indexOf(n) < 0) 中.appendChild(n); }); }
     中へ();
     if (typeof MutationObserver === 'function') new MutationObserver(中へ).observe(箱, { childList: true });
@@ -202,5 +203,5 @@ var 土台 = { 部品を置く: function (札, 作り) {
 })(typeof window === 'object' ? window : this);
 // つなぎ（部品表.json に書いてある、この作品だけの分。物 = 上の部品）
 (function (物) {
-土台.塊を登録({ 名前: '窓の枠', 版: 'v24', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) { 物.作る(道具, { 移る: ['作業場', '発信', '仕事道具', 'カレンダー', '知識の書庫', 'できたもの', '絵日記'], 共有の字: '📤' }); });
+土台.塊を登録({ 名前: '窓の枠', 版: 'v25', 道具: ['画面', 'しまう'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) { 物.作る(道具, { 移る: ['作業場', '発信', '仕事道具', 'カレンダー', '知識の書庫', 'できたもの', '絵日記'], 共有の字: '📤' }); });
 })(typeof module === 'object' && module.exports ? module.exports : window.窓の枠);

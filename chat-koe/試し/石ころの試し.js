@@ -37,7 +37,7 @@ const 合 = '試しの合言葉1234';
     const p = await c.newPage(), 誤 = []; p.setDefaultTimeout(8000); p.on('pageerror', e => 誤.push(String(e).slice(0, 200))); const 名 = 文 => 幅名 + ' ' + 文;
     const 箱 = '.土台-ページ[data-ページ="石ころ"]', 待 = ms => p.waitForTimeout(ms);
     const 字 = () => p.evaluate(箱 => { const e = document.querySelector(箱); return e && !e.hidden ? e.innerText : ''; }, 箱), ある = async (t, ms) => p.waitForFunction(([箱, t]) => { const e = document.querySelector(箱); return e && !e.hidden && e.innerText.includes(t); }, [箱, t], { timeout: ms || 4000 }).then(() => true, () => false);
-    const 押す = t => p.evaluate(([箱, t]) => { const e = [...document.querySelectorAll(箱 + ' button')].filter(e => e.offsetParent && !e.disabled && (e.innerText.includes(t) || e.getAttribute('aria-label') === t)).pop(); if (!e) return false; e.click(); return true; }, [箱, t]);
+    const 押す = t => p.evaluate(([箱, t]) => { const e = [...document.querySelectorAll(箱 + ' button')].filter(e => e.offsetParent && !e.disabled && (e.innerText.includes(t) || e.getAttribute('aria-label') === t)).sort((a, b) => !!b.closest('.wk-帯') - !!a.closest('.wk-帯')).pop(); if (!e) return false; e.click(); return true; }, [箱, t]);
     const 欄 = n => p.locator(箱 + ' .部-欄').filter({ hasText: n }).locator('input,textarea').first(), 開く = () => p.evaluate(() => __画.ページを見せる('石ころ')), 札 = () => p.evaluate(() => { const e = [...document.querySelectorAll('.wk-左の札')].find(e => e.title === '石ころ'); if (e) e.click(); return !!e; });
     const 知 = () => p.evaluate(() => document.body.innerText.match(/🪨[^\n]*/g) || []), 宿 = f => p.evaluate(f);
     const 鍵で開く = async () => { await ある('マスターパスワード'); await 欄('マスターパスワード').fill(合); await 押す('開く'); return ある('足す'); };
