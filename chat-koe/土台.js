@@ -1414,7 +1414,7 @@
     画面.灯 = 要素('button', '土台-灯', root); 画面.灯.setAttribute('aria-label', 'チャットを開く'); 画面.灯.setAttribute('data-払いなし', '1');
     画面.灯.innerHTML = '<svg viewBox="0 0 22 32" aria-hidden="true"><path d="M8 2.5h6M11 2.5v3" stroke="#f6e7c4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4.5 6.5h13l-1.5 3h-10z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/><rect x="5" y="9.5" width="12" height="14" rx="3" fill="#ffd27a" stroke="#3b2412" stroke-width="1.6"/><ellipse cx="11" cy="16.5" rx="3.6" ry="5" fill="#fff3c4"/><path d="M11 12.6c2 2.1 2 4.4 0 6.3c-2-1.9-2-4.2 0-6.3z" fill="#f08a24"/><path d="M8.3 9.8v13.4M13.7 9.8v13.4" stroke="#3b2412" stroke-width=".9"/><path d="M6 23.5h10l1.5 3h-13z" fill="#3b2412" stroke="#f6e7c4" stroke-width=".8"/></svg>';
     // ランタンは 木札（下の 木札にする。しまった窓のタブと同じ部品）。場所は しまう '灯のy'・'灯のy横'
-    木札にする(画面.灯, { 端: '右', はじめ: 0.44, 読む: function (向) { return しまう読む(向 === '横' ? '灯のy横' : '灯のy', null); }, 書く: function (向, y) { しまう書く(向 === '横' ? '灯のy横' : '灯のy', y); },
+    木札にする(画面.灯, { 名: '灯', 端: '右', はじめ: 0.44, 読む: function (向) { return しまう読む(向 === '横' ? '灯のy横' : '灯のy', null); }, 書く: function (向, y) { しまう書く(向 === '横' ? '灯のy横' : '灯のy', y); },
       置いた: function (y) { 画面.灯.dispatchEvent(new CustomEvent('置いた', { detail: y })); }, 押す: function () { 話すを開く(画面.話す.hidden); } });
     // 12-18 ケンジ: チャットを開いている間、チャットの外の余白（宿の部屋）をさわったら閉じる。ランタン・窓・札・メニュー・浮いている子は別
     root.addEventListener('click', function (e) {
@@ -1439,38 +1439,100 @@
   //   右のランタンと、左のしまった窓のタブは、これ1つから作る。形と色は 骨組み.css・飾り.css の .木札（小窓アプリは WoodTab.java が同じ数字で描く）
   //   上下に引いて動かせる。少ししか動かなければ「押した」。覚えるのは キーボードの無い高さの何割（8〜92%）で、縦と横は別々。
   //   キーボードに隠れる時だけ見える所まで上げ、閉じたら覚えた所へ戻す（v67 12-23 けんじ「移動した位置になるようにしたいな」）
-  //   o = { 端: '左'|'右', はじめ: 何割, 読む(向き), 書く(向き, 何割), 押す(), 置いた(何割) }
-  var 木札 = { 全高: {}, 全部: [], 指の端末: null };
+  //   o = { 名: 側を覚える鍵, 端: '左'|'右'（はじめの側）, はじめ: 何割, 読む(向き), 書く(向き, 何割), 押す(), 置いた(何割) }
+  //   01-02 左右どちらの端にも付く。引くと指に付いて動き、離すと近い端へ。側は 1枚ずつ・縦と横で別に しまう '木札の側' に覚え、まだの札は「いつも付く側」（しまう 'tabSide'）、それも無ければ o.端
+  //     ほかの札の上へ引くと場所を入れかえる。高さの覚えが重なった札は、見える所だけ となりへずらす（覚えは変えない）
+  var 木札 = { 全高: {}, 全部: [], 指の端末: null, 後: null };
+  // 手ざわりの数は ここだけ（引き始め px・投げ ms・止まったと見る ms・端のゴム・着く時・しまう時・札の間 px）
+  木札.手 = { 引き始め: 8, 横へ移る: 24, 投げ: 160, 止まり: 70, ならし: 40, ゴム: 60, ゴムの伸び: 110, 着く: 320, 着く形: 'cubic-bezier(.2,1.35,.45,1)', しまう: 230, しまう形: 'cubic-bezier(.3,.7,.3,1)', 間: 66 };
+  木札.ゴム = function (v, 下, 上) { var g = 木札.手; return v < 下 ? 下 - (下 - v) * g.ゴム / (下 - v + g.ゴムの伸び) : v > 上 ? 上 + (v - 上) * g.ゴム / (v - 上 + g.ゴムの伸び) : v; };
+  木札.動かすか = function () { return !document.documentElement.hasAttribute('data-軽く') && !重さの口.入('動き') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
+  木札.側か = function (v) { return v === '左' || v === '右' ? v : ''; };
+  木札.いつも = function () { return 木札.側か(しまう読む('tabSide', null)); };
+  木札.いつもにする = function (側, 残す) { if (!木札.側か(側)) return false; しまう書く('tabSide', 側); if (!残す) { しまう書く('木札の側', {}); 木札.全部.forEach(function (x) { x.側を忘れる(); }); } 木札.置き直す(); return true; }; // 1枚ずつの側は消す。高さはそのまま
   木札.指か = function () { if (木札.指の端末 === null) 木札.指の端末 = !!window.YadoKomado || !!(window.matchMedia && matchMedia('(pointer:coarse)').matches); return 木札.指の端末; };
   木札.全高さ = function () { var h = innerHeight || 640; if (!木札.指か()) return h; return (木札.全高[innerWidth] = Math.max(木札.全高[innerWidth] || 0, h)); };
   木札.見える下 = function () { var vv = window.visualViewport, h = innerHeight || 640; return 木札.指か() && vv && (vv.scale || 1) < 1.05 ? Math.min(h, vv.height + vv.offsetTop) : h; };
   木札.挟む = function (y) { return +Math.min(0.92, Math.max(0.08, y)).toFixed(4); };
-  木札.置き直す = function () { 木札.全部 = 木札.全部.filter(function (x) { return x.b.isConnected; }); 木札.全部.forEach(function (x) { x.置き直す(); }); };
+  木札.置き直す = function () { 木札.全部 = 木札.全部.filter(function (x) { return x.b.isConnected; }); 木札.全部.forEach(function (x) { x.置く(); }); 木札.ほどく(); };
+  木札.知らせる = function () { try { window.dispatchEvent(new Event('木札が動いた')); } catch (e) { } };
+  // 札の中心が下がれる所まで。その側の端に 窓の帯（‹ や ✕）がある間は、帯の上で止める（覚えは変えない。ランタンには使わない）
+  木札.底 = function (側) {
+    var 下 = 木札.見える下(), 底 = 下 - 38;
+    Array.prototype.forEach.call(document.querySelectorAll('.土台-ページ[data-窓]:not([hidden])>.wk-帯'), function (e) { var r = e.getBoundingClientRect(); if (r.height && r.top > 下 / 2 && (側 === '左' ? r.left < 32 : r.right > innerWidth - 32)) 底 = Math.min(底, r.top - 34); });
+    return 底;
+  };
+  // その側で、ほかの札に重ならない いちばん近い中心（px）。塞 = もう置いてある中心の並び
+  木札.空き = function (望む, 塞, 側) {
+    var 間 = 木札.手.間, 上 = 38, 下 = Math.max(上, 側 ? 木札.底(側) : 木札.見える下() - 38), 良 = null;
+    function よい(y) { return y >= 上 && y <= 下 && !塞.some(function (t) { return Math.abs(t - y) < 62; }); }
+    if (側) 望む = Math.min(望む, 下);
+    if (!塞.some(function (t) { return Math.abs(t - 望む) < 62; })) return 望む;
+    塞.forEach(function (t) { [t - 間, t + 間].forEach(function (y) { if (よい(y) && (良 == null || Math.abs(y - 望む) < Math.abs(良 - 望む))) 良 = y; }); });
+    return 良 == null ? 望む : 良;
+  };
+  木札.ほどく = function () { // 灯 → 今置いた札 → ほか の順に場所を取る
+    ['左', '右'].forEach(function (側) {
+      var 塞 = []; 木札.全部.filter(function (x) { return x.b.isConnected && !x.b.hidden && !x.b.hasAttribute('data-畳') && !x.仮か() && x.側() === 側; }).sort(function (a, b) { return 順(a) - 順(b); }).forEach(function (x) { var y = x.中(), z = 木札.空き(y, 塞, x.b === 画面.灯 ? '' : 側); x.ずらす(z); 塞.push(z); });
+    });
+    function 順(x) { return x.b === 画面.灯 ? 0 : x.b === 木札.後 ? 1 : 2; }
+    木札.知らせる();
+  };
   function 木札にする(b, o) {
-    var 押し = null, 引いた時 = 0, 覚え = {}, 仮 = null; // 仮 = まだ だれも置いていない間だけの、よけた高さ（覚えない）
+    var 押し = null, 引いた時 = 0, 覚え = {}, 覚え側 = {}, 仮 = null, 見せ = null, 鍵 = o.名 || ''; // 仮 = まだ だれも置いていない間だけの、よけた高さ（覚えない）・見せ = 並べて見せる間だけの中心 px（覚えない）
     ['縦', '横'].forEach(function (k) { var v = o.読む(k); if (typeof v === 'number' && isFinite(v)) 覚え[k] = 木札.挟む(v); });
+    (function () { var t = 鍵 && (しまう読む('木札の側', {}) || {})[鍵]; if (t) ['縦', '横'].forEach(function (k) { if (木札.側か(t[k])) 覚え側[k] = t[k]; }); })();
     function 向き() { return innerWidth > 木札.全高さ() ? '横' : '縦'; }
     function 今の覚え() { var v = 覚え[向き()]; if (v == null) v = 覚え.縦; return v == null ? (仮 == null ? 木札.挟む(o.はじめ) : 仮) : v; }
-    function 塗る(中) { 中 = Math.max(30, Math.min(中, 木札.見える下() - 38)); b.style.top = Math.round(中 - 30) + 'px'; b.setAttribute('data-y', (中 / 木札.全高さ()).toFixed(4)); return 中; }
-    function 置き直す() { if (!(押し && 押し.動いた)) 塗る(今の覚え() * 木札.全高さ()); }
+    function 今の側() { return 覚え側[向き()] || 覚え側.縦 || 木札.いつも() || o.端; }
+    function 側を覚える(側) { 覚え側[向き()] = 側; if (!鍵) return; var t = しまう読む('木札の側', {}) || {}; t[鍵] = { 縦: 覚え側.縦, 横: 覚え側.横 }; しまう書く('木札の側', t); }
+    function 端を塗る() { var 側 = 今の側(); if (b.getAttribute('data-端') !== 側) b.setAttribute('data-端', 側); }
+    function 見える中(中) { return Math.max(30, Math.min(中, 木札.見える下() - 38)); }
+    function 帯の上で(中) { return 鍵 === '灯' ? 見える中(中) : Math.max(30, Math.min(中, 木札.底(今の側()))); }
+    function 塗る(中) { 中 = 見える中(中); b.style.top = Math.round(中 - 30) + 'px'; var y = (中 / 木札.全高さ()).toFixed(4); if (b.getAttribute('data-y') !== y) b.setAttribute('data-y', y); return 中; }
+    function 置く() { if (押し && 押し.動いた) return; 端を塗る(); 塗る(帯の上で(見せ == null ? 今の覚え() * 木札.全高さ() : 見せ)); }
+    function 置き直す() { 置く(); 木札.ほどく(); }
     function 覚える(y) { var k = 向き(); y = 木札.挟む(y); 覚え[k] = y; o.書く(k, y); return y; }
-    b.classList.add('木札'); b.setAttribute('data-端', o.端);
+    function なめらかに() { b.setAttribute('data-よけ', '1'); clearTimeout(b.よけ針); b.よけ針 = setTimeout(function () { b.removeAttribute('data-よけ'); }, 400); }
+    b.classList.add('木札'); 端を塗る();
     b.よける = function (y) { if (押し || 覚え[向き()] != null || 覚え.縦 != null) return false; y = y == null ? null : 木札.挟む(y); if (y === 仮) return true; 仮 = y; 置き直す(); return true; }; // 置いた所があれば 何もしない（false）
     b.高さにする = function (y, 全) { if (+全 > 100) 木札.全高[innerWidth] = +全; if (y != null && isFinite(+y)) 覚える(+y); 置き直す(); if (+全 > 100) 木札.置き直す(); }; // 小窓のアプリが持つ高さに合わせる（小窓の橋）
     b.高さ = function () { var r = { 縦: 覚え.縦 == null ? 木札.挟む(o.はじめ) : 覚え.縦 }; if (覚え.横 != null) r.横 = 覚え.横; return r; };
-    b.addEventListener('pointerdown', function (e) { if (e.button > 0) return; var r = b.getBoundingClientRect(); 押し = { y: e.clientY, 元: r.top + r.height / 2, 動いた: false }; try { b.setPointerCapture(e.pointerId); } catch (x) { } });
+    b.側にする = function (側) { if (!木札.側か(側) || 押し && 押し.動いた) return false; if (覚え側[向き()] !== 側) 側を覚える(側); 置き直す(); return true; };
+    b.側 = function () { var r = { 縦: 覚え側.縦 || 木札.いつも() || o.端 }; if (覚え側.横) r.横 = 覚え側.横; return r; };
+    b.見せる所 = function (中) { 見せ = 中; なめらかに(); 置く(); }; // 並べて見せる間だけ（null で覚えた所へ）
+    var 自 = { b: b, 置く: 置く, 側: 今の側, 仮か: function () { return 見せ != null || !!(押し && 押し.動いた); }, 中: function () { return 帯の上で(今の覚え() * 木札.全高さ()); }, 側を忘れる: function () { 覚え側 = {}; }, 覚える: 覚える,
+      ずらす: function (中) { if (!(押し && 押し.動いた)) 塗る(中); }, よけて: function (中) { なめらかに(); 塗る(中); } };
+    // 引いている札の下に来た、ほかの札（ランタンは動かさない）
+    function 下の札(側, 中, 近) { return 木札.全部.filter(function (x) { return x !== 自 && x.b !== 画面.灯 && x.b.isConnected && !x.b.hasAttribute('data-畳') && !x.仮か() && x.側() === 側 && Math.abs(x.中() - 中) < 近; }).sort(function (a, b) { return Math.abs(a.中() - 中) - Math.abs(b.中() - 中); })[0] || null; }
+    function よけを戻す() { if (押し && 押し.相手) { 押し.相手.よけて(押し.相手.中()); 押し.相手 = null; } }
+    b.addEventListener('pointerdown', function (e) { if (e.button > 0) return; var r = b.getBoundingClientRect(); 押し = { x: e.clientX, y: e.clientY, 左: r.left, 元: r.top + r.height / 2, 元側: 今の側(), 動いた: false, 相手: null, 前x: e.clientX, 時: e.timeStamp, 速: 0 }; try { b.setPointerCapture(e.pointerId); } catch (x) { } });
     b.addEventListener('pointermove', function (e) {
-      if (!押し) return; var dy = e.clientY - 押し.y, 全 = 木札.全高さ();
-      if (!押し.動いた && Math.abs(dy) < 8) return;
-      押し.動いた = true; b.setAttribute('data-引き', '1'); 押し.今 = 塗る(Math.min(全 * 0.92, Math.max(全 * 0.08, 押し.元 + dy)));
+      if (!押し) return; var dx = e.clientX - 押し.x, dy = e.clientY - 押し.y, 全 = 木札.全高さ(), 手 = 木札.手;
+      if (!押し.動いた && Math.abs(dy) < 手.引き始め && Math.abs(dx) < 手.引き始め) return;
+      var dt = Math.max(1, e.timeStamp - 押し.時), a = Math.min(1, dt / 手.ならし); 押し.速 = 押し.速 * (1 - a) + (e.clientX - 押し.前x) / dt * a; 押し.前x = e.clientX; 押し.時 = e.timeStamp;
+      押し.動いた = true; b.setAttribute('data-引き', '1'); var 望む = 押し.元 + dy; 押し.今 = 塗る(Math.min(全 * 0.92, Math.max(全 * 0.08, 望む)));
+      押し.x今 = 木札.ゴム(押し.左 + dx, 0, innerWidth - 32); b.style.transform = 'translate(' + (押し.x今 - 押し.左).toFixed(1) + 'px,' + (木札.ゴム(望む, 全 * 0.08, 全 * 0.92) - Math.min(全 * 0.92, Math.max(全 * 0.08, 望む))).toFixed(1) + 'px)';
+      var 側 = 押し.x今 + 16 < innerWidth / 2 ? '左' : '右', t = b !== 画面.灯 && 側 === 押し.元側 ? 下の札(側, 押し.今, 30) : null;
+      if (t !== 押し.相手) { よけを戻す(); if (t) { 押し.相手 = t; t.よけて(押し.元); } }
     });
-    function 離した() { var p = 押し; 押し = null; if (!p) return; b.removeAttribute('data-引き'); if (p.動いた) { 引いた時 = Date.now(); var y = 覚える(p.今 / 木札.全高さ()); b.setAttribute('data-y', y.toFixed(4)); if (o.置いた) o.置いた(y); } }
+    function 離した(e) {
+      var p = 押し; if (!p) return; b.removeAttribute('data-引き'); if (!p.動いた) { 押し = null; return; }
+      引いた時 = Date.now(); var 手 = 木札.手, dx = e.clientX - p.x, 速 = e.type === 'pointercancel' || e.timeStamp - p.時 > 手.止まり ? 0 : p.速, 着 = p.x今 + 16 + 速 * 手.投げ, 側 = Math.abs(dx) < 手.横へ移る ? p.元側 : 着 < innerWidth / 2 ? '左' : '右', 全 = 木札.全高さ(), 前 = b.getBoundingClientRect(), t = b !== 画面.灯 && 側 === p.元側 ? 下の札(側, p.今, 30) : null, y = p.今;
+      押し = null; 見せ = null;
+      if (t) { y = t.中(); t.覚える(p.元 / 全); } // 入れかえ
+      else { var 塞 = 木札.全部.filter(function (x) { return x !== 自 && x.b.isConnected && !x.b.hasAttribute('data-畳') && (b !== 画面.灯 || x.b === 画面.灯) && x.側() === 側; }).map(function (x) { return x.中(); }); y = 木札.空き(y, 塞, b === 画面.灯 ? '' : 側); }
+      if (側 !== p.元側) 側を覚える(側);
+      木札.後 = b; y = 覚える(y / 全); b.style.transform = ''; 木札.置き直す();
+      var 後 = b.getBoundingClientRect(); if (b.animate && 木札.動かすか() && (Math.abs(前.left - 後.left) > 1 || Math.abs(前.top - 後.top) > 1)) b.animate([{ transform: 'translate(' + (前.left - 後.left) + 'px,' + (前.top - 後.top) + 'px)' }, { transform: 'none' }], { duration: 手.着く, easing: 手.着く形 });
+      b.setAttribute('data-y', y.toFixed(4)); if (o.置いた) o.置いた(y); if (側 !== p.元側) b.dispatchEvent(new CustomEvent('側を替えた', { detail: 側 }));
+    }
     b.addEventListener('pointerup', 離した); b.addEventListener('pointercancel', 離した);
     b.addEventListener('click', function () { if (Date.now() - 引いた時 < 400) return; if (画面.メニュー && !画面.メニュー.hidden) メニューを開く(false); o.押す(); });
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     b.tabIndex = -1; b.addEventListener('focus', function () { b.blur(); }); // v129: 木札はカーソルを受けない（押したあと 空白や Enter で もう1度押したことにならない・矢印で止まらない）
     if (!木札.聞いた) { 木札.聞いた = true; window.addEventListener('resize', 木札.置き直す); if (window.visualViewport) window.visualViewport.addEventListener('resize', 木札.置き直す); }
-    木札.全部.push({ b: b, 置き直す: 置き直す }); 置き直す();
+    木札.全部.push(自); 置き直す();
     return b;
   }
   // ---------------- ランタンのよけ（v108 12-24 けんじ「宿全体を見てみて」）: 窓のボタンや字の上に ランタンが乗っていたら、空いている高さへ よける
@@ -1485,7 +1547,7 @@
     for (var c = e.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.nodeValue.trim()) { var g = document.createRange(); g.selectNodeContents(c); var 箱々 = g.getClientRects(); for (var j = 0; j < 箱々.length; j++) if (x >= 箱々[j].left - 3 && x <= 箱々[j].right + 3 && y >= 箱々[j].top - 6 && y <= 箱々[j].bottom + 6) return 4; }
     return 0;
   };
-  灯よけ.点 = function (中, 段々) { var s = 0; [-26, -13, 0, 13, 26].forEach(function (d) { var y = 中 + d, v = 段々 && 段々[y]; if (v == null) { v = 0; [6, 18, 30].forEach(function (x) { v += 灯よけ.重さ(innerWidth - x, y); }); if (段々) 段々[y] = v; } s += v; }); return s; };
+  灯よけ.点 = function (中, 段々) { var s = 0; [-26, -13, 0, 13, 26].forEach(function (d) { var y = 中 + d, v = 段々 && 段々[y]; if (v == null) { v = 0; [6, 18, 30].forEach(function (x) { v += 灯よけ.重さ(画面.灯.getAttribute('data-端') === '左' ? x : innerWidth - x, y); }); if (段々) 段々[y] = v; } s += v; }); return s; };
   灯よけ.見る = function () {
     if (重さの口.入('灯')) return;
     var b = 画面.灯, 新 = 灯よけ.はじめから; 灯よけ.はじめから = false; if (!b || !b.isConnected || document.hidden || !画面.話す.hidden || (画面.メニュー && !画面.メニュー.hidden)) return;
@@ -2091,7 +2153,7 @@
       見えた: function () { p.札.setAttribute('aria-current', 'page'); 灯よけ.窓が変わった(); 開いた窓を覚える(); if (p.見えた) try { p.見えた(); } catch (e) { 記録('見えた', e, p.塊); } 合図を出す('ページが変わった', { 名前: p.名 }, '土台'); },
       隠れた: function (わけ) { p.札.removeAttribute('aria-current'); 話す幅を塗る(); if (確認中()) 確認を見直す(60); 灯よけ.窓が変わった(); if (一つ窓 === p.名) { 小窓に閉じてと言う(); } else 開いた窓を覚える(); if (p.隠れた) try { p.隠れた(わけ); } catch (e) { 記録('隠れた', e, p.塊); } if (わけ === '閉じた') p.左から = false; }
     });
-    if (p.窓.共有を見せる) p.窓.共有を見せる(!!p.渡す物);
+    if (p.窓.共有を見せる) p.窓.共有を見せる(!!p.渡す物); if (p.窓.赤く) p.窓.赤く(!!起こし手[p.塊]);
     重ねを塗る(p); if (写し) p.窓.継ぐ(写し);
     if (!左.歩み) p.左から = false;
     前へ = (!左.歩み && 話をどける(p, 左.幅)) || 左.歩み || 左.押し中 || 後で;
@@ -2154,10 +2216,17 @@
     Object.keys(画面.ページ).forEach(function (k) { var q = 画面.ページ[k]; q.左から = false; try { if (q.窓 && q.窓.状態() !== '閉じ' && !(札は残す === true && q.窓.状態() === '小')) q.窓.閉じる(); } catch (e) { 記録('ホーム', e, q.塊); } });
   }
 
+  function みなしまう() {
+    var r = { 名: [], 話す: !!画面.話す && !画面.話す.hidden }; メニューを開く(false); 話すを開く(false);
+    Object.keys(画面.ページ).forEach(function (k) { var q = 画面.ページ[k]; q.左から = false; try { if (q.窓 && q.窓.状態() === '開き') { q.窓.最小化(); r.名.push(q.見出し || q.名); } } catch (e) { 記録('しまう', e, q.塊); } });
+    return r;
+  }
+
   // ---------------- 画面を消さない（長い録音のあいだ。持ち主ごとに数える）
   var 起こし手 = {}, 起こしの錠 = null;
+  function 赤い印(持ち主) { Object.keys(画面.ページ || {}).forEach(function (k) { var q = 画面.ページ[k]; if (q.塊 === 持ち主 && q.窓 && q.窓.赤く) q.窓.赤く(!!起こし手[持ち主]); }); } // 録っている間の窓のタブに 赤い印
   function 起こしておく(持ち主, b) {
-    if (b) 起こし手[持ち主] = 1; else delete 起こし手[持ち主];
+    if (b) 起こし手[持ち主] = 1; else delete 起こし手[持ち主]; 赤い印(持ち主);
     var 要る = Object.keys(起こし手).length > 0;
     try {
       if (要る && !起こしの錠 && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { 起こしの錠 = l; l.addEventListener('release', function () { 起こしの錠 = null; }); }, function () { });
@@ -2224,6 +2293,10 @@
         左に据える: function (b) { Object.keys(画面.ページ).forEach(function (k) { var q = 画面.ページ[k]; if (q.塊 === 名 && !q.窓で) q.据え = !!b; }); 据えを塗る(); }, // v63: 今の面が チャットの一覧なら true（その左に 左の品の棒を並べる）
         札を探す: function (ページ名) { var p = 画面.ページ[ページ名]; return p && !p.窓で ? p.札 : null; }, // チャットの板の幅（px）。開いているかは html の data-話す
         木札にする: function (b, o) { return 木札にする(b, o); }, // 右のランタンと同じ木の札にする（しまった窓のタブ）
+        木札の手: 木札.手, 木札を動かすか: 木札.動かすか, // 手ざわりの数・動きを見せてよいか
+        木札をほどく: 木札.ほどく, 木札の空き: function (側, 中) { return 木札.空き(中, 木札.全部.filter(function (x) { return x.b.isConnected && !x.b.hidden && !x.b.hasAttribute('data-畳') && x.側() === 側; }).map(function (x) { return (parseFloat(x.b.style.top) || 0) + 30; }), 側); }, 木札の底: 木札.底, // 重なりをほどく・その側で空いている いちばん近い中心 px
+        いつもの側: function (側, 残す) { if (側 !== undefined) 木札.いつもにする(側, 残す); return 木札.いつも(); }, // '左'|'右' を渡すと決める（1枚ずつの側は消える。2つ目が true なら残す）。まだ決めていなければ ''
+        みなしまう: みなしまう, // 01-02: 開いている窓をみんなタブに・チャットとメニューを閉じる。返り値 { 名: [しまった窓], 話す: チャットが開いていたか }
         上に置く: function (el) { if (画面.上) 画面.上.appendChild(el); return el; },
         メニューを開く: function (b) { return メニューを開く(b); }, // 返り値 = 開いたか
         ホームへ: ホームへ, 端末で戻る: 端末で戻る,
