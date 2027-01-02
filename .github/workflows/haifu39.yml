@@ -1,0 +1,18 @@
+# 小窓 v3.9 の組み立て（枝 haifu39-kumu だけ。main には入れない）
+name: 小窓3.9の組み立て
+on: { push: { branches: [haifu39-kumu] } }
+permissions: { contents: write }
+jobs:
+  kumu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: |
+          set -e; (cd komado-app; gradle --no-daemon assembleRelease); mkdir out; cp komado-app/app/build/outputs/apk/release/*.apk out/komado2-release-unsigned.bin
+          cd out; git init -q -b haifu39-kekka . ; git config user.name komado-bot; git config user.email komado-bot@users.noreply.github.com
+          echo "run ${GITHUB_RUN_ID} / ${GITHUB_SHA}" > 元.txt; sha256sum *.bin >> 元.txt; git add -A; git commit -qm 組み立て; git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" haifu39-kekka
