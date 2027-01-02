@@ -95,6 +95,8 @@ public final class FloatService extends Service {
         registerReceiver(screenOn, new android.content.IntentFilter(Intent.ACTION_USER_PRESENT)); // 画面のロックを外した時
         android.content.IntentFilter pf = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF); pf.addAction(Intent.ACTION_SCREEN_ON); pf.addAction(Intent.ACTION_BATTERY_CHANGED);
         battery(registerReceiver(power, pf)); checkEco(); // 電池の知らせは、登録した時に今の量が返る
+        android.content.IntentFilter hf = new android.content.IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(homeKey, hf, RECEIVER_EXPORTED); else registerReceiver(homeKey, hf); // 送れるのは Android 自身（12 から）。スワイプのホームは ホーム画面のアプリが送る
         login.restoreThen(() -> { refreshNote(); web.loadUrl(BuildConfig.INN_URL); }); // 閉じても、ログインの印を戻してから宿を開く
     }
     private LoginKeep login;
@@ -336,6 +338,7 @@ public final class FloatService extends Service {
         listenStop();
         try { unregisterReceiver(screenOn); } catch (Exception ignored) { }
         try { unregisterReceiver(power); } catch (Exception ignored) { }
+        try { unregisterReceiver(homeKey); } catch (Exception ignored) { }
         CookieManager.getInstance().flush();
         self = null;
         for (View v : new View[]{webBox, lantern, mascot, bubble}) { try { if (v != null && v.isAttachedToWindow()) wm.removeView(v); } catch (Exception ignored) { } }
@@ -660,28 +663,43 @@ public final class FloatService extends Service {
     @SuppressLint("ClickableViewAccessibility")
     private void addWood(WoodTab v, Runnable tap, Runnable put) {
         v.lp = overlayLp(px(WoodTab.W), px(WoodTab.H));
-        v.lp.gravity = Gravity.TOP | (v.left ? Gravity.START : Gravity.END);
-        v.lp.y = woodTop(v);
+        seat(v, woodLeft(v)); v.lp.y = woodTop(v);
         v.setOnTouchListener(new View.OnTouchListener() {
-            float sy; int y0; boolean moved;
+            float sx, sy; int x0, y0; boolean moved;
             @Override public boolean onTouch(View x, MotionEvent e) {
                 switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN: sy = e.getRawY(); y0 = v.lp.y; moved = false; v.setPressedLook(true); return true;
+                    case MotionEvent.ACTION_DOWN: if (v.back != null) v.back.cancel(); sx = e.getRawX(); sy = e.getRawY(); y0 = v.lp.y; x0 = v.left ? v.away : areaW() - v.lp.width - v.away; moved = false; v.setPressedLook(true); return true;
                     case MotionEvent.ACTION_MOVE:
-                        float d = e.getRawY() - sy;
-                        if (!moved && Math.abs(d) < px(8)) return true;
-                        moved = v.held = true; v.lp.y = clamp(y0 + Math.round(d), fullH() * 8 / 100 - px(30), Math.min(fullH() * 92 / 100 - px(30), areaH() - px(68)));
+                        float d = e.getRawY() - sy, side = e.getRawX() - sx, far = Math.abs(side);
+                        if (!moved && Math.abs(d) < px(8) && far < px(24)) return true;
+                        moved = v.held = true; v.lp.y = clamp(y0 + Math.round(d), woodLo(), woodHi());
+                        // v3.8 横: 上下に引く時の小さなぶれ（24dp まで）では端から離れない。そこから 48dp までの間に指へ追いつく
+                        if (far < px(48)) side *= Math.max(0f, far - px(24)) / px(24);
+                        int room = areaW() - v.lp.width, at = clamp(x0 + Math.round(side), 0, Math.max(0, room)); boolean l = at * 2 < room;
+                        v.away = l ? at : room - at; seat(v, l);
                         if (v.isAttachedToWindow()) wm.updateViewLayout(v, v.lp); return true;
                     case MotionEvent.ACTION_UP:
                         v.setPressedLook(false); v.held = false;
-                        if (moved) put.run(); else tap.run();
+                        if (moved) { put.run(); toEdge(v); } else { toEdge(v); tap.run(); }
                         return true;
-                    case MotionEvent.ACTION_CANCEL: v.setPressedLook(false); v.held = false; if (moved) put.run(); return true; // 引いている途中で OS に取られても、置いた所は覚える
+                    case MotionEvent.ACTION_CANCEL: v.setPressedLook(false); v.held = false; if (moved) put.run(); toEdge(v); return true; // 引いている途中で OS に取られても、置いた所は覚える
                 }
                 return false;
             }
         });
         wm.addView(v, v.lp);
+    }
+
+    /** 札をその側の端へ（引いている間は away の分だけ離れている） */
+    private void seat(WoodTab v, boolean left) { v.setLeft(left); v.lp.gravity = Gravity.TOP | (left ? Gravity.START : Gravity.END); v.lp.x = v.away; }
+    /** 指を離した札を、近い端へすべらせる */
+    private void toEdge(WoodTab v) {
+        if (v.away <= 0) return;
+        final int from = v.away; final android.animation.ValueAnimator a = v.back = android.animation.ValueAnimator.ofFloat(1f, 0f);
+        a.setDuration(140); a.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        a.addUpdateListener(x -> { if (v.held || v.back != a) return; v.away = Math.round(from * (float) x.getAnimatedValue()); v.lp.x = v.away; if (v.isAttachedToWindow()) wm.updateViewLayout(v, v.lp); });
+        a.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator x) { if (v.back == a) { v.back = null; logPositions(); } } });
+        a.start();
     }
 
     // ---------- ② マスコット
@@ -909,11 +927,13 @@ public final class FloatService extends Service {
         if ("mascotMotion".equals(k)) applyMotion();
         if ("ecoMode".equals(k) || "ecoPct".equals(k)) checkEco();
         if ("mascotShown".equals(k)) showFloats(!panelOpen && !fullMode);
+        if ("tabSide".equals(k)) { prefs.clearSides(); placeLantern(); if (pageReady) tellLantern(); } // いつも付く側を選んだ: 1枚ずつの覚えを消して、みんなその側へ（高さはそのまま）
     }
 
     // ---------- 開く・閉じる
     void openPanel(String what) {
         if (fullMode) return;
+        shutFull = null; // 札や灯を自分で開いた: まるごとの宿へ戻す分は忘れる
         if (picking) { filesPicked(null); if (panelOpen) return; } // 選ぶ画面から戻らないまま灯を押した: 開いていた続きを出す
         ensureMicFg();
         restartIfStale();
@@ -971,28 +991,42 @@ public final class FloatService extends Service {
     }
     private boolean landscape() { return areaW() > fullH(); }
     private int woodTop(WoodTab v) {
-        float y = !v.left ? prefs.lanternY(landscape()) : landscape() && v.yLand >= 0 ? v.yLand : v.y;
+        float y = !v.tab ? prefs.lanternY(landscape()) : landscape() && v.yLand >= 0 ? v.yLand : v.y;
         return clamp(Math.round(y * fullH()) - px(30), 0, Math.max(0, areaH() - px(68)));
     }
     /** 札の今の高さ（中心が、キーボードの無い画面の何割か） */
     private float woodY(WoodTab v) { return Math.round((v.lp.y + px(30)) * 10000f / fullH()) / 10000f; }
     /** 指を離した所を覚える */
-    private void keepLantern() { prefs.lanternY(landscape(), woodY(lantern)); logPositions(); }
+    private void keepLantern() { prefs.lanternY(landscape(), woodY(lantern)); prefs.putWoodLeft(woodKey(lantern), landscape(), lantern.left); placeLantern(); }
+    private static String woodKey(WoodTab v) { return v.tab ? "札:" + v.name : "灯"; }
+    private boolean woodLeft(WoodTab v) { return prefs.woodLeft(woodKey(v), landscape(), v.tab); }
+    private int woodLo() { return fullH() * 8 / 100 - px(30); }
+    private int woodHi() { return Math.min(fullH() * 92 / 100 - px(30), areaH() - px(68)); }
     private void placeLantern() {
-        placeWood(lantern);
-        for (WoodTab v : tabViews) placeWood(v);
+        java.util.ArrayList<WoodTab> done = new java.util.ArrayList<>();
+        placeWood(lantern, done);
+        for (WoodTab v : tabViews) placeWood(v, done);
         lantern.post(this::logPositions);
     }
-    private void placeWood(WoodTab v) {
-        if (v.held) return;
-        v.lp.y = woodTop(v);
-        if (v.isAttachedToWindow()) wm.updateViewLayout(v, v.lp);
+    private void placeWood(WoodTab v, java.util.List<WoodTab> done) {
+        if (!v.held) { seat(v, woodLeft(v)); v.lp.y = freeTop(v, woodTop(v), done); if (v.getParent() != null) wm.updateViewLayout(v, v.lp); } // 出したばかりの札は まだ isAttachedToWindow でない
+        done.add(v);
     }
-    private String lanternArgs() { return prefs.lanternY(landscape()) + "," + fullH() / getResources().getDisplayMetrics().density; }
+    /** v3.8 同じ側で先の札と重なる時だけ、いちばん近い空きへ（見える所だけ。覚えた高さは変えない）。空きが無ければ そのまま */
+    private int freeTop(WoodTab v, int y, java.util.List<WoodTab> done) {
+        for (int d = 0; d < areaH(); d += Math.max(1, px(2))) for (int k = 1; k >= -1; k -= 2) {
+            int t = y + d * k; if (d > 0 && (t < woodLo() || t > woodHi())) continue;
+            boolean hit = false; for (WoodTab o : done) if (o.left == v.left && Math.abs(o.lp.y - t) < px(WoodTab.H)) hit = true;
+            if (!hit) return t;
+        }
+        return y;
+    }
+    private String lanternArgs() { return prefs.lanternY(landscape()) + "," + fullH() / getResources().getDisplayMetrics().density + "," + jsStr(woodLeft(lantern) ? "左" : "右"); }
     /** 開いたまま向きが変わった時: 宿の灯も、その向きで覚えた所へ */
     private void tellLantern() { web.evaluateJavascript("(window.__ykAkari&&__ykAkari(" + lanternArgs() + "))", null); }
     /** 宿の中で灯を動かした（橋の lanternAt。キーボードの無い高さの何割か） */
     void moveLanternTo(float y) { prefs.lanternY(landscape(), y); placeLantern(); }
+    void moveLanternSide(boolean left) { prefs.putWoodLeft(woodKey(lantern), landscape(), left); placeLantern(); }
 
     private void showFloats(boolean b) {
         if (fullMode) b = false; // 宿をまるごと出している間は、浮いている灯とマスコットは出さない（宿の中にいるので2人になる）
@@ -1053,16 +1087,19 @@ public final class FloatService extends Service {
                 WoodTab t = null; for (WoodTab v : old) if (v.name.equals(name)) t = v; // 同じ窓の札は作り直さない（動かした時に、ちらつかない）
                 boolean fresh = t == null;
                 if (fresh) t = new WoodTab(this, name, mark); else { old.remove(t); t.setMark(mark); }
-                t.y = rate(o.optDouble("y", 0.4), 0.4f); t.yLand = rate(o.optDouble("横", -1), -1f);
+                t.y = rate(o.optDouble("y", 0.4), 0.4f); t.yLand = rate(o.optDouble("横", -1), -1f); t.setTalk(o.optBoolean("赤") ? 0xFFE53935 : 0);
+                String s1 = o.optString("側", ""), s2 = o.optString("横側", ""); // 付く側は、宿が言えばそれ、まだ言わない宿なら ここの覚え
+                if (s1.matches("左|右")) prefs.putWoodLeft(woodKey(t), false, "左".equals(s1)); if (s2.matches("左|右")) prefs.putWoodLeft(woodKey(t), true, "左".equals(s2));
                 if (fresh) {
                     final WoodTab v = t;
                     v.setVisibility(lantern != null && lantern.getVisibility() == View.VISIBLE && !picking ? View.VISIBLE : View.GONE);
                     addWood(v, () -> openPanel("札:" + v.name), () -> keepTab(v));
-                } else placeWood(t);
+                }
                 now.add(t);
             }
             for (WoodTab v : old) { try { wm.removeView(v); } catch (Exception ignored) { } }
             tabViews.clear(); tabViews.addAll(now);
+            if (lantern != null) placeLantern();
             Log.i(TAG, "KOMADO_TABS " + tabViews.size());
         } catch (Exception e) { Log.w(TAG, "KOMADO_TABS bad " + e); }
         if (lantern != null) lantern.post(this::logPositions);
@@ -1071,8 +1108,52 @@ public final class FloatService extends Service {
     /** タブを指で置いた: 宿がその窓の場所として覚える（宿の中で動かしたのと同じ所に入る） */
     private void keepTab(WoodTab v) {
         float y = woodY(v); if (landscape()) v.yLand = y; else v.y = y;
-        web.evaluateJavascript("(window.__ykFuda&&__ykFuda(" + jsStr(v.name) + "," + y + "," + fullH() / getResources().getDisplayMetrics().density + "))", null);
-        logPositions();
+        prefs.putWoodLeft(woodKey(v), landscape(), v.left); placeLantern();
+        web.evaluateJavascript("(window.__ykFuda&&__ykFuda(" + jsStr(v.name) + "," + y + "," + fullH() / getResources().getDisplayMetrics().density + "," + jsStr(v.left ? "左" : "右") + "))", null);
+    }
+
+    // ---------- v3.8 スマホのホームで、開いている物をみんな木札にしまう
+    //   チャットは灯に、窓は1枚ずつタブになって、ほかのアプリの上に残る。押すと続きから（前からの 札: の道）。
+    //   小窓を隠すのは ここですぐ（宿の頁が固まっていても、ホームで必ず引っこむ）。窓をタブにするのは宿の仕事なので、そのあと頼む。会話と録音は止めない。
+    //   ホームの知らせは「homekey」。スワイプのスマホは、ホームへ払いはじめた時に「recentapps」しか来ないので、その時だけ そちらも受ける（ボタンのスマホの 履歴 では、しまわない）
+    private final android.content.BroadcastReceiver homeKey = new android.content.BroadcastReceiver() { @Override public void onReceive(android.content.Context c, Intent i) {
+        String why = String.valueOf(i.getStringExtra("reason")); Log.i(TAG, "KOMADO_CLOSE " + why + (swipeNav() ? " swipe" : ""));
+        if ("homekey".equals(why) || "recentapps".equals(why) && swipeNav()) homePressed(why);
+    } };
+    private boolean swipeNav() {
+        try { int id = getResources().getIdentifier("config_navBarInteractionMode", "integer", "android"); return id != 0 && getResources().getInteger(id) == 2; } catch (Exception e) { return false; }
+    }
+    private long leftFullAt = -10000, homeAt = -10000; private org.json.JSONObject shutFull; // まるごとの宿からしまった物。アイコンで宿へ戻ったら、前と同じに開き直す
+    /** 宿へ: 開いている窓をタブに、チャットとメニューを閉じる。返事は {名:[しまった窓の名], 話す: チャットが開いていたか}。宿に __ykShimau があれば それに任せ、まだ無い宿では 窓の ― を押すのと同じ */
+    private static final String SHIMAU = "(function(){try{if(window.__ykShimau)return JSON.stringify(window.__ykShimau()||{});"
+        + "function q(s){return [].slice.call(document.querySelectorAll(s))}function t(){return q('.wk-左の札').map(function(b){return b.title})}"
+        + "var c=document.documentElement.hasAttribute('data-話す'),a=t();q('[data-窓]:not([hidden])').forEach(function(w){var b=w.querySelector('.wk-ボ[aria-label=\"最小化\"]');if(b)b.click()});"
+        + "if(window.__ykBack)window.__ykBack();return JSON.stringify({名:t().filter(function(n){return a.indexOf(n)<0}),話す:c})}catch(e){return '{}'}})()";
+    private void homePressed(String why) {
+        long now = SystemClock.uptimeMillis();
+        if (fullMode) { homeAt = now; return; } // まるごとの宿: 画面が本当に下がった時に（leaveFull）。払いかけてやめた時は そのまま
+        final boolean full = now - leftFullAt < 4000; // 知らせより先に画面が下がっていた
+        if (picking || !full && !panelOpen) return; // 写真を選ぶ間は 前のまま（灯を押せば続き）
+        Log.i(TAG, "KOMADO_HOME " + why + (full ? " full" : " panel"));
+        closePanel(); putAway(full);
+    }
+    private void putAway(boolean full) {
+        if (!atInn()) return; // ログインの途中などは、隠すだけ（灯を押せば続き）
+        web.evaluateJavascript(SHIMAU, r -> {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(String.valueOf(new org.json.JSONTokener(r).nextValue())); int n = o.optJSONArray("名") == null ? 0 : o.getJSONArray("名").length();
+                if (full && (n > 0 || o.optBoolean("話す"))) shutFull = o;
+                Log.i(TAG, "KOMADO_SHIMAU " + n + " " + o.optBoolean("話す"));
+            } catch (Exception e) { Log.w(TAG, "KOMADO_SHIMAU bad " + e); }
+        });
+    }
+    /** アイコンで まるごとの宿に戻った: ホームでしまった物を、前と同じに開き直す（その間に札や灯を自分で開いていたら、しない） */
+    private void reopenFull() {
+        org.json.JSONObject o = shutFull; shutFull = null; if (o == null || !atInn()) return;
+        StringBuilder js = new StringBuilder("(function(){if(!window.__ykOpen)return;"); org.json.JSONArray a = o.optJSONArray("名");
+        for (int i = 0; a != null && i < a.length(); i++) for (WoodTab v : tabViews) if (v.name.equals(a.optString(i))) js.append("__ykOpen(").append(jsStr("札:" + v.name)).append(");");
+        if (o.optBoolean("話す")) js.append("__ykOpen('話す');");
+        web.evaluateJavascript(js.append("})()").toString(), null); Log.i(TAG, "KOMADO_REOPEN");
     }
 
     private final Runnable unhide = () -> { hidden = false; if (!picking) showFloats(!panelOpen && !fullMode); };
@@ -1094,16 +1175,18 @@ public final class FloatService extends Service {
         ((MutableContextWrapper) web.getContext()).setBaseContext(activity);
         host.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         applyMode();
+        reopenFull();
     }
 
     void leaveFull(ViewGroup host) {
         if (!fullMode) return;
-        fullMode = false; picking = false;
+        fullMode = false; picking = false; leftFullAt = SystemClock.uptimeMillis();
         host.removeView(web);
         ((MutableContextWrapper) web.getContext()).setBaseContext(getApplicationContext());
         webBox.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         applyMode();
         showFloats(true);
+        if (leftFullAt - homeAt < 5000) { homeAt = -10000; Log.i(TAG, "KOMADO_HOME full"); putAway(true); }
     }
 
     /** 宿に今の姿を伝える（小窓の重ね窓＝透明な宿／まるごと＝いつもの宿） */

@@ -15,6 +15,24 @@ final class Prefs {
     float lanternY(boolean land) { float y = sp.getFloat("lanternY", 0.44f); return land ? sp.getFloat("lanternYLand", y) : y; }
     void lanternY(boolean land, float y) { sp.edit().putFloat(land ? "lanternYLand" : "lanternY", Math.max(0.08f, Math.min(0.92f, y))).apply(); }
 
+    /** v3.8 木札の付く側。1枚ずつ、縦と横は別に覚える（横がまだなら縦と同じ）。覚えが無ければ「いつも付く側」（設定 tabSide）、それも無ければ def（前からの側）。鍵は 灯 か 札:窓の名 */
+    private JSONObject sides() { try { return new JSONObject(sp.getString("sides", "{}")); } catch (Exception e) { return new JSONObject(); } }
+    boolean woodLeft(String key, boolean land, boolean def) {
+        JSONObject o = sides().optJSONObject(key); String s = o == null ? "" : o.optString("縦", "");
+        if (o != null && land) s = o.optString("横", s);
+        if (s.isEmpty()) s = tabSide();
+        return s.isEmpty() ? def : "左".equals(s);
+    }
+    void putWoodLeft(String key, boolean land, boolean left) {
+        try {
+            JSONObject all = sides(), o = all.optJSONObject(key); if (o == null) all.put(key, o = new JSONObject());
+            o.put(land ? "横" : "縦", left ? "左" : "右"); sp.edit().putString("sides", all.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+    void clearSides() { sp.edit().remove("sides").apply(); }
+    /** いつも付く側: 左・右・空（まだ選んでいない = 灯は右、タブは左） */
+    String tabSide() { String s = all().optString("tabSide", ""); return s.matches("左|右") ? s : ""; }
+
     int mascotX(int def) { return sp.getInt("mascotX", def); }
     int mascotY(int def) { return sp.getInt("mascotY", def); }
     void mascotXY(int x, int y) { sp.edit().putInt("mascotX", x).putInt("mascotY", y).apply(); }
