@@ -22,6 +22,12 @@ try { // 帳面・読む物・版の番号がそろっているか
     for (const m of 読む(p).matchAll(/塊を登録\(\s*\{\s*名前: *['"]([^'"]+)['"],\s*版: *['"](v\d+)['"]/g)) if (表[m[1]] !== m[2]) だめ.push('帳面: ' + m[1] + ' は ' + m[2] + '（帳面には ' + (表[m[1]] || '無い') + '）');
   }
 } catch (x) { だめ.push('index.html・帳面を読めない: ' + x.message); }
+// 指の動きを 自分で書いた新しい画面は出さない（01-02）。部品・塊/手ざわり.js を使えば 手ざわりは始めから付く。使い方は honegumi の 部屋/宿/塊/手ざわり.md
+//   下の表 = この決まりより前からある物（増やさない）。一覧を流すだけ・つかむ物は 手ざわり.付ける('急に固まらない', 要) のように書く
+try {
+  const 前から = 'キーボード マスコット ミストの伝説 仕事道具 作業場の指 入力欄 動画_中 参考の絵 困りごと帳_中 宿の広間 帽子の会議 手ざわり 指の払い 星降りの陣 本の紙 株の見張り 泡 漫画の編集 石ころ 秘密の部屋 窓の枠 立体の部屋 紙の手 紙めくり 絵に乗せる 絵の手 絵日記 質問箱 部品'.split(' ');
+  for (const n of fs.readdirSync(path.join(宿, '塊')).filter(n => n.endsWith('.js') && !前から.includes(n.slice(0, -3)))) { const 文 = 読む(path.join(宿, '塊', n)).replace(/^\s*\/\/.*$/gm, ''); if (/pointermove|touchmove/.test(文) && !/手ざわり\./.test(文)) だめ.push('塊/' + n + ': 指の動きを自分で書いている。塊/手ざわり.js の 手ざわり.付ける(名, 要) を使ってね'); }
+} catch (x) { だめ.push('指の動きを見られない: ' + x.message); }
 try { // 骨組みの棚から機械が写した部品（chat-koe/部品表.json）を、宿の側で手で直していないか。直すと 次に新しくした時に消えるため
   const 表 = JSON.parse(読む(path.join(宿, '部品表.json'))).部品;
   for (const n of Object.keys(表)) { const x = 表[n], p = path.join(根, x.先); if (x.離れ) continue; if (!fs.existsSync(p)) だめ.push('部品 ' + n + ' のファイルが無い: ' + x.先); else if (require('crypto').createHash('sha1').update(読む(p).replace(/\r\n/g, '\n')).digest('hex').slice(0, 10) !== x.印) だめ.push('部品 ' + n + '（' + x.先 + '）は 機械が写した物。ここでなく 骨組みの棚（tana/' + n + '.js）を直して、骨組みで node dasu.js 取りこむ 宿。急ぎで ここだけ直すなら、部品表.json の ' + n + ' に "離れ": "わけ" を足す'); }

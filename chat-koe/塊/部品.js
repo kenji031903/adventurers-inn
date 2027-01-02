@@ -24,7 +24,7 @@
 // 部品（版2: 欄 を足した。書く欄はどの塊もここで作る）: ボタン・札（タブ）・一覧・カード・タイル・スイッチ・読みこみの形を、たった1か所で作る塊（横の仕組み）。
 // どのページの「戻る」も「送る」も「木の札」も、ここで作るので同じ形になる。形を直すときは、ここと 骨組み.css の 部-* だけを直す。
 // ほかの塊は 道具.部品.ボタン(...) のように借りるだけ（部品を直書きで作らない）。
-土台.塊を登録({ 名前: '部品', 版: 'v32', 道具: ['画面', '部品', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
+土台.塊を登録({ 名前: '部品', 版: 'v33', 道具: ['画面', '部品', '小窓', '知らせ'], 席: 'なし', 聞く: [], 出す: [] }, function (道具) {
   function 要(t, c, 親, 字) { var e = document.createElement(t); if (c) e.className = c; if (字 != null) e.textContent = 字; if (親) 親.appendChild(e); return e; }
   var 形の名 = { 普: 1, 丸: 1, 送る: 1, 戻る: 1, 小: 1, 大: 1, 危: 1, 札: 1 };
   // ボタン: o = {字, 絵, 形, 押す, 題}
@@ -268,7 +268,7 @@
       if (typeof o.閉じた === 'function') try { o.閉じた(); } catch (e) { }
     }
     var s = 1, tx = 0, ty = 0;
-    function 当てる() { img.style.transform = s > 1.001 ? 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')' : ''; if (s > 1.001) 幕.setAttribute('data-拡', ''); else 幕.removeAttribute('data-拡'); }
+    function 当てる() { img.style.transform = Math.abs(s - 1) > 0.001 ? 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')' : ''; if (s > 1.001) 幕.setAttribute('data-拡', ''); else 幕.removeAttribute('data-拡'); }
     function 元に() { s = 1; tx = 0; ty = 0; 当てる(); }
     // 版17（12-23 けんじ「リンクを押しても宿では出てこない」）: 読んでいる間は「読んでいるよ」、開けなければ わけ と次の手を絵の所に出す（黙って真っ暗にしない）。動画もここで流せる
     //   o.取る(i, 聞き直し) が だめ（reject か空）なら わけ と「もう一度」。o.だめ(i) → [{字, 絵, 押す(閉じる)}] で次の手を足す。o.動(i) が function (video, {進み, 出た, 誤り}) → やめる() を返せば、その番は動画
@@ -300,6 +300,18 @@
     }
     // 指（Pointer Events だけ。動かすのは transform だけ＝軽い）
     var 指 = {}, 始 = null, 前のタップ = 0;
+    // 版33: 端で重くなる・払うと すべって止まる・広げすぎは少しだけ（数は 手ざわりの表）。手ざわりが無い画面では 前のまま
+    var 手 = window.手ざわり, 跡 = [], 広げた = false;
+    function 幅外() { return { x: Math.max(0, (img.offsetWidth * s - 幕.clientWidth) / 2), y: Math.max(0, (img.offsetHeight * s - 幕.clientHeight) / 2) }; }
+    function 挟(v, 幅) { return Math.max(-幅, Math.min(幅, v)); }
+    function つかみ直す() { if (!手 || !img.style.transition) return; var m = new DOMMatrix(getComputedStyle(img).transform); img.style.transition = ''; s = m.a; tx = m.e; ty = m.f; 当てる(); }
+    function 収める(払う) { // 指が全部離れた時。行き先を 絵の端までに収めて、そこへ すべる
+      if (!手 || s <= 1.001) { if (s < 1) 元に(); return; }
+      var 秒 = 手.表.すべって止まる.すべり秒数, 強 = 手.強さを読む('すべって止まる'), a = 跡[0], b = 跡[跡.length - 1], 間 = a && b ? (b.t - a.t) / 1000 : 0, 速 = 払う && 間 > 0.01 && Date.now() - b.t < 60 ? 秒 * 強 / 間 : 0;
+      s = Math.min(5, s); var 外 = 幅外(), x = 挟(tx + (速 ? (b.x - a.x) * 速 : 0), 外.x), y = 挟(ty + (速 ? (b.y - a.y) * 速 : 0), 外.y);
+      img.style.transition = 強 ? 'transform ' + 秒 + 's cubic-bezier(.16,.84,.3,1)' : ''; tx = x; ty = y; 当てる();
+    }
+    img.addEventListener('transitionend', function () { img.style.transition = ''; });
     function 指々() { return Object.keys(指).map(function (k) { return 指[k]; }); }
     function 中() { var r = 幕.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     function 形を取る() {
@@ -307,17 +319,18 @@
       if (p.length >= 2) return { 二: true, d: Math.max(1, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)), cx: (p[0].x + p[1].x) / 2, cy: (p[0].y + p[1].y) / 2, s: s, tx: tx, ty: ty };
       return { 二: false, x: p[0].x, y: p[0].y, s: s, tx: tx, ty: ty, 時: Date.now(), 動: 0 };
     }
-    幕.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button,video,.部-見る-様')) return; 指[e.pointerId] = { x: e.clientX, y: e.clientY, 的: e.target }; 始 = 形を取る(); });
+    幕.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button,video,.部-見る-様')) return; つかみ直す(); 跡 = []; 指[e.pointerId] = { x: e.clientX, y: e.clientY, 的: e.target }; 始 = 形を取る(); });
     幕.addEventListener('pointermove', function (e) {
       var f = 指[e.pointerId]; if (!f || !始) return; f.x = e.clientX; f.y = e.clientY;
       var p = 指々(), c = 中();
       if (始.二 && p.length >= 2) {
+        広げた = true;
         var d = Math.max(1, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)), cx = (p[0].x + p[1].x) / 2, cy = (p[0].y + p[1].y) / 2;
-        var ns = Math.max(1, Math.min(5, 始.s * d / 始.d)), k = ns / 始.s;
+        var ns = 手 ? 手.広げ(始.s * d / 始.d, 1, 5) : Math.max(1, Math.min(5, 始.s * d / 始.d)), k = ns / 始.s;
         tx = cx - c.x - (始.cx - c.x - 始.tx) * k; ty = cy - c.y - (始.cy - c.y - 始.ty) * k; s = ns; if (s <= 1.001) { tx = 0; ty = 0; } 当てる();
       } else if (!始.二) {
         var dx = f.x - 始.x, dy = f.y - 始.y; 始.動 = Math.max(始.動, Math.abs(dx) + Math.abs(dy));
-        if (s > 1.001) { tx = 始.tx + dx; ty = 始.ty + dy; 当てる(); }
+        if (s > 1.001) { tx = 始.tx + dx; ty = 始.ty + dy; if (手) { var 外 = 幅外(); tx = 手.端(tx, -外.x, 外.x); ty = 手.端(ty, -外.y, 外.y); 跡.push({ x: f.x, y: f.y, t: Date.now() }); while (跡.length > 2 && 跡[跡.length - 1].t - 跡[0].t > 80) 跡.shift(); } 当てる(); }
       }
     });
     function 離す(e) {
@@ -326,10 +339,11 @@
         var dx = f.x - 始.x, dy = f.y - 始.y;
         if (s <= 1.001 && 数 > 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) 見せる(i + (dx < 0 ? 1 : -1));
         else if (始.動 < 10 && Date.now() - 始.時 < 350) {
-          if (f.的 === img) { var 今 = Date.now(); if (今 - 前のタップ < 320) { 前のタップ = 0; if (s > 1.001) 元に(); else { var c = 中(); s = 2.5; tx = (c.x - f.x) * 1.5; ty = (c.y - f.y) * 1.5; 当てる(); } } else 前のタップ = 今; }
+          if (f.的 === img) { var 今 = Date.now(); if (今 - 前のタップ < 320) { 前のタップ = 0; if (s > 1.001) 元に(); else { var c = 中(); s = 2.5; tx = (c.x - f.x) * 1.5; ty = (c.y - f.y) * 1.5; if (手) { var 外 = 幅外(); tx = 挟(tx, 外.x); ty = 挟(ty, 外.y); } 当てる(); } } else 前のタップ = 今; }
           else if (s <= 1.001) 閉じる();
         }
       }
+      if (!指々().length && 始 && (広げた || 始.動 >= 10)) { 収める(!始.二); 広げた = false; }
       始 = 形を取る();
     }
     幕.addEventListener('pointerup', 離す); 幕.addEventListener('pointercancel', 離す);

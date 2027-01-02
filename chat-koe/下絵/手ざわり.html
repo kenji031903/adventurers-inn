@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手ざわり 試し台</title>
+<style>
+  :root {
+    --bg: #f6ecd6;
+    --surface: #fffaf0;
+    --border: #d8c3a0;
+    --text: #3a2614;
+    --wood: #7a4f1f;
+    --wood-light: #e8d5b5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  /* 上に貼り付く帯 */
+  .帯 {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    padding: 8px 12px;
+  }
+  .帯の中 {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .切りかえ {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .帯 button, .台 button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 14px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface);
+    border: 2px solid var(--wood);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .帯 button[aria-pressed="true"] {
+    background: var(--wood);
+    color: var(--surface);
+  }
+  .設定の場 {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .設定の場:not(:empty) {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  /* 本体 */
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px 12px 48px;
+  }
+  .組の見出し {
+    margin: 24px 0 12px;
+    padding-bottom: 4px;
+    font-size: 18px;
+    color: var(--wood);
+    border-bottom: 2px solid var(--border);
+  }
+  .組の並び {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 720px) {
+    .組の並び {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  /* 札 */
+  .札 {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .札の頭 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .番号 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--wood);
+  }
+  .題 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .説明 {
+    margin: 0;
+    font-size: 14px;
+    opacity: 0.85;
+  }
+  /* 台（user-select:none は台の中だけ） */
+  .台 {
+    position: relative;
+    height: 200px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* 試す物の共通部品 */
+  .箱札 {
+    padding: 14px 20px;
+    min-height: 44px;
+    background: var(--surface);
+    border: 2px solid var(--wood);
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    cursor: grab;
+  }
+  .横列 {
+    display: flex;
+    gap: 10px;
+    padding: 0 16px;
+    align-items: center;
+    position: absolute;
+    left: 0;
+    top: 50%;
+    margin-top: -36px;
+  }
+  .横列 .小箱 {
+    flex: 0 0 84px;
+    height: 72px;
+    background: var(--surface);
+    border: 2px solid var(--wood);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .枠並び {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 0 12px;
+  }
+  .枠箱 {
+    width: 76px;
+    height: 76px;
+    border: 2px dashed var(--wood);
+    border-radius: 12px;
+    background: rgba(255, 250, 240, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    position: relative;
+  }
+  .枠箱.埋まり {
+    border-style: solid;
+    background: var(--wood-light);
+  }
+  .吸い付き玉 {
+    position: absolute;
+    left: 20px;
+    top: 16px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--wood);
+    color: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: grab;
+    z-index: 2;
+  }
+  .ぐらぐら台 {
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px;
+  }
+  .ぐらぐら的 {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    background: var(--wood);
+    color: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .行き先群 {
+    display: flex;
+    gap: 8px;
+  }
+  .四角絵 {
+    width: 120px;
+    height: 120px;
+    border-radius: 12px;
+    border: 2px solid var(--wood);
+    background:
+      radial-gradient(circle at 35% 35%, #d99b52 0 18px, transparent 19px),
+      linear-gradient(155deg, #f3dfb8 50%, #c8a271 50%);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .丸玉 {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .丸玉.動く {
+    background: var(--wood);
+    color: var(--surface);
+    position: absolute;
+    left: 28px;
+    top: 72px;
+    cursor: grab;
+  }
+  .丸玉.相手 {
+    background: var(--surface);
+    border: 2px dashed var(--wood);
+    position: absolute;
+    right: 28px;
+    top: 72px;
+  }
+  .ブレcanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: var(--surface);
+  }
+  .よける並び {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+  }
+  .よける札 {
+    width: 64px;
+    height: 84px;
+    background: var(--surface);
+    border: 2px solid var(--wood);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: grab;
+  }
+  .傾くカード {
+    width: 170px;
+    height: 110px;
+    background: linear-gradient(135deg, var(--surface), var(--wood-light));
+    border: 2px solid var(--wood);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    box-shadow: 0 6px 14px rgba(58, 38, 20, 0.14);
+  }
+  .ふくらむ並び {
+    display: flex;
+    gap: 6px;
+    width: fit-content;
+    margin: 0 auto;
+    padding: 12px 8px;
+  }
+  .絵文字丸 {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .下の紙 {
+    position: absolute;
+    inset: 14px;
+    background: var(--wood-light);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .めくる紙 {
+    position: absolute;
+    inset: 14px;
+    background: var(--surface);
+    border: 2px solid var(--wood);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: grab;
+  }
+  .大ボタン {
+    min-width: 150px;
+    min-height: 56px;
+    font-size: 17px;
+    background: var(--wood);
+    color: var(--surface);
+    border: 2px solid var(--text);
+    border-radius: 14px;
+  }
+  .伸びる布 {
+    position: absolute;
+    top: 0;
+    left: 24px;
+    right: 24px;
+    height: 76px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--wood-light) 0 12px,
+      var(--surface) 12px 24px
+    );
+    border: 2px solid var(--wood);
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: grab;
+  }
+  /* CSS で描いた丸いマスコット */
+  .マスコット {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: #f2c679;
+    border: 2px solid var(--wood);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .マスコット::before,
+  .マスコット::after {
+    content: "";
+    position: absolute;
+    top: 28px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--text);
+  }
+  .マスコット::before { left: 21px; }
+  .マスコット::after { right: 21px; }
+  .マスコット .口 {
+    position: absolute;
+    bottom: 20px;
+    width: 18px;
+    height: 9px;
+    border-bottom: 3px solid var(--text);
+    border-radius: 0 0 12px 12px;
+  }
+  .てっぺん台 {
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 14px;
+    padding-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+  <header class="帯">
+    <div class="帯の中">
+      <div class="切りかえ" role="group" aria-label="あり・なしを比べる">
+        <button type="button" id="btnあり" aria-pressed="true">あり</button>
+        <button type="button" id="btnなし" aria-pressed="false">なし</button>
+      </div>
+      <button type="button" id="btn設定" aria-expanded="false">設定</button>
+    </div>
+    <div class="設定の場" id="設定の場"></div>
+  </header>
+
+  <main id="本体"></main>
+
+  <script src="../塊/手ざわり.js"></script>
+  <script>
+  (() => {
+    const T = window.手ざわり;
+    const 付 = {};
+    const 外す = {};
+    window.試し台 = { 付, 外す };
+
+    /* 帯: あり／なし・設定板 */
+    const btnあり = document.getElementById('btnあり');
+    const btnなし = document.getElementById('btnなし');
+    const btn設定 = document.getElementById('btn設定');
+    const 設定の場 = document.getElementById('設定の場');
+
+    let 前の強さ = T.設定を読む().全体;
+    if (前の強さ === 'なし') 前の強さ = 'ふつう';
+
+    function 帯を更新() {
+      const 今 = T.設定を読む().全体;
+      if (今 !== 'なし') 前の強さ = 今;
+      btnあり.setAttribute('aria-pressed', String(今 !== 'なし'));
+      btnなし.setAttribute('aria-pressed', String(今 === 'なし'));
+    }
+    帯を更新();
+    T.設定が変わったら(帯を更新);
+
+    btnあり.addEventListener('click', () => {
+      T.設定を変える({ 全体: 前の強さ });
+    });
+    btnなし.addEventListener('click', () => {
+      T.設定を変える({ 全体: 'なし' });
+    });
+
+    let 板を消す = null;
+    btn設定.addEventListener('click', () => {
+      if (板を消す) {
+        板を消す();
+        板を消す = null;
+        btn設定.setAttribute('aria-expanded', 'false');
+      } else {
+        板を消す = T.板を出す(設定の場);
+        btn設定.setAttribute('aria-expanded', 'true');
+      }
+    });
+
+    /* マスコットを作る */
+    function マスコットを作る() {
+      const d = document.createElement('div');
+      d.className = 'マスコット';
+      const 口 = document.createElement('span');
+      口.className = '口';
+      d.appendChild(口);
+      return d;
+    }
+
+    /* 21この組と中身 */
+    const 組一覧 = [
+      {
+        名: '触り心地',
+        項: [
+          { 名: '端で重くなる', 説明: '札を左右に引く' },
+          { 名: 'すべって止まる', 説明: '横の列を勢いよく払う' },
+          { 名: '枠に吸い付く', 説明: '玉を空いた枠へ運ぶ' },
+          { 名: 'ぐらぐらしない', 説明: '下の行き先ボタンで移す' },
+          { 名: '二本指', 説明: 'まん中に2本指で広げる・回す' },
+          { 名: 'ぴとっ', 説明: '左の丸を右の丸に近づける' },
+          { 名: '手書きのブレ', 説明: '指でゆっくり線を引く' },
+          { 名: 'となりがよける', 説明: '札をつかんで横に動かす' },
+          { 名: '傾く', 説明: 'カードの端を押す' },
+          { 名: 'ふくらむ', 説明: '絵文字の並びをなぞる' },
+          { 名: 'めくれる', 説明: '紙の端をめくり上げる' }
+        ]
+      },
+      {
+        名: 'ボタン',
+        項: [
+          { 名: 'へこむ', 説明: '大きいボタンを押す' },
+          { 名: 'ぷくっと', 説明: '大きいボタンを押して離す' }
+        ]
+      },
+      {
+        名: '引っぱる',
+        項: [
+          { 名: '伸びる', 説明: '上の布を下に引く' },
+          { 名: '弱い力', 説明: 'しっかり引くと動く' }
+        ]
+      },
+      {
+        名: 'マスコット',
+        項: [
+          { 名: 'プリン', 説明: 'マスコットをつつく' },
+          { 名: 'もち', 説明: 'マスコットを引っぱって離す' },
+          { 名: '急に固まらない', 説明: 'マスコットを動かして離す' }
+        ]
+      },
+      {
+        名: '生きている感じ',
+        項: [
+          { 名: '息', 説明: 'そのまま眺める' },
+          { 名: 'くり返さない', 説明: 'そのまま眺める' },
+          { 名: 'てっぺん', 説明: '「跳ぶ」を押す' }
+        ]
+      }
+    ];
+
+    /* 各試す物を台に組む */
+    function 試す物を組む(名, 台) {
+      let 的 = null;
+
+      if (名 === '端で重くなる') {
+        的 = document.createElement('div');
+        的.className = '箱札';
+        的.textContent = '左右に引く';
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, { 向き: '横', 範囲: { 左: -60, 右: 60, 上: 0, 下: 0 } });
+      }
+      else if (名 === 'すべって止まる') {
+        的 = document.createElement('div');
+        的.className = '横列';
+        for (let i = 1; i <= 8; i++) {
+          const b = document.createElement('div');
+          b.className = '小箱';
+          b.textContent = '札 ' + i;
+          的.appendChild(b);
+        }
+        台.appendChild(的);
+        const 左端 = Math.min(0, -(的.scrollWidth - 台.clientWidth));
+        外す[名] = T.付ける(名, 的, { 向き: '横', 範囲: { 左: 左端, 右: 0, 上: 0, 下: 0 } });
+      }
+      else if (名 === '枠に吸い付く') {
+        const 枠群 = document.createElement('div');
+        枠群.className = '枠並び';
+        const 枠配列 = [];
+        for (let i = 0; i < 3; i++) {
+          const w = document.createElement('div');
+          w.className = '枠箱' + (i === 1 ? ' 埋まり' : '');
+          w.textContent = i === 1 ? '埋まり' : '空き';
+          枠群.appendChild(w);
+          枠配列.push(w);
+        }
+        的 = document.createElement('div');
+        的.className = '吸い付き玉';
+        的.textContent = '玉';
+        台.append(枠群, 的);
+        外す[名] = T.付ける(名, 的, {
+          向き: '両',
+          枠: 枠配列,
+          空き: (_el, 番) => 番 !== 1,
+          着いた: () => {}
+        });
+      }
+      else if (名 === 'ぐらぐらしない') {
+        台.classList.add('ぐらぐら台');
+        的 = document.createElement('div');
+        的.className = 'ぐらぐら的';
+        的.textContent = '的';
+        const 群 = document.createElement('div');
+        群.className = '行き先群';
+        const 行き先 = [
+          { 名: '左', x: -80, y: 0, 倍: 0.9, 傾: -8 },
+          { 名: '中', x: 0, y: 0, 倍: 1, 傾: 0 },
+          { 名: '右', x: 80, y: 0, 倍: 1.1, 傾: 8 }
+        ];
+        台.append(的, 群);
+        const f = T.付ける(名, 的, { 着いた: () => {} });
+        外す[名] = f;
+        行き先.forEach(s => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = s.名;
+          b.addEventListener('click', () => f.送る({ x: s.x, y: s.y, 倍: s.倍, 傾: s.傾 }));
+          群.appendChild(b);
+        });
+      }
+      else if (名 === '二本指') {
+        的 = document.createElement('div');
+        的.className = '四角絵';
+        的.textContent = 'まん中に2本指';
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, {});
+      }
+      else if (名 === 'ぴとっ') {
+        const 相手 = document.createElement('div');
+        相手.className = '丸玉 相手';
+        相手.textContent = '相手';
+        的 = document.createElement('div');
+        的.className = '丸玉 動く';
+        的.textContent = '引く';
+        台.append(相手, 的);
+        外す[名] = T.付ける(名, 的, { 向き: '両', 相手, 付いた: () => {} });
+      }
+      else if (名 === '手書きのブレ') {
+        的 = document.createElement('canvas');
+        的.className = 'ブレcanvas';
+        台.appendChild(的);
+        const ctx = 的.getContext('2d');
+
+        function 寸法合わせ() {
+          const dpr = window.devicePixelRatio || 1;
+          const r = 的.getBoundingClientRect();
+          的.width = Math.max(1, Math.round(r.width * dpr));
+          的.height = Math.max(1, Math.round(r.height * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#3a2614';
+        }
+        寸法合わせ();
+        window.addEventListener('resize', 寸法合わせ);
+
+        function 点を描く(x, y, 始) {
+          const r = 的.getBoundingClientRect();
+          const cx = r.width / 2 + x;
+          const cy = r.height / 2 + y;
+          if (始) {
+            ctx.clearRect(0, 0, r.width, r.height);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+          } else {
+            ctx.lineTo(cx, cy);
+            ctx.stroke();
+          }
+        }
+        /* なしの時も線は描けるようにする */
+        let 素描き中 = false;
+        的.addEventListener('pointerdown', (e) => {
+          if (T.強さを読む(名) > 0) return;
+          素描き中 = true;
+          const r = 的.getBoundingClientRect();
+          点を描く(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, true);
+        });
+        的.addEventListener('pointermove', (e) => {
+          if (!素描き中 || T.強さを読む(名) > 0) return;
+          const r = 的.getBoundingClientRect();
+          点を描く(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, false);
+        });
+        const 素描き終 = () => { 素描き中 = false; };
+        的.addEventListener('pointerup', 素描き終);
+        的.addEventListener('pointercancel', 素描き終);
+
+        外す[名] = T.付ける(名, 的, { 点: 点を描く, 向き: '両' });
+      }
+      else if (名 === 'となりがよける') {
+        const 並び = document.createElement('div');
+        並び.className = 'よける並び';
+        const 札たち = [];
+        for (let i = 1; i <= 4; i++) {
+          const c = document.createElement('div');
+          c.className = 'よける札';
+          c.textContent = String(i);
+          並び.appendChild(c);
+          札たち.push(c);
+        }
+        台.appendChild(並び);
+        的 = 札たち[1];
+        外す[名] = T.付ける(名, 的, { 向き: '横', 離した: () => {} });
+      }
+      else if (名 === '傾く') {
+        的 = document.createElement('div');
+        的.className = '傾くカード';
+        的.textContent = '端を押す';
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, {});
+      }
+      else if (名 === 'ふくらむ') {
+        的 = document.createElement('div');
+        的.className = 'ふくらむ並び';
+        const 絵 = ['🍡', '🍵', '🍁', '🌰', '🍊', '🪵', '🌕'];
+        const 子 = 絵.map(ch => {
+          const s = document.createElement('span');
+          s.className = '絵文字丸';
+          s.textContent = ch;
+          的.appendChild(s);
+          return s;
+        });
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, { 子, 向き: '横' });
+      }
+      else if (名 === 'めくれる') {
+        const 下 = document.createElement('div');
+        下.className = '下の紙';
+        const 文 = document.createElement('span');
+        文.textContent = '下の紙が見えた';
+        const 戻す = document.createElement('button');
+        戻す.type = 'button';
+        戻す.textContent = 'もう1度';
+        下.append(文, 戻す);
+
+        的 = document.createElement('div');
+        的.className = 'めくる紙';
+        的.textContent = 'めくる紙';
+        台.append(下, 的);
+
+        const f = T.付ける(名, 的, { めくれた: () => {} });
+        外す[名] = f;
+        戻す.addEventListener('click', () => f.送る('戻す'));
+      }
+      else if (名 === 'へこむ' || 名 === 'ぷくっと') {
+        的 = document.createElement('button');
+        的.type = 'button';
+        的.className = '大ボタン';
+        的.style.cssText = 'min-width:200px;min-height:88px;font-size:20px';
+        的.textContent = 名 === 'へこむ' ? '押す' : '押して離す';
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, {});
+      }
+      else if (名 === '伸びる') {
+        的 = document.createElement('div');
+        的.className = '伸びる布';
+        的.textContent = '下に引く';
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, { 向き: '縦', 離した: () => {} });
+      }
+      else if (名 === '弱い力') {
+        的 = document.createElement('div');
+        的.className = '箱札';
+        的.textContent = 'しっかり引くと動く';
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, { 向き: '両', 動いた: () => {}, 離した: () => {} });
+      }
+      else if (名 === 'プリン' || 名 === 'もち') {
+        的 = マスコットを作る();
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, { 向き: '両' });
+      }
+      else if (名 === '急に固まらない') {
+        的 = マスコットを作る();
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, {
+          向き: '両',
+          範囲: { 左: -90, 右: 90, 上: -45, 下: 45 },
+          着いた: () => {}
+        });
+      }
+      else if (名 === '息') {
+        的 = マスコットを作る();
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, { ずれ: 0 });
+      }
+      else if (名 === 'くり返さない') {
+        的 = マスコットを作る();
+        台.appendChild(的);
+        外す[名] = T.付ける(名, 的, { 種: 7 });
+      }
+      else if (名 === 'てっぺん') {
+        台.classList.add('てっぺん台');
+        的 = マスコットを作る();
+        const 跳ぶ = document.createElement('button');
+        跳ぶ.type = 'button';
+        跳ぶ.textContent = '跳ぶ';
+        台.append(的, 跳ぶ);
+        const f = T.付ける(名, 的, { 着いた: () => {} });
+        外す[名] = f;
+        跳ぶ.addEventListener('click', () => f.送る({ 回数: 1 }));
+      }
+
+      if (的) {
+        的.setAttribute('data-的', '');
+        付[名] = 的;
+      }
+    }
+
+    /* 21枚の札を並べる */
+    const 本体 = document.getElementById('本体');
+    let 番号 = 1;
+
+    組一覧.forEach(組 => {
+      const 見出し = document.createElement('h2');
+      見出し.className = '組の見出し';
+      見出し.textContent = 組.名;
+      本体.appendChild(見出し);
+
+      const 並び = document.createElement('div');
+      並び.className = '組の並び';
+      本体.appendChild(並び);
+
+      組.項.forEach(項 => {
+        const 札 = document.createElement('section');
+        札.className = '札';
+        札.setAttribute('data-手', 項.名);
+
+        const 頭 = document.createElement('div');
+        頭.className = '札の頭';
+
+        const 番 = document.createElement('span');
+        番.className = '番号';
+        番.textContent = String(番号++).padStart(2, '0');
+
+        const 題 = document.createElement('h3');
+        題.className = '題';
+        題.textContent = (T.定義 && T.定義[項.名] && T.定義[項.名].題) || 項.名;
+
+        頭.append(番, 題);
+
+        const 説明 = document.createElement('p');
+        説明.className = '説明';
+        説明.textContent = 項.説明;
+
+        const 台 = document.createElement('div');
+        台.className = '台';
+
+        札.append(頭, 説明, 台);
+        並び.appendChild(札);
+
+        試す物を組む(項.名, 台);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

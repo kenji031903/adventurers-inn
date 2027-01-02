@@ -24,7 +24,7 @@ window.絵に乗せる = function (道具, 借) {
   function 中へ(v, 長, 全) { return 長 + 16 >= 全 ? 全 / 2 : Math.max(長 / 2 + 8, Math.min(全 - 長 / 2 - 8, v)); } // 吹き出しは 絵の中に収める（字が切れない）
   function 描く(g, w, h, 列) {
     var 所 = [], 人 = []; // 人は いつも吹き出しの下
-    列.forEach(function (q, n) { if (q.種 !== '人') return; var r = 所[n] = 人の所(q, w, h), x = 表(q.だれ)[q.顔]; g.drawImage(r.i, r.x, r.y, r.w, r.h); 人.push([r.x + x.頭[0] * r.倍, r.y + (x.頭[1] + x.丈 * 0.75) * r.倍]); });
+    列.forEach(function (q, n) { if (q.種 !== '人') return; var r = 所[n] = 人の所(q, w, h), x = 表(q.だれ)[q.顔]; var 傾 = (q.傾 || 0) * Math.PI / 180, mx = r.x + r.w / 2, my = r.y + r.h / 2, hx = x.頭[0] * r.倍 - r.w / 2, hy = (x.頭[1] + x.丈 * 0.75) * r.倍 - r.h / 2; g.save(); g.translate(mx, my); g.rotate(傾); g.drawImage(r.i, -r.w / 2, -r.h / 2, r.w, r.h); g.restore(); 人.push([mx + hx * Math.cos(傾) - hy * Math.sin(傾), my + hx * Math.sin(傾) + hy * Math.cos(傾)]); });
     列.forEach(function (q, n) {
       if (q.種 !== 'ふき') return; var s = w / 1080 * q.大, b = 四.吹き出しを測る(字は(q), Math.max(200, h * 0.62 / s), Math.max(160, w * 0.62 / s), 46), cx = 中へ(w * q.x / 100 / s, b.w, w / s), cy = 中へ(h * q.y / 100 / s, b.h, h / s), x = cx - b.w / 2, y = cy - b.h / 2, 先 = null;
       人.forEach(function (p) { var d = Math.hypot(p[0] / s - cx, p[1] / s - cy); if (!先 || d < 先[2]) 先 = [p[0] / s, p[1] / s, d]; });
@@ -65,9 +65,22 @@ window.絵に乗せる = function (道具, 借) {
     return Promise.all([用意(列), 絵を読む(元)]).then(function () { if (借.今() !== 私) return; var 新 = Object.assign({}, 私, 替, { 元: 元, 乗: 列, u: 列.length ? 合わせる(絵々[元], 列, !!抜) : 元, 残した: false, 残し中: false }); delete 新.塊; delete 新.番; Object.keys(絵々).forEach(function (k) { if (/^data:/.test(k) && k !== 元) delete 絵々[k]; }); 借.替える(新, !中); if (あと) あと(); }, function () { 道具.知らせ.出す('絵の部品を読めなかったよ。もう一度 押してみてね'); if (借.今() === 私 && 私.乗 && 私.乗.length) 重ねる(私.乗); });
   }
   function 選ぶ(n) { 選 = n; if (台) [].forEach.call(台.querySelectorAll('.en-品'), function (b, k) { b.setAttribute('aria-pressed', k === n ? 'true' : 'false'); }); 借.選んだ(); }
+  // 2本の指で 大きさと（人は）傾き・まん中へ近づくと ぴとっと付いて線が出る。数は 手ざわりの表
+  function 基を(動) { var p = Object.keys(動.指).map(function (k) { return 動.指[k]; }); return { q: Object.assign({}, 動.列[動.n]), x: p.reduce(function (a, v) { return a + v.x; }, 0) / p.length, y: p.reduce(function (a, v) { return a + v.y; }, 0) / p.length, 広: p[1] ? Math.max(20, Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y)) : 0, 角: p[1] ? Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) * 180 / Math.PI : 0 }; }
+  function 引いた形(動, 箱, 端) {
+    var 手 = window.手ざわり, 前 = 動.基, 今 = 基を(動), r = 箱.getBoundingClientRect(), v = 動.列[動.n], 寄 = function (a, 先, 届) { return 手 ? 手.寄る(a, 先, 届) : a; };
+    v.x = 端(寄(前.q.x + (今.x - 前.x) / r.width * 100, 50, 700 / r.width)); v.y = 端(前.q.y + (今.y - 前.y) / r.height * 100); if (v.種 === 'ふき') v.y = 寄(v.y, 50, 700 / r.height);
+    if (前.広 && 今.広) { var 倍 = 今.広 / 前.広; if (v.種 === '人') { v.幅 = Math.round(Math.max(8, Math.min(200, 前.q.幅 * 倍))); v.傾 = Math.round(寄((((前.q.傾 || 0) + 今.角 - 前.角) % 360 + 540) % 360 - 180, 0, 5)); if (!v.傾) delete v.傾; } else v.大 = Math.round(Math.max(0.5, Math.min(3, 前.q.大 * 倍)) * 100) / 100; }
+    線を(箱, v.x === 50, v.種 === 'ふき' && v.y === 50);
+  }
+  function 線を(箱, 縦, 横) { [['縦', 縦, 'left:50%;top:0;bottom:0;width:2px;margin-left:-1px'], ['横', 横, 'top:50%;left:0;right:0;height:2px;margin-top:-1px']].forEach(function (k) { var e = 箱.querySelector('[data-線="' + k[0] + '"]'); if (k[1] && !e && window.手ざわり) { e = 要('i', '', 箱); e.setAttribute('data-線', k[0]); e.style.cssText = 'position:absolute;z-index:3;background:#ff6fa5;pointer-events:none;' + k[2]; } else if (!k[1] && e) e.remove(); }); }
   function 押す所(箱, n) { // 押すと選ぶ。そのまま引くと動く。矢印でも動く
+    function 二本目(e) { if (!動 || 動.指[e.pointerId] || Object.keys(動.指).length > 1 || !window.手ざわり || !手ざわり.強さを読む('二本指')) return; e.preventDefault(); e.stopPropagation(); 動.指[e.pointerId] = { x: e.clientX, y: e.clientY }; 動.基 = 基を(動); 動.済 = true; }
+    function 動く(e) { if (!動 || !動.指[e.pointerId]) return; 動.指[e.pointerId] = { x: e.clientX, y: e.clientY }; if (!動.済 && Math.hypot(e.clientX - 動.x, e.clientY - 動.y) < 5) return; 動.済 = true; 引いた形(動, 箱, 端); if (!動.絵) 動.絵 = requestAnimationFrame(function () { if (動) { 動.絵 = 0; 重ねる(動.列); } }); }
+    function 上げる(e) { if (!動 || !動.指[e.pointerId]) return; delete 動.指[e.pointerId]; if (Object.keys(動.指).length) { 動.基 = 基を(動); return; } var d = 終える(); if (e.type === 'pointercancel') { if (d.済) 重ねる(借.今().乗 || []); } else if (d.済) 変える(function (列) { if (列[n]) 列[n] = Object.assign({}, d.列[n]); }); }
+    function 終える() { var d = 動; 動 = null; 線を(箱); window.removeEventListener('pointerdown', 二本目, true); ['pointermove', 'pointerup', 'pointercancel'].forEach(function (k) { window.removeEventListener(k, k === 'pointermove' ? 動く : 上げる, true); }); return d; }
     var b = 要('button', 'en-品', 箱), 動 = null; b.type = 'button'; function 端(v) { return Math.round(Math.max(0, Math.min(100, v)) * 10) / 10; }
-    b.onpointerdown = function (e) { if (e.button || 動) return; 選ぶ(n); var q = (借.今().乗 || [])[n]; if (!q) return; 動 = { id: e.pointerId, x: e.clientX, y: e.clientY, q: q, 列: 借.今().乗.map(function (v) { return Object.assign({}, v); }), 済: false }; try { b.setPointerCapture(e.pointerId); } catch (x) { } };
+    b.onpointerdown = function (e) { if (e.button || 動) return; 選ぶ(n); var q = (借.今().乗 || [])[n]; if (!q) return; 動 = { n: n, 指: {}, x: e.clientX, y: e.clientY, 列: 借.今().乗.map(function (v) { return Object.assign({}, v); }), 済: false }; 動.指[e.pointerId] = { x: e.clientX, y: e.clientY }; 動.基 = 基を(動); try { b.setPointerCapture(e.pointerId); } catch (x) { } window.addEventListener('pointerdown', 二本目, true); window.addEventListener('pointermove', 動く, true); window.addEventListener('pointerup', 上げる, true); window.addEventListener('pointercancel', 上げる, true); };
     b.onpointermove = function (e) { if (!動 || e.pointerId !== 動.id) return; var dx = e.clientX - 動.x, dy = e.clientY - 動.y, r = 箱.getBoundingClientRect(); if (!動.済 && Math.hypot(dx, dy) < 5) return; 動.済 = true; 動.列[n].x = 端(動.q.x + dx / r.width * 100); 動.列[n].y = 端(動.q.y + dy / r.height * 100); if (!動.絵) 動.絵 = requestAnimationFrame(function () { if (動) { 動.絵 = 0; 重ねる(動.列); } }); };
     b.onpointerup = function (e) { if (!動 || e.pointerId !== 動.id) return; var d = 動; 動 = null; if (d.済) 変える(function (列) { if (列[n]) { 列[n].x = d.列[n].x; 列[n].y = d.列[n].y; } }); };
     b.onpointercancel = function () { var d = 動; 動 = null; if (d && d.済) 重ねる(借.今().乗 || []); };

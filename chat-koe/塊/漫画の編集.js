@@ -160,6 +160,7 @@
     }
     function 寄せる(q, v) { v = Math.round(Math.max(1, Math.min(3, v)) * 100) / 100; if (v === 1) delete q.倍; else q.倍 = v; }
     function 選の画() { var k = 選 && 選.種 === '画' && 物.場面 && 物.場面.コマ && 物.場面.コマ[選.コマ]; return k && k.画 && k.画[選.何] || null; }
+    function ぴと(x) { return window.手ざわり ? 手ざわり.寄る(x, 0.5, 0.02) : x; } // コマのまん中へ近づくと ぴとっ
     function 引き始め(e, 大きさ) {
       if (選 && 選.種 === '画') { if (!引き中) 画を引く(e, 大きさ); return; }
       if (引き中 && 引き中.二本目) { 引き中.二本目(e); return; }
@@ -171,7 +172,7 @@
         if (二) { var ア = 点[番], イ = 点[二.番], 倍 = Math.hypot(ア.x - イ.x, ア.y - イ.y) / 二.幅, 列2 = k.置 || (k.置 = [null, null]), 新2 = Object.assign({}, 二.元, { 大: Math.round(Math.max(60, Math.min(760, 二.元.大 * 倍))) }); 動 = 摘 = true; v.preventDefault(); if (!新2.裏) delete 新2.裏; 列2[何] = 新2; if (列2.length < 2) 列2.push(null); 描く().catch(function () { }); return; }
         var dx = p.x - 始.x, dy = p.y - 始.y; if (!動 && Math.hypot(dx, dy) < 8) return; 動 = true; v.preventDefault(); var 箱名 = 人 ? '置' : '吹', 列 = 足 ? null : k[箱名] || (k[箱名] = [null, null]), 新; if (!人 && 今倍 !== 1) 元.倍 = 今倍; if (列 && !人 && 列[何] && 列[何].尾) 元.尾 = 列[何].尾; if (人 && !大きさ) 先枠を(紙のコマ(p));
         if (大きさ && !人) { var まx = b.x + b.w / 2, まy = b.y + b.h / 2; 新 = Object.assign({}, 元, { x: 丸め(元.x), y: 丸め(元.y), 倍: 倍を(今倍 * Math.hypot(p.x - まx, p.y - まy) / (Math.hypot(始.x - まx, 始.y - まy) || 1)) }); if (新.倍 === 1) delete 新.倍; }
-        else if (大きさ) { var d0 = Math.hypot(始.x - 人.px, 始.y - 人.py) || 1, d1 = Math.hypot(p.x - 人.px, p.y - 人.py); 新 = Object.assign({}, 元, { 大: Math.round(Math.max(60, Math.min(760, 元.大 * d1 / d0))) }); } else 新 = Object.assign({}, 元, { x: 丸め(Math.max(人 ? -0.2 : 0, Math.min(人 ? 1.2 : 1, 元.x + dx / b.コマ.w))), y: 丸め(Math.max(人 ? -0.3 : 0, Math.min(人 ? 1.4 : 1, 元.y + dy / b.コマ.h))) });
+        else if (大きさ) { var d0 = Math.hypot(始.x - 人.px, 始.y - 人.py) || 1, d1 = Math.hypot(p.x - 人.px, p.y - 人.py); 新 = Object.assign({}, 元, { 大: Math.round(Math.max(60, Math.min(760, 元.大 * d1 / d0))) }); } else 新 = Object.assign({}, 元, { x: 丸め(ぴと(Math.max(人 ? -0.2 : 0, Math.min(人 ? 1.2 : 1, 元.x + dx / b.コマ.w)))), y: 丸め(Math.max(人 ? -0.3 : 0, Math.min(人 ? 1.4 : 1, 元.y + dy / b.コマ.h))) });
         if (足) { delete 足.倍; Object.assign(足, 新); 描く().catch(function () { }); return; }
         if (人 && !新.裏) delete 新.裏; 列[何] = 新; if (列.length < 2) 列.push(null); 描く().catch(function () { });
       }
